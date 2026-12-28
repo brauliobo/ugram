@@ -14,7 +14,7 @@
   &:after {
     width: 1.125rem;
     height: .125rem;
-    border-radius: .125rem;
+    border-radius: var(--ds-radius-2xs);
     background-color: var(--secondary-text-color);
   }
 
@@ -64,7 +64,7 @@
   &:after {
     width: 1.125rem;
     height: .125rem;
-    border-radius: .125rem;
+    border-radius: var(--ds-radius-2xs);
     background-color: var(--color);
     transform: rotate(0);
   }
@@ -114,7 +114,7 @@
 }
 
 .animated-menu-close-icon {
-  margin-top: -.625rem;
+  margin-top: calc(var(--ds-space-2-5) * -1);
   transform: translate(0, 0) rotate(0) !important;
 
   &:before {
@@ -160,7 +160,7 @@
   &-icon {
     position: absolute;
     height: 1.5rem;
-    line-height: 1.5rem;
+    line-height: var(--ds-leading-heading);
     animation: hide-icon .4s forwards ease-in-out;
     
     @include animation-level(0) {

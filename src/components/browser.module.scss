@@ -27,15 +27,15 @@ $transition: .2s var(--transition-standard-easing);
     align-items: center;
     height: 3rem;
     width: 100%;
-    padding-inline: .5625rem .8125rem;
+    padding-inline: var(--ds-space-2) var(--ds-space-3);
     position: relative;
     z-index: 1;
 
     &Button {
-      font-size: 1.5rem;
+      font-size: var(--ds-text-3xl);
       width: 1.875rem !important;
       height: 1.875rem !important;
-      margin: 0 .25rem;
+      margin: 0 var(--ds-space-1);
       flex: 0 0 auto;
     }
 
@@ -43,8 +43,8 @@ $transition: .2s var(--transition-standard-easing);
       display: flex;
       align-items: center;
       flex-wrap: nowrap;
-      gap: .125rem;
-      margin-inline: .4375rem 1.125rem;
+      gap: var(--ds-space-0-5);
+      margin-inline: var(--ds-space-1-5) var(--ds-space-4-5);
       position: relative;
       height: 100%;
 
@@ -52,7 +52,7 @@ $transition: .2s var(--transition-standard-easing);
         display: flex;
         position: relative;
         flex: 1 1 auto;
-        margin-inline: -5px 1rem;
+        margin-inline: calc(var(--ds-space-1) * -1) var(--ds-space-4);
         -webkit-mask-image: linear-gradient(
           to right,
           transparent,
@@ -122,7 +122,7 @@ $transition: .2s var(--transition-standard-easing);
       }
 
       &Icon {
-        margin-left: .25rem;
+        margin-left: var(--ds-space-1);
 
         @include animation-level-global(2) {
           transition: margin-left $transition;
@@ -147,7 +147,7 @@ $transition: .2s var(--transition-standard-easing);
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        font-size: 1.25rem;
+        font-size: var(--ds-text-2xl);
         border-radius: 50%;
         background-color: rgba(0, 0, 0, .4);
         color: #fff;
@@ -157,11 +157,11 @@ $transition: .2s var(--transition-standard-easing);
       }
 
       &Close {
-        font-size: 1rem;
+        font-size: var(--ds-text-xl);
         position: absolute;
         transform: translateX(calc(var(--text-width) - 3px + 1rem));
         z-index: 1;
-        padding: .25rem;
+        padding: var(--ds-space-1);
         color: var(--secondary-text-color);
       }
 
@@ -181,7 +181,7 @@ $transition: .2s var(--transition-standard-easing);
 
       &.active &Icon,
       &.first &Icon {
-        margin-left: 1.25rem;
+        margin-left: var(--ds-space-5);
       }
 
       &.active &Title {
@@ -333,33 +333,33 @@ $transition: .2s var(--transition-standard-easing);
   }
 
   &Catalogue {
-    padding: 1.5rem 1.5rem 0;
+    padding: var(--ds-space-6) var(--ds-space-6) 0;
 
     &Search {
       --height: 44px;
       --icon-left-add-offset: .1875rem;
-      margin: 0 0 .375rem;
+      margin: 0 0 var(--ds-space-1-5);
     }
 
     &List {
       display: grid;
 	    grid-template-columns: repeat(auto-fill, 5rem);
-      margin: .125rem -.5rem 0;
+      margin: var(--ds-space-0-5) calc(var(--ds-space-2) * -1) 0;
       justify-content: space-between;
-      row-gap: .3125rem;
-      column-gap: .75rem;
+      row-gap: var(--ds-space-1);
+      column-gap: var(--ds-space-3);
 
       &.folded {
         height: 7rem;
         overflow: hidden;
-        margin-bottom: -1.125rem;
+        margin-bottom: calc(var(--ds-space-4-5) * -1);
       }
     }
 
     :global {
       .sidebar-left-section {
         &-name {
-          padding-inline: .5rem !important;
+          padding-inline: var(--ds-space-2) !important;
           color: var(--primary-text-color);
 
           &-right {
@@ -384,7 +384,7 @@ $transition: .2s var(--transition-standard-easing);
         }
 
         &-name {
-          margin-top: .5rem;
+          margin-top: var(--ds-space-2);
           font-weight: var(--font-weight-bold);
         }
 

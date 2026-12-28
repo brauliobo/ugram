@@ -300,20 +300,20 @@ onBeforeUnmount(() => {
 <style scoped>
 .edit-bot-tab {
   min-width: 0;
-  padding-block-end: max(1rem, env(safe-area-inset-bottom));
+  padding-block-end: max(var(--ds-space-4), env(safe-area-inset-bottom));
 }
 
 .edit-bot-error {
   display: grid;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   justify-items: start;
 }
 
 .input-field-status {
   min-height: 1.25rem;
-  padding-inline: .75rem;
+  padding-inline: var(--ds-space-3);
   color: var(--secondary-text-color);
-  font-size: .875rem;
+  font-size: var(--ds-text-md);
 }
 
 .input-field.error + .input-field-status {
@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
 
 .username-purchase-help {
   display: block;
-  margin-block-start: .5rem;
+  margin-block-start: var(--ds-space-2);
 }
 
 @media (min-width: 600px) and (max-width: 1024px) {
@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 599px) {
   .edit-bot-tab :deep(.sidebar-left-section-content) {
-    padding-inline: max(1rem, env(safe-area-inset-left));
+    padding-inline: max(var(--ds-space-4), env(safe-area-inset-left));
   }
 }
 </style>

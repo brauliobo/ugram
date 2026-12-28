@@ -292,7 +292,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 }
 
 .downloads-empty-icon {
-  font-size: 2.5rem;
+  font-size: var(--ds-text-5xl);
   opacity: var(--ds-opacity-muted);
 }
 

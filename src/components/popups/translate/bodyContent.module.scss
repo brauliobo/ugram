@@ -1,5 +1,5 @@
 .bodyContent {
-  padding: 0 0 1rem;
+  padding: 0 0 var(--ds-space-4);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -8,30 +8,30 @@
 }
 
 .scrollable {
-  --scrollable-padding: 0.25rem;
+  --scrollable-padding: var(--ds-space-1);
   flex: 1;
   padding: 0 var(--scrollable-padding);
 
   &Content {
-    padding: 0 calc(var(--section-padding-inline) - var(--scrollable-padding)) 0.5rem;
+    padding: 0 calc(var(--section-padding-inline) - var(--scrollable-padding)) var(--ds-space-2);
     position: relative;
   }
 }
 
 .card {
   background-color: var(--surface-color);
-  border-radius: 24px;
+  border-radius: var(--ds-radius-3xl);
   overflow: hidden;
   position: relative;
 
   // A bit taller than the AI editor's 160px since the translate popup has no other elements
   --preview-scrollable-max-height: 200px;
 
-  --content-padding-y: 0.5rem;
-  --content-padding-x: 1rem;
+  --content-padding-y: var(--ds-space-2);
+  --content-padding-x: var(--ds-space-4);
 
   --original-extra-height: 1.25rem;
-  --original-padding-bottom: 0.75rem;
+  --original-padding-bottom: var(--ds-space-3);
   --original-collapsed-height: calc(1lh + var(--original-extra-height));
 }
 
@@ -40,7 +40,7 @@
 }
 
 .sectionTitle {
-  margin: 0 0 .5rem;
+  margin: 0 0 var(--ds-space-2);
   color: var(--secondary-text-color);
   font-size: var(--type-secondary-size);
   font-weight: 600;
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }
 
 .copyButton {
@@ -71,7 +71,7 @@
 }
 
 .languageButton {
-  margin: 0 0 .5rem;
+  margin: 0 0 var(--ds-space-2);
   padding: 0;
   border: 0;
   color: var(--primary-color);
@@ -82,13 +82,13 @@
 .languageMenu {
   display: grid;
   max-height: 12rem;
-  margin: 0 0 .5rem;
+  margin: 0 0 var(--ds-space-2);
   overflow: auto;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--background-color);
 
   button {
-    padding: .5rem .75rem;
+    padding: var(--ds-space-2) var(--ds-space-3);
     border: 0;
     color: var(--primary-text-color);
     background: transparent;
@@ -104,7 +104,7 @@
 
 .loading,
 .error {
-  padding: .75rem 0;
+  padding: var(--ds-space-3) 0;
   color: var(--secondary-text-color);
 }
 
@@ -119,7 +119,7 @@
 .footerButtons {
   padding: 0 var(--section-padding-inline);
   display: flex;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 
   :global(.c-ripple) {
     border-radius: inherit;
@@ -128,5 +128,5 @@
 
 .okButton {
   flex: 1;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
 }

@@ -6,7 +6,7 @@
   margin: 0 auto;
 
   @include respond-to(handhelds) {
-    padding: 0 .75rem;
+    padding: 0 var(--ds-space-3);
   }
 
   &-box,
@@ -16,7 +16,7 @@
   }
 
   &-sliders {
-    margin: 1rem 0 1.125rem;
+    margin: var(--ds-space-4) 0 var(--ds-space-4-5);
   }
 
   &-dragger {
@@ -25,7 +25,7 @@
 
   &-inputs {
     display: flex;
-    gap: 1.25rem;
+    gap: var(--ds-space-5);
 
     .input-field {
       flex: 1 1 auto;

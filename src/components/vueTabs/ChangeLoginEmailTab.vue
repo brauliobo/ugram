@@ -91,7 +91,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 
 <style lang="scss">
 .change-login-email-container .sidebar-content {
-  padding: 1rem;
+  padding: var(--ds-space-4);
   background: var(--surface-color);
   height: auto;
 }
@@ -105,34 +105,34 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 }
 
 .email-setup-placeholder {
-  font-size: 5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .email-setup-title {
-  margin: 1.375rem 0 0;
-  font-size: 1.5rem;
+  margin: var(--ds-space-5) 0 0;
+  font-size: var(--ds-text-3xl);
   line-height: 1;
   font-weight: 600;
 }
 
 .email-setup-subtitle {
-  margin: .75rem 0 0;
-  font-size: .9375rem;
-  line-height: 1.25rem;
+  margin: var(--ds-space-3) 0 0;
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
   text-align: center;
   text-wrap: balance;
 }
 
 .email-setup-input {
-  margin-top: 2.375rem;
+  margin-top: var(--ds-space-10);
   width: 100%;
   --height: 3rem;
-  --border-radius: .75rem;
-  --padding: .8125rem;
+  --border-radius: var(--ds-radius-lg);
+  --padding: var(--ds-space-3);
 }
 
 .email-setup-footer {
-  margin: 2rem 0 auto;
+  margin: var(--ds-space-8) 0 auto;
   width: 100%;
   height: 3rem;
 }
@@ -140,7 +140,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 .email-setup-button {
   width: 100%;
   height: 3rem;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   text-transform: uppercase;
 }
 
@@ -150,7 +150,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
   align-items: center;
   justify-content: center;
   color: var(--danger-color);
-  font-size: .875rem;
+  font-size: var(--ds-text-md);
   text-align: center;
 }
 </style>

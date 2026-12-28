@@ -95,7 +95,7 @@ button.edit-profile-avatar.avatar-edit(
   position: relative;
   display: grid;
   overflow: hidden;
-  margin: 1.25rem auto;
+  margin: var(--ds-space-5) auto;
   padding: 0;
   border: 0;
   place-items: center;
@@ -114,12 +114,12 @@ button.edit-profile-avatar.avatar-edit(
 
 .edit-profile-avatar-initials {
   color: #fff;
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
 }
 
 @media (max-width: 600px) {
   .edit-profile-avatar {
-    margin-block: 1rem;
+    margin-block: var(--ds-space-4);
   }
 }
 </style>

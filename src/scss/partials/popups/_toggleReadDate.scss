@@ -11,7 +11,7 @@
   }
 
   .popup-body {
-    margin-top: -2rem;
+    margin-top: calc(var(--ds-space-8) * -1);
   }
 
   &-sticker {
@@ -20,14 +20,14 @@
     position: relative;
     border-radius: 50%;
     background-color: var(--primary-color);
-    margin: 0 auto 1rem;
+    margin: 0 auto var(--ds-space-4);
   }
 
   &-title {
     font-size: var(--type-heading-size);
     font-weight: var(--font-weight-bold);
     line-height: var(--type-heading-leading);
-    margin-bottom: .25rem;
+    margin-bottom: var(--ds-space-1);
   }
 
   &-subtitle {
@@ -37,11 +37,11 @@
   &-button {
     height: 3rem;
     text-transform: initial;
-    margin-top: 1rem;
+    margin-top: var(--ds-space-4);
   }
 
   .delimiter-with-text {
-    margin: 1.25rem 0 .875rem;
-    padding: 0 2.25rem;
+    margin: var(--ds-space-5) 0 var(--ds-space-3-5);
+    padding: 0 var(--ds-space-8);
   }
 }

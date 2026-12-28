@@ -2,16 +2,16 @@
   position: absolute;
 
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md-lg);
 
-  padding-left: 5px;
-  padding-right: 6px;
+  padding-left: var(--ds-space-1);
+  padding-right: var(--ds-space-1-5);
 
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--ds-space-0-5);
 
-  font-size: 12px;
+  font-size: var(--ds-text-xs);
   font-weight: 600;
   line-height: 1;
 
@@ -21,7 +21,7 @@
   pointer-events: none;
 
   &__icon {
-    font-size: 14px;
+    font-size: var(--ds-text-md);
   }
 }
 

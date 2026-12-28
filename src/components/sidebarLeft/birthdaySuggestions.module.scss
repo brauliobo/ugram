@@ -10,7 +10,7 @@
   :global(.stacked-avatars) {
     --border-color: var(--light-filled-secondary-text-color);
     --border-size: 2px;
-    --margin-right: -1.125rem;
+    --margin-right: calc(var(--ds-space-4-5) * -1);
   }
 }
 

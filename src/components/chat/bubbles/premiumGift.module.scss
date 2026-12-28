@@ -4,7 +4,7 @@
   min-height: 12.875rem;
   display: flex;
   flex-direction: column;
-  padding-bottom: .625rem !important;
+  padding-bottom: var(--ds-space-2-5) !important;
   align-items: center;
 }
 
@@ -12,8 +12,8 @@
   position: relative;
   width: 160px;
   height: 160px;
-  margin-bottom: 10px;
-  margin-top: -20px;
+  margin-bottom: var(--ds-space-2-5);
+  margin-top: calc(var(--ds-space-5) * -1);
 }
 
 .subtitle {

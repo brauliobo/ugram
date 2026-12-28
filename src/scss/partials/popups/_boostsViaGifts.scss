@@ -16,22 +16,22 @@
     &-header {
       height: 3.5rem;
       margin: 0;
-      padding: 0 .5rem;
+      padding: 0 var(--ds-space-2);
     }
 
     &-title {
-      margin-left: .5rem;
+      margin-left: var(--ds-space-2);
     }
   }
 
   &-star {
     width: 140px;
     height: 128px;
-    margin-left: -4px;
-    margin-top: -2px;
+    margin-left: calc(var(--ds-space-1) * -1);
+    margin-top: calc(var(--ds-space-0-5) * -1);
 
     &-container {
-      margin: 0 auto -4px;
+      margin: 0 auto calc(var(--ds-space-1) * -1);
       text-align: center;
       height: 132px;
     }
@@ -48,17 +48,17 @@
     font-size: var(--type-heading-size);
     font-weight: var(--font-weight-bold);
     line-height: var(--type-heading-leading);
-    margin-bottom: .5rem;
+    margin-bottom: var(--ds-space-2);
   }
 
   &-subtitle {
-    padding: 0 2.5rem;
+    padding: 0 var(--ds-space-10);
     line-height: var(--type-body-leading);
-    margin-bottom: 1rem;
+    margin-bottom: var(--ds-space-4);
   }
 
   &-type {
-    padding-inline-start: 7.5625rem;
+    padding-inline-start: var(--ds-space-16);
 
     .row-title {
       font-weight: var(--font-weight-bold);
@@ -71,8 +71,8 @@
 
   &-specific {
     &-next {
-      font-size: 1rem;
-      margin-inline-start: 1px;
+      font-size: var(--ds-text-xl);
+      margin-inline-start: var(--ds-space-px);
     }
   }
 
@@ -80,8 +80,8 @@
     display: flex;
     align-items: center;
     height: 2rem;
-    padding-inline: .5rem .75rem;
-    border-radius: 2rem;
+    padding-inline: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-radius-3xl);
     background-color: rgba(var(--primary-color-rgb), #{$hover-alpha});
     font-weight: var(--font-weight-bold);
     font-size: var(--type-caption-size);
@@ -90,7 +90,7 @@
     pointer-events: none;
 
     &-icon {
-      font-size: 1.125rem;
+      font-size: var(--ds-text-xl-lg);
     }
   }
 
@@ -106,11 +106,11 @@
     justify-content: center;
 
     &-badge {
-      margin-inline-start: .625rem;
+      margin-inline-start: var(--ds-space-2-5);
       background-color: #fff;
-      padding-inline: .125rem .25rem;
+      padding-inline: var(--ds-space-0-5) var(--ds-space-1);
       height: 1.125rem;
-      border-radius: .25rem;
+      border-radius: var(--ds-radius-xs);
       display: flex;
       color: var(--primary-color);
       align-items: center;
@@ -118,14 +118,14 @@
       font-weight: var(--font-weight-bold);
 
       &-icon {
-        font-size: .8125rem;
+        font-size: var(--ds-text-base);
       }
     }
   }
 
   &-additional-row {
     height: 3rem;
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
     display: flex;
     align-items: center;
 
@@ -158,7 +158,7 @@
         --background-offset: 11px;
         display: inline-flex;
         vertical-align: middle;
-        margin-inline-start: -.25rem;
+        margin-inline-start: calc(var(--ds-space-1) * -1);
       }
     }
   }
@@ -178,14 +178,14 @@
 
     &-name-right {
       height: 0;
-      margin-top: -3px;
-      margin-right: -8px;
+      margin-top: calc(var(--ds-space-0-5) * -1);
+      margin-right: calc(var(--ds-space-2) * -1);
     }
 
     &-caption {
       font-size: var(--type-body-size);
       line-height: var(--type-body-leading);
-      margin-top: .75rem;
+      margin-top: var(--ds-space-3);
     }
   }
 
@@ -193,9 +193,9 @@
     --option-width: .25rem;
     --option-height: .5rem;
     height: 5.25rem;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-    padding-top: 3.6875rem;
+    padding-left: var(--ds-space-5);
+    padding-right: var(--ds-space-5);
+    padding-top: var(--ds-space-14);
 
     .progress-line {
       --height: 3px;

@@ -1,14 +1,14 @@
 .popup {
   width: min(30rem, calc(100vw - 2rem));
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   background: var(--surface-color, #1f2937);
   color: var(--text-color, #fff);
 }
 
 .header {
   position: relative;
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
   text-align: center;
   background: linear-gradient(145deg, #30215b, #154e5b);
 }
@@ -26,7 +26,7 @@
 }
 
 .header p {
-  margin-top: .25rem;
+  margin-top: var(--ds-space-1);
   color: rgb(255 255 255 / 68%);
 }
 
@@ -35,22 +35,22 @@
   width: 7rem;
   height: 7rem;
   place-items: center;
-  margin: .5rem auto 1rem;
+  margin: var(--ds-space-2) auto var(--ds-space-4);
   border-radius: 50%;
   background: rgb(255 255 255 / 14%);
-  font-size: 3.5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .body {
   display: grid;
-  gap: .9rem;
-  padding: 1.25rem;
+  gap: var(--ds-space-3-5);
+  padding: var(--ds-space-5);
 }
 
 .feature {
   display: grid;
   grid-template-columns: 2rem 1fr;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   align-items: start;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .feature p {
-  margin-top: .2rem;
+  margin-top: var(--ds-space-1);
   color: var(--secondary-text-color, rgb(255 255 255 / 68%));
   line-height: 1.35;
 }
@@ -78,9 +78,9 @@
 
 .checkbox {
   display: flex;
-  gap: .6rem;
+  gap: var(--ds-space-2-5);
   align-items: center;
-  margin-top: .25rem;
+  margin-top: var(--ds-space-1);
 }
 
 .priceLink {
@@ -94,6 +94,6 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: .75rem;
-  padding: 0 1.25rem 1.25rem;
+  gap: var(--ds-space-3);
+  padding: 0 var(--ds-space-5) var(--ds-space-5);
 }

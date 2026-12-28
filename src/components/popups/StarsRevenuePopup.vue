@@ -126,28 +126,28 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
 </template>
 
 <style scoped>
-.stars-revenue-popup { display:grid; gap:1rem; min-width:min(38rem, 92vw); max-height:min(42rem, 90vh); padding:1.25rem; overflow:auto; color:var(--primary-text-color); }
-.stars-revenue-header { display:flex; align-items:center; gap:.7rem; }
-.stars-revenue-header h2 { flex:1; margin:0; text-align:center; }
-.stars-revenue-currency { border:0; border-radius:1rem; padding:.4rem .7rem; color:var(--primary-color); background:var(--surface-color); cursor:pointer; }
-.stars-revenue-tabs { display:flex; gap:.35rem; border-bottom:1px solid var(--border-color); }
-.stars-revenue-tabs button { border:0; border-bottom:2px solid transparent; padding:.55rem .75rem; color:var(--secondary-text-color); background:transparent; cursor:pointer; }
+.stars-revenue-popup { display:grid; gap: var(--ds-space-4); min-width:min(38rem, 92vw); max-height:min(42rem, 90vh); padding: var(--ds-space-5); overflow:auto; color:var(--primary-text-color); }
+.stars-revenue-header { display:flex; align-items:center; gap: var(--ds-space-3); }
+.stars-revenue-header h2 { flex:1; margin: 0; text-align:center; }
+.stars-revenue-currency { border:0; border-radius: var(--ds-radius-xl); padding: var(--ds-space-1-5) var(--ds-space-3); color:var(--primary-color); background:var(--surface-color); cursor:pointer; }
+.stars-revenue-tabs { display:flex; gap: var(--ds-space-1-5); border-bottom:1px solid var(--border-color); }
+.stars-revenue-tabs button { border:0; border-bottom:2px solid transparent; padding: var(--ds-space-2) var(--ds-space-3); color:var(--secondary-text-color); background:transparent; cursor:pointer; }
 .stars-revenue-tabs button[aria-selected="true"] { border-bottom-color:var(--primary-color); color:var(--primary-color); }
-.stars-revenue-body { display:grid; gap:1rem; min-height:10rem; }
-.stars-revenue-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:.6rem; margin:0; }
-.stars-revenue-cards div { display:grid; gap:.25rem; border-radius:.75rem; padding:.8rem; background:var(--surface-color); }
-.stars-revenue-cards dt { color:var(--secondary-text-color); font-size:.8rem; }
-.stars-revenue-cards dd { margin:0; font-size:1.15rem; font-weight:600; }
-.stars-revenue-amount { display:grid; gap:.4rem; }
-.stars-revenue-amount input { border:1px solid var(--border-color); border-radius:.55rem; padding:.6rem; color:inherit; background:var(--background-color); font:inherit; }
-.stars-revenue-list { display:grid; gap:.5rem; margin:0; padding:0; list-style:none; }
-.stars-revenue-list li { display:flex; align-items:center; gap:.7rem; border-radius:.55rem; padding:.55rem .65rem; background:var(--surface-color); }
+.stars-revenue-body { display:grid; gap: var(--ds-space-4); min-height:10rem; }
+.stars-revenue-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap: var(--ds-space-2-5); margin: 0; }
+.stars-revenue-cards div { display:grid; gap: var(--ds-space-1); border-radius: var(--ds-radius-lg); padding: var(--ds-space-3); background:var(--surface-color); }
+.stars-revenue-cards dt { color:var(--secondary-text-color); font-size: var(--ds-text-base); }
+.stars-revenue-cards dd { margin: 0; font-size: var(--ds-text-xl-lg); font-weight:600; }
+.stars-revenue-amount { display:grid; gap: var(--ds-space-1-5); }
+.stars-revenue-amount input { border:1px solid var(--border-color); border-radius: var(--ds-radius-md); padding: var(--ds-space-2-5); color:inherit; background:var(--background-color); font:inherit; }
+.stars-revenue-list { display:grid; gap: var(--ds-space-2); margin: 0; padding: 0; list-style:none; }
+.stars-revenue-list li { display:flex; align-items:center; gap: var(--ds-space-3); border-radius: var(--ds-radius-md); padding: var(--ds-space-2) var(--ds-space-2-5); background:var(--surface-color); }
 .stars-revenue-list li > span:first-child { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .stars-revenue-empty,
 .stars-revenue-loading,
 .stars-revenue-error,
 .stars-revenue-next,
-.stars-revenue-permission { margin:0; color:var(--secondary-text-color); }
+.stars-revenue-permission { margin: 0; color:var(--secondary-text-color); }
 .stars-revenue-error { color:var(--danger-color); }
 @media (max-width: 32rem) { .stars-revenue-cards { grid-template-columns:1fr; } }
 </style>

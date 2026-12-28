@@ -1,21 +1,21 @@
 .rtmp-popup .popup-container {
   max-width: 420px;
-  border-radius: 16px;
+  border-radius: var(--ds-radius-xl);
 }
 
 .rtmp-popup .popup-close {
-  margin-right: 16px;
+  margin-right: var(--ds-space-4);
 }
 
 .rtmp-popup .popup-header {
-  margin-bottom: 8px;
+  margin-bottom: var(--ds-space-2);
 }
 
 .rtmp-popup-text {
-  margin: 12px 16px;
+  margin: var(--ds-space-3) var(--ds-space-4);
   color: var(--secondary-text-color);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-heading);
 }
 
 .rtmp-popup-button {
@@ -26,15 +26,15 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md-lg);
   background: var(--primary-color);
   color: #fff;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--ds-text-xl);
   font-style: normal;
   font-weight: 600;
   text-transform: uppercase;
-  margin-top: 24px;
+  margin-top: var(--ds-space-6);
 }
 
 .rtmp-popup-button_danger {

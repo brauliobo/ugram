@@ -148,7 +148,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
   display: grid;
   min-height: 10rem;
   place-items: center;
-  padding: 1rem;
+  padding: var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }
@@ -168,7 +168,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
 
 .sticker-set-sticker {
   padding: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   cursor: pointer;
 }
 

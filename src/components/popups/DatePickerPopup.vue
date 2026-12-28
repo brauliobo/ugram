@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
 }
 
 .date-picker-native-layout .popup-header {
-  padding-inline: 1rem;
+  padding-inline: var(--ds-space-4);
 }
 
 .date-picker-native-layout .date-picker-scrollable {
@@ -413,7 +413,7 @@ onBeforeUnmount(() => {
   width: 5rem;
   height: 3rem;
   border: 1px solid var(--input-border-color, var(--secondary-text-color));
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: transparent;
   color: var(--primary-text-color);
   text-align: center;
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
 
 .date-picker-min-time {
   min-height: 1.5rem;
-  padding: 0 1rem .5rem;
+  padding: 0 var(--ds-space-4) var(--ds-space-2);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   text-align: center;
@@ -431,9 +431,9 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
+  gap: var(--ds-space-4);
   min-height: 3.25rem;
-  margin: 0 1rem .5rem;
+  margin: 0 var(--ds-space-4) var(--ds-space-2);
 
   select {
     max-width: 12rem;
@@ -445,8 +445,8 @@ onBeforeUnmount(() => {
 
 .date-picker-native-layout .popup-footer {
   display: grid;
-  gap: .5rem;
-  padding: .5rem 1rem 1rem;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
 }
 
 @media (max-width: 480px) {

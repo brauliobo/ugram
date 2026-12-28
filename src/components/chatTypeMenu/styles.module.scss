@@ -1,12 +1,12 @@
 .ButtonMenu {
-  padding: 2px 4px;
-  border-radius: 4px;
+  padding: var(--ds-space-0-5) var(--ds-space-1);
+  border-radius: var(--ds-radius-xs);
 
   :global(.btn-menu) {
     min-width: auto;
   }
   :global(.btn-menu-item) {
-    padding-right: 24px;
+    padding-right: var(--ds-space-6);
   }
 }
 

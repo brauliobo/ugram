@@ -100,7 +100,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 .create-contact-native-content {
   display: grid;
   grid-template-columns: 6.25rem minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .create-contact-native-avatar {
@@ -112,27 +112,27 @@ onBeforeUnmount(() => lifecycle.dispose());
   border-radius: 50%;
   background: var(--primary-color);
   color: var(--badge-text-color);
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
   font-weight: var(--font-weight-bold);
 }
 
 .create-contact-native-fields {
   display: grid;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .create-contact-native-field {
   display: grid;
-  gap: .25rem;
+  gap: var(--ds-space-1);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
 
   input {
     width: 100%;
     height: 3rem;
-    padding: 0 .875rem;
+    padding: 0 var(--ds-space-3-5);
     border: 1px solid var(--input-border-color, var(--secondary-text-color));
-    border-radius: .75rem;
+    border-radius: var(--ds-radius-lg);
     outline: 0;
     background: transparent;
     color: var(--primary-text-color);
@@ -156,7 +156,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   .create-contact-native-avatar {
     width: 4rem;
     height: 4rem;
-    font-size: 1.25rem;
+    font-size: var(--ds-text-2xl);
   }
 }
 </style>

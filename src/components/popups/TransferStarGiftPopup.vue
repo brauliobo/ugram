@@ -163,7 +163,7 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
   display: grid;
   margin: 0;
   border: 1px solid var(--border-color);
-  border-radius: var(--ds-radius-md, 0.75rem);
+  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   overflow: hidden;
 }
 
@@ -171,8 +171,8 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ds-space-3, 0.75rem);
-  padding: var(--ds-space-2, 0.5rem) var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-3, var(--ds-space-3));
+  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -182,23 +182,23 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
 
 .transfer-gift-row dt {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.875rem);
+  font-size: var(--type-caption-size, var(--ds-text-md));
 }
 
 .transfer-gift-row dd {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-2, 0.375rem);
+  gap: var(--ds-space-2, var(--ds-space-1-5));
   margin: 0;
-  font-size: var(--type-caption-size, 0.875rem);
+  font-size: var(--type-caption-size, var(--ds-text-md));
   font-weight: 500;
 }
 
 .transfer-gift-rarity {
-  padding: 0.125rem 0.375rem;
-  border-radius: 9999px;
+  padding: var(--ds-space-0-5) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-pill);
   background: var(--light-secondary-text-color);
   color: var(--primary-color);
-  font-size: 0.75rem;
+  font-size: var(--ds-text-xs);
 }
 </style>

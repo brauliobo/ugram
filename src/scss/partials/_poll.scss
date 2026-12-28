@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 poll-element {
-  margin-top: -1px;
+  margin-top: calc(var(--ds-space-px) * -1);
   display: block;
   //min-width: 280px;
   width: 330px;
@@ -29,10 +29,10 @@ poll-element {
     }
 
     &-desc {
-      font-size: 14px;
+      font-size: var(--ds-text-md);
       color: var(--secondary-text-color);
-      margin-top: 2px;
-      margin-bottom: 5px;
+      margin-top: var(--ds-space-0-5);
+      margin-bottom: var(--ds-space-1);
       display: flex;
       align-items: center;
       position: relative;
@@ -43,12 +43,12 @@ poll-element {
     }
 
     &-type {
-      margin-top: 2px;
+      margin-top: var(--ds-space-0-5);
     }
 
     &-hint {
       position: absolute;
-      font-size: 1.5rem;
+      font-size: var(--ds-text-3xl);
       top: -4px;
       right: 2px;
       color: var(--primary-color);
@@ -75,7 +75,7 @@ poll-element {
 
     &-avatars {
       display: flex;
-      margin-left: 18px;
+      margin-left: var(--ds-space-4-5);
       cursor: pointer;
     }
 
@@ -89,13 +89,13 @@ poll-element {
     &-answer {
       display: flex;
       position: relative;
-      padding-bottom: 20px;
-      padding-left: 28px;
-      margin-top: 1px;
+      padding-bottom: var(--ds-space-5);
+      padding-left: var(--ds-space-7);
+      margin-top: var(--ds-space-px);
 
       &-text {
-        margin-top: 6px;
-        margin-left: 12px;
+        margin-top: var(--ds-space-1-5);
+        margin-left: var(--ds-space-3);
       }
 
       &-percents {
@@ -104,9 +104,9 @@ poll-element {
         top: 0;
         opacity: 0;
         font-weight: var(--font-weight-bold);
-        margin-top: 7px;
-        font-size: 14px;
-        margin-left: -9px;
+        margin-top: var(--ds-space-1-5);
+        font-size: var(--ds-text-md);
+        margin-left: calc(var(--ds-space-2) * -1);
         text-align: end;
         width: 40px;
       }
@@ -121,7 +121,7 @@ poll-element {
         height: 16px;
         width: 16px;
         font-weight: var(--font-weight-bold);
-        font-size: .75rem;
+        font-size: var(--ds-text-xs);
         opacity: 1;
         display: flex;
         align-items: center;
@@ -167,9 +167,9 @@ poll-element {
 
     &-votes-count {
       color: var(--secondary-text-color);
-      font-size: .875rem;
+      font-size: var(--ds-text-md);
       // padding-top: .1875rem; // THIS IS MOCKUP!
-      margin-top: -.5rem; // this is human-readable
+      margin-top: calc(var(--ds-space-2) * -1); // this is human-readable
     }
 
     &-line {
@@ -190,7 +190,7 @@ poll-element {
 
     &-footer {
       text-align: center;
-      margin: -.375rem -.5rem -.375rem -.625rem;
+      margin: calc(var(--ds-space-1-5) * -1) calc(var(--ds-space-2) * -1) calc(var(--ds-space-1-5) * -1) calc(var(--ds-space-2-5) * -1);
       height: 2.875rem;
     }
 
@@ -205,7 +205,7 @@ poll-element {
       border-top-right-radius: 0 !important;
       //border-bottom-left-radius: 6px;
       //border-bottom-right-radius: 12px;
-      font-size: 1rem;
+      font-size: var(--ds-text-xl);
       overflow: hidden;
     }
 
@@ -228,7 +228,7 @@ poll-element {
     }
 
     &-time {
-      font-size: 12px;
+      font-size: var(--ds-text-xs);
       font-weight: var(--font-weight-bold);
       position: absolute;
       right: 27px;
@@ -247,7 +247,7 @@ poll-element {
           color: #fff !important;
           background: var(--danger-color);
           //line-height: 16px;
-          font-size: 12px;
+          font-size: var(--ds-text-xs);
         }
       }
     }
@@ -278,8 +278,8 @@ poll-element {
       transform: translate(-50%, -50%);
       width: 20px;
       height: 20px;
-      font-size: 20px;
-      line-height: 16px;
+      font-size: var(--ds-text-2xl);
+      line-height: var(--ds-leading-tight);
       animation: none;
 
       @include animation-level(2) {
@@ -372,7 +372,7 @@ poll-element {
   // * correct styles, 26.08.2021
   &.is-multiple {
     .poll-desc {
-      margin-bottom: .5rem;
+      margin-bottom: var(--ds-space-2);
     }
 
     // ! conflicts with 100% result

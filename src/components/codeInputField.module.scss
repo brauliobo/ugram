@@ -2,7 +2,7 @@
   position: relative;
   pointer-events: none;
   display: flex;
-  gap: 0.625rem;
+  gap: var(--ds-space-2-5);
   container-type: inline-size;
   justify-content: center;
   width: 100%;
@@ -35,7 +35,7 @@
   width: 3rem;
   height: 3rem;
   border: 1px solid var(--input-search-border-color);
-  border-radius: 0.75rem;
+  border-radius: var(--ds-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;

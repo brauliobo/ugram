@@ -88,7 +88,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
   flex: 0 0 22px;
   height: 22px;
   justify-content: center;
-  margin-inline-start: 12px;
+  margin-inline-start: var(--ds-space-3);
   width: 22px;
 }
 
@@ -99,7 +99,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
 }
 
 .shared-folder-peer-checkbox .tgico {
-  font-size: 14px;
+  font-size: var(--ds-text-md);
 }
 
 .is-rejected {

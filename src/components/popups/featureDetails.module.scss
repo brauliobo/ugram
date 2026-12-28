@@ -5,7 +5,7 @@
   --popup-max-width: 26.25rem;
 
   &Container {
-    padding: 1rem;
+    padding: var(--ds-space-4);
   }
 
   &Header {
@@ -21,13 +21,13 @@
   }
 
   &Footer {
-    padding: 1.625rem 0 0;
+    padding: var(--ds-space-6) 0 0;
   }
 }
 
 .row {
-  padding-inline-start: 3.75rem;
-  margin-top: .75rem;
+  padding-inline-start: var(--ds-space-14);
+  margin-top: var(--ds-space-3);
 
   &Icon {
     top: 1rem !important;
@@ -38,21 +38,21 @@
   &Subtitle {
     font-size: var(--type-body-size) !important;
     line-height: var(--type-body-leading);
-    margin-top: .0625rem !important;
+    margin-top: var(--ds-space-px) !important;
   }
 }
 
 .caption {
   background-color: var(--light-filled-secondary-text-color);
   border-radius: $border-radius-big;
-  padding: .625rem 1.25rem;
+  padding: var(--ds-space-2-5) var(--ds-space-5);
   text-align: center;
   line-height: var(--type-body-leading);
-  margin-top: 1rem;
+  margin-top: var(--ds-space-4);
 
   &Title {
     font-weight: var(--font-weight-bold);
-    margin-bottom: .125rem;
+    margin-bottom: var(--ds-space-0-5);
   }
 
   &Subtitle {

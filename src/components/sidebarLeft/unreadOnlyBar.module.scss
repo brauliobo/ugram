@@ -1,21 +1,21 @@
 .container {
-  margin: .5rem;
+  margin: var(--ds-space-2);
 }
 
 .bar {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: var(--ds-space-2);
   height: 2.5rem;
-  padding-inline: .75rem .25rem;
-  border-radius: 1.25rem;
+  padding-inline: var(--ds-space-3) var(--ds-space-1);
+  border-radius: var(--ds-radius-2xl);
   background-color: var(--light-filled-primary-color);
   color: var(--primary-color);
 }
 
 .icon {
   flex: 0 0 auto;
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
 }
 
 .title {
@@ -29,8 +29,8 @@
 
 .close {
   flex: 0 0 auto;
-  padding: .375rem;
-  font-size: 1.25rem;
+  padding: var(--ds-space-1-5);
+  font-size: var(--ds-text-2xl);
   color: inherit;
 }
 

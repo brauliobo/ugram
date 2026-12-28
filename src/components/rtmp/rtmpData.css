@@ -1,9 +1,9 @@
 .rtmp-data-row {
   display: flex;
   flex-direction: row;
-  gap: 16px;
+  gap: var(--ds-space-4);
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md-lg);
   overflow: hidden;
   transition: background 0.2s ease-in-out;
 }
@@ -21,9 +21,9 @@
 }
 
 .rtmp-data-row-icon {
-  font-size: 24px;
+  font-size: var(--ds-text-3xl);
   color: var(--secondary-text-color);
-  margin: 16px;
+  margin: var(--ds-space-4);
 }
 
 .rtmp-data-row_danger .rtmp-data-row-icon {
@@ -44,8 +44,8 @@
 
 .rtmp-data-row-item-text,
 .rtmp-data-row-item-text .skeleton-child {
-  font-size: 16px;
-  line-height: 22px;
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-heading);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -58,7 +58,7 @@
 
 .rtmp-data-row-item-text_hidden,
 .rtmp-data-row-item-text_hidden .skeleton-child {
-  font-size: 32px;
+  font-size: var(--ds-text-5xl);
   letter-spacing: -1px;
 }
 
@@ -69,17 +69,17 @@
 .rtmp-data-row-item-label {
   color: var(--secondary-text-color);
   font-family: Roboto;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
   display: flex;
-  gap: 2px;
+  gap: var(--ds-space-0-5);
   pointer-events: none;
 }
 
 .rtmp-data-row_danger .rtmp-data-row-item-label {
   color: var(--danger-color);
-  font-size: 16px;
-  line-height: 22px;
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-heading);
 }
 
 .rtmp-data_contrast .rtmp-data-row-item-label {
@@ -87,7 +87,7 @@
 }
 
 .rtmp-data-row-item-show {
-  font-size: 16px;
+  font-size: var(--ds-text-xl);
   padding: 0;
   width: 20px;
   pointer-events: auto;

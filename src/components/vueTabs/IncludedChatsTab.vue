@@ -161,19 +161,19 @@ onBeforeUnmount(() => {
 .included-chats-categories {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 8px;
+  padding: var(--ds-space-2);
 }
 
 .included-chats-category {
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-md);
   color: var(--primary-text-color);
   display: flex;
-  gap: 10px;
+  gap: var(--ds-space-2-5);
   min-height: 46px;
-  padding-inline: 12px;
+  padding-inline: var(--ds-space-3);
   text-align: start;
 }
 

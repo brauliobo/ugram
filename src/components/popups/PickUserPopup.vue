@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .vue-popup-dialog.popup-forward {
-  padding: 1rem;
+  padding: var(--ds-space-4);
 
   .popup-container {
     width: min(31rem, calc(100vw - 2rem));
@@ -262,17 +262,17 @@ onBeforeUnmount(() => {
     min-height: 0;
     flex-direction: column;
     overflow: hidden;
-    padding: .5rem .75rem 0;
+    padding: var(--ds-space-2) var(--ds-space-3) 0;
   }
 
   .popup-forward-search {
     align-items: center;
     display: flex;
     flex: 0 0 3.25rem;
-    gap: .75rem;
-    margin: 0 .25rem .5rem;
-    padding: 0 .875rem;
-    border-radius: 1.75rem;
+    gap: var(--ds-space-3);
+    margin: 0 var(--ds-space-1) var(--ds-space-2);
+    padding: 0 var(--ds-space-3-5);
+    border-radius: var(--ds-radius-3xl);
     background: var(--input-background-color, var(--surface-color));
     color: var(--secondary-text-color);
 
@@ -293,19 +293,19 @@ onBeforeUnmount(() => {
     flex: 1;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-content: start;
-    gap: .75rem .5rem;
+    gap: var(--ds-space-3) var(--ds-space-2);
     overflow-y: auto;
-    padding: .75rem .25rem 1rem;
+    padding: var(--ds-space-3) var(--ds-space-1) var(--ds-space-4);
     scrollbar-width: thin;
   }
 
   .popup-forward-recipient {
     display: grid;
     min-width: 0;
-    gap: .4rem;
+    gap: var(--ds-space-1-5);
     border: 0;
-    padding: .4rem .2rem;
-    border-radius: .75rem;
+    padding: var(--ds-space-1-5) var(--ds-space-1);
+    border-radius: var(--ds-radius-lg);
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -345,13 +345,13 @@ onBeforeUnmount(() => {
     border-radius: 50%;
     background: var(--primary-color);
     color: #fff;
-    font-size: .75rem;
+    font-size: var(--ds-text-xs);
   }
 
   .popup-forward-recipient-title {
     display: block;
     overflow: hidden;
-    font-size: var(--type-secondary-size, .9rem);
+    font-size: var(--type-secondary-size, var(--ds-text-lg));
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -368,10 +368,10 @@ onBeforeUnmount(() => {
     width: 100%;
     min-height: 3.5rem;
     align-items: center;
-    gap: .8rem;
+    gap: var(--ds-space-3);
     border: 0;
-    border-radius: .75rem;
-    padding: .5rem .75rem;
+    border-radius: var(--ds-radius-lg);
+    padding: var(--ds-space-2) var(--ds-space-3);
     background: transparent;
     color: inherit;
     text-align: start;
@@ -393,12 +393,12 @@ onBeforeUnmount(() => {
 
   .popup-forward-topic-icon {
     color: var(--secondary-text-color);
-    font-size: 1.25rem;
+    font-size: var(--ds-text-2xl);
   }
 
   .popup-forward-loading,
   .popup-forward-error {
-    padding: 1.25rem;
+    padding: var(--ds-space-5);
     text-align: center;
     color: var(--secondary-text-color);
   }

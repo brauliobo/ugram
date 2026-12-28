@@ -4,11 +4,11 @@
   max-width: var(--size, 100%);
 
   margin: 0 auto;
-  margin-top: 1rem;
+  margin-top: var(--ds-space-4);
 
   cursor: pointer;
 }
 
 .AdditionalPadding {
-  padding: 0 1rem;
+  padding: 0 var(--ds-space-4);
 }

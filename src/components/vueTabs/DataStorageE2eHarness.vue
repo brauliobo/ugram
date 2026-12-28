@@ -44,6 +44,6 @@ main.data-storage-e2e-shell(data-testid="data-storage-e2e-shell")
   inline-size: min(100%, 44rem);
   margin-inline: auto;
   min-inline-size: 0;
-  padding: 0.5rem;
+  padding: var(--ds-space-2);
 }
 </style>

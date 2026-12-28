@@ -60,6 +60,6 @@
     width: var(--messages-custom-emoji-size);
     height: var(--messages-custom-emoji-size);
     vertical-align: middle;
-    margin-top: -.125rem;
+    margin-top: calc(var(--ds-space-0-5) * -1);
   }
 }

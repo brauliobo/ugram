@@ -1,9 +1,9 @@
 .popup {
   display: grid;
-  gap: 1rem;
+  gap: var(--ds-space-4);
   min-width: min(32rem, 92vw);
   max-height: min(42rem, 90vh);
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
   overflow: auto;
   color: var(--primary-text-color);
 }
@@ -12,7 +12,7 @@
   display: grid;
   grid-template-columns: 2rem 2.5rem 1fr;
   align-items: center;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }
 
 .header h2 {
@@ -27,12 +27,12 @@
   place-items: center;
   border-radius: 50%;
   background: var(--surface-color);
-  font-size: 1.4rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .body {
   display: grid;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .body h3,
@@ -43,21 +43,21 @@
 .details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .5rem;
+  gap: var(--ds-space-2);
   margin: 0;
 }
 
 .details div {
   display: grid;
-  gap: .2rem;
-  border-radius: .6rem;
-  padding: .65rem;
+  gap: var(--ds-space-1);
+  border-radius: var(--ds-radius-md-lg);
+  padding: var(--ds-space-2-5);
   background: var(--surface-color);
 }
 
 .details dt {
   color: var(--secondary-text-color);
-  font-size: .8rem;
+  font-size: var(--ds-text-base);
 }
 
 .details dd {
@@ -72,13 +72,13 @@
 .field,
 .checkbox {
   display: grid;
-  gap: .35rem;
+  gap: var(--ds-space-1-5);
 }
 
 .field input {
   border: 1px solid var(--border-color);
-  border-radius: .55rem;
-  padding: .6rem;
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-2-5);
   color: inherit;
   background: var(--background-color);
   font: inherit;
@@ -92,5 +92,5 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }

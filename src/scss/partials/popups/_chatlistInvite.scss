@@ -49,14 +49,14 @@
       margin: 0 auto;
 
       &-item {
-        padding: 0 .5rem;
+        padding: 0 var(--ds-space-2);
       }
     }
   }
 
   &-description {
     text-align: center;
-    margin: 1rem 1.5rem .5rem;
+    margin: var(--ds-space-4) var(--ds-space-6) var(--ds-space-2);
   }
 
   &-button {
@@ -66,7 +66,7 @@
 
       &:after {
         position: absolute;
-        margin-inline-start: .25rem;
+        margin-inline-start: var(--ds-space-1);
         content: attr(data-badge);
         color: var(--primary-color);
         background-color: #fff;
@@ -75,7 +75,7 @@
         height: var(--badge-size);
         line-height: var(--badge-size);
         font-size: var(--type-caption-size);
-        padding: 0 .3125rem;
+        padding: 0 var(--ds-space-1);
         top: 50%;
         transform: translateY(-50%);
         opacity: 1;

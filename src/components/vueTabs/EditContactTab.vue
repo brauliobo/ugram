@@ -389,14 +389,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .edit-contact-tab {
   min-height: 100%;
-  padding-block-end: var(--settings-section-gap, 1rem);
+  padding-block-end: var(--settings-section-gap, var(--ds-space-4));
 }
 
 .edit-contact-profile {
   display: grid;
   justify-items: center;
-  gap: .35rem;
-  padding: 1.25rem 1rem 1rem;
+  gap: var(--ds-space-1-5);
+  padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-4);
 }
 
 .edit-contact-note-field textarea {
@@ -415,14 +415,14 @@ onBeforeUnmount(() => {
 .edit-contact-error {
   display: grid;
   min-height: 12rem;
-  padding: 2rem;
+  padding: var(--ds-space-8);
   place-content: center;
   text-align: center;
 }
 
 @media (max-width: 600px) {
   .edit-contact-profile {
-    padding-block-start: 1rem;
+    padding-block-start: var(--ds-space-4);
   }
 }
 </style>

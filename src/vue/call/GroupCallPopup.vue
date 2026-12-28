@@ -217,8 +217,8 @@ onBeforeUnmount(() => {
 .group-call-buttons {
   display: flex;
   align-items: center;
-  gap: .75rem;
-  padding: .75rem 1rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
 }
 
 .group-call-native__heading {
@@ -234,25 +234,25 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.group-call-native__heading h2 { font-size: 1rem; }
-.group-call-native__heading p { color: var(--secondary-text-color); font-size: .875rem; }
-.group-call-native__fingerprint { display: flex; gap: .125rem; }
+.group-call-native__heading h2 { font-size: var(--ds-text-xl); }
+.group-call-native__heading p { color: var(--secondary-text-color); font-size: var(--ds-text-md); }
+.group-call-native__fingerprint { display: flex; gap: var(--ds-space-0-5); }
 .group-call-native__body { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; min-height: 0; }
-.group-call-native__stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; padding: .25rem; min-height: 0; }
+.group-call-native__stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-1); padding: var(--ds-space-1); min-height: 0; }
 .group-call-native__stage[data-count="1"] { grid-template-columns: 1fr; }
-.group-call-participant-video-container { position: relative; min-height: 10rem; overflow: hidden; border: 0; border-radius: .75rem; background: #0b1118; color: #fff; }
-.group-call-participant-video-info { position: absolute; z-index: 2; inset: auto .5rem .5rem; display: flex; justify-content: space-between; padding: .375rem .5rem; border-radius: .5rem; background: rgba(0, 0, 0, .48); }
-.group-call-native__participants { overflow: auto; padding: .5rem; }
-.group-call-participant { display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .5rem; border-radius: .75rem; }
+.group-call-participant-video-container { position: relative; min-height: 10rem; overflow: hidden; border: 0; border-radius: var(--ds-radius-lg); background: #0b1118; color: #fff; }
+.group-call-participant-video-info { position: absolute; z-index: 2; inset: auto .5rem .5rem; display: flex; justify-content: space-between; padding: var(--ds-space-1-5) var(--ds-space-2); border-radius: var(--ds-radius-md); background: rgba(0, 0, 0, .48); }
+.group-call-native__participants { overflow: auto; padding: var(--ds-space-2); }
+.group-call-participant { display: flex; align-items: center; gap: var(--ds-space-3); min-height: 4rem; padding: var(--ds-space-2); border-radius: var(--ds-radius-lg); }
 .group-call-participant__copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .group-call-participant__copy strong,
 .group-call-participant__copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.group-call-participant__copy span { color: var(--secondary-text-color); font-size: .875rem; }
+.group-call-participant__copy span { color: var(--secondary-text-color); font-size: var(--ds-text-md); }
 .group-call-participant__copy .is-unmuted { color: var(--primary-color); }
 .group-call-buttons { justify-content: center; }
 .group-call-participant__moderate { color: var(--secondary-text-color); }
 .group-call-participant__block { color: var(--danger-color); }
-.group-call-button { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.5rem; }
+.group-call-button { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: var(--ds-text-3xl); }
 .group-call-button.active { background: #fff; color: #111; }
 .group-call-button-red { background: var(--danger-color); }
 
@@ -261,8 +261,8 @@ onBeforeUnmount(() => {
   .group-call-native__stage { min-height: 45%; }
   .group-call-native__participants { border-top: 1px solid rgba(255, 255, 255, .08); }
   .group-call-native__header,
-  .group-call-buttons { padding-inline: .625rem; }
-  .group-call-buttons { gap: .5rem; }
+  .group-call-buttons { padding-inline: var(--ds-space-2-5); }
+  .group-call-buttons { gap: var(--ds-space-2); }
   .group-call-button { width: 3rem; height: 3rem; }
 }
 </style>

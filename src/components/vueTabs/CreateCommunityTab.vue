@@ -179,47 +179,47 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
 <style scoped>
 .community-create-tab {
   min-inline-size: 0;
-  padding-block-end: max(1.5rem, env(safe-area-inset-bottom));
+  padding-block-end: max(var(--ds-space-6), env(safe-area-inset-bottom));
 }
 
 .community-create-hero {
-  padding-block: 1rem .5rem;
+  padding-block: var(--ds-space-4) var(--ds-space-2);
 }
 
 .community-create-content,
 .community-create-options {
-  padding-inline: clamp(1rem, 4vw, 1.5rem);
+  padding-inline: clamp(var(--ds-space-4), 4vw, var(--ds-space-6));
 }
 
 .community-create-radio {
   flex: 0 0 auto;
-  margin-inline-end: 1rem;
+  margin-inline-end: var(--ds-space-4);
 }
 
 .community-create-error {
-  margin: 1rem 1.5rem;
+  margin: var(--ds-space-4) var(--ds-space-6);
   color: var(--danger-color);
 }
 
 .community-create-actions {
-  padding: 1rem clamp(1rem, 4vw, 1.5rem);
+  padding: var(--ds-space-4) clamp(var(--ds-space-4), 4vw, var(--ds-space-6));
 }
 
 .community-create-actions .btn-primary {
   inline-size: 100%;
   min-block-size: 3rem;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
 }
 
 @media (max-width: 600px) {
   .community-create-content,
   .community-create-options,
   .community-create-actions {
-    padding-inline: 1rem;
+    padding-inline: var(--ds-space-4);
   }
 
   .community-create-error {
-    margin-inline: 1rem;
+    margin-inline: var(--ds-space-4);
   }
 }
 </style>

@@ -4,7 +4,7 @@
   width: 100%;
   margin: 0 auto;
   display: grid;
-  gap: 1.5rem;
+  gap: var(--ds-space-6);
   grid-template-columns: 100%;
 }
 
@@ -12,8 +12,8 @@
   --height: #{$input-height};
   --border-radius: #{$input-border-radius};
   // --padding: calc((var(--height) - var(--border-width) * 2 - var(--line-height)) / 2);
-  --padding: 0.8125rem;
-  --padding-horizontal: 1rem;
+  --padding: var(--ds-space-3);
+  --padding-horizontal: var(--ds-space-4);
   --border-width: 1px;
   position: relative;
   display: flex;
@@ -31,15 +31,15 @@
     width: 0;
     
     border: solid var(--secondary-text-color);
-    border-radius: 1px;
+    border-radius: var(--ds-radius-2xs);
     border-width: 0 2px 2px 0;
     display: inline-block;
-    padding: 5px;
+    padding: var(--ds-space-1);
     vertical-align: middle;
     
     z-index: 2;
     
-    margin-top: -9px;
+    margin-top: calc(var(--ds-space-2) * -1);
     transform: rotate(45deg);
     transition: .2s transform, .2s border-color;
   }
@@ -55,7 +55,7 @@
     background-color: var(--surface-color);
     transform-origin: var(--transform-origin-left-center);
     pointer-events: none;
-    margin-top: calc((var(--height) - 1.5rem) / 2); // * Center of first line
+    margin-top: calc((var(--height) - var(--ds-space-6)) / 2); // * Center of first line
     white-space: nowrap;
 
     @include animation-level(2) {
@@ -88,7 +88,7 @@
     transform: translateY(-50%);
     width: 1.5rem;
     height: 1.5rem;
-    border-radius: .375rem;
+    border-radius: var(--ds-radius-sm);
     pointer-events: none;
   }
   
@@ -172,7 +172,7 @@
     } */
 
     &:focus ~ .arrow-down {
-      margin-top: -4px;
+      margin-top: calc(var(--ds-space-1) * -1);
       transform: rotate(225deg);
       border-color: var(--primary-color);
     }
@@ -198,7 +198,7 @@
     &:disabled ~ label,
     &.force-focus ~ label {
       transform: translate(calc(-.1875rem + (1rem - var(--padding-horizontal))), calc(var(--height) / -2 + .0625rem)) scale(.75);
-      padding: 0 .3125rem;
+      padding: 0 var(--ds-space-1);
       opacity: 1;
     }
 
@@ -234,7 +234,7 @@
     position: absolute;
     opacity: 0;
     max-width: 100%;
-    padding-inline-end: 0.5rem;
+    padding-inline-end: var(--ds-space-2);
     inset-inline-start: var(--padding-horizontal);
     z-index: 1;
     @include text-overflow(true);
@@ -317,18 +317,18 @@
 
 .input-field-password {
   .input-field-input {
-    padding-inline-end: 2.5rem;
+    padding-inline-end: var(--ds-space-10);
     max-height: var(--height);
 
     &[type="password"] {
-      font-size: var(--font-size, 1rem);
+      font-size: var(--font-size, var(--ds-text-xl));
       line-height: var(--line-height, 1.4);
       letter-spacing: .125rem;
       font-family: Arial, Helvetica, sans-serif; // roboto is weird here, can't make them centered
 
       html.is-ios & {
         // ! меньше 1rem будет зумить поле
-        font-size: 1rem;
+        font-size: var(--ds-text-xl);
       }
 
       &::-ms-reveal {
@@ -341,11 +341,11 @@
     position: absolute;
     right: .375rem;
     z-index: 2;
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     color: $placeholder-color;
     cursor: pointer;
     transition: color .2s;
-    padding: .5rem;
+    padding: var(--ds-space-2);
     display: flex;
     align-items: center;
     justify-content: center;

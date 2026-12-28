@@ -49,7 +49,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <style lang="scss">
 .password-popup-content {
-  padding-top: .5rem;
+  padding-top: var(--ds-space-2);
 }
 
 .password-popup-field,
@@ -58,7 +58,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .password-popup-label {
-  margin-bottom: .375rem;
+  margin-bottom: var(--ds-space-1-5);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
 }
@@ -66,13 +66,13 @@ onBeforeUnmount(() => lifecycle.dispose());
 .password-popup-input-wrap {
   grid-template-columns: minmax(0, 1fr) 2.75rem;
   border: 1px solid var(--input-border-color, var(--secondary-text-color));
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
 }
 
 .password-popup-input {
   min-width: 0;
   height: 3rem;
-  padding: 0 .875rem;
+  padding: 0 var(--ds-space-3-5);
   border: 0;
   outline: 0;
   background: transparent;
@@ -85,6 +85,6 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .password-popup-recovery {
-  margin-top: .75rem;
+  margin-top: var(--ds-space-3);
 }
 </style>

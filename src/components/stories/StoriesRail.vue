@@ -48,12 +48,12 @@ onBeforeUnmount(() => {
 .stories-rail {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--ds-space-2);
   min-height: 92px;
   max-height: 92px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 6px;
+  padding: var(--ds-space-1-5);
   opacity: 1;
   transition: min-height .18s ease, max-height .18s ease, padding .18s ease, opacity .18s ease;
 }
@@ -67,10 +67,10 @@ onBeforeUnmount(() => {
   opacity: 0;
   pointer-events: none;
 }
-.stories-rail-item { display:grid; flex:0 0 66px; gap:4px; justify-items:center; border:0; color:var(--primary-text-color); background:transparent; cursor:pointer; }
-.stories-rail-avatar { display:grid; width:54px; height:54px; place-items:center; overflow:hidden; border:2px solid var(--accent-color, #8774e1); border-radius:50%; background:var(--secondary-bg-color, #263747); font-size:20px; }
+.stories-rail-item { display:grid; flex:0 0 66px; gap: var(--ds-space-1); justify-items:center; border:0; color:var(--primary-text-color); background:transparent; cursor:pointer; }
+.stories-rail-avatar { display:grid; width:54px; height:54px; place-items:center; overflow:hidden; border:2px solid var(--accent-color, #8774e1); border-radius: 50%; background:var(--secondary-bg-color, #263747); font-size: var(--ds-text-2xl); }
 .stories-rail-avatar.is-read { border-color:var(--secondary-text-color, #8d99a8); }
 .stories-rail-avatar img { width:100%; height:100%; object-fit:cover; }
-.stories-rail-name { max-width:66px; overflow:hidden; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+.stories-rail-name { max-width:66px; overflow:hidden; font-size: var(--ds-text-xs); text-overflow:ellipsis; white-space:nowrap; }
 </style>
 

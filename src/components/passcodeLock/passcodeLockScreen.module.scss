@@ -18,8 +18,8 @@
 
   width: 320px;
   max-width: 100%;
-  padding: 16px 24px;
-  border-radius: 20px;
+  padding: var(--ds-space-4) var(--ds-space-6);
+  border-radius: var(--ds-radius-2xl);
 
   background-color: var(--surface-color);
 
@@ -29,19 +29,19 @@
 }
 
 :global(.passcode-lock-title) {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--ds-space-4);
   color: var(--primary-text-color);
-  font-size: var(--font-size-title, 1.125rem);
+  font-size: var(--font-size-title, var(--ds-text-xl-lg));
   font-weight: var(--font-weight-medium, 500);
   line-height: 1.35;
   text-align: center;
 }
 
 .Description {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
   color: var(--secondary-text-color);
-  padding: 0 .5rem;
+  padding: 0 var(--ds-space-2);
 }
 
 .Input {
@@ -75,8 +75,8 @@
 
 :global(.passcode-error) {
   min-height: 1.25rem;
-  margin-top: .375rem;
+  margin-top: var(--ds-space-1-5);
   color: var(--danger-color);
-  font-size: .875rem;
-  line-height: 1.25rem;
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
 }

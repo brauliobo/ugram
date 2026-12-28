@@ -258,7 +258,7 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
 .creation-location-retry {
   color: var(--danger-color);
   display: block;
-  margin-block-start: .5rem;
+  margin-block-start: var(--ds-space-2);
   padding: 0;
   border: 0;
   background: none;

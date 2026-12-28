@@ -130,7 +130,7 @@ form.suggest-post-content(
 
 <style lang="scss">
 .suggest-post-content {
-  padding: .5rem 0;
+  padding: var(--ds-space-2) 0;
 }
 
 .suggest-post-side {
@@ -140,18 +140,18 @@ form.suggest-post-content(
 }
 
 .suggest-post-side-first {
-  margin-inline: 0 .25rem;
+  margin-inline: 0 var(--ds-space-1);
 }
 
 .suggest-post-side-last {
-  margin-inline: .25rem 0;
+  margin-inline: var(--ds-space-1) 0;
 }
 
 .suggest-post-star,
 .suggest-post-dropdown {
   display: flex;
   color: var(--secondary-text-color);
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
 }
 
 .suggest-post-star {
@@ -168,9 +168,9 @@ form.suggest-post-content(
 }
 
 .suggest-post-caption {
-  padding: .25rem 1rem;
+  padding: var(--ds-space-1) var(--ds-space-4);
   color: var(--secondary-text-color);
-  font-size: 14px;
+  font-size: var(--ds-text-md);
 }
 
 .suggest-post-spacer {
@@ -187,7 +187,7 @@ form.suggest-post-content(
 }
 
 .suggest-post-clear-time {
-  margin: -.5rem;
+  margin: calc(var(--ds-space-2) * -1);
 }
 
 .suggest-post-submit {
@@ -196,7 +196,7 @@ form.suggest-post-content(
 
 @media (max-width: 480px) {
   .suggest-post-content {
-    padding-bottom: max(.5rem, env(safe-area-inset-bottom));
+    padding-bottom: max(var(--ds-space-2), env(safe-area-inset-bottom));
   }
 }
 </style>

@@ -70,7 +70,7 @@ button.private-search-result.row.row-clickable.hover-effect(
   width: 100%;
   min-height: 4.5rem;
   border: 0;
-  border-radius: var(--border-radius-medium, .75rem);
+  border-radius: var(--border-radius-medium, var(--ds-radius-lg));
   color: inherit;
   text-align: start;
 }

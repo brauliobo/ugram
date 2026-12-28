@@ -32,7 +32,7 @@ button.edit-bot-avatar.avatar-edit(
   width: 120px;
   height: 120px;
   padding: 0;
-  margin: 1rem auto;
+  margin: var(--ds-space-4) auto;
   overflow: hidden;
   border: 0;
   border-radius: 50%;
@@ -63,7 +63,7 @@ button.edit-bot-avatar.avatar-edit(
   position: absolute;
   inset: 50% auto auto 50%;
   color: #fff;
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
   transform: translate(-50%, -50%);
 }
 </style>

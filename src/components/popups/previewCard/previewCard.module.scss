@@ -30,8 +30,8 @@
   overflow: hidden;
 
   font-weight: var(--font-weight-bold);
-  --padding-top: 0.75rem;
-  padding: var(--padding-top) var(--content-padding-x) 0.5rem;
+  --padding-top: var(--ds-space-3);
+  padding: var(--padding-top) var(--content-padding-x) var(--ds-space-2);
 
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
@@ -54,7 +54,7 @@
   color: var(--primary-color);
   transition: transform 0.2s, background-color 0.2s;
 
-  padding: 0.25rem;
+  padding: var(--ds-space-1);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -161,23 +161,23 @@
 .resultTitleWrapper {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .resultTitle {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
+  gap: var(--ds-space-0-5);
 }
 
 .resultLanguage {
   position: relative;
   overflow: hidden;
-  padding: 0.125rem 0.25rem;
+  padding: var(--ds-space-0-5) var(--ds-space-1);
   color: var(--primary-color);
 
   cursor: pointer;
-  border-radius: 0.5rem;
+  border-radius: var(--ds-radius-md);
 
   @include hover-global(blue, background-color, true);
   --ripple-color: hsla(from var(--primary-color) h s l / 0.1);
@@ -186,13 +186,13 @@
 .resultContent {
   position: relative;
   background-color: var(--surface-color);
-  padding: 0.25rem var(--content-padding-x) var(--content-padding-y);
+  padding: var(--ds-space-1) var(--content-padding-x) var(--content-padding-y);
   z-index: 1;
 }
 
 .richTextScrollable {
   max-height: var(--preview-scrollable-max-height, 160px);
-  --mask-padding: 0.75rem;
+  --mask-padding: var(--ds-space-3);
   --mask-top: 0px;
   --mask-bottom: 0px;
 
@@ -223,7 +223,7 @@
   }
 
   &Content {
-    padding-right: 0.5rem;
+    padding-right: var(--ds-space-2);
     white-space: pre-wrap;
     word-wrap: break-word;
     user-select: text;
@@ -246,22 +246,22 @@
 
 .resultSkeleton {
   height: 102px;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md-lg);
 }
 
 .emojifyCheckbox {
   position: relative;
   overflow: hidden;
-  --padding: 6px;
-  padding: var(--padding) 12px var(--padding) var(--padding);
+  --padding: var(--ds-space-1-5);
+  padding: var(--padding) var(--ds-space-3) var(--padding) var(--padding);
   color: var(--secondary-text-color);
   display: flex;
   align-items: center;
   gap: var(--padding);
-  font-size: 13px;
+  font-size: var(--ds-text-base);
 
   cursor: pointer;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
 
   @include hover-global(gray, background-color, true);
 
@@ -271,7 +271,7 @@
 }
 
 .copyButton {
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
   width: 32px;
   height: 32px;
 

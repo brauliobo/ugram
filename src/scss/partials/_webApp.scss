@@ -15,7 +15,7 @@
     right: 0.5rem;
     z-index: 999;
     flex-direction: row;
-    gap: .5rem;
+    gap: var(--ds-space-2);
     display: none;
 
     .btn-icon {
@@ -109,9 +109,9 @@
   &-button {
     display: block;
     text-transform: uppercase;
-    padding: 0 1.0625rem;
+    padding: 0 var(--ds-space-4);
     height: 44px;
-    line-height: 44px;
+    line-height: var(--ds-leading-display);
 
     position: absolute;
     left: 0.5rem;
@@ -188,7 +188,7 @@
     }
 
     .custom-emoji {
-      margin-inline-end: .25rem;
+      margin-inline-end: var(--ds-space-1);
     }
   }
 }

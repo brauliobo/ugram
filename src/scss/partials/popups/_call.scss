@@ -23,7 +23,7 @@
       // the header even when the close and action clusters have different
       // widths.
       justify-content: space-between;
-      padding: .25rem .5rem;
+      padding: var(--ds-space-1) var(--ds-space-2);
     }
   }
 }
@@ -116,7 +116,7 @@
   &-header-actions {
     display: flex;
     align-items: center;
-    gap: .25rem;
+    gap: var(--ds-space-1);
     margin-inline-start: auto;
   }
 
@@ -133,7 +133,7 @@
     white-space: nowrap;
 
     .emoji {
-      margin: 0 .125rem;
+      margin: 0 var(--ds-space-0-5);
     }
   }
 
@@ -156,7 +156,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
     z-index: 0;
 
     @include animation-level(2) {
@@ -179,19 +179,19 @@
     .call-avatar {
       width: 2.5rem;
       height: 2.5rem;
-      margin-bottom: .375rem;
+      margin-bottom: var(--ds-space-1-5);
 
       .avatar-full {
-        font-size: 1rem;
+        font-size: var(--ds-text-xl);
       }
     }
 
     .call-title {
-      font-size: 1rem;
+      font-size: var(--ds-text-xl);
     }
 
     .call-subtitle {
-      font-size: .75rem;
+      font-size: var(--ds-text-xs);
     }
   }
 
@@ -202,7 +202,7 @@
     border-radius: 50%;
     overflow: hidden;
     flex: 0 0 auto;
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--ds-space-6);
     background: rgba(255, 255, 255, .1);
     opacity: 0;
     z-index: 0;
@@ -212,7 +212,7 @@
     }
 
     .avatar-full {
-      font-size: 3.5rem;
+      font-size: var(--ds-text-5xl);
       width: 100%;
       height: 100%;
 
@@ -224,14 +224,14 @@
 
   &-title {
     font-weight: var(--font-weight-bold);
-    font-size: 1.75rem;
-    margin-bottom: .0625rem;
+    font-size: var(--ds-text-4xl);
+    margin-bottom: var(--ds-space-px);
     text-align: center;
     opacity: 0;
   }
 
   &-subtitle {
-    font-size: 1rem;
+    font-size: var(--ds-text-xl);
     opacity: 0;
     text-align: center;
   }
@@ -440,21 +440,21 @@
     z-index: 2;
     width: 100%;
     align-items: center;
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
     pointer-events: none;
   }
 
   &-party-state {
     height: 1.625rem;
-    border-radius: 1.625rem;
-    line-height: 1.625rem;
+    border-radius: var(--ds-radius-3xl);
+    line-height: var(--ds-leading-display);
     background-color: rgba(255, 255, 255, .2);
     color: #fff;
-    padding: 0 .625rem;
-    font-size: .875rem;
+    padding: 0 var(--ds-space-2-5);
+    font-size: var(--ds-text-md);
     display: flex;
     align-items: center;
-    margin-top: 1rem;
+    margin-top: var(--ds-space-4);
     backdrop-filter: var(--blur-off, blur(25px));
     font-weight: var(--font-weight-bold);
     opacity: 0;
@@ -468,8 +468,8 @@
     .lottie-icon {
       width: 1.875rem !important;
       height: 1.875rem !important;
-      margin-right: .25rem;
-      margin-left: -.25rem;
+      margin-right: var(--ds-space-1);
+      margin-left: calc(var(--ds-space-1) * -1);
       flex: 0 0 auto;
     }
 

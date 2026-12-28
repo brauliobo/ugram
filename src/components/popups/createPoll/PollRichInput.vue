@@ -58,9 +58,9 @@ onBeforeUnmount(() => inputField.input.removeEventListener('keydown', forwardKey
 .poll-rich-input {
   position: relative;
   min-height: 2.75rem;
-  padding: .625rem .75rem;
+  padding: var(--ds-space-2-5) var(--ds-space-3);
   border: 1px solid var(--input-border-color, var(--border-color));
-  border-radius: .625rem;
+  border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
   background: var(--surface-color, var(--background-color));
 

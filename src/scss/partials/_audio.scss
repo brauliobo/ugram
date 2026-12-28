@@ -403,7 +403,7 @@
     &-container {
       position: relative;
       height: 23px;
-      margin-top: 1px;
+      margin-top: var(--ds-space-px);
       display: flex;
       align-items: center;
     }
@@ -427,20 +427,20 @@
 
   // &.audio-48 {
     --icon-size: 3rem;
-    --icon-margin: .5625rem;
+    --icon-margin: var(--ds-space-2);
     height: var(--icon-size);
 
     .audio-details {
-      margin-top: 3px;
+      margin-top: var(--ds-space-0-5);
       margin-bottom: 0;
     }
 
     .audio-title {
-      margin-bottom: -2px;
+      margin-bottom: calc(var(--ds-space-0-5) * -1);
     }
 
     &.can-transcribe {
-      padding-inline-end: 2.25rem;
+      padding-inline-end: var(--ds-space-8);
     }
 
     .part {
@@ -458,8 +458,8 @@
     background: var(--light-filled-message-primary-color);
     color: var(--message-primary-color);
     width: max-content;
-    font-size: 1.1875rem;
-    border-radius: 0.3125rem;
+    font-size: var(--ds-text-xl-lg);
+    border-radius: var(--ds-radius-xs);
     width: 2rem;
     height: 1.5rem;
     display: flex;
@@ -468,8 +468,8 @@
     position: absolute;
     overflow: hidden;
     align-self: flex-end;
-    margin-right: -2.25rem;
-    margin-top: -1rem;
+    margin-right: calc(var(--ds-space-8) * -1);
+    margin-top: calc(var(--ds-space-4) * -1);
 
     @include hover() {
       &:after {
@@ -544,14 +544,14 @@
 
     .audio-time {
       flex: 0 0 auto;
-      margin-right: .25rem;
+      margin-right: var(--ds-space-1);
     }
   }
 
   // * for audio
   &-title, 
   &-subtitle {
-    margin-left: -1px;
+    margin-left: calc(var(--ds-space-px) * -1);
   }
 
   // * for audio
@@ -563,13 +563,13 @@
   &.is-voice {
     .audio-time {
       line-height: 1;
-      margin-left: -1px;
-      margin-top: 7px;
+      margin-left: calc(var(--ds-space-px) * -1);
+      margin-top: var(--ds-space-1-5);
       align-items: center;
     }
 
     .progress-line {
-      margin-top: 4px;
+      margin-top: var(--ds-space-1);
       margin-inline-start: 0;
       min-width: string.unquote('min(#{$media-file-min-width}, 100%)');
 
@@ -603,7 +603,7 @@
           height: .5rem;
           background-color: var(--primary-color);
           border-radius: 50%;
-          margin-left: .375rem;
+          margin-left: var(--ds-space-1-5);
         }
       }
 
@@ -616,10 +616,10 @@
   // * for audio
   .progress-line {
     --height: 2px;
-    --border-radius: 4px;
+    --border-radius: var(--ds-radius-xs);
     --thumb-size: .75rem;
     flex: 1 1 auto;
-    margin: 0 6px 0 5px; // margin-right due to overflow
+    margin: 0 var(--ds-space-1-5) 0 var(--ds-space-1); // margin-right due to overflow
   }
 
   &-with-thumb {

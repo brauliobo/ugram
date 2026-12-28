@@ -1,8 +1,8 @@
 .input {
-  --padding-horizontal: 2.75rem;
+  --padding-horizontal: var(--ds-space-10);
   --height: 48px;
-  --border-radius: 12px;
-  --padding: 0.8125rem;
+  --border-radius: var(--ds-radius-lg);
+  --padding: var(--ds-space-3);
 
   .inputIcon {
     position: absolute;
@@ -10,7 +10,7 @@
     top: 0.625rem;
     width: 1.375rem;
     height: 1.375rem;
-    font-size: 1.375rem;
+    font-size: var(--ds-text-2xl);
     z-index: 2;
     color: var(--primary-color);
 
@@ -30,7 +30,7 @@
   }
 
   :global(.input-field-input) {
-    padding-left: 2.75rem;
-    padding-right: 5rem;
+    padding-left: var(--ds-space-10);
+    padding-right: var(--ds-space-16);
   }
 }

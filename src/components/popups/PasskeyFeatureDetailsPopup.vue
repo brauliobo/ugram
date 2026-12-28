@@ -67,7 +67,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <style lang="scss">
 .passkey-feature {
-  padding: 1rem;
+  padding: var(--ds-space-4);
 }
 
 .passkey-feature-header {
@@ -78,11 +78,11 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .passkey-feature-placeholder {
-  font-size: 5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .passkey-feature-title {
-  margin: .5rem 0 .25rem;
+  margin: var(--ds-space-2) 0 var(--ds-space-1);
   font-size: var(--type-display-size);
   line-height: var(--type-display-leading);
 }
@@ -101,8 +101,8 @@ onBeforeUnmount(() => lifecycle.dispose());
 .passkey-feature-row {
   position: relative;
   display: flex;
-  gap: 1rem;
-  margin-top: .75rem;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-3);
   min-height: 3rem;
   align-items: center;
 }
@@ -111,7 +111,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   width: 2.75rem;
   flex: 0 0 2.75rem;
   color: var(--primary-color);
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
   text-align: center;
 }
 
@@ -120,15 +120,15 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .passkey-feature-error {
-  margin-top: .75rem;
+  margin-top: var(--ds-space-3);
   color: var(--danger-color);
   text-align: center;
 }
 
 .passkey-feature-footer {
   display: grid;
-  gap: .5rem;
-  padding-top: 1.625rem;
+  gap: var(--ds-space-2);
+  padding-top: var(--ds-space-6);
 }
 
 .passkey-feature-footer button {

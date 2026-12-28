@@ -77,7 +77,7 @@ onBeforeUnmount(() => requestId++);
 }
 
 .folders-sidebar__folder-item-native-emoji {
-  font-size: 22px;
+  font-size: var(--ds-text-2xl);
   line-height: 1;
   display: inline-flex;
   align-items: center;

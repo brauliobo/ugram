@@ -3,17 +3,17 @@
     margin-bottom: 0px;
   }
   .popup-title {
-    padding: 0 12px;
-    line-height: 40px;
+    padding: 0 var(--ds-space-3);
+    line-height: var(--ds-leading-display);
   }
   .popup-container {
-    padding: 12px;
+    padding: var(--ds-space-3);
     max-width: 360px;
-    border-radius: 16px;
+    border-radius: var(--ds-radius-xl);
   }
 
   .popup-body {
-    padding-top: 12px;
+    padding-top: var(--ds-space-3);
   }
 }
 
@@ -23,7 +23,7 @@
     display: flex;
     margin: 0 auto;
     width: min-content;
-    margin-bottom: 8px;
+    margin-bottom: var(--ds-space-2);
 
     transform-origin: 50% 100%;
 
@@ -34,15 +34,15 @@
     position: absolute;
     top: 6px;
     left: 12px;
-    font-size: 20px;
+    font-size: var(--ds-text-2xl);
     color: white;
   }
   &__pin-count {
     position: absolute;
     top: 6px;
     right: 12px;
-    font-size: 16px;
-    line-height: 20px;
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-relaxed);
     color: white;
     font-weight: 500;
     opacity: 0;
@@ -53,11 +53,11 @@
   &__bar {
     display: flex;
     height: 2rem;
-    margin: 0 4px;
-    margin-bottom: 8px;
+    margin: 0 var(--ds-space-1);
+    margin-bottom: var(--ds-space-2);
 
-    font-size: 16px;
-    line-height: 20px;
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-relaxed);
     font-weight: 500;
 
     --radius: 10px;
@@ -65,7 +65,7 @@
 
   &__bar-left {
     flex: 1;
-    padding: 6px 12px;
+    padding: var(--ds-space-1-5) var(--ds-space-3);
     background-color: var(--limit-line-empty-background);
     border-top-left-radius: var(--radius);
     border-bottom-left-radius: var(--radius);
@@ -73,7 +73,7 @@
 
   &__bar-right {
     flex: 1;
-    padding: 6px 12px;
+    padding: var(--ds-space-1-5) var(--ds-space-3);
     color: white;
     background: linear-gradient(84.4deg, #6C93FF -4.85%, #976FFF 51.72%, #DF69D1 110.7%);
     border-top-right-radius: var(--radius);
@@ -85,7 +85,7 @@
   }
 
   &__description {
-    padding: 16px 12px;
+    padding: var(--ds-space-4) var(--ds-space-3);
 
     b {
       font-weight: 700;
@@ -94,14 +94,14 @@
 
   &__actions {
     display: flex;
-    gap: 10px;
+    gap: var(--ds-space-2-5);
     justify-content: flex-end;
-    padding: 4px 8px;
+    padding: var(--ds-space-1) var(--ds-space-2);
 
     .popup-button {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: var(--ds-space-1-5);
       margin-inline-end: 0 !important;
     }
   }

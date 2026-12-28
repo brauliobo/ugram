@@ -118,17 +118,17 @@ footer.popup-footer.abitlarger
 <style scoped>
 .make-paid-section {
   display: grid;
-  gap: var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-3, var(--ds-space-3));
 }
 
 .make-paid-input-wrap {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-2, 0.5rem);
-  padding: 0 var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-2, var(--ds-space-2));
+  padding: 0 var(--ds-space-3, var(--ds-space-3));
   min-height: 3rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--ds-radius-md, 0.75rem);
+  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: var(--surface-color);
 }
 
@@ -138,7 +138,7 @@ footer.popup-footer.abitlarger
 
 .make-paid-star {
   color: var(--warning-color, var(--primary-color));
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .make-paid-input {
@@ -148,13 +148,13 @@ footer.popup-footer.abitlarger
   outline: none;
   background: transparent;
   color: var(--primary-text-color);
-  font-size: var(--type-body-size, 1rem);
+  font-size: var(--type-body-size, var(--ds-text-xl));
 }
 
 .make-paid-caption {
   margin: 0;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.875rem);
+  font-size: var(--type-caption-size, var(--ds-text-md));
   line-height: var(--type-caption-leading, 1.35);
 }
 </style>

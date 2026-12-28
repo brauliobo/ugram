@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
   width: min(100%, 1040px);
   height: min(100%, 900px);
   grid-template-rows: auto minmax(0, 1fr);
-  padding: 1rem 1.5rem 1.5rem;
+  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
 }
 
 .profile-detail-viewer-toolbar {
@@ -151,19 +151,19 @@ onBeforeUnmount(() => {
   min-height: 3rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .profile-detail-viewer-heading {
   display: grid;
-  gap: .125rem;
+  gap: var(--ds-space-0-5);
 }
 
 .profile-detail-viewer-heading span,
 .profile-detail-viewer-caption span,
 .profile-detail-viewer-status {
   color: #a6b5c7;
-  font-size: .875rem;
+  font-size: var(--ds-text-md);
 }
 
 .profile-detail-viewer-close,
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   color: #fff;
   background: rgb(35 48 63 / 88%);
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
   cursor: pointer;
 }
 
@@ -199,7 +199,7 @@ onBeforeUnmount(() => {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-items: center;
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .profile-detail-viewer-card {
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   background: #172331;
   box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 32%);
 }
@@ -234,8 +234,8 @@ onBeforeUnmount(() => {
   min-height: 3.25rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: .75rem 1rem;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-3) var(--ds-space-4);
 }
 
 .profile-detail-viewer-spinner {
@@ -248,14 +248,14 @@ onBeforeUnmount(() => {
 }
 
 .profile-detail-viewer-error {
-  padding: 2rem;
+  padding: var(--ds-space-8);
   color: #ff8c8c;
 }
 
 .profile-detail-viewer-gift {
   width: min(100%, 440px);
-  padding: 1rem;
-  gap: 1rem;
+  padding: var(--ds-space-4);
+  gap: var(--ds-space-4);
 }
 
 .profile-detail-viewer-gift-art {
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
   min-height: 17rem;
   place-items: center;
   overflow: hidden;
-  border-radius: .875rem;
+  border-radius: var(--ds-radius-lg-xl);
   background: radial-gradient(circle at center, var(--profile-gift-center, #485ac2), var(--profile-gift-edge, #202a58));
 }
 
@@ -289,13 +289,13 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   color: rgb(255 255 255 / 80%);
-  font-size: 5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .profile-detail-viewer-gift-details {
   display: grid;
-  gap: .75rem;
-  padding: .25rem .5rem .5rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-1) var(--ds-space-2) var(--ds-space-2);
 }
 
 .profile-detail-viewer-gift-details h1,
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
 .profile-detail-viewer-gift-details dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: .375rem .75rem;
+  gap: var(--ds-space-1-5) var(--ds-space-3);
   margin: 0;
 }
 
@@ -344,11 +344,11 @@ onBeforeUnmount(() => {
 @media (max-width: 640px) {
   .profile-detail-viewer-shell {
     height: 100%;
-    padding: .5rem;
+    padding: var(--ds-space-2);
   }
 
   .profile-detail-viewer-stage {
-    gap: .25rem;
+    gap: var(--ds-space-1);
   }
 
   .profile-detail-viewer-nav {
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
   }
 
   .profile-detail-viewer-card {
-    border-radius: .75rem;
+    border-radius: var(--ds-radius-lg);
   }
 
   .profile-detail-viewer-gift-art {

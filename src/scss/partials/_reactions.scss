@@ -2,8 +2,8 @@
   user-select: none;
 
   &-like-block {
-    --margin-vertical: .375rem;
-    --margin-horizontal: .375rem;
+    --margin-vertical: var(--ds-space-1-5);
+    --margin-horizontal: var(--ds-space-1-5);
     display: flex;
     flex-wrap: wrap;
     margin-top: calc(var(--margin-vertical) / -2);
@@ -15,7 +15,7 @@
   }
 
   &-block {
-    margin-top: -.125rem;
+    margin-top: calc(var(--ds-space-0-5) * -1);
     position: relative;
   }
 
@@ -66,9 +66,9 @@
     display: flex;
     color: #8EDEFF;
     align-items: center;
-    gap: .5rem;
+    gap: var(--ds-space-2);
     text-transform: uppercase;
-    margin-inline-start: 2.5rem;
+    margin-inline-start: var(--ds-space-10);
     font-weight: var(--font-weight-bold);
     cursor: pointer;
     white-space: nowrap;
@@ -96,8 +96,8 @@
         left: 50%;
         transform: translate(-50%, -50%);
         font-size: var(--type-caption-size);
-        margin-top: .5px;
-        margin-inline-start: -.25px;
+        margin-top: var(--ds-space-px);
+        margin-inline-start: calc(var(--ds-space-px) * -1);
       }
     }
   }

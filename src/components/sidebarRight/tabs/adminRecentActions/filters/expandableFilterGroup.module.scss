@@ -1,8 +1,8 @@
 .Row {
-  --padding: 12px;
+  --padding: var(--ds-space-3);
 
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-md);
 
   display: flex;
   align-items: center;
@@ -38,21 +38,21 @@
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--ds-space-2);
     justify-content: space-between;
   }
 
   &Offset {
-    padding-left: 20px;
+    padding-left: var(--ds-space-5);
   }
 }
 
 .Count {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--ds-space-0-5);
   color: var(--secondary-text-color);
-  font-size: 14px;
+  font-size: var(--ds-text-md);
 
   &Arrow {
     transition: transform 0.28s ease-in-out;

@@ -43,10 +43,10 @@ div.auto-delete-custom-time-content(data-testid="auto-delete-custom-time-content
 
 <style lang="scss">
 .auto-delete-custom-time-content {
-  padding: 0 12px;
+  padding: 0 var(--ds-space-3);
 }
 
 .auto-delete-custom-time-description {
-  margin-bottom: 1rem;
+  margin-bottom: var(--ds-space-4);
 }
 </style>

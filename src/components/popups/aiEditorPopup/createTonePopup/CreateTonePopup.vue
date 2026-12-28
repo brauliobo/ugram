@@ -162,14 +162,14 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .ai-tone-popup-layout { display: flex; flex-direction: column; max-height: min(720px, 100vh); }
-.ai-tone-popup-header { display: flex; align-items: center; min-height: 4rem; padding: .75rem 1rem; }
-.ai-tone-popup-body { overflow: auto; padding: 0 1.25rem 1rem; }
-.ai-tone-field { display: grid; gap: .4rem; margin-bottom: 1rem; font-weight: var(--font-weight-bold); }
+.ai-tone-popup-header { display: flex; align-items: center; min-height: 4rem; padding: var(--ds-space-3) var(--ds-space-4); }
+.ai-tone-popup-body { overflow: auto; padding: 0 var(--ds-space-5) var(--ds-space-4); }
+.ai-tone-field { display: grid; gap: var(--ds-space-1-5); margin-bottom: var(--ds-space-4); font-weight: var(--font-weight-bold); }
 .ai-tone-field input,
-.ai-tone-field textarea { padding: .75rem; border: 1px solid var(--border-color); border-radius: .75rem; background: var(--surface-color); color: var(--primary-text-color); font: inherit; }
+.ai-tone-field textarea { padding: var(--ds-space-3); border: 1px solid var(--border-color); border-radius: var(--ds-radius-lg); background: var(--surface-color); color: var(--primary-text-color); font: inherit; }
 .ai-tone-field textarea { min-height: 7rem; resize: vertical; }
 .ai-tone-field small { color: var(--secondary-text-color); font-weight: normal; }
-.ai-tone-author { display: flex; gap: .5rem; align-items: center; }
+.ai-tone-author { display: flex; gap: var(--ds-space-2); align-items: center; }
 .ai-tone-error { color: var(--danger-color); text-align: center; }
-.ai-tone-popup-footer { display: flex; justify-content: flex-end; padding: .75rem 1rem 1rem; }
+.ai-tone-popup-footer { display: flex; justify-content: flex-end; padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4); }
 </style>

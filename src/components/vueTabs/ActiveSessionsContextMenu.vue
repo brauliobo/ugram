@@ -87,9 +87,9 @@ Teleport(v-if="open" :to="overlayRoot")
   position: fixed;
   z-index: 1001;
   min-width: 10rem;
-  padding: .375rem;
+  padding: var(--ds-space-1-5);
   border: 1px solid var(--border-color);
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .2);
 }
@@ -99,10 +99,10 @@ Teleport(v-if="open" :to="overlayRoot")
   width: 100%;
   min-height: 2.5rem;
   align-items: center;
-  gap: .75rem;
-  padding: .5rem .75rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   color: var(--danger-color);
   background: transparent;
   font: inherit;

@@ -335,7 +335,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
 .folder-name-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .folder-name-host {

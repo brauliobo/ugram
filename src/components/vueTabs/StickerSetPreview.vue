@@ -142,7 +142,7 @@ Teleport(to="body")
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 1rem;
+  padding: var(--ds-space-4);
   background: rgba(0, 0, 0, .45);
 }
 
@@ -152,7 +152,7 @@ Teleport(to="body")
   width: min(31rem, 100%);
   max-height: min(42rem, calc(100dvh - 2rem));
   overflow: hidden;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   color: var(--primary-text-color);
   box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25);
@@ -162,14 +162,14 @@ Teleport(to="body")
   display: flex;
   align-items: center;
   min-height: 3.5rem;
-  padding-inline: .5rem 1rem;
+  padding-inline: var(--ds-space-2) var(--ds-space-4);
   border-bottom: 1px solid var(--border-color);
 }
 
 .sticker-set-preview__title {
   overflow: hidden;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--ds-text-xl);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -178,9 +178,9 @@ Teleport(to="body")
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   align-content: start;
-  gap: .25rem;
+  gap: var(--ds-space-1);
   overflow: auto;
-  padding: .75rem;
+  padding: var(--ds-space-3);
 }
 
 .sticker-set-preview__item {
@@ -189,7 +189,7 @@ Teleport(to="body")
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   background: transparent;
 }
 
@@ -206,13 +206,13 @@ Teleport(to="body")
   display: grid;
   place-items: center;
   min-height: 10rem;
-  padding: 1rem;
+  padding: var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }
 
 .sticker-set-preview__footer {
-  padding: .75rem;
+  padding: var(--ds-space-3);
   border-top: 1px solid var(--border-color);
 }
 
@@ -229,7 +229,7 @@ Teleport(to="body")
   .sticker-set-preview {
     width: 100%;
     max-height: 85dvh;
-    border-radius: .75rem .75rem 0 0;
+    border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 0 0;
   }
 }
 </style>

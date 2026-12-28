@@ -1,5 +1,5 @@
 .heroHeader {
-  padding-bottom: 1rem;
+  padding-bottom: var(--ds-space-4);
 }
 
 .accessRadioFocused {
@@ -19,7 +19,7 @@
 .recipientSummary {
   display: flex;
   min-width: 0;
-  gap: 0.375rem;
+  gap: var(--ds-space-1-5);
   align-items: center;
   justify-content: flex-end;
   color: var(--secondary-text-color);

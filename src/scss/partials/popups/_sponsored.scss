@@ -2,9 +2,9 @@
   .popup-header {
     height: auto;
     min-height: 2.5rem;
-    padding-top: .375rem;
-    padding-bottom: .375rem;
-    margin-top: -.375rem;
+    padding-top: var(--ds-space-1-5);
+    padding-bottom: var(--ds-space-1-5);
+    margin-top: calc(var(--ds-space-1-5) * -1);
   }
 
   .popup-title {
@@ -13,16 +13,16 @@
   }
 
   .popup-buttons {
-    margin-bottom: -.5rem;
-    margin-top: .25rem;
+    margin-bottom: calc(var(--ds-space-2) * -1);
+    margin-top: var(--ds-space-1);
   }
 
   .scrollable-y {
     position: relative;
     max-height: 25rem;
-    margin: 0 -1.5rem;
+    margin: 0 calc(var(--ds-space-6) * -1);
     width: calc(100% + 3rem);
-    padding: 0 1.5rem;
+    padding: 0 var(--ds-space-6);
     user-select: text;
   }
 }

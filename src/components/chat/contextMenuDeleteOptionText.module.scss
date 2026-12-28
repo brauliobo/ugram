@@ -1,18 +1,18 @@
 .Container {
   display: block;
-  padding-top: 2px;
+  padding-top: var(--ds-space-0-5);
 }
 
 .Icon {
-  font-size: 12px;
-  margin-inline-start: -2px;
+  font-size: var(--ds-text-xs);
+  margin-inline-start: calc(var(--ds-space-0-5) * -1);
 }
 
 .Subtitle {
   display: flex;
   align-items: center;
-  gap: 1px;
-  font-size: 10px;
-  padding-top: 2px;
-  line-height: 12px;
+  gap: var(--ds-space-px);
+  font-size: var(--ds-text-2xs);
+  padding-top: var(--ds-space-0-5);
+  line-height: var(--ds-leading-tight);
 }

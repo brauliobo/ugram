@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .quote-like {
-  --border-radius: .25rem;
+  --border-radius: var(--ds-radius-xs);
   --primary-color: rgb(var(--peer-color-rgb));
   --primary-color-rgb: var(--peer-color-rgb);
   background-color: rgba(var(--primary-color-rgb), .1);
@@ -123,9 +123,9 @@
 
 .quote/* ,
 [data-markup*="quote"] */ {
-  padding: 1px 0;
-  padding-inline: .5625rem 1.125rem;
-  margin: 2px 0;
+  padding: var(--ds-space-px) 0;
+  padding-inline: var(--ds-space-2) var(--ds-space-4-5);
+  margin: var(--ds-space-0-5) 0;
   display: inline-block;
   font-size: var(--messages-secondary-text-size);
   line-height: var(--messages-secondary-line-height);

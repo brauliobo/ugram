@@ -3,8 +3,8 @@
   z-index: 2;
   pointer-events: none;
 
-  --padding: 12px;
-  --padding-bottom: 64px;
+  --padding: var(--ds-space-3);
+  --padding-bottom: var(--ds-space-16);
 
   padding: var(--padding);
   padding-bottom: var(--padding-bottom);
@@ -65,10 +65,10 @@
   overflow: hidden;
 
   background-color: var(--surface-color);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
 
   min-height: 0;
-  padding: 16px 12px;
+  padding: var(--ds-space-4) var(--ds-space-3);
 
   pointer-events: initial;
 }

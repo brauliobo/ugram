@@ -268,9 +268,9 @@ footer.popup-footer.abitlarger
 <style scoped>
 .star-reaction-slider-wrap {
   display: grid;
-  gap: var(--ds-space-2, 0.5rem);
+  gap: var(--ds-space-2, var(--ds-space-2));
   justify-items: center;
-  padding: var(--ds-space-3, 0.75rem) var(--ds-space-2, 0.5rem);
+  padding: var(--ds-space-3, var(--ds-space-3)) var(--ds-space-2, var(--ds-space-2));
 }
 
 .star-reaction-range {
@@ -287,8 +287,8 @@ footer.popup-footer.abitlarger
 .star-reaction-checkbox-row {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-3, 0.75rem);
-  padding: var(--ds-space-2, 0.5rem);
+  gap: var(--ds-space-3, var(--ds-space-3));
+  padding: var(--ds-space-2, var(--ds-space-2));
   cursor: pointer;
 }
 

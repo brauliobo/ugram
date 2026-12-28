@@ -109,23 +109,23 @@ Teleport(v-if="open" :to="overlayRoot")
   z-index: 1000;
   inset: 0;
   display: grid;
-  padding: 1rem;
+  padding: var(--ds-space-4);
   place-items: center;
   background: rgba(0, 0, 0, .45);
 }
 
 .active-sessions-dialog {
   width: min(100%, 24rem);
-  padding: 1.25rem;
-  border-radius: 1rem;
+  padding: var(--ds-space-5);
+  border-radius: var(--ds-radius-xl);
   color: var(--primary-text-color);
   background: var(--surface-color);
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, .28);
 }
 
 .active-sessions-dialog-title {
-  margin: 0 0 .75rem;
-  font-size: 1.25rem;
+  margin: 0 0 var(--ds-space-3);
+  font-size: var(--ds-text-2xl);
 }
 
 .active-sessions-dialog-description {
@@ -137,21 +137,21 @@ Teleport(v-if="open" :to="overlayRoot")
 .active-sessions-dialog-checkbox {
   display: flex;
   align-items: flex-start;
-  gap: .625rem;
-  margin-block-start: 1rem;
+  gap: var(--ds-space-2-5);
+  margin-block-start: var(--ds-space-4);
   cursor: pointer;
 }
 
 .active-sessions-dialog-checkbox input {
   flex: 0 0 auto;
-  margin-block-start: .2rem;
+  margin-block-start: var(--ds-space-1);
 }
 
 .active-sessions-dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: .5rem;
-  margin-block-start: 1.25rem;
+  gap: var(--ds-space-2);
+  margin-block-start: var(--ds-space-5);
 }
 
 @media (max-width: 420px) {

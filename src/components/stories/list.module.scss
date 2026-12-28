@@ -28,7 +28,7 @@
     justify-content: space-between;
     height: 82px;
     width: 74px;
-    padding: .3125rem .625rem;
+    padding: var(--ds-space-1) var(--ds-space-2-5);
     cursor: pointer;
     border-radius: $border-radius;
     transform: translateX(0) scale(1);
@@ -47,7 +47,7 @@
     &Name {
       // --max-opacity: 1;
       font-size: var(--type-caption-size);
-      line-height: 14px;
+      line-height: var(--ds-leading-tight);
       text-align: center;
       opacity: calc(1 - (var(--progress) * 1.25));
 
@@ -139,7 +139,7 @@
 
     :global(.scrollable-x) {
       position: relative;
-      padding: 5px 0;
+      padding: var(--ds-space-1) 0;
       // height: 92px;
       // max-height: 92px;
     }

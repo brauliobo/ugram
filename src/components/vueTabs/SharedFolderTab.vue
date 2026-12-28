@@ -257,12 +257,12 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   margin: 0 auto;
   max-width: 42rem;
-  padding: .5rem 1rem 2rem;
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-8);
   width: 100%;
 }
 
 .shared-folder-heading {
-  margin: 0 auto 1.125rem;
+  margin: 0 auto var(--ds-space-4-5);
   max-width: 24rem;
   text-align: center;
 }
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
   color: var(--primary-text-color);
   font-size: var(--type-title-size);
   line-height: var(--type-title-leading);
-  margin: 0 0 .375rem;
+  margin: 0 0 var(--ds-space-1-5);
 }
 
 .shared-folder-heading .caption {
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
 }
 
 .shared-folder-link-section {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--ds-space-5);
 }
 
 .shared-folder-link-card {
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
   border-radius: var(--border-radius);
   display: flex;
   min-height: 3rem;
-  padding-inline: 1rem .25rem;
+  padding-inline: var(--ds-space-4) var(--ds-space-1);
   width: 100%;
 }
 
@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
 
 .shared-folder-selector .sidebar-left-section-name,
 .shared-folder-selector .sidebar-left-section-caption {
-  padding-inline: .75rem;
+  padding-inline: var(--ds-space-3);
 }
 
 .shared-folder-peer-list {
@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
 .shared-folder-status,
 .shared-folder-action-error {
   color: var(--secondary-text-color);
-  padding: 1.5rem .75rem;
+  padding: var(--ds-space-6) var(--ds-space-3);
   text-align: center;
 }
 
@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
 
 .shared-folder-status.error .btn-primary {
   display: block;
-  margin: .5rem auto 0;
+  margin: var(--ds-space-2) auto 0;
 }
 
 @media (max-width: 600px) {
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
   .shared-folder-heading,
   .shared-folder-link-section,
   .shared-folder-selector > :not(.shared-folder-peer-list) {
-    margin-inline: 1rem;
+    margin-inline: var(--ds-space-4);
   }
 
   .shared-folder-link-section {
@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
 @media (min-width: 601px) and (max-width: 1024px) {
   .shared-folder-tab {
     max-width: 36rem;
-    padding-inline: 1.5rem;
+    padding-inline: var(--ds-space-6);
   }
 }
 </style>

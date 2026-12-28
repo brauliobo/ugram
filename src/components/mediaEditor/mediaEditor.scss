@@ -56,7 +56,7 @@
     display: flex;
 
     @include media-editor-mobile {
-      padding-bottom: 100px;
+      padding-bottom: var(--ds-space-16);
     }
   }
 
@@ -104,7 +104,7 @@
     z-index: 3;
 
     @include media-editor-mobile {
-      padding-bottom: 16px;
+      padding-bottom: var(--ds-space-4);
     }
 
     button:focus-visible {
@@ -116,7 +116,7 @@
   &__video-timeline {
     min-width: 80px;
     overflow: visible;
-    border-radius: 9px;
+    border-radius: var(--ds-radius-md);
     background: #212121;
   }
 
@@ -203,7 +203,7 @@
     &::-webkit-slider-thumb {
       width: 18px;
       height: 48px;
-      border-radius: 9px;
+      border-radius: var(--ds-radius-md);
       background: #fff;
       cursor: ew-resize;
     }
@@ -211,7 +211,7 @@
     &::-moz-range-thumb {
       width: 18px;
       height: 48px;
-      border-radius: 9px;
+      border-radius: var(--ds-radius-md);
       background: #fff;
       cursor: ew-resize;
     }
@@ -222,7 +222,7 @@
       width: 6px;
       height: 60px;
       border: 1px solid #212121;
-      border-radius: 3px;
+      border-radius: var(--ds-radius-2xs);
       background: #fff;
       cursor: col-resize;
     }
@@ -231,7 +231,7 @@
       width: 6px;
       height: 60px;
       border: 1px solid #212121;
-      border-radius: 3px;
+      border-radius: var(--ds-radius-2xs);
       background: #fff;
       cursor: col-resize;
     }
@@ -242,7 +242,7 @@
     inset-inline-start: 50%;
     bottom: calc(100% + 4px);
     transform: translateX(-50%);
-    font-size: 13px;
+    font-size: var(--ds-text-base);
     font-weight: 500;
     text-shadow: 0 0 4px rgba(0, 0, 0, .5);
   }
@@ -274,7 +274,7 @@
         content: '';
         display: block;
         height: 3px;
-        border-radius: 3px;
+        border-radius: var(--ds-radius-2xs);
         width: 25%;
         background-color: #aaaaaa;
       }
@@ -301,7 +301,7 @@
   &__tabs {
     position: relative;
     display: flex;
-    padding: 0 12px;
+    padding: 0 var(--ds-space-3);
     justify-content: space-between;
 
     flex-shrink: 0;
@@ -310,7 +310,7 @@
   }
 
   &__tabs-item {
-    padding: 4px;
+    padding: var(--ds-space-1);
     pointer-events: none;
 
     .btn-icon {
@@ -357,15 +357,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: var(--ds-space-6);
     flex-shrink: 0;
     position: relative;
 
     height: 56px;
-    padding: 0 16px;
+    padding: 0 var(--ds-space-4);
 
     font-weight: 500;
-    font-size: 20px;
+    font-size: var(--ds-text-2xl);
   }
 
   &__topbar-title {
@@ -380,7 +380,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: var(--ds-space-4);
 
     @include media-editor-mobile {
       position: absolute;
@@ -394,11 +394,11 @@
     display: none;
     color: var(--primary-color);
 
-    font-size: 16px;
+    font-size: var(--ds-text-xl);
     text-transform: uppercase;
 
-    padding: 8px 12px;
-    border-radius: 10px;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-radius-md-lg);
     overflow: hidden;
 
     cursor: pointer;
@@ -433,13 +433,13 @@
 
     &-scrollable-content {
       height: 100%;
-      padding: 8px;
+      padding: var(--ds-space-2);
 
       @include media-editor-desktop {
         &::after {
           content: '';
           display: block;
-          padding-top: 60px;
+          padding-top: var(--ds-space-14);
         }
       }
     }
@@ -461,7 +461,7 @@
 
 
   &__range-input {
-    padding: 0 16px;
+    padding: 0 var(--ds-space-4);
     --color: var(--primary-color);
 
     &-row {
@@ -469,9 +469,9 @@
       align-items: center;
       justify-content: space-between;
 
-      margin-bottom: 22px;
+      margin-bottom: var(--ds-space-5);
 
-      font-size: 16px;
+      font-size: var(--ds-text-xl);
       font-weight: 500;
     }
 
@@ -496,7 +496,7 @@
     &-wrapper {
       position: relative;
       height: 4px;
-      border-radius: 2px;
+      border-radius: var(--ds-radius-2xs);
     }
 
     &-thumb {
@@ -524,7 +524,7 @@
       position: absolute;
 
       height: 4px;
-      border-radius: 2px;
+      border-radius: var(--ds-radius-2xs);
 
       background-color: #2f2f2f;
 
@@ -537,7 +537,7 @@
       position: absolute;
 
       height: 4px;
-      border-radius: 2px;
+      border-radius: var(--ds-radius-2xs);
 
       width: var(--w);
       left: var(--bar-left);
@@ -557,7 +557,7 @@
   }
 
   &__step-input {
-    padding: 0 16px;
+    padding: 0 var(--ds-space-4);
     --color: var(--primary-color);
 
     &-wrapper {
@@ -565,7 +565,7 @@
       align-items: center;
 
       display: flex;
-      gap: 6px;
+      gap: var(--ds-space-1-5);
     }
 
     &-dot {
@@ -596,7 +596,7 @@
       flex: 1;
       height: 4px;
 
-      border-radius: 1px;
+      border-radius: var(--ds-radius-2xs);
       background-color: #2f2f2f;
 
       &--active {
@@ -624,21 +624,21 @@
   &__label {
     color: #aaaaaa;
 
-    font-size: 16px;
-    line-height: 20px;
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-relaxed);
     font-weight: 600;
-    padding: 14px 16px;
+    padding: var(--ds-space-3-5) var(--ds-space-4);
   }
 
   &__large-button {
     --bg-color: #212121;
     height: 48px;
-    padding: 0 16px;
-    border-radius: 10px;
+    padding: 0 var(--ds-space-4);
+    border-radius: var(--ds-radius-md-lg);
 
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: var(--ds-space-4);
 
     color: #ffffff;
     font-weight: 500;
@@ -665,10 +665,10 @@
   }
 
   &__crop-item {
-    gap: 32px;
+    gap: var(--ds-space-8);
 
     .tgico {
-      font-size: 24px;
+      font-size: var(--ds-text-3xl);
     }
 
     svg {
@@ -696,7 +696,7 @@
       grid-template-columns: repeat(9, 1fr);
       place-items: space-between;
 
-      padding: 4px 8px;
+      padding: var(--ds-space-1) var(--ds-space-2);
     }
 
     &-swatch {
@@ -765,9 +765,9 @@
 
     &-layout {
       display: flex;
-      gap: 24px;
-      --padding-top: 12px;
-      padding: 20px 16px 16px;
+      gap: var(--ds-space-6);
+      --padding-top: var(--ds-space-3);
+      padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-4);
       height: calc(var(--picker-height) + 36px);
     }
 
@@ -799,7 +799,7 @@
   &__toggle-group-row {
     display: flex;
     justify-content: space-between;
-    margin: 16px 0;
+    margin: var(--ds-space-4) 0;
   }
 
   &__toggle-group {
@@ -809,12 +809,12 @@
   &__toggle-button {
     position: relative;
     display: flex;
-    padding: 12px 15px;
-    border-radius: 10px;
+    padding: var(--ds-space-3) var(--ds-space-3-5);
+    border-radius: var(--ds-radius-md-lg);
 
     overflow: hidden;
 
-    font-size: 24px;
+    font-size: var(--ds-text-3xl);
 
     cursor: pointer;
     transition: .1s;
@@ -867,7 +867,7 @@
   }
 
   &__stickers-container {
-    padding: 8px;
+    padding: var(--ds-space-2);
 
     &-scrollable {
       position: absolute;
@@ -907,8 +907,8 @@
   &__stickers-thumb-list {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 0px 18px;
+    gap: var(--ds-space-4);
+    padding: 0px var(--ds-space-4-5);
     height: 48px;
 
     >* {
@@ -926,7 +926,7 @@
     align-items: center;
     justify-content: center;
 
-    font-size: 24px;
+    font-size: var(--ds-text-3xl);
 
     cursor: pointer;
 
@@ -948,7 +948,7 @@
       right: -4px;
       bottom: -4px;
       top: -4px;
-      border-radius: 8px;
+      border-radius: var(--ds-radius-md);
     }
 
     &--active::before,
@@ -959,7 +959,7 @@
 
   &__sticker-search {
     background-color: #2b2b2b;
-    border-radius: 20px;
+    border-radius: var(--ds-radius-2xl);
     overflow: hidden;
   }
 
@@ -967,7 +967,7 @@
     position: relative;
     width: 30px;
     height: 30px;
-    padding: 1px;
+    padding: var(--ds-space-px);
 
     transition: .1s;
     cursor: pointer;
@@ -980,7 +980,7 @@
       right: -4px;
       bottom: -4px;
       top: -4px;
-      border-radius: 8px;
+      border-radius: var(--ds-radius-md);
     }
 
     &--active::before,
@@ -993,8 +993,8 @@
   &__stickers-grid {
     display: grid;
     grid-template-columns: repeat(5, 70px);
-    gap: 6px;
-    padding: 0 5px;
+    gap: var(--ds-space-1-5);
+    padding: 0 var(--ds-space-1);
   }
 
   &__stickers-grid-item {
@@ -1002,7 +1002,7 @@
     width: 70px;
     height: 70px;
 
-    border-radius: 8px;
+    border-radius: var(--ds-radius-md);
     cursor: pointer;
 
     &:hover {
@@ -1163,7 +1163,7 @@
     display: flex;
     align-items: center;
 
-    padding: 0 16px;
+    padding: 0 var(--ds-space-4);
 
     height: 42px;
     width: 632px;
@@ -1175,7 +1175,7 @@
 
     &-labels {
       display: flex;
-      gap: 18px;
+      gap: var(--ds-space-4-5);
     }
 
     &-label {
@@ -1184,8 +1184,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
-      line-height: 16px;
+      font-size: var(--ds-text-xs);
+      line-height: var(--ds-leading-tight);
       color: #717579;
 
       &-number {
@@ -1204,7 +1204,7 @@
 
     &-dots {
       display: flex;
-      gap: 4px;
+      gap: var(--ds-space-1);
     }
 
     &-dot {
@@ -1255,7 +1255,7 @@
       align-items: center;
       justify-content: center;
 
-      font-size: 16px;
+      font-size: var(--ds-text-xl);
       font-weight: 500;
       line-height: 100%;
 
@@ -1325,7 +1325,7 @@
 
     display: flex;
     flex-direction: column;
-    line-height: 1.33em;
+    line-height: var(--ds-leading-message);
 
     text-wrap: nowrap;
     pointer-events: initial;
@@ -1340,14 +1340,14 @@
 
       >div {
         position: relative;
-        padding: 0 .2em;
+        padding: 0 var(--ds-space-1);
         height: 1.33em;
       }
     }
 
     &--with-bg &-layout {
       >div {
-        padding: 0 .3em;
+        padding: 0 var(--ds-space-1);
         min-width: 2em;
         display: flex;
         justify-content: var(--align-items);
@@ -1370,8 +1370,8 @@
 
         >div {
           position: relative;
-          line-height: 1.33em;
-          padding: 0 .2em;
+          line-height: var(--ds-leading-message);
+          padding: 0 var(--ds-space-1);
           height: 1.33em;
         }
       }
@@ -1409,7 +1409,7 @@
   &__resizable-container {
     position: absolute;
     transform: translate(-50%, -50%) rotate(var(--rotation)) scale(var(--scale));
-    padding: 10px 16px;
+    padding: var(--ds-space-2-5) var(--ds-space-4);
 
     pointer-events: initial;
     cursor: grab;
@@ -1520,9 +1520,9 @@
     inset-inline-end: 16px;
     z-index: 4;
     display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 12px;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-1);
+    border-radius: var(--ds-radius-lg);
     background: rgba(0, 0, 0, .55);
 
     .danger {
@@ -1678,7 +1678,7 @@
   }
 
   &__sticker-media-placeholder {
-    border-radius: 8px;
+    border-radius: var(--ds-radius-md);
     background: rgba(255, 255, 255, .08);
   }
 
@@ -1689,15 +1689,15 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    border-radius: 16px;
-    padding: 16px;
+    border-radius: var(--ds-radius-xl);
+    padding: var(--ds-space-4);
     color: #fff;
     background: rgba(0, 0, 0, .72);
   }
 
   &__export-progress {
     display: grid;
-    gap: 8px;
+    gap: var(--ds-space-2);
     min-width: 128px;
     text-align: center;
   }

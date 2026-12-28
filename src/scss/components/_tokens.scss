@@ -14,17 +14,27 @@
   --ds-space-3: .75rem;
   --ds-space-3-5: .875rem;
   --ds-space-4: 1rem;
+  --ds-space-4-5: 1.125rem;
   --ds-space-5: 1.25rem;
   --ds-space-6: 1.5rem;
   --ds-space-7: 1.75rem;
   --ds-space-8: 2rem;
+  --ds-space-10: 2.5rem;
+  --ds-space-12: 3rem;
+  --ds-space-14: 3.5rem;
+  --ds-space-16: 4rem;
 
   // Border radii
+  --ds-radius-2xs: .125rem;
   --ds-radius-xs: .25rem;
   --ds-radius-sm: .375rem;
   --ds-radius-md: .5rem;
+  --ds-radius-md-lg: .625rem;
   --ds-radius-lg: .75rem;
+  --ds-radius-lg-xl: .875rem;
   --ds-radius-xl: 1rem;
+  --ds-radius-2xl: 1.25rem;
+  --ds-radius-3xl: 1.5rem;
   --ds-radius-pill: 9999px;
 
   // Typography families
@@ -40,7 +50,11 @@
   --ds-text-md: .875rem; // 14px (chatlist titles, row labels, primary body, composer)
   --ds-text-lg: .90625rem; // 14.5px (messages default, topbar, section titles)
   --ds-text-xl: 1rem; // 16px (headings, modal titles, profile name)
+  --ds-text-xl-lg: 1.125rem; // 18px (large icons, sub-display)
   --ds-text-2xl: 1.25rem; // 20px (display titles)
+  --ds-text-3xl: 1.5rem; // 24px (icon glyphs, large headings)
+  --ds-text-4xl: 1.75rem; // 28px (hero icons)
+  --ds-text-5xl: 2rem; // 32px (splash icons)
 
   // Line heights (compact desktop rhythm)
   --ds-leading-none: 1;

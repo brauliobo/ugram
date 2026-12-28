@@ -1,7 +1,7 @@
 .popup {
   width: min(26.25rem, calc(100vw - 2rem));
   min-height: 26rem;
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
 }
 
 .header {
@@ -19,16 +19,16 @@
   display: grid;
   place-items: center;
   min-height: 7.5rem;
-  font-size: 5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .title {
-  margin: 1rem 0 0;
+  margin: var(--ds-space-4) 0 0;
   text-align: center;
 }
 
 .subtitle {
-  margin: .75rem auto 0;
+  margin: var(--ds-space-3) auto 0;
   max-width: 20rem;
   color: var(--secondary-text-color);
   line-height: 1.4;
@@ -37,16 +37,16 @@
 
 .form {
   display: grid;
-  gap: .75rem;
-  margin-top: 2rem;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-8);
 }
 
 .input {
   width: 100%;
   min-height: 3rem;
-  padding: .75rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
   border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
   font: inherit;

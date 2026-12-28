@@ -9,7 +9,7 @@
 
   width: var(--checkbox-size);
   height: var(--checkbox-size);
-  border-radius: 0.3125rem;
+  border-radius: var(--ds-radius-xs);
   overflow: hidden;
 
   position: relative;

@@ -6,7 +6,7 @@
   $parent: ".popup";
   --popup-width: min(31rem, calc(100vw - 2rem));
   --popup-height: min(80vh, 48rem);
-  --popup-border-radius: 1.25rem;
+  --popup-border-radius: var(--ds-radius-2xl);
   --popup-background-color: var(--surface-color);
 
   .popup-container {
@@ -15,7 +15,7 @@
 
   .popup-header {
     height: 4rem;
-    padding-inline: 1rem;
+    padding-inline: var(--ds-space-4);
     margin-bottom: 0;
     background-color: var(--surface-color);
 
@@ -113,9 +113,9 @@
   &-top-peers {
     position: relative;
     z-index: 2;
-    margin: .25rem .75rem .5rem;
-    padding: .375rem;
-    border-radius: 1.25rem;
+    margin: var(--ds-space-1) var(--ds-space-3) var(--ds-space-2);
+    padding: var(--ds-space-1-5);
+    border-radius: var(--ds-radius-2xl);
     background-color: var(--background-color);
 
     .search-group-content,
@@ -125,7 +125,7 @@
     }
 
     .chatlist-chat {
-      border-radius: 1rem;
+      border-radius: var(--ds-radius-xl);
     }
   }
 
@@ -151,9 +151,9 @@
     &-container {
       z-index: 1;
       position: sticky;
-      margin: 0 .75rem .5rem;
-      padding: .25rem .375rem;
-      border-radius: 1.25rem;
+      margin: 0 var(--ds-space-3) var(--ds-space-2);
+      padding: var(--ds-space-1) var(--ds-space-1-5);
+      border-radius: var(--ds-radius-2xl);
       background-color: var(--background-color);
 
       &:not(:has(.menu-horizontal-div-item + .menu-horizontal-div-item)) {
@@ -171,7 +171,7 @@
   }
 
   .selector-search-section-container {
-    padding: .25rem .75rem .5rem;
+    padding: var(--ds-space-1) var(--ds-space-3) var(--ds-space-2);
     background-color: var(--surface-color);
   }
 
@@ -185,9 +185,9 @@
     }
 
     .input-search-input {
-      border-radius: 1.5rem;
+      border-radius: var(--ds-radius-3xl);
       background-color: var(--background-color);
-      padding-inline: 2.75rem 1rem;
+      padding-inline: var(--ds-space-10) var(--ds-space-4);
     }
   }
 
@@ -310,7 +310,7 @@
   }
 
   .popup-forward-footer {
-    padding: .75rem;
+    padding: var(--ds-space-3);
     background: linear-gradient(0deg, var(--surface-color) 70%, transparent 100%);
 
     .popup-footer-button.btn-primary {
@@ -346,11 +346,11 @@
     }
 
     .selector.recipient-grid .selector-list-section-container .chatlist {
-      padding-inline: .25rem;
+      padding-inline: var(--ds-space-1);
     }
 
     .selector-search-section-container {
-      padding-inline: .5rem;
+      padding-inline: var(--ds-space-2);
     }
   }
 }

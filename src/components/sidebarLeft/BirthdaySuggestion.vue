@@ -95,7 +95,7 @@ button.birthday-suggestion-collapsed.hover-effect(
 }
 
 .birthday-suggestion-emoji {
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
   line-height: 1;
 }
 

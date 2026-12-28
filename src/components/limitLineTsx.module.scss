@@ -11,7 +11,7 @@
   --limit-height: 2rem;
   --hint-background: var(--limit-background);
   --hint-height: 2rem;
-  --hint-icon-gap: .25rem;
+  --hint-icon-gap: var(--ds-space-1);
   --hint-icon-size: 1.25rem;
 }
 
@@ -25,14 +25,14 @@
   align-self: stretch;
 
   .hasHint & {
-    margin-top: calc(var(--hint-height) + 1rem);
+    margin-top: calc(var(--hint-height) + var(--ds-space-4));
   }
 
   &Part {
     color: var(--primary-text-color);
     background: var(--limit-line-empty-background);
     flex: 1 1 0;
-    padding: 0 .75rem;
+    padding: 0 var(--ds-space-3);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -68,7 +68,7 @@
   --thumb-size: 1.625rem;
   --focus-scale: 1;
   width: 100%;
-  border-radius: 99999px;
+  border-radius: var(--ds-radius-pill);
   background-color: var(--limit-line-empty-background);
   z-index: 1;
 
@@ -90,7 +90,7 @@
 
 .hint {
   height: var(--hint-height);
-  border-radius: 9999px;
+  border-radius: var(--ds-radius-pill);
   color: #fff;
   display: flex;
   align-items: center;
@@ -100,7 +100,7 @@
   transform: scale(.6) translate(-280px, 16px) rotate(-30deg);
   left: var(--left);
   right: var(--right);
-  padding: 0 .75rem;
+  padding: 0 var(--ds-space-3);
   position: absolute;
   background: var(--hint-background);
   background-size: 200px var(--height);
@@ -143,7 +143,7 @@
 
 .justIcon {
   .hint {
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
   }
 
   .hintTailContainer {

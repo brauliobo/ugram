@@ -369,12 +369,12 @@ onBeforeUnmount(() => {
 <style scoped>
 .group-permissions-state,
 .group-permissions-save-error {
-  padding: 1rem;
+  padding: var(--ds-space-4);
   text-align: center;
 }
 
 .group-permissions-child-field {
-  padding-inline-start: 3rem;
+  padding-inline-start: var(--ds-space-12);
 }
 
 .group-permissions-add-exception,
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 600px) {
   .group-permissions-child-field {
-    padding-inline-start: 2.5rem;
+    padding-inline-start: var(--ds-space-10);
   }
 }
 </style>

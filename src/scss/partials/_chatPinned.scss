@@ -15,7 +15,7 @@
       transform: translateY(-50%);
       height: 2.5rem;
       width: .1875rem;
-      border-radius: 3px;
+      border-radius: var(--ds-radius-2xs);
       background: var(--primary-color);
     }
 
@@ -87,7 +87,7 @@
       top: 0;
       width: 3px;
       background: currentColor;
-      border-radius: 3px;
+      border-radius: var(--ds-radius-2xs);
     }
 
     body:not(.animation-level-0) & {
@@ -99,7 +99,7 @@
   }
 
   &-media {
-    border-radius: .25rem;
+    border-radius: var(--ds-radius-xs);
   }
 }
 
@@ -107,7 +107,7 @@
 .reply {
   --font-size: var(--type-caption-size);
   --custom-emoji-size: calc(var(--font-size) + 4px);
-  --line-height: calc(var(--font-size) + 4px);
+  --line-height: calc(var(--font-size) + var(--ds-leading-tight));
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -119,7 +119,7 @@
     overflow: hidden;
     pointer-events: none;
     position: relative;
-    margin-inline-start: .5rem;
+    margin-inline-start: var(--ds-space-2);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -193,18 +193,18 @@
   // min-width: 100%;
 
   &-content {
-    padding: 3px 0;
-    padding-inline-end: .375rem;
-    margin-inline-start: .5rem;
+    padding: var(--ds-space-0-5) 0;
+    padding-inline-end: var(--ds-space-1-5);
+    margin-inline-start: var(--ds-space-2);
     display: block;
   }
 
   &-media {
-    border-radius: .125rem;
+    border-radius: var(--ds-radius-2xs);
     position: relative;
     float: inline-start;
-    margin-inline-end: .375rem;
-    margin-bottom: .25rem;
+    margin-inline-end: var(--ds-space-1-5);
+    margin-bottom: var(--ds-space-1);
   }
 
   &-icon,
@@ -232,7 +232,7 @@
   }
 
   &.quote-like-icon &-title {
-    padding-inline-end: .875rem;
+    padding-inline-end: var(--ds-space-3-5);
   }
 
   .peer-title {
@@ -241,7 +241,7 @@
 
   &-title-icon {
     &.with-margin {
-      margin-inline-end: .125rem;
+      margin-inline-end: var(--ds-space-0-5);
     }
   }
 }
@@ -264,7 +264,7 @@
   align-items: center;
   flex: 0 0 auto;
   background-color: var(--surface-color) !important;
-  padding: .25rem;
+  padding: var(--ds-space-1);
 
   // &.is-first {
   //   border-top-left-radius: $border-radius-big;
@@ -281,11 +281,11 @@
     overflow: hidden;
     position: relative;
     pointer-events: none;
-    margin-inline-end: .5rem;
+    margin-inline-end: var(--ds-space-2);
   }
 
   .btn-icon {
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     display: flex;
     justify-content: center;
     flex: 0 0 auto;
@@ -297,7 +297,7 @@
     overflow: hidden;
     align-items: center;
     order: 0;
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
     height: 100%;
     border-radius: 0;
     z-index: 0;
@@ -317,7 +317,7 @@
     --custom-emoji-size: calc(var(--font-size) + 4px);
     height: var(--pc-button-height);
     border-radius: calc(var(--pc-button-height) / 2);
-    padding: 0 1rem;
+    padding: 0 var(--ds-space-4);
     background-color: var(--primary-color);
     color: #fff;
     border: none;
@@ -362,8 +362,8 @@
   &-wrapper {
     --ripple-color: var(--light-primary-color);
     height: 2.75rem;
-    padding: .125rem .25rem;
-    border-radius: .5rem;
+    padding: var(--ds-space-0-5) var(--ds-space-1);
+    border-radius: var(--ds-radius-md);
   }
 
   &-action {
@@ -382,7 +382,7 @@
   }
 
   &.has-custom-action-button .pinned-message-wrapper {
-    padding-inline-end: var(--action-button-width, 8rem);
+    padding-inline-end: var(--action-button-width, var(--ds-space-16));
   }
 
   &-content {
@@ -399,7 +399,7 @@
       width: var(--pm-item-height);
       height: var(--pm-item-height);
       position: absolute;
-      margin-inline-start: -.25rem;
+      margin-inline-start: calc(var(--ds-space-1) * -1);
 
       @include animation-level(2) {
         transition: transform var(--pm-transition);
@@ -431,13 +431,13 @@
 
   &-title {
     font-weight: var(--font-weight-bold);
-    margin-bottom: -2px;
+    margin-bottom: calc(var(--ds-space-0-5) * -1);
   }
 
   &-subtitle {
     .animated-super-row {
       font-size: var(--type-caption-size);
-      line-height: 18px;
+      line-height: var(--ds-leading-snug);
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
@@ -558,11 +558,11 @@
   }
 
   &-content {
-    margin-inline-start: .25rem;
+    margin-inline-start: var(--ds-space-1);
     pointer-events: all;
-    padding-block: .25rem;
-    padding-inline: .5rem .25rem;
-    border-radius: .5rem;
+    padding-block: var(--ds-space-1);
+    padding-inline: var(--ds-space-2) var(--ds-space-1);
+    border-radius: var(--ds-radius-md);
     cursor: pointer;
   }
 
@@ -640,8 +640,8 @@
         position: absolute;
         top: 100%;
         width: 7rem;
-        padding: .75rem 1rem;
-        margin-top: 3.25rem;
+        padding: var(--ds-space-3) var(--ds-space-4);
+        margin-top: var(--ds-space-12);
         transform: rotate(270deg);
         border-radius: $border-radius-medium;
         background-color: var(--surface-color);
@@ -748,15 +748,15 @@
     }
 
     &-utils {
-      margin-inline-end: 1rem;
+      margin-inline-end: var(--ds-space-4);
 
       @include respond-to(handhelds) {
-        margin-inline-end: .5rem;
+        margin-inline-end: var(--ds-space-2);
       }
 
       @include respond-to(large-screens) {
         // 2.5rem = button size, 1rem = container padding
-        margin-inline: -3.5rem 0;
+        margin-inline: calc(var(--ds-space-14) * -1) 0;
       }
     }
 
@@ -776,7 +776,7 @@
 
   &-action-button {
     flex: 0 0 auto;
-    margin-inline-end: .25rem;
+    margin-inline-end: var(--ds-space-1);
   }
 
   &-menu {
@@ -793,10 +793,10 @@
 
   &-primary-button {
     width: var(--pc-centered-button-width);
-    gap: .375rem;
+    gap: var(--ds-space-1-5);
 
     &-icon {
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
     }
   }
 
@@ -849,7 +849,7 @@
   padding: 0 !important;
   font-size: var(--type-caption-size);
   background-color: var(--surface-color) !important;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
   overflow: hidden;
 
   transform: translateY(calc(-1 * (var(--topbar-call-height) + var(--chat-chrome-inset, var(--page-chats-padding)))));
@@ -861,8 +861,8 @@
   &-wrapper {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 2px !important;
+    gap: var(--ds-space-0-5);
+    padding: var(--ds-space-0-5) !important;
     width: 100%;
     height: 100%;
     overflow: hidden;
@@ -880,7 +880,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.125rem;
+      font-size: var(--ds-text-xl-lg);
       line-height: 1;
       overflow: hidden;
       cursor: pointer;
@@ -910,7 +910,7 @@
       }
 
       &.endcall {
-        font-size: 1.5rem;
+        font-size: var(--ds-text-3xl);
       }
     }
 
@@ -926,8 +926,8 @@
 
       display: flex;
       align-items: center;
-      padding-inline-start: 2px;
-      padding-inline-end: .5rem;
+      padding-inline-start: var(--ds-space-0-5);
+      padding-inline-end: var(--ds-space-2);
 
       // Default (no state class yet) — blue, same as `.is-muted`.
       --pc-c1: #0976E3;
@@ -943,10 +943,10 @@
     &-text {
       flex: 1 1 auto;
       min-width: 0;
-      margin-inline-start: .25rem;
+      margin-inline-start: var(--ds-space-1);
       display: flex;
       align-items: baseline;
-      gap: .25rem;
+      gap: var(--ds-space-1);
       overflow: hidden;
       white-space: nowrap;
     }
@@ -964,7 +964,7 @@
 
     &-extra {
       flex: 0 0 auto;
-      margin-inline-start: .25rem;
+      margin-inline-start: var(--ds-space-1);
       display: flex;
       align-items: center;
       font-weight: var(--font-weight-bold);
@@ -1047,7 +1047,7 @@
     font-size: var(--type-caption-size);
     text-align: center;
     color: var(--secondary-text-color);
-    margin-bottom: .125rem;
+    margin-bottom: var(--ds-space-0-5);
   }
 
   &-content {

@@ -19,18 +19,18 @@
 
 .hasCollections .grid,
 :global(.search-super-tabs-scrollable.is-single + .search-super-tabs-container) .grid {
-  padding-top: 0.25rem;
+  padding-top: var(--ds-space-1);
 }
 
 .collections {
   :global(.profile-container) & {
-    margin-top: -.375rem;
-    margin-bottom: .625rem;
+    margin-top: calc(var(--ds-space-1-5) * -1);
+    margin-bottom: var(--ds-space-2-5);
   }
 }
 
 .addCollection {
-  margin-left: 0.25rem;
+  margin-left: var(--ds-space-1);
 }
 
 .empty {
@@ -41,18 +41,18 @@
   height: 100%;
   width: 100%;
   text-align: center;
-  padding-inline: 1rem;
+  padding-inline: var(--ds-space-4);
 }
 
 .emptyTitle {
   font-size: var(--type-topbar-size);
   font-weight: 500;
-  font-size: 20px;
-  line-height: 26px;
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-display);
 }
 
 .emptySubtitle {
-  font-size: 14px;
+  font-size: var(--ds-text-md);
   color: var(--secondary-text-color);
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--ds-space-3);
 }

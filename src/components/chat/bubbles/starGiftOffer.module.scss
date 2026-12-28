@@ -1,6 +1,6 @@
 .wrap {
   max-width: 12rem;
-  padding-block: 0.75rem;
+  padding-block: var(--ds-space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -16,7 +16,7 @@
   position: relative;
   width: 5rem;
   height: 5rem;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
   overflow: hidden;
 
   :global(.media-sticker-wrapper) {
@@ -34,7 +34,7 @@
 }
 
 .title {
-  margin-top: 0.75rem;
+  margin-top: var(--ds-space-3);
   text-align: center;
   text-wrap: balance;
 }
@@ -42,5 +42,5 @@
 .status {
   text-align: center;
   text-wrap: balance;
-  margin-top: 0.75rem;
+  margin-top: var(--ds-space-3);
 }

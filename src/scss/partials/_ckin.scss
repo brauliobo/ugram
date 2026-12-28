@@ -19,12 +19,12 @@
   }
 
   &__time {
-    margin-left: .875rem;
-    font-size: .875rem;
+    margin-left: var(--ds-space-3-5);
+    font-size: var(--ds-text-md);
     color: #fff;
 
     @include respond-to(handhelds) {
-      margin-left: 1.125rem;
+      margin-left: var(--ds-space-4-5);
     }
   }
 }
@@ -58,7 +58,7 @@
       top: 50%;
       left: 50%;
       transform: translate3d(-50%, -50%, 0) scale(1);
-      font-size: 4rem;
+      font-size: var(--ds-text-5xl);
 
       // pointer-events:none lets the click fall through to the <video> (which toggles play). Gate on
       // touch CAPABILITY, not viewport WIDTH: the Document PiP window is a narrow (handheld-width)
@@ -73,7 +73,7 @@
       }
 
       @include respond-to(handhelds) {
-        font-size: 3rem;
+        font-size: var(--ds-text-5xl);
       }
     }
   }
@@ -92,11 +92,11 @@
     }
 
     .btn-menu {
-      margin-bottom: .25rem;
+      margin-bottom: var(--ds-space-1);
     }
 
     .progress-line {
-      margin: 0 16px;
+      margin: 0 var(--ds-space-4);
       border-radius: var(--border-radius);
       background: rgba(255, 255, 255, .38);
   
@@ -109,14 +109,14 @@
       }
   
       @include respond-to(handhelds) {
-        margin-bottom: -1px;
+        margin-bottom: calc(var(--ds-space-px) * -1);
       }
     }
   }
 
   &__gradient-bottom {
     height: 49px;
-    padding-top: 49px;
+    padding-top: var(--ds-space-12);
     // padding-top: 93px;
     bottom: 0;
     z-index: 2;
@@ -185,7 +185,7 @@
 
   .player-volume {
     --icon-size: 2.25rem;
-    --icon-margin-right: .5rem;
+    --icon-margin-right: var(--ds-space-2);
     --selector-size: 50px;
     --selector-thumb-size: .75rem;
     --hide-width: var(--icon-size);
@@ -207,7 +207,7 @@
 
     html:not(.is-touch) & {
       & + .ckin__time {
-        margin-left: .5rem;
+        margin-left: var(--ds-space-2);
       }
     }
 
@@ -221,8 +221,8 @@
       height: var(--icon-size);
       margin-right: var(--icon-margin-right);
       cursor: pointer;
-      padding: .375rem;
-      font-size: 1.5rem;
+      padding: var(--ds-space-1-5);
+      font-size: var(--ds-text-3xl);
       display: flex;
       pointer-events: all;
     }
@@ -270,7 +270,7 @@ video::-webkit-media-controls-enclosure {
 .progress-line {
   --color: var(--primary-color);
   --height: 5px;
-  --border-radius: 6px;
+  --border-radius: var(--ds-radius-sm);
   --thumb-size: 13px;
   --focus-scale: 1.125;
   border-radius: var(--border-radius);
@@ -433,7 +433,7 @@ input[type=range] {
 }
 
 .bottom-controls {
-  padding: 0 .625rem;
+  padding: 0 var(--ds-space-2-5);
   height: 2.25rem;
   display: flex;
   justify-content: space-between;
@@ -473,7 +473,7 @@ input[type=range] {
   
     .loading {
       height: calc(100% + 8px);
-      margin-top: -4px;
+      margin-top: calc(var(--ds-space-1) * -1);
     }
   }
 
@@ -509,12 +509,12 @@ input[type=range] {
   }
   
   .bottom-controls {
-    padding: .5rem;
+    padding: var(--ds-space-2);
     height: auto;
   }
 
   .right-controls {
-    gap: .25rem;
+    gap: var(--ds-space-1);
   }
 
   &.is-buffering .loading-wrap {
@@ -524,18 +524,18 @@ input[type=range] {
   .controls-live {
     background: linear-gradient(75deg, #4588E3 -79.42%, #976FFF 20.35%, #E46ACE 100.03%), #EA3323;
     display: flex;
-    padding: 4px 7px;
+    padding: var(--ds-space-1) var(--ds-space-1-5);
     justify-content: center;
     align-items: center;
-    border-radius: 12px;
+    border-radius: var(--ds-radius-lg);
     color: #fff;
     font-size: var(--type-caption-size);
     font-weight: var(--font-weight-bold);
     line-height: normal;
     transition: filter var(--transition-standard-in);
-    margin: 8px;
+    margin: var(--ds-space-2);
     filter: grayscale(1);
-    line-height: 14px;
+    line-height: var(--ds-leading-tight);
 
     &.is-not-buffering {
       filter: none;
@@ -547,6 +547,6 @@ input[type=range] {
   }
 
   .player-volume {
-    margin: 0 2px;
+    margin: 0 var(--ds-space-0-5);
   }
 }

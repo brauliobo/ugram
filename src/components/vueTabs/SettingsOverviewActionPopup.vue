@@ -243,19 +243,19 @@ Teleport(:to="overlayRoot")
 
   .popup-body {
     overflow: auto;
-    padding: 0 1rem 1rem;
+    padding: 0 var(--ds-space-4) var(--ds-space-4);
   }
 }
 
 .settings-overview-popup-error {
-  margin-bottom: .75rem;
+  margin-bottom: var(--ds-space-3);
   color: var(--danger-color);
 }
 
 .settings-overview-popup-loading,
 .settings-overview-empty,
 .settings-overview-popup-copy {
-  padding: 1rem 0;
+  padding: var(--ds-space-4) 0;
   color: var(--secondary-text-color);
   text-align: center;
 }
@@ -266,12 +266,12 @@ Teleport(:to="overlayRoot")
   min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--ds-space-4);
   border: 0;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: transparent;
   color: var(--primary-text-color);
-  padding: .75rem;
+  padding: var(--ds-space-3);
   text-align: start;
 
   &:hover,
@@ -294,14 +294,14 @@ Teleport(:to="overlayRoot")
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: .75rem;
+  padding: var(--ds-space-3);
 }
 
 .settings-overview-balance {
-  margin-bottom: .75rem;
-  border-radius: .75rem;
+  margin-bottom: var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
-  font-size: 1.125rem;
+  font-size: var(--ds-text-xl-lg);
 }
 
 .settings-overview-transaction + .settings-overview-transaction {
@@ -314,13 +314,13 @@ Teleport(:to="overlayRoot")
 
 .settings-overview-recipients .input-field-input {
   width: 100%;
-  margin-bottom: .5rem;
+  margin-bottom: var(--ds-space-2);
 }
 
 .settings-overview-selected-gift {
-  margin: 1rem 0;
-  padding: 1rem;
-  border-radius: .75rem;
+  margin: var(--ds-space-4) 0;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   text-align: center;
 }
@@ -338,7 +338,7 @@ Teleport(:to="overlayRoot")
       width: 100%;
       max-height: calc(100vh - 1rem);
       margin: 0;
-      border-radius: 1rem 1rem 0 0;
+      border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
     }
   }
 }

@@ -1,23 +1,23 @@
 .title,
 .subtitle {
-  padding-inline: 1rem;
+  padding-inline: var(--ds-space-4);
 }
 
 .marginBottom {
-  margin-bottom: 1rem;
+  margin-bottom: var(--ds-space-4);
 }
 
 .title {
   font-size: var(--type-display-size);
   line-height: var(--type-display-leading);
   font-weight: var(--font-weight-bold);
-  margin-bottom: .25rem;
+  margin-bottom: var(--ds-space-1);
 }
 
 .subtitle {
   font-size: var(--type-body-size);
   line-height: var(--type-body-leading);
-  margin-top: .125rem;
+  margin-top: var(--ds-space-0-5);
 
   &.secondary {
     color: var(--secondary-text-color);
@@ -29,7 +29,7 @@
 .sticker {
   --sticker-size: 130px;
   position: relative;
-  margin: .125rem auto .5rem;
+  margin: var(--ds-space-0-5) auto var(--ds-space-2);
   width: var(--sticker-size);
   height: var(--sticker-size);
   display: flex;

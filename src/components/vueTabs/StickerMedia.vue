@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
 }
 
 .sticker-media__placeholder {
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   background: var(--light-filled-secondary-text-color);
   opacity: .16;
 }

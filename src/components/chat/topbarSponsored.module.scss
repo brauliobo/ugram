@@ -4,13 +4,13 @@
 :global(.pinned-sponsored) {
   --container-height: auto;
   z-index: 0;
-  gap: .25rem;
+  gap: var(--ds-space-1);
 }
 
 .container {
-  border-radius: 1.25rem;
+  border-radius: var(--ds-radius-2xl);
   display: flex;
-  padding-inline-start: 0.75rem;
+  padding-inline-start: var(--ds-space-3);
   width: 100%;
   background-color: var(--light-filled-primary-color);
 }
@@ -18,7 +18,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  padding: 0.125rem 0;
+  padding: var(--ds-space-0-5) 0;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
   position: relative;
@@ -26,8 +26,8 @@
 }
 
 .photoWrap {
-  margin-top: .25rem;
-  margin-inline-end: .375rem;
+  margin-top: var(--ds-space-1);
+  margin-inline-end: var(--ds-space-1-5);
   position: relative;
 }
 
@@ -35,5 +35,5 @@
 .photo :global(.media-photo) {
   width: 2rem !important;
   height: 2rem !important;
-  border-radius: 0.25rem;
+  border-radius: var(--ds-radius-xs);
 }

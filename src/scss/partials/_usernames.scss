@@ -6,7 +6,7 @@
       border-radius: 50%;
       background-color: var(--secondary-color);
       color: #fff;
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
       position: relative;
 
       &-svg {
@@ -41,7 +41,7 @@
 
     &.is-paid {
       .usernames-username-icon {
-        font-size: 1.625rem;
+        font-size: var(--ds-text-3xl);
       }
     }
   }

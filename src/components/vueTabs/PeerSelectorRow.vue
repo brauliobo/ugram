@@ -115,7 +115,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
   cursor: pointer;
   display: flex;
   min-height: 60px;
-  padding-inline-end: 52px;
+  padding-inline-end: var(--ds-space-12);
   text-align: start;
   width: 100%;
 }
@@ -128,12 +128,12 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
   flex: 0 0 22px;
   height: 22px;
   justify-content: center;
-  margin-inline-start: 12px;
+  margin-inline-start: var(--ds-space-3);
   width: 22px;
 }
 
 .peer-selector-check-left {
-  margin-inline: 0 12px;
+  margin-inline: 0 var(--ds-space-3);
 }
 
 [aria-checked="true"] .peer-selector-check {
@@ -150,7 +150,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 
 .peer-selector-actions {
   background: var(--surface-color);
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md-lg);
   box-shadow: 0 4px 16px #0003;
   display: grid;
   inset-inline-end: 8px;
@@ -165,7 +165,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
   background: transparent;
   border: 0;
   color: var(--primary-text-color);
-  padding: 12px 16px;
+  padding: var(--ds-space-3) var(--ds-space-4);
   text-align: start;
 }
 

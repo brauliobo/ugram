@@ -4,7 +4,7 @@
 
 .document {
   --background-color: #{var(--primary-color)};
-  $border-radius: .375rem;
+  $border-radius: var(--ds-radius-sm);
   height: 70px;
 
   .media-photo {
@@ -34,7 +34,7 @@
     }
 
     .document:not(.document-with-thumb) & {
-      padding: 1.5625rem .25rem 0 .25rem;
+      padding: var(--ds-space-6) var(--ds-space-1) 0 var(--ds-space-1);
 
       // @include respond-to(handhelds) {
       //   padding: 1.5rem 0px 0px 0px;
@@ -102,7 +102,7 @@
   }
   
   &-ico {
-    font-size: 1.125rem;
+    font-size: var(--ds-text-xl-lg);
     background-size: contain;
   }
 
@@ -194,7 +194,7 @@
 .audio {
   --padding: 0px;
   --icon-size: 3.375rem;
-  --icon-margin: .875rem;
+  --icon-margin: var(--ds-space-3-5);
   --padding-left: calc(var(--icon-size) + var(--icon-margin) + var(--padding));
   padding: var(--padding);
   padding-inline-start: var(--padding-left);
@@ -218,7 +218,7 @@
   &-download {
     z-index: 1;
     align-items: center;
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     cursor: pointer;
     display: flex;
     justify-content: center;
@@ -241,8 +241,8 @@
   }
 
   .checkbox-field-round {
-    --margin-top: .25rem;
-    --margin-left: .125rem;
+    --margin-top: var(--ds-space-1);
+    --margin-left: var(--ds-space-0-5);
     margin-left: calc(var(--padding-left) * -1 + var(--icon-size) - var(--size) + var(--margin-left));
     margin-top: calc(var(--icon-size) - var(--size) + var(--margin-top));
     top: auto;

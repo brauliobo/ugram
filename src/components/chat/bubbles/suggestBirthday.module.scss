@@ -1,6 +1,6 @@
 .wrap {
   max-width: 12rem;
-  padding-block: 0.5rem;
+  padding-block: var(--ds-space-2);
 
   :global(.bubble-service-button) {
     overflow: hidden;
@@ -10,7 +10,7 @@
 .cake {
   width: var(--size);
   height: var(--size);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--ds-space-2);
   position: relative;
   margin-inline: auto;
 }
@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  margin-top: 0.5rem;
+  margin-top: var(--ds-space-2);
 }
 
 .col {
@@ -27,8 +27,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: var(--ds-text-base);
+  line-height: var(--ds-leading-tight);
 }
 
 .label {

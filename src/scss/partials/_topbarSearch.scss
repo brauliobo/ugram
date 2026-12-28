@@ -9,7 +9,7 @@
     // inset-inline-start: 7.3125rem;
     inset-inline-start: calc(var(--topbar-close-active-size) + var(--topbar-avatar-active-size) + var(--topbar-avatar-close-gap) + 1rem);
     inset-inline-end: .25rem;
-    gap: .5rem;
+    gap: var(--ds-space-2);
     z-index: 1;
 
     @include respond-to(handhelds) {
@@ -20,11 +20,11 @@
 
   &-left {
     &-container {
-      --border-radius: 21px;
+      --border-radius: var(--ds-radius-2xl);
       --height: 40px;
       flex: 1 1 auto;
       align-self: flex-start;
-      margin-top: 4px;
+      margin-top: var(--ds-space-1);
       position: relative;
       max-width: 100%;
       width: 1px; // fix max-width
@@ -75,9 +75,9 @@
 
     &-delimiter {
       height: 1px;
-      margin: 0 .5rem .5rem;
+      margin: 0 var(--ds-space-2) var(--ds-space-2);
       background-color: var(--border-color);
-      border-radius: 1px;
+      border-radius: var(--ds-radius-2xs);
       position: sticky;
       top: 0;
       z-index: 1;
@@ -85,7 +85,7 @@
 
     &-chatlist {
       background: none;
-      padding: 0 .5rem;
+      padding: 0 var(--ds-space-2);
       position: absolute;
       border-radius: $border-radius-medium;
 
@@ -118,7 +118,7 @@
         text-align: center;
         font-size: var(--type-body-size);
         color: var(--secondary-text-color);
-        line-height: 25px;
+        line-height: var(--ds-leading-display);
 
         @include text-overflow(true);
       }
@@ -130,7 +130,7 @@
 
     &-reactions {
       --margin-vertical: 0px;
-      --margin-horizontal: .5625rem;
+      --margin-horizontal: var(--ds-space-2);
       // padding: .5rem 0 1rem;
       margin-top: calc(var(--margin-vertical) * -1);
       flex-wrap: nowrap;
@@ -160,7 +160,7 @@
 
     &-search-types {
       display: flex;
-      gap: .5rem;
+      gap: var(--ds-space-2);
 
       .selector-user {
         margin: 0;
@@ -188,7 +188,7 @@
       position: relative;
       z-index: 1;
       flex: 0 0 auto;
-      gap: .25rem;
+      gap: var(--ds-space-1);
     }
 
     &-filter {
@@ -214,10 +214,10 @@
     border: none;
     background: none;
     padding-inline-start: var(--padding-horizontal-start);
-    padding-inline-end: 136px;
+    padding-inline-end: var(--ds-space-16);
 
     @include respond-to(handhelds) {
-      padding-inline-end: 3.25rem;
+      padding-inline-end: var(--ds-space-12);
     }
 
     @include animation-level(2) {
@@ -228,7 +228,7 @@
       --height: 40px;
       --icon-left-offset: 1rem;
       --border-width: 0px;
-      --padding-horizontal: calc(var(--height) + 8px);
+      --padding-horizontal: calc(var(--height) + var(--ds-space-2));
       --padding-horizontal-start: calc(var(--padding-horizontal) + var(--padding-placeholder, 0px) + var(--padding-sender, 0px));
       border-radius: var(--border-radius);
       margin: 0;
@@ -247,7 +247,7 @@
       }
 
       .input-search-clear {
-        margin-inline-end: .4375rem;
+        margin-inline-end: var(--ds-space-1-5);
       }
 
       .input-search-back {

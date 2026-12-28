@@ -10,7 +10,7 @@
 }
 
 .graph {
-  margin-top: 1.5rem;
+  margin-top: var(--ds-space-6);
 }
 
 .starsBalance {
@@ -20,18 +20,18 @@
 }
 
 .text {
-  margin-top: 1.5rem;
-  padding-inline: 1rem;
+  margin-top: var(--ds-space-6);
+  padding-inline: var(--ds-space-4);
   text-align: center;
   text-wrap: balance;
 }
 
 .table {
-  margin-block: 1rem;
-  padding-inline: 1rem;
+  margin-block: var(--ds-space-4);
+  padding-inline: var(--ds-space-4);
 }
 
 .buttons {
-  padding-inline: 1rem;
-  padding-bottom: 1rem;
+  padding-inline: var(--ds-space-4);
+  padding-bottom: var(--ds-space-4);
 }

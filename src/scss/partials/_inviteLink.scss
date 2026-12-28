@@ -5,7 +5,7 @@
   background-color: var(--background-color);
   position: relative;
   color: var(--primary-text-color);
-  padding-inline: 1rem .25rem;
+  padding-inline: var(--ds-space-4) var(--ds-space-1);
   height: 3rem;
   width: 100%;
   display: flex;
@@ -19,7 +19,7 @@
   }
 
   &-container {
-    padding: 0 .5rem;
+    padding: 0 var(--ds-space-2);
     position: relative;
   }
 
@@ -37,14 +37,14 @@
   }
 
   &-button {
-    margin-block: .5rem;
+    margin-block: var(--ds-space-2);
     height: 3rem;
     text-transform: uppercase;
   }
 
   &-subtitle {
     text-align: center;
-    margin: 0.75rem 0 0.5rem;
+    margin: var(--ds-space-3) 0 var(--ds-space-2);
     color: var(--primary-color);
     cursor: pointer;
   }

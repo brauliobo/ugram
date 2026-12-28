@@ -380,30 +380,30 @@ div.my-stories-tab(
 
 .my-stories-albums {
   display: flex;
-  gap: .5rem;
+  gap: var(--ds-space-2);
   overflow-x: auto;
-  padding: .75rem;
+  padding: var(--ds-space-3);
 }
 
 .my-stories-album {
   flex: 0 0 auto;
-  padding: .45rem .8rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   color: var(--primary-color);
   background: var(--surface-color);
   cursor: pointer;
 }
 
 .my-stories-album-hint {
-  margin-inline-start: .35rem;
+  margin-inline-start: var(--ds-space-1-5);
   opacity: .55;
 }
 
 .my-stories-albums-status {
   align-self: center;
   color: var(--secondary-text-color);
-  font-size: .85rem;
+  font-size: var(--ds-text-base);
 }
 
 .my-stories-album:disabled {
@@ -418,16 +418,16 @@ div.my-stories-tab(
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 2rem;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-8);
   text-align: center;
 }
 
 .my-stories-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .25rem;
-  padding: .25rem;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-1);
 }
 
 .my-stories-item {
@@ -460,7 +460,7 @@ div.my-stories-tab(
   color: #fff;
   border-radius: 50%;
   background: var(--primary-color);
-  padding: .3rem;
+  padding: var(--ds-space-1);
 }
 
 .my-stories-check {
@@ -475,6 +475,6 @@ div.my-stories-tab(
 
 .my-stories-load-more {
   display: block;
-  margin: 1rem auto;
+  margin: var(--ds-space-4) auto;
 }
 </style>

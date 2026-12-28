@@ -4,10 +4,10 @@
   &-container {
     display: block;
     background-color: var(--surface-color);
-    border-radius: 15px;
+    border-radius: var(--ds-radius-lg-xl);
     height: 8.5rem;
-    padding: .375rem 0 .25rem;
-    margin-top: .625rem;
+    padding: var(--ds-space-1-5) 0 var(--ds-space-1);
+    margin-top: var(--ds-space-2-5);
     position: relative;
 
     .scrollable {
@@ -34,19 +34,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-inline: .75rem .25rem;
+    padding-inline: var(--ds-space-3) var(--ds-space-1);
     font-size: var(--type-caption-size);
     font-weight: var(--font-weight-bold);
 
     .btn-icon {
-      font-size: 1.25rem;
-      padding: .25rem;
+      font-size: var(--ds-text-2xl);
+      padding: var(--ds-space-1);
     }
   }
 
   &-list {
     display: flex;
-    gap: .5rem;
+    gap: var(--ds-space-2);
 
     &-margin {
       width: .25rem;
@@ -57,7 +57,7 @@
   &-channel {
     width: 4.75rem;
     height: 6.375rem;
-    padding: .5rem;
+    padding: var(--ds-space-2);
     border-radius: $border-radius-medium;
     display: flex;
     flex-direction: column;
@@ -80,7 +80,7 @@
       }
 
       .similar-channels-channel-badge-icon {
-        font-size: 9.5px;
+        font-size: var(--ds-text-2xs);
       }
 
       .similar-channels-channel-name {
@@ -130,9 +130,9 @@
     }
 
     &-name {
-      margin-top: .25rem;
+      margin-top: var(--ds-space-1);
       font-size: var(--type-caption-size);
-      line-height: 13px;
+      line-height: var(--ds-leading-tight);
       max-height: 1.875rem;
       text-align: center;
       flex: 0 0 auto;
@@ -145,26 +145,26 @@
       top: 53px;
       height: 18px;
       border: 1.5px solid var(--surface-color);
-      padding-inline: .1875rem .25rem;
+      padding-inline: var(--ds-space-0-5) var(--ds-space-1);
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 19px;
+      border-radius: var(--ds-radius-2xl);
       color: #fff;
-      font-size: 9px;
+      font-size: var(--ds-text-2xs);
       font-weight: var(--font-weight-bold);
       background-repeat: no-repeat;
       background-size: cover;
 
       &-icon {
-        font-size: 8.5px;
+        font-size: var(--ds-text-2xs);
       }
     }
   }
 }
 
 .similar-channels-paywall {
-  padding: 0 1rem 1rem;
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
   position: relative;
   z-index: 1;
 
@@ -182,17 +182,17 @@
   }
 
   &-button {
-    margin: 1rem 0;
+    margin: var(--ds-space-4) 0;
     text-transform: uppercase;
     height: 3rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: .625rem;
+    gap: var(--ds-space-2-5);
 
     .button-icon {
       order: 3;
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
     }
   }
 

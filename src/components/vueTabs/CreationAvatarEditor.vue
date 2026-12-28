@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: grid;
   min-block-size: 7.5rem;
-  margin-block: 1.25rem;
+  margin-block: var(--ds-space-5);
   place-items: center;
 }
 
@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
 @media (max-width: 600px) {
   .creation-avatar-editor {
     min-block-size: 6.5rem;
-    margin-block: 1rem;
+    margin-block: var(--ds-space-4);
   }
 }
 </style>

@@ -2,10 +2,10 @@
 
 .popup-create-contact {
   --popup-width: 26.25rem;
-  --popup-border-radius: 1.5rem;
+  --popup-border-radius: var(--ds-radius-3xl);
 
   .popup-container {
-    padding: 0 1rem 1rem !important;
+    padding: 0 var(--ds-space-4) var(--ds-space-4) !important;
   }
 
   .popup-header {
@@ -14,7 +14,7 @@
     .btn-primary {
       width: auto;
       height: 2.5rem;
-      padding: 0 1.375rem;
+      padding: 0 var(--ds-space-5);
       border-radius: $border-radius-medium;
       text-transform: uppercase;
     }
@@ -23,14 +23,14 @@
   .input-field {
     width: 100%;
     flex: 0 0 auto;
-    margin-top: 1rem;
+    margin-top: var(--ds-space-4);
   }
 
   .name-fields {
     position: relative;
     display: flex;
     flex-direction: column;
-    padding-inline-start: 116px;
+    padding-inline-start: var(--ds-space-16);
   }
 
   .avatar-placeholder {

@@ -50,6 +50,6 @@ function activate() {
 
 .chat-automation-bot-add {
   flex: 0 0 auto;
-  margin-inline-start: .5rem;
+  margin-inline-start: var(--ds-space-2);
 }
 </style>

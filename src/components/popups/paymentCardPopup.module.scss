@@ -2,13 +2,13 @@
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .header h2 {
@@ -17,23 +17,23 @@
 
 .form {
   display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-4);
 }
 
 .field {
   display: grid;
-  gap: .35rem;
+  gap: var(--ds-space-1-5);
   color: var(--secondary-text-color);
-  font-size: .9rem;
+  font-size: var(--ds-text-lg);
 }
 
 .field input,
 .field select {
   min-height: 2.75rem;
-  padding: .65rem .75rem;
+  padding: var(--ds-space-2-5) var(--ds-space-3);
   border: 1px solid var(--border-color, rgba(255, 255, 255, .14));
-  border-radius: .65rem;
+  border-radius: var(--ds-radius-md-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
   font: inherit;
@@ -42,13 +42,13 @@
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .checkbox {
   display: flex;
   align-items: center;
-  gap: .6rem;
+  gap: var(--ds-space-2-5);
 }
 
 .error {
@@ -58,5 +58,5 @@
 
 .frame {
   min-height: min(32rem, 70vh);
-  margin-top: 1rem;
+  margin-top: var(--ds-space-4);
 }

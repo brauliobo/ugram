@@ -32,7 +32,7 @@
   width: var(--width);
   height: 14px;
 
-  border-radius: 30px;
+  border-radius: var(--ds-radius-3xl);
 
   background-color: var(--color);
 
@@ -65,7 +65,7 @@
   justify-content: center;
 
   &Icon {
-    font-size: 11px;
+    font-size: var(--ds-text-xs);
     color: var(--color);
   }
 }

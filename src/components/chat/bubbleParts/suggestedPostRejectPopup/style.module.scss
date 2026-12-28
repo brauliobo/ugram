@@ -1,5 +1,5 @@
 .Caption {
-  font-size: 14px;
+  font-size: var(--ds-text-md);
   color: var(--secondary-text-color);
-  padding: 0.25rem 1rem;
+  padding: var(--ds-space-1) var(--ds-space-4);
 }

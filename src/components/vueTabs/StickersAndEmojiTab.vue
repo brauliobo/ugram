@@ -248,7 +248,7 @@ div.stickers-emoji-settings(
   display: grid;
   min-height: 5rem;
   place-items: center;
-  padding: .75rem;
+  padding: var(--ds-space-3);
   color: var(--secondary-text-color);
   text-align: center;
 }

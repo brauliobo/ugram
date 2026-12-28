@@ -86,8 +86,8 @@
 
 .Tab {
   flex: 1 1 auto;
-  border-radius: 4px;
-  margin: 0 .125rem;
+  border-radius: var(--ds-radius-xs);
+  margin: 0 var(--ds-space-0-5);
   background-color: #fff;
   opacity: .2;
   transition: opacity .2s ease-in-out;
@@ -119,7 +119,7 @@
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 2.1875rem;
+    font-size: var(--ds-text-5xl);
     color: #fff;
     left: .625rem;
   }

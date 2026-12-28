@@ -2,7 +2,7 @@
 
 .pinned-group-call {
   height: var(--pinned-group-call-height) !important;
-  gap: .25rem;
+  gap: var(--ds-space-1);
 
   // Equal-basis columns on both sides — that is what puts the avatar stack on
   // the plate's centre and keeps it there no matter how long the title is.
@@ -25,7 +25,7 @@
     min-width: 0;
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
-    padding-inline: .5rem;
+    padding-inline: var(--ds-space-2);
   }
 
   .stacked-avatars {

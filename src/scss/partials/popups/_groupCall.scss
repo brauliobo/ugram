@@ -37,10 +37,10 @@
 }
 
 .group-call {
-  --call-button-margin: 1.25rem;
+  --call-button-margin: var(--ds-space-5);
   width: 100%;
   height: 100%;
-  padding: 0 .5rem;
+  padding: 0 var(--ds-space-2);
 
   &:after {
     content: " ";
@@ -54,8 +54,8 @@
 
   &-header {
     height: 3.5rem;
-    margin-bottom: .125rem;
-    padding: 0 .5rem;
+    margin-bottom: var(--ds-space-0-5);
+    padding: 0 var(--ds-space-2);
 
     .btn-icon {
       flex: 0 0 auto;
@@ -64,7 +64,7 @@
 
     &-info {
       flex: 1 1 auto;
-      margin-left: 1.5rem;
+      margin-left: var(--ds-space-6);
       overflow: hidden;
     }
 
@@ -81,7 +81,7 @@
     }
 
     &-subtitle {
-      font-size: .875rem;
+      font-size: var(--ds-text-md);
       color: var(--gc-secondary-text-color);
     }
   }
@@ -155,16 +155,16 @@
 
   &-participant {
     // border-radius: 0;
-    padding-right: .5rem;
+    padding-right: var(--ds-space-2);
 
     &-status {
       &-icon {
         vertical-align: middle;
-        margin-right: 6px;
+        margin-right: var(--ds-space-1-5);
         // margin-top: 2px;
         line-height: 1;
         display: inline-block;
-        font-size: 1.125rem;
+        font-size: var(--ds-text-xl-lg);
         width: 1.125rem;
         height: 1.125rem;
       }
@@ -176,7 +176,7 @@
 
     .dialog-title,
     .dialog-subtitle {
-      padding-right: 2.5rem;
+      padding-right: var(--ds-space-10);
     }
 
     &-muted-icon-container {
@@ -194,7 +194,7 @@
         border-radius: $border-radius-medium;
         background-color: #000;
         overflow: hidden;
-        margin: .25rem;
+        margin: var(--ds-space-1);
         width: 33%;
         flex: 1 1 auto;
         cursor: pointer;
@@ -210,7 +210,7 @@
         }
 
         .group-call-participant-status-icon {
-          font-size: 1.25rem;
+          font-size: var(--ds-text-2xl);
           // margin-top: 0;
           width: 1.25rem;
           height: 1.25rem;
@@ -232,7 +232,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 .5rem 0 .75rem;
+        padding: 0 var(--ds-space-2) 0 var(--ds-space-3);
         position: absolute;
         right: 0;
         bottom: .25rem;
@@ -244,13 +244,13 @@
         top: 0;
         bottom: auto;
         justify-content: flex-end;
-        padding-right: .75rem;
-        padding-top: .875rem;
+        padding-right: var(--ds-space-3);
+        padding-top: var(--ds-space-3-5);
 
         .group-call-pin-icon {
           width: 1.5rem;
           height: 1.5rem;
-          font-size: 1.5rem;
+          font-size: var(--ds-text-3xl);
         }
       }
 
@@ -267,7 +267,7 @@
         .group-call-participant-status-container {
           opacity: .6;
           // margin-top: -1px; // if no icon
-          margin-top: -1px; // if with icon
+          margin-top: calc(var(--ds-space-px) * -1); // if with icon
         }
 
         &-left {
@@ -276,7 +276,7 @@
 
         &-right {
           flex: 0 0 auto;
-          margin-left: .75rem;
+          margin-left: var(--ds-space-3);
           width: 2rem;
           height: 2rem;
         }
@@ -302,13 +302,13 @@
       position: relative;
       border-radius: inherit;
       height: auto;
-      padding-bottom: 6rem;
+      padding-bottom: var(--ds-space-16);
     }
 
     &-video-container {
       display: flex;
       flex-wrap: wrap;
-      margin: -.25rem -.25rem 0;
+      margin: calc(var(--ds-space-1) * -1) calc(var(--ds-space-1) * -1) 0;
   
       &:not(.show-controls) {
         &,
@@ -419,7 +419,7 @@
 
     .group-call-participants-video-container {
       min-height: 100%;
-      margin-bottom: .25rem;
+      margin-bottom: var(--ds-space-1);
     }
 
     .group-call-participant-video-container {
@@ -458,7 +458,7 @@
   &.is-big-layout,
   &.is-full-screen {
     > .group-call-header {
-      padding: 0 1rem;
+      padding: 0 var(--ds-space-4);
     }
   }
 
@@ -516,7 +516,7 @@
     }
 
     .group-call-header-title {
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
     }
 
     .popup-body {
@@ -530,7 +530,7 @@
     }
 
     .group-call-buttons {
-      padding: .75rem;
+      padding: var(--ds-space-3);
       bottom: 2.5rem;
       
       @include animation-level(2) {
@@ -546,7 +546,7 @@
         left: 0;
         backdrop-filter: var(--blur-off, blur(100px));
         background: rgba(0, 0, 0, .5);
-        border-radius: 1.25rem;
+        border-radius: var(--ds-radius-2xl);
       }
 
       .group-call-button,
@@ -573,7 +573,7 @@
     }
 
     .group-call-participants-scrollable {
-      padding-bottom: .5rem;
+      padding-bottom: var(--ds-space-2);
     }
 
     .group-call-header-subtitle {

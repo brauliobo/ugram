@@ -1,6 +1,6 @@
 .Container {
-  padding: 8px;
-  padding-right: 16px;
+  padding: var(--ds-space-2);
+  padding-right: var(--ds-space-4);
 
   display: flex;
   justify-content: center;
@@ -21,7 +21,7 @@
   width: 100% !important;
   height: unset !important;
   max-width: 120px;
-  border-radius: 6px;
+  border-radius: var(--ds-radius-sm);
 
   aspect-ratio: 1;
   overflow: hidden;

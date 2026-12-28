@@ -6,7 +6,7 @@
   height: var(--size);
   line-height: var(--size) !important;
   text-align: center;
-  font-size: calc(1.25rem / var(--multiplier));
+  font-size: calc(var(--ds-text-2xl) / var(--multiplier));
   text-transform: uppercase;
   font-weight: var(--font-weight-bold);
 }
@@ -76,32 +76,32 @@
       display: inline-flex;
     }
 
-    font-size: calc(32px / var(--multiplier));
+    font-size: calc(var(--ds-text-5xl) / var(--multiplier));
     line-height: inherit !important;
 
     &-calendarfilter {
-      font-size: calc(36px / var(--multiplier));
+      font-size: calc(var(--ds-text-5xl) / var(--multiplier));
     }
 
     &-saved {
       width: 100%;
       height: 100%;
-      font-size: calc(30px / var(--multiplier)) !important; // ! IMPORTANT IS TEMPORARY
+      font-size: calc(var(--ds-text-4xl) / var(--multiplier)) !important; // ! IMPORTANT IS TEMPORARY
       line-height: 1 !important;
     }
 
     &-reply_filled {
-      font-size: calc(28px / var(--multiplier)) !important; // ! IMPORTANT IS TEMPORARY
+      font-size: calc(var(--ds-text-4xl) / var(--multiplier)) !important; // ! IMPORTANT IS TEMPORARY
     }
 
     &-deletedaccount {
       overflow: hidden;
-      font-size: calc(30px / var(--multiplier));
+      font-size: calc(var(--ds-text-4xl) / var(--multiplier));
     }
 
     &-author_hidden,
     &-mynotes {
-      font-size: calc(44px / var(--multiplier));
+      font-size: calc(var(--ds-text-5xl) / var(--multiplier));
     }
   }
 
@@ -244,8 +244,8 @@
     z-index: 1;
 
     border-radius: 50%;
-    font-size: 1.25rem;
-    padding: 1px;
+    font-size: var(--ds-text-2xl);
+    padding: var(--ds-space-px);
 
     pointer-events: none;
 

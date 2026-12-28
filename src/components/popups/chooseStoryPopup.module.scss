@@ -3,17 +3,17 @@
     .popup-container {
       width: 26.25rem;
       height: calc(var(--100vh) - 6.5rem);
-      border-radius: 14px;
+      border-radius: var(--ds-radius-lg-xl);
       padding: 0;
     }
 
     .popup-header {
-      padding: 0.5rem;
+      padding: var(--ds-space-2);
       margin-bottom: 0;
     }
 
     .popup-buttons {
-      padding: 0.5rem;
+      padding: var(--ds-space-2);
       flex-shrink: 0;
     }
 
@@ -27,13 +27,13 @@
 .header {
   display: flex;
   align-items: center;
-  gap: .75rem;
-  padding: 1rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4);
 }
 
 .header h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .header :global(.btn-icon) {
@@ -49,6 +49,6 @@
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: .5rem;
-  padding: .5rem 1rem 1rem;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
 }

@@ -1,20 +1,20 @@
 .wrap {
   max-width: 100%;
-  padding: 0 2rem;
+  padding: 0 var(--ds-space-8);
 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 }
 
 .text {
   color: #fff;
   background-color: var(--message-highlighting-color);
   font-size: var(--messages-service-text-size);
-  padding: 0.28125rem 0.625rem;
-  line-height: calc(var(--messages-service-text-size) + 5px);
-  border-radius: 9999px;
+  padding: var(--ds-space-1) var(--ds-space-2-5);
+  line-height: calc(var(--messages-service-text-size) + var(--ds-leading-tight));
+  border-radius: var(--ds-radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,19 +23,19 @@
 }
 
 .addon {
-  border-radius: 1.25rem;
+  border-radius: var(--ds-radius-2xl);
   background: var(--message-highlighting-color);
   align-items: center;
   justify-content: center;
-  padding: .28125rem .625rem;
+  padding: var(--ds-space-1) var(--ds-space-2-5);
   color: #fff;
   font-size: var(--messages-service-text-size);
-  line-height: calc(var(--messages-service-text-size) + 5px);
+  line-height: calc(var(--messages-service-text-size) + var(--ds-leading-tight));
   text-align: center;
   text-wrap: balance;
 
   :global(.has-service-before) & {
-    margin-top: .5rem !important;
+    margin-top: var(--ds-space-2) !important;
   }
 
   :global(.bubble-service-button) {

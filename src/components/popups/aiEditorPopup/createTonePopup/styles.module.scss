@@ -2,7 +2,7 @@
 @use "../../../../scss/mixins" as *;
 
 .header {
-  padding-block: 3.5rem 1rem;
+  padding-block: var(--ds-space-14) var(--ds-space-4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: var(--ds-space-4);
   background-color: var(--surface-color);
   border-radius: 50%;
   cursor: pointer;
@@ -33,7 +33,7 @@
 
 .inputFieldScrollable {
   max-height: 200px;
-  margin: 6px 0;
+  margin: var(--ds-space-1-5) 0;
 }
 
 .checkboxContainer {
@@ -43,15 +43,15 @@
   display: flex;
   align-items: center;
 
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
   margin: 0 auto;
-  --padding: 6px;
-  padding: var(--padding) 12px var(--padding) var(--padding);
+  --padding: var(--ds-space-1-5);
+  padding: var(--padding) var(--ds-space-3) var(--padding) var(--padding);
   color: var(--secondary-text-color);
   gap: var(--padding);
 
   cursor: pointer;
-  border-radius: 24px;
+  border-radius: var(--ds-radius-3xl);
 
   @include hover-global(gray, background-color, true);
 

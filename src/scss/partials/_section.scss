@@ -43,7 +43,7 @@
       > .media-sticker-wrapper {
         width: 86px;
         height: 86px;
-        margin: 1px auto 29px;
+        margin: var(--ds-space-px) auto var(--ds-space-7);
         flex: 0 0 auto;
         position: relative;
       }
@@ -64,15 +64,15 @@
     }
 
     &-caption {
-      margin: -0.375rem 0 1rem;
+      margin: calc(var(--ds-space-1-5) * -1) 0 var(--ds-space-4);
       font-size: var(--settings-caption-size);
       line-height: var(--settings-caption-leading);
       color: var(--secondary-text-color);
       padding: 0 var(--spacing-4);
 
       &:first-child {
-        margin-top: .8125rem;
-        margin-bottom: .8125rem;
+        margin-top: var(--ds-space-3);
+        margin-bottom: var(--ds-space-3);
       }
     }
 
@@ -93,7 +93,7 @@
       display: flex;
       align-items: center;
       height: 3.5rem;
-      padding: 0 1.125rem;
+      padding: 0 var(--ds-space-4-5);
     }
 
     &-disabled {

@@ -129,9 +129,9 @@ onBeforeUnmount(() => lifecycle.dispose());
 .pick-country-search input {
   width: 100%;
   height: 3rem;
-  padding: 0 .875rem;
+  padding: 0 var(--ds-space-3-5);
   border: 1px solid var(--input-border-color, var(--secondary-text-color));
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   outline: 0;
   background: transparent;
   color: var(--primary-text-color);
@@ -139,8 +139,8 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 .pick-country-results {
   max-height: min(25rem, calc(100dvh - 15rem));
-  margin: .75rem -1.25rem -.75rem;
-  padding: .25rem 0;
+  margin: var(--ds-space-3) calc(var(--ds-space-5) * -1) calc(var(--ds-space-3) * -1);
+  padding: var(--ds-space-1) 0;
   overflow: auto;
   list-style: none;
 }
@@ -156,19 +156,19 @@ onBeforeUnmount(() => lifecycle.dispose());
     display: grid;
     grid-template-columns: 1.25rem 2rem minmax(0, 1fr);
     align-items: center;
-    gap: .625rem;
+    gap: var(--ds-space-2-5);
     min-height: 3.25rem;
-    padding: .375rem 1.25rem;
+    padding: var(--ds-space-1-5) var(--ds-space-5);
     cursor: pointer;
   }
 }
 
 .pick-country-emoji {
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
 }
 
 .pick-country-empty {
-  padding: 2rem 1.25rem;
+  padding: var(--ds-space-8) var(--ds-space-5);
   color: var(--secondary-text-color);
   text-align: center;
 }

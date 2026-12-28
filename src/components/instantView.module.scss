@@ -4,7 +4,7 @@
 .InstantView {
   --iv-max-width: 50rem;
   --iv-scale: 1.125;
-  --padding-horizontal: calc(1rem * var(--iv-scale));
+  --padding-horizontal: calc(var(--ds-space-4) * var(--iv-scale));
   --margin-horizontal: calc(var(--padding-horizontal) * -1);
   --paddings: 1;
   --iv-font-size: calc(var(--type-body-size) * var(--iv-scale));
@@ -39,8 +39,8 @@
 
   &Footer {
     background-color: var(--light-secondary-text-color);
-    padding: .25em var(--padding-horizontal);
-    font-size: .8888em;
+    padding: var(--ds-space-1) var(--padding-horizontal);
+    font-size: var(--ds-text-md);
     text-align: center;
     flex: 0 0 auto;
   }
@@ -49,7 +49,7 @@
 .RichMessage {
   --iv-scale: 1;
   --iv-max-width: 100%;
-  --padding-horizontal: 0.5rem;
+  --padding-horizontal: var(--ds-space-2);
   background-color: transparent;
   max-width: 100%;
   margin: 0;
@@ -61,9 +61,9 @@
 .RichMessageWrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
   white-space: normal;
-  margin: -4px -8px -5px; // * the opposite to `_chatBubble .message`
+  margin: calc(var(--ds-space-1) * -1) calc(var(--ds-space-2) * -1) calc(var(--ds-space-1) * -1); // * the opposite to `_chatBubble .message`
 }
 
 .RichMessageMore {
@@ -98,7 +98,7 @@
   // a nested .BlockGutter (list / embed-post inside this container) is already indented by the
   // container, so it uses a tighter start floor than a top-level one.
   .BlockGutter {
-    padding-inline: calc(max(0.5rem, var(--padding-horizontal)) * 2) var(--padding-horizontal);
+    padding-inline: calc(max(var(--ds-space-2), var(--padding-horizontal)) * 2) var(--padding-horizontal);
   }
 }
 
@@ -106,7 +106,7 @@
 // bullets, the embed-post border): a doubled start inset — floored so it survives the compact
 // rich-message `--padding-horizontal` — plus a single-gutter end. Used by .List and .Post.
 .BlockGutter {
-  padding-inline: calc(max(.75rem, var(--padding-horizontal)) * 2) var(--padding-horizontal);
+  padding-inline: calc(max(var(--ds-space-3), var(--padding-horizontal)) * 2) var(--padding-horizontal);
 }
 
 .Anchor {
@@ -117,8 +117,8 @@
 
 .Anchor,
 .InstantView :global(.text-highlight) {
-  padding: 0 .1666em;
-  border-radius: .1666em;
+  padding: 0 var(--ds-space-0-5);
+  border-radius: var(--ds-radius-2xs);
 }
 
 // .Section {
@@ -126,10 +126,10 @@
 // }
 
 .SectionName {
-  padding: .375em var(--padding-horizontal);
+  padding: var(--ds-space-1-5) var(--padding-horizontal);
   background-color: var(--light-secondary-text-color);
-  font-size: 1.1111em;
-  line-height: 1.3em;
+  font-size: var(--ds-text-xl-lg);
+  line-height: var(--ds-leading-message);
   font-weight: var(--font-weight-bold);
 }
 
@@ -138,80 +138,80 @@
 }
 
 .Title {
-  font-size: 1.3333em;
-  line-height: 1.25em;
-  margin: .5em 0;
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-relaxed);
+  margin: var(--ds-space-2) 0;
 }
 
 .AuthorDate {
-  font-size: 0.8888em;
-  margin: 1em 0;
+  font-size: var(--ds-text-md);
+  margin: var(--ds-space-4) 0;
 }
 
 .Subtitle {
-  font-size: 1.1111em;
-  margin: -0.25em 0 0.5em;
+  font-size: var(--ds-text-xl-lg);
+  margin: calc(var(--ds-space-1) * -1) 0 var(--ds-space-2);
 }
 
 .Header {
-  font-size: 1.25em;
+  font-size: var(--ds-text-2xl);
   font-weight: var(--font-weight-bold);
-  margin: .5em 0;
+  margin: var(--ds-space-2) 0;
 }
 
 .Subheader {
-  font-size: 1.1111em;
-  line-height: 1.3em;
+  font-size: var(--ds-text-xl-lg);
+  line-height: var(--ds-leading-message);
   font-weight: var(--font-weight-normal);
-  margin: 1em 0 0.5em;
+  margin: var(--ds-space-4) 0 var(--ds-space-2);
 }
 
 // Per-level overrides for markdown H1-H6 (set by parseMarkdownToPage's `headingLevel`
 // metadata + Block component). They sit on top of `.Header` / `.Subheader` to give each
 // level a distinct size while keeping the base style.
 .HeadingH1 {
-  font-size: 1.4444em;
+  font-size: var(--ds-text-3xl);
   font-weight: var(--font-weight-bold);
 }
 
 .HeadingH2 {
-  font-size: 1.25em;
+  font-size: var(--ds-text-2xl);
   font-weight: var(--font-weight-bold);
 }
 
 .HeadingH3 {
-  font-size: 1.1111em;
+  font-size: var(--ds-text-xl-lg);
   font-weight: var(--font-weight-bold);
 }
 
 .HeadingH4 {
-  font-size: 1em;
+  font-size: var(--ds-text-xl);
   font-weight: var(--font-weight-bold);
 }
 
 .HeadingH5 {
-  font-size: .9em;
+  font-size: var(--ds-text-lg);
   font-weight: var(--font-weight-bold);
 }
 
 .HeadingH6 {
-  font-size: .85em;
+  font-size: var(--ds-text-base);
   font-weight: var(--font-weight-bold);
 }
 
 .Paragraph {
-  margin-bottom: 1em;
+  margin-bottom: var(--ds-space-4);
 }
 
 // wraps the app-standard `.code` block (see pageBlockPreformatted) in the IV horizontal gutter
 .PreformattedWrapper {
-  margin-block: 0.6666em;
+  margin-block: var(--ds-space-2-5);
 }
 
 // Math (Temml → MathML). Block formulas (`$$…$$`) display-centered in a horizontal scroller for
 // wide equations; inline formulas (`$x$`) flow with the surrounding text.
 .MathBlockWrapper {
-  margin-block: 0.6666em;
+  margin-block: var(--ds-space-2-5);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -229,11 +229,11 @@
 }
 
 .Footer {
-  margin: 1em 0;
+  margin: var(--ds-space-4) 0;
 }
 
 .Divider {
-  margin: 1em auto;
+  margin: var(--ds-space-4) auto;
   height: 1px;
   background-color: var(--border-color);
   width: 50%;
@@ -241,7 +241,7 @@
 
 .List {
   --margin-horizontal: 0em;
-  margin-bottom: 1em;
+  margin-bottom: var(--ds-space-4);
   // horizontal gutter comes from the shared .BlockGutter class
 
   .List {
@@ -249,7 +249,7 @@
   }
 
   &Item {
-    margin-bottom: 0.5em;
+    margin-bottom: var(--ds-space-2);
     position: relative;
     min-height: var(--iv-line-height);
 
@@ -274,45 +274,45 @@
 }
 
 .Pullquote {
-  margin: 0.5em 0;
-  font-size: 1.1111em;
-  line-height: 1.3em;
+  margin: var(--ds-space-2) 0;
+  font-size: var(--ds-text-xl-lg);
+  line-height: var(--ds-leading-message);
   @include text-center();
 }
 
 .Blockquote {
   margin: 0;
   // padding for the .quote-like accent bar (start) and the quote glyph (end), mirroring chat quotes
-  padding: 0.1875em 0;
-  padding-inline: 0.5625rem 1.125rem;
+  padding: var(--ds-space-0-5) 0;
+  padding-inline: var(--ds-space-2) var(--ds-space-4-5);
 
   &Wrapper {
-    margin: 1em 0;
+    margin: var(--ds-space-4) 0;
   }
 
   // block-hosting variant (pageBlockBlockquoteBlocks): the quote's own inline padding provides the
   // indent; the child-block .Padding gutter is neutralised by the shared .BlockContainer class.
   &Blocks {
-    padding-block: 0.375em;
+    padding-block: var(--ds-space-1-5);
   }
 
   &Caption {
-    margin-top: 0.2352941176em;
-    font-size: 0.85em;
+    margin-top: var(--ds-space-1);
+    font-size: var(--ds-text-base);
   }
 }
 
 .TaskCheckbox {
   display: inline-block;
   vertical-align: -0.3em;
-  margin-inline-end: 0.4em;
+  margin-inline-end: var(--ds-space-1-5);
   --checkbox-size: 1.125em;
 }
 
 .Unsupported {
   color: var(--error-color);
-  font-size: 0.8em;
-  margin-bottom: 1em;
+  font-size: var(--ds-text-base);
+  margin-bottom: var(--ds-space-4);
 }
 
 .Media {
@@ -354,7 +354,7 @@
     inset-inline-start: var(--padding-horizontal);
     width: 0.2222em;
     height: 100%;
-    border-radius: 0.4444em;
+    border-radius: var(--ds-radius-md);
     background-color: var(--primary-color);
   }
 
@@ -376,29 +376,29 @@
 
 .RelatedArticle {
   cursor: pointer;
-  padding: .75em var(--padding-horizontal);
-  font-size: .8888em;
+  padding: var(--ds-space-3) var(--padding-horizontal);
+  font-size: var(--ds-text-md);
   display: block;
   color: currentColor;
   position: relative;
 
   &.WithPhoto {
-    padding-inline-end: calc(var(--padding-horizontal) + 7.25rem);
+    padding-inline-end: calc(var(--padding-horizontal) + var(--ds-space-16));
   }
 
   &Title {
-    line-height: 1.3125em;
+    line-height: var(--ds-leading-message);
   }
 
   &Description {
-    margin: 0.25em 0;
+    margin: var(--ds-space-1) 0;
     @include text-overflow(3);
   }
 
   &Description,
   &Author {
-    font-size: 0.875em;
-    line-height: 1.2857142857em;
+    font-size: var(--ds-text-md);
+    line-height: var(--ds-leading-message);
   }
 
   &Photo {
@@ -407,7 +407,7 @@
     height: 100px !important;
     inset-inline-end: var(--padding-horizontal);
     top: .75em;
-    border-radius: .5rem;
+    border-radius: var(--ds-radius-md);
     overflow: hidden;
 
     img, :global(.media-photo) {
@@ -437,33 +437,33 @@
   // padding: 0 var(--padding-horizontal);
 
   &Wrapper {
-    margin: 0.75em 0;
+    margin: var(--ds-space-3) 0;
   }
 
   &Name {
     color: var(--secondary-text-color);
-    font-size: 0.8888em;
-    margin-bottom: 0.2222em;
+    font-size: var(--ds-text-md);
+    margin-bottom: var(--ds-space-1);
     padding-inline: var(--padding-horizontal);
   }
 }
 
 .Kicker {
-  margin: 1em 0;
-  font-size: 0.8888em;
+  margin: var(--ds-space-4) 0;
+  font-size: var(--ds-text-md);
 }
 
 .Caption {
-  margin: .3333em 0 .6666em;
+  margin: var(--ds-space-1-5) 0 var(--ds-space-2-5);
 
   &Text {
-    font-size: 0.8888em;
-    line-height: 1.3125em;
+    font-size: var(--ds-text-md);
+    line-height: var(--ds-leading-message);
   }
 
   &Credit {
-    font-size: 0.7222em;
-    line-height: 1.3076923077em;
+    font-size: var(--ds-text-xs);
+    line-height: var(--ds-leading-message);
   }
 }
 
@@ -486,15 +486,15 @@
   // }
 
   &Summary {
-    padding: 0.75em var(--padding-horizontal);
+    padding: var(--ds-space-3) var(--padding-horizontal);
     display: flex;
     align-items: center;
     cursor: pointer;
   }
 
   &Icon {
-    margin-inline: -.1777em var(--padding-horizontal);
-    font-size: 1.25em;
+    margin-inline: calc(var(--ds-space-0-5) * -1) var(--padding-horizontal);
+    font-size: var(--ds-text-2xl);
     color: var(--text-secondary);
     transition: transform 0.2s ease-in-out;
 
@@ -504,7 +504,7 @@
   }
 
   &Title {
-    font-size: 1em;
+    font-size: var(--ds-text-xl);
   }
 
   &Content {
@@ -539,7 +539,7 @@
 }
 
 .Audio {
-  margin: .7777em 0;
+  margin: var(--ds-space-3) 0;
 }
 
 .Slideshow {

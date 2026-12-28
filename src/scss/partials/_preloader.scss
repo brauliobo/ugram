@@ -206,7 +206,7 @@ $transition: .2s ease-in-out;
       position: absolute;
       width: .8125rem;
       height: .8125rem;
-      border-radius: .125rem;
+      border-radius: var(--ds-radius-2xs);
       background-color: var(--color);
       left: 50%;
       top: 50%;

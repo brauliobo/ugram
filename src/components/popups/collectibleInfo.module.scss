@@ -3,13 +3,13 @@
 }
 
 .body {
-  padding: 2rem 1rem .5rem;
+  padding: var(--ds-space-8) var(--ds-space-4) var(--ds-space-2);
 }
 
 // descendant selectors on purpose: they outrank the header's own `gap` and the circle's own
 // `--size`, which are declared at one class in other modules, whatever the load order
 .body .header {
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .header .icon {

@@ -40,7 +40,7 @@
   .avatar-edit {
     width: 120px;
     height: 120px;
-    margin: 1rem auto 2rem;
+    margin: var(--ds-space-4) auto var(--ds-space-8);
     flex: 0 0 auto;
   }
 

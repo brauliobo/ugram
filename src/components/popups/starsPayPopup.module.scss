@@ -2,7 +2,7 @@
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
   text-align: center;
 }
 
@@ -20,7 +20,7 @@
   display: grid;
   place-items: center;
   min-height: 7rem;
-  font-size: 5rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .title {
@@ -28,7 +28,7 @@
 }
 
 .subtitle {
-  margin: .75rem auto 0;
+  margin: var(--ds-space-3) auto 0;
   max-width: 24rem;
   color: var(--secondary-text-color);
   line-height: 1.45;
@@ -36,10 +36,10 @@
 
 .details {
   display: grid;
-  gap: .75rem;
-  margin: 1.25rem 0;
-  padding: 1rem;
-  border-radius: .75rem;
+  gap: var(--ds-space-3);
+  margin: var(--ds-space-5) 0;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   text-align: start;
 }
@@ -47,7 +47,7 @@
 .details div {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .details dt {

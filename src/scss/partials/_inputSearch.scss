@@ -7,16 +7,16 @@
   --icon-left-add-offset: .1875rem;
   --icon-left-offset: calc(.8125rem + var(--icon-left-add-offset));
   --icon-size: 1.5rem;
-  --padding-horizontal: calc(var(--height) + 3px + var(--icon-left-add-offset) - var(--border-width));
+  --padding-horizontal: calc(var(--height) + var(--ds-space-0-5) + var(--icon-left-add-offset) - var(--border-width));
   position: relative;
   width: 100%;
-  margin-inline: .5rem;
+  margin-inline: var(--ds-space-2);
   overflow: hidden;
   display: flex;
   align-items: center;
 
   @include respond-to(handhelds) {
-    margin-inline-start: 1rem;
+    margin-inline-start: var(--ds-space-4);
   }
 
   @keyframes grow-input {
@@ -182,6 +182,6 @@
   }
 
   &-button {
-    padding: .375rem !important;
+    padding: var(--ds-space-1-5) !important;
   }
 }

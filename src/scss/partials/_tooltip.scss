@@ -2,9 +2,9 @@
 
 .tooltip {
   position: fixed;
-  padding: .5625rem 1rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
   font-size: var(--type-secondary-size);
-  line-height: calc(var(--type-secondary-size) + 5px);
+  line-height: calc(var(--type-secondary-size) + var(--ds-leading-tight));
   color: #fff;
   z-index: 5;
   word-break: break-word;
@@ -28,7 +28,7 @@
     bottom: 0;
     left: 0;
     box-shadow: 0px 2px 16px 0px rgba(0, 0, 0, 0.23);
-    border-radius: 15px;
+    border-radius: var(--ds-radius-lg-xl);
     z-index: -1;
   }
 
@@ -71,17 +71,17 @@
 
   &-text {
     font-size: var(--type-caption-size);
-    line-height: calc(var(--type-caption-size) + 2px);
+    line-height: calc(var(--type-caption-size) + var(--ds-leading-tight));
   }
 
   &-with-icon &-text {
-    padding-inline-start: 2.3125rem;
-    margin-inline-start: -.1875rem;
+    padding-inline-start: var(--ds-space-10);
+    margin-inline-start: calc(var(--ds-space-0-5) * -1);
     position: relative;
   }
 
   &-icon {
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     position: absolute;
     top: 50%;
     inset-inline-start: 0;
@@ -89,7 +89,7 @@
   }
 
   &-subtitle {
-    margin-top: .125rem;
+    margin-top: var(--ds-space-0-5);
   }
 
   &.is-visible {

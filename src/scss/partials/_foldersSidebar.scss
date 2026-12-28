@@ -64,7 +64,7 @@
     align-items: center;
 
     flex-direction: column;
-    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
+    gap: var(--ugram-ux-shell-folder-item-gap, var(--ds-space-0-5));
 
     height: var(--ugram-ux-shell-folder-item-height, 60px);
     padding-block: var(--ugram-ux-shell-folder-item-padding-block-start, 0)
@@ -72,8 +72,8 @@
     padding-inline: 0;
     min-height: var(--ugram-ux-shell-folder-item-height, 60px);
 
-    font-size: var(--ugram-ux-shell-folder-label-size, 11px);
-    line-height: var(--ugram-ux-shell-folder-label-leading, 14px);
+    font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
+    line-height: var(--ugram-ux-shell-folder-label-leading, var(--ds-leading-tight));
     font-weight: var(--font-weight-bold);
 
     cursor: pointer;
@@ -119,8 +119,8 @@
       position: absolute;
       top: 4px;
       inset-inline-end: 8px;
-      font-size: var(--ugram-ux-shell-folder-label-size, 11px);
-      line-height: var(--ugram-ux-shell-folder-label-leading, 14px) !important;
+      font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
+      line-height: var(--ugram-ux-shell-folder-label-leading, var(--ds-leading-tight)) !important;
       transition: none !important;
       pointer-events: none;
       box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
@@ -139,7 +139,7 @@
       display: inline-block;
       width: 1em;
       height: 1em;
-      margin-inline: .0625em;
+      margin-inline: var(--ds-space-px);
       vertical-align: -.125em;
     }
 
@@ -166,7 +166,7 @@
     }
 
     .folders-sidebar__folder-item-icon {
-      font-size: var(--ugram-ux-shell-folder-menu-icon-size, 1.5rem);
+      font-size: var(--ugram-ux-shell-folder-menu-icon-size, var(--ds-text-3xl));
     }
   }
 
@@ -194,7 +194,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
+    gap: var(--ugram-ux-shell-folder-item-gap, var(--ds-space-0-5));
 
     width: 4.5rem;
     height: 5.5rem;
@@ -204,8 +204,8 @@
     border-inline-start: 1px solid var(--folders-sidebar-divider);
     background-color: var(--folders-sidebar-surface);
 
-    font-size: var(--ugram-ux-shell-folder-label-size, 11px);
-    line-height: var(--ugram-ux-shell-folder-label-leading, 14px);
+    font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
+    line-height: var(--ugram-ux-shell-folder-label-leading, var(--ds-leading-tight));
     font-weight: var(--font-weight-bold);
 
     color: var(--folders-sidebar-item-color);
@@ -232,7 +232,7 @@
     }
 
     &-icon {
-      font-size: var(--ugram-ux-shell-folder-icon-size, 32px);
+      font-size: var(--ugram-ux-shell-folder-icon-size, var(--ds-text-5xl));
     }
   }
 
@@ -241,7 +241,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--ugram-ux-shell-folder-item-gap, 2px);
+    gap: var(--ugram-ux-shell-folder-item-gap, var(--ds-space-0-5));
     width: 100%;
     min-height: 0;
     padding: 0;

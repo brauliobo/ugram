@@ -10,7 +10,7 @@ html.is-ugram-ux-swift {
   --ugram-shell-toolbar-height: var(--shell-toolbar-height, var(--ugram-ux-shell-toolbar-height, 3.125rem));
   --ugram-shell-titlebar-height: var(--ugram-ux-shell-titlebar-height, 3.125rem);
   --ugram-shell-outer-inset: var(--shell-outer-inset, var(--ugram-ux-shell-outer-inset, .5rem));
-  --ugram-shell-pane-gap: var(--shell-pane-gap, var(--ugram-ux-shell-pane-gap, .5rem));
+  --ugram-shell-pane-gap: var(--shell-pane-gap, var(--ugram-ux-shell-pane-gap, var(--ds-space-2)));
   --ugram-shell-pane-radius: var(--shell-pane-radius, var(--ugram-ux-shell-pane-radius, 1rem));
   --ugram-shell-folder-rail-width: var(--shell-folder-rail-width, var(--ugram-ux-shell-folder-rail-width, 4.5rem));
   --ugram-shell-conversation-min-width: var(--shell-conversation-min-width, var(--ugram-ux-shell-conversation-min-width, 26.25rem));
@@ -57,7 +57,7 @@ html.is-ugram-ux-swift {
     box-shadow: 0 2px 12px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background) !important;
-    padding-inline: .75rem !important;
+    padding-inline: var(--ds-space-3) !important;
     -webkit-app-region: drag;
   }
 
@@ -89,7 +89,7 @@ html.is-ugram-ux-swift {
 
   .pinned-container {
     border-radius: 0;
-    padding-inline: .75rem;
+    padding-inline: var(--ds-space-3);
     background-color: var(--ugram-shell-sidebar-background) !important;
   }
 
@@ -103,7 +103,7 @@ html.is-ugram-ux-swift {
     box-shadow: 0 2px 12px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background);
-    padding-inline: .5rem;
+    padding-inline: var(--ds-space-2);
     transition: border-color 140ms ease, box-shadow 140ms ease;
 
     &:focus-within {
@@ -132,7 +132,7 @@ html.is-ugram-ux-swift {
   }
 
   .chat-input-plate {
-    border-radius: calc(var(--ugram-shell-pane-radius) - .25rem);
+    border-radius: calc(var(--ugram-shell-pane-radius) - var(--ds-radius-xs));
     background-color: transparent;
   }
 
@@ -144,20 +144,20 @@ html.is-ugram-ux-swift {
   }
 
   .bubbles-date-group .is-date .bubble-content {
-    font-size: .8125rem;
+    font-size: var(--ds-text-base);
     font-weight: 500;
     letter-spacing: .01em;
   }
 
   .btn-menu,
   .btn-menu-items {
-    border-radius: .75rem;
-    padding: .3125rem;
+    border-radius: var(--ds-radius-lg);
+    padding: var(--ds-space-1);
     box-shadow: 0 10px 30px rgba(0, 0, 0, .26), 0 0 0 1px rgba(var(--primary-text-color-rgb), .1);
   }
 
   .btn-menu .btn-menu-item {
-    border-radius: .5rem;
+    border-radius: var(--ds-radius-md);
     margin-inline: 0;
   }
 
@@ -258,7 +258,7 @@ html.is-ugram-electron-custom-shell {
 
   .ugram-window-controls__control .tgico {
     display: block;
-    font-size: .875rem;
+    font-size: var(--ds-text-md);
     line-height: 1;
   }
 
@@ -315,8 +315,8 @@ html.is-ugram-ux-swift {
       flex: 0 0 var(--ugram-shell-bottom-bar-height);
       align-items: center;
       justify-content: space-around;
-      padding-inline: .5rem;
-      gap: .25rem;
+      padding-inline: var(--ds-space-2);
+      gap: var(--ds-space-1);
       border-block-start: 1px solid var(--ugram-shell-divider);
       background: var(--ugram-shell-sidebar-background);
       color: var(--secondary-text-color);
@@ -347,13 +347,13 @@ html.is-ugram-ux-swift {
 
   .settings-overview {
     min-height: 100%;
-    padding: .25rem .75rem .75rem;
+    padding: var(--ds-space-1) var(--ds-space-3) var(--ds-space-3);
     background: var(--ugram-shell-sidebar-background);
   }
 
   @include respond-to(no-floating-left-sidebar) {
     .settings-overview {
-      padding-bottom: calc(var(--ugram-shell-bottom-bar-height) + .75rem);
+      padding-bottom: calc(var(--ugram-shell-bottom-bar-height) + var(--ds-space-3));
     }
   }
 
@@ -361,10 +361,10 @@ html.is-ugram-ux-swift {
     display: flex;
     align-items: center;
     height: var(--ugram-shell-search-height);
-    margin: .25rem 0 .75rem;
-    padding-inline: .75rem;
+    margin: var(--ds-space-1) 0 var(--ds-space-3);
+    padding-inline: var(--ds-space-3);
     border: 1px solid rgba(var(--primary-text-color-rgb), .07);
-    border-radius: 999px;
+    border-radius: var(--ds-radius-pill);
     color: var(--secondary-text-color);
     background: rgba(var(--primary-text-color-rgb), .06);
     transition: border-color 140ms ease, background-color 140ms ease;
@@ -397,16 +397,16 @@ html.is-ugram-ux-swift {
   }
 
   .settings-overview .sidebar-left-section-container {
-    margin-block-end: .625rem;
+    margin-block-end: var(--ds-space-2-5);
     padding: 0;
     border: 1px solid rgba(var(--primary-text-color-rgb), .06);
-    border-radius: .875rem;
+    border-radius: var(--ds-radius-lg-xl);
     overflow: hidden;
     background: var(--ugram-ux-shell-detail-surface, var(--background-color));
   }
 
   .settings-overview .sidebar-left-section {
-    padding: .25rem 0;
+    padding: var(--ds-space-1) 0;
     margin: 0;
     box-shadow: none;
     background: transparent;
@@ -418,7 +418,7 @@ html.is-ugram-ux-swift {
 
   .settings-overview .row {
     min-height: 2.75rem;
-    padding-inline: 1rem;
+    padding-inline: var(--ds-space-4);
     border-radius: 0;
     transition: background-color 120ms ease;
   }
@@ -429,7 +429,7 @@ html.is-ugram-ux-swift {
   }
 
   .settings-overview .settings-profile-host {
-    margin-block-end: .75rem;
+    margin-block-end: var(--ds-space-3);
   }
 }
 
@@ -463,7 +463,7 @@ html.is-ugram-ux-swift {
   }
 
   #folders-sidebar .folders-sidebar__scrollable {
-    padding-block: .375rem;
+    padding-block: var(--ds-space-1-5);
   }
 
   #folders-sidebar .folders-sidebar__folder-item {
@@ -471,12 +471,12 @@ html.is-ugram-ux-swift {
     width: calc(100% - .625rem);
     height: 3.625rem;
     min-height: 3.625rem;
-    margin: .125rem .3125rem;
-    padding-block: .25rem;
-    gap: .1875rem;
-    border-radius: .75rem;
-    font-size: .65625rem;
-    line-height: .8125rem;
+    margin: var(--ds-space-0-5) var(--ds-space-1);
+    padding-block: var(--ds-space-1);
+    gap: var(--ds-space-0-5);
+    border-radius: var(--ds-radius-lg);
+    font-size: var(--ds-text-2xs);
+    line-height: var(--ds-leading-tight);
     font-weight: 500;
     letter-spacing: -.01em;
     transition: background-color 140ms ease, color 140ms ease;
@@ -494,9 +494,9 @@ html.is-ugram-ux-swift {
     justify-content: center;
     min-width: 1.125rem;
     height: 1.125rem;
-    padding: 0 .3125rem;
-    border-radius: 999px;
-    font-size: .65625rem;
+    padding: 0 var(--ds-space-1);
+    border-radius: var(--ds-radius-pill);
+    font-size: var(--ds-text-2xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1 !important;
@@ -507,18 +507,18 @@ html.is-ugram-ux-swift {
     width: calc(100% - .625rem);
     height: 2.625rem;
     min-height: 2.625rem;
-    margin: .25rem .3125rem .375rem;
-    border-radius: .75rem;
+    margin: var(--ds-space-1) var(--ds-space-1) var(--ds-space-1-5);
+    border-radius: var(--ds-radius-lg);
   }
 
   .chatlist-chat {
-    border-radius: .75rem;
+    border-radius: var(--ds-radius-lg);
     contain: layout style;
     transition: background-color 120ms ease;
   }
 
   .chatlist-chat .message-time {
-    font-size: .75rem;
+    font-size: var(--ds-text-xs);
     font-variant-numeric: tabular-nums;
   }
 
@@ -530,8 +530,8 @@ html.is-ugram-ux-swift {
     box-sizing: border-box;
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
-    padding: 0 .75rem !important;
-    gap: .5rem;
+    padding: 0 var(--ds-space-3) !important;
+    gap: var(--ds-space-2);
 
     > .input-search {
       --height: var(--ugram-shell-search-height);
@@ -541,10 +541,10 @@ html.is-ugram-ux-swift {
 
     > .input-search .input-search-input {
       border: 1px solid rgba(var(--primary-text-color-rgb), .07);
-      border-radius: 999px;
+      border-radius: var(--ds-radius-pill);
       background-color: rgba(var(--primary-text-color-rgb), .06);
-      font-size: .90625rem;
-      line-height: 1.25rem;
+      font-size: var(--ds-text-lg);
+      line-height: var(--ds-leading-relaxed);
       transition: border-color 140ms ease, background-color 140ms ease;
 
       &:focus {
@@ -932,7 +932,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2rem;
+      padding: var(--ds-space-8);
       color: var(--secondary-text-color);
       font-size: var(--type-secondary-size);
       font-weight: 500;
@@ -970,7 +970,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
   #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) .sidebar-header {
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
-    padding-inline: 1.25rem;
+    padding-inline: var(--ds-space-5);
     border-block-end: 1px solid var(--ugram-shell-divider);
     background: var(--ugram-shell-sidebar-background);
   }
@@ -978,10 +978,10 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
   #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) .sidebar-content .sidebar-left-section-container {
     width: 100%;
     max-width: 42rem;
-    margin: .75rem auto;
+    margin: var(--ds-space-3) auto;
     padding: 0;
     border: 1px solid rgba(var(--primary-text-color-rgb), .06);
-    border-radius: .875rem;
+    border-radius: var(--ds-radius-lg-xl);
     overflow: hidden;
     background: var(--ugram-shell-sidebar-background);
   }
@@ -1006,7 +1006,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
   #column-left > .sidebar-slider > .settings-container .sidebar-header {
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
-    padding-inline: .75rem;
+    padding-inline: var(--ds-space-3);
     border-block-end: 1px solid var(--ugram-shell-divider);
   }
 
@@ -1081,21 +1081,21 @@ html.ugram-ux-streamer {
 }
 
 .sidebar-tab-state {
-  padding: 2rem 1rem;
+  padding: var(--ds-space-8) var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }
 
 .sidebar-tab-state--error {
   display: grid;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   justify-items: center;
 }
 
 .sidebar-tab-retry {
-  padding: .5rem .75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   color: var(--primary-color);
   background: var(--surface-color-hover, var(--background-color-hover));
   font: inherit;
@@ -1112,7 +1112,7 @@ html.ugram-ux-streamer {
 }
 
 .time-ugram-history {
-  margin-inline-end: 0.25rem;
+  margin-inline-end: var(--ds-space-1);
   font-style: italic;
   opacity: 0.85;
 }
@@ -1123,19 +1123,19 @@ html.ugram-ux-streamer {
 
 .calls-tab {
   min-height: 100%;
-  padding: .75rem;
+  padding: var(--ds-space-3);
   background: var(--surface-color, var(--background-color));
 }
 
 .calls-create {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   width: 100%;
   min-height: 3rem;
-  padding: .75rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
   border: 0;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   color: var(--primary-color);
   background: var(--surface-color-hover, var(--background-color-hover));
   font: inherit;
@@ -1166,15 +1166,15 @@ html.ugram-ux-streamer {
   justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .calls-list {
-  margin-top: .75rem;
+  margin-top: var(--ds-space-3);
 }
 
 .calls-list__label {
-  padding: .5rem .75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   text-transform: uppercase;
@@ -1182,7 +1182,7 @@ html.ugram-ux-streamer {
 
 .calls-list__load-more {
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   color: var(--primary-color);
   background: transparent;
   font: inherit;
@@ -1192,8 +1192,8 @@ html.ugram-ux-streamer {
 .calls-list__load-more {
   display: block;
   width: calc(100% - 1.5rem);
-  margin: .5rem .75rem;
-  padding: .75rem;
+  margin: var(--ds-space-2) var(--ds-space-3);
+  padding: var(--ds-space-3);
 }
 
 .calls-list__load-more:hover {
@@ -1208,10 +1208,10 @@ html.ugram-ux-streamer {
 .calls-row {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   width: 100%;
   min-height: 4.25rem;
-  padding: .5rem .75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
   border-top: 1px solid var(--border-color, rgba(255, 255, 255, .06));
   color: var(--primary-text-color);
@@ -1246,7 +1246,7 @@ html.ugram-ux-streamer {
 .calls-row__subtitle {
   display: flex;
   align-items: center;
-  gap: .25rem;
+  gap: var(--ds-space-1);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
 }
@@ -1262,7 +1262,7 @@ html.ugram-ux-streamer {
   justify-content: center;
   width: 1rem;
   height: 1rem;
-  font-size: .9rem;
+  font-size: var(--ds-text-lg);
   transform: rotate(-45deg);
 }
 
@@ -1285,17 +1285,17 @@ html.ugram-ux-streamer {
   width: 1.5rem;
   height: 1.5rem;
   color: var(--primary-color);
-  font-size: 1.1rem;
+  font-size: var(--ds-text-xl-lg);
 }
 
 @media(max-width: 600px) {
   .calls-tab {
-    padding: .5rem;
+    padding: var(--ds-space-2);
   }
 
   .calls-row {
-    gap: .625rem;
-    padding-inline: .5rem;
+    gap: var(--ds-space-2-5);
+    padding-inline: var(--ds-space-2);
   }
 
   .calls-row__date {

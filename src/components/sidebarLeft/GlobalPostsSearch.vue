@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 600px) {
   .global-posts-placeholder {
-    margin-top: clamp(5rem, 22vh, 10rem);
+    margin-top: clamp(var(--ds-space-16), 22vh, var(--ds-space-16));
   }
 }
 </style>

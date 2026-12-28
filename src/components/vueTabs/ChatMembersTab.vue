@@ -208,27 +208,27 @@ onBeforeUnmount(() => {
 
 .chat-members-hide-section {
   border-block-start: 1px solid var(--border-color);
-  padding: 14px 20px;
+  padding: var(--ds-space-3-5) var(--ds-space-5);
 }
 
 .chat-members-state {
   color: var(--secondary-text-color);
   display: grid;
-  gap: 12px;
+  gap: var(--ds-space-3);
   justify-items: center;
-  padding: 32px 20px;
+  padding: var(--ds-space-8) var(--ds-space-5);
 }
 
 .chat-members-hide-row {
   align-items: center;
   display: flex;
-  gap: 16px;
+  gap: var(--ds-space-4);
 }
 
 .chat-members-hide-copy {
   display: grid;
   flex: 1 1 auto;
-  gap: 4px;
+  gap: var(--ds-space-1);
 }
 
 .chat-members-hide-copy small {

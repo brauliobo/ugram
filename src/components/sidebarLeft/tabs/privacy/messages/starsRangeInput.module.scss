@@ -2,8 +2,8 @@
 @use "../../../../../scss/mixins" as *;
 
 .Container {
-  padding: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  margin-bottom: var(--ds-space-2);
 }
 
 .Row {
@@ -11,9 +11,9 @@
   align-items: center;
   justify-content: space-between;
 
-  margin-bottom: 0.75rem;
+  margin-bottom: var(--ds-space-3);
 
-  font-size: 14px;
+  font-size: var(--ds-text-md);
 }
 
 .Limit {
@@ -35,7 +35,7 @@
 .InputWrapper {
   position: relative;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--ds-radius-2xs);
 
   input {
     opacity: 0;
@@ -84,7 +84,7 @@
   position: absolute;
 
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--ds-radius-2xs);
 
   background-color: var(--secondary-color);
 
@@ -97,7 +97,7 @@
   position: absolute;
 
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--ds-radius-2xs);
 
   width: var(--w);
   left: 0;

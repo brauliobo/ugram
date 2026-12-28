@@ -61,10 +61,10 @@
 
     &-title {
       max-width: 65px;
-      padding-bottom: .75rem;
+      padding-bottom: var(--ds-space-3);
 
       .user-title {
-        font-size: .75rem !important;
+        font-size: var(--ds-text-xs) !important;
       }
 
       .peer-title {

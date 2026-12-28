@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
   width: min(100%, 1100px);
   height: min(100%, 920px);
   grid-template-rows: auto minmax(0, 1fr);
-  padding: 1rem 1.5rem 1.5rem;
+  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
 }
 
 .story-viewer-toolbar {
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
 
 .story-viewer-counter {
   color: #b7c5d5;
-  font-size: .95rem;
+  font-size: var(--ds-text-md);
 }
 
 .story-viewer-close,
@@ -154,26 +154,26 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   color: #fff;
   background: rgb(35 48 63 / 88%);
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
   cursor: pointer;
 }
 
 .story-viewer-actions {
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: var(--ds-space-2);
   margin-inline-start: auto;
 }
 
 .story-viewer-action {
   width: auto;
-  padding: 0 .85rem;
+  padding: 0 var(--ds-space-3-5);
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   color: #fff;
   background: rgb(35 48 63 / 88%);
   cursor: pointer;
-  font-size: .9rem;
+  font-size: var(--ds-text-lg);
 }
 
 .story-viewer-close:hover,
@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   justify-items: center;
-  gap: 1rem;
+  gap: var(--ds-space-4);
 }
 
 .story-viewer-card {
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   background: #172331;
   box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 32%);
 }
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
 
 .story-viewer-loading,
 .story-viewer-error {
-  padding: 2rem;
+  padding: var(--ds-space-8);
   color: #b7c5d5;
 }
 
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
 
 .story-viewer-caption {
   margin: 0;
-  padding: .9rem 1rem 1rem;
+  padding: var(--ds-space-3-5) var(--ds-space-4) var(--ds-space-4);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -258,13 +258,13 @@ onBeforeUnmount(() => {
 .story-viewer-viewers-panel {
   max-height: 12rem;
   overflow: auto;
-  padding: .65rem 1rem .9rem;
+  padding: var(--ds-space-2-5) var(--ds-space-4) var(--ds-space-3-5);
   border-top: 1px solid rgb(183 197 213 / 16%);
 }
 
 .story-viewer-viewers-list {
   display: grid;
-  gap: .35rem;
+  gap: var(--ds-space-1-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-reaction {
-  margin-inline-start: .5rem;
+  margin-inline-start: var(--ds-space-2);
   color: #ffd764;
 }
 
@@ -283,12 +283,12 @@ onBeforeUnmount(() => {
   .story-viewer-shell {
     width: 100%;
     height: 100%;
-    padding-inline: .75rem;
+    padding-inline: var(--ds-space-3);
   }
 
   .story-viewer-stage {
     grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
-    gap: .5rem;
+    gap: var(--ds-space-2);
   }
 
   .story-viewer-card {

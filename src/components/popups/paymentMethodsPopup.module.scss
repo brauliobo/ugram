@@ -2,13 +2,13 @@
   width: min(26.25rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
-  padding: 1rem;
+  padding: var(--ds-space-4);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .header button {
@@ -18,13 +18,13 @@
 
 .header h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .list {
   display: grid;
-  gap: .5rem;
-  margin: 1rem 0 0;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -32,13 +32,13 @@
 .row {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) 1.5rem;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   align-items: center;
   width: 100%;
   min-height: 3.5rem;
-  padding: .5rem .75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
   text-align: start;
@@ -50,7 +50,7 @@
 
 .icon {
   color: var(--primary-color);
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
   text-align: center;
 }
 
@@ -62,7 +62,7 @@
 
 .check {
   color: var(--primary-color);
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
   text-align: center;
 }
 

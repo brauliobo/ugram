@@ -141,20 +141,20 @@ onBeforeUnmount(() => {
 <style scoped>
 .buy-resale-tabs {
   display: inline-flex;
-  gap: var(--ds-space-1, 0.25rem);
-  padding: var(--ds-space-1, 0.25rem);
-  margin-top: var(--ds-space-2, 0.5rem);
-  border-radius: 9999px;
+  gap: var(--ds-space-1, var(--ds-space-1));
+  padding: var(--ds-space-1, var(--ds-space-1));
+  margin-top: var(--ds-space-2, var(--ds-space-2));
+  border-radius: var(--ds-radius-pill);
   background: var(--background-color);
 }
 
 .buy-resale-tab {
   border: 0;
-  border-radius: 9999px;
-  padding: var(--ds-space-2, 0.375rem) var(--ds-space-3, 0.875rem);
+  border-radius: var(--ds-radius-pill);
+  padding: var(--ds-space-2, var(--ds-space-1-5)) var(--ds-space-3, var(--ds-space-3-5));
   background: transparent;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.875rem);
+  font-size: var(--type-caption-size, var(--ds-text-md));
   font-weight: 500;
   cursor: pointer;
 }

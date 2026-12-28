@@ -200,15 +200,15 @@ onBeforeUnmount(() => {
 
 .popup-report-ad-comment {
   display: grid;
-  gap: .75rem;
-  padding: 0 1rem;
+  gap: var(--ds-space-3);
+  padding: 0 var(--ds-space-4);
 }
 
 .popup-report-ad-comment-input {
   width: 100%;
-  padding: .75rem;
+  padding: var(--ds-space-3);
   border: 1px solid var(--border-color);
-  border-radius: .625rem;
+  border-radius: var(--ds-radius-md-lg);
   background: var(--surface-color);
   color: var(--primary-text-color);
   font: inherit;

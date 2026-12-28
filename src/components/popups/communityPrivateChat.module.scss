@@ -9,12 +9,12 @@
 }
 
 .mediaHeader {
-  padding-top: 1.5rem;
+  padding-top: var(--ds-space-6);
 }
 
 .info {
   @include text-overflow(false);
 
-  padding: 0 1rem;
+  padding: 0 var(--ds-space-4);
   text-align: center;
 }

@@ -2,10 +2,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 
   :global(.tgico) {
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     color: var(--secondary-text-color);
     opacity: 0.4;
   }
@@ -15,7 +15,7 @@
   position: relative;
   width: 60px;
   height: 60px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
   overflow: hidden;
 
   :global(.media-sticker-wrapper) {

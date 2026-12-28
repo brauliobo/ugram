@@ -35,11 +35,11 @@
   justify-content: center;
   cursor: pointer;
   color: white;
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .videoCreatingCancelIcon {
-  font-size: 14px;
+  font-size: var(--ds-text-md);
 }
 
 .videoAttachmentWrapper {
@@ -69,12 +69,12 @@
   justify-content: center;
   color: white;
   font-weight: var(--font-weight-bold);
-  font-size: 12px;
+  font-size: var(--ds-text-xs);
   pointer-events: none;
 }
 
 .videoAttachmentBadgeIcon {
-  font-size: 24px;
+  font-size: var(--ds-text-3xl);
 }
 
 .linkAttachment {
@@ -117,6 +117,6 @@
 
 .linkAttachmentIcon {
   position: relative;
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
   pointer-events: none;
 }

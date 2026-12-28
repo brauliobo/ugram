@@ -221,8 +221,8 @@ div.privacy-profile-photo-tab(
 
 .privacy-public-photo-error {
   display: grid;
-  gap: .75rem;
-  padding: .75rem 1rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-4);
   place-items: center;
   text-align: center;
 }

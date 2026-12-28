@@ -34,13 +34,13 @@
   display: flex;
   align-items: center;
 
-  --vertical-padding: 0.75rem;
-  padding: var(--vertical-padding) 0.75rem var(--vertical-padding) 0.625rem;
+  --vertical-padding: var(--ds-space-3);
+  padding: var(--vertical-padding) var(--ds-space-3) var(--vertical-padding) var(--ds-space-2-5);
 
   min-width: 260px;
 
   &.hasMedia {
-    --vertical-padding: 0.5rem;
+    --vertical-padding: var(--ds-space-2);
   }
 
   &Media {
@@ -55,7 +55,7 @@
 
     &.stripped {
       overflow: hidden;
-      border-radius: 6px;
+      border-radius: var(--ds-radius-sm);
     }
 
     &.clickable {
@@ -94,13 +94,13 @@
 
     &Play {
       display: flex;
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
       color: white;
     }
 
     &GifLabel {
       display: flex;
-      font-size: 0.75rem;
+      font-size: var(--ds-text-xs);
       font-weight: var(--font-weight-bold);
       color: white;
     }
@@ -139,7 +139,7 @@
       align-items: center;
       justify-content: center;
       color: var(--message-primary-color, var(--primary-color));
-      font-size: 1.25rem;
+      font-size: var(--ds-text-2xl);
       pointer-events: none;
 
       .withPhoto & {
@@ -222,7 +222,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1.5rem;
+    gap: var(--ds-space-6);
     flex: 1;
   }
 
@@ -233,7 +233,7 @@
   &Stats {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
     user-select: none;
   }
 
@@ -241,7 +241,7 @@
     color: var(--secondary-text-color);
     white-space: nowrap;
     flex-shrink: 0;
-    font-size: 0.75rem;
+    font-size: var(--ds-text-xs);
   }
 
   &Progress {
@@ -251,7 +251,7 @@
     left: 0;
     width: 100%;
     height: 0.25rem;
-    border-radius: 0.25rem;
+    border-radius: var(--ds-radius-xs);
     transform: translateY(13px);
 
     --opacity: 0.15;
@@ -299,7 +299,7 @@
 }
 
 .percent {
-  font-size: 0.75rem;
+  font-size: var(--ds-text-xs);
   position: absolute;
   top: 50%;
   right: 0;
@@ -354,7 +354,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0.25rem 0.5rem;
+  padding: var(--ds-space-1) var(--ds-space-2);
 }
 
 .footerButton {
@@ -363,9 +363,9 @@
   display: flex;
   justify-content: center;
 
-  padding: 0.5rem 1rem;
-  border-radius: 16px;
-  font-size: 0.875rem;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  font-size: var(--ds-text-md);
 
   user-select: none;
   text-align: center;
@@ -391,15 +391,15 @@
 
 .header {
   display: flex;
-  gap: 1rem;
-  padding: 0.25rem 0.625rem 0.25rem 0.5rem;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-1) var(--ds-space-2-5) var(--ds-space-1) var(--ds-space-2);
   align-items: center;
 
   &TitleContainer {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
   }
 
   &Title {
@@ -408,11 +408,11 @@
 
   &Subtitle {
     color: var(--secondary-text-color);
-    font-size: 0.875rem;
+    font-size: var(--ds-text-md);
 
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
 
     user-select: none;
   }
@@ -451,7 +451,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
 }
 
 .emojiDropdownButton {
@@ -459,7 +459,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 0.25rem;
+  padding: var(--ds-space-1);
   color: inherit;
 
   @include hoverable;
@@ -488,8 +488,8 @@
 
 .explanation {
   cursor: unset;
-  margin-bottom: 0.125rem !important;
-  margin-top: 0.75rem !important;
+  margin-bottom: var(--ds-space-0-5) !important;
+  margin-top: var(--ds-space-3) !important;
 
   &Document {
     pointer-events: initial;
@@ -503,7 +503,7 @@
   &Media {
     pointer-events: initial;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--ds-radius-xs);
     position: relative;
     overflow: hidden;
   }
@@ -514,7 +514,7 @@
 }
 
 .description {
-  padding: 0.5rem 0.5rem 0.25rem;
+  padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-1);
   text-wrap: balance;
 
   &:global(.is-hovering-spoiler) {
@@ -526,27 +526,27 @@
   position: relative;
   overflow: hidden;
 
-  border-radius: 4px;
+  border-radius: var(--ds-radius-xs);
   border-start-start-radius: calc(var(--border-start-start-radius) - 1px);
   border-start-end-radius: calc(var(--border-start-end-radius) - 1px);
 
   cursor: pointer;
 
   &Wrapper {
-    padding: 1px;
+    padding: var(--ds-space-px);
   }
 }
 
 .pollDescriptionWebPage {
   width: calc(100% - 2px);
   height: 11.25rem;
-  margin: 1px;
+  margin: var(--ds-space-px);
 
   border-start-start-radius: calc(var(--border-start-start-radius) - 1px);
   border-start-end-radius: calc(var(--border-start-end-radius) - 1px);
 
   .pollOptionMediaLinkIcon {
-    font-size: 2rem;
+    font-size: var(--ds-text-5xl);
   }
 }
 
@@ -555,7 +555,7 @@
 }
 
 .pollDocumentWrapper {
-  padding: 0.5rem;
+  padding: var(--ds-space-2);
 }
 
 .pathDot {
@@ -571,8 +571,8 @@
 
   transform: translateY(-2px);
   line-height: 1;
-  padding: 0 1.5rem;
-  font-size: 0.75rem;
+  padding: 0 var(--ds-space-6);
+  font-size: var(--ds-text-xs);
 
   color: var(--secondary-text-color);
 }

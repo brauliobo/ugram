@@ -21,7 +21,7 @@
     }
 
     &-description {
-      margin-bottom: .75rem;
+      margin-bottom: var(--ds-space-3);
       text-align: center;
       flex: 0 0 auto;
     }
@@ -29,7 +29,7 @@
 
   &-entity {
     flex: 0 1 auto;
-    margin: .375rem auto 0;
+    margin: var(--ds-space-1-5) auto 0;
     display: inline-flex;
     vertical-align: middle;
     max-width: 90%;
@@ -42,16 +42,16 @@
       inset-inline-end: -1rem;
       color: #fff;
       background-color: var(--premium-color);
-      border-radius: 1.25rem;
+      border-radius: var(--ds-radius-2xl);
       height: 1.25rem;
-      line-height: 1.25rem;
+      line-height: var(--ds-leading-relaxed);
       text-align: center;
       pointer-events: none;
     }
   }
 
   &-title {
-    font-size: 1.25rem;
+    font-size: var(--ds-text-2xl);
     text-align: center;
     font-weight: var(--font-weight-bold);
     flex: 0 0 auto;
@@ -66,12 +66,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: .75rem 0 .625rem;
+    margin: var(--ds-space-3) 0 var(--ds-space-2-5);
     flex: 0 0 auto;
 
     &-arrow {
       color: var(--secondary-color);
-      font-size: 1.625rem;
+      font-size: var(--ds-text-3xl);
     }
 
     &-left,
@@ -100,7 +100,7 @@
       }
 
       &-icon {
-        font-size: 1.5rem;
+        font-size: var(--ds-text-3xl);
         color: var(--premium-color);
         position: absolute;
         bottom: -.125rem;

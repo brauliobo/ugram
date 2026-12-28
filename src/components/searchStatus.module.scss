@@ -9,7 +9,7 @@
 }
 
 .empty {
-  padding: 0.5rem 1rem 1rem;
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }

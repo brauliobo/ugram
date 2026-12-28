@@ -79,7 +79,7 @@ button.row {
     grid-template-rows: auto auto;
     grid-template-areas: "left title right" "left subtitle right";
     align-items: center;
-    padding-inline-start: 1rem !important;
+    padding-inline-start: var(--ds-space-4) !important;
 
     &.row-with-padding {
       grid-template-columns: 3.5rem 1fr auto;
@@ -138,8 +138,8 @@ button.row {
 
   &-big {
     min-height: 4.5rem;
-    padding-block: .5625rem;
-    padding-inline: 1rem .75rem;
+    padding-block: var(--ds-space-2);
+    padding-inline: var(--ds-space-4) var(--ds-space-3);
   }
 
   &-row {
@@ -203,12 +203,12 @@ button.row {
 
     &-badge {
       text-transform: uppercase;
-      border-radius: 4px;
+      border-radius: var(--ds-radius-xs);
       background-color: var(--primary-color);
       color: #fff;
-      padding: .1875rem .3125rem;
+      padding: var(--ds-space-0-5) var(--ds-space-1);
       font-size: var(--type-caption-size);
-      margin-inline-start: .375rem;
+      margin-inline-start: var(--ds-space-1-5);
       font-weight: var(--font-weight-bold);
       display: inline-block;
       line-height: 1;
@@ -220,7 +220,7 @@ button.row {
   &-title-right,
   &-subtitle-right {
     flex: 0 0 auto !important;
-    margin-inline-start: 1rem;
+    margin-inline-start: var(--ds-space-4);
   }
 
   &-title,
@@ -233,23 +233,23 @@ button.row {
   &-midtitle {
     font-size: var(--row-subtitle-size);
     line-height: var(--row-subtitle-leading);
-    margin: 1px 0 -1px;
+    margin: var(--ds-space-px) 0 calc(var(--ds-space-px) * -1);
     order: 1;
   }
 
   &-with-padding,
   &-with-icon {
-    padding-inline-start: 4.5rem;
+    padding-inline-start: var(--ds-space-16);
 
     @include respond-to(handhelds) {
-      padding-inline-start: 4rem;
+      padding-inline-start: var(--ds-space-16);
     }
 
     /* .row-title */
     .row-icon {
       position: absolute;
       inset-inline-start: 1rem;
-      font-size: 1.5rem;
+      font-size: var(--ds-text-3xl);
       color: var(--secondary-text-color);
       pointer-events: none;
       z-index: 1;
@@ -259,7 +259,7 @@ button.row {
       transform: translateY(-50%);
 
       &-text {
-        font-size: .875rem;
+        font-size: var(--ds-text-md);
         font-weight: var(--font-weight-bold);
         letter-spacing: .02em;
       }
@@ -298,11 +298,11 @@ button.row {
   &-sortable {
     .row-title,
     .row-subtitle {
-      padding-inline-end: 2.5rem;
+      padding-inline-end: var(--ds-space-10);
     }
 
     &-icon {
-      font-size: 1.5rem;
+      font-size: var(--ds-text-3xl);
       height: 1.5rem;
       line-height: 1;
       color: var(--secondary-text-color);
@@ -416,7 +416,7 @@ button.row {
     &-toggle {
       flex: 0 0 auto;
       height: auto;
-      margin-inline: .125rem .125rem;
+      margin-inline: var(--ds-space-0-5) var(--ds-space-0-5);
       padding: 0;
     }
 
@@ -438,7 +438,7 @@ button.row {
     color: var(--secondary-text-color) !important;
     font-size: var(--row-subtitle-size) !important;
     line-height: var(--row-subtitle-leading);
-    margin-top: .1875rem;
+    margin-top: var(--ds-space-0-5);
 
     // &:empty {
     //   display: none;

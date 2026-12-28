@@ -314,8 +314,8 @@ onBeforeUnmount(() => {
 .user-profile-dialog-header {
   display: grid;
   justify-items: center;
-  gap: .75rem;
-  padding: 2rem 1.5rem 1rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-8) var(--ds-space-6) var(--ds-space-4);
   background: var(--surface-color, var(--background-color));
 }
 
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: 100%;
   justify-items: center;
-  gap: .125rem;
+  gap: var(--ds-space-0-5);
   text-align: center;
 }
 
@@ -358,8 +358,8 @@ onBeforeUnmount(() => {
 .user-profile-dialog-actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .75rem;
-  padding: 1rem 1.5rem 1.25rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-5);
   background: var(--surface-color, var(--background-color));
 }
 
@@ -368,13 +368,13 @@ onBeforeUnmount(() => {
   width: 100%;
   min-width: 0;
   min-height: 4.5rem;
-  padding: .625rem .375rem;
+  padding: var(--ds-space-2-5) var(--ds-space-1-5);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .375rem;
+  gap: var(--ds-space-1-5);
   border: 0;
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   color: var(--primary-text-color);
   background: transparent;
   cursor: pointer;
@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
 }
 
 .user-profile-dialog-action .tgico {
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
 }
 
 .user-profile-dialog-action span:last-child {
@@ -415,14 +415,14 @@ onBeforeUnmount(() => {
 }
 
 .user-profile-dialog-section {
-  margin: .625rem 0;
-  padding: .5rem 0;
+  margin: var(--ds-space-2-5) 0;
+  padding: var(--ds-space-2) 0;
   border-radius: var(--border-radius-big);
   background: var(--surface-color, var(--background-color));
 }
 
 .user-profile-dialog-section-title {
-  margin: .75rem 1.5rem .25rem;
+  margin: var(--ds-space-3) var(--ds-space-6) var(--ds-space-1);
   color: var(--secondary-text-color);
   font-size: var(--type-secondary-size);
   font-weight: 600;
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
   align-items: center;
   width: 100%;
   min-height: 3.75rem;
-  padding: .625rem 1.5rem;
+  padding: var(--ds-space-2-5) var(--ds-space-6);
   border: 0;
   color: inherit;
   text-align: start;
@@ -500,8 +500,8 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-story-previews,
 .user-profile-dialog-gifts {
   display: flex;
-  gap: .625rem;
-  padding: .625rem 1.5rem .75rem;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-2-5) var(--ds-space-6) var(--ds-space-3);
   overflow-x: auto;
 }
 
@@ -529,13 +529,13 @@ button.user-profile-dialog-row:focus-visible {
 
 .user-profile-dialog-loading {
   display: grid;
-  gap: .75rem;
-  padding: 1rem 1.5rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-4) var(--ds-space-6);
 }
 
 .user-profile-dialog-loading-line {
   height: 1rem;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   background: var(--light-secondary-text-color);
 }
 
@@ -545,12 +545,12 @@ button.user-profile-dialog-row:focus-visible {
 
 @media (max-width: 600px) {
   .user-profile-dialog-header {
-    padding-block-start: 1.5rem;
+    padding-block-start: var(--ds-space-6);
   }
 
   .user-profile-dialog-actions {
-    gap: .5rem;
-    padding-inline: 1rem;
+    gap: var(--ds-space-2);
+    padding-inline: var(--ds-space-4);
   }
 }
 </style>

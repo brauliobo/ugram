@@ -45,7 +45,7 @@ span.admin-recent-actions-peer(:aria-label="peer.title" :title="peer.title")
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: .625rem;
+  gap: var(--ds-space-2-5);
 }
 
 .admin-recent-actions-peer :deep(.session-avatar),

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1rem 1.5rem 1.5rem;
+  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
   text-align: center;
 }
 
@@ -34,14 +34,14 @@
 }
 
 .editorFields {
-  padding: 0 1rem 1rem;
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
 }
 
 .primaryButton {
   width: calc(100% - 2rem);
   min-height: 3rem;
-  margin: 0 1rem 1.5rem;
-  border-radius: 1.5rem;
+  margin: 0 var(--ds-space-4) var(--ds-space-6);
+  border-radius: var(--ds-radius-3xl);
 }
 
 .saveCorner {
@@ -50,7 +50,7 @@
 }
 
 .empty {
-  padding: 1.5rem 1rem;
+  padding: var(--ds-space-6) var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }

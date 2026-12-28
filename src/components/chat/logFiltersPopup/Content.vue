@@ -106,16 +106,16 @@ onBeforeUnmount(() => {
 }
 
 .log-filters-popup-search {
-  padding: .75rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
 }
 
 .log-filters-popup-groups {
   overflow: auto;
-  padding: 0 1rem .75rem;
+  padding: 0 var(--ds-space-4) var(--ds-space-3);
 }
 
 .log-filters-popup-title {
-  padding: .75rem 0 .35rem;
+  padding: var(--ds-space-3) 0 var(--ds-space-1-5);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   text-transform: uppercase;
@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 2.5rem;
   align-items: center;
-  gap: .65rem;
+  gap: var(--ds-space-2-5);
   border: 0;
   color: var(--primary-text-color);
   background: transparent;
@@ -151,13 +151,13 @@ onBeforeUnmount(() => {
 }
 
 .log-filters-popup-items {
-  padding-inline-start: 1.5rem;
+  padding-inline-start: var(--ds-space-6);
 }
 
 .log-filters-popup-footer {
   display: flex;
-  gap: .5rem;
+  gap: var(--ds-space-2);
   justify-content: flex-end;
-  padding: .75rem 1rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
 }
 </style>

@@ -6,7 +6,7 @@
 
 .noticeContainer {
   overflow: hidden;
-  margin: .5rem;
+  margin: var(--ds-space-2);
 
   :global(.has-vertical-folders) & {
     margin-bottom: 0;
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: .5rem .75rem .625rem;
+  padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-2-5);
   border-radius: $border-radius-medium;
   background-color: var(--light-filled-secondary-text-color);
   text-align: center;
@@ -31,7 +31,7 @@
 }
 
 .subtitle {
-  margin-top: .125rem;
+  margin-top: var(--ds-space-0-5);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
@@ -42,15 +42,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: .25rem;
-  margin-top: .25rem;
+  gap: var(--ds-space-1);
+  margin-top: var(--ds-space-1);
 }
 
 .action {
   min-height: 1.875rem;
-  padding: .25rem .625rem;
+  padding: var(--ds-space-1) var(--ds-space-2-5);
   border: 0;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   background: transparent;
   color: var(--primary-color);
   cursor: pointer;
@@ -74,16 +74,16 @@
 }
 
 .popupBody {
-  padding-inline: 1rem;
+  padding-inline: var(--ds-space-4);
 }
 
 .popupSticker {
-  margin-top: 1rem;
+  margin-top: var(--ds-space-4);
 }
 
 .warning {
   width: 100%;
-  margin-top: 1rem;
+  margin-top: var(--ds-space-4);
   background-color: var(--light-danger-color);
   color: var(--danger-color);
   font-size: var(--type-caption-size);
@@ -100,7 +100,7 @@
   justify-content: center;
   background: transparent;
   color: inherit;
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
   cursor: pointer;
 
   .emoji {
@@ -110,7 +110,7 @@
 }
 
 .prevented {
-  padding: 1rem;
+  padding: var(--ds-space-4);
 }
 
 .preventedHeader {
@@ -121,8 +121,8 @@
 }
 
 .preventedSticker {
-  margin: .5rem 0;
-  font-size: 4rem;
+  margin: var(--ds-space-2) 0;
+  font-size: var(--ds-text-5xl);
   line-height: 1;
 }
 
@@ -134,7 +134,7 @@
 }
 
 .preventedSubtitle {
-  margin: .25rem 0 0;
+  margin: var(--ds-space-1) 0 0;
   color: var(--secondary-text-color);
   font-size: var(--type-secondary-size);
   line-height: var(--type-secondary-leading);
@@ -144,7 +144,7 @@
 .preventedFooter {
   display: flex;
   justify-content: flex-end;
-  padding-top: 1rem;
+  padding-top: var(--ds-space-4);
 
   button {
     min-width: 8rem;

@@ -7,14 +7,14 @@
 
   height: 520px;
   width: 520px;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   background-color: var(--surface-color);
 
   --size: 2.5rem;
 
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 
-  padding: 2rem;
+  padding: var(--ds-space-8);
 
   display: flex;
   flex-direction: column;
@@ -26,11 +26,11 @@
 }
 
 .Name {
-  padding: 0 0.25rem;
+  padding: 0 var(--ds-space-1);
   border-bottom: 1px solid hsl(from var(--secondary-color) h s calc(l - 16));
   color: var(--secondary-text-color);
   font-family: 'Courier New', Courier, monospace;
-  margin-bottom: 1rem;
+  margin-bottom: var(--ds-space-4);
 }
 
 .Grid {
@@ -43,7 +43,7 @@
 .Icon {
   color: var(--secondary-text-color);
   font-size: calc(var(--size) * 0.75);
-  line-height: 1em;
+  line-height: var(--ds-leading-tight);
   pointer-events: initial !important;
 
   display: flex;

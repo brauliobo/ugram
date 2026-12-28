@@ -339,7 +339,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
 
 <style scoped>
 .settings-overview .sidebar-left-section-content :deep(.row.row-with-padding.row-with-icon) {
-  padding-inline-start: 4.5rem;
+  padding-inline-start: var(--ds-space-16);
 }
 
 .settings-overview-section-title {

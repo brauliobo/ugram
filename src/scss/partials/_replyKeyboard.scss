@@ -34,20 +34,20 @@
     display: flex;
 
     & + & {
-      margin-top: .3125rem;
+      margin-top: var(--ds-space-1);
     }
   }
 
   &-button {
     width: 100%;
-    border-radius: .375rem !important;
+    border-radius: var(--ds-radius-sm) !important;
     border: 2px solid var(--primary-color);
     text-align: center;
     color: var(--primary-color) !important;
     background-color: transparent;
     height: 3rem;
     font-weight: var(--font-weight-bold);
-    font-size: .9375rem;
+    font-size: var(--ds-text-md);
     position: relative;
 
     @include animation-level(2) {
@@ -72,7 +72,7 @@
     }
 
     & + & {
-      margin-left: .3125rem;
+      margin-left: var(--ds-space-1);
     }
 
     &.reply-markup-button-bg {
@@ -89,6 +89,6 @@
     left: auto;
     height: auto;
     max-height: 100%;
-    padding: .625rem !important;
+    padding: var(--ds-space-2-5) !important;
   }
 }

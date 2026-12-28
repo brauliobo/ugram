@@ -1,19 +1,19 @@
 .popup {
   min-width: min(24rem, calc(100vw - 2rem));
-  padding: 1.5rem;
+  padding: var(--ds-space-6);
 }
 
 .content {
   display: grid;
   justify-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   text-align: center;
 }
 
 .graph {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .avatar {
@@ -24,18 +24,18 @@
   border-radius: 50%;
   color: white;
   background: var(--primary-color);
-  font-size: 1.1rem;
+  font-size: var(--ds-text-xl-lg);
   font-weight: 600;
 }
 
 .locationIcon,
 .next {
   color: var(--secondary-text-color);
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .locationIcon {
-  margin-inline-end: -2.25rem;
+  margin-inline-end: calc(var(--ds-space-8) * -1);
   color: var(--primary-color);
 }
 
@@ -44,9 +44,9 @@
   width: 6rem;
   height: 6rem;
   place-items: center;
-  border-radius: 1.5rem;
+  border-radius: var(--ds-radius-3xl);
   background: var(--surface-color);
-  font-size: 3rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .title {
@@ -63,8 +63,8 @@
 
 .actions {
   display: grid;
-  gap: .5rem;
-  margin-top: 1.5rem;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-6);
 }
 
 button {

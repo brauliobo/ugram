@@ -1,6 +1,6 @@
 .SectionTitle {
   font-weight: 500;
-  padding-left: 12px;
+  padding-left: var(--ds-space-3);
   color: var(--secondary-text-color);
 }
 
@@ -8,19 +8,19 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 0 12px;
-  padding-top: 2px;
+  gap: var(--ds-space-3);
+  padding: 0 var(--ds-space-3);
+  padding-top: var(--ds-space-0-5);
 }
 
 .Button {
   height: 2.5rem;
-  padding: 0 20px;
+  padding: 0 var(--ds-space-5);
   width: unset;
 }
 
 .Search {
-  padding: 0 10px;
+  padding: 0 var(--ds-space-2-5);
 }
 
 .Scrollable {

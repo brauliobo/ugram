@@ -232,9 +232,9 @@ onBeforeUnmount(() => {
   min-width: 0;
   height: 2.5rem;
   align-items: center;
-  gap: .625rem;
-  padding-inline: .875rem;
-  border-radius: 1.25rem;
+  gap: var(--ds-space-2-5);
+  padding-inline: var(--ds-space-3-5);
+  border-radius: var(--ds-radius-2xl);
   background: var(--surface-color, rgba(127, 127, 127, .12));
 }
 
@@ -278,29 +278,29 @@ onBeforeUnmount(() => {
 .private-search-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: .625rem;
+  padding: var(--ds-space-2-5);
 }
 
 .private-search-status,
 .private-search-progress {
-  padding: .625rem .75rem;
+  padding: var(--ds-space-2-5) var(--ds-space-3);
   color: var(--secondary-text-color);
-  font-size: var(--font-size-14, .875rem);
+  font-size: var(--font-size-14, var(--ds-text-md));
 }
 
 .private-search-results {
   display: grid;
-  gap: .25rem;
+  gap: var(--ds-space-1);
 }
 
 .private-search-retry {
   display: block;
-  margin: 1rem auto;
+  margin: var(--ds-space-4) auto;
 }
 
 @media (max-width: 600px) {
   .private-search-scroll {
-    padding-inline: .5rem;
+    padding-inline: var(--ds-space-2);
   }
 
   .private-search-header-field {

@@ -469,7 +469,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
 }
 
 .edit-profile-username-order {
-  gap: .25rem;
+  gap: var(--ds-space-1);
 }
 
 .edit-profile-username-order .btn-icon {
@@ -484,12 +484,12 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
 
 .username-purchase-help {
   display: block;
-  margin-block-end: .75rem;
+  margin-block-end: var(--ds-space-3);
 }
 
 @media (max-width: 600px) {
   .edit-profile-username-row {
-    padding-inline-end: .5rem;
+    padding-inline-end: var(--ds-space-2);
   }
 }
 </style>

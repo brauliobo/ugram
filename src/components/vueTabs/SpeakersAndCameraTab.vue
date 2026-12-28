@@ -238,14 +238,14 @@ div.speakers-camera-settings(
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: .75rem;
-  padding: .75rem .75rem 1.5rem;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-6);
 }
 
 .speakers-camera-settings > .sidebar-left-section-container {
   overflow: hidden;
   margin: 0;
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
 }
 
 .speakers-camera-settings .sidebar-left-section-content {
@@ -264,14 +264,14 @@ div.speakers-camera-settings(
   display: grid;
   min-height: 4.5rem;
   align-items: center;
-  gap: .5rem;
-  padding: 1rem;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
 }
 
 .speakers-camera-alert {
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-xl);
   background: var(--surface-color);
 }
 
@@ -283,15 +283,15 @@ div.speakers-camera-settings(
 .speakers-camera-volume-row {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, .5rem);
-  padding: var(--spacing-2, .5rem) var(--spacing-3, .75rem) var(--spacing-3, .75rem);
+  gap: var(--spacing-2, var(--ds-space-2));
+  padding: var(--spacing-2, var(--ds-space-2)) var(--spacing-3, var(--ds-space-3)) var(--spacing-3, var(--ds-space-3));
 }
 
 .speakers-camera-volume-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: var(--type-secondary-size, .875rem);
+  font-size: var(--type-secondary-size, var(--ds-text-md));
   color: var(--primary-text-color);
 }
 
@@ -306,13 +306,13 @@ div.speakers-camera-settings(
 
 @media (max-width: 560px) {
   .speakers-camera-settings {
-    gap: .625rem;
-    padding: .625rem .5rem 1rem;
+    gap: var(--ds-space-2-5);
+    padding: var(--ds-space-2-5) var(--ds-space-2) var(--ds-space-4);
   }
 
   .speakers-camera-settings .row-title-row {
     min-width: 0;
-    gap: .5rem;
+    gap: var(--ds-space-2);
   }
 
   .speakers-camera-settings .row-title-right-secondary {

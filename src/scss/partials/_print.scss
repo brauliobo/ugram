@@ -30,6 +30,6 @@
   .printable {
     display: block !important;
     print-color-adjust: exact;
-    margin-bottom: 30px;
+    margin-bottom: var(--ds-space-7);
   }
 }

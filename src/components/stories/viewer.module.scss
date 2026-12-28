@@ -149,8 +149,8 @@ $color-inactive: rgba(255, 255, 255, .5);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-bottom: 3.5rem;
-      margin: .75rem 0;
+      padding-bottom: var(--ds-space-14);
+      margin: var(--ds-space-3) 0;
       max-height: 100%;
       // * use 3d to fix blinking
       transform: translate3d(var(--translateX), 0, 0) scale3d(var(--scale), var(--scale), 1);
@@ -213,15 +213,15 @@ $color-inactive: rgba(255, 255, 255, .5);
       top: .625rem;
       left: 0;
       right: 0;
-      padding: 0 .625rem 0 .4375rem;
+      padding: 0 var(--ds-space-2-5) 0 var(--ds-space-1-5);
       height: .125rem;
       display: flex;
 
       &Slide {
-        border-radius: 1px;
+        border-radius: var(--ds-radius-2xs);
         height: inherit;
         background-color: rgba(255, 255, 255, .3);
-        margin-inline-start: .1875rem;
+        margin-inline-start: var(--ds-space-0-5);
         flex: 1 1 auto;
         position: relative;
         min-width: .375rem;
@@ -248,7 +248,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       top: 1rem;
       left: 0;
       right: 0;
-      padding: 0 .5rem;
+      padding: 0 var(--ds-space-2);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -258,7 +258,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       &Avatar {
         width: 2rem;
         height: 2rem;
-        margin-inline-end: .75rem;
+        margin-inline-end: var(--ds-space-3);
         flex: 0 0 auto;
         box-shadow: $shadow;
       }
@@ -280,7 +280,7 @@ $color-inactive: rgba(255, 255, 255, .5);
 
       &Time {
         flex: 1 1 auto;
-        margin-top: -4px;
+        margin-top: calc(var(--ds-space-1) * -1);
         height: 21px;
 
         &.hasRepost {
@@ -297,7 +297,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       }
 
       &Left {
-        padding: 0 .5rem;
+        padding: 0 var(--ds-space-2);
         overflow: hidden;
         flex: 1 1 auto;
         height: 2.25rem;
@@ -324,7 +324,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       &Repost {
         display: inline-flex;
         align-items: center;
-        gap: .25rem;
+        gap: var(--ds-space-1);
         // height: 0;
         font-size: var(--type-caption-size);
         font-weight: var(--font-weight-bold);
@@ -346,10 +346,10 @@ $color-inactive: rgba(255, 255, 255, .5);
       border-radius: 50%;
       width: 1.5rem;
       height: 1.5rem;
-      margin-inline-end: .5rem;
+      margin-inline-end: var(--ds-space-2);
       cursor: pointer;
       color: #fff;
-      font-size: 1rem;
+      font-size: var(--ds-text-xl);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -392,7 +392,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       right: 0;
       height: 3rem;
       color: $color-inactive;
-      padding: 0 .5rem;
+      padding: 0 var(--ds-space-2);
       font-weight: var(--font-weight-bold);
 
       @include animation-level-global(2) {
@@ -414,14 +414,14 @@ $color-inactive: rgba(255, 255, 255, .5);
         align-items: center;
 
         &Icon {
-          font-size: 1.5rem;
-          margin-inline-end: .375rem;
+          font-size: var(--ds-text-3xl);
+          margin-inline-end: var(--ds-space-1-5);
         }
       }
 
       &Reaction {
         height: 2.5rem;
-        padding: .5rem;
+        padding: var(--ds-space-2);
         cursor: pointer;
         border-radius: $border-radius;
 
@@ -440,9 +440,9 @@ $color-inactive: rgba(255, 255, 255, .5);
 
         .stacked-avatars {
           --border-color: #000;
-          --margin-right: -1rem;
+          --margin-right: calc(var(--ds-space-4) * -1);
           --border-size: 2px;
-          margin-inline-end: .5rem;
+          margin-inline-end: var(--ds-space-2);
         }
       }
 
@@ -484,7 +484,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       }
 
       &Avatar {
-        margin-bottom: 1.25rem;
+        margin-bottom: var(--ds-space-5);
         pointer-events: none !important;
 
         // :global(.avatar-stories-svg-circle:not(.is-unread)) {
@@ -494,14 +494,14 @@ $color-inactive: rgba(255, 255, 255, .5);
 
       &Name {
         font-weight: var(--font-weight-bold);
-        font-size: 3rem;
+        font-size: var(--ds-text-5xl);
         color: #fff;
         text-align: center;
         line-height: var(--line-height);
         @include text-overflow(true);
-        padding: 0 2rem;
+        padding: 0 var(--ds-space-8);
         max-width: 100%;
-        margin-bottom: -24px;
+        margin-bottom: calc(var(--ds-space-6) * -1);
       }
     }
 
@@ -511,16 +511,16 @@ $color-inactive: rgba(255, 255, 255, .5);
       // top: 50%;
       // padding-top: 70%;
       top: calc(100% - 320px);
-      padding-top: 264px;
+      padding-top: var(--ds-space-16);
       right: 0;
       bottom: 0;
       left: 0;
       height: auto;
       width: auto;
-      padding-left: 1rem;
+      padding-left: var(--ds-space-4);
       // padding-right: 3.5rem;
-      padding-right: 1rem;
-      padding-bottom: .5rem;
+      padding-right: var(--ds-space-4);
+      padding-bottom: var(--ds-space-2);
       color: var(--white);
       font-size: var(--type-body-size);
       line-height: var(--type-body-leading);
@@ -545,7 +545,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       }
 
       &.hasReply {
-        padding-top: 214px;
+        padding-top: var(--ds-space-16);
       }
 
       &Text {
@@ -573,7 +573,7 @@ $color-inactive: rgba(255, 255, 255, .5);
       pointer-events: all;
       cursor: pointer;
       overflow: hidden;
-      border-radius: 6px;
+      border-radius: var(--ds-radius-sm);
       z-index: 1;
       pointer-events: all;
 
@@ -631,7 +631,7 @@ $color-inactive: rgba(255, 255, 255, .5);
           }
 
           :global(.media-sticker) {
-            border-radius: .625rem;
+            border-radius: var(--ds-radius-md-lg);
           }
         }
 
@@ -697,23 +697,23 @@ $color-inactive: rgba(255, 255, 255, .5);
             text-shadow: none;
             width: 1.875rem;
             height: 1.875rem;
-            margin-inline: .375rem 0;
-            font-size: 1.25rem;
+            margin-inline: var(--ds-space-1-5) 0;
+            font-size: var(--ds-text-2xl);
           }
         }
       }
     }
 
     &Repost {
-      margin-bottom: .25rem;
+      margin-bottom: var(--ds-space-1);
       width: fit-content;
       max-width: 100%;
 
       &Small {
         height: 1.5rem;
-        line-height: 1.5rem;
-        border-radius: 1rem;
-        padding: 0 .5rem;
+        line-height: var(--ds-leading-heading);
+        border-radius: var(--ds-radius-xl);
+        padding: 0 var(--ds-space-2);
         background-color: rgba(0, 0, 0, .2);
         font-size: var(--type-caption-size);
         font-weight: var(--font-weight-bold);
@@ -819,7 +819,7 @@ $color-inactive: rgba(255, 255, 255, .5);
         }
 
         .btn-icon {
-          margin-block: 0 2px;
+          margin-block: 0 var(--ds-space-0-5);
         }
 
         .btn-icon.active,

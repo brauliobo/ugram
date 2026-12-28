@@ -7,7 +7,7 @@
 	align-items: center;
 	justify-content: center;
 	width: 100%;
-  padding: 0 .5rem;
+  padding: 0 var(--ds-space-2);
 	transition: transform .2s ease;
 
 	body.animation-level-0 & {
@@ -32,9 +32,9 @@
 		background: rgba(0, 0, 0, .7);
     backdrop-filter: var(--menu-backdrop-filter);
     text-align: center;
-    padding: 10px 18px 12px 50px;
+    padding: var(--ds-space-2-5) var(--ds-space-4-5) var(--ds-space-3) var(--ds-space-12);
     min-height: 48px;
-    border-radius: 12px;
+    border-radius: var(--ds-radius-lg);
     line-height: var(--type-body-leading);
     color: white;
     font-size: var(--type-secondary-size);
@@ -53,9 +53,9 @@
     }
 
 		@include respond-to(handhelds) {
-			padding: 10px 18px 12px 54px;
-			margin: 0 10px;
-			font-size: 14px;
+			padding: var(--ds-space-2-5) var(--ds-space-4-5) var(--ds-space-3) var(--ds-space-14);
+			margin: 0 var(--ds-space-2-5);
+			font-size: var(--ds-text-md);
 		}
 
 		a {
@@ -72,13 +72,13 @@
   &-icon {
     position: absolute;
     left: 15px;
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     top: .75rem;
   }
 
   &-title {
     font-size: var(--type-body-size);
     font-weight: var(--font-weight-bold);
-    margin-bottom: .125rem;
+    margin-bottom: var(--ds-space-0-5);
   }
 }

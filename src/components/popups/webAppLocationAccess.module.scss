@@ -1,20 +1,20 @@
 .popup {
   :global(.popup-container) {
     width: 26.25rem;
-    border-radius: 14px;
+    border-radius: var(--ds-radius-lg-xl);
     padding: 0;
   }
 
   :global(.popup-buttons) {
-    padding: 0 0.25rem;
-    margin: 0.5rem;
+    padding: 0 var(--ds-space-1);
+    margin: var(--ds-space-2);
   }
 
   :global(.popup-body) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 0.5rem;
+    padding: var(--ds-space-2);
   }
 }
 
@@ -22,8 +22,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 2rem;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-8);
 }
 
 .avatarWrap {
@@ -39,7 +39,7 @@
   border-radius: 50%;
   width: 1.5rem;
   height: 1.5rem;
-  font-size: 0.75rem;
+  font-size: var(--ds-text-xs);
   border: 2px solid var(--surface-color);
   display: flex;
   align-items: center;
@@ -49,5 +49,5 @@
 .text {
   text-align: center;
   text-wrap: balance;
-  margin-top: 2rem;
+  margin-top: var(--ds-space-8);
 }

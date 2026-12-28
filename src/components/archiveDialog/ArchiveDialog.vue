@@ -77,13 +77,13 @@ const archiveTarget = ref();
   place-items: center;
   width: 100%;
   height: 100%;
-  font-size: 28px;
+  font-size: var(--ds-text-4xl);
 }
 .row-title-row,
 .row-subtitle-row {
   width: 100%;
   min-width: 0;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }
 .archive-dialog-title,
 .archive-dialog-subtitle {

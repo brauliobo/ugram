@@ -238,33 +238,33 @@ onBeforeUnmount(() => {
 .popup-boost-content {
   display: flex;
   flex-direction: column;
-  padding: var(--ds-space-4, 1rem) 0 0;
+  padding: var(--ds-space-4, var(--ds-space-4)) 0 0;
 }
 
 .reassign-boost-list {
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-1, 0.25rem);
+  gap: var(--ds-space-1, var(--ds-space-1));
   max-height: 20rem;
   overflow-y: auto;
-  padding: var(--ds-space-2, 0.5rem) var(--ds-space-3, 0.75rem);
+  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
 }
 
 .reassign-boost-section-title {
-  padding: var(--ds-space-2, 0.5rem) var(--ds-space-2, 0.5rem);
+  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-2, var(--ds-space-2));
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.875rem);
+  font-size: var(--type-caption-size, var(--ds-text-md));
   font-weight: 500;
 }
 
 .reassign-boost-row {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-3, var(--ds-space-3));
   width: 100%;
-  padding: var(--ds-space-2, 0.5rem);
+  padding: var(--ds-space-2, var(--ds-space-2));
   border: 0;
-  border-radius: var(--ds-radius-md, 0.75rem);
+  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: transparent;
   color: var(--primary-text-color);
   text-align: start;
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
 
 .reassign-boost-row-subtitle {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.8125rem);
+  font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
 .reassign-boost-check {

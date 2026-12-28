@@ -108,17 +108,17 @@ div.quick-reaction-settings(
 }
 
 .quick-reaction-sticker {
-  margin-inline: 0 .75rem !important;
+  margin-inline: 0 var(--ds-space-3) !important;
 }
 
 .quick-reaction-settings[dir="rtl"] .quick-reaction-sticker {
-  margin-inline: .75rem 0 !important;
+  margin-inline: var(--ds-space-3) 0 !important;
 }
 
 .quick-reaction-loading,
 .quick-reaction-error {
   display: grid;
-  gap: .75rem;
+  gap: var(--ds-space-3);
   min-height: 4rem;
   place-items: center;
   text-align: center;

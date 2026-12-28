@@ -180,23 +180,23 @@ footer.popup-footer
 <style scoped>
 .sell-section {
   display: grid;
-  gap: var(--ds-space-2, 0.5rem);
-  padding: var(--ds-space-3, 0.75rem) var(--ds-space-4, 1rem);
+  gap: var(--ds-space-2, var(--ds-space-2));
+  padding: var(--ds-space-3, var(--ds-space-3)) var(--ds-space-4, var(--ds-space-4));
   background: var(--surface-color);
 }
 
 .sell-section + .sell-section {
-  margin-top: var(--ds-space-2, 0.5rem);
+  margin-top: var(--ds-space-2, var(--ds-space-2));
 }
 
 .sell-input-wrap {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-2, 0.5rem);
-  padding: 0 var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-2, var(--ds-space-2));
+  padding: 0 var(--ds-space-3, var(--ds-space-3));
   min-height: 3rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--ds-radius-md, 0.75rem);
+  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: var(--surface-color);
 }
 
@@ -215,32 +215,32 @@ footer.popup-footer
   outline: none;
   background: transparent;
   color: var(--primary-text-color);
-  font-size: var(--type-body-size, 1rem);
+  font-size: var(--type-body-size, var(--ds-text-xl));
 }
 
 .sell-approx {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.8125rem);
+  font-size: var(--type-caption-size, var(--ds-text-base));
   white-space: nowrap;
 }
 
 .sell-error {
   margin: 0;
   color: var(--danger-color);
-  font-size: var(--type-caption-size, 0.8125rem);
+  font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
 .sell-caption {
   margin: 0;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 0.8125rem);
+  font-size: var(--type-caption-size, var(--ds-text-base));
   line-height: var(--type-caption-leading, 1.35);
 }
 
 .sell-ton-row {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-3, 0.75rem);
+  gap: var(--ds-space-3, var(--ds-space-3));
   min-height: 2.75rem;
   cursor: pointer;
 }

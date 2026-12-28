@@ -13,7 +13,7 @@
 
   &Container {
     overflow: hidden;
-    margin: .5rem;
+    margin: var(--ds-space-2);
 
     :global(.has-vertical-folders) & {
       margin-bottom: 0;
@@ -43,7 +43,7 @@
   justify-content: center;
   color: inherit;
   background: transparent;
-  font-size: 1.5rem;
+  font-size: var(--ds-text-3xl);
   cursor: pointer;
 
   .emoji {
@@ -53,8 +53,8 @@
 }
 
 .close {
-  font-size: 1.0625rem;
-  padding: .375rem;
+  font-size: var(--ds-text-xl);
+  padding: var(--ds-space-1-5);
   position: absolute;
   inset-inline-end: .25rem;
   top: .25rem;
@@ -64,7 +64,7 @@
 .connectionReview {
   border-radius: var(--border-radius);
   background-color: var(--light-filled-danger-color);
-  padding: .75rem 1rem .5rem;
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-2);
   text-align: center;
 
   &Title {
@@ -78,13 +78,13 @@
     color: var(--secondary-text-color);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
-    margin-top: .25rem;
+    margin-top: var(--ds-space-1);
   }
 
   &Actions {
     display: flex;
-    gap: .25rem;
-    margin-top: .25rem;
+    gap: var(--ds-space-1);
+    margin-top: var(--ds-space-1);
   }
 
   &Button {

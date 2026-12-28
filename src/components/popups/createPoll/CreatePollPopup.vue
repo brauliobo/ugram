@@ -326,10 +326,10 @@ onBeforeUnmount(() => {
 .create-poll__header {
   display: grid;
   min-height: 4rem;
-  padding: .75rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
   align-items: center;
   grid-template-columns: 2.5rem 1fr auto;
-  gap: .5rem;
+  gap: var(--ds-space-2);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
 
 .create-poll__submit {
   min-width: 5rem;
-  border-radius: 1.125rem;
+  border-radius: var(--ds-radius-xl);
 }
 
 .create-poll__body {
@@ -354,21 +354,21 @@ onBeforeUnmount(() => {
 
 .create-poll__section {
   display: grid;
-  padding: 1rem;
-  gap: .75rem;
+  padding: var(--ds-space-4);
+  gap: var(--ds-space-3);
   border-bottom: 1px solid var(--border-color);
 }
 
 .create-poll__section-title {
   color: var(--primary-color);
-  font-size: 1rem;
+  font-size: var(--ds-text-xl);
 }
 
 .create-poll__field,
 .create-poll__field span,
 .create-poll__setting span {
   display: grid;
-  gap: .25rem;
+  gap: var(--ds-space-1);
 }
 
 .create-poll__field {
@@ -380,9 +380,9 @@ onBeforeUnmount(() => {
 .create-poll__duration select {
   width: 100%;
   min-height: 2.75rem;
-  padding: .625rem .75rem;
+  padding: var(--ds-space-2-5) var(--ds-space-3);
   border: 1px solid var(--input-border-color, var(--border-color));
-  border-radius: .625rem;
+  border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
   background: var(--surface-color, var(--background-color));
 }
@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
 .create-poll__duration label {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }
 
 .create-poll__correct,
@@ -421,13 +421,13 @@ onBeforeUnmount(() => {
 
 .create-poll__reorder {
   display: grid;
-  gap: .125rem;
+  gap: var(--ds-space-0-5);
 }
 
 .create-poll__reorder button {
   width: 1.5rem;
   height: 1.25rem;
-  border-radius: .25rem;
+  border-radius: var(--ds-radius-xs);
   line-height: 1;
 }
 
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
 
 .create-poll__subrow {
   width: 100%;
-  padding: .5rem 0;
+  padding: var(--ds-space-2) 0;
   border: 0;
   color: inherit;
   background: transparent;
@@ -466,8 +466,8 @@ onBeforeUnmount(() => {
 .create-poll__duration,
 .create-poll__quiz {
   display: grid;
-  padding-inline-start: .75rem;
-  gap: .75rem;
+  padding-inline-start: var(--ds-space-3);
+  gap: var(--ds-space-3);
   border-inline-start: 2px solid var(--primary-color);
 }
 
@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
 
 .create-poll__error {
   margin: 0;
-  padding: 0 1rem 1rem;
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
   color: var(--danger-color);
 }
 

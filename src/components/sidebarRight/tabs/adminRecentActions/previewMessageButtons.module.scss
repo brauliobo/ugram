@@ -1,7 +1,7 @@
 .Container {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ds-space-2);
 }
 
 .Button {
@@ -9,9 +9,9 @@
   height: 2.5rem;
   overflow: hidden;
 
-  border-radius: 8px;
+  border-radius: var(--ds-radius-md);
   color: white;
-  font-size: 14px;
+  font-size: var(--ds-text-md);
   font-weight: 500;
   text-transform: uppercase;
 

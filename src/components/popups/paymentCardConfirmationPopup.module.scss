@@ -2,13 +2,13 @@
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
-  padding: 1.25rem;
+  padding: var(--ds-space-5);
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--ds-space-3);
 }
 
 .header button {
@@ -18,13 +18,13 @@
 
 .header h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--ds-text-2xl);
 }
 
 .form {
   display: grid;
-  gap: 1rem;
-  margin-top: 1.25rem;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-5);
 }
 
 .description {
@@ -35,20 +35,20 @@
 
 .field {
   display: grid;
-  gap: .5rem;
+  gap: var(--ds-space-2);
 }
 
 .label {
   color: var(--secondary-text-color);
-  font-size: .875rem;
+  font-size: var(--ds-text-md);
 }
 
 .input {
   width: 100%;
   min-height: 3rem;
-  padding: .75rem 1rem;
+  padding: var(--ds-space-3) var(--ds-space-4);
   border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
-  border-radius: .75rem;
+  border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
   font: inherit;

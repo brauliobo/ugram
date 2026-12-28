@@ -223,9 +223,9 @@ onBeforeUnmount(() => {
 .vue-popup-dialog {
   --popup-width: 27rem;
   --popup-max-width: 27rem;
-  --popup-border-radius: 1rem;
+  --popup-border-radius: var(--ds-radius-xl);
   z-index: 100;
-  padding: 1rem;
+  padding: var(--ds-space-4);
 
   &.no-popup-animation,
   &.no-popup-animation .popup-container {
@@ -239,8 +239,8 @@ onBeforeUnmount(() => {
   .popup-header {
     min-height: 4rem;
     height: auto;
-    gap: .75rem;
-    padding: .75rem 1.25rem .5rem;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-space-5) var(--ds-space-2);
   }
 
   .popup-title {
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
 
   .popup-body {
     display: block;
-    padding: .25rem 1.25rem .75rem;
+    padding: var(--ds-space-1) var(--ds-space-5) var(--ds-space-3);
     overflow: auto;
   }
 
@@ -270,18 +270,18 @@ onBeforeUnmount(() => {
   .popup-native-radio-group,
   .popup-native-checkboxes {
     display: grid;
-    gap: .25rem;
-    margin-top: .75rem;
+    gap: var(--ds-space-1);
+    margin-top: var(--ds-space-3);
   }
 
   .popup-native-choice {
     display: grid;
     grid-template-columns: 1.5rem minmax(0, 1fr);
     align-items: center;
-    gap: .75rem;
+    gap: var(--ds-space-3);
     min-height: 2.75rem;
-    padding: .375rem .5rem;
-    border-radius: .75rem;
+    padding: var(--ds-space-1-5) var(--ds-space-2);
+    border-radius: var(--ds-radius-lg);
     cursor: pointer;
 
     &:hover {
@@ -297,29 +297,29 @@ onBeforeUnmount(() => {
   }
 
   .popup-native-error {
-    margin: .75rem 0 0;
+    margin: var(--ds-space-3) 0 0;
     color: var(--danger-color);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
   }
 
   .popup-buttons {
-    gap: .5rem;
+    gap: var(--ds-space-2);
     justify-content: flex-end;
-    padding: .5rem 1rem 1rem;
+    padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
   }
 
   .popup-button {
     min-width: 5rem;
     min-height: 2.5rem;
-    border-radius: 1.25rem;
+    border-radius: var(--ds-radius-2xl);
     font-size: var(--type-button-size);
   }
 }
 
 @media (max-width: 480px) {
   .vue-popup-dialog {
-    padding: .75rem;
+    padding: var(--ds-space-3);
 
     .popup-container {
       width: 100%;
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
 
     .popup-header,
     .popup-body {
-      padding-inline: 1rem;
+      padding-inline: var(--ds-space-4);
     }
 
     .popup-buttons {

@@ -68,16 +68,16 @@ div.story-editor-popup(data-testid="story-editor-popup")
 </template>
 
 <style scoped>
-.story-editor-popup { display:grid; gap:1rem; min-width:min(30rem, 90vw); padding:1.25rem; color:var(--primary-text-color); }
-.story-editor-header { display:flex; align-items:center; gap:.75rem; }
-.story-editor-header h2 { flex:1; margin:0; font-size:1.25rem; text-align:center; }
-.story-editor-form { display:grid; gap:1rem; }
-.story-editor-field { display:grid; gap:.4rem; }
-.story-editor-label { font-size:.9rem; font-weight:500; }
-.story-editor-caption { width:100%; resize:vertical; border:1px solid var(--border-color); border-radius:.6rem; padding:.7rem; color:inherit; background:var(--background-color); font:inherit; }
-.story-editor-counter { color:var(--secondary-text-color); font-size:.75rem; text-align:end; }
-.story-editor-privacy { display:grid; gap:.55rem; border:0; margin:0; padding:0; }
-.story-editor-option { display:flex; align-items:center; gap:.6rem; min-height:2.25rem; cursor:pointer; }
-.story-editor-error { margin:0; color:var(--danger-color); }
-.story-editor-footer { display:flex; justify-content:flex-end; gap:.6rem; }
+.story-editor-popup { display:grid; gap: var(--ds-space-4); min-width:min(30rem, 90vw); padding: var(--ds-space-5); color:var(--primary-text-color); }
+.story-editor-header { display:flex; align-items:center; gap: var(--ds-space-3); }
+.story-editor-header h2 { flex:1; margin: 0; font-size: var(--ds-text-2xl); text-align:center; }
+.story-editor-form { display:grid; gap: var(--ds-space-4); }
+.story-editor-field { display:grid; gap: var(--ds-space-1-5); }
+.story-editor-label { font-size: var(--ds-text-lg); font-weight:500; }
+.story-editor-caption { width:100%; resize:vertical; border:1px solid var(--border-color); border-radius: var(--ds-radius-md-lg); padding: var(--ds-space-3); color:inherit; background:var(--background-color); font:inherit; }
+.story-editor-counter { color:var(--secondary-text-color); font-size: var(--ds-text-xs); text-align:end; }
+.story-editor-privacy { display:grid; gap: var(--ds-space-2); border:0; margin: 0; padding: 0; }
+.story-editor-option { display:flex; align-items:center; gap: var(--ds-space-2-5); min-height:2.25rem; cursor:pointer; }
+.story-editor-error { margin: 0; color:var(--danger-color); }
+.story-editor-footer { display:flex; justify-content:flex-end; gap: var(--ds-space-2-5); }
 </style>

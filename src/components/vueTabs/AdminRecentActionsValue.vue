@@ -105,12 +105,12 @@ button.interactable(
   display: grid;
   place-items: center;
   min-height: 5rem;
-  border-radius: .5rem;
+  border-radius: var(--ds-radius-md);
   background: var(--surface-color);
-  font-size: 2rem;
+  font-size: var(--ds-text-5xl);
 }
 
 .admin-log-diff-block + .admin-log-diff-block {
-  margin-top: .25rem;
+  margin-top: var(--ds-space-1);
 }
 </style>

@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-inline: 1rem;
+    padding-inline: var(--ds-space-4);
     min-height: 3.5rem;
     flex: 0 0 auto;
     cursor: default;
@@ -20,7 +20,7 @@
     }
 
     @include respond-to(handhelds) {
-      padding-inline: .5rem;
+      padding-inline: var(--ds-space-2);
     }
 
     &__rows {
@@ -37,13 +37,13 @@
     // sits in front of the rows, which keep their own inline padding
     &__avatar {
       flex: 0 0 auto;
-      margin-inline-start: .5rem;
+      margin-inline-start: var(--ds-space-2);
     }
 
     &__title {
       flex: 1;
       font-weight: var(--font-weight-bold);
-      padding-inline-start: 1.5rem;
+      padding-inline-start: var(--ds-space-6);
       font-size: var(--type-heading-size);
       line-height: var(--type-heading-leading);
       color: var(--primary-text-color);
@@ -53,7 +53,7 @@
       color: var(--secondary-text-color);
       font-size: var(--type-secondary-size);
       line-height: var(--type-secondary-leading);
-      padding-inline-start: 1.5rem;
+      padding-inline-start: var(--ds-space-6);
 
       .transition {
         height: 20px;
@@ -66,7 +66,7 @@
     }
 
     .btn-icon + .btn-icon {
-      margin-inline-start: .25rem;
+      margin-inline-start: var(--ds-space-1);
     }
 
     &-right {
@@ -122,7 +122,7 @@
   &-emoji-status-emoji {
     .sparkles-container {
       color: var(--sparkles-color, var(--primary-text-color));
-      font-size: 6px;
+      font-size: var(--ds-text-2xs);
       opacity: 0.5;
     }
   }

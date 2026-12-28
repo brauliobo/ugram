@@ -3,8 +3,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-top: clamp(6rem, 28vh, 16rem);
-  padding-inline: 1rem;
+  margin-top: clamp(var(--ds-space-16), 28vh, var(--ds-space-16));
+  padding-inline: var(--ds-space-4);
   text-align: center;
   text-wrap: balance;
 }
@@ -17,14 +17,14 @@
 
 .description {
   color: var(--secondary-text-color);
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-top: var(--ds-space-2);
+  margin-bottom: var(--ds-space-2);
 }
 
 .button {
   height: 42px;
   width: auto;
-  padding-inline: 1rem;
+  padding-inline: var(--ds-space-4);
   width: 240px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .buttonPaidSearch {
@@ -58,7 +58,7 @@
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
-  margin-top: 0.5rem;
+  margin-top: var(--ds-space-2);
 }
 
 .results {
@@ -68,7 +68,7 @@
 
 @media (max-width: 600px) {
   .placeholder {
-    margin-top: clamp(4rem, 18vh, 8rem);
+    margin-top: clamp(var(--ds-space-16), 18vh, var(--ds-space-16));
   }
 
   .button {
