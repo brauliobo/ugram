@@ -1,4 +1,5 @@
 import Button from '@components/button';
+import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import {Sparkles} from '@components/sparkles';
 import {createStarGiftBackdrop} from '@components/stargifts/stargiftBackdropNative';

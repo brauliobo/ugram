@@ -3,7 +3,7 @@ import StackedAvatars from '@components/stackedAvatars';
 import appSidebarRight from '@components/sidebarRight';
 import {AppChatRequestsTab} from '@components/solidJsTabs/tabs';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
-import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {ONE_DAY} from '@helpers/date';
 import {getMiddleware} from '@helpers/middleware';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
@@ -86,7 +86,7 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
       }
       return set(peerId, [], 0);
     };
-    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => getFullPeerAccessor(peerId).request());
+    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => fullPeersStore.request(peerId));
     return {cached: painted.cached, result: painted.result.then(apply)};
   };
 

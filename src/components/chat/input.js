@@ -145,6 +145,7 @@ import createChatInputState from './inputState';
 import openComposerAiEditor from './composerAiEditor';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import resolveEphemeralCommand from '@appManagers/utils/bots/resolveEphemeralCommand';
+import noop from '@helpers/noop';
 const appSettingsContract = createAppSettingsContract();
 const HOT_CHAT_INPUTS = import.meta.hot ? [] : null;
 if (import.meta.hot) {
@@ -2213,7 +2214,7 @@ class ChatInput {
                     if (isBot) {
                         const result = ackedPeerFull.result;
                         callbackify(result, (userFull) => {
-                            if (!middleware())
+                            if (!middleware() || !userFull)
                                 return;
                             this.updateBotCommands(userFull, !(result instanceof Promise));
                         });
@@ -2456,7 +2457,7 @@ class ChatInput {
     }
     updateBotCommands(userFull, skipAnimation) {
         var _a;
-        const botInfo = userFull.bot_info;
+        const botInfo = userFull === null || userFull === void 0 ? void 0 : userFull.bot_info;
         const menuButton = botInfo === null || botInfo === void 0 ? void 0 : botInfo.menu_button;
         this.hasBotCommands = !!((_a = botInfo === null || botInfo === void 0 ? void 0 : botInfo.commands) === null || _a === void 0 ? void 0 : _a.length);
         this.botMenuButton = (menuButton === null || menuButton === void 0 ? void 0 : menuButton._) === 'botMenuButton' ? menuButton : undefined;
@@ -2557,7 +2558,11 @@ class ChatInput {
             }
             return { key, args, inputStarsCountEl };
     }
-    updateMessageInputPlaceholder({ key, args = [], inputStarsCountEl }) {
+    updateMessageInputPlaceholder(params) {
+        if (!params) {
+            return;
+        }
+        const { key, args = [], inputStarsCountEl } = params;
         // console.warn('[input] update placeholder');
         // const i = I18n.weakMap.get(this.messageInput) as I18n.IntlElement;
         const i = I18n.weakMap.get(this.messageInputField.placeholder);
@@ -2588,10 +2593,10 @@ class ChatInput {
             chatInput.classList.remove('no-transition');
         }
         const isEditingAndLocked = canSend && !canSendPlain && this.restoreInputLock;
-        !isEditingAndLocked && this.updateMessageInputPlaceholder(placeholderParams);
+        !isEditingAndLocked && placeholderParams && this.updateMessageInputPlaceholder(placeholderParams);
         if (isEditingAndLocked) {
             this.restoreInputLock = () => {
-                this.updateMessageInputPlaceholder(placeholderParams);
+                placeholderParams && this.updateMessageInputPlaceholder(placeholderParams);
                 this.messageInput.contentEditable = 'false';
             };
         }
@@ -3737,10 +3742,12 @@ class ChatInput {
                 const placeholderParams = await this.getPlaceholderParams(true);
                 const { contentEditable } = this.messageInput;
                 this.messageInput.contentEditable = 'true';
-                const { oldKey, oldArgs } = this.updateMessageInputPlaceholder(placeholderParams);
+                const prevPlaceholder = this.updateMessageInputPlaceholder(placeholderParams);
                 restoreInputLock = () => {
                     this.messageInput.contentEditable = contentEditable;
-                    this.updateMessageInputPlaceholder({ key: oldKey, args: oldArgs });
+                    if (prevPlaceholder) {
+                        this.updateMessageInputPlaceholder({ key: prevPlaceholder.oldKey, args: prevPlaceholder.oldArgs });
+                    }
                 };
             }
             const replyFragment = await wrapMessageForReply({ message, usingMids: [message.mid] });

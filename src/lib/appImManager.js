@@ -5,7 +5,7 @@ import mediaSizes, { ScreenSize } from '@helpers/mediaSizes';
 import { bindActiveWindowListener, getAppWindow, getOverlayRoot } from '@helpers/appWindow';
 import { logger, LogTypes } from '@lib/logger';
 import rootScope from '@lib/rootScope';
-import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
 import { ChatType } from '@components/chat/chatType';
@@ -2931,11 +2931,11 @@ export class AppImManager extends EventListenerBase {
         const peerId = chatId.toPeerId(true);
         const chatFull = getCachedFullPeer(peerId);
         const peer = getPeer(peerId);
-        void getFullPeerAccessor(peerId).request();
+        void fullPeersStore.request(peerId);
         if (!peer && !chatFull) {
             return {
                 cached: false,
-                result: getFullPeerAccessor(peerId).request().then((full) => getChatMembersString(chatId, undefined, undefined, false, full))
+                result: fullPeersStore.request(peerId).then((full) => getChatMembersString(chatId, undefined, undefined, false, full))
             };
         }
         const subtitle = getChatMembersString(chatId, undefined, peer, !chatFull, chatFull);

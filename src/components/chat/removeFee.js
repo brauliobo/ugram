@@ -1,5 +1,5 @@
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
-import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {getMonoforumDialog} from '@stores/dialogs';
 import {getPeer} from '@stores/peers';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -71,7 +71,7 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
       return {cached: !!(chatPeer && dialog), result: Promise.resolve(apply())};
     }
     if(!peerId.isUser()) return {cached: true, result: Promise.resolve(hide)};
-    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => getFullPeerAccessor(peerId).request());
+    const painted = fromLocalThenFetch(getCachedFullPeer(peerId), () => fullPeersStore.request(peerId));
     return {
       cached: painted.cached,
       result: painted.result.then((fullUser) => {

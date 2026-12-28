@@ -127,9 +127,9 @@ import {createStoryMediaController} from '@components/stories/storyMediaControll
 import wrapReply from '@components/wrappers/reply';
 import {attachHistorySkeleton, detachHistorySkeleton} from '@components/chat/historySkeleton';
 import {paintHistoryResult, paintScheduledHistory} from '@components/chat/requestHistoryPaint';
-import {getCachedScheduledMessages, getScheduledMessagesAccessor} from '@stores/chatQueries';
+import {getCachedScheduledMessages, scheduledMessagesStore} from '@stores/chatQueries';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
-import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
+import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {readStarsAmount} from '@stores/peerFlags';
 import {getPeer} from '@stores/peers';
 import callbackify from '@helpers/callbackify';
@@ -6164,7 +6164,7 @@ export default class ChatBubbles {
                     loadPromises.push(avatar.readyThumbPromise);
                     const deferred = deferredPromise();
                     loadPromises.push(deferred);
-                    callbackify(result.result, (storyItem) => {
+                    callbackify(story, (storyItem) => {
                         if (!middleware() || !storyItem || storyItem.pFlags.noforwards) {
                             deferred.resolve();
                             return;
@@ -8866,7 +8866,7 @@ export default class ChatBubbles {
             return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), { backLimit, limit, offsetId }), (localHit) => this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, options), { fetchIfWasNotFetched: !!localHit })));
         }
         else if (this.chat.type === ChatType.Scheduled) {
-            return paintScheduledHistory(getCachedScheduledMessages(this.peerId), () => getScheduledMessagesAccessor(this.peerId).request());
+            return paintScheduledHistory(getCachedScheduledMessages(this.peerId), () => scheduledMessagesStore.request(this.peerId));
         }
     }
     async animateAsLadder(additionalFullMid, additionalFullMids, isAdditionalRender, backLimit, maxId) {
@@ -9050,7 +9050,7 @@ export default class ChatBubbles {
             const middleware = this.getMiddleware();
             const promises = Promise.all([
                 this.managers.appStickersManager.getGreetingSticker(),
-                getCachedFullPeer(message.peerId) || getFullPeerAccessor(message.peerId).request()
+                getCachedFullPeer(message.peerId) || fullPeersStore.request(message.peerId)
             ]);
             await promises.then(async ([doc, userFull]) => {
                 if (!middleware())
@@ -9623,7 +9623,7 @@ export default class ChatBubbles {
         const middleware = this.getMiddleware();
         const userFull = getCachedFullPeer(this.peerId);
         _log('getting profile, cached:', !!userFull);
-        const processPromise = Promise.resolve(userFull || getFullPeerAccessor(this.peerId).request()).then(async (userFull) => {
+        const processPromise = Promise.resolve(userFull || fullPeersStore.request(this.peerId)).then(async (userFull) => {
             var _a;
             if (!middleware()) {
                 return;

@@ -27,6 +27,7 @@ export function createSwrStore(options) {
     entry = {args, expiration: 0, inFlight: new Map(), interval: 0, key, requestVersion: 0, source, subscribers: 0, timeout: 0};
     const accessor = () => source.getSnapshot().value;
     accessor.getSnapshot = accessor;
+    accessor.request = (fresh) => request(entry.args, fresh);
     accessor.subscribe = (listener) => {
       const unsubscribe = source.subscribe(({value}) => listener(value));
       if(entry.subscribers++ === 0) activate(entry);

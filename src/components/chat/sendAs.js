@@ -2,7 +2,7 @@ import callbackify from '@helpers/callbackify';
 import ListenerSetter from '@helpers/listenerSetter';
 import liteMode from '@helpers/liteMode';
 import { getMiddleware } from '@helpers/middleware';
-import { getCachedFullPeer, getFullPeerAccessor } from '@stores/fullPeers';
+import { fullPeersStore, getCachedFullPeer } from '@stores/fullPeers';
 import { getPeer } from '@stores/peers';
 import { isChannelPeer, isMonoforumPeer } from '@stores/peerFlags';
 import safeAssign from '@helpers/object/safeAssign';
@@ -213,7 +213,7 @@ export default class ChatSendAs {
             return this.defaultPeerId;
         }
         const full = getCachedFullPeer(this.peerId);
-        void getFullPeerAccessor(this.peerId).request();
+        void fullPeersStore.request(this.peerId);
         return full?.default_send_as ? getPeerId(full.default_send_as) : undefined;
     }
     async updateManual(skipAnimation) {
@@ -228,7 +228,7 @@ export default class ChatSendAs {
         const { container } = this;
         const chatId = peerId.toChatId();
         const sendAsPeerId = this.getDefaultSendAsPeerId();
-        const result = sendAsPeerId === undefined ? getFullPeerAccessor(this.peerId).request().then((full) => full?.default_send_as ? getPeerId(full.default_send_as) : undefined) : sendAsPeerId;
+        const result = sendAsPeerId === undefined ? fullPeersStore.request(this.peerId).then((full) => full?.default_send_as ? getPeerId(full.default_send_as) : undefined) : sendAsPeerId;
         const wasSkippingAnimation = skipAnimation;
         if (result instanceof Promise) {
             skipAnimation = undefined;

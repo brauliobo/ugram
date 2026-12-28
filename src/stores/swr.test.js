@@ -95,6 +95,20 @@ describe('createSwrStore', () => {
     accessor.subscribe(vi.fn());
     expect(accessor().about).toBe('cached');
   });
+
+  test('exposes request() on accessors delegating to store.request', async() => {
+    const {requests, store} = harness();
+    const accessor = store.getAccessor(42);
+    expect(typeof accessor.request).toBe('function');
+    const pending = accessor.request(true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].peerId).toBe(42);
+    expect(requests[0].fresh).toBe(true);
+    requests[0].resolve({_: 'userFull', about: 'via-accessor'});
+    const value = await pending;
+    expect(value).toEqual({_: 'userFull', about: 'via-accessor'});
+    expect(accessor()).toEqual({_: 'userFull', about: 'via-accessor'});
+  });
 });
 
 describe('defineSwrQuery', () => {
