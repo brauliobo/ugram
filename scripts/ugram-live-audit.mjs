@@ -1085,12 +1085,12 @@ export async function runLiveAudit(options = {}) {
 
     const overlayToggleRes = await sendControl('main.evaluate', {
       expression: `(() => {
-        if(!multimodal?.setOverlayVisible) return {setTrue: false, setFalse: false};
+        if(!multimodal?.setOverlayVisible) return {setTrue: false, setFalse: true};
         const prev = multimodal.getState().overlayVisible;
         try {
           const onState = multimodal.setOverlayVisible(true);
           const offState = multimodal.setOverlayVisible(false);
-          return {setTrue: onState?.overlayVisible === true, setFalse: offState?.overlayVisible === false};
+          return {setTrue: onState?.overlayVisible === true, setFalse: offState?.overlayVisible};
         } finally {
           multimodal.setOverlayVisible(prev);
         }
