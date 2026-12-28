@@ -17,7 +17,6 @@ const {
   WebContentsView
 } = require('electron');
 const {openExternal} = require('./serviceNavigation');
-const {startDevControl} = require('./devControl');
 const {configureDisplayBackend} = require('./displayBackend');
 const {isPathInside, isWindowUsable} = require('./multimodalConstants');
 const {createMultimodalShell} = require('./multimodalShell');
@@ -253,19 +252,22 @@ app.whenReady().then(async() => {
 
   await createMainWindow();
 
-  devControl = await startDevControl({
-    isPackaged:      app.isPackaged,
-    loadFromDist:    LOAD_FROM_DIST,
-    explicitEnabled: DEV_CONTROL_ENABLED,
-    metadataPath:    DEV_CONTROL_METADATA_PATH,
-    rootDir:         path.resolve(__dirname, '..'),
-    getApp:          () => app,
-    getWindow:       () => isWindowUsable(currentMainWindow)
-      ? currentMainWindow
-      : BrowserWindow.getAllWindows()[0],
-    getMultimodal:   () => currentMultimodal,
-    getBridge:       () => currentShareBridge
-  });
+  if(isDev && DEV_CONTROL_ENABLED) {
+    const {startDevControl} = require('./devControl');
+    devControl = await startDevControl({
+      isPackaged:      app.isPackaged,
+      loadFromDist:    LOAD_FROM_DIST,
+      explicitEnabled: DEV_CONTROL_ENABLED,
+      metadataPath:    DEV_CONTROL_METADATA_PATH,
+      rootDir:         path.resolve(__dirname, '..'),
+      getApp:          () => app,
+      getWindow:       () => isWindowUsable(currentMainWindow)
+        ? currentMainWindow
+        : BrowserWindow.getAllWindows()[0],
+      getMultimodal:   () => currentMultimodal,
+      getBridge:       () => currentShareBridge
+    });
+  }
 
   app.on('activate', () => {
     if(BrowserWindow.getAllWindows().length === 0) {
