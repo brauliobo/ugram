@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import InputSearch from '@components/inputSearch';
@@ -25,14 +25,19 @@ const groupsScroll = ref();
 const groupArrow = ref();
 const emojiGroups = shallowRef([]);
 let inputSearch;
+let resultsHost;
 let unsubscribe;
 let mounted = true;
 
-const vRenderedElement = (element, {value}) => {
-  const raw = toRaw(value);
-  if(raw && element.firstChild !== raw)
-    element.replaceChildren(raw);
-};
+function syncRenderedElement(rendered) {
+  const element = toRaw(rendered?.element);
+  if(!resultsHost || !element) {
+    return;
+  }
+  if(resultsHost.firstChild !== element) {
+    resultsHost.replaceChildren(element);
+  }
+}
 
 function selectGroup(group, event) {
   props.controller.setGroup(group);
@@ -63,10 +68,16 @@ function onGroupsClick(event) {
 watch(snapshot, (value) => {
   if(props.hasLoader && inputSearch) inputSearch.toggleLoading(value.debounced || value.loading);
   inputSearch?.searchIcon.classList.toggle('is-hiding', !!value.group);
+  syncRenderedElement(value.rendered);
 });
 
 onMounted(async() => {
   unsubscribe = props.controller.subscribe((value) => snapshot.value = value);
+  resultsHost = document.createElement('div');
+  resultsHost.className = 'animated-item';
+  props.resultsTarget?.append(resultsHost);
+  syncRenderedElement(snapshot.value.rendered);
+
   inputSearch = new InputSearch({
     debounceTime: props.debounceTime,
     noBorder: true,
@@ -100,6 +111,8 @@ onBeforeUnmount(() => {
   mounted = false;
   unsubscribe?.();
   inputSearch?.remove();
+  resultsHost?.remove();
+  resultsHost = undefined;
 });
 </script>
 
@@ -134,25 +147,9 @@ onBeforeUnmount(() => {
         :item-group="animatedItemGroup"
         @select="selectGroup"
       )
-  Teleport(:to="resultsTarget")
-    Transition(name="emoticons-search-result")
-      .animated-item(
-        :key="snapshot.renderedRevision"
-        v-rendered-element="snapshot.rendered.element"
-      )
 </template>
 
 <style scoped>
-.emoticons-search-result-enter-active,
-.emoticons-search-result-leave-active {
-  transition: opacity 200ms var(--transition-standard-easing);
-}
-
-.emoticons-search-result-enter-from,
-.emoticons-search-result-leave-to {
-  opacity: 0;
-}
-
 .emoticons-search-input-scrollable {
   display: flex;
   overflow-x: auto;

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
