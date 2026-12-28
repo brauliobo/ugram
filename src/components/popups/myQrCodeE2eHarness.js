@@ -1,36 +1,38 @@
-import {defineComponent, h} from 'vue';
+import {defineVaporComponent} from 'vue';
 import {createMyQrCodePopup} from '@components/popups/myQrCode';
 
-const AvatarFixture = defineComponent({
+const AvatarFixture = defineVaporComponent({
   props: ['peerId', 'size'],
   setup(props) {
-    return () => h('div', {
-        class: 'avatar avatar-gradient',
-        style: {
-          backgroundImage: 'linear-gradient(rgb(80, 160, 240), rgb(40, 100, 200))',
-          height: `${props.size}px`,
-          width: `${props.size}px`
-        }
-      }, 'AB');
+    const element = document.createElement('div');
+    element.className = 'avatar avatar-gradient';
+    element.style.backgroundImage = 'linear-gradient(rgb(80, 160, 240), rgb(40, 100, 200))';
+    element.style.height = `${props.size}px`;
+    element.style.width = `${props.size}px`;
+    element.textContent = 'AB';
+    return element;
   }
 });
 
-const ThemePickerFixture = defineComponent({
+const ThemePickerFixture = defineVaporComponent({
   emits: ['select'],
   props: ['baseTheme', 'selectedId'],
   setup(_props, {emit}) {
-    return () => h('div', {class: 'themes-container', 'data-testid': 'my-qr-themes'}, [
-      h('button', {
-        'data-testid': 'my-qr-theme-default',
-        onClick: () => emit('select', {id: ''}),
-        type: 'button'
-      }, 'Default'),
-      h('button', {
-        'data-testid': 'my-qr-theme-blue',
-        onClick: () => emit('select', window.__myQrCodeE2E.theme),
-        type: 'button'
-      }, 'Blue')
-    ]);
+    const container = document.createElement('div');
+    container.className = 'themes-container';
+    container.dataset.testid = 'my-qr-themes';
+    const defaultButton = document.createElement('button');
+    defaultButton.dataset.testid = 'my-qr-theme-default';
+    defaultButton.type = 'button';
+    defaultButton.textContent = 'Default';
+    defaultButton.addEventListener('click', () => emit('select', {id: ''}));
+    const blueButton = document.createElement('button');
+    blueButton.dataset.testid = 'my-qr-theme-blue';
+    blueButton.type = 'button';
+    blueButton.textContent = 'Blue';
+    blueButton.addEventListener('click', () => emit('select', window.__myQrCodeE2E.theme));
+    container.append(defaultButton, blueButton);
+    return container;
   }
 });
 

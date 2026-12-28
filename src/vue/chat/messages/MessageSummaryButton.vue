@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 
 const props = defineProps({
@@ -9,7 +9,7 @@ const props = defineProps({
 });
 
 const active = ref(props.controller.get());
-const sparklesHost = ref();
+const sparklesHost = shallowRef();
 const unsubscribe = props.controller.subscribe(value => {
   active.value = value;
 });

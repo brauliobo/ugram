@@ -1,12 +1,12 @@
-<script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
 const props = defineProps({
   editor: {type: Object, required: false},
   label: {type: String, required: true}
 });
 const emit = defineEmits(['change', 'error']);
-const host = ref();
+const host = shallowRef();
 const isLoading = ref(!props.editor);
 let disposed = false;
 let editor = props.editor;

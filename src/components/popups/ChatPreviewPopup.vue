@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {createChatPreviewSession} from '@components/popups/chatPreviewSession';
@@ -8,8 +8,8 @@ const props = defineProps({
   controller: {type: Object, required: true},
   popupProps: {type: Object, required: true}
 });
-const backgroundHost = ref();
-const chatHost = ref();
+const backgroundHost = shallowRef();
+const chatHost = shallowRef();
 const error = ref('');
 const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();

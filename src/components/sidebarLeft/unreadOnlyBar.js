@@ -1,5 +1,4 @@
 import {reactive} from 'vue';
-import {createEffect, createRoot} from 'solid-js';
 import {mountVueRegion} from '@/vue';
 import UnreadOnlyBar from '@components/sidebarLeft/UnreadOnlyBar.vue';
 
@@ -13,14 +12,11 @@ export function renderUnreadOnlyBar(toElement, props) {
     shown: Boolean(typeof props.shown === 'function' ? props.shown() : props.shown)
   });
 
-  const disposeSolid = createRoot((dispose) => {
-    if(typeof props.shown === 'function') {
-      createEffect(() => {
-        state.shown = Boolean(props.shown());
-      });
-    }
-    return dispose;
-  });
+  const unsubscribe = typeof props.shown?.subscribe === 'function' ?
+    props.shown.subscribe((value) => {
+      state.shown = Boolean(value);
+    }) :
+    undefined;
 
   const mounted = mountVueRegion({
     component: UnreadOnlyBar,
@@ -32,7 +28,7 @@ export function renderUnreadOnlyBar(toElement, props) {
   });
 
   return () => {
-    disposeSolid();
+    unsubscribe?.();
     mounted.unmount();
   };
 }

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
@@ -41,8 +41,8 @@ const isLoading = ref(true);
 const isSaving = ref(false);
 const loadError = ref(false);
 const languageVersion = ref(0);
-const usernameInput = ref();
-const usernamesSection = ref();
+const usernameInput = shallowRef();
+const usernamesSection = shallowRef();
 let uploadAvatar;
 let controller;
 let usernameController;
@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
       .sidebar-left-section-content.edit-bot-error
         p {{ t('Error.AnError') }}
         button.btn-primary(type="button" data-testid="edit-bot-retry" @click="load") {{ t('Community.Retry') }}
-  .sidebar-left-section-caption.sidebar-left-section-content(v-else role="status") {{ t('Loading') }}
+  .sidebar-left-section-caption.sidebar-left-section-content(v-else="" role="status") {{ t('Loading') }}
   Teleport(:to="tab.content")
     button.btn-circle.btn-corner.z-depth-1.edit-bot-save.is-visible(
       v-if="isDirty"

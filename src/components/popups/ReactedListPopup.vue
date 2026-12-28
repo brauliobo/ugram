@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -13,8 +13,8 @@ const props = defineProps({
 const adapterLifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const list = ref();
-const snapshot = ref(props.controller.getSnapshot());
+const list = shallowRef();
+const snapshot = shallowRef(props.controller.getSnapshot());
 let unsubscribe;
 let restoreFocusAfterRecovery = false;
 

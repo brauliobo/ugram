@@ -1,5 +1,6 @@
 import PasswordPopupContent from '@components/popups/PasswordPopup.vue';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {passwordErrorKey} from '@components/popups/popupBatch2Model';
 import deferredPromise from '@helpers/cancellablePromise';
 import I18n from '@lib/langPack';
@@ -57,6 +58,7 @@ export async function passwordPopup(options) {
     descriptionLangKey: options.descriptionLangKey,
     keepBodyWhileLoading: true,
     managers: options.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     animateApp: options.animateApp,
     showAvatar: false,

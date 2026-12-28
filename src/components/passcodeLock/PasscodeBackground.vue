@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {getColorsFromWallPaper} from '@helpers/color';
 import themeController from '@helpers/themeController';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
@@ -8,7 +8,7 @@ import backgroundStyles from '@components/chat/bubbles/chatBackground.module.scs
 const props = defineProps({
   themeSource: {type: Object, default: () => themeController}
 });
-const layer = ref();
+const layer = shallowRef();
 let gradientRenderer;
 
 function rotate() {

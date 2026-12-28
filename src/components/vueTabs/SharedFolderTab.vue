@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import lottieLoader from '@lib/lottie/lottieLoader';
@@ -23,7 +23,7 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const actions = {...createSharedFolderActions(), ...props.actions};
 const languageVersion = ref(0);
-const stickerContainer = ref();
+const stickerContainer = shallowRef();
 const snapshot = shallowRef({
   filter: props.payload.filter,
   chatlistInvite: props.payload.chatlistInvite,
@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
     .shared-folder-status.error(v-else-if="snapshot.loadError" role="alert" data-testid="shared-folder-load-error")
       span {{ t('Error.AnError') }}
       button.btn-primary.btn-transparent.primary(type="button" data-testid="shared-folder-retry" @click="retryLoad") {{ t('Retry') }}
-    .shared-folder-peer-list(v-else role="group")
+    .shared-folder-peer-list(v-else="" role="group")
       SharedFolderPeerRow(
         v-for="row in snapshot.rows"
         :key="String(row.peerId)"

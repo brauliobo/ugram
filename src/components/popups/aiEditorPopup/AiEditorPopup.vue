@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
 import {getIconContent} from '@components/icon';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -30,12 +30,12 @@ const model = props.popupProps.model;
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref(model.getSnapshot());
-const limits = ref({saved: 5});
-const menuTone = ref();
-const effect = ref();
-const sendButton = ref();
-const sendWrapper = ref();
+const snapshot = shallowRef(model.getSnapshot());
+const limits = shallowRef({saved: 5});
+const menuTone = shallowRef();
+const effect = shallowRef();
+const sendButton = shallowRef();
+const sendWrapper = shallowRef();
 let unsubscribe;
 let sendMenu;
 const titleId = computed(() => `${props.controller.getSnapshot().testId}-title`);

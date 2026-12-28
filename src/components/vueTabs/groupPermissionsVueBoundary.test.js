@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 describe('Group Permissions Vue boundary', () => {
   it('owns every production section with native Vue and Pug', () => {
     const source = read('./GroupPermissionsTab.vue');
-    expect(source).toContain('<script setup>');
+    expect(source).toContain('<script setup vapor>');
     expect(source).toContain('<template lang="pug">');
     expect(source).toContain('GroupPermissionsRange');
     expect(source).toContain('GroupPermissionsExceptionRow');

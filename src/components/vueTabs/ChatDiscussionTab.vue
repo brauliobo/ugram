@@ -1,4 +1,4 @@
-<script setup>import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
@@ -33,7 +33,7 @@ const snapshot = shallowRef({
     rows: []
 });
 const languageVersion = ref(0);
-const stickerContainer = ref();
+const stickerContainer = shallowRef();
 let animationCleanup;
 function t(key, args) {
     languageVersion.value;
@@ -232,7 +232,7 @@ div.chat-discussion-tab(
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('Error.AnError') }}
     button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-discussion-retry" @click="retry") {{ t('Community.Retry') }}
 
-  template(v-else)
+  template(v-else="")
     .sidebar-left-section-container(data-testid="chat-discussion-selection")
       .sidebar-left
         .sidebar-left-section
@@ -250,7 +250,7 @@ div.chat-discussion-tab(
                 .row-title-row.row-row
                   .row-title {{ rowTitle(row) }}
                   .row-subtitle(v-if="row.username") @{{ row.username }}
-                  .row-subtitle(v-else) {{ t(privateRowCaption) }}
+                  .row-subtitle(v-else="") {{ t(privateRowCaption) }}
             button.btn-primary.btn-transparent.primary(
               v-if="canCreateGroup"
               type="button"

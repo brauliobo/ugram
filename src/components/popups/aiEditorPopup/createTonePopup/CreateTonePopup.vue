@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
 import ListenerSetter from '@helpers/listenerSetter';
@@ -17,8 +17,8 @@ const model = props.popupProps.model;
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref(model.getSnapshot());
-const emojiButton = ref();
+const snapshot = shallowRef(model.getSnapshot());
+const emojiButton = shallowRef();
 let unsubscribe;
 let dropdown;
 let dropdownListeners;

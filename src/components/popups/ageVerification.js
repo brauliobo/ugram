@@ -1,5 +1,6 @@
 import AgeVerificationPopupContent from '@components/popups/AgeVerificationPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import deferredPromise from '@helpers/cancellablePromise';
 import appImManager from '@lib/appImManager';
 import useContentSettings from '@stores/contentSettings';
@@ -19,6 +20,7 @@ export class AgeVerificationPopup {
       className: 'age-verification-popup',
       closable: true,
       managers: options.managers,
+      mode: VueRegionMode.PURE_VAPOR,
       showAvatar: false,
       testId: options.testId || 'age-verification-popup',
       titleLangKey: 'AgeVerification.Title'

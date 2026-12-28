@@ -1,11 +1,20 @@
-import {createRoot, createSignal, untrack} from 'solid-js';
+import {createObservableSnapshot} from '@helpers/observableSnapshot';
 
 // * the chat list shows only unread chats - of whichever folder is open, until it is turned off.
 // * Turned on and off by `appDialogsManager.setUnreadOnly`, which rebuilds the list
-const [unreadOnly, setUnreadOnly] = createRoot(() => createSignal(false));
+const unreadOnlySnapshot = createObservableSnapshot(false);
+
+const unreadOnly = () => unreadOnlySnapshot.getSnapshot();
+unreadOnly.getSnapshot = unreadOnlySnapshot.getSnapshot;
+unreadOnly.subscribe = unreadOnlySnapshot.subscribe;
+
+const setUnreadOnly = (value) => {
+  unreadOnlySnapshot.setSnapshot(value);
+  return unreadOnlySnapshot.getSnapshot();
+};
 
 export function getChatListUnreadOnly() {
-  return untrack(unreadOnly);
+  return unreadOnlySnapshot.getSnapshot();
 }
 
 export default function useChatListUnreadOnly() {

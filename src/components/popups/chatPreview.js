@@ -1,5 +1,6 @@
 import ChatPreviewPopup from '@components/popups/ChatPreviewPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
 import {chatPreviewAnchorFromDialogRow} from '@components/popups/chatPreviewModel';
@@ -20,6 +21,7 @@ export default function showChatPreviewPopup(options) {
     layoutComponent: ChatPreviewPopup,
     layoutProps: {options},
     managers: options.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     testId: options.testId || 'chat-preview-popup',
     titleLangKey: 'ChatList.Context.Preview'

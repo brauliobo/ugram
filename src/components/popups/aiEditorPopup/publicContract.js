@@ -1,6 +1,7 @@
 import AiEditorPopup from '@components/popups/aiEditorPopup/AiEditorPopup.vue';
 import {createAiEditorController} from '@components/popups/aiEditorPopup/controller';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import rootScope from '@lib/rootScope';
 import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
@@ -26,6 +27,7 @@ export function openAiEditorPopup(options) {
       options: popupOptions
     },
     managers: rootScope.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     testId: options.testId || 'ai-editor-popup'
   });
   popup.addEventListener('closeAfterTimeout', unsubscribeTranslation, {once: true});

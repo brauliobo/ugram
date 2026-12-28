@@ -1,6 +1,7 @@
 import CreateContactPopupContent from '@components/popups/CreateContactPopup.vue';
 import {validateCreateContact} from '@components/popups/popupBatch2Model';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import I18n from '@lib/langPack';
@@ -47,6 +48,7 @@ export default function showCreateContactPopup(options = {}) {
     closable: true,
     keepBodyWhileLoading: true,
     managers: options.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     overlayClosable: false,
     showAvatar: false,

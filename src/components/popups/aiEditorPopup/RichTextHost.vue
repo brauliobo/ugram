@@ -1,12 +1,12 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 
 const props = defineProps({
   controller: {type: Object, required: true},
   text: {type: Object, required: true}
 });
-const host = ref();
+const host = shallowRef();
 
 function processEntities(entities = []) {
   return entities.map((entity) => entity._ === 'messageEntityBlockquote' ? {

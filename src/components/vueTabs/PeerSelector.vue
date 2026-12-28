@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
@@ -24,10 +24,10 @@ const emit = defineEmits(['action', 'activate', 'change', 'limit']);
 const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-const scroller = ref();
+const scroller = shallowRef();
 const createController = props.controllerFactory || createPeerSelectorController;
 const controller = createController({...props.options, onLimitReached: () => emit('limit')});
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 let unsubscribe;
 const rootListeners = [];
 

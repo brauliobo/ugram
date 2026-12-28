@@ -77,8 +77,7 @@ import ChatSendAs from '@components/chat/sendAs';
 import filterAsync from '@helpers/array/filterAsync';
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
-import { STICKERS_POPUP_KIND } from '@components/popups/stickers';
-import PopupElementTsx from '@components/popups/indexTsx';
+import { hideStickersPopups } from '@components/popups/stickers';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import wrapReply from '@components/wrappers/reply';
 import RichInputHandler from '@helpers/dom/richInputHandler';
@@ -1894,7 +1893,7 @@ class ChatInput {
                 if (!middleware()) {
                     return;
                 }
-                PopupElementTsx.getPopups(STICKERS_POPUP_KIND).forEach((popup) => popup.hide());
+                hideStickersPopups();
                 this.appImManager.openScheduled(this.chat.peerId);
             }, 0);
         }

@@ -100,10 +100,10 @@ describe('peer profile pure Vapor boundary', () => {
   });
 
   it('removes only the profile callers while retaining shared Solid helpers', () => {
-    const sharedMedia = read('src/components/sidebarRight/tabs/sharedMedia.jsx');
+    const sharedMedia = read('src/components/sidebarRight/tabs/sharedMedia.js');
     const helper = read('src/helpers/solid/wrapSolidComponent.js');
 
-    expect(sharedMedia).toContain("from '@components/profile/peerProfileMount'");
+    expect(sharedMedia).toContain(`from '@components/profile/peerProfileMount'`);
     expect(sharedMedia).not.toContain('renderPeerProfile');
     expect(sharedMedia).not.toContain('HotReloadGuard,');
     expect(helper).toContain('export function wrapSolidComponent');

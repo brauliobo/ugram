@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -27,11 +27,11 @@ const managerAccess = props.managers ? undefined : createManagerAccess(props.tab
 const messagesManager = props.managers?.messagesManager || managerAccess.get('appMessagesManager');
 const actions = props.actions || createPrivateSearchActions();
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
-const input = ref();
-const resultsContainer = ref();
+const input = shallowRef();
+const resultsContainer = shallowRef();
 const languageVersion = ref(0);
 const selectedIndex = ref(-1);
-const snapshot = ref({
+const snapshot = shallowRef({
   count: 0,
   done: false,
   error: undefined,

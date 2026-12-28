@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRaw, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import DatePickerMediaThumb from '@components/popups/DatePickerMediaThumb.vue';
 import {
@@ -26,13 +26,13 @@ const selectedRange = reactive({start: undefined, end: undefined});
 const multiSelect = ref(!!options.multiSelect);
 const hours = ref(String(options.initDate.getHours()).padStart(2, '0'));
 const minutes = ref(String(options.initDate.getMinutes()).padStart(2, '0'));
-const scroll = ref();
+const scroll = shallowRef();
 const scrollTop = ref(0);
 const viewportHeight = ref(312);
-const mediaByDay = ref(new Map());
+const mediaByDay = shallowRef(new Map());
 const requestedMonths = new Set();
 const now = ref(Date.now());
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 const silent = ref(!!options.silent?.initial);
 const repeat = ref(options.repeat?.initial || 0);
 let clock;
@@ -265,11 +265,12 @@ async function fetchMonthMedia(month) {
 }
 
 function renderMedia(message) {
+  const rawMessage = toRaw(message);
   return (element) => {
     if(props.controller.middleware()) {
       wrapReplyMedia({
         mediaEl: element,
-        message,
+        message: rawMessage,
         middleware: props.controller.middleware,
         size: 40
       });

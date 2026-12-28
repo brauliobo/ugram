@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
     p {{ errorMessage }}
     button.btn-primary.btn-control-small(type="button" data-testid="group-permissions-retry" @click="controller.retry()") {{ t('Retry') }}
 
-  template(v-else)
+  template(v-else="")
     .sidebar-left-section-container(data-testid="group-permissions-defaults")
       .sidebar-left-section
         .sidebar-left-section-content
@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
                     :checked="field.checked"
                     :disabled="field.disabled || field.isParent"
                     :aria-label="t(field.text)"
-                    @click.stop
+                    @click.stop=""
                     @change="setPermission(field, getChecked($event))"
                   )
                   .checkbox-toggle
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
                     :checked="paidEnabled"
                     :aria-label="t('PaidMessages.ChargeForMessages')"
                     data-testid="group-permissions-paid-toggle"
-                    @click.stop
+                    @click.stop=""
                     @change="setPaidEnabled(getChecked($event))"
                   )
                   .checkbox-toggle
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
                   :checked="!!snapshot.boostersUnrestrict"
                   :aria-label="t('DoNotRestrictBoosters')"
                   data-testid="group-permissions-boosters-toggle"
-                  @click.stop
+                  @click.stop=""
                   @change="controller.setBoostersEnabled(getChecked($event))"
                 )
                 .checkbox-toggle

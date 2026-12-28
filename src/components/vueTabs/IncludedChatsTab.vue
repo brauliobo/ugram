@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {REAL_FOLDERS} from '@appManagers/constants';
@@ -17,13 +17,13 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
-const snapshot = ref({selected: [], peerIds: [], categoryKeys: []});
+const snapshot = shallowRef({selected: [], peerIds: [], categoryKeys: []});
 const isReady = ref(false);
 const isSaving = ref(false);
 const languageVersion = ref(0);
 const selectionLimit = ref(Number.MAX_SAFE_INTEGER);
-const folderSubtitles = ref(new Map());
-const selector = ref();
+const folderSubtitles = shallowRef(new Map());
+const selector = shallowRef();
 const categories = getIncludedChatsCategories(props.type);
 const controller = shallowRef();
 

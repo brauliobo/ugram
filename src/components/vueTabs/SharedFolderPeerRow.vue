@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import shake from '@helpers/dom/shake';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -15,7 +15,7 @@ const emit = defineEmits(['toggle']);
 const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-const root = ref();
+const root = shallowRef();
 
 function t(key, args) {
   languageVersion.value;

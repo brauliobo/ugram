@@ -1,4 +1,4 @@
-<script setup>var _a, _b, _c, _d, _e, _f;
+<script setup vapor>var _a, _b, _c, _d, _e, _f;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';

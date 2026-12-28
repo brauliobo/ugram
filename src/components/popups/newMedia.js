@@ -1,6 +1,4 @@
-import { Portal, render } from 'solid-js/web';
 import { getOverlayRoot } from '@helpers/appWindow';
-import { createStore } from 'solid-js/store';
 import PopupElement from '.';
 import { toastNew } from '@components/toast';
 import SendContextMenu from '@components/chat/sendContextMenu';
@@ -49,7 +47,6 @@ import wrapDraft from '@components/wrappers/draft';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import { ChatType } from '@components/chat/chatType';
 import pause from '@helpers/schedulers/pause';
-import { createMemo, createRoot, createSignal } from 'solid-js';
 import SelectedEffect from '@components/chat/selectedEffect';
 import PopupMakePaid from '@components/popups/makePaid';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
@@ -161,19 +158,21 @@ export default class PopupNewMedia extends PopupElement {
                 }
             });
         };
-        this.starsState = createRoot((dispose) => {
-            this.lateMiddlewareHelper.get().onDestroy(() => void dispose());
-            const [store, set] = createStore({
-                hasMessage: false,
-                isGrouped: true,
-                attachedFiles: this.files.length,
-                starsAmount: this.chat.starsAmount || 0
-            });
-            const shouldCountMessage = () => +store.hasMessage * +(!store.isGrouped && store.attachedFiles > 1);
-            const totalMessages = createMemo(() => +shouldCountMessage() + store.attachedFiles);
-            const totalStars = createMemo(() => store.starsAmount * totalMessages());
-            return { store, set, totalMessages, totalStars };
-        });
+        const starsStore = {
+            hasMessage: false,
+            isGrouped: true,
+            attachedFiles: this.files.length,
+            starsAmount: this.chat.starsAmount || 0
+        };
+        const shouldCountMessage = () => +starsStore.hasMessage * +(!starsStore.isGrouped && starsStore.attachedFiles > 1);
+        const totalMessages = () => +shouldCountMessage() + starsStore.attachedFiles;
+        const totalStars = () => starsStore.starsAmount * totalMessages();
+        this.starsState = {
+            store: starsStore,
+            set: (patch) => Object.assign(starsStore, patch),
+            totalMessages,
+            totalStars
+        };
         const sendingParams = pinnedEphemeralSendingParams || this.chat.getMessageSendingParams();
         const hasEphemeralReply = ((_a = sendingParams.replyTo) === null || _a === void 0 ? void 0 : _a._) === 'inputReplyToEphemeralMessage' ||
             (!!sendingParams.replyToMsgId && isEphemeralMessageId(sendingParams.replyToMsgId));
@@ -362,30 +361,25 @@ export default class PopupNewMedia extends PopupElement {
                     this.chat.input.messageInputField.value = '';
                 }
             }
-            createRoot((dispose) => {
-                this.lateMiddlewareHelper.onDestroy(dispose);
-                const children = InputFieldMessage({
-                    maxLength: this.captionLengthMax,
-                    animationGroup: this.animationGroup,
-                    listenerSetter: this.listenerSetter,
-                    onScroll: this.onScroll,
-                    onInput: (hasValue) => {
-                        this.starsState.set({ hasMessage: hasValue });
-                        this.updateEphemeralComposer();
-                    },
-                    stars: this.starsState.totalStars,
-                    draft,
-                    ref: (inputField) => {
-                        this.messageInputField = inputField;
-                    },
-                    btnConfirm: this.btnConfirm,
-                    chatInput: this.chat.input
-                });
-                Portal({
-                    mount: this.container,
-                    children
-                });
+            const inputFieldContainer = InputFieldMessage({
+                maxLength: this.captionLengthMax,
+                animationGroup: this.animationGroup,
+                listenerSetter: this.listenerSetter,
+                onScroll: this.onScroll,
+                onInput: (hasValue) => {
+                    this.starsState.set({ hasMessage: hasValue });
+                    this.updateEphemeralComposer();
+                },
+                stars: this.starsState.totalStars,
+                draft,
+                ref: (inputField) => {
+                    this.messageInputField = inputField;
+                },
+                btnConfirm: this.btnConfirm,
+                chatInput: this.chat.input
             });
+            this.container.append(inputFieldContainer);
+            this.lateMiddlewareHelper.onDestroy(() => inputFieldContainer.destroy?.());
             this.updateEphemeralComposer();
             this.listenerSetter.add(this.scrollable.container)('scroll', this.onScroll);
             if (this.chat.input.editMessage) {
@@ -429,14 +423,15 @@ export default class PopupNewMedia extends PopupElement {
                 });
             }
             if (this.chat.type !== ChatType.Scheduled && !this.isEditing()) {
-                createRoot((dispose) => {
-                    var _a;
-                    this.chat.destroyMiddlewareHelper.onDestroy(dispose);
-                    const [effect, setEffect] = createSignal((_a = this.wasDraft) === null || _a === void 0 ? void 0 : _a.effect);
-                    this.effect = effect;
-                    this.setEffect = setEffect;
-                    this.btnConfirm.append(SelectedEffect({ effect: this.effect }));
-                });
+                let currentEffect = this.wasDraft?.effect;
+                const selectedEffectEl = SelectedEffect({ effect: currentEffect });
+                this.effect = () => currentEffect;
+                this.setEffect = (next) => {
+                    currentEffect = next;
+                    selectedEffectEl.setEffect(next);
+                };
+                this.btnConfirm.append(selectedEffectEl);
+                this.lateMiddlewareHelper.onDestroy(() => selectedEffectEl.dispose?.());
                 const sendMenu = new SendContextMenu({
                     onSilentClick: () => {
                         this.chat.input.sendSilent = true;
@@ -1005,7 +1000,8 @@ export default class PopupNewMedia extends PopupElement {
     getMediaConversion(file) {
         let conversion = this.fileConversions.get(file);
         if (!conversion) {
-            const progress = createSignal(0);
+            let progressValue = 0;
+            const progress = [() => progressValue, (value) => { progressValue = value; }];
             const infoDeferred = deferredPromise();
             const convertedPromise = getFileMimeType(file) === 'image/gif' ?
                 this.openAnimationDeferred.then(() => gifToVideo(file, progress[1])) :
@@ -1521,18 +1517,15 @@ export default class PopupNewMedia extends PopupElement {
                 params.height = img.naturalHeight;
             }
             itemDiv.append(docDiv);
-            createRoot((dispose) => {
-                params.middlewareHelper.get().onDestroy(dispose);
-                Button.Icon({
-                    icon: 'delete',
-                    class: 'popup-item-document-delete',
-                    noRipple: true,
-                    onClick: (e) => {
-                        e.stopPropagation();
-                        this.removeFile(params);
-                    },
-                    ref: (ref) => itemDiv.append(ref)
-                });
+            Button.Icon({
+                icon: 'delete',
+                class: 'popup-item-document-delete',
+                noRipple: true,
+                onClick: (e) => {
+                    e.stopPropagation();
+                    this.removeFile(params);
+                },
+                ref: (ref) => itemDiv.append(ref)
             });
         })();
     }
@@ -1653,15 +1646,12 @@ export default class PopupNewMedia extends PopupElement {
         }
         if (!this.currentFileSection) {
             const items = document.createElement('div');
-            createRoot((dispose) => {
-                Section({
-                    class: 'popup-send-photo-documents',
-                    ref: (ref) => {
-                        this.currentFileSection = ref;
-                    },
-                    children: [items]
-                });
-                this.middlewareHelper.onDestroy(dispose);
+            Section({
+                class: 'popup-send-photo-documents',
+                ref: (ref) => {
+                    this.currentFileSection = ref;
+                },
+                children: [items]
             });
             this.mediaContainer.append(this.currentFileSection);
             this.currentFileSection = items;

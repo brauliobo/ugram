@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import showTooltip from '@components/tooltip';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -15,7 +15,7 @@ const props = defineProps({
   onVisibilityChange: {type: Function, required: false},
   stateAdapter: {type: Object, required: false}
 });
-const iconWrapper = ref();
+const iconWrapper = shallowRef();
 const state = shallowRef({enabled: props.initialEnabled, locking: false});
 let tooltipShowTimeout;
 let closeTooltip;

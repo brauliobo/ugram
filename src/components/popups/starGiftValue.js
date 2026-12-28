@@ -2,7 +2,7 @@ import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftValuePopup from './StarGiftValuePopup.vue';
-import PopupElement from '@components/popups/indexTsx';
+import PopupElement from '@components/popups';
 import PopupSendGift from '@components/popups/sendGift';
 
 export default class PopupStarGiftValue {

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 defineProps({
@@ -20,7 +20,7 @@ button.edit-bot-avatar.avatar-edit(
   @click="emit('pick')"
 )
   img.edit-bot-avatar-preview(v-if="previewUrl" :src="previewUrl" alt="")
-  SessionAvatar(v-else :peer-id="peerId" :size="120" :middleware="middleware")
+  SessionAvatar(v-else="" :peer-id="peerId" :size="120" :middleware="middleware")
   span.avatar-edit-overlay(aria-hidden="true")
   span.tgico.tgico-cameraadd.avatar-edit-icon(aria-hidden="true")
 </template>

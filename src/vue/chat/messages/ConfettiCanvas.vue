@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {createConfettiController} from '@components/confettiController';
 import styles from '@components/confetti.module.scss';
 
@@ -7,8 +7,8 @@ const props = defineProps({
   class: {type: String, default: ''}
 });
 const emit = defineEmits(['end']);
-const canvas = ref();
-const container = ref();
+const canvas = shallowRef();
+const container = shallowRef();
 let controller;
 
 function create(options) {

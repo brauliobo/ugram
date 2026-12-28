@@ -1,5 +1,4 @@
 import {reactive} from 'vue';
-import {createEffect, createRoot, getOwner, onCleanup} from 'solid-js';
 import {mountVueRegion} from '@/vue';
 import AlbumThumbsVue from '@components/mediaViewer/AlbumThumbs.vue';
 import mediaSizes from '@helpers/mediaSizes';
@@ -65,26 +64,30 @@ export default function AlbumThumbs(props) {
     }
   });
 
-  const syncState = () => {
-    state.items = readItems();
-    state.current = readCurrent();
-  };
-
-  if(getOwner()) {
-    createEffect(syncState);
-    onCleanup(() => {
-      mounted.unmount();
-    });
-  } else {
-    const disposeRoot = createRoot((dispose) => {
-      createEffect(syncState);
-      return dispose;
-    });
-    host.dispose = () => {
-      disposeRoot();
-      mounted.unmount();
-    };
+  const unsubscribers = [];
+  if(typeof props.items?.subscribe === 'function') {
+    unsubscribers.push(props.items.subscribe((nextItems) => {
+      state.items = nextItems || [];
+    }));
   }
+  if(typeof props.current?.subscribe === 'function') {
+    unsubscribers.push(props.current.subscribe((nextCurrent) => {
+      state.current = nextCurrent || 0;
+    }));
+  }
+
+  host.update = ({items, current}) => {
+    if(items !== undefined) {
+      state.items = items || [];
+    }
+    if(current !== undefined) {
+      state.current = current || 0;
+    }
+  };
+  host.dispose = () => {
+    unsubscribers.splice(0).forEach((unsubscribe) => unsubscribe());
+    mounted.unmount();
+  };
 
   return host;
 }

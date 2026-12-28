@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import useAppSettings from '@/vue/composables/useAppSettings';
 
 const props = defineProps({

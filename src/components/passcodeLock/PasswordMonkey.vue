@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import PasswordMonkey from '@components/monkeys/password';
 import styles from '@components/passcodeLock/passwordMonkeyTsx.module.scss';
 
@@ -8,7 +8,7 @@ const props = defineProps({
   size: {type: Number, default: 100},
   visible: {type: Boolean, default: false}
 });
-const container = ref();
+const container = shallowRef();
 const loaded = ref(false);
 const passwordInputField = {helpers: {passwordVisible: false}};
 let monkey;

@@ -1,6 +1,7 @@
 import MyQrCodePopup from '@components/popups/MyQrCodePopup.vue';
 import {createMyQrCodeModel} from '@components/popups/myQrCodeModel';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {copyTextToClipboard, writeClipboardItem} from '@helpers/clipboard';
 import themeController from '@helpers/themeController';
 import {toastNew} from '@components/toast';
@@ -33,6 +34,7 @@ export function createMyQrCodePopup(options, dependencies = {}) {
   const model = createMyQrCodeModel(options, {
     eventSource: dependencies.eventSource,
     managers,
+    mode: dependencies.mode || VueRegionMode.PURE_VAPOR,
     myId: dependencies.myId,
     settingsAdapter: dependencies.settingsAdapter,
     themeController: theme
@@ -57,6 +59,7 @@ export function createMyQrCodePopup(options, dependencies = {}) {
       themeController: theme
     },
     managers,
+    mode: dependencies.mode || VueRegionMode.PURE_VAPOR,
     navigation: dependencies.navigation,
     overlayClosable: true,
     rtl: dependencies.rtl,

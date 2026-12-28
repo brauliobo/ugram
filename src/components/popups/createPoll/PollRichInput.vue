@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import InputField from '@components/inputField';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 
@@ -15,7 +15,7 @@ const props = defineProps({
   value: {type: String, required: true}
 });
 const emit = defineEmits(['change', 'keydown']);
-const host = ref();
+const host = shallowRef();
 const inputField = new InputField({
   canHaveFormatting: props.formatting ?
     ['bold', 'italic', 'link', 'underline', 'monospace', 'spoiler', 'strikethrough'] : undefined,

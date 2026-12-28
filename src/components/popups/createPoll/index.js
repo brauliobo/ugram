@@ -1,5 +1,6 @@
 import CreatePollPopup from '@components/popups/createPoll/CreatePollPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {markRaw} from 'vue';
 import {CreatePollController} from './controller';
@@ -18,6 +19,7 @@ export function openCreatePollPopup(props) {
     layoutComponent: CreatePollPopup,
     layoutProps: {pollController: markRaw(pollController), selectMedia: props.selectMedia},
     managers: pollController.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     navigation: props.navigation,
     rtl: props.rtl,
     showAvatar: false,

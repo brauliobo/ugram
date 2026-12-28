@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';

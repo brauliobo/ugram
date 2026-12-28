@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, shallowRef, watch} from 'vue';
 import highlightText from '@helpers/dom/textHighlight';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -15,7 +15,7 @@ const props = defineProps({
   selected: {type: Boolean, required: true}
 });
 const emit = defineEmits(['open']);
-const preview = ref();
+const preview = shallowRef();
 let highlight;
 
 const time = computed(() => formatPrivateSearchTimestamp(props.row.date, new Date(), props.locale));

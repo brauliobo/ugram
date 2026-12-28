@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {filterCountries} from '@components/countryInputField';
 import {moveCountrySelection} from '@components/popups/popupBatch2Model';
 import getPollCountryName from '@helpers/getPollCountryName';
@@ -20,9 +20,9 @@ const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 const query = ref('');
-const selected = ref(new Set(props.initial));
+const selected = shallowRef(new Set(props.initial));
 const activeIndex = ref(0);
-const list = ref();
+const list = shallowRef();
 
 function t(key) {
   languageVersion.value;

@@ -1,5 +1,4 @@
 import PopupElement from '@components/popups';
-import PopupElementTsx from '@components/popups/indexTsx';
 import DialogsContextMenu from '@components/dialogsContextMenu';
 import DotRenderer from '@components/dotRenderer';
 import { horizontalMenuObjArgs } from '@components/horizontalMenu';
@@ -76,8 +75,7 @@ import PopupSharedFolderInvite from '@components/popups/sharedFolderInvite';
 import showChatPreviewPopup, { chatPreviewAnchorFromDialogRow } from '@components/popups/chatPreview';
 import showLimitPopup from '@components/popups/limit';
 import StoriesList from '@components/stories/list';
-import { render } from 'solid-js/web';
-import { createSignal, createUniqueId } from 'solid-js';
+import { createObservableSnapshot } from '@helpers/observableSnapshot';
 import { avatarNew } from '@components/avatarNew';
 import Icon from '@components/icon';
 import { isDialog, isForumTopic, isMonoforumDialog, isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
@@ -115,6 +113,7 @@ import { foldersSource } from '@stores/folders';
 import { coordinateForumNavigation, getClickedRecentForumTopicId, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 import setBadgeContent from '@helpers/setBadgeContent';
 import LruCache from '@helpers/lruCache';
+let nextBotAppTitleId = 0;
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
 export const MAX_CACHED_FOLDER_VIEWS = 6;
 const DIALOG_LOAD_COUNT = 20;
@@ -425,7 +424,7 @@ export class DialogElement extends Row {
         );
         // * every such button says "Open" - it is the bot's name that tells them apart
         const {titleSpan} = this.dom;
-        titleSpan.id ||= createUniqueId();
+        titleSpan.id ||= `dialog-title-${++nextBotAppTitleId}`;
         button.setAttribute('aria-describedby', titleSpan.id);
         // * the list opens the chat on a press anywhere in the row (setListClickListener), but not on this
         button.dataset.dialogListAction = 'true';
@@ -618,7 +617,10 @@ export class AppDialogsManager {
         });
         this.listRefillAnimations = [];
         this.listRefillGeneration = 0;
-        this.unreadOnlyBarShown = createSignal(false);
+        const unreadOnlyBarSnapshot = createObservableSnapshot(false);
+        const unreadOnlyBarGetter = () => unreadOnlyBarSnapshot.getSnapshot();
+        unreadOnlyBarGetter.subscribe = unreadOnlyBarSnapshot.subscribe;
+        this.unreadOnlyBarShown = [unreadOnlyBarGetter, unreadOnlyBarSnapshot.setSnapshot];
         this.onTabChange = () => {
             var _a;
             const { filterId } = this;
@@ -900,7 +902,7 @@ export class AppDialogsManager {
         setTimeout(() => {
             lottieLoader.loadLottieWorkers();
         }, 200);
-        PopupElement.MANAGERS = PopupElementTsx.MANAGERS = rootScope.managers = managers;
+        PopupElement.MANAGERS = rootScope.managers = managers;
         appDownloadManager.construct(managers);
         appDownloadManager.showPollCancelConfirmation = (randomId) => this.showPollCancelConfirmation(randomId);
         appSidebarLeft.construct(managers);
@@ -1151,7 +1153,11 @@ export class AppDialogsManager {
         });
     }
     renderStories() {
-        this.disposeStories = render(() => this._renderStories(), this.storiesListContainer);
+        const storiesList = this._renderStories();
+        this.storiesListContainer.replaceChildren(storiesList);
+        this.disposeStories = () => {
+            storiesList.destroy?.();
+        };
     }
     get chatList() {
         return this.xd.sortedList.list;

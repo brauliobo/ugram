@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@appManagers/constants';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
@@ -21,7 +21,7 @@ const title = ref('');
 const iconColor = ref(TOPIC_COLORS[0]);
 const iconEmojiId = ref();
 const hidden = ref(false);
-const original = ref();
+const original = shallowRef();
 const isLoading = ref(true);
 const isSaving = ref(false);
 const languageVersion = ref(0);

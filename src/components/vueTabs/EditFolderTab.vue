@@ -1,5 +1,5 @@
-<script setup>var _a;
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>var _a;
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -29,7 +29,7 @@ const EXCLUDE_CATEGORIES = [
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({
+const snapshot = shallowRef({
     filter: props.payload.initFilter || {
         _: 'dialogFilter',
         id: 0,
@@ -57,8 +57,8 @@ const snapshot = ref({
     invitePremiumLimit: 0,
     validationError: undefined
 });
-const stickerContainer = ref();
-const nameInputHost = ref();
+const stickerContainer = shallowRef();
+const nameInputHost = shallowRef();
 let animationCleanup;
 let controller;
 let nameInput;

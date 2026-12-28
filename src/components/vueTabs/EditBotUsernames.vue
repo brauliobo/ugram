@@ -1,5 +1,5 @@
-<script setup>
-import {ref} from 'vue';
+<script setup vapor>
+import {ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {
   createEditBotUsernamesController,
@@ -14,7 +14,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['focus-main']);
 const i18n = createI18nAdapter();
-const usernames = ref(getEditBotUsernames(props.user));
+const usernames = shallowRef(getEditBotUsernames(props.user));
 const busyUsername = ref('');
 const controller = createEditBotUsernamesController({
   managers: props.managers,

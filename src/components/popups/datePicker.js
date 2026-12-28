@@ -1,6 +1,7 @@
 import DatePickerPopup from '@components/popups/DatePickerPopup.vue';
 import {normalizeDatePickerOptions} from '@components/popups/popupBatch2Model';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {earliestSelectableMinuteMs} from '@helpers/date';
 import rootScope from '@lib/rootScope';
 
@@ -26,6 +27,7 @@ export default function showDatePickerPopup(options) {
       }
     },
     managers: options.managers || rootScope.managers,
+    mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     rtl: options.rtl,
     showAvatar: false,

@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, shallowRef, watch} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 
 const props = defineProps({
@@ -7,7 +7,7 @@ const props = defineProps({
   effect: {default: undefined},
   renderer: {type: Function, default: undefined}
 });
-const host = ref();
+const host = shallowRef();
 let activeRender;
 let defaultRendererPromise;
 

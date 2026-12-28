@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
@@ -13,8 +13,8 @@ const languageVersion = ref(0);
 const firstName = ref('');
 const lastName = ref('');
 const phone = ref('');
-const firstNameInput = ref();
-const phoneInput = ref();
+const firstNameInput = shallowRef();
+const phoneInput = shallowRef();
 const invalidName = ref(false);
 const invalidPhone = ref(false);
 const initials = computed(() => `${firstName.value.charAt(0)}${lastName.value.charAt(0)}`.toUpperCase() || '?');

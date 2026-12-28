@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
@@ -20,7 +20,7 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const query = ref('');
-const searchInput = ref();
+const searchInput = shallowRef();
 const previewSet = shallowRef();
 const manager = props.managers || createManagerAccess().get('appStickersManager');
 const controller = (props.controllerFactory || createStickersController)({
@@ -106,7 +106,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
   .stickers-tab-status(v-if="snapshot.status === 'loading'" role="status" data-testid="stickers-loading") {{ t('Loading') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-error") {{ t('Error.AnError') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-empty") {{ t('GroupStickers.NotFound') }}
-  .sticker-sets(v-else data-testid="sticker-sets")
+  .sticker-sets(v-else="" data-testid="sticker-sets")
     article.sticker-set(v-for="set in snapshot.sets" :key="setKey(set)" :data-sticker-set="setKey(set)")
       .sticker-set-header
         button.sticker-set-details(type="button" :aria-label="set.title" :data-testid="`sticker-set-preview-${setKey(set)}`" @click="previewSet = set")

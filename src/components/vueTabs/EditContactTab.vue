@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -46,7 +46,7 @@ const isSaving = ref(false);
 const isPhotoBusy = ref(false);
 const loadError = ref(false);
 const languageVersion = ref(0);
-const firstNameInput = ref();
+const firstNameInput = shallowRef();
 let controller;
 
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
@@ -29,10 +29,10 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const background = ref();
-const description = ref();
-const input = ref();
-const monkey = ref();
+const background = shallowRef();
+const description = shallowRef();
+const input = shallowRef();
+const monkey = shallowRef();
 const monkeyHidden = ref(!!props.fromLockIcon);
 const passwordVisible = ref(false);
 const state = shallowRef();

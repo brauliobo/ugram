@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {getIconContent} from '@components/icon';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
@@ -10,7 +10,7 @@ const props = defineProps({
   selectorControllerFactory: {type: Function, required: false},
   tab: {type: Object, required: true}
 });
-const selected = ref(getAddMembersInitialSelection(props.payload));
+const selected = shallowRef(getAddMembersInitialSelection(props.payload));
 const submitting = ref(false);
 
 const isPrivacy = computed(() => props.payload.type === 'privacy');

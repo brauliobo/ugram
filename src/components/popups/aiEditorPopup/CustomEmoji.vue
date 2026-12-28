@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import {wrapAdaptiveCustomEmoji} from '@components/wrappers/customEmojiSimple';
 
 const props = defineProps({
@@ -9,7 +9,7 @@ const props = defineProps({
   size: {type: Number, default: 42}
 });
 const emit = defineEmits(['fail']);
-const host = ref();
+const host = shallowRef();
 let generation = 0;
 
 async function render() {

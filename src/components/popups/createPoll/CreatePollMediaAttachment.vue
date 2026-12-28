@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {PollMediaController} from './mediaController';
@@ -64,7 +64,7 @@ onBeforeUnmount(() => controller.dispose());
     span.tgico(v-else-if="attachment?.type === 'sticker'" aria-hidden="true") {{ getIconContent('stickers_face') }}
     span.tgico(v-else-if="attachment?.type === 'link'" aria-hidden="true") {{ getIconContent('link') }}
     span.poll-media__pending(v-else-if="attachment?.type === 'pending'" role="status") …
-    span.tgico(v-else aria-hidden="true") {{ getIconContent('attach') }}
+    span.tgico(v-else="" aria-hidden="true") {{ getIconContent('attach') }}
   .poll-media__menu(v-if="menuOpen" role="menu")
     button(v-if="hasFiles" type="button" role="menuitem" data-testid="poll-media-file" @click="menuOpen = false; controller.selectFile()") {{ i18n.t('Chat.Input.Attach.PhotoOrVideo') }}
     button(v-if="supportedMediaTypes.includes('sticker')" type="button" role="menuitem" @click="menuOpen = false; controller.chooseSticker($event.currentTarget)") {{ i18n.t('AttachSticker') }}

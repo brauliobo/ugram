@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
@@ -17,7 +17,7 @@ const managers = props.managers || {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({
+const snapshot = shallowRef({
     isLoading: false,
     isSaving: false,
     filter: '',

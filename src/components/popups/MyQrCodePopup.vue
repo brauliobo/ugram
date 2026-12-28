@@ -1,5 +1,5 @@
-<script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getIconContent} from '@components/icon';
@@ -15,10 +15,10 @@ const props = defineProps({
 const adapterLifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref(props.popupProps.model.getSnapshot());
-const root = ref();
-const canvas = ref();
-const avatarHost = ref();
+const snapshot = shallowRef(props.popupProps.model.getSnapshot());
+const root = shallowRef();
+const canvas = shallowRef();
+const avatarHost = shallowRef();
 const ready = ref(false);
 const copying = ref(false);
 const exportCanvas = document.createElement('canvas');

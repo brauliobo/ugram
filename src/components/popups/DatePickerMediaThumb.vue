@@ -1,8 +1,8 @@
-<script setup>
-import {onMounted, ref} from 'vue';
+<script setup vapor>
+import {onMounted, shallowRef} from 'vue';
 
 const props = defineProps({render: {type: Function, required: true}});
-const element = ref();
+const element = shallowRef();
 onMounted(() => props.render(element.value));
 </script>
 

@@ -1,4 +1,4 @@
-<script setup>
+<script setup vapor>
 import {computed} from 'vue';
 import {getIconContent} from '@components/icon';
 import getPeerId from '@appManagers/utils/peers/getPeerId';

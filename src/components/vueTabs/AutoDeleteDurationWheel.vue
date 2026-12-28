@@ -1,4 +1,4 @@
-<script setup>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup vapor>import {nextTick, onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 const props = defineProps({
     value: {type: Number, required: true},
     options: {type: Array, required: true}
@@ -7,8 +7,8 @@ const emit = defineEmits(['change']);
 const optionSize = 40;
 const snapTimeout = 250;
 const generousDiffError = 0.1;
-const scrollable = ref();
-const optionElements = ref([]);
+const scrollable = shallowRef();
+const optionElements = shallowRef([]);
 let initialized = false;
 let dragged = false;
 let pointerStartY = 0;

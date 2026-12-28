@@ -1,5 +1,6 @@
 import CreateTonePopup from '@components/popups/aiEditorPopup/createTonePopup/CreateTonePopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {createToneFormModel} from '@components/popups/aiEditorPopup/model';
@@ -24,6 +25,7 @@ export default async function showCreateTonePopup(options) {
       titleLangKey: options.titleLangKey || 'AiEditor.NewStyle.Title'
     },
     managers,
+    mode: VueRegionMode.PURE_VAPOR,
     rtl: options.rtl,
     testId: options.testId || 'create-tone-popup'
   });

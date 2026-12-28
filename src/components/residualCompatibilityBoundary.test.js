@@ -23,21 +23,20 @@ describe('residual route and custom-element compatibility graph', () => {
     }
   });
 
-  it('keeps simpleFormField static-dead after the production graph audit', () => {
-    expect(existsSync(`${root}/src/components/simpleFormField/index.jsx`)).toBe(true);
-    expect(read('components/simpleFormField/index.jsx')).toContain('export default SimpleFormField');
+  it('removes simpleFormField after the production graph audit', () => {
+    expect(existsSync(`${root}/src/components/simpleFormField/index.jsx`)).toBe(false);
     expect(read('components/chat/suggestPostPopup/publishTimeFieldNative.js')).not.toContain('simpleFormField/index');
   });
 
-  it('keeps the excluded shared-media body behind one explicit adapter', () => {
+  it('keeps the shared-media body in a native Solid-free module', () => {
     const tab = read('components/sidebarRight/tabs/sharedMediaTab.js');
-    const adapter = read('components/sidebarRight/tabs/sharedMediaLegacyAdapter.js');
+    const body = read('components/sidebarRight/tabs/sharedMedia.js');
 
+    expect(existsSync(`${root}/src/components/sidebarRight/tabs/sharedMedia.jsx`)).toBe(false);
+    expect(existsSync(`${root}/src/components/sidebarRight/tabs/sharedMediaLegacyAdapter.js`)).toBe(false);
     expect(tab).not.toMatch(/from ['"]solid-js(?:\/web|\/store)?['"]/);
-    expect(tab).toContain('mountSharedMediaLegacy');
-    expect(adapter).toContain("import('./sharedMedia.jsx')");
-    expect(adapter).toContain('withSuperTabContext');
-    expect(adapter).toContain('withPromiseCollectorContext');
+    expect(body).not.toMatch(/from ['"]solid-js(?:\/web|\/store)?['"]/);
+    expect(tab).toContain(`import('./sharedMedia')`);
   });
 
   it('migrates custom-element routes off defineSolidElement to Pure Vapor', () => {

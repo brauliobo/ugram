@@ -19,7 +19,6 @@ import { getMiddleware } from '@helpers/middleware';
 import ButtonIcon from '@components/buttonIcon';
 import Icon from '@components/icon';
 import toggleDisability from '@helpers/dom/toggleDisability';
-import { render } from 'solid-js/web';
 import MarkupTooltip from '@components/chat/markupTooltip';
 const DEFAULT_APPEND_TO = document.body;
 // Resolved lazily: a fullscreen element wins, otherwise the active app window's body (the tab, or the
@@ -314,16 +313,6 @@ class PopupElement extends EventListenerBase {
                 animationIntersector.checkAnimations2(false);
             }
         }, 250);
-    }
-    appendSolid(callback) {
-        const div = document.createElement('div');
-        (this.scrollable || this.body).prepend(div);
-        const dispose = render(callback, div);
-        this.addEventListener('closeAfterTimeout', dispose);
-    }
-    appendSolidBody(callback) {
-        const dispose = render(callback, this.body);
-        this.addEventListener('closeAfterTimeout', dispose);
     }
     static reAppend() {
         const target = appendPopupTo();

@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
@@ -16,7 +16,7 @@ const managers = props.managers || {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({rows: [], isLoading: false, isEnd: false, query: ''});
+const snapshot = shallowRef({rows: [], isLoading: false, isEnd: false, query: ''});
 const query = ref('');
 let unsubscribe;
 function t(key, args) {
@@ -104,7 +104,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
           button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-share" @click="shareLink") {{ t('ShareLink') }}
           button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-edit-detail" @click="editLink") {{ t('InviteLinks.Edit') }}
           button.btn-primary.btn-transparent.danger(v-if="!payload.chatInvite.pFlags.revoked" type="button" data-testid="chat-invite-link-revoke-detail" @click="revokeLink") {{ t('RevokeLink') }}
-          button.btn-primary.btn-transparent.danger(v-else type="button" data-testid="chat-invite-link-delete-detail" @click="deleteLink") {{ t('DeleteLink') }}
+          button.btn-primary.btn-transparent.danger(v-else="" type="button" data-testid="chat-invite-link-delete-detail" @click="deleteLink") {{ t('DeleteLink') }}
   .sidebar-left-section-caption.sidebar-left-section-content(v-if="payload.chatInvite.title") {{ payload.chatInvite.title }}
   .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
     .sidebar-left-section

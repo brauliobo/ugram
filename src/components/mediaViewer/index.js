@@ -33,8 +33,7 @@ import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedba
 import { canEditMessageMediaWithEditor, getEditMediaLangKey } from '@components/chat/editMessageMedia';
 import AlbumThumbs, { ALBUM_THUMBS_CLASSNAME, getAlbumThumbsHeight } from '@components/mediaViewer/albumThumbs';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import { batch, createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createObservableSnapshot } from '@helpers/observableSnapshot';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
@@ -82,8 +81,14 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.local = local;
         this.deleteAsChatPhoto = false;
         this.btnMenuEditText = new I18n.IntlElement({key: 'EditThisPhoto'});
-        this.albumThumbItems = createSignal([]);
-        this.albumThumbIndex = createSignal(0);
+        const albumThumbItemsSnapshot = createObservableSnapshot([]);
+        const albumThumbItemsGetter = () => albumThumbItemsSnapshot.getSnapshot();
+        albumThumbItemsGetter.subscribe = albumThumbItemsSnapshot.subscribe;
+        this.albumThumbItems = [albumThumbItemsGetter, albumThumbItemsSnapshot.setSnapshot];
+        const albumThumbIndexSnapshot = createObservableSnapshot(0);
+        const albumThumbIndexGetter = () => albumThumbIndexSnapshot.getSnapshot();
+        albumThumbIndexGetter.subscribe = albumThumbIndexSnapshot.subscribe;
+        this.albumThumbIndex = [albumThumbIndexGetter, albumThumbIndexSnapshot.setSnapshot];
         this.albumThumbCache = new Map();
         this.onPrevClick = async(target) => {
             this.openMedia({
@@ -244,12 +249,13 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         captionScrollable.onAdditionalScroll = setCaptionTimeout;
         const albumThumbs = document.createElement('div');
         albumThumbs.classList.add(ALBUM_THUMBS_CLASSNAME, MEDIA_VIEWER_CLASSNAME + '-appear');
-        const disposeAlbumThumbs = render(() => AlbumThumbs({
+        const albumThumbsView = AlbumThumbs({
             items: this.albumThumbItems[0],
             current: this.albumThumbIndex[0],
             onSelect: this.onAlbumThumbSelect
-        }), albumThumbs);
-        this.middlewareHelper.get().onDestroy(disposeAlbumThumbs);
+        });
+        albumThumbs.append(albumThumbsView);
+        this.middlewareHelper.get().onDestroy(() => albumThumbsView.dispose?.());
         // this.content.main.append(this.content.caption);
         this.wholeDiv.append(albumThumbs, this.content.caption);
         const onLoadedMore = this.listLoader.onLoadedMore;
@@ -450,10 +456,8 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         const heightBefore = this.getBottomChromeHeight();
         cache.clear();
         items.forEach((item) => cache.set(item.key, item));
-        batch(() => {
-            this.albumThumbIndex[1](Math.max(0, items.indexOf(cache.get(this.getTargetKey(current)))));
-            this.albumThumbItems[1](items.length > 1 ? items : []);
-        });
+        this.albumThumbIndex[1](Math.max(0, items.indexOf(cache.get(this.getTargetKey(current)))));
+        this.albumThumbItems[1](items.length > 1 ? items : []);
         if(relayout && heightBefore !== this.getBottomChromeHeight()) {
             this.applyLayoutVariables();
         }

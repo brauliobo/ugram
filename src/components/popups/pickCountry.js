@@ -1,5 +1,6 @@
 import PickCountryPopupContent from '@components/popups/PickCountryPopup.vue';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {toastNew} from '@components/toast';
 
 export default function showPickCountryPopup(options) {
@@ -47,6 +48,7 @@ export default function showPickCountryPopup(options) {
     }]),
     className: 'popup-pick-country-native',
     closable: true,
+    mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     showAvatar: false,
     testId: options.testId || 'pick-country-popup',

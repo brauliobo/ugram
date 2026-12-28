@@ -1,5 +1,5 @@
-<script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import getPollCountryName from '@helpers/getPollCountryName';
 import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
@@ -16,8 +16,8 @@ const model = poll.model;
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const state = ref(snapshot());
-const countries = ref();
+const state = shallowRef(snapshot());
+const countries = shallowRef();
 const validationVisible = ref(false);
 const durationOptions = [
   oneHourInSeconds,

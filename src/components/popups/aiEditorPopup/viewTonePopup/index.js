@@ -1,5 +1,6 @@
 import ViewTonePopup from '@components/popups/aiEditorPopup/viewTonePopup/ViewTonePopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createViewToneModel} from '@components/popups/aiEditorPopup/model';
 import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
@@ -20,6 +21,7 @@ export default async function showViewTonePopup(options) {
     layoutComponent: ViewTonePopup,
     layoutProps: {...options, limits, model},
     managers,
+    mode: VueRegionMode.PURE_VAPOR,
     rtl: options.rtl,
     testId: options.testId || 'view-tone-popup'
   });

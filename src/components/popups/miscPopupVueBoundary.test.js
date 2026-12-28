@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {describe, expect, it} from 'vitest';
 
@@ -9,7 +9,7 @@ describe('miscellaneous popup migration boundary', () => {
   it('keeps the create-bot surface in the pure Vapor/Pug graph', () => {
     const controller = read('createBot/createBotController.js');
     const surface = read('createBot/CreateBotPopup.vue');
-    const wrapper = read('createBot/index.jsx');
+    const wrapper = read('createBot/index.js');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(surface).toContain('<script setup vapor>');
     expect(surface).toContain('<template lang="pug">');
@@ -29,9 +29,8 @@ describe('miscellaneous popup migration boundary', () => {
 
   it('moves limit-line geometry into a neutral DOM owner', () => {
     const owner = readFileSync(resolve(process.cwd(), 'src/components/limitLine.js'), 'utf8');
-    const adapter = readFileSync(resolve(process.cwd(), 'src/components/limitLineTsx.jsx'), 'utf8');
     expect(owner).not.toContain('solid-js');
     expect(owner).toContain('RangeSelector');
-    expect(adapter).toContain('createLimitLine');
+    expect(existsSync(resolve(process.cwd(), 'src/components/limitLineTsx.jsx'))).toBe(false);
   });
 });

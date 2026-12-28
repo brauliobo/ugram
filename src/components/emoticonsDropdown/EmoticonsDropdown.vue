@@ -1,5 +1,5 @@
-<script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
@@ -8,12 +8,12 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
   controller: {type: Object, required: true}
 });
-const snapshot = ref(props.controller.getSnapshot());
-const element = ref();
-const container = ref();
-const tabs = ref();
-const searchButton = ref();
-const deleteButton = ref();
+const snapshot = shallowRef(props.controller.getSnapshot());
+const element = shallowRef();
+const container = shallowRef();
+const tabs = shallowRef();
+const searchButton = shallowRef();
+const deleteButton = shallowRef();
 const adapterLifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const isRtl = ref(i18nAdapter.getSnapshot().isRTL);

@@ -1,5 +1,6 @@
 import ReactedListPopup from '@components/popups/ReactedListPopup.vue';
 import {VuePopupLifecycle} from '@components/popups/vuePopupLifecycle';
+import {VueRegionMode} from '@/vue';
 import {
   appendUniqueReactedListRows,
   createReactedListTabs,
@@ -101,6 +102,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
         stickerControllerFactory: options.stickerControllerFactory
       },
       managers: options.managers,
+      mode: VueRegionMode.PURE_VAPOR,
       navigation: options.navigation,
       overlayClosable: true,
       rtl: options.rtl,

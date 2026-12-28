@@ -1,4 +1,4 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
@@ -21,7 +21,7 @@ const managers = props.managers || {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({
+const snapshot = shallowRef({
     status: 'loading',
     isLoading: true,
     isSaving: false,
@@ -56,7 +56,7 @@ const snapshot = ref({
 });
 let saveButton;
 let unsubscribe;
-const emojiStatusAnchor = ref();
+const emojiStatusAnchor = shallowRef();
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);

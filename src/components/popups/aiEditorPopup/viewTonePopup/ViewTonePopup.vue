@@ -1,5 +1,5 @@
-<script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CreatorLink from '@components/popups/aiEditorPopup/CreatorLink.vue';
@@ -18,7 +18,7 @@ const tone = props.popupProps.tone;
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref(model.getSnapshot());
+const snapshot = shallowRef(model.getSnapshot());
 const docId = ref(tone.emoji_id);
 let unsubscribe;
 const titleId = computed(() => `${props.controller.getSnapshot().testId}-title`);

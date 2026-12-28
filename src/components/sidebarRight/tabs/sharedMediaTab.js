@@ -1,14 +1,11 @@
 import {SliderSuperTab} from '@components/slider';
 import rootScope from '@lib/rootScope';
-import {mountSharedMediaLegacy} from '@components/sidebarRight/tabs/sharedMediaLegacyAdapter';
 
 export default class AppSharedMediaTab extends SliderSuperTab {
   _render() {
     if(this._renderPromise) return this._renderPromise;
-    const target = document.createElement('div');
-    this._renderPromise = mountSharedMediaLegacy({tab: this, target}).then(({dispose}) => {
-      this._dispose = dispose;
-      this.scrollable.append(target);
+    this._renderPromise = import('./sharedMedia').then(({default: initSharedMedia}) => {
+      initSharedMedia(this);
     });
     return this._renderPromise;
   }
