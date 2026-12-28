@@ -100,7 +100,9 @@ export function createTopbarPlate(options) {
     container.classList.toggle('hide', hidden);
     options.onVisibilityChange?.(!hidden);
   };
-  const rendered = options.render({hidden: () => hidden, setHidden});
+  const rendered = typeof options.render === 'function'
+    ? options.render({hidden: () => hidden, setHidden})
+    : undefined;
   if(rendered) container.append(rendered);
 
   return {

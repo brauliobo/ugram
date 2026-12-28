@@ -56,4 +56,13 @@ describe('native chat topbar plate', () => {
     expect(body.querySelector('.pinned-message-action-button').textContent).toBe('Open');
     expect(document.querySelectorAll('[data-v-app]')).toHaveLength(0);
   });
+
+  it('safely tolerates omitted render callback', () => {
+    const plate = createTopbarPlate({modifier: 'live', height: 48});
+    expect(plate.container.classList.contains('pinned-live')).toBe(true);
+    expect(plate.isVisible()).toBe(false);
+    plate.setHidden(false);
+    expect(plate.isVisible()).toBe(true);
+    plate.destroy();
+  });
 });
