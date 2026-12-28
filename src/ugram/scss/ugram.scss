@@ -584,9 +584,14 @@ html.is-ugram-ux-swift {
 
     > .sidebar-emoji-status .sidebar-emoji-status-emoji,
     > .sidebar-header__avatar .avatar {
+      position: static;
       display: grid;
       place-items: center;
       margin: 0;
+      top: auto;
+      left: auto;
+      inset: auto;
+      transform: none;
     }
   }
 
