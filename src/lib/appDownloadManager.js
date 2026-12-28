@@ -16,6 +16,7 @@ import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 import { MIME_TYPE_EXTENSION_MAP } from '@environment/mimeTypeMap';
 import { isObjectURL } from '@helpers/objectUrlUtils';
+import downloadsRegistry from '@lib/downloadsRegistry';
 export class AppDownloadManager {
     constructor() {
         this.downloads = {};
@@ -35,6 +36,7 @@ export class AppDownloadManager {
                 this.progress[details.fileName] = details;
                 download.main.notifyAll(details);
             }
+            downloadsRegistry.updateProgress(details.fileName, details);
         });
     }
     getNewDeferred(fileName, type) {
@@ -163,7 +165,7 @@ export class AppDownloadManager {
                 this.clearDownload(fileName, type);
             }
         }
-        return this.d(fileName, () => {
+        const promise = this.d(fileName, () => {
             let cb;
             if (type === 'url') {
                 cb = this.managers.apiFileManager.downloadMediaURL;
@@ -184,6 +186,26 @@ export class AppDownloadManager {
             }
             return cb(options);
         }, type);
+        if (type !== 'disc' && type !== 'void' && !options.thumb && options.media?._ === 'document' && options.media.file_name) {
+            const trackId = `media:${fileName}`;
+            downloadsRegistry.start({
+                id: trackId,
+                fileName,
+                displayName: options.fileName || options.media.file_name,
+                mimeType: options.media.mime_type,
+                type,
+                size: options.media.size || 0,
+                peerId: options.peerId,
+                mid: options.mid,
+                cancel: () => promise.cancel?.(),
+                retry: () => this.downloadMedia(Object.assign({}, options), type)
+            });
+            promise.then(
+                (result) => downloadsRegistry.complete(trackId, {size: result?.size || options.media?.size || 0}),
+                (error) => downloadsRegistry.fail(trackId, error)
+            );
+        }
+        return promise;
     }
     downloadMediaURL(options) {
         return this.downloadMedia(options, 'url');
@@ -287,6 +309,27 @@ export class AppDownloadManager {
             }
         }
         const promise = this.downloadMedia(options, 'disc', pingPromise);
+        if (!justAttach) {
+            const {fileName: cacheFileName} = getDownloadMediaDetails(options);
+            const trackId = `disc:${cacheFileName}`;
+            const displayName = getOutFileName();
+            downloadsRegistry.start({
+                id: trackId,
+                fileName: cacheFileName,
+                displayName,
+                mimeType: media?.mime_type || '',
+                type: 'disc',
+                size: media?.size || 0,
+                peerId: options.peerId,
+                mid: options.mid,
+                cancel: () => promise.cancel?.(),
+                retry: () => this.downloadToDisc(Object.assign({}, options), justAttach)
+            });
+            promise.then(
+                (blob) => downloadsRegistry.complete(trackId, {size: blob?.size || media?.size || 0, displayName}),
+                (error) => downloadsRegistry.fail(trackId, error)
+            );
+        }
         // this.downloadsToDisc[cacheFileName] = promise;
         if (justAttach) {
             return promise;

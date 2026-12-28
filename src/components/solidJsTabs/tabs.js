@@ -255,6 +255,40 @@ export const AppKeyboardShortcutsTab = scaffoldVueTab({
         return { tab };
     }
 });
+export const AppDownloadsTab = scaffoldVueTab({
+    title: 'Downloads',
+    vapor: true,
+    getComponentModule: () => import('../vueTabs/DownloadsTab.vue'),
+    getComponentProps: function () {
+        const tab = {
+            header: this.header,
+            close: () => this.close(),
+            setConfirmationGuard: (guard) => {
+                this.isConfirmationNeededOnClose = guard;
+            }
+        };
+        return {
+            tab,
+            navigation: {
+                openMessage: ({peerId, lastMsgId}) => {
+                    if(peerId === undefined || peerId === null) {
+                        return;
+                    }
+                    void appImManager.setInnerPeer({peerId, lastMsgId});
+                }
+            }
+        };
+    }
+});
+AppDownloadsTab.noSame = true;
+export function openDownloadsTab(slider = getAppSidebarLeft()) {
+    if(!slider) {
+        return null;
+    }
+    const tab = slider.createTab(AppDownloadsTab);
+    tab.open();
+    return tab;
+}
 export const AppPasskeysTab = scaffoldVueTab({
     title: 'Privacy.Passkeys',
     vapor: true,
@@ -443,6 +477,7 @@ function createSettingsNavigation(fromTab) {
         speakers: createSettingsTabOpener(fromTab, AppSpeakersAndCameraTab),
         language: createSettingsTabOpener(fromTab, AppLanguageTab),
         keyboard: createSettingsTabOpener(fromTab, AppKeyboardShortcutsTab),
+        downloads: createSettingsTabOpener(fromTab, AppDownloadsTab),
         activeSessions: ({ authorizations, connectedBot, onClose }) => {
             const subTab = fromTab.slider.createTab(AppActiveSessionsTab);
             subTab.eventListener.addEventListener('destroy', onClose, { once: true });

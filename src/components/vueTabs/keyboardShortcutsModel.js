@@ -53,8 +53,12 @@ export const KEYBOARD_SHORTCUT_SECTIONS = [
         id: 'navigation',
         name: 'KeyboardShortcuts.Section.Navigation',
         rows: [
+            { id: 'quick-switcher', action: 'Quick Switcher', kind: 'shortcut', combos: [['ctrl', 'K'], ['ctrl', 'P']] },
             { id: 'open-search', action: 'KeyboardShortcuts.Action.OpenSearch', kind: 'shortcut', combos: [['ctrl', 'F']] },
             { id: 'saved-messages', action: 'KeyboardShortcuts.Action.SavedMessages', kind: 'shortcut', combos: [['ctrl', '0']] },
+            { id: 'switch-folder', action: 'Switch Folder (1–8)', kind: 'shortcut', combos: [['alt', '1..8']] },
+            { id: 'switch-last-folder', action: 'Switch to Last Folder', kind: 'shortcut', combos: [['alt', '9']] },
+            { id: 'keyboard-shortcuts', action: 'Keyboard Shortcuts', kind: 'shortcut', combos: [['?']] },
             { id: 'close-popup', action: 'KeyboardShortcuts.Action.ClosePopup', kind: 'shortcut', combos: [['esc']] }
         ]
     },

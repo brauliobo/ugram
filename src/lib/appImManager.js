@@ -63,6 +63,7 @@ import { SETTINGS_INIT } from '@config/state';
 import CacheStorageController from '@lib/files/cacheStorage';
 import themeController from '@helpers/themeController';
 import { pinObjectURL } from '@helpers/objectUrl';
+import { initDesktopShortcuts } from '@lib/desktopShortcuts';
 import overlayCounter from '@helpers/overlayCounter';
 import appDialogsManager from '@lib/appDialogsManager';
 import idleController from '@helpers/idleController';
@@ -1028,6 +1029,7 @@ export class AppImManager extends EventListenerBase {
         // new PasscodeLockScreenControler().lock();
         this.onHashChange(true);
         this.attachKeydownListener();
+        initDesktopShortcuts({requireTrusted: true});
         this.attachCopyListener();
         this.handleAutologinDomains();
         this.handlePeerColors();
