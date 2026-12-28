@@ -33,6 +33,7 @@
     "electron:dev": "node scripts/electron-dev.mjs",
     "electron:control": "node scripts/electron-dev.mjs --control",
     "electron:control:send": "node scripts/electron-control.mjs",
+    "audit:live": "node scripts/ugram-live-audit.mjs",
     "mcp": "node scripts/ugram-mcp.mjs",
     "audit:live": "node scripts/ugram-live-audit.mjs",
     "electron:prod": "pnpm run build && ELECTRON_LOAD_DIST=1 electron ."
@@ -62,8 +63,8 @@
     "@types/prismjs": "^1.26.6",
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
-    "@vitejs/plugin-vue": "^6.0.8",
-    "@vue/compiler-sfc": "3.6.0-rc.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/compiler-sfc": "3.6.0-rc.21",
     "aes-js": "^3.1.2",
     "autoprefixer": "^10.5.4",
     "big-integer": "^1.6.52",
@@ -100,6 +101,6 @@
   "packageManager": "pnpm@11.16.0",
   "dependencies": {
     "temml": "^0.13.3",
-    "vue": "3.6.0-rc.5"
+    "vue": "3.6.0-rc.21"
   }
 }
