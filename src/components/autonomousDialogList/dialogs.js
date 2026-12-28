@@ -24,7 +24,6 @@ import SetTransition from '@components/singleTransition';
 import SortedDialogList, { CustomPinnedDialog, CustomSortedDialog } from '@components/sortedDialogList';
 import { createCommunityDialogListElement } from '@components/communities/communityDialog';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
-import namedPromises from '@helpers/namedPromises';
 import noop from '@helpers/noop';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -335,24 +334,20 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }
         return result;
     }
-    async loadDialogsInner({ offsetIndex, canFinish }) {
-        var _b;
+    async loadDialogsInner({offsetIndex, canFinish}) {
         const isFirstLoad = !offsetIndex;
         const unblock = isFirstLoad ? this.sortedList.blockAnimation() : noop;
         try {
-            const { result } = await namedPromises({
-                result: super.loadDialogsInner({
-                    offsetIndex,
-                    removePlaceholder: false,
-                    canFinish
-                }),
-                _ignore: this.ensureArchiveDialogHydrated()
+            void Promise.resolve(this.ensureArchiveDialogHydrated()).catch(noop);
+            const result = await super.loadDialogsInner({
+                offsetIndex,
+                removePlaceholder: true,
+                canFinish
             });
-            await this.scheduleCommunityProjection();
-            (_b = this.placeholder) === null || _b === void 0 ? void 0 : _b.detach(this.sortedList.itemsLength());
-            return Object.assign(Object.assign({}, result), { totalCount: this.sortedList.itemsLength() });
-        }
-        finally {
+            void Promise.resolve(this.scheduleCommunityProjection()).catch(noop);
+            this.placeholder?.detach(this.sortedList.itemsLength());
+            return Object.assign(Object.assign({}, result), {totalCount: this.sortedList.itemsLength()});
+        } finally {
             unblock();
         }
     }

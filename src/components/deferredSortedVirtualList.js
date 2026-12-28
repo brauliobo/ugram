@@ -214,7 +214,7 @@ export const createDeferredSortedVirtualList = (args) => {
     const sorted = sortedItems();
     const discarded = sorted.slice(toKeep);
     items = sorted.slice(0, toKeep);
-    revealIdx = Math.min(revealIdx, toKeep);
+    revealIdx = Math.min(revealIdx, pinnedItems.length + toKeep);
     discardAndRemoveRendered(discarded);
     onListShrinked?.();
     refresh();
@@ -259,7 +259,7 @@ export const createDeferredSortedVirtualList = (args) => {
         return;
       }
       wasAtLeastOnceFetched = value;
-      revealIdx = value ? items.length : Infinity;
+      revealIdx = value ? pinnedItems.length + items.length : Infinity;
       refresh();
     },
     blockAnimation: () => {

@@ -196,8 +196,7 @@ export class AutonomousDialogListBase {
         }
         return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
     }
-    async loadDialogsInner({ offsetIndex, removePlaceholder = true, canFinish }) {
-        var _b;
+    async loadDialogsInner({offsetIndex, removePlaceholder = true, canFinish}) {
         this.checkForDialogsPlaceholder();
         /**
          * The first time getDialogs might return `count: null`, which is not good for this
@@ -205,37 +204,83 @@ export class AutonomousDialogListBase {
          * make sure we get the latest total count of dialogs to properly render the whole list
          */
         let shouldRefetch = false;
-        if (this.appDialogsManager.isFirstDialogsLoad && !offsetIndex) {
+        if(this.appDialogsManager.isFirstDialogsLoad && !offsetIndex) {
             this.appDialogsManager.isFirstDialogsLoad = false;
             shouldRefetch = true;
         }
         const result = await this.dialogsFetcher(offsetIndex, this.guessLoadCount());
-        if (shouldRefetch) {
+        if(shouldRefetch) {
             const id = this.refetchTimeout = self.setTimeout(async() => {
                 try {
-                    const { totalCount } = await this.loadDialogsInner({
+                    const {totalCount} = await this.loadDialogsInner({
                         canFinish: () => id === this.refetchTimeout
                     });
                     this.cursorFetcher.setFetchedItemsCount(totalCount);
-                }
-                catch (_a) { }
+                } catch(_a) { }
             }, 500);
+        }
+        if(!canFinish()) {
+            throw new Error();
         }
         const newOffsetIndex = result.dialogs.reduce((prev, curr) => {
             const index = getDialogIndex(curr, this.indexKey);
             return index < prev ? index : prev;
         }, offsetIndex || Infinity);
-        const items = await Promise.all(result.dialogs.map(async(dialog) => {
+        const totalCount = result.count || 0;
+        if(!result.dialogs.length) {
+            this.loadedDialogsAtLeastOnce = true;
+            this.hasReachedTheEnd = !!result.isEnd;
+            this.sortedList.addDeferredItems([], totalCount);
+            if(removePlaceholder) {
+                this.placeholder?.detach(this.sortedList.itemsLength());
+            }
+            return {
+                cursor: newOffsetIndex === Infinity ? undefined : newOffsetIndex,
+                count: 0,
+                totalCount: this.sortedList.itemsLength()
+            };
+        }
+        let pendingItems = [];
+        let flushScheduled = false;
+        let committedAny = false;
+        const flushPending = () => {
+            flushScheduled = false;
+            if(!pendingItems.length || !canFinish()) {
+                pendingItems = [];
+                return;
+            }
+            const batch = pendingItems;
+            pendingItems = [];
+            this.loadedDialogsAtLeastOnce = true;
+            this.sortedList.addDeferredItems(batch, totalCount);
+            if(!committedAny) {
+                committedAny = true;
+                if(removePlaceholder) {
+                    this.placeholder?.detach(this.sortedList.itemsLength());
+                }
+            }
+        };
+        await Promise.all(result.dialogs.map(async(dialog) => {
             const key = this.getDialogKey(dialog);
-            return this.sortedList.createItemForKey(key);
+            const item = await this.sortedList.createItemForKey(key);
+            if(!canFinish()) {
+                return;
+            }
+            pendingItems.push(item);
+            if(!flushScheduled) {
+                flushScheduled = true;
+                queueMicrotask(flushPending);
+            }
         }));
-        if (!canFinish())
+        flushPending();
+        if(!canFinish()) {
             throw new Error();
+        }
         this.loadedDialogsAtLeastOnce = true;
         this.hasReachedTheEnd = !!result.isEnd;
-        this.sortedList.addDeferredItems(items, result.count || 0);
-        if (removePlaceholder)
-            (_b = this.placeholder) === null || _b === void 0 ? void 0 : _b.detach(this.sortedList.itemsLength());
+        if(removePlaceholder) {
+            this.placeholder?.detach(this.sortedList.itemsLength());
+        }
         return {
             cursor: newOffsetIndex === Infinity ? undefined : newOffsetIndex,
             count: result.dialogs.length,

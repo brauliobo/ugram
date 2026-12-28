@@ -57,7 +57,7 @@ import noop from '@helpers/noop';
 import pause from '@helpers/schedulers/pause';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {readForumUnreadCount} from '@components/autonomousDialogList/localDialogsPage';
-import {getForumTopics} from '@stores/dialogs';
+import {getDialog, getForumTopics} from '@stores/dialogs';
 import filterAsync from '@helpers/array/filterAsync';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import { getMiddleware } from '@helpers/middleware';
@@ -162,7 +162,7 @@ const avatarSizeMap = {
     small: 32
 };
 export class DialogElement extends Row {
-    constructor({ peerId, rippleEnabled = true, onlyFirstName = false, meAsSaved = true, avatarSize = 'bigger', autonomous, loadPromises, fromName, noIcons, threadId, monoforumParentPeerId, wrapOptions = {}, isMainList, withStories, controlled, dontSetActive, asAllChats, autoDeletePeriod, avatarElement }) {
+    constructor({ peerId, rippleEnabled = true, onlyFirstName = false, meAsSaved = true, avatarSize = 'bigger', autonomous, loadPromises, fromName, noIcons, threadId, monoforumParentPeerId, wrapOptions = {}, isMainList, withStories, controlled, dontSetActive, asAllChats, autoDeletePeriod, avatarElement, isBatch }) {
         var _a;
         super({
             clickable: true,
@@ -204,7 +204,11 @@ export class DialogElement extends Row {
                 asAllChats: asAllChats === 'monoforum',
                 autoDeletePeriod
             });
-        loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(avatar === null || avatar === void 0 ? void 0 : avatar.readyThumbPromise);
+        if(isBatch) {
+            void avatar?.readyThumbPromise?.catch(noop);
+        } else {
+            loadPromises?.push(avatar?.readyThumbPromise);
+        }
         const avatarEl = avatarElement || (avatar === null || avatar === void 0 ? void 0 : avatar.node);
         if (avatarEl) {
             avatarEl.classList.add('dialog-avatar');
@@ -236,7 +240,29 @@ export class DialogElement extends Row {
             meAsNotes: isSavedDialog,
             asAllChats
         });
-        loadPromises === null || loadPromises === void 0 ? void 0 : loadPromises.push(peerTitlePromise);
+        if(isBatch) {
+            void peerTitlePromise?.catch(noop);
+        } else {
+            loadPromises?.push(peerTitlePromise);
+        }
+        if(
+            !threadId &&
+            !fromName &&
+            !asAllChats &&
+            usePeerId &&
+            !(usePeerId === rootScope.myId && meAsSaved) &&
+            !peerTitle.element.childNodes.length
+        ) {
+            const initialPeer = apiManagerProxy.getPeer(usePeerId);
+            const initialTitle = initialPeer && (
+                initialPeer._ === 'user' ?
+                    (onlyFirstName ? initialPeer.first_name : [initialPeer.first_name, initialPeer.last_name].filter(Boolean).join(' ')) :
+                    initialPeer.title
+            );
+            if(initialTitle) {
+                peerTitle.element.textContent = initialTitle;
+            }
+        }
         titleSpanContainer.append(peerTitle.element);
         // const titleIconsPromise = generateTitleIcons(peerId).then((elements) => {
         //   titleSpanContainer.append(...elements);
@@ -2497,7 +2523,7 @@ export class AppDialogsManager {
                 }
             }
             else {
-                originalDialog = await this.managers.appMessagesManager.getDialogOnly(dialog);
+                originalDialog = getDialog(dialog) || await this.managers.appMessagesManager.getDialogOnly(dialog);
                 if (!originalDialog) {
                     const peerId = dialog || NULL_PEER_ID;
                     return {
@@ -2512,14 +2538,17 @@ export class AppDialogsManager {
         return dialog;
     }
     addListDialog(options) {
-        var _a, _b;
         options.autonomous = false;
         options.withStories = true;
         const ret = this.addDialogNew(options);
-        if (ret) {
+        if(ret) {
             const promise = this.initDialog(ret, options);
-            (_a = options.loadPromises) === null || _a === void 0 ? void 0 : _a.push(promise);
-            (_b = options.onInitPromise) === null || _b === void 0 ? void 0 : _b.call(options, promise);
+            if(options.isBatch) {
+                void promise.catch(noop);
+            } else {
+                options.loadPromises?.push(promise);
+            }
+            options.onInitPromise?.(promise);
         }
         if (ret && this.lazyLoadQueue) {
             const div = ret.dom.listEl;
