@@ -104,7 +104,7 @@ export const UGRAM_UX_PRESETS = {
             '--ugram-ux-message-spacing': '6px',
             '--ugram-ux-touch-target': '44px',
             '--ugram-ux-shell-reading-width': '696px',
-            '--ugram-ux-shell-font-family': '-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif',
+            '--ugram-ux-shell-font-family': '-apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif',
             '--ugram-ux-shell-background': 'var(--background-color)',
             '--ugram-ux-shell-sidebar-surface': 'var(--surface-color)',
             '--ugram-ux-shell-detail-surface': 'var(--background-color)',

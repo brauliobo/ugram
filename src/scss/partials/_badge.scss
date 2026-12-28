@@ -14,7 +14,8 @@
 
   height: var(--size);
   min-width: var(--size);
-  line-height: 1 !important;
+  line-height: var(--size) !important;
+  font-variant-numeric: tabular-nums;
   padding: 0 var(--padding);
   
   @include animation-level(2) {

@@ -139,7 +139,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
           button.btn-primary.btn-transparent(type="button" data-testid="general-chat-background" @click="openChatBackground")
             span.tgico.button-icon.image {{ getIconContent('image') }}
             | {{ t('ChatBackground') }}
-          .row.no-subtitle.row-clickable.hover-effect(data-testid="general-power-saving" @click="openPowerSaving")
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="general-power-saving" @click="openPowerSaving")
             .row-title-row.row-row
               .row-title {{ t('LiteMode.EnableText') }}
               .row-title.row-title-right.row-title-right-secondary {{ liteModeStatus }}

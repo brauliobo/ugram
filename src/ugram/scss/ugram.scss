@@ -26,7 +26,7 @@ html.is-ugram-ux-swift {
   --sidebar-item-selected-background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
   --sidebar-item-hover-background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
 
-  font-family: var(--ugram-ux-shell-font-family, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif);
+  font-family: var(--ugram-ux-shell-font-family, -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", sans-serif);
 
   // Keep the shared macOS surface legible without changing the user's
   // message-size preference. Every role is derived from this single scale.
@@ -84,11 +84,18 @@ html.is-ugram-ux-swift {
     height: var(--ugram-shell-toolbar-height) !important;
     max-width: none;
     border-radius: var(--ugram-shell-pane-radius);
-    box-shadow: var(--column-box-shadow);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background) !important;
     padding-inline: .75rem !important;
     -webkit-app-region: drag;
+  }
+
+  .topbar .btn-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ugram-shell-control-radius);
+    transition: background-color 120ms ease, color 120ms ease;
   }
 
   .topbar > *,
@@ -123,10 +130,16 @@ html.is-ugram-ux-swift {
   .chat-input-wrapper {
     max-width: none;
     border-radius: var(--ugram-shell-pane-radius);
-    box-shadow: var(--column-box-shadow);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .14), inset 0 0 0 1px rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background);
     padding-inline: .5rem;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+
+    &:focus-within {
+      border-color: rgba(var(--primary-color-rgb), .48);
+      box-shadow: 0 2px 14px rgba(0, 0, 0, .16), 0 0 0 1px rgba(var(--primary-color-rgb), .2);
+    }
   }
 
   .chat-input-main-container {
@@ -135,6 +148,37 @@ html.is-ugram-ux-swift {
 
   .chat-input-plate {
     border-radius: calc(var(--ugram-shell-pane-radius) - .25rem);
+    background-color: transparent;
+  }
+
+  .bubbles-go-down,
+  .bubbles-go-mention {
+    line-height: 1;
+    border: 1px solid var(--ugram-shell-divider);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .22) !important;
+  }
+
+  .bubbles-date-group .is-date .bubble-content {
+    font-size: .8125rem;
+    font-weight: 500;
+    letter-spacing: .01em;
+  }
+
+  .btn-menu,
+  .btn-menu-items {
+    border-radius: .75rem;
+    padding: .3125rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .26), 0 0 0 1px rgba(var(--primary-text-color-rgb), .1);
+  }
+
+  .btn-menu .btn-menu-item {
+    border-radius: .5rem;
+    margin-inline: 0;
+  }
+
+  .popup-container {
+    border-radius: var(--ugram-shell-pane-radius);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .32), 0 0 0 1px rgba(var(--primary-text-color-rgb), .08);
   }
 
   .btn-icon:focus-visible,
@@ -223,6 +267,7 @@ html.is-ugram-electron-custom-shell {
     color: var(--secondary-text-color);
     background: transparent;
     cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
     -webkit-app-region: no-drag;
   }
 
@@ -285,6 +330,8 @@ html.is-ugram-ux-swift {
       flex: 0 0 var(--ugram-shell-bottom-bar-height);
       align-items: center;
       justify-content: space-around;
+      padding-inline: .5rem;
+      gap: .25rem;
       border-block-start: 1px solid var(--ugram-shell-divider);
       background: var(--ugram-shell-sidebar-background);
       color: var(--secondary-text-color);
@@ -292,16 +339,18 @@ html.is-ugram-ux-swift {
   }
 
   .ugram-sidebar-bottom-bar {
-    .ugram-sidebar-bottom-bar__button {
-      width: var(--ugram-ux-shell-control-size, 2.75rem);
-      height: var(--ugram-ux-shell-control-size, 2.75rem);
+    .btn-icon.ugram-sidebar-bottom-bar__button {
+      width: 2.75rem;
+      height: 2.25rem;
+      padding: 0;
       color: inherit;
-      border-radius: var(--ugram-shell-control-radius);
+      border-radius: var(--ugram-shell-control-radius) !important;
+      transition: background-color 140ms ease, color 140ms ease;
 
       &:hover,
       &:focus-visible {
         color: var(--primary-color);
-        background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
+        background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
       }
 
       &.is-selected {
@@ -309,33 +358,36 @@ html.is-ugram-ux-swift {
         background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
       }
     }
-
-    .ugram-sidebar-bottom-bar__button:last-child {
-      background: transparent;
-    }
   }
 
   .settings-overview {
     min-height: 100%;
-    padding: 0 .75rem;
+    padding: .25rem .75rem .75rem;
     background: var(--ugram-shell-sidebar-background);
   }
 
   @include respond-to(no-floating-left-sidebar) {
     .settings-overview {
-      padding-bottom: var(--ugram-shell-bottom-bar-height);
+      padding-bottom: calc(var(--ugram-shell-bottom-bar-height) + .75rem);
     }
   }
 
   .settings-search-shell {
     display: flex;
     align-items: center;
-    height: 2.5rem;
+    height: var(--ugram-shell-search-height);
     margin: .25rem 0 .75rem;
     padding-inline: .75rem;
-    border-radius: 1.25rem;
+    border: 1px solid rgba(var(--primary-text-color-rgb), .07);
+    border-radius: 999px;
     color: var(--secondary-text-color);
     background: rgba(var(--primary-text-color-rgb), .06);
+    transition: border-color 140ms ease, background-color 140ms ease;
+
+    &:focus-within {
+      border-color: rgba(var(--primary-color-rgb), .55);
+      background: rgba(var(--primary-text-color-rgb), .08);
+    }
   }
 
   .settings-search-icon {
@@ -351,7 +403,8 @@ html.is-ugram-ux-swift {
     outline: 0;
     color: var(--primary-text-color);
     background: transparent;
-    font: inherit;
+    font-size: .90625rem;
+    line-height: 1.25rem;
   }
 
   .settings-search-input::placeholder {
@@ -360,14 +413,29 @@ html.is-ugram-ux-swift {
 
   .settings-overview .sidebar-left-section-container {
     margin-block-end: .625rem;
-    border-radius: 1rem;
+    padding: 0;
+    border: 1px solid rgba(var(--primary-text-color-rgb), .06);
+    border-radius: .875rem;
     overflow: hidden;
     background: var(--ugram-ux-shell-detail-surface, var(--background-color));
   }
 
+  .settings-overview .sidebar-left-section {
+    padding: .25rem 0;
+    margin: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .settings-overview .sidebar-left-section-content {
+    padding: 0;
+  }
+
   .settings-overview .row {
     min-height: 2.75rem;
+    padding-inline: 1rem;
     border-radius: 0;
+    transition: background-color 120ms ease;
   }
 
   .settings-overview .row:hover,
@@ -401,8 +469,72 @@ html.is-ugram-ux-swift {
     contain: layout style;
   }
 
+  :is(.ugram-shell-list-pane, #column-left, #column-right, #folders-sidebar) {
+    background: var(--ugram-shell-sidebar-background);
+  }
+
+  #folders-sidebar {
+    --folders-sidebar-surface: var(--ugram-shell-sidebar-background);
+  }
+
+  #folders-sidebar .folders-sidebar__scrollable {
+    padding-block: .375rem;
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item {
+    --size: 1.625rem;
+    width: calc(100% - .625rem);
+    height: 3.625rem;
+    min-height: 3.625rem;
+    margin: .125rem .3125rem;
+    padding-block: .25rem;
+    gap: .1875rem;
+    border-radius: .75rem;
+    font-size: .65625rem;
+    line-height: .8125rem;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item-name {
+    max-width: calc(100% - .5rem);
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item-badge {
+    top: .1875rem;
+    inset-inline-end: .125rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    padding: 0 .3125rem;
+    border-radius: 999px;
+    font-size: .65625rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1 !important;
+    box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
+  }
+
+  #folders-sidebar .folders-sidebar__menu-button {
+    width: calc(100% - .625rem);
+    height: 2.625rem;
+    min-height: 2.625rem;
+    margin: .25rem .3125rem .375rem;
+    border-radius: .75rem;
+  }
+
   .chatlist-chat {
+    border-radius: .75rem;
     contain: layout style;
+    transition: background-color 120ms ease;
+  }
+
+  .chatlist-chat .message-time {
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
   }
 
   :is(.ugram-shell-list-pane, .ugram-shell-detail-pane, .ugram-shell-right-pane, .ugram-shell-folders-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
@@ -413,13 +545,27 @@ html.is-ugram-ux-swift {
     box-sizing: border-box;
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
-    padding-inline: var(--ugram-shell-control-inset);
-    gap: var(--ugram-shell-pane-gap);
+    padding: 0 .75rem !important;
+    gap: .5rem;
 
     > .input-search {
       --height: var(--ugram-shell-search-height);
       min-width: 0;
       margin-inline: 0;
+    }
+
+    > .input-search .input-search-input {
+      border: 1px solid rgba(var(--primary-text-color-rgb), .07);
+      border-radius: 999px;
+      background-color: rgba(var(--primary-text-color-rgb), .06);
+      font-size: .90625rem;
+      line-height: 1.25rem;
+      transition: border-color 140ms ease, background-color 140ms ease;
+
+      &:focus {
+        border-color: rgba(var(--primary-color-rgb), .55);
+        background-color: rgba(var(--primary-text-color-rgb), .09);
+      }
     }
 
     > .sidebar-emoji-status,
@@ -442,6 +588,12 @@ html.is-ugram-ux-swift {
       place-items: center;
       margin: 0;
     }
+  }
+
+  #column-right .sidebar-header {
+    min-height: var(--ugram-shell-toolbar-height);
+    height: var(--ugram-shell-toolbar-height);
+    border-block-end: 1px solid var(--ugram-shell-divider);
   }
 
   .ugram-sidebar-bottom-bar {
@@ -530,9 +682,11 @@ html.is-ugram-ux-swift {
     }
 
     :is(.ugram-shell-right-pane, #column-right) {
+      grid-area: auto;
       inset-block: var(--ugram-shell-outer-inset);
       inset-inline-end: var(--ugram-shell-outer-inset);
       border-radius: var(--ugram-shell-pane-radius);
+      box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, 1px) var(--ugram-shell-divider), -6px 0 24px rgba(0, 0, 0, .24);
     }
 
     body.is-right-column-shown:not(.right-column-floats) :is(.ugram-shell-frame, #main-columns),
@@ -778,6 +932,24 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     display: block;
     min-width: 0;
     height: 100%;
+    background: var(--ugram-shell-pane-background);
+
+    &::before {
+      content: "Select a setting from the sidebar";
+      position: absolute;
+      inset: 0 0 0 var(--ugram-shell-settings-width);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: var(--secondary-text-color);
+      font-size: var(--type-secondary-size);
+      font-weight: 500;
+      letter-spacing: -.01em;
+      text-align: center;
+      pointer-events: none;
+      z-index: 0;
+    }
   }
 
   #column-left > .sidebar-slider > .item-main {
@@ -792,6 +964,26 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     min-width: 0;
     background: var(--ugram-shell-pane-background);
     border-inline-start: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
+    z-index: 1;
+  }
+
+  #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) .sidebar-header {
+    min-height: var(--ugram-shell-toolbar-height);
+    height: var(--ugram-shell-toolbar-height);
+    padding-inline: 1.25rem;
+    border-block-end: 1px solid var(--ugram-shell-divider);
+    background: var(--ugram-shell-sidebar-background);
+  }
+
+  #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) .sidebar-content .sidebar-left-section-container {
+    width: 100%;
+    max-width: 42rem;
+    margin: .75rem auto;
+    padding: 0;
+    border: 1px solid rgba(var(--primary-text-color-rgb), .06);
+    border-radius: .875rem;
+    overflow: hidden;
+    background: var(--ugram-shell-sidebar-background);
   }
 
   #column-left > .sidebar-slider > .settings-container {
@@ -813,7 +1005,9 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
 
   #column-left > .sidebar-slider > .settings-container .sidebar-header {
     min-height: var(--ugram-shell-toolbar-height);
+    height: var(--ugram-shell-toolbar-height);
     padding-inline: .75rem;
+    border-block-end: 1px solid var(--ugram-shell-divider);
   }
 
   #column-left > .sidebar-slider > .settings-container .sidebar-header__title {
@@ -855,6 +1049,10 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
       #column-center,
       #column-right {
         display: flex !important;
+      }
+
+      #column-left > .sidebar-slider::before {
+        display: none;
       }
 
       #column-left > .sidebar-slider > .item-secondary.active,

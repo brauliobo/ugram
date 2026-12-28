@@ -341,22 +341,41 @@ $row-border-radius: $border-radius-medium;
     }
   }
 
-  .radio-field-main,
-  .checkbox-field {
-    padding-inline-start: calc(var(--size) + var(--spacing-3));
-    margin-inline-start: calc((var(--size) + var(--spacing-3)) * -1);
+  &.row-with-padding {
+    .radio-field-main,
+    .checkbox-field {
+      padding-inline-start: calc(var(--size) + var(--spacing-3));
+      margin-inline-start: calc((var(--size) + var(--spacing-3)) * -1);
+    }
+
+    .radio-field,
+    .radio-field:not(.radio-field-right) .radio-field-main,
+    .checkbox-field {
+      position: unset;
+    }
+
+    .radio-field,
+    .checkbox-field,
+    .offset-left {
+      --offset-left: var(--spacing-4);
+    }
   }
 
-  .radio-field,
-  .radio-field:not(.radio-field-right) .radio-field-main,
-  .checkbox-field {
-    position: unset;
-  }
-  
-  .radio-field,
-  .checkbox-field,
-  .offset-left {
-    --offset-left: var(--spacing-4);
+  &:not(.row-with-padding) {
+    .radio-field {
+      --offset-left: 0px;
+      position: relative;
+    }
+
+    .radio-field:not(.radio-field-right) .radio-field-main {
+      position: relative;
+      padding-inline-start: calc(var(--size) + var(--spacing-3));
+      margin-inline-start: 0;
+    }
+
+    .offset-left {
+      --offset-left: var(--spacing-4);
+    }
   }
 
   .radio-field {

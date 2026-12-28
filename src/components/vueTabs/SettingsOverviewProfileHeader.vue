@@ -85,7 +85,8 @@ section.settings-profile-card(
 .settings-profile-card {
   margin-block-end: .75rem;
   padding: 1rem;
-  border-radius: 1rem;
+  border: 1px solid rgba(var(--primary-text-color-rgb), .06);
+  border-radius: .875rem;
   background: var(--ugram-ux-shell-detail-surface, var(--background-color));
 }
 
