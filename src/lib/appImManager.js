@@ -108,7 +108,6 @@ import { savedReactionTags } from '@components/chat/reactions';
 import { setAppState, useAppState } from '@stores/appState';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import { AppMediaViewerRtmp } from '@components/mediaViewer/rtmp';
-import useProfileColors from '@hooks/useProfileColors';
 import { wrapSlowModeLeftDuration } from '@components/wrappers/wrapDuration';
 import { splitFullMid } from '@components/chat/bubbles';
 import getSelectedNodes from '@helpers/dom/getSelectedNodes';
@@ -657,8 +656,15 @@ export class AppImManager extends EventListenerBase {
                 this.overrideHash(peerId);
             }
         });
-        rootScope.addEventListener('peer_typings', ({ peerId, typings }) => {
+        this.activeTypingKeys = new Set();
+        rootScope.addEventListener('peer_typings', ({ peerId, threadId, typings }) => {
             var _a;
+            const typingKey = threadId ? `${peerId}_${threadId}` : `${peerId}`;
+            if(typings?.length) {
+                this.activeTypingKeys.add(typingKey);
+            } else {
+                this.activeTypingKeys.delete(typingKey);
+            }
             const chat = this.chat;
             if (!chat ||
                 chat.peerId !== peerId ||
@@ -1527,10 +1533,6 @@ export class AppImManager extends EventListenerBase {
         };
         rootScope.addEventListener('theme_changed', () => onHelpPeerColors());
         this.managers.apiManager.getPeerColors().then(onHelpPeerColors);
-        const [_, setProfileColors] = useProfileColors();
-        this.managers.apiManager.getPeerProfileColors().then((helpPeerColors) => {
-            setProfileColors(helpPeerColors.colors);
-        });
     }
     clickIfSponsoredMessage(message) {
         const sponsoredMessage = message === null || message === void 0 ? void 0 : message.sponsoredMessage;
@@ -3004,7 +3006,13 @@ export class AppImManager extends EventListenerBase {
         // const log = this.log.bindPrefix('getPeerTyping-' + peerId);
         // log('getting peer typing');
         // * asked for every dialog element that gets built, so the cheap check that
-        // * answers "no" for almost every peer goes first
+        // * answers "no" for almost every peer goes first without hitting worker IPC
+        if(this.activeTypingKeys) {
+            const key = threadId ? `${peerId}_${threadId}` : `${peerId}`;
+            if(!this.activeTypingKeys.has(key)) {
+                return;
+            }
+        }
         const allTypings = await this.managers.appProfileManager.getPeerTypings(peerId, threadId);
         if (!(allTypings === null || allTypings === void 0 ? void 0 : allTypings.length)) {
             // log('have no typing');

@@ -5,6 +5,7 @@ import { horizontalMenuObjArgs } from '@components/horizontalMenu';
 import { formatDateAccordingToTodayNew } from '@helpers/date';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { logger, LogTypes } from '@lib/logger';
+import isMuted from '@appManagers/utils/notify/isMuted';
 import rootScope from '@lib/rootScope';
 import appImManager, { APP_TABS } from '@lib/appImManager';
 import Button from '@components/button';
@@ -89,7 +90,7 @@ import { renderPendingSuggestion } from '@components/sidebarLeft/pendingSuggesti
 import { renderNewAuthorization } from '@components/sidebarLeft/newAuthorization';
 import { renderUnreadOnlyBar } from '@components/sidebarLeft/unreadOnlyBar';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
-import { useHasFolders } from '@helpers/solid/foldersSidebar';
+import {useHasFolders} from '@stores/foldersSidebar';
 import { useAppState } from '@stores/appState';
 import { BADGE_TRANSITION_TIME } from '@components/autonomousDialogList/constants';
 import { AutonomousDialogList } from '@components/autonomousDialogList/dialogs';
@@ -2412,11 +2413,21 @@ export class AppDialogsManager {
         const { deferred, middleware } = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
         const { peerId } = dialog;
         const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
+        const notifySettings = dialog.notify_settings;
+        const hasExplicitMute = !isTopic && notifySettings && (notifySettings.mute_until !== undefined || notifySettings.silent !== undefined);
+        const localPinned = isTopic || isSaved || REAL_FOLDERS.has(this.filterId) ?
+            !!dialog.pFlags?.pinned :
+            (this.filtersRendered[this.filterId]?.filter?.pinnedPeerIds ?
+                this.filtersRendered[this.filterId].filter.pinnedPeerIds.includes(peerId) :
+                undefined);
+        const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
         const promises = Promise.all([
-            this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
+            hasExplicitMute ?
+                isMuted(notifySettings) :
+                this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
             !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
-            isTopic || isSaved ? !!dialog.pFlags.pinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),
-            this.managers.appMessagesManager.isDialogUnread(dialog),
+            localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),
+            localUnread,
             shouldCheckForumUnread ? (() => {
                 if(resolvedForumUnreadCount !== undefined) {
                     return resolvedForumUnreadCount;

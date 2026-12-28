@@ -11,6 +11,7 @@ export default function VerticalVirtualList(props = {}) {
   let disposed = false;
   let reconciling = false;
   let needsReconcile = false;
+  let scrollRaf = 0;
   const getItemRenderKey = props.getItemRenderKey;
 
   list.className = props.class || '';
@@ -112,7 +113,15 @@ export default function VerticalVirtualList(props = {}) {
       }
     }
   };
-  const onScroll = () => reconcile();
+  const onScroll = () => {
+    if(scrollRaf || disposed) {
+      return;
+    }
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      reconcile();
+    });
+  };
   scrollableHost?.addEventListener('scroll', onScroll, {passive: true});
   reconcile();
   list.refresh = reconcile;
@@ -121,6 +130,10 @@ export default function VerticalVirtualList(props = {}) {
       return;
     }
     disposed = true;
+    if(scrollRaf) {
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+    }
     scrollableHost?.removeEventListener('scroll', onScroll);
     for(const [index, record] of rendered.entries()) {
       rendered.delete(index);

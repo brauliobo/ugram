@@ -220,9 +220,10 @@ export const createDeferredSortedVirtualList = (args) => {
     refresh();
   };
   const scheduleShrink = () => {
-    if(shrinkTimeout === undefined) {
-      shrinkTimeout = self.setTimeout(checkShrink, 0);
+    if(shrinkTimeout !== undefined) {
+      clearTimeout(shrinkTimeout);
     }
+    shrinkTimeout = self.setTimeout(checkShrink, 400);
   };
   const originalRefresh = virtualList.refresh;
   virtualList.refresh = () => {
