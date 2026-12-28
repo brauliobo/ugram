@@ -820,6 +820,15 @@ export default function wrapRichText(text, options = {}) {
     if (customWraps.size) {
         insertCustomFillers(customWraps);
     }
+    if (!options.wrappingDraft && !options.voodoo && nasty.text.includes('\uFFFC')) {
+        const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+        let textNode;
+        while ((textNode = walker.nextNode())) {
+            if (textNode.nodeValue && textNode.nodeValue.includes('\uFFFC')) {
+                textNode.nodeValue = textNode.nodeValue.replace(/\uFFFC/g, '');
+            }
+        }
+    }
     fragment.normalize();
     return fragment;
 }
