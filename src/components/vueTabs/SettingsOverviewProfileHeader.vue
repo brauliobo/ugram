@@ -83,29 +83,30 @@ section.settings-profile-card(
 
 <style scoped>
 .settings-profile-card {
-  margin-block-end: .75rem;
-  padding: 1rem;
-  border: 1px solid rgba(var(--primary-text-color-rgb), .06);
-  border-radius: .875rem;
-  background: var(--ugram-ux-shell-detail-surface, var(--background-color));
+  container-type: inline-size;
+  margin-block-end: var(--ds-space-3);
+  padding: var(--ds-space-3-5);
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ugram-ux-shell-detail-surface, var(--ds-surface-elevated));
 }
 
 .settings-profile-main {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
+  gap: var(--ds-space-3);
 }
 
 .settings-profile-avatar {
   display: grid;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 3.75rem;
+  height: 3.75rem;
   overflow: hidden;
   place-items: center;
-  border-radius: 50%;
-  background: var(--primary-color);
-  color: #fff;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
 }
 
 .settings-profile-avatar :deep(.session-avatar),
@@ -142,17 +143,23 @@ section.settings-profile-card(
 
 .settings-profile-status,
 .settings-profile-account {
-  color: var(--secondary-text-color);
+  color: var(--ds-text-secondary);
   font-size: var(--type-secondary-size);
   line-height: var(--type-secondary-leading);
+}
+
+.settings-profile-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-profile-account {
   display: flex;
   min-width: 0;
-  margin-block-start: .25rem;
+  margin-block-start: var(--ds-space-1);
   padding: 0;
-  gap: .25rem .75rem;
+  gap: var(--ds-space-0-5) var(--ds-space-2-5);
   flex-wrap: wrap;
   list-style: none;
 }
@@ -165,23 +172,42 @@ section.settings-profile-card(
 }
 
 .settings-profile-error {
-  margin-block-start: .75rem;
-  padding-block-start: .75rem;
-  border-block-start: 1px solid var(--ugram-shell-divider, var(--border-color));
-  color: var(--danger-color, #e53935);
+  margin-block-start: var(--ds-space-3);
+  padding-block-start: var(--ds-space-3);
+  border-block-start: 1px solid var(--ugram-shell-divider, var(--ds-border-default));
+  color: var(--ds-danger);
   font-size: var(--type-secondary-size);
   line-height: var(--type-secondary-leading);
 }
 
-@media (max-width: 600px) {
+@container (max-width: 420px) {
   .settings-profile-main {
-    grid-template-columns: 3.75rem minmax(0, 1fr);
-    gap: .75rem;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: var(--ds-space-2-5) var(--ds-space-3);
   }
 
   .settings-profile-avatar {
-    width: 3.75rem;
-    height: 3.75rem;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .settings-profile-main :deep(.settings-profile-actions) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-block-start: var(--ds-space-1-5);
+    border-block-start: 1px solid var(--ds-border-subtle);
+  }
+}
+
+@media (max-width: 600px) {
+  .settings-profile-main {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    gap: var(--ds-space-2-5) var(--ds-space-3);
+  }
+
+  .settings-profile-avatar {
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
   .settings-profile-main :deep(.settings-profile-actions) {

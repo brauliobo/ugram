@@ -79,18 +79,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 .settings-profile-actions {
   display: flex;
   align-items: center;
-  gap: .25rem;
+  gap: var(--ds-space-0-5);
+  flex-shrink: 0;
 }
 
 .settings-profile-action {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-control-xl);
+  height: var(--ds-control-xl);
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: var(--ugram-shell-control-radius, .75rem);
-  color: var(--secondary-text-color);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-text-secondary);
   background: transparent;
   cursor: pointer;
 }
@@ -98,17 +99,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 .settings-profile-action:hover,
 .settings-profile-action:focus-visible,
 .settings-profile-action[aria-expanded="true"] {
-  color: var(--primary-color);
-  background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+  color: var(--ds-accent-telegram);
+  background: var(--ugram-ux-shell-hover-surface, var(--ds-surface-accent-subtle));
 }
 
 .settings-profile-action:disabled {
   cursor: default;
-  opacity: .55;
+  opacity: var(--ds-opacity-disabled);
 }
 
 .settings-profile-action .tgico {
-  font-size: 1.25rem;
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-none);
 }
 
 .settings-profile-more {
@@ -118,26 +120,26 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 .settings-profile-menu {
   position: absolute;
   z-index: 4;
-  inset-block-start: calc(100% + .25rem);
+  inset-block-start: calc(100% + var(--ds-space-1));
   inset-inline-end: 0;
   min-width: 11rem;
-  padding: .375rem;
-  border: 1px solid var(--ugram-shell-divider, var(--border-color));
-  border-radius: var(--ugram-shell-control-radius, .75rem);
-  background: var(--ugram-ux-shell-detail-surface, var(--surface-color));
-  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .18);
+  padding: var(--ds-space-1-5);
+  border: 1px solid var(--ugram-shell-divider, var(--ds-border-default));
+  border-radius: var(--ds-radius-lg);
+  background: var(--ugram-ux-shell-detail-surface, var(--ds-surface-elevated));
+  box-shadow: var(--ds-shadow-md);
 }
 
 .settings-profile-menu-item {
   display: flex;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: 2.25rem;
   align-items: center;
-  gap: .75rem;
-  padding: .5rem .75rem;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
   border: 0;
-  border-radius: calc(var(--ugram-shell-control-radius, .75rem) - .25rem);
-  color: var(--danger-color, #e53935);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-danger);
   background: transparent;
   font: inherit;
   cursor: pointer;
@@ -145,6 +147,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 
 .settings-profile-menu-item:hover,
 .settings-profile-menu-item:focus-visible {
-  background: rgba(var(--danger-color-rgb, 229, 57, 53), .1);
+  background: var(--ds-surface-danger-subtle);
 }
 </style>
