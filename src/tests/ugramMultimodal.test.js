@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {nextTick} from 'vue';
 import multimodalController, {
   buildShareIntentUrl,
   composeShareText,
@@ -439,19 +440,23 @@ describe('ugram multimodal shell & bridge', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     unsub();
 
-    // 2. Closed Bridge drawer does not rebuild feed DOM on state updates
+    // 2. Closed Bridge drawer does not render or rebuild feed DOM on state updates
     const feedList = document.querySelector('#ugram-bridge-drawer .ugram-bridge-feed');
-    const replaceSpy = vi.spyOn(feedList, 'replaceChildren');
+    expect(feedList.children.length).toBe(0);
     multimodalController.showToast('Quiet notification', 'info', 0);
-    expect(replaceSpy).not.toHaveBeenCalled();
+    await nextTick();
+    expect(feedList.children.length).toBe(0);
 
-    // Opening drawer renders feed once; closing & reopening with unchanged history does not rebuild
+    // Opening drawer renders feed once; closing & reopening with unchanged history preserves DOM without rebuilding
     multimodalController.openBridge();
-    expect(replaceSpy).toHaveBeenCalledTimes(1);
+    await nextTick();
+    const initialFeedNode = feedList.firstElementChild;
+    expect(initialFeedNode).toBeTruthy();
     multimodalController.closeBridge();
+    await nextTick();
     multimodalController.openBridge();
-    expect(replaceSpy).toHaveBeenCalledTimes(1);
-    replaceSpy.mockRestore();
+    await nextTick();
+    expect(feedList.firstElementChild).toBe(initialFeedNode);
 
     // 3. ResizeObserver callbacks within a single frame coalesce via requestAnimationFrame
     await multimodalController.switchMode('x');
@@ -571,6 +576,7 @@ describe('ugram multimodal shell & bridge', () => {
 
     // Opening Account Switcher dropdown sets overlayVisible=true so it stays above native WebContentsView
     switcherBtn.click();
+    await nextTick();
     expect(menu.hidden).toBe(false);
     expect(mmApi.setOverlayVisible).toHaveBeenCalledWith(true);
 
@@ -578,6 +584,7 @@ describe('ugram multimodal shell & bridge', () => {
     menu.querySelector('[data-account-action="add"]').click();
     await Promise.resolve();
     await Promise.resolve();
+    await nextTick();
     expect(mmApi.addAccount).toHaveBeenCalledWith('whatsapp', {});
     expect(menu.hidden).toBe(true);
     expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
@@ -586,13 +593,16 @@ describe('ugram multimodal shell & bridge', () => {
 
     // Reopen menu, trigger inline rename on acc-2, submit form
     switcherBtn.click();
+    await nextTick();
     menu.querySelector('[data-account-action="rename"][data-account-id="acc-2"]').click();
+    await nextTick();
     const renameInput = menu.querySelector('[data-account-rename-input="acc-2"]');
     expect(renameInput).toBeTruthy();
     renameInput.value = 'Work WA';
     renameInput.closest('form').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
     await Promise.resolve();
     await Promise.resolve();
+    await nextTick();
     expect(mmApi.renameAccount).toHaveBeenCalledWith('whatsapp', 'acc-2', 'Work WA');
     expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Work WA');
 
@@ -601,6 +611,7 @@ describe('ugram multimodal shell & bridge', () => {
     menu.querySelector('[data-account-action="remove"][data-account-id="acc-2"]').click();
     await Promise.resolve();
     await Promise.resolve();
+    await nextTick();
     expect(mmApi.removeAccount).toHaveBeenCalledWith('whatsapp', 'acc-2');
     expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Account 1');
     expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').hidden).toBe(true);
@@ -699,6 +710,7 @@ describe('ugram multimodal shell & bridge', () => {
 
     // Open menu on Telegram tab
     switcherBtn.click();
+    await nextTick();
     expect(menu.hidden).toBe(false);
     expect(menu.querySelector('.ugram-account-menu__title').textContent).toBe('Telegram Accounts');
     expect(menu.querySelectorAll('.ugram-account-item')).toHaveLength(2);
@@ -712,11 +724,13 @@ describe('ugram multimodal shell & bridge', () => {
     await vi.waitFor(() => {
       expect(changeAccountSpy).toHaveBeenCalledWith(2, false, false);
     });
+    await nextTick();
     expect(menu.hidden).toBe(true);
 
     // Click "+ Add Account" opens next unused slot (3)
     changeAccountSpy.mockClear();
     switcherBtn.click();
+    await nextTick();
     menu.querySelector('[data-account-action="add"]').click();
     await vi.waitFor(() => {
       expect(changeAccountSpy).toHaveBeenCalledWith(3, false, false);
@@ -727,6 +741,7 @@ describe('ugram multimodal shell & bridge', () => {
     await multimodalController.refreshTelegramAccounts();
     expect(multimodalController.listAccounts('telegram').canAddAccount).toBe(false);
     switcherBtn.click();
+    await nextTick();
     expect(menu.querySelector('.ugram-account-menu__footer').hidden).toBe(true);
     await expect(addTelegramAccount()).rejects.toThrow('Maximum free Telegram accounts (3) reached');
 
@@ -734,6 +749,7 @@ describe('ugram multimodal shell & bridge', () => {
     hasSomeonePremium = true;
     changeAccountSpy.mockClear();
     await multimodalController.refreshTelegramAccounts();
+    await nextTick();
     expect(multimodalController.listAccounts('telegram').maxAccounts).toBe(4);
     expect(multimodalController.listAccounts('telegram').canAddAccount).toBe(true);
     expect(menu.querySelector('.ugram-account-menu__footer').hidden).toBe(false);

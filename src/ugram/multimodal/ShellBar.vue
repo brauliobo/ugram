@@ -1,0 +1,406 @@
+<script setup vapor>
+import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+import {
+  MULTIMODAL_MODES,
+  getElectronWindowControls,
+  getModeMeta
+} from '@/ugram/multimodal/constants';
+import multimodalController from '@/ugram/multimodal/controller';
+import AccountMenu from '@/ugram/multimodal/AccountMenu.vue';
+import BridgeDrawer, {
+  copyShareItem,
+  deliverShareItem,
+  formatRelativeTime
+} from '@/ugram/multimodal/BridgeDrawer.vue';
+
+const props = defineProps({
+  isShellHost: {type: Boolean, default: false},
+  onStateSync: {type: Function, default: null}
+});
+
+const PLATFORM_PATHS = {
+  telegram: 'M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z',
+  x: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+  reddit: 'M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm5.8 11.33c.04.22.06.45.06.67 0 2.58-2.63 4.67-5.86 4.67s-5.86-2.09-5.86-4.67c0-.22.02-.45.06-.67a1.48 1.48 0 0 1-.66-1.23 1.5 1.5 0 0 1 2.52-1.1 7.12 7.12 0 0 1 3.63-1.15l.69-3.24a.36.36 0 0 1 .43-.28l2.29.49a1.08 1.08 0 1 1-.14.68l-2.02-.43-.59 2.78a7.08 7.08 0 0 1 3.59 1.15 1.5 1.5 0 1 1 1.86 2.33zM9.67 12.67a1.08 1.08 0 1 0 0 2.16 1.08 1.08 0 0 0 0-2.16zm4.66 0a1.08 1.08 0 1 0 0 2.16 1.08 1.08 0 0 0 0-2.16zm-4.53 3.43a.36.36 0 0 0 .02.51c.64.59 1.54.84 2.18.84s1.54-.25 2.18-.84a.36.36 0 1 0-.49-.53c-.48.44-1.17.65-1.69.65s-1.21-.21-1.69-.65a.36.36 0 0 0-.51.02z',
+  whatsapp: 'M12.031 2C6.508 2 2.016 6.492 2.016 12.015c0 1.765.462 3.489 1.339 5.008L2 22l5.106-1.339a9.975 9.975 0 0 0 4.925 1.298h.004c5.522 0 10.015-4.492 10.015-10.015A9.953 9.953 0 0 0 19.12 4.93 9.95 9.95 0 0 0 12.031 2zm5.812 14.139c-.245.69-1.428 1.318-1.976 1.402-.505.076-1.143.108-1.844-.115-.425-.135-.97-.316-1.668-.618-2.936-1.268-4.853-4.225-5-4.42-.147-.195-1.193-1.588-1.193-3.03 0-1.442.755-2.15 1.023-2.443.268-.293.585-.366.78-.366.195 0 .39.002.561.01.18.009.422-.068.66.504.244.586.83 2.028.903 2.174.073.147.122.318.024.513-.097.195-.146.318-.293.489-.146.17-.308.381-.439.512-.147.147-.3.306-.129.6.171.293.76 1.253 1.632 2.03 1.121.999 2.066 1.309 2.359 1.456.293.146.464.122.635-.073.17-.196.732-.855.928-1.148.195-.293.39-.244.659-.146.268.097 1.708.806 2 .952.293.147.488.22.561.342.074.122.074.708-.171 1.398z'
+};
+
+const externalModes = MULTIMODAL_MODES.filter((mode) => mode.id !== 'telegram');
+
+const snap = shallowRef(multimodalController.getState());
+const accountBtnRef = ref(null);
+const quickInputRef = ref(null);
+
+const unsubState = multimodalController.subscribe((nextSnap) => {
+  snap.value = nextSnap;
+  props.onStateSync?.(nextSnap);
+});
+
+onBeforeUnmount(() => {
+  unsubState?.();
+});
+
+const activeMode = computed(() => snap.value.activeMode || 'telegram');
+const activeMeta = computed(() => getModeMeta(activeMode.value));
+const activeViewInfo = computed(() => snap.value.views?.[activeMode.value] || {});
+const isExternal = computed(() => activeMode.value !== 'telegram');
+
+const backDisabled = computed(() => (
+  snap.value.isElectronMultimodal ? !activeViewInfo.value.canGoBack : false
+));
+const forwardDisabled = computed(() => (
+  snap.value.isElectronMultimodal ? !activeViewInfo.value.canGoForward : false
+));
+const urlText = computed(() => (
+  activeViewInfo.value.loading ?
+    `Loading ${activeMeta.value.label}…` :
+    (activeViewInfo.value.url || activeMeta.value.url)
+));
+const urlTitle = computed(() => activeViewInfo.value.url || activeMeta.value.url);
+
+const activeAccounts = computed(() => (
+  Array.isArray(activeViewInfo.value.accounts) ? activeViewInfo.value.accounts : []
+));
+const activeAccount = computed(() => (
+  activeAccounts.value.find((a) => a.id === activeViewInfo.value.activeAccountId) || activeAccounts.value[0]
+));
+const accountLabel = computed(() => activeAccount.value?.label || 'Account 1');
+const accountTitle = computed(() => (
+  activeAccount.value?.subtitle ?
+    `${accountLabel.value} (${activeAccount.value.subtitle}) — Switch or manage accounts` :
+    'Switch or manage accounts'
+));
+
+const bridgeCount = computed(() => (
+  Array.isArray(snap.value.bridgeHistory) ? snap.value.bridgeHistory.length : 0
+));
+
+const viewportHidden = computed(() => (
+  activeMode.value === 'telegram' && !props.isShellHost && !snap.value.isolatedShell
+));
+const viewportMode = computed(() => (viewportHidden.value ? undefined : activeMode.value));
+const showElectronPlaceholder = computed(() => isExternal.value && Boolean(snap.value.isElectronMultimodal));
+const showWebCompanion = computed(() => isExternal.value && !snap.value.isElectronMultimodal);
+
+const companionFeed = computed(() => (
+  showWebCompanion.value && Array.isArray(snap.value.bridgeHistory) ?
+    snap.value.bridgeHistory.slice(0, 5) :
+    []
+));
+const hasActiveTelegramChat = computed(() => Boolean(window.appImManager?.chat?.peerId));
+
+const hasToast = computed(() => Boolean(snap.value.lastToast && snap.value.lastToast.message));
+const toastMessage = computed(() => snap.value.lastToast?.message || '');
+const toastKind = computed(() => snap.value.lastToast?.kind || 'info');
+
+function tabUnread(modeId) {
+  return Number(snap.value.views?.[modeId]?.unreadCount) || 0;
+}
+
+function formatBadge(count) {
+  return count > 99 ? '99+' : String(count);
+}
+
+function switchMode(modeId) {
+  void multimodalController.switchMode(modeId);
+}
+
+function goBack() {
+  void multimodalController.goBack();
+}
+
+function goForward() {
+  void multimodalController.goForward();
+}
+
+function reload(mode) {
+  void multimodalController.reload(mode);
+}
+
+function openExternalView(mode) {
+  void multimodalController.openExternalView(mode);
+}
+
+function toggleAccountMenu() {
+  multimodalController.toggleAccountMenu();
+}
+
+function toggleMaximize() {
+  getElectronWindowControls()?.toggleMaximize?.();
+}
+
+function toggleBridge() {
+  multimodalController.toggleBridge();
+}
+
+function openCompanionWindow() {
+  multimodalController.openCompanionWindow(activeMode.value);
+}
+
+function openBridge() {
+  multimodalController.openBridge();
+}
+
+function quickShareToService() {
+  const text = (quickInputRef.value?.value || '').trim();
+  if(!text) return;
+  void multimodalController.share({
+    source: 'telegram',
+    target: activeMode.value,
+    text,
+    openIntent: true
+  });
+  if(quickInputRef.value) quickInputRef.value.value = '';
+}
+
+function quickShareToTelegram() {
+  const text = (quickInputRef.value?.value || '').trim();
+  if(!text) return;
+  void multimodalController.share({
+    source: activeMode.value,
+    target: 'telegram',
+    text,
+    switchTab: true
+  });
+  if(quickInputRef.value) quickInputRef.value.value = '';
+}
+</script>
+
+<template lang="pug">
+header#ugram-multimodal-bar.ugram-multimodal-bar(role="banner")
+  nav.ugram-multimodal-tabs(role="tablist" aria-label="Workspaces")
+    button.ugram-multimodal-tab(
+      v-for="mode in MULTIMODAL_MODES"
+      :key="mode.id"
+      type="button"
+      :class="[`ugram-multimodal-tab--${mode.id}`, {'is-active': activeMode === mode.id}]"
+      :data-ugram-mode="mode.id"
+      role="tab"
+      :aria-selected="activeMode === mode.id ? 'true' : 'false'"
+      :title="`${mode.label} (${mode.shortcut})`"
+      @click="switchMode(mode.id)"
+    )
+      svg.ugram-multimodal-icon(
+        :class="`ugram-multimodal-icon--${mode.id}`"
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      )
+        path(:d="PLATFORM_PATHS[mode.id]" fill="currentColor")
+      span.ugram-multimodal-tab__label {{ mode.label }}
+      span.ugram-multimodal-tab__badge(:hidden="tabUnread(mode.id) <= 0") {{ formatBadge(tabUnread(mode.id)) }}
+
+  .ugram-multimodal-middle
+    button#ugram-account-switcher-btn.ugram-multimodal-account-btn(
+      ref="accountBtnRef"
+      type="button"
+      :class="{'is-active': snap.accountMenuOpen}"
+      :title="accountTitle"
+      data-ugram-account-switcher=""
+      aria-haspopup="menu"
+      :aria-expanded="snap.accountMenuOpen ? 'true' : 'false'"
+      @click.stop="toggleAccountMenu"
+    )
+      svg.ugram-multimodal-icon.ugram-multimodal-icon--user(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+        path(d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+        circle(cx="12" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="2")
+      span.ugram-multimodal-account-btn__label {{ accountLabel }}
+      span.ugram-multimodal-account-btn__count(:hidden="activeAccounts.length <= 1") {{ activeAccounts.length }}
+      svg.ugram-multimodal-icon.ugram-multimodal-icon--chevron(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+        path(d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+
+    .ugram-multimodal-nav(:hidden="!isExternal")
+      button.ugram-multimodal-nav-btn(
+        type="button"
+        title="Back"
+        data-ugram-nav="back"
+        aria-label="Back"
+        :disabled="backDisabled"
+        @click="goBack"
+      )
+        svg.ugram-multimodal-icon.ugram-multimodal-icon--back(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+          path(d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      button.ugram-multimodal-nav-btn(
+        type="button"
+        title="Forward"
+        data-ugram-nav="forward"
+        aria-label="Forward"
+        :disabled="forwardDisabled"
+        @click="goForward"
+      )
+        svg.ugram-multimodal-icon.ugram-multimodal-icon--forward(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+          path(d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      button.ugram-multimodal-nav-btn(
+        type="button"
+        title="Reload"
+        data-ugram-nav="reload"
+        aria-label="Reload"
+        @click="reload()"
+      )
+        svg.ugram-multimodal-icon.ugram-multimodal-icon--reload(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+          path(d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+          path(d="M21 3v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      button.ugram-multimodal-nav-btn(
+        type="button"
+        title="Open in Browser"
+        data-ugram-nav="open-external"
+        aria-label="Open in Browser"
+        @click="openExternalView()"
+      )
+        svg.ugram-multimodal-icon.ugram-multimodal-icon--external(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+          path(d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+          path(d="M15 3h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+          path(d="M10 14L21 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      span.ugram-multimodal-url-pill(:title="urlTitle") {{ urlText }}
+
+    .ugram-multimodal-drag-spacer(
+      data-ugram-window-drag-region=""
+      @dblclick="toggleMaximize"
+    )
+
+  .ugram-multimodal-right
+    button#ugram-bridge-toggle-btn.ugram-multimodal-bridge-btn(
+      type="button"
+      :class="{'is-active': snap.bridgeOpen}"
+      title="Share Bridge (Ctrl+Shift+B)"
+      :aria-expanded="snap.bridgeOpen ? 'true' : 'false'"
+      @click="toggleBridge"
+    )
+      svg.ugram-multimodal-icon.ugram-multimodal-icon--bridge(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+        path(d="M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+        path(d="M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+        path(d="M10 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      span.ugram-multimodal-bridge-btn__label Bridge
+      span.ugram-multimodal-bridge-btn__badge(:hidden="bridgeCount <= 0") {{ formatBadge(bridgeCount) }}
+    div#ugram-multimodal-window-controls-slot.ugram-multimodal-window-controls-slot
+
+section#ugram-service-viewport.ugram-service-viewport(
+  :hidden="viewportHidden"
+  :data-mode="viewportMode"
+)
+  .ugram-service-placeholder(v-if="showElectronPlaceholder")
+    svg.ugram-multimodal-icon(
+      :class="`ugram-multimodal-icon--${activeMode}`"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      aria-hidden="true"
+    )
+      path(:d="PLATFORM_PATHS[activeMode]" fill="currentColor")
+    h2.ugram-service-placeholder__title {{ activeViewInfo.loading ? `Connecting to ${activeMeta.label}…` : `${activeMeta.label} Workspace` }}
+    p.ugram-service-placeholder__subtitle {{ activeViewInfo.url || activeMeta.url }}
+    .ugram-service-placeholder__actions
+      button.ugram-bridge-btn.ugram-bridge-btn--subtle(type="button" @click="reload(activeMode)")
+        span Reload
+      button.ugram-bridge-btn.ugram-bridge-btn--subtle(type="button" @click="openExternalView(activeMode)")
+        span Open in Browser
+
+  .ugram-companion-workspace(v-else-if="showWebCompanion")
+    .ugram-companion-card
+      .ugram-companion-card__header
+        svg.ugram-multimodal-icon(
+          :class="`ugram-multimodal-icon--${activeMode}`"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          aria-hidden="true"
+        )
+          path(:d="PLATFORM_PATHS[activeMode]" fill="currentColor")
+        div
+          h2.ugram-companion-card__title {{ activeMeta.label }} Companion Workspace
+          p.ugram-companion-card__desc Browser mode opens a dedicated companion window and bridges messages directly with Telegram.
+
+      .ugram-companion-card__launch
+        button.ugram-bridge-btn.ugram-bridge-btn--primary(
+          type="button"
+          :class="`ugram-bridge-btn--${activeMode}`"
+          :data-companion-open="activeMode"
+          @click="openCompanionWindow"
+        )
+          span Open {{ activeMeta.label }} Window
+        button.ugram-bridge-btn.ugram-bridge-btn--subtle(
+          type="button"
+          @click="openBridge"
+        )
+          span Open Share Bridge
+
+      .ugram-companion-card__compose
+        textarea.ugram-bridge-composer__textarea(
+          ref="quickInputRef"
+          rows="3"
+          :placeholder="`Quick compose for ${activeMeta.label} or bridge back to Telegram…`"
+        )
+        .ugram-companion-card__compose-actions
+          button.ugram-bridge-btn.ugram-bridge-btn--target(
+            type="button"
+            :class="`ugram-bridge-btn--${activeMode}`"
+            @click="quickShareToService"
+          )
+            span Share to {{ activeMeta.label }}
+          button.ugram-bridge-btn.ugram-bridge-btn--target.ugram-bridge-btn--telegram(
+            type="button"
+            @click="quickShareToTelegram"
+          )
+            span Send to Telegram
+
+      .ugram-companion-card__feed
+        h3.ugram-bridge-feed-section__heading Live Share Bridge Feed
+        .ugram-bridge-feed.ugram-companion-live-feed
+          p.ugram-bridge-feed__empty(v-if="companionFeed.length === 0") No shared items yet. Share a Telegram message or compose above.
+          article.ugram-bridge-card(
+            v-for="item in companionFeed"
+            :key="item.id"
+            :data-share-id="item.id"
+          )
+            .ugram-bridge-card__meta
+              span.ugram-bridge-card__route {{ getModeMeta(item.source).label }} → {{ getModeMeta(item.target).label }}
+              span.ugram-bridge-card__time {{ formatRelativeTime(item.createdAt) }}
+            .ugram-bridge-card__author(v-if="item.author || item.title") {{ item.author || item.title }}
+            p.ugram-bridge-card__text(v-if="item.text") {{ item.text }}
+            a.ugram-bridge-card__url(
+              v-if="item.url"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            ) {{ item.url }}
+            .ugram-bridge-card__actions
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                type="button"
+                data-bridge-deliver="telegram"
+                @click="deliverShareItem(item.id, 'telegram', {delivery: 'picker'})"
+              )
+                span → Telegram
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                v-if="hasActiveTelegramChat"
+                type="button"
+                data-bridge-deliver="telegram-active"
+                @click="deliverShareItem(item.id, 'telegram', {delivery: 'active-chat'})"
+              )
+                span → Current Chat
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                v-for="mode in externalModes"
+                :key="mode.id"
+                type="button"
+                :class="`ugram-bridge-btn--${mode.id}`"
+                :data-bridge-deliver="mode.id"
+                @click="deliverShareItem(item.id, mode.id)"
+              )
+                span → {{ mode.label }}
+              button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
+                type="button"
+                :data-bridge-copy="item.id"
+                @click="copyShareItem(item)"
+              )
+                span Copy
+
+AccountMenu(:snap="snap" :anchor-el="accountBtnRef")
+BridgeDrawer(:snap="snap")
+
+div#ugram-multimodal-toast.ugram-multimodal-toast(
+  role="status"
+  aria-live="polite"
+  :hidden="!hasToast"
+  :data-kind="toastKind"
+) {{ toastMessage }}
+</template>

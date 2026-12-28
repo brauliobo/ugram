@@ -378,6 +378,17 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   white-space: nowrap;
 }
 
+.ugram-account-item__subtitle {
+  opacity: var(--ds-opacity-muted);
+  font-size: var(--ds-text-2xs);
+  color: var(--ds-text-secondary);
+  flex-shrink: 0;
+  max-width: var(--ds-label-max-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ugram-account-item__badge {
   display: inline-flex;
   align-items: center;
