@@ -93,6 +93,12 @@ const hasToast = computed(() => Boolean(snap.value.lastToast && snap.value.lastT
 const toastMessage = computed(() => snap.value.lastToast?.message || '');
 const toastKind = computed(() => snap.value.lastToast?.kind || 'info');
 
+const electronWindowControls = computed(() => getElectronWindowControls());
+const showShellWindowControls = computed(() => (
+  props.isShellHost && Boolean(electronWindowControls.value?.isCustomWindow)
+));
+const windowControlsPlatform = computed(() => electronWindowControls.value?.platform || '');
+
 function tabUnread(modeId) {
   return Number(snap.value.views?.[modeId]?.unreadCount) || 0;
 }
@@ -125,8 +131,16 @@ function toggleAccountMenu() {
   multimodalController.toggleAccountMenu();
 }
 
+function minimizeWindow() {
+  getElectronWindowControls()?.minimize?.();
+}
+
 function toggleMaximize() {
   getElectronWindowControls()?.toggleMaximize?.();
+}
+
+function closeWindow() {
+  getElectronWindowControls()?.close?.();
 }
 
 function toggleBridge() {
@@ -274,6 +288,40 @@ header#ugram-multimodal-bar.ugram-multimodal-bar(role="banner")
       span.ugram-multimodal-bridge-btn__label Bridge
       span.ugram-multimodal-bridge-btn__badge(:hidden="bridgeCount <= 0") {{ formatBadge(bridgeCount) }}
     div#ugram-multimodal-window-controls-slot.ugram-multimodal-window-controls-slot
+      div#ugram-window-controls.ugram-window-controls(
+        v-if="showShellWindowControls"
+        role="group"
+        aria-label="Window controls"
+        :data-ugram-window-platform="windowControlsPlatform"
+        data-ugram-shell-ready="true"
+      )
+        button.ugram-window-controls__control.ugram-window-controls__control--minimize(
+          type="button"
+          title="Minimize"
+          aria-label="Minimize"
+          data-ugram-window-action="minimize"
+          @click="minimizeWindow"
+        )
+          svg(viewBox="0 0 12 12" width="12" height="12" aria-hidden="true")
+            path(d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round")
+        button.ugram-window-controls__control.ugram-window-controls__control--maximize(
+          type="button"
+          title="Maximize"
+          aria-label="Maximize"
+          data-ugram-window-action="maximize"
+          @click="toggleMaximize"
+        )
+          svg(viewBox="0 0 12 12" width="12" height="12" aria-hidden="true")
+            path(d="M2.5 2.5h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round")
+        button.ugram-window-controls__control.ugram-window-controls__control--close(
+          type="button"
+          title="Close"
+          aria-label="Close"
+          data-ugram-window-action="close"
+          @click="closeWindow"
+        )
+          svg(viewBox="0 0 12 12" width="12" height="12" aria-hidden="true")
+            path(d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round")
 
 section#ugram-service-viewport.ugram-service-viewport(
   :hidden="viewportHidden"
