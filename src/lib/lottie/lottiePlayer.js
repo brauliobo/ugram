@@ -18,6 +18,74 @@ export {applyColorOnContext};
 export function isLottieTeardownError(error) {
     return error?.type === 'ITEM_DESTROYED';
 }
+// Wall-clock frame advance matching tdesktop's Ui::AnimatedIcon / Lottie::Player:
+// given elapsed intervals (`steps >= 1`), jump directly to the wall-clock target frame
+// instead of stepping 1 frame per tick (which slows down animations whenever rendering
+// or worker IPC exceeds 1000 / fps ms).
+export function computeWallClockFrameAdvance({
+    curFrame,
+    minFrame,
+    maxFrame,
+    skipDelta,
+    direction,
+    loop,
+    playedTimes = 0,
+    steps = 1
+}) {
+    const forwards = direction === 1;
+    const endBound = forwards ? maxFrame : minFrame;
+    const startBound = forwards ? minFrame : maxFrame;
+    const stepCount = Math.max(1, Math.floor(steps));
+    const delta = Math.max(1, skipDelta || 1);
+    const span = maxFrame - minFrame;
+    if(span <= 0) {
+        if(!loop) {
+            return {frame: endBound, lapsCompleted: 1, ended: true};
+        }
+        if(typeof loop === 'number') {
+            const lapsCompleted = Math.min(stepCount, Math.max(0, loop - playedTimes));
+            return {frame: endBound, lapsCompleted, ended: (playedTimes + lapsCompleted) >= loop};
+        }
+        return {frame: endBound, lapsCompleted: stepCount, ended: false};
+    }
+    const stepsToBound = Math.max(0, Math.floor((forwards ? (maxFrame - curFrame) : (curFrame - minFrame)) / delta));
+    const isFinalStep = (frame) => forwards ? (frame + delta) > maxFrame : (frame - delta) < minFrame;
+    if(stepCount <= stepsToBound) {
+        const frame = forwards ? curFrame + stepCount * delta : curFrame - stepCount * delta;
+        if(isFinalStep(frame)) {
+            if(!loop) {
+                return {frame: endBound, lapsCompleted: 1, ended: true};
+            }
+            if(typeof loop === 'number' && (playedTimes + 1) >= loop) {
+                return {frame: endBound, lapsCompleted: 1, ended: true};
+            }
+        }
+        return {frame, lapsCompleted: 0, ended: false};
+    }
+    if(!loop) {
+        return {frame: endBound, lapsCompleted: 1, ended: true};
+    }
+    const lapSteps = Math.floor(span / delta) + 1;
+    const remaining = stepCount - stepsToBound - 1;
+    const wraps = 1 + Math.floor(remaining / lapSteps);
+    if(typeof loop === 'number' && (playedTimes + wraps) >= loop) {
+        return {
+            frame: endBound,
+            lapsCompleted: Math.max(1, loop - playedTimes),
+            ended: true
+        };
+    }
+    const offset = (remaining % lapSteps) * delta;
+    const frame = forwards ? startBound + offset : startBound - offset;
+    if(typeof loop === 'number' && (playedTimes + wraps + 1) >= loop && isFinalStep(frame)) {
+        return {
+            frame: endBound,
+            lapsCompleted: wraps + 1,
+            ended: true
+        };
+    }
+    return {frame, lapsCompleted: wraps, ended: false};
+}
 export function getLottiePixelRatio(width, height, needUpscale) {
     let pixelRatio = clamp(window.devicePixelRatio, 1, 2);
     if(pixelRatio > 1 && !needUpscale) {
@@ -416,6 +484,7 @@ class LottiePlayer extends EventListenerBase {
         // scroll/visibility tick (paused && autoplay && visible → safePlay) → re-engage/end churn
         this.pause(false); // freeRunning already cleared, so downgradeFreeRun no-ops
         this.clearCacheWhenSafe();
+        this.dispatchEvent('complete');
     }
     estimateFreeRunFrame() {
         const epoch = this.freeRunEpoch;
@@ -497,6 +566,8 @@ class LottiePlayer extends EventListenerBase {
         if(!this.paused) {
             return;
         }
+        delete this.listenerResults.complete;
+        this.pendingComplete = false;
         this.paused = false;
         this.setMainLoop();
     }
@@ -507,6 +578,7 @@ class LottiePlayer extends EventListenerBase {
         this.paused = true;
         this.downgradeFreeRun(); // no-op unless free-running; freezes the estimate + exact reconcile on ack
         if(clearPendingRAF) {
+            this.pendingComplete = false;
             clearTimeout(this.rafId);
             this.rafId = undefined;
         }
@@ -517,6 +589,8 @@ class LottiePlayer extends EventListenerBase {
         return this.curFrame = (_a = this.initFrame) !== null && _a !== void 0 ? _a : (this.direction === 1 ? this.minFrame : this.maxFrame);
     }
     stop(renderFirstFrame = true) {
+        delete this.listenerResults.complete;
+        this.pendingComplete = false;
         this.pause();
         const curFrame = this.resetCurrentFrame();
         if(renderFirstFrame) {
@@ -595,13 +669,20 @@ class LottiePlayer extends EventListenerBase {
             this.applyColor(context);
         });
     }
+    dispatchFramePainted(frameNo) {
+        this.dispatchEvent('enterFrame', frameNo);
+        if(this.pendingComplete && frameNo === (this.direction === 1 ? this.maxFrame : this.minFrame)) {
+            this.pendingComplete = false;
+            this.dispatchEvent('complete');
+        }
+    }
     renderFrame2(frame, frameNo) {
         /* this.setListenerResult('enterFrame', frameNo);
         return; */
         if(this.offscreen === 'emoji' || this.offscreenViaCompositor) {
             // the compositor paints on frame arrival; this event is just for listeners (autoplay, etc.)
             this.renderedFirstFrame = true;
-            this.dispatchEvent('enterFrame', frameNo);
+            this.dispatchFramePainted(frameNo);
             return;
         }
         if(this.offscreen) {
@@ -611,12 +692,12 @@ class LottiePlayer extends EventListenerBase {
                     if(this.destroyed) {
                         return;
                     }
-                    this.dispatchEvent('enterFrame', frameNo);
+                    this.dispatchFramePainted(frameNo);
                 }).catch((err) => this.fail(err));
             }
             else {
                 this.sendQueryVoid('presentFrame', {frameNo});
-                this.dispatchEvent('enterFrame', frameNo);
+                this.dispatchFramePainted(frameNo);
             }
             return;
         }
@@ -659,7 +740,7 @@ class LottiePlayer extends EventListenerBase {
                     this.renderedFirstFrame = true;
                 }
             });
-            this.dispatchEvent('enterFrame', frameNo);
+            this.dispatchFramePainted(frameNo);
         }
         catch(err) {
             console.error('LottiePlayer renderFrame error:', err /* , frame */, this, cachedSource);
@@ -686,10 +767,10 @@ class LottiePlayer extends EventListenerBase {
 
           return;
         } */
-        if(this.frInterval) {
+        if(this.frInterval && this.frThen !== undefined) {
             const now = Date.now(), delta = now - this.frThen;
             if(delta < 0) {
-                const timeout = this.frInterval > -delta ? -delta % this.frInterval : this.frInterval;
+                const timeout = Math.min(-delta, this.frInterval);
                 if(this.rafId)
                     clearTimeout(this.rafId);
                 const rafId = this.rafId = window.setTimeout(() => {
@@ -739,8 +820,8 @@ class LottiePlayer extends EventListenerBase {
             }).catch((err) => this.fail(err));
         }
     }
-    onLap() {
-        ++this.playedTimes;
+    onLap(lapsCompleted = 1) {
+        this.playedTimes += lapsCompleted;
         if(typeof (this.loop) === 'number' && this.playedTimes >= this.loop) {
             this.loop =
                 this.autoplay =
@@ -749,45 +830,44 @@ class LottiePlayer extends EventListenerBase {
                             false;
         }
         if(!this.loop) {
+            this.pendingComplete = true;
             this.pause(false);
             this.clearCacheWhenSafe();
             return false;
         }
         return true;
     }
-    mainLoopForwards() {
-        const {skipDelta, minFrame, maxFrame} = this;
-        // a step that would overrun maxFrame completes one pass = one lap. Count it via
-        // onLap (which may end playback: a one-shot, or a numeric loop hitting its count)
-        // BEFORE choosing the wrap target, so the final lap parks on the last frame
-        // instead of flashing back to the start. The old "curFrame === frame" lap test
-        // only fired at a one-shot's park, so numeric loops never counted (looped forever).
-        if((this.curFrame + skipDelta) > maxFrame) {
-            const keepLooping = this.onLap();
-            this.requestFrame(this.curFrame = keepLooping ? minFrame : maxFrame);
-            return keepLooping;
+    advanceMainLoop(steps = 1) {
+        const {skipDelta, minFrame, maxFrame, direction, loop, playedTimes} = this;
+        const {frame, lapsCompleted, ended} = computeWallClockFrameAdvance({
+            curFrame: this.curFrame,
+            minFrame,
+            maxFrame,
+            skipDelta,
+            direction,
+            loop,
+            playedTimes,
+            steps
+        });
+        let keepLooping = !ended;
+        if(lapsCompleted > 0) {
+            keepLooping = this.onLap(lapsCompleted);
         }
-        this.requestFrame(this.curFrame += skipDelta);
-        return true;
+        this.requestFrame(this.curFrame = frame);
+        return keepLooping;
     }
-    mainLoopBackwards() {
-        const {skipDelta, minFrame, maxFrame} = this;
-        // symmetric to mainLoopForwards: a step past minFrame completes a pass; on the
-        // final lap park on minFrame (the last frame when playing backwards)
-        if((this.curFrame - skipDelta) < minFrame) {
-            const keepLooping = this.onLap();
-            this.requestFrame(this.curFrame = keepLooping ? maxFrame : minFrame);
-            return keepLooping;
-        }
-        this.requestFrame(this.curFrame -= skipDelta);
-        return true;
+    mainLoopForwards(steps = 1) {
+        return this.advanceMainLoop(steps);
+    }
+    mainLoopBackwards(steps = 1) {
+        return this.advanceMainLoop(steps);
     }
     setMainLoop() {
         // window.cancelAnimationFrame(this.rafId);
         clearTimeout(this.rafId);
         this.rafId = undefined;
         this.frInterval = 1000 / this.fps / this.speed * this.skipDelta;
-        this.frThen = Date.now() - this.frInterval;
+        this.frThen = undefined;
         if(!this.paused && this.canFreeRun()) {
             this.engageFreeRun(); // the worker self-clocks - the frameListener chain stays idle, zero per-frame messages
             return;
@@ -877,7 +957,7 @@ class LottiePlayer extends EventListenerBase {
             this.skipDelta = this.skipDelta / diff | 0;
         }
         this.frInterval = 1000 / this.fps / this.speed * this.skipDelta;
-        this.frThen = Date.now() - this.frInterval;
+        this.frThen = undefined;
         // this.sendQuery('renderFrame', 0);
         // Кешировать сразу не получится, рендер стикера (тайгер) занимает 519мс,
         // если рендерить 75% с получением каждого кадра из воркера, будет 475мс, т.е. при 100% было бы 593мс, потеря на передаче 84мс.
@@ -925,13 +1005,18 @@ class LottiePlayer extends EventListenerBase {
                     return;
                 }
                 const time = Date.now();
-                // console.log(`enterFrame handle${this.reqId}`, time, (time - lastTime), this.frInterval);
-                /* if(Math.round(time - lastTime + this.frInterval * 0.25) < Math.round(this.frInterval)) {
-                  return;
-                } */
-                // lastTime = time;
-                this.frThen = time + this.frInterval;
-                const canContinue = this.currentMethod();
+                let steps = 1;
+                if(this.frThen !== undefined && this.frInterval > 0) {
+                    const lag = time - this.frThen;
+                    if(lag >= this.frInterval) {
+                        steps = 1 + Math.floor(lag / this.frInterval);
+                    }
+                    this.frThen += steps * this.frInterval;
+                }
+                else {
+                    this.frThen = time + this.frInterval;
+                }
+                const canContinue = this.currentMethod(steps);
                 if(!canContinue && !this.loop && this.autoplay) {
                     this.autoplay = false;
                 }

@@ -321,8 +321,8 @@ onBeforeUnmount(() => {
 
 .user-profile-dialog-avatar {
   display: block;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   padding: 0;
   border: 0;
   overflow: hidden;
@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 4.5rem;
+  min-height: var(--ds-size-72);
   padding: var(--ds-space-2-5) var(--ds-space-1-5);
   flex-direction: column;
   align-items: center;
@@ -408,10 +408,10 @@ onBeforeUnmount(() => {
 .user-profile-dialog-menu {
   position: absolute;
   z-index: 4;
-  inset-block-start: calc(100% + .25rem);
+  inset-block-start: calc(100% + var(--ds-space-1));
   inset-inline-end: 0;
   display: grid;
-  min-width: 12rem;
+  min-width: var(--ds-size-192);
 }
 
 .user-profile-dialog-section {
@@ -432,10 +432,10 @@ onBeforeUnmount(() => {
 
 .user-profile-dialog-row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--ds-space-10) minmax(0, 1fr) auto;
   align-items: center;
   width: 100%;
-  min-height: 3.75rem;
+  min-height: var(--ds-space-15);
   padding: var(--ds-space-2-5) var(--ds-space-6);
   border: 0;
   color: inherit;
@@ -480,8 +480,8 @@ button.user-profile-dialog-row:focus-visible {
 
 .user-profile-dialog-trailing-action {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
   padding: 0;
   place-items: center;
   border: 0;
@@ -508,9 +508,9 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-story,
 .user-profile-dialog-gift {
   display: grid;
-  width: 3rem;
-  height: 3rem;
-  flex: 0 0 3rem;
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
+  flex: 0 0 var(--ds-space-12);
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -523,8 +523,8 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-story:focus-visible,
 .user-profile-dialog-gift:hover,
 .user-profile-dialog-gift:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-0-5);
 }
 
 .user-profile-dialog-loading {
@@ -534,7 +534,7 @@ button.user-profile-dialog-row:focus-visible {
 }
 
 .user-profile-dialog-loading-line {
-  height: 1rem;
+  height: var(--ds-space-4);
   border-radius: var(--ds-radius-md);
   background: var(--light-secondary-text-color);
 }

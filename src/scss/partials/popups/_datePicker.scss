@@ -1,13 +1,13 @@
 @use "../../shared" as *;
 
 .popup-schedule {
-  --popup-width: 420px;
-  --date-picker-cell: 2.5rem;
-  --date-picker-scroll-height: 312px;
+  --popup-width: var(--ds-size-420);
+  --date-picker-cell: var(--ds-space-10);
+  --date-picker-scroll-height: var(--ds-size-320);
 
   @include respond-to(handhelds) {
-    --popup-width: 312px;
-    --date-picker-scroll-height: 280px;
+    --popup-width: var(--ds-size-320);
+    --date-picker-scroll-height: var(--ds-size-280);
   }
 
   .popup-body {
@@ -142,7 +142,7 @@
         content: '';
         z-index: 0;
         background-color: transparent;
-        transition: background-color .12s;
+        transition: background-color var(--ds-duration-fast);
       }
 
       // Hover — light-grey circle on the 2.5rem element (not on the bar).
@@ -200,12 +200,12 @@
       // round the bar's outer corner so it doesn't clip flat against the
       // grid boundary.
       &.range-edge-left::after {
-        border-top-left-radius: 999px;
-        border-bottom-left-radius: 999px;
+        border-top-left-radius: var(--ds-radius-pill);
+        border-bottom-left-radius: var(--ds-radius-pill);
       }
       &.range-edge-right::after {
-        border-top-right-radius: 999px;
-        border-bottom-right-radius: 999px;
+        border-top-right-radius: var(--ds-radius-pill);
+        border-bottom-right-radius: var(--ds-radius-pill);
       }
 
       // For NON-endpoint row-edge cells: also clip the bar to align with the
@@ -337,7 +337,7 @@
       }
 
       .input-field {
-        width: 80px;
+        width: var(--ds-size-80);
 
         &-input {
           text-align: center;

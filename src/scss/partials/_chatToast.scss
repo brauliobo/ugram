@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: space-between;
   width: max-content;
-  max-width: string.unquote("min(calc(100% - 1rem), 400px)");
+  max-width: string.unquote("min(calc(100% - var(--ds-space-4)), var(--ds-size-400))");
 
   .tooltip-notch {
     display: none;
@@ -33,7 +33,7 @@
   // Rises into place while the tooltip parts fade in.
   &--fade.tooltip {
     &.mounted {
-      transform: translate(-50%, -1rem);
+      transform: translate(-50%, calc(var(--ds-space-4) * -1));
     }
 
     &.is-visible.forwards {
@@ -48,7 +48,7 @@
     z-index: 1;
 
     &.mounted {
-      transform: translate(-50%, calc(-100% - 10px));
+      transform: translate(-50%, calc(-100% - var(--ds-space-2-5)));
     }
 
     &.is-visible.forwards {

@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
 .popup-report-ad-comment-input {
   width: 100%;
   padding: var(--ds-space-3);
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md-lg);
   background: var(--surface-color);
   color: var(--primary-text-color);

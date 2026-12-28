@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .search-super {
-  --super-offset: 1rem;
+  --super-offset: var(--ds-space-4);
   --super-height: calc(var(--100vh-inset) - var(--super-offset));
   $menu-offset: $menu-height + $section-rounded-padding;
   width: 100%;
@@ -18,7 +18,7 @@
 
   &-tabs-scrollable {
 	  position: sticky !important;
-    top: 1rem;
+    top: var(--ds-space-4);
     z-index: 2;
     background-color: var(--surface-color);
     top: var(--super-offset);
@@ -68,7 +68,7 @@
     padding: var(--ds-space-2) 0 0;
     opacity: 0;
     visibility: hidden;
-    transition: opacity .2s ease, visibility 0s .2s;
+    transition: opacity var(--ds-duration-md) ease, visibility 0s var(--ds-duration-md);
 
     .service-msg {
       background-color: rgba(0, 0, 0, 0.3);
@@ -82,7 +82,7 @@
     &.is-visible {
       opacity: .99999;
       visibility: visible;
-      transition: opacity .2s ease;
+      transition: opacity var(--ds-duration-md) ease;
     }
 
     body.animation-level-0 & {
@@ -92,7 +92,7 @@
 
   &-tab-container {
     position: relative;
-    min-height: 150px;
+    min-height: var(--ds-size-150);
     background: none !important;
   }
 
@@ -113,12 +113,12 @@
     .preloader {
       padding: 0;
       position: absolute !important;
-      top: 100px;
+      top: var(--ds-size-100);
       transform: translate(-50%);
 
       > svg {
-        height: 50px;
-        width: 50px;
+        height: var(--ds-space-12-5);
+        width: var(--ds-space-12-5);
       }
     }
   }
@@ -169,9 +169,9 @@
 
   .video-time {
     position: absolute;
-    inset-inline-start: 5px;
-    top: 4px;
-    height: 18px;
+    inset-inline-start: var(--ds-space-1-25);
+    top: var(--ds-space-1);
+    height: var(--ds-space-4-5);
     border-radius: var(--ds-radius-xs);
     background-color: var(--message-time-background);
     padding: 0px var(--ds-space-1-5) 0px var(--ds-space-1);
@@ -184,14 +184,14 @@
   &-content-media,
   &-content-stories {
     .checkbox-field {
-      inset-inline-end: .25rem;
-      top: .25rem;
+      inset-inline-end: var(--ds-space-1);
+      top: var(--ds-space-1);
     }
   }
 
   .checkbox {
     &-box {
-      box-shadow: 0px 0px 3px 0px rgb(0 0 0 / 40%);
+      box-shadow: 0px 0px var(--ds-space-0-75) 0px rgb(0 0 0 / 40%);
 
       &-border {
         border-color: #fff;
@@ -227,9 +227,9 @@
 
   &-content-files {
     .document {
-      --icon-size: 3rem;
+      --icon-size: var(--ds-space-12);
       --icon-margin: var(--ds-space-3);
-      height: calc(48px + 1.5rem);
+      height: calc(var(--ds-space-12) + var(--ds-space-6));
 
       &-ico, 
       &-download {
@@ -254,18 +254,18 @@
       padding-inline-start: var(--ds-space-16);
       position: relative;
       overflow: hidden;
-      min-height: 3.875rem;
+      min-height: var(--ds-space-15-5);
       cursor: pointer;
       justify-content: flex-start;
     }
 
     .row-media {
-      height: 3rem;
-      width: 3rem;
+      height: var(--ds-space-12);
+      width: var(--ds-space-12);
       border-radius: var(--ds-radius-sm);
       overflow: hidden;
       position: absolute;
-      inset-inline-start: .6875rem;
+      inset-inline-start: var(--ds-space-2-5);
 
       &.empty {
         display: flex;
@@ -319,7 +319,7 @@
       margin-bottom: var(--ds-space-6);
 
       @include respond-to(not-handhelds) {
-        max-width: 377px;
+        max-width: var(--ds-size-384);
       }
 
       &.audio-show-progress .audio-subtitle {
@@ -362,7 +362,7 @@
 
   &-content-saved {
     .checkbox-field {
-      --offset-left: 1.5rem !important;
+      --offset-left: var(--ds-space-6) !important;
       margin-top: var(--ds-space-8) !important;
     }
   }
@@ -377,7 +377,7 @@
     .search-super-nav-scrollable,
     .search-super-selection-container {
       @include animation-level(2) {
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
     }
     
@@ -446,8 +446,8 @@
     align-items: center;
     
     .media-sticker-wrapper {
-      width: 18px;
-      height: 18px;
+      width: var(--ds-space-4-5);
+      height: var(--ds-space-4-5);
       position: relative;
     }
 

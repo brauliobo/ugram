@@ -29,8 +29,8 @@ button.edit-bot-avatar.avatar-edit(
 .edit-bot-avatar {
   position: relative;
   display: block;
-  width: 120px;
-  height: 120px;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   padding: 0;
   margin: var(--ds-space-4) auto;
   overflow: hidden;
@@ -41,8 +41,8 @@ button.edit-bot-avatar.avatar-edit(
 }
 
 .edit-bot-avatar:focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 3px;
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-0-75);
 }
 
 .edit-bot-avatar-preview,

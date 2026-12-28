@@ -1,24 +1,24 @@
 .popup {
-  width: min(26.25rem, calc(100vw - 2rem));
-  min-height: 26rem;
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  min-height: var(--ds-size-420);
   padding: var(--ds-space-5);
 }
 
 .header {
   display: flex;
   justify-content: flex-start;
-  min-height: 2.5rem;
+  min-height: var(--ds-space-10);
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .illustration {
   display: grid;
   place-items: center;
-  min-height: 7.5rem;
+  min-height: var(--ds-size-120);
   font-size: var(--ds-text-5xl);
 }
 
@@ -29,7 +29,7 @@
 
 .subtitle {
   margin: var(--ds-space-3) auto 0;
-  max-width: 20rem;
+  max-width: var(--ds-size-320);
   color: var(--secondary-text-color);
   line-height: 1.4;
   text-align: center;
@@ -43,9 +43,9 @@
 
 .input {
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
+  border: var(--ds-border-width-hairline) solid var(--border-color, rgba(127, 127, 127, .35));
   border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
@@ -55,8 +55,8 @@
 
 .input:focus {
   border-color: var(--primary-color);
-  outline: 2px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-  outline-offset: 1px;
+  outline: var(--ds-border-width-medium) solid color-mix(in srgb, var(--primary-color) 30%, transparent);
+  outline-offset: var(--ds-space-px);
 }
 
 .error {
@@ -66,5 +66,5 @@
 }
 
 .form button {
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
 }

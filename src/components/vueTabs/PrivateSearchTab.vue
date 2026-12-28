@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
   display: flex;
   width: 100%;
   min-width: 0;
-  height: 2.5rem;
+  height: var(--ds-space-10);
   align-items: center;
   gap: var(--ds-space-2-5);
   padding-inline: var(--ds-space-3-5);
@@ -263,14 +263,14 @@ onBeforeUnmount(() => {
 }
 
 .private-search-clear {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--ds-space-7);
+  height: var(--ds-space-7);
   padding: 0;
 }
 
 .private-search-date {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-11);
   border-radius: 50%;
   color: var(--secondary-text-color);
 }
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
   }
 
   .private-search-header-field {
-    height: 2.75rem;
+    height: var(--ds-space-11);
   }
 }
 </style>

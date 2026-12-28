@@ -161,13 +161,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
-.ai-tone-popup-layout { display: flex; flex-direction: column; max-height: min(720px, 100vh); }
-.ai-tone-popup-header { display: flex; align-items: center; min-height: 4rem; padding: var(--ds-space-3) var(--ds-space-4); }
+.ai-tone-popup-layout { display: flex; flex-direction: column; max-height: min(var(--ds-size-720), 100vh); }
+.ai-tone-popup-header { display: flex; align-items: center; min-height: var(--ds-space-16); padding: var(--ds-space-3) var(--ds-space-4); }
 .ai-tone-popup-body { overflow: auto; padding: 0 var(--ds-space-5) var(--ds-space-4); }
 .ai-tone-field { display: grid; gap: var(--ds-space-1-5); margin-bottom: var(--ds-space-4); font-weight: var(--font-weight-bold); }
 .ai-tone-field input,
-.ai-tone-field textarea { padding: var(--ds-space-3); border: 1px solid var(--border-color); border-radius: var(--ds-radius-lg); background: var(--surface-color); color: var(--primary-text-color); font: inherit; }
-.ai-tone-field textarea { min-height: 7rem; resize: vertical; }
+.ai-tone-field textarea { padding: var(--ds-space-3); border: var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--surface-color); color: var(--primary-text-color); font: inherit; }
+.ai-tone-field textarea { min-height: var(--ds-size-112); resize: vertical; }
 .ai-tone-field small { color: var(--secondary-text-color); font-weight: normal; }
 .ai-tone-author { display: flex; gap: var(--ds-space-2); align-items: center; }
 .ai-tone-error { color: var(--danger-color); text-align: center; }

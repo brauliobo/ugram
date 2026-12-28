@@ -34,7 +34,7 @@
   // `animateIn`: the whole-text selection fades in, then narrows down onto the match
   // (durations must match NARROW_APPEAR / NARROW_DURATION in helpers/dom/textHighlight.ts)
   &.is-intro {
-    transition: opacity .2s ease;
+    transition: opacity var(--ds-duration-md) ease;
   }
 
   &.is-appearing {
@@ -42,7 +42,7 @@
   }
 
   &.is-narrowing &-box {
-    transition: transform .4s cubic-bezier(.22, 1, .36, 1), opacity .4s ease;
+    transition: transform var(--ds-duration-xl) cubic-bezier(.22, 1, .36, 1), opacity var(--ds-duration-xl) ease;
   }
 }
 

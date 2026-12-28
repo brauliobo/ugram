@@ -100,7 +100,7 @@ ul.chatlist {
     --row-subtitle-size: var(--ds-text-base);
     --row-subtitle-leading: var(--ds-leading-snug);
     --background: unset;
-    min-height: var(--ugram-ux-chat-list-row-height, 4.25rem);
+    min-height: var(--ugram-ux-chat-list-row-height, var(--ds-size-68));
 
     .row-title {
       font-weight: var(--ds-weight-medium);
@@ -134,12 +134,12 @@ ul.chatlist {
         &.animating {
           &.forwards {
             .dialog-muted-icon {
-              animation: fade-in-opacity .2s ease-in-out forwards;
+              animation: fade-in-opacity var(--ds-duration-md) ease-in-out forwards;
             }
           }
 
           &.backwards .dialog-muted-icon {
-            animation: fade-in-backwards-opacity .2s ease-in-out forwards;
+            animation: fade-in-backwards-opacity var(--ds-duration-md) ease-in-out forwards;
           }
         }
       }
@@ -156,13 +156,13 @@ ul.chatlist {
     }
 
     .row-title .topic-icon {
-      --size: 1.375rem;
+      --size: var(--ds-space-5-5);
       margin-inline-end: var(--ds-space-1);
     }
 
     .row-title .emoji-topic-icon {
-      --full-size: 22px;
-      --size: 20px;
+      --full-size: var(--ds-space-5-5);
+      --size: var(--ds-space-5);
 
       width: var(--full-size);
       height: var(--full-size);
@@ -345,8 +345,8 @@ ul.chatlist {
 
         .topic-icon {
           flex: 0 0 auto;
-          width: 20px;
-          height: 20px;
+          width: var(--ds-space-5);
+          height: var(--ds-space-5);
           margin-inline-end: var(--ds-space-1);
           overflow: hidden;
         }
@@ -371,7 +371,7 @@ ul.chatlist {
 
     .peer-typing-text {
       display: inline-flex;
-      transform: translateY(-2px);
+      transform: translateY(calc(var(--ds-space-0-5) * -1));
     }
   }
 
@@ -394,15 +394,15 @@ ul.chatlist {
     .emoji-image {
       vertical-align: top;
       margin-top: var(--ds-space-px);
-      width: 18px;
-      height: 18px;
+      width: var(--ds-space-4-5);
+      height: var(--ds-space-4-5);
     }
   }
 
   .user-last-message {
     .emoji-image {
-      width: 20px;
-      height: 20px;
+      width: var(--ds-space-5);
+      height: var(--ds-space-5);
       margin-top: calc(var(--ds-space-0-5) * -1);
     }
 
@@ -426,8 +426,8 @@ ul.chatlist {
     vertical-align: middle;
     color: var(--chatlist-status-color);
     line-height: 1;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: var(--ds-space-5);
+    height: var(--ds-space-5);
     font-size: var(--ds-text-2xl);
     position: relative;
     margin-top: calc(var(--ds-space-px) * -1);
@@ -463,7 +463,7 @@ ul.chatlist {
   }
 
   .not-visited {
-    --size: .5rem;
+    --size: var(--ds-space-2);
     --padding: 0;
     background-color: var(--secondary-color) !important;
   }
@@ -482,7 +482,7 @@ ul.chatlist {
 
       .chatlist-top.with-placeholder {
         &.has-contacts {
-          height: 24.125rem;
+          height: var(--ds-size-384);
         }
 
         .empty-placeholder-dialogs {
@@ -506,13 +506,13 @@ ul.chatlist {
       }
 
       &.is-visible.forwards {
-        height: 4rem;
+        height: var(--ds-space-16);
       }
     }
 
     .row-icon {
       position: absolute;
-      right: .5rem;
+      right: var(--ds-space-2);
       font-size: var(--ds-text-3xl);
       color: var(--secondary-text-color);
     }
@@ -526,7 +526,7 @@ ul.chatlist {
 
   &-bottom {
     // flex: 1 1 auto;
-    max-height: 36.375rem;
+    max-height: var(--ds-size-600);
 
     .sidebar-left-section {
       padding-bottom: 0;
@@ -608,13 +608,13 @@ ul.chatlist {
 
       &.avatar-badge {
         // --padding: .375rem;
-        --size: 1.625rem;
+        --size: var(--ds-space-6-5);
         margin: 0;
         position: absolute;
-        right: calc(100% - 4.0625rem);
-        top: 2.4375rem;
+        right: calc(100% - var(--ds-size-68));
+        top: var(--ds-space-9-5);
         // border: 2px solid var(--surface-color);
-        border: 2px solid var(--background, var(--surface-color));
+        border: var(--ds-border-width-medium) solid var(--background, var(--surface-color));
         pointer-events: none;
 
         @include animation-level(2) {
@@ -668,7 +668,7 @@ ul.chatlist {
 
         // * the global ring is drawn inside, in the very colour this pill is filled with
         :root:where(.a11y) &:focus-visible {
-          outline-offset: 2px;
+          outline-offset: var(--ds-space-0-5);
         }
 
         @include hover() {
@@ -687,8 +687,8 @@ ul.chatlist {
     }
 
     &-media {
-      width: 1.25rem;
-      height: 1.25rem;
+      width: var(--ds-space-5);
+      height: var(--ds-space-5);
       line-height: var(--type-body-leading);
       position: relative;
       flex: 0 0 auto;
@@ -738,8 +738,8 @@ ul.chatlist {
     &-ico {
       display: inline-block;
       vertical-align: middle;
-      width: 20px;
-      height: 20px;
+      width: var(--ds-space-5);
+      height: var(--ds-space-5);
       line-height: var(--ds-leading-snug);
       color: var(--chatlist-pinned-color);
 
@@ -752,14 +752,14 @@ ul.chatlist {
 
   &-group-call-icon {
     position: absolute;
-    inset-inline-start: 45px;
-    top: 45px;
-    border: 2px solid var(--surface-color);
+    inset-inline-start: var(--ds-space-11);
+    top: var(--ds-space-11);
+    border: var(--ds-border-surface);
     overflow: hidden;
     border-radius: 50%;
     background-color: var(--avatar-online-color);
-    width: 20px;
-    height: 20px;
+    width: var(--ds-space-5);
+    height: var(--ds-space-5);
     z-index: 2;
   }
 

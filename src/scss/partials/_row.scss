@@ -13,7 +13,7 @@ button.row {
 }
 
 .row {
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   position: relative;
   padding-block: var(--spacing-2);
   padding-inline: var(--spacing-4);
@@ -24,7 +24,7 @@ button.row {
 
   &.no-subtitle,
   &.row-small {
-    min-height: 3rem;
+    min-height: var(--ds-space-12);
     padding-top: var(--spacing-1);
     padding-bottom: var(--spacing-1);
   }
@@ -82,7 +82,7 @@ button.row {
     padding-inline-start: var(--ds-space-4) !important;
 
     &.row-with-padding {
-      grid-template-columns: 3.5rem 1fr auto;
+      grid-template-columns: var(--ds-space-14) 1fr auto;
     }
 
     &.no-subtitle {
@@ -121,7 +121,7 @@ button.row {
     .checkbox-field {
       --offset-left: 0 !important;
       grid-area: left;
-      width: 3.5rem;
+      width: var(--ds-space-14);
       position: relative !important;
       margin: 0 !important;
       padding: 0 !important;
@@ -141,7 +141,7 @@ button.row {
   }
 
   &-big {
-    min-height: 4.5rem;
+    min-height: var(--ds-size-72);
     padding-block: var(--ds-space-2);
     padding-inline: var(--ds-space-4) var(--ds-space-3);
   }
@@ -200,7 +200,7 @@ button.row {
     &-row {
       &.with-delimiter {
         .row-title:first-child {
-          border-right: 1px solid var(--border-color);
+          border-right: var(--ds-border);
         }
       }
     }
@@ -217,7 +217,7 @@ button.row {
       display: inline-block;
       line-height: 1;
       position: relative;
-      top: -1px;
+      top: calc(var(--ds-space-px) * -1);
     }
   }
 
@@ -252,7 +252,7 @@ button.row {
     /* .row-title */
     .row-icon {
       position: absolute;
-      inset-inline-start: 1rem;
+      inset-inline-start: var(--ds-space-4);
       font-size: var(--ds-text-3xl);
       color: var(--secondary-text-color);
       pointer-events: none;
@@ -265,7 +265,7 @@ button.row {
       &-text {
         font-size: var(--ds-text-md);
         font-weight: var(--font-weight-bold);
-        letter-spacing: .02em;
+        letter-spacing: var(--ds-tracking-normal);
       }
 
       &-premium-color {
@@ -307,13 +307,13 @@ button.row {
 
     &-icon {
       font-size: var(--ds-text-3xl);
-      height: 1.5rem;
+      height: var(--ds-space-6);
       line-height: 1;
       color: var(--secondary-text-color);
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      inset-inline-end: .75rem;
+      inset-inline-end: var(--ds-space-3);
       pointer-events: none;
       opacity: 0;
     }
@@ -450,44 +450,44 @@ button.row {
   }
 
   &-media {
-    width: 2.25rem !important;
-    height: 2.25rem !important;
+    width: var(--ds-space-9) !important;
+    height: var(--ds-space-9) !important;
     position: absolute !important;
     margin: 0 !important;
-    inset-inline-start: .75rem;
+    inset-inline-start: var(--ds-space-3);
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
 
     &-small {
-      width: 2rem !important;
-      height: 2rem !important;
-      inset-inline-start: .75rem !important;
+      width: var(--ds-space-8) !important;
+      height: var(--ds-space-8) !important;
+      inset-inline-start: var(--ds-space-3) !important;
     }
 
     &-40 {
-      width: 2.625rem !important;
-      height: 2.625rem !important;
-      inset-inline-start: .75rem !important;
+      width: var(--ds-space-10-5) !important;
+      height: var(--ds-space-10-5) !important;
+      inset-inline-start: var(--ds-space-3) !important;
     }
 
     &-abitbigger {
-      width: 2.625rem !important;
-      height: 2.625rem !important;
-      inset-inline-start: .75rem !important;
+      width: var(--ds-space-10-5) !important;
+      height: var(--ds-space-10-5) !important;
+      inset-inline-start: var(--ds-space-3) !important;
     }
 
     &-big {
-      width: 3rem !important;
-      height: 3rem !important;
-      inset-inline-start: .5rem !important;
+      width: var(--ds-space-12) !important;
+      height: var(--ds-space-12) !important;
+      inset-inline-start: var(--ds-space-2) !important;
     }
 
     &-bigger {
-      width: 3.375rem !important;
-      height: 3.375rem !important;
-      inset-inline-start: .5625rem !important; // it's wrong but old chatlist has it
+      width: var(--ds-space-13-5) !important;
+      height: var(--ds-space-13-5) !important;
+      inset-inline-start: var(--ds-space-2-25) !important; // it's wrong but old chatlist has it
     }
   }
 

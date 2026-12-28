@@ -53,6 +53,6 @@ onBeforeUnmount(() => lifecycle.dispose());
 .age-verification-button {
   width: 100%;
   margin-top: var(--ds-space-6);
-  height: 2.5rem;
+  height: var(--ds-space-10);
 }
 </style>

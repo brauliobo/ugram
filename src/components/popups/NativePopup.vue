@@ -221,8 +221,8 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .vue-popup-dialog {
-  --popup-width: 27rem;
-  --popup-max-width: 27rem;
+  --popup-width: var(--ds-size-420);
+  --popup-max-width: var(--ds-size-420);
   --popup-border-radius: var(--ds-radius-xl);
   z-index: 100;
   padding: var(--ds-space-4);
@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
   }
 
   .popup-header {
-    min-height: 4rem;
+    min-height: var(--ds-space-16);
     height: auto;
     gap: var(--ds-space-3);
     padding: var(--ds-space-3) var(--ds-space-5) var(--ds-space-2);
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
   }
 
   .popup-native-avatar {
-    flex: 0 0 2rem;
+    flex: 0 0 var(--ds-space-8);
   }
 
   .popup-body {
@@ -276,10 +276,10 @@ onBeforeUnmount(() => {
 
   .popup-native-choice {
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr);
+    grid-template-columns: var(--ds-space-6) minmax(0, 1fr);
     align-items: center;
     gap: var(--ds-space-3);
-    min-height: 2.75rem;
+    min-height: var(--ds-space-11);
     padding: var(--ds-space-1-5) var(--ds-space-2);
     border-radius: var(--ds-radius-lg);
     cursor: pointer;
@@ -289,8 +289,8 @@ onBeforeUnmount(() => {
     }
 
     input {
-      width: 1.125rem;
-      height: 1.125rem;
+      width: var(--ds-space-4-5);
+      height: var(--ds-space-4-5);
       margin: 0;
       accent-color: var(--primary-color);
     }
@@ -310,8 +310,8 @@ onBeforeUnmount(() => {
   }
 
   .popup-button {
-    min-width: 5rem;
-    min-height: 2.5rem;
+    min-width: var(--ds-size-80);
+    min-height: var(--ds-space-10);
     border-radius: var(--ds-radius-2xl);
     font-size: var(--type-button-size);
   }
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
 
     .popup-container {
       width: 100%;
-      max-height: calc(100dvh - 1.5rem);
+      max-height: calc(100dvh - var(--ds-space-6));
     }
 
     .popup-header,

@@ -1,5 +1,5 @@
 .wrap {
-  max-width: 12rem;
+  max-width: var(--ds-size-192);
   padding-block: var(--ds-space-2);
 
   :global(.bubble-service-button) {

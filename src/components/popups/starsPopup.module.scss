@@ -1,6 +1,6 @@
 .popup {
-  width: min(34rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-5);
   text-align: center;
@@ -12,14 +12,14 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .illustration {
   display: grid;
   place-items: center;
-  min-height: 7rem;
+  min-height: var(--ds-size-112);
   font-size: var(--ds-text-5xl);
 }
 
@@ -29,7 +29,7 @@
 
 .subtitle {
   margin: var(--ds-space-3) auto 0;
-  max-width: 24rem;
+  max-width: var(--ds-size-384);
   color: var(--secondary-text-color);
   line-height: 1.45;
 }
@@ -66,7 +66,7 @@
 .option {
   display: grid;
   gap: var(--ds-space-1);
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   padding: var(--ds-space-3);
   border: 0;
   border-radius: var(--ds-radius-lg);
@@ -99,6 +99,6 @@
 .loading {
   display: grid;
   place-items: center;
-  min-height: 10rem;
+  min-height: var(--ds-size-160);
   color: var(--secondary-text-color);
 }

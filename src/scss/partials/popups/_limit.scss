@@ -2,7 +2,7 @@
 
 .popup-limit {
   .popup-container {
-    min-width: string.unquote('min(100%, 22.5rem)');
+    min-width: string.unquote('min(100%, var(--ds-size-360))');
   }
 
   .popup-body {
@@ -10,6 +10,6 @@
   }
 
   .scrollable-y {
-    height: 15rem;
+    height: var(--ds-size-240);
   }
 }

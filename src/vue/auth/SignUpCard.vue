@@ -109,7 +109,7 @@ div(:class="[authStyles.card, authStyles.pageSignUp]" data-testid="auth-sign-up-
     button.avatar-edit(
       type="button"
       :class="[mediaStyles.sticker, authStyles.avatarButton]"
-      style="--sticker-size: 120px"
+      style="--sticker-size: var(--ds-size-120)"
       data-testid="auth-sign-up-avatar"
       :aria-label="t('AttachPhoto')"
       :disabled="submitting"

@@ -100,8 +100,8 @@ onBeforeUnmount(() => {
 .log-filters-popup-content {
   display: flex;
   flex-direction: column;
-  min-width: 20rem;
-  max-height: 36rem;
+  min-width: var(--ds-size-320);
+  max-height: var(--ds-size-600);
   min-height: 0;
 }
 
@@ -125,7 +125,7 @@ onBeforeUnmount(() => {
 .log-filters-popup-item {
   display: flex;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--ds-space-10);
   align-items: center;
   gap: var(--ds-space-2-5);
   border: 0;
@@ -140,8 +140,8 @@ onBeforeUnmount(() => {
 
 .log-filters-popup-group input,
 .log-filters-popup-item input {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
   accent-color: var(--primary-color);
 }
 

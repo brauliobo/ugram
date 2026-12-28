@@ -1,7 +1,7 @@
 .popup-sponsored {
   .popup-header {
     height: auto;
-    min-height: 2.5rem;
+    min-height: var(--ds-space-10);
     padding-top: var(--ds-space-1-5);
     padding-bottom: var(--ds-space-1-5);
     margin-top: calc(var(--ds-space-1-5) * -1);
@@ -19,9 +19,9 @@
 
   .scrollable-y {
     position: relative;
-    max-height: 25rem;
+    max-height: var(--ds-size-400);
     margin: 0 calc(var(--ds-space-6) * -1);
-    width: calc(100% + 3rem);
+    width: calc(100% + var(--ds-space-12));
     padding: 0 var(--ds-space-6);
     user-select: text;
   }

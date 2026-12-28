@@ -98,11 +98,11 @@ section.group-call-join-as(data-testid="group-call-join-as-popup")
 </template>
 
 <style scoped>
-.group-call-join-as { min-width: min(24rem, 92vw); max-width: 28rem; padding: 0 var(--ds-space-4) var(--ds-space-4); }
+.group-call-join-as { min-width: min(var(--ds-size-384), 92vw); max-width: var(--ds-size-420); padding: 0 var(--ds-space-4) var(--ds-space-4); }
 .group-call-join-as__header { display: flex; align-items: center; gap: var(--ds-space-2); padding: var(--ds-space-3) 0; }
 .group-call-join-as__header .popup-title { flex: 1; margin: 0; text-align: center; }
 .group-call-join-as__about { margin: 0 var(--ds-space-4) var(--ds-space-3); color: var(--secondary-text-color); font-size: var(--ds-text-md); text-align: center; }
-.group-call-join-as__list { display: flex; flex-direction: column; gap: var(--ds-space-1); max-height: min(24rem, 52vh); overflow-y: auto; }
+.group-call-join-as__list { display: flex; flex-direction: column; gap: var(--ds-space-1); max-height: min(var(--ds-size-384), 52vh); overflow-y: auto; }
 .group-call-join-as__row { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-2) var(--ds-space-2-5); border: 0; border-radius: var(--ds-radius-md-lg); background: transparent; color: inherit; text-align: start; }
 .group-call-join-as__row:hover, .group-call-join-as__row.selected { background: var(--hover-color); }
 .group-call-join-as__copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--ds-space-0-5); }

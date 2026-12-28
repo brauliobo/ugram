@@ -6,7 +6,7 @@
 
 .border {
   position: absolute;
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: #{$border-radius};
   inset: 0;
   pointer-events: none;
@@ -24,12 +24,12 @@
   overflow: hidden;
 
   &.bordered {
-    border: 1px solid transparent;
+    border: var(--ds-border-transparent);
     border-style: hidden;
 
     .genericCell,
     .genericHeaderCell {
-      border: 1px solid var(--border-color);
+      border: var(--ds-border);
     }
   }
 }
@@ -45,7 +45,7 @@
   padding: var(--ds-space-2);
   vertical-align: top;
   text-align: left;
-  border: 1px solid transparent;
+  border: var(--ds-border-transparent);
 
   &.cellAlignCenter { text-align: center; }
   &.cellAlignRight { text-align: right; }

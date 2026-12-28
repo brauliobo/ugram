@@ -11,7 +11,7 @@
       position: relative;
       cursor: pointer;
       z-index: 1;
-      min-height: 276px;
+      min-height: var(--ds-size-280);
       // * the middle of the circle in the collapsed header, higher over the buttons: the circle's own
       // * place (`-fake`) and the middle of a collectible status's background
       --profile-avatar-center-y: 48%;
@@ -104,8 +104,8 @@
             position: absolute;
             inset: 0;
             margin: auto;
-            width: 2.5rem;
-            height: 2.5rem;
+            width: var(--ds-space-10);
+            height: var(--ds-space-10);
             z-index: 3;
             pointer-events: all;
           }
@@ -121,7 +121,7 @@
       flex-wrap: nowrap;
       transform: translate(0, 0);
       transform-origin: left top;
-      transition: transform .2s ease-in-out;
+      transition: transform var(--ds-duration-md) ease-in-out;
       position: absolute;
     }
 
@@ -137,7 +137,7 @@
       position: relative;
 
       .avatar-star {
-        --size: 420px;
+        --size: var(--ds-size-420);
         opacity: 0;
 
         @include animation-level(2) {
@@ -179,7 +179,7 @@
         transform: scale(1);
 
         @include animation-level(2) {
-          transition: opacity .05s, transform var(--transition-standard-in);
+          transition: opacity var(--ds-duration-instant), transform var(--transition-standard-in);
         }
       }
 
@@ -197,7 +197,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 100px;
+      height: var(--ds-size-100);
       background: linear-gradient(360deg, rgba(0, 0, 0, .3) 8.98%, rgba(0, 0, 0, 0) 100%);
       pointer-events: none;
 
@@ -220,13 +220,13 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      inset-inline: 1rem;
-      bottom: 0.4375rem;
+      inset-inline: var(--ds-space-4);
+      bottom: var(--ds-space-1-75);
       pointer-events: none;
       transform: translateY(0);
 
       .has-music & {
-        bottom: 1.9375rem;
+        bottom: var(--ds-space-7-5);
       }
 
       @include animation-level(2) {
@@ -288,10 +288,10 @@
     &-tabs {
       display: flex;
       position: absolute;
-      top: .5rem;
-      left: .375rem;
-      right: .375rem;
-      height: .125rem;
+      top: var(--ds-space-2);
+      left: var(--ds-space-1-5);
+      right: var(--ds-space-1-5);
+      height: var(--ds-space-0-5);
       pointer-events: none;
 
       @include animation-level(2) {
@@ -306,7 +306,7 @@
       margin: 0 var(--ds-space-0-5);
       background-color: #fff;
       opacity: .2;
-      transition: opacity .2s ease-in-out;
+      transition: opacity var(--ds-duration-md) ease-in-out;
       //min-width: 1.6875rem;
       height: inherit;
       position: relative;
@@ -343,7 +343,7 @@
       opacity: 0;
 
       @include animation-level(2) {
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
 
       &-icon {
@@ -352,7 +352,7 @@
         transform: translateY(-50%);
         font-size: var(--ds-text-5xl);
         color: #fff;
-        left: .625rem;
+        left: var(--ds-space-2-5);
       }
 
       .profile-avatars-container:not(.is-swiping) & {
@@ -374,7 +374,7 @@
 
         .profile-avatars-arrow-icon {
           left: auto;
-          right: .625rem;
+          right: var(--ds-space-2-5);
         }
       }
     }
@@ -385,7 +385,7 @@
       left: 50%;
       transform: translate(-50%, -50%);
       mix-blend-mode: overlay;
-      transition: opacity 100ms ease-in-out, transform 100ms ease-in-out;
+      transition: opacity var(--ds-duration-xs) ease-in-out, transform var(--ds-duration-xs) ease-in-out;
       transform-origin: 50% 25%;
 
       .profile-container:not(.is-collapsed) & {
@@ -394,7 +394,7 @@
       }
 
       @include respond-to(handhelds) {
-        top: 24px;
+        top: var(--ds-space-6);
         transform: translateX(-50%) scale(calc(var(--middle-column-width-value) / 420));
         height: auto;
 
@@ -451,10 +451,10 @@
   }
 
   &-change-avatar {
-    --size: 3.375rem;
+    --size: var(--ds-space-13-5);
     position: absolute !important;
     top: calc(var(--size) / -2);
-    inset-inline-end: 1.25rem;
+    inset-inline-end: var(--ds-space-5);
     transform: none;
     transition: none !important;
 
@@ -491,7 +491,7 @@
 
       .profile-avatars-gradient {
         transition-delay: 0s;
-        transition-duration: 100ms;
+        transition-duration: var(--ds-duration-xs);
       }
 
       .profile-avatars-info {
@@ -504,7 +504,7 @@
         }
 
         .profile-name {
-          max-width: 21.25rem;
+          max-width: var(--ds-size-320);
         }
       }
 
@@ -517,7 +517,7 @@
       .has-stories .profile-avatars-avatar-first {
         opacity: 0;
         transform: scale(.8916666667);
-        transition-delay: calc(var(--transition-standard-in-time) - .05s), 0s;
+        transition-delay: calc(var(--transition-standard-in-time) - var(--ds-duration-instant)), 0s;
       }
 
       .profile-subtitle-text,
@@ -618,7 +618,7 @@
     }
 
     .sidebar-header {
-      --transition: .1s ease-in-out;
+      --transition: var(--ds-duration-xs) ease-in-out;
       background-color: var(--surface-color);
       position: absolute;
       inset-inline: 0;
@@ -674,7 +674,7 @@
     line-height: var(--type-profile-name-leading);
     font-weight: var(--font-weight-bold);
 	  min-width: 0;
-    max-width: 21.25rem;
+    max-width: var(--ds-size-320);
     margin: 0 auto;
     color: var(--primary-text-color);
     display: flex;
@@ -702,15 +702,15 @@
     }
 
     .profile-avatars-info[data-stories-count="3"] & {
-      max-width: 18rem;
+      max-width: var(--ds-size-280);
     }
 
     .profile-avatars-info[data-stories-count="2"] & {
-      max-width: 19rem;
+      max-width: var(--ds-size-320);
     }
 
     .profile-avatars-info[data-stories-count="1"] & {
-      max-width: 20rem;
+      max-width: var(--ds-size-320);
     }
   }
 
@@ -747,7 +747,7 @@
 
     @include respond-to(handhelds) {
       margin: 0 auto var(--ds-space-2-5);
-      --size: 100px;
+      --size: var(--ds-size-100);
       --multiplier: .54;
     }
   }
@@ -760,18 +760,18 @@
 
   &-pinned-gifts {
     position: absolute;
-    width: 120px;
-    height: 120px;
-    top: 4.5rem;
+    width: var(--ds-size-120);
+    height: var(--ds-size-120);
+    top: var(--ds-size-72);
     left: 50%;
     transform: translateX(-50%) scale(1);
     opacity: 1;
-    transition: opacity 100ms ease-in-out, transform 100ms ease-in-out;
+    transition: opacity var(--ds-duration-xs) ease-in-out, transform var(--ds-duration-xs) ease-in-out;
     transform-origin: center;
 
     @include respond-to(handhelds) {
       // костыль из-за того что аватар в мобилке имеет странные размеры
-      top: calc(2.5rem + 5vw);
+      top: calc(var(--ds-space-10) + 5vw);
       width: 28.5%;
       height: auto;
       aspect-ratio: 1/1;
@@ -791,39 +791,39 @@
     &::before {
       content: '';
       position: absolute;
-      inset: -1px;
+      inset: calc(var(--ds-space-px) * -1);
       background: var(--halo-color);
       border-radius: 50%;
-      filter: blur(15px) saturate(1.5);
+      filter: blur(var(--ds-blur-lg)) saturate(1.5);
     }
 
     position: absolute;
-    width: 30px;
-    height: 30px;
+    width: var(--ds-space-7-5);
+    height: var(--ds-space-7-5);
 
-    animation: profile-pinned-gift-fade-in 0.5s forwards;
+    animation: profile-pinned-gift-fade-in var(--ds-duration-2xl) forwards;
 
     @keyframes profile-pinned-gift-fade-in {
       0% {opacity: 0;}
       100% {opacity: 1;}
     }
 
-    &[data-idx="0"] { left: -40px; top: -3px; }
-    &[data-idx="1"] { left: -100px; top: 57px; }
-    &[data-idx="2"] { left: -35px; top: 87px; }
-    &[data-idx="3"] { right: -50px; top: 17px; }
-    &[data-idx="4"] { right: -110px; top: 37px; }
-    &[data-idx="5"] { right: -80px; top: 87px; }
+    &[data-idx="0"] { left: calc(var(--ds-space-10) * -1); top: calc(var(--ds-space-0-75) * -1); }
+    &[data-idx="1"] { left: calc(var(--ds-size-100) * -1); top: var(--ds-space-14); }
+    &[data-idx="2"] { left: calc(var(--ds-space-8-5) * -1); top: var(--ds-size-88); }
+    &[data-idx="3"] { right: calc(var(--ds-space-12-5) * -1); top: var(--ds-space-4); }
+    &[data-idx="4"] { right: calc(var(--ds-size-112) * -1); top: var(--ds-space-9); }
+    &[data-idx="5"] { right: calc(var(--ds-size-80) * -1); top: var(--ds-size-88); }
   }
 
   &-story-previews-container {
     position: absolute;
-    bottom: 0.75rem;
-    inset-inline-end: 1rem;
+    bottom: var(--ds-space-3);
+    inset-inline-end: var(--ds-space-4);
     z-index: 2;
 
     .has-music & {
-      bottom: 2.1875rem;
+      bottom: var(--ds-space-8-5);
     }
   }
 
@@ -835,11 +835,11 @@
     transform: translateX(0);
     transition: opacity var(--transition-standard-in), transform var(--transition-standard-in);
     transform-origin: right center;
-    transition-delay: 0.1s;
+    transition-delay: var(--ds-duration-xs);
 
     .profile-container.is-collapsed & {
       opacity: 0;
-      transform: translateX(12px);
+      transform: translateX(var(--ds-space-3));
       pointer-events: none;
       transition-delay: 0s;
     }
@@ -855,7 +855,7 @@
 
     .avatar-stories-simple {
       --offset: 0px;
-      mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #fff calc(100% - 2px));
+      mask: radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5)));
     }
 
     &:not(:first-child) {
@@ -867,7 +867,7 @@
 
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - 2px), #fff calc(100% - 2px)),
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
           linear-gradient(calc(90deg * var(--reflect)), transparent 27%, #fff 0);
         mask-composite: intersect;
       }
@@ -876,7 +876,7 @@
     &:not(:last-child) {
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - 2px), #fff calc(100% - 2px)),
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
           linear-gradient(calc(90deg * var(--reflect)), #fff 73%, transparent 0);
         mask-composite: intersect;
       }
@@ -885,7 +885,7 @@
     &:not(:first-child):not(:last-child) {
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - 2px), #fff calc(100% - 2px)),
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
           linear-gradient(calc(90deg * var(--reflect)), #fff 73%, transparent 0),
           linear-gradient(calc(90deg * var(--reflect)), transparent 27%, #fff 0);
         mask-composite: intersect;
@@ -910,7 +910,7 @@
   }
 
   &-bot-verification {
-    --custom-emoji-size: 1rem;
+    --custom-emoji-size: var(--ds-space-4);
     font-size: var(--type-caption-size);
     padding-inline: calc(var(--section-padding-inline) + var(--section-margin-inline));
     margin-bottom: var(--section-padding-bottom);
@@ -953,11 +953,11 @@
     pointer-events: all;
     transform: translateY(100%);
     transition: transform var(--transition-standard-in);
-    height: 1.5rem;
+    height: var(--ds-space-6);
     background: rgba(0, 0, 0, .2);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
-    letter-spacing: -0.24px;
+    letter-spacing: calc(var(--ds-space-0-25) * -1);
     padding-inline: var(--ds-space-2);
 
     .has-music & {
@@ -983,7 +983,7 @@
       left: 0;
       right: 0;
       overflow: hidden;
-      height: 1.5rem;
+      height: var(--ds-space-6);
       pointer-events: none;
     }
 
@@ -1035,11 +1035,11 @@
 
   &-albums {
     .stories-album-chip {
-      max-width: 8rem;
+      max-width: var(--ds-size-128);
     }
 
     .stories-album-chip {
-      max-width: 8rem;
+      max-width: var(--ds-size-128);
     }
 
     .my-stories-container & {
@@ -1076,7 +1076,7 @@
     align-items: center;
     justify-content: center;
     padding: var(--ds-space-8) 0;
-    height: calc(var(--100vh-inset) - 96px);
+    height: calc(var(--100vh-inset) - var(--ds-size-96));
     position: relative;
 
     .title {

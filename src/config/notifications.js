@@ -1,2 +1,7 @@
-export const NOTIFICATION_ICON_PATH = 'assets/img/logo_filled_rounded.png';
-export const NOTIFICATION_BADGE_PATH = 'assets/img/logo_plain.svg'; // masked
+import {
+  BRAND_NOTIFICATION_BADGE_PATH,
+  BRAND_NOTIFICATION_ICON_PATH
+} from '@config/brand';
+
+export const NOTIFICATION_ICON_PATH = BRAND_NOTIFICATION_ICON_PATH;
+export const NOTIFICATION_BADGE_PATH = BRAND_NOTIFICATION_BADGE_PATH; // masked

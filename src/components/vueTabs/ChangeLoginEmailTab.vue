@@ -97,7 +97,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 }
 
 .email-setup-page {
-  min-height: min(26.25rem, calc(100dvh - 5rem));
+  min-height: min(var(--ds-size-420), calc(100dvh - var(--ds-size-80)));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -126,7 +126,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 .email-setup-input {
   margin-top: var(--ds-space-10);
   width: 100%;
-  --height: 3rem;
+  --height: var(--ds-space-12);
   --border-radius: var(--ds-radius-lg);
   --padding: var(--ds-space-3);
 }
@@ -134,12 +134,12 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 .email-setup-footer {
   margin: var(--ds-space-8) 0 auto;
   width: 100%;
-  height: 3rem;
+  height: var(--ds-space-12);
 }
 
 .email-setup-button {
   width: 100%;
-  height: 3rem;
+  height: var(--ds-space-12);
   border-radius: var(--ds-radius-xl);
   text-transform: uppercase;
 }

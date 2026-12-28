@@ -9,7 +9,7 @@
 }
 
 .emoji {
-  --size: 4rem;
+  --size: var(--ds-space-16);
   width: var(--size);
   height: var(--size);
   display: flex;
@@ -32,7 +32,7 @@
 }
 
 .inputFieldScrollable {
-  max-height: 200px;
+  max-height: var(--ds-size-200);
   margin: var(--ds-space-1-5) 0;
 }
 
@@ -62,5 +62,5 @@
 
 .checkboxText {
   text-align: left;
-  max-width: 240px;
+  max-width: var(--ds-size-240);
 }

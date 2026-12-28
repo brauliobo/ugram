@@ -5,16 +5,16 @@
   $parent: ".inline-helper";
 
   &:not(.is-gallery) {
-    min-width: string.unquote("min(20rem, 100%)");
+    min-width: string.unquote("min(var(--ds-size-320), 100%)");
   }
 
   .scrollable {
     position: relative;
-    max-height: 232px;
+    max-height: var(--ds-size-240);
   }
 
   &-separator {
-    height: 1px;
+    height: var(--ds-space-px);
     width: 100%;
     margin-left: var(--ds-space-16);
     background-color: var(--border-color);
@@ -34,15 +34,15 @@
 
     #{$parent} {
       &-result {
-        height: 4rem;
+        height: var(--ds-space-16);
         padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-2) var(--ds-space-16);
         line-height: var(--line-height);
     
         &-preview {
           position: absolute;
-          left: .5rem;
-          width: 3rem !important;
-          height: 3rem !important;
+          left: var(--ds-space-2);
+          width: var(--ds-space-12) !important;
+          height: var(--ds-space-12) !important;
           overflow: hidden;
     
           &.empty {
@@ -128,7 +128,7 @@
 
   &.cant-send {
     width: 100% !important;
-    height: 3rem;
+    height: var(--ds-space-12);
 
     .scrollable-y {
       display: none;

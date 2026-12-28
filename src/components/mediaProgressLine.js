@@ -58,15 +58,24 @@ class MediaProgressLine extends RangeSelector {
             this.setProgress();
         };
         this.onPlay = () => {
+            const getRafWindow = () => this.container?.ownerDocument?.defaultView || window;
             const r = () => {
                 this.setProgress();
-                this.progressRAF = this.media.paused ? undefined : window.requestAnimationFrame(r);
+                if(this.media.paused) {
+                    this.progressRAF = undefined;
+                    this.progressRAFWindow = undefined;
+                    return;
+                }
+                const rafWin = getRafWindow();
+                this.progressRAFWindow = rafWin;
+                this.progressRAF = rafWin.requestAnimationFrame(r);
             };
-            if (this.progressRAF) {
-                window.cancelAnimationFrame(this.progressRAF);
+            if(this.progressRAF) {
+                (this.progressRAFWindow || window).cancelAnimationFrame(this.progressRAF);
                 this.progressRAF = undefined;
+                this.progressRAFWindow = undefined;
             }
-            if (this.streamable) {
+            if(this.streamable) {
                 this.setLoadProgress();
             }
             // this.lastOnPlayTime = Date.now();
@@ -234,7 +243,8 @@ class MediaProgressLine extends RangeSelector {
         </clipPath>
       </svg>
     `);
-        getOverlayRoot().append(this.clipPathSvg);
+        const clipHost = this.container?.ownerDocument?.body || getOverlayRoot();
+        clipHost.append(this.clipPathSvg);
         this.filledContainer.style.clipPath = `url(#${clipPathId})`;
     }
     getTimestampSegments(totalWidth) {
@@ -362,9 +372,10 @@ class MediaProgressLine extends RangeSelector {
         }
         this.container.removeEventListener('pointermove', this.onHover);
         this.container.removeEventListener('pointerout', this.onPointerOut);
-        if (this.progressRAF) {
-            window.cancelAnimationFrame(this.progressRAF);
+        if(this.progressRAF) {
+            (this.progressRAFWindow || window).cancelAnimationFrame(this.progressRAF);
             this.progressRAF = undefined;
+            this.progressRAFWindow = undefined;
         }
     }
     cleanup() {

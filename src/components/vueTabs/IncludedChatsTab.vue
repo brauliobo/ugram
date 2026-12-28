@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
 .included-chats-tab {
   display: flex;
   flex-direction: column;
-  min-height: min(72vh, 740px);
+  min-height: min(72vh, var(--ds-size-720));
 }
 
 .included-chats-categories {
@@ -172,7 +172,7 @@ onBeforeUnmount(() => {
   color: var(--primary-text-color);
   display: flex;
   gap: var(--ds-space-2-5);
-  min-height: 46px;
+  min-height: var(--ds-space-11-5);
   padding-inline: var(--ds-space-3);
   text-align: start;
 }
@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
   }
 
   .included-chats-tab {
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - var(--ds-space-14));
   }
 }
 </style>

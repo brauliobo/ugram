@@ -94,7 +94,7 @@ div.quick-reaction-settings(
 }
 
 .quick-reaction-settings .row {
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
 }
 
 .quick-reaction-settings .radio-field {
@@ -119,7 +119,7 @@ div.quick-reaction-settings(
 .quick-reaction-error {
   display: grid;
   gap: var(--ds-space-3);
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   place-items: center;
   text-align: center;
 }

@@ -5,7 +5,7 @@
   position: relative;
   padding: var(--ds-space-4);
   width: max-content;
-  max-width: 20rem;
+  max-width: var(--ds-size-320);
   gap: var(--ds-space-3);
 }
 
@@ -68,7 +68,7 @@
 }
 
 .footer {
-  --custom-emoji-size: 0.875rem;
+  --custom-emoji-size: var(--ds-space-3-5);
   font-size: var(--messages-secondary-text-size);
   color: #fff;
   opacity: 0.8;
@@ -93,7 +93,7 @@
 
 .spacerBottom {
   flex: 1;
-  min-height: 0.75rem;
+  min-height: var(--ds-space-3);
 }
 
 .commonChats {
@@ -119,6 +119,6 @@
 
   &Arrow {
     margin-inline-start: calc(var(--ds-space-1) * -1);
-    width: 4px;
+    width: var(--ds-space-1);
   }
 }

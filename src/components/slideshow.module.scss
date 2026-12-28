@@ -48,7 +48,7 @@
   align-items: center;
   flex-wrap: nowrap;
   transform-origin: left top;
-  transition: transform .2s ease-in-out;
+  transition: transform var(--ds-duration-md) ease-in-out;
   position: absolute;
   // top: 0;
   // left: 0;
@@ -71,10 +71,10 @@
 .Tabs {
   display: flex;
   position: absolute;
-  top: .5rem;
-  left: .375rem;
-  right: .375rem;
-  height: .125rem;
+  top: var(--ds-space-2);
+  left: var(--ds-space-1-5);
+  right: var(--ds-space-1-5);
+  height: var(--ds-space-0-5);
   pointer-events: none;
   z-index: 2;
 
@@ -90,7 +90,7 @@
   margin: 0 var(--ds-space-0-5);
   background-color: #fff;
   opacity: .2;
-  transition: opacity .2s ease-in-out;
+  transition: opacity var(--ds-duration-md) ease-in-out;
   height: inherit;
 
   &.Active {
@@ -108,7 +108,7 @@
   z-index: 2;
 
   @include animation-level-global(2) {
-    transition: opacity .2s ease-in-out;
+    transition: opacity var(--ds-duration-md) ease-in-out;
   }
 
   @include hover-global() {
@@ -121,7 +121,7 @@
     transform: translateY(-50%);
     font-size: var(--ds-text-5xl);
     color: #fff;
-    left: .625rem;
+    left: var(--ds-space-2-5);
   }
 
   /* .Slideshow:not(.IsSwiping) & {
@@ -136,7 +136,7 @@
 
     .ArrowIcon {
       left: auto;
-      right: .625rem;
+      right: var(--ds-space-2-5);
     }
   }
 }

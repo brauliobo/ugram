@@ -23,8 +23,8 @@
     left: var(--preview-left, 50%);
     // Default to the fixed 432×540; `positionFromAnchor` overrides both with a viewport-fitted
     // size on handhelds so the popup never overflows a small screen.
-    width: var(--preview-width, 432px);
-    height: var(--preview-height, 540px);
+    width: var(--preview-width, var(--ds-size-420));
+    height: var(--preview-height, var(--ds-size-520));
     padding: 0;
     overflow: hidden;
     border-radius: $border-radius-big;
@@ -34,9 +34,9 @@
     // positioned next to the chatlist anchor, so any extra transform shifts us off-anchor.
     // Lock to none with !important to outrank both base and `:not(.active)` siblings.
     transform: none !important;
-    transition: opacity .12s ease-out;
+    transition: opacity var(--ds-duration-fast) ease-out;
     will-change: opacity;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, .25);
+    box-shadow: 0 var(--ds-space-2) var(--ds-space-8) rgba(0, 0, 0, .25);
   }
 
   &:not(.active) .popup-container,
@@ -55,8 +55,8 @@
 
 .chat-preview-accessible-title {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--ds-space-px);
+  height: var(--ds-space-px);
   padding: 0;
   margin: calc(var(--ds-space-px) * -1);
   overflow: hidden;
@@ -94,7 +94,7 @@
   // what gives the floating topbar and input plates a uniform 8px breathing room around
   // them on handheld — both are anchored `inset-inline: 0` inside the chat, so insetting
   // the chat itself is what creates the visible gap.
-  inset: var(--page-chats-padding, 8px);
+  inset: var(--page-chats-padding, var(--ds-space-2));
   // The base `.chat` rule sets `width: 100%`, which would override the right-side `inset`
   // value and leave the chat sticking out past the wrapper. Reset to auto so the absolute
   // positioning's left+right insets actually resolve the width.
@@ -108,7 +108,7 @@
   // Mirror the handheld chat metrics from `base.scss` + `helpers/updateColumnWidths`:
   //   --chat-bubbles-padding .5rem — horizontal breathing room around `.bubbles-inner`
   // so the messages don't kiss the popup edges.
-  --chat-topbar-height: 3rem;
+  --chat-topbar-height: var(--ds-space-12);
   --chat-input-height-surplus: 0px;
   --chat-bubbles-padding: var(--ds-space-2);
   // `--chat-width` is set on :root by updateColumnWidths for the main column and clamps

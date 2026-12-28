@@ -13,6 +13,7 @@ const {
   Menu,
   nativeImage,
   net,
+  Notification,
   protocol,
   session,
   Tray,
@@ -22,7 +23,8 @@ const {openExternal} = require('./serviceNavigation');
 const {configureDisplayBackend} = require('./displayBackend');
 const {hasDevControlFlag, resolveDevControlOptions, startDevControl} = require('./devControl');
 const {isPathInside, isWindowUsable} = require('./multimodalConstants');
-const {createMultimodalShell} = require('./multimodalShell');
+const {createAutomationEngine} = require('./automationEngine');
+const {configureDefaultSession, createMultimodalShell} = require('./multimodalShell');
 const {createShareBridge} = require('./shareBridge');
 const {startDistServer} = require('./distServer');
 const {createTrayManager, resolveIconPath} = require('./trayManager');
@@ -86,6 +88,7 @@ const initialDevControl = resolveDevControlOptions({
 let currentMainWindow = null;
 let currentMultimodal = null;
 let currentShareBridge = null;
+let currentAutomationEngine = null;
 let currentTray = null;
 let devControl = null;
 let devControlTransition = null;
@@ -220,6 +223,7 @@ function installMacOSTitlebarDragRegion(mainWindow) {
 }
 
 function attachWindowServices(mainWindow, {telegramUrl, iconPath = null} = {}) {
+  currentAutomationEngine?.destroy();
   currentShareBridge?.destroy();
   currentMultimodal?.destroy();
 
@@ -251,13 +255,28 @@ function attachWindowServices(mainWindow, {telegramUrl, iconPath = null} = {}) {
     fetchImpl: (url) => net.fetch(url)
   });
 
+  const automationEngine = createAutomationEngine({
+    storePath:   path.join(app.getPath('userData'), 'ugram-automations.json'),
+    mainWindow,
+    multimodal,
+    shareBridge,
+    ipcMain,
+    clipboard,
+    Notification
+  });
+
   multimodal.setShareHandler((payload) => shareBridge.share(payload));
 
   currentMainWindow = mainWindow;
   currentMultimodal = multimodal;
   currentShareBridge = shareBridge;
+  currentAutomationEngine = automationEngine;
 
   mainWindow.once('closed', () => {
+    if(currentAutomationEngine === automationEngine) {
+      automationEngine.destroy();
+      currentAutomationEngine = null;
+    }
     if(currentShareBridge === shareBridge) {
       shareBridge.destroy();
       currentShareBridge = null;
@@ -413,6 +432,11 @@ app.whenReady().then(async() => {
     distServer = await startDistServer({distPath: getDistPath()});
     protocol.handle(APP_PROTOCOL, handleAppProtocol);
   }
+
+  configureDefaultSession(session.defaultSession, {
+    isAllowedOrigin: isAllowedAppNavigation,
+    desktopCapturer
+  });
 
   ipcMain.on('ugram-open-external', (_event, url) => openExternal(url));
   ipcMain.on('ugram-content-protection', (event, enabled) => {

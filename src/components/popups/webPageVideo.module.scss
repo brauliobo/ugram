@@ -1,0 +1,104 @@
+.popup {
+  --popup-width: var(--ds-size-800);
+  --popup-min-width: var(--ds-size-320);
+  --popup-max-width: min(92vw, var(--ds-size-960));
+  --popup-border-radius: var(--ds-radius-xl);
+  --popup-background-color: var(--surface-color);
+
+  :global(.popup-container) {
+    padding: 0;
+    overflow: hidden;
+    box-shadow: var(--ds-shadow-lg);
+  }
+
+  :global(.popup-header) {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2-5) var(--ds-space-3);
+    min-height: var(--ds-space-12);
+    border-bottom: var(--ds-border-subtle-line);
+  }
+
+  :global(.popup-title) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-inline: 0;
+    gap: var(--ds-space-0-25);
+  }
+
+  :global(.popup-body) {
+    padding: 0;
+    background-color: #000;
+    width: 100%;
+    overflow: hidden;
+  }
+}
+
+.titleText {
+  display: block;
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-snug);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.siteName {
+  display: block;
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  color: var(--ds-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.openExternal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  height: var(--ds-space-8);
+  padding: 0 var(--ds-space-3);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--ds-surface-subtle);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover {
+    background-color: var(--ds-surface-hover-strong);
+  }
+}
+
+.openExternalIcon {
+  font-size: var(--ds-icon-sm);
+  transform: rotate(-45deg);
+}
+
+.playerWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--webpage-video-aspect-ratio, 16 / 9);
+  max-height: 75vh;
+  background-color: #000;
+  overflow: hidden;
+}
+
+.iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background-color: #000;
+}

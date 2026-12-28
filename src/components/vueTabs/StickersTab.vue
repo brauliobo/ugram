@@ -146,7 +146,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
 <style scoped>
 .stickers-tab-status {
   display: grid;
-  min-height: 10rem;
+  min-height: var(--ds-size-160);
   place-items: center;
   padding: var(--ds-space-4);
   color: var(--secondary-text-color);

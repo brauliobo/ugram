@@ -173,8 +173,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-11);
   padding: var(--ds-space-0);
   border: var(--ds-space-px) solid var(--ds-border-default);
   border-radius: var(--ds-radius-lg);

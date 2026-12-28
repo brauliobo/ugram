@@ -1,6 +1,6 @@
 .popup {
-  width: min(26.25rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-4);
 }
@@ -10,8 +10,8 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .hero {
@@ -22,8 +22,8 @@
 .sticker {
   display: grid;
   place-items: center;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   margin: 0 auto;
   border-radius: 50%;
   background: var(--secondary-bg-color);
@@ -50,7 +50,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
+  grid-template-columns: var(--ds-space-10) minmax(0, 1fr);
   gap: var(--ds-space-3);
   align-items: center;
 }
@@ -90,7 +90,7 @@
 }
 
 .footer button {
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
 }
 
 .secondary {

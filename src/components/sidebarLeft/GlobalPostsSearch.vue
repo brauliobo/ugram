@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
 
 .global-posts-loading {
   display: grid;
-  min-height: 12rem;
+  min-height: var(--ds-size-192);
   place-items: center;
 }
 

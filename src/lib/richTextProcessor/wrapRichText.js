@@ -201,7 +201,7 @@ export default function wrapRichText(text, options = {}) {
                     // element.style.fontFamily = 'var(--font-monospace)';
                     // element.style.fontFamily = 'markup-monospace';
                 }
-                else if (entity._ === 'messageEntityPre' && !options.noTextFormat) {
+                else if(entity._ === 'messageEntityPre' && !options.noTextFormat && !options.noLinebreaks) {
                     const container = document.createElement('pre');
                     const content = document.createElement('div');
                     content.classList.add('code-content');
@@ -650,7 +650,7 @@ export default function wrapRichText(text, options = {}) {
                 break;
             }
             case 'messageEntityBlockquote': {
-                if (options.noTextFormat) {
+                if(options.noTextFormat || options.noLinebreaks) {
                     break;
                 }
                 if (options.wrappingDraft) {

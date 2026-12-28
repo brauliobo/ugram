@@ -71,9 +71,30 @@ const accountTitle = computed(() => (
     'Switch or manage accounts'
 ));
 
-const bridgeCount = computed(() => (
-  Array.isArray(snap.value.bridgeHistory) ? snap.value.bridgeHistory.length : 0
+const automationMasterEnabled = computed(() => (
+  snap.value.automationState?.masterEnabled !== false
 ));
+const activeRuleCount = computed(() => {
+  const rules = snap.value.automationState?.rules;
+  return Array.isArray(rules) ? rules.filter((r) => r.enabled).length : 0;
+});
+const pendingJobCount = computed(() => {
+  const jobs = snap.value.automationState?.pendingJobs;
+  return Array.isArray(jobs) ? jobs.length : 0;
+});
+const isAutomationLive = computed(() => (
+  automationMasterEnabled.value && activeRuleCount.value > 0
+));
+const automationButtonTitle = computed(() => {
+  const base = 'Automations & Share Bridge (Ctrl+Shift+B)';
+  if(pendingJobCount.value > 0) {
+    return `${base} — ${pendingJobCount.value} waiting on bot reply`;
+  }
+  if(activeRuleCount.value > 0) {
+    return `${base} — ${activeRuleCount.value} active ${activeRuleCount.value === 1 ? 'rule' : 'rules'}`;
+  }
+  return base;
+});
 
 const viewportHidden = computed(() => (
   activeMode.value === 'telegram' && !props.isShellHost && !snap.value.isolatedShell
@@ -276,17 +297,28 @@ header#ugram-multimodal-bar.ugram-multimodal-bar(role="banner")
   .ugram-multimodal-right
     button#ugram-bridge-toggle-btn.ugram-multimodal-bridge-btn(
       type="button"
-      :class="{'is-active': snap.bridgeOpen}"
-      title="Share Bridge (Ctrl+Shift+B)"
+      data-ugram-bridge-toggle=""
+      :class="{'is-active': snap.bridgeOpen, 'is-live': isAutomationLive}"
+      :title="automationButtonTitle"
       :aria-expanded="snap.bridgeOpen ? 'true' : 'false'"
       @click="toggleBridge"
     )
-      svg.ugram-multimodal-icon.ugram-multimodal-icon--bridge(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
-        path(d="M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
-        path(d="M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-        path(d="M10 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-      span.ugram-multimodal-bridge-btn__label Bridge
-      span.ugram-multimodal-bridge-btn__badge(:hidden="bridgeCount <= 0") {{ formatBadge(bridgeCount) }}
+      span.ugram-multimodal-bridge-btn__dot(
+        v-if="isAutomationLive"
+        :class="{'is-pending': pendingJobCount > 0}"
+        aria-hidden="true"
+      )
+      svg.ugram-multimodal-icon.ugram-multimodal-icon--automation(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
+        path(d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+      span.ugram-multimodal-bridge-btn__label Automations
+      span.ugram-multimodal-bridge-btn__badge(
+        data-automation-active-count=""
+        :hidden="activeRuleCount <= 0"
+      ) {{ formatBadge(activeRuleCount) }}
+      span.ugram-multimodal-bridge-btn__pending(
+        v-if="pendingJobCount > 0"
+        data-automation-pending-count=""
+      ) {{ formatBadge(pendingJobCount) }}
     div#ugram-multimodal-window-controls-slot.ugram-multimodal-window-controls-slot
       div#ugram-window-controls.ugram-window-controls(
         v-if="showShellWindowControls"

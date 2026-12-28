@@ -192,10 +192,10 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings" :aria-busy="stat
           .sidebar-left-section-content
             PasscodeLottie(name="UtyanPasscode")
             .passcode-description(:class="styles.MainDescription") {{ t('PasscodeLock.Description') }}
-            .passcode-space(style="height: .5rem")
+            .passcode-space(style="height: var(--ds-space-2)")
             .additional-padding(:class="commonStyles.AdditionalPadding")
               button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="passcode-lock-turn-on" :disabled="!!busyAction" @click="openEnablePasscode") {{ t('PasscodeLock.TurnOn') }}
-            .passcode-space(style="height: 1rem")
+            .passcode-space(style="height: var(--ds-space-4)")
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('PasscodeLock.Notice') }}
   template(v-else)
     .sidebar-left-section-container(:class="styles.FirstSection" data-testid="passcode-lock-enabled")
@@ -203,10 +203,10 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings" :aria-busy="stat
         .sidebar-left-section
           .sidebar-left-section-content
             .passcode-caption {{ t('PasscodeLock.Description') }}
-            .passcode-space(style="height: 1rem")
+            .passcode-space(style="height: var(--ds-space-4)")
             .passcode-caption {{ t('PasscodeLock.Notice') }}
             PasscodeLottie(name="UtyanPasscode")
-            .passcode-space(style="height: 1.125rem")
+            .passcode-space(style="height: var(--ds-space-4-5)")
             button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="passcode-lock-turn-off" :disabled="!!busyAction" @click="disablePasscode")
               .row-icon.tgico.lockoff
               .row-title-row.row-row

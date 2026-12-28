@@ -68,7 +68,7 @@ button.private-search-result.row.row-clickable.hover-effect(
 <style scoped>
 .private-search-result {
   width: 100%;
-  min-height: 4.5rem;
+  min-height: var(--ds-size-72);
   border: 0;
   border-radius: var(--border-radius-medium, var(--ds-radius-lg));
   color: inherit;

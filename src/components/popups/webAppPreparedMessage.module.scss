@@ -1,6 +1,6 @@
 .popup {
   :global(.popup-container) {
-    width: 26.25rem;
+    width: var(--ds-size-420);
     border-radius: var(--ds-radius-lg-xl);
     padding: 0;
   }
@@ -33,7 +33,7 @@
 }
 
 .bubble {
-  width: calc(100% - 2rem);
+  width: calc(100% - var(--ds-space-8));
   pointer-events: none;
 }
 
@@ -66,7 +66,7 @@
 }
 
 .preview {
-  min-height: 8rem;
+  min-height: var(--ds-size-128);
   padding: var(--ds-space-4);
   border-radius: var(--ds-radius-lg-xl);
   background: var(--surface-color, #1f2937);

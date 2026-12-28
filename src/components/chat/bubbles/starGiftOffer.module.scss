@@ -1,5 +1,5 @@
 .wrap {
-  max-width: 12rem;
+  max-width: var(--ds-size-192);
   padding-block: var(--ds-space-3);
   display: flex;
   flex-direction: column;
@@ -12,10 +12,10 @@
 }
 
 .giftWrap {
-  --stargift-backdrop-offset-y: -75px;
+  --stargift-backdrop-offset-y: calc(var(--ds-size-72) * -1);
   position: relative;
-  width: 5rem;
-  height: 5rem;
+  width: var(--ds-size-80);
+  height: var(--ds-size-80);
   border-radius: var(--ds-radius-lg);
   overflow: hidden;
 
@@ -28,9 +28,9 @@
 }
 
 .giftBackdropCanvas {
-  width: 4.5rem!important;
-  height: 4.5rem!important;
-  top: 6px;
+  width: var(--ds-size-72)!important;
+  height: var(--ds-size-72)!important;
+  top: var(--ds-space-1-5);
 }
 
 .title {

@@ -166,21 +166,21 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker {
   display: flex;
-  width: min(26rem, calc(100vw - 2rem));
-  max-height: min(38rem, calc(100vh - 2rem));
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: min(var(--ds-size-600), calc(100vh - var(--ds-space-8)));
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
   background: var(--surface-color);
   color: var(--primary-text-color);
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .28);
+  box-shadow: 0 var(--ds-space-4) var(--ds-space-12) rgba(0, 0, 0, .28);
 }
 
 .speakers-camera-picker-header {
   display: grid;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   align-items: center;
-  grid-template-columns: 3rem 1fr 3rem;
+  grid-template-columns: var(--ds-space-12) 1fr var(--ds-space-12);
   padding-inline: var(--ds-space-2);
 }
 
@@ -194,8 +194,8 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker-close {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-11);
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -222,10 +222,10 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker-option {
   display: grid;
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   align-items: center;
   gap: var(--ds-space-3-5);
-  grid-template-columns: 1.25rem 1fr;
+  grid-template-columns: var(--ds-space-5) 1fr;
   padding: var(--ds-space-2-5) var(--ds-space-3);
   border-radius: var(--ds-radius-lg);
   cursor: pointer;
@@ -239,17 +239,17 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker-option input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--ds-space-px);
+  height: var(--ds-space-px);
   opacity: 0;
 }
 
 .speakers-camera-picker-radio {
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--secondary-text-color);
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 .25rem var(--surface-color);
+  box-shadow: inset 0 0 0 var(--ds-space-1) var(--surface-color);
 }
 
 .speakers-camera-picker-option input:checked + .speakers-camera-picker-radio {
@@ -258,8 +258,8 @@ Teleport(v-if="open" :to="overlayRoot")
 }
 
 .speakers-camera-picker-option input:focus-visible + .speakers-camera-picker-radio {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 2px;
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-0-5);
 }
 
 .speakers-camera-picker-status,
@@ -283,7 +283,7 @@ Teleport(v-if="open" :to="overlayRoot")
 
   .speakers-camera-picker {
     width: 100%;
-    max-height: min(75vh, 38rem);
+    max-height: min(75vh, var(--ds-size-600));
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }

@@ -51,9 +51,9 @@ span.admin-recent-actions-peer(:aria-label="peer.title" :title="peer.title")
 .admin-recent-actions-peer :deep(.session-avatar),
 .admin-recent-actions-peer :deep(.avatar),
 .admin-recent-actions-peer-initial {
-  width: var(--admin-peer-avatar-size, 2rem);
-  height: var(--admin-peer-avatar-size, 2rem);
-  flex: 0 0 var(--admin-peer-avatar-size, 2rem);
+  width: var(--admin-peer-avatar-size, var(--ds-space-8));
+  height: var(--admin-peer-avatar-size, var(--ds-space-8));
+  flex: 0 0 var(--admin-peer-avatar-size, var(--ds-space-8));
 }
 
 .admin-recent-actions-peer-initial {

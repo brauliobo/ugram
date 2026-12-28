@@ -1,36 +1,36 @@
 /* Shared popup shell layout for tone-related popups (createTone, viewTone). */
 
 .popup {
-  --popup-min-width: 26.25rem;
-  --popup-max-width: 26.25rem;
+  --popup-min-width: var(--ds-size-420);
+  --popup-max-width: var(--ds-size-420);
 }
 
 .popupContainer {
-  padding: 1rem;
-  border-radius: 2rem;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-4xl);
 }
 
 .popupHeader {
   position: absolute;
   margin: 0;
-  top: .625rem;
-  inset-inline-start: .625rem;
+  top: var(--ds-space-2-5);
+  inset-inline-start: var(--ds-space-2-5);
 }
 
 .popupCloseButton {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--ds-space-9);
+  height: var(--ds-space-9);
 }
 
 .popupFooter {
   display: flex;
   flex-direction: row;
-  gap: 0.5rem;
-  padding: 1.25rem 0 0;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-5) 0 0;
   min-height: unset;
 
   :global(.popup-footer-button) {
-    border-radius: 100px;
+    border-radius: var(--ds-radius-pill);
     flex: 1;
     margin: 0;
   }

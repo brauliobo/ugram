@@ -1,19 +1,19 @@
 @use "../scss/variables.scss" as *;
 
 .table {
-  width: calc(100% - 2px);
+  width: calc(100% - var(--ds-space-0-5));
   border-radius: $border-radius-medium;
   border-collapse: collapse;
   border-style: hidden;
-  box-shadow: 0 0 0 1px var(--border-color);
+  box-shadow: 0 0 0 var(--ds-space-px) var(--border-color);
   overflow: hidden;
   font-size: var(--type-secondary-size);
   line-height: var(--type-body-leading);
 }
 
 .cell {
-  border: 1px solid var(--border-color);
-  height: 2.25rem;
+  border: var(--ds-border);
+  height: var(--ds-space-9);
   padding: var(--ds-space-1) var(--ds-space-2-5);
   word-break: break-word;
 }
@@ -48,14 +48,14 @@
 .anonymous {
   background: linear-gradient(180deg, #6ED2FF 1.72%, #34A4FC 94.83%);
   border-radius: 50%;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: var(--ds-space-5-5);
+  height: var(--ds-space-5-5);
   display: flex;
   align-items: center;
   justify-content: center;
 
   img {
-    width: 1.125rem;
+    width: var(--ds-space-4-5);
     object-fit: contain;
   }
 }

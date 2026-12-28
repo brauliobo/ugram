@@ -114,7 +114,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
   color: var(--primary-text-color);
   cursor: pointer;
   display: flex;
-  min-height: 60px;
+  min-height: var(--ds-space-15);
   padding-inline-end: var(--ds-space-12);
   text-align: start;
   width: 100%;
@@ -122,14 +122,14 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 
 .peer-selector-check {
   align-items: center;
-  border: 2px solid var(--secondary-text-color);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
   display: flex;
-  flex: 0 0 22px;
-  height: 22px;
+  flex: 0 0 var(--ds-space-5-5);
+  height: var(--ds-space-5-5);
   justify-content: center;
   margin-inline-start: var(--ds-space-3);
-  width: 22px;
+  width: var(--ds-space-5-5);
 }
 
 .peer-selector-check-left {
@@ -143,21 +143,21 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 }
 
 .peer-selector-more {
-  inset-inline-end: 8px;
+  inset-inline-end: var(--ds-space-2);
   position: absolute;
-  top: 10px;
+  top: var(--ds-space-2-5);
 }
 
 .peer-selector-actions {
   background: var(--surface-color);
   border-radius: var(--ds-radius-md-lg);
-  box-shadow: 0 4px 16px #0003;
+  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) #0003;
   display: grid;
-  inset-inline-end: 8px;
-  min-width: 160px;
+  inset-inline-end: var(--ds-space-2);
+  min-width: var(--ds-size-160);
   overflow: hidden;
   position: absolute;
-  top: 48px;
+  top: var(--ds-space-12);
   z-index: 4;
 }
 

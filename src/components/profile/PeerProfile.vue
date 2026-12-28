@@ -324,14 +324,14 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-2-5);
   padding: var(--ds-space-6) var(--ds-space-3) var(--ds-space-4-5);
   border-radius: 0 0 var(--ds-radius-xl) var(--ds-radius-xl);
-  --profile-avatar-center-y: 92px;
+  --profile-avatar-center-y: var(--ds-size-92);
   background: linear-gradient(160deg, var(--surface-color, #1d2b38), var(--background-color));
 }
 
 .profile-avatar-button {
   display: block;
-  width: 136px;
-  height: 136px;
+  width: var(--ds-size-136);
+  height: var(--ds-size-136);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
 .profile-header-actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 520px);
+  width: min(100%, var(--ds-size-520));
   gap: var(--ds-space-2);
   margin-top: var(--ds-space-1);
 }
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
   justify-items: center;
   gap: var(--ds-space-1);
   min-width: 0;
-  min-height: 64px;
+  min-height: var(--ds-space-16);
   padding: var(--ds-space-2) var(--ds-space-1-5);
   border: 0;
   border-radius: var(--ds-radius-md-lg);
@@ -414,13 +414,13 @@ onBeforeUnmount(() => {
 .profile-more-menu {
   position: absolute;
   z-index: 5;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--ds-space-1-5));
   right: 0;
-  min-width: 190px;
+  min-width: var(--ds-size-192);
   padding: var(--ds-space-1-5);
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color, #1f2d3a);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+  box-shadow: 0 var(--ds-space-3) var(--ds-space-7-5) rgba(0, 0, 0, .3);
 }
 
 .profile-more-item {
@@ -471,10 +471,10 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ds-space-3);
   width: 100%;
-  min-height: 62px;
+  min-height: var(--ds-space-15-5);
   padding: var(--ds-space-2-5) var(--ds-space-3-5);
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+  border-bottom: var(--ds-border-width-hairline) solid color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
   color: var(--primary-text-color);
   background: transparent;
   font: inherit;
@@ -500,7 +500,7 @@ onBeforeUnmount(() => {
 .profile-row-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 25px;
+  flex: 0 0 var(--ds-space-6);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-2xl);
 }
@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
 .profile-row-icon-text {
   font-size: var(--ds-text-base);
   font-weight: 700;
-  letter-spacing: .02em;
+  letter-spacing: var(--ds-tracking-normal);
 }
 
 .profile-row-subtitle-split {
@@ -544,7 +544,7 @@ onBeforeUnmount(() => {
 .profile-row-action {
   display: grid;
   place-items: center;
-  flex: 0 0 24px;
+  flex: 0 0 var(--ds-space-6);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-2xl);
 }
@@ -563,7 +563,7 @@ onBeforeUnmount(() => {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-base);
   font-weight: 600;
-  letter-spacing: .04em;
+  letter-spacing: var(--ds-tracking-wide);
   text-transform: uppercase;
 }
 
@@ -581,14 +581,14 @@ onBeforeUnmount(() => {
   position: static;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
   padding: 0;
   border: 0;
   border-radius: 50%;
   color: var(--primary-text-color);
   background: var(--primary-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
+  box-shadow: 0 0 0 var(--ds-space-0-75) color-mix(in srgb, var(--primary-color) 22%, transparent);
   animation: none;
   cursor: pointer;
 }
@@ -596,21 +596,21 @@ onBeforeUnmount(() => {
 .profile-story-preview {
   color: var(--primary-color);
   background: var(--background-color);
-  box-shadow: 0 0 0 3px var(--primary-color);
+  box-shadow: 0 0 0 var(--ds-space-0-75) var(--primary-color);
 }
 
 .profile-story-preview.unread {
-  box-shadow: 0 0 0 3px var(--primary-color), 0 0 0 6px var(--background-color);
+  box-shadow: 0 0 0 var(--ds-space-0-75) var(--primary-color), 0 0 0 var(--ds-space-1-5) var(--background-color);
 }
 
 .profile-community-row {
-  min-height: 72px;
+  min-height: var(--ds-size-72);
 }
 
 .profile-community-row .profile-avatar {
-  width: 48px;
-  height: 48px;
-  --profile-avatar-size: 48px;
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
+  --profile-avatar-size: var(--ds-space-12);
 }
 
 .profile-toggle-row {
@@ -618,7 +618,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-danger-row {
-  min-height: 58px;
+  min-height: var(--ds-space-14-5);
   color: var(--danger-color, #ff5364);
 }
 
@@ -630,22 +630,22 @@ onBeforeUnmount(() => {
 
 .profile-toggle {
   position: relative;
-  width: 42px;
-  height: 24px;
+  width: var(--ds-space-10-5);
+  height: var(--ds-space-6);
   border-radius: var(--ds-radius-pill);
   background: var(--secondary-text-color);
 }
 
 .profile-toggle::after {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
+  top: var(--ds-space-0-75);
+  left: var(--ds-space-0-75);
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
   border-radius: 50%;
   background: #fff;
   content: '';
-  transition: transform .16s ease;
+  transition: transform var(--ds-duration-normal) ease;
 }
 
 .profile-toggle-row input:checked ~ .profile-toggle {
@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-toggle-row input:checked ~ .profile-toggle::after {
-  transform: translateX(18px);
+  transform: translateX(var(--ds-space-4-5));
 }
 
 .profile-empty {
@@ -672,8 +672,8 @@ onBeforeUnmount(() => {
   }
 
   .profile-avatar-button {
-    width: 112px;
-    height: 112px;
+    width: var(--ds-size-112);
+    height: var(--ds-size-112);
   }
 
   .profile-header-actions {
@@ -681,12 +681,12 @@ onBeforeUnmount(() => {
   }
 
   .profile-primary-action {
-    min-height: 58px;
+    min-height: var(--ds-space-14-5);
     font-size: var(--ds-text-xs);
   }
 
   .profile-row {
-    min-height: 58px;
+    min-height: var(--ds-space-14-5);
     padding-inline: var(--ds-space-3);
   }
 }

@@ -1,0 +1,429 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {nextTick} from 'vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import multimodalController from '@/ugram/multimodal/controller';
+import BridgeDrawer from '@/ugram/multimodal/BridgeDrawer.vue';
+import ShellBar from '@/ugram/multimodal/ShellBar.vue';
+
+const MOCK_PEERS = [
+  {peerId: 1001, title: 'Saved Messages', kind: 'saved', username: ''},
+  {peerId: 777001, title: 'Media Downloader Bot', kind: 'bot', username: 'mediadownloaderbot'},
+  {peerId: -100111111, title: 'Memes Channel', kind: 'channel', username: 'memes_ch'},
+  {peerId: -100222222, title: 'Saved Videos', kind: 'channel', username: 'saved_vids'},
+  {peerId: -200333, title: 'Friends Group', kind: 'group', username: ''}
+];
+
+function createBridgeHost(initialSnap) {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+
+  const handle = mountVueRegion({
+    component: BridgeDrawer,
+    target: host,
+    mode: VueRegionMode.PURE_VAPOR,
+    props: {
+      snap: initialSnap
+    }
+  });
+
+  return {host, handle};
+}
+
+describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
+  const mountedHandles = [];
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    localStorage.clear();
+    delete window.electronHelpers;
+    multimodalController.resetForTests();
+  });
+
+  afterEach(() => {
+    while(mountedHandles.length) {
+      const h = mountedHandles.pop();
+      try {
+        h.unmount();
+      } catch(err) {}
+    }
+    vi.restoreAllMocks();
+    localStorage.clear();
+    delete window.electronHelpers;
+    multimodalController.resetForTests();
+    document.body.replaceChildren();
+  });
+
+  it('mounts BridgeDrawer in Pure Vapor, defaults to Automations tab, syncs drawer width, and switches to Quick Share', async() => {
+    const setDrawerWidthSpy = vi.spyOn(multimodalController, 'setDrawerWidth');
+    const snap = {
+      ...multimodalController.getState(),
+      bridgeOpen: true
+    };
+
+    const {host, handle} = createBridgeHost(snap);
+    mountedHandles.push(handle);
+    await nextTick();
+
+    const drawer = host.querySelector('#ugram-bridge-drawer');
+    expect(drawer).not.toBeNull();
+    expect(drawer.hidden).toBe(false);
+    expect(setDrawerWidthSpy).toHaveBeenCalledWith(390);
+
+    const autoTab = drawer.querySelector('[data-drawer-tab="automations"]');
+    const shareTab = drawer.querySelector('[data-drawer-tab="bridge"]');
+    const autoPanel = drawer.querySelector('[data-drawer-panel="automations"]');
+    const sharePanel = drawer.querySelector('[data-drawer-panel="bridge"]');
+
+    expect(autoTab.getAttribute('aria-selected')).toBe('true');
+    expect(shareTab.getAttribute('aria-selected')).toBe('false');
+    expect(autoPanel.hidden).toBe(false);
+    expect(sharePanel.hidden).toBe(true);
+
+    // Switch to Quick Share
+    shareTab.click();
+    await nextTick();
+    expect(autoTab.getAttribute('aria-selected')).toBe('false');
+    expect(shareTab.getAttribute('aria-selected')).toBe('true');
+    expect(autoPanel.hidden).toBe(true);
+    expect(sharePanel.hidden).toBe(false);
+    expect(drawer.querySelector('[data-bridge-field="text"]')).not.toBeNull();
+
+    // Switch back to Automations
+    autoTab.click();
+    await nextTick();
+    expect(autoPanel.hidden).toBe(false);
+    expect(sharePanel.hidden).toBe(true);
+  });
+
+  it('creates an X Likes -> Bot -> Forward Media to Channels rule from starter template using TelegramPeerPicker', async() => {
+    const listPeersSpy = vi.spyOn(multimodalController, 'listTelegramPeers').mockResolvedValue({
+      peers: MOCK_PEERS,
+      error: null
+    });
+    const saveRuleSpy = vi.spyOn(multimodalController, 'saveAutomationRule');
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handle = mountVueRegion({
+      component: ShellBar,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {isShellHost: false}
+    });
+    mountedHandles.push(handle);
+    await multimodalController.init();
+    multimodalController.openBridge();
+    await nextTick();
+
+    const drawer = host.querySelector('#ugram-bridge-drawer');
+    expect(drawer).not.toBeNull();
+
+    // All 5 starter templates are shown when 0 rules exist, with x-likes-bot-forward highlighted first
+    const templateCards = drawer.querySelectorAll('[data-template-id]');
+    expect(templateCards.length).toBe(5);
+    expect(templateCards[0].dataset.templateId).toBe('x-likes-bot-forward');
+    expect(templateCards[0].classList.contains('is-featured')).toBe(true);
+
+    // Click #1 starter template -> opens Rule Editor prefilled
+    templateCards[0].click();
+    await nextTick();
+
+    const editor = drawer.querySelector('[data-testid="automation-rule-editor"]');
+    expect(editor).not.toBeNull();
+    expect(editor.querySelector('[data-rule-field="triggerType"]').value).toBe('x.like');
+
+    // Submitting without picking bot/channels shows validation errors and does not save
+    editor.querySelector('[data-rule-action="save"]').click();
+    await nextTick();
+    expect(editor.querySelector('[data-rule-errors]')).not.toBeNull();
+    expect(saveRuleSpy).not.toHaveBeenCalled();
+
+    // Pick Media Downloader Bot in single-select TelegramPeerPicker
+    const botPicker = editor.querySelector('[data-testid="action-bot-peer-0"]');
+    expect(botPicker).not.toBeNull();
+    botPicker.querySelector('[data-peer-picker-toggle]').click();
+    await vi.waitFor(() => {
+      expect(listPeersSpy).toHaveBeenCalled();
+      expect(botPicker.querySelector('[data-peer-option="777001"]')).not.toBeNull();
+    });
+
+    // Filter by search
+    const botSearch = botPicker.querySelector('[data-peer-picker-search]');
+    botSearch.value = 'Media Downloader';
+    botSearch.dispatchEvent(new Event('input', {bubbles: true}));
+    await nextTick();
+    expect(botPicker.querySelectorAll('[data-peer-option]').length).toBe(1);
+
+    botPicker.querySelector('[data-peer-option="777001"]').click();
+    await nextTick();
+    expect(botPicker.querySelector('[data-selected-peer="777001"]')?.textContent).toContain('Media Downloader Bot');
+
+    // Pick 2 target channels in multi-select TelegramPeerPicker
+    const targetPicker = editor.querySelector('[data-testid="action-target-peers-0"]');
+    expect(targetPicker).not.toBeNull();
+    targetPicker.querySelector('[data-peer-picker-toggle]').click();
+    await vi.waitFor(() => {
+      expect(targetPicker.querySelector('[data-peer-option="-100111111"]')).not.toBeNull();
+    });
+
+    targetPicker.querySelector('[data-peer-option="-100111111"]').click();
+    await nextTick();
+    targetPicker.querySelector('[data-peer-option="-100222222"]').click();
+    await nextTick();
+    expect(targetPicker.querySelectorAll('[data-selected-peer]').length).toBe(2);
+
+    // Save the rule
+    editor.querySelector('[data-rule-action="save"]').click();
+    await vi.waitFor(() => {
+      expect(saveRuleSpy).toHaveBeenCalledTimes(1);
+    });
+    await nextTick();
+
+    const savedArg = saveRuleSpy.mock.calls[0][0];
+    expect(savedArg.templateId).toBe('x-likes-bot-forward');
+    expect(savedArg.enabled).toBe(true);
+    expect(savedArg.trigger.type).toBe('x.like');
+    expect(savedArg.actions).toEqual([
+      {
+        type: 'telegram.waitReplyAndForward',
+        botPeerId: 777001,
+        botPeerTitle: 'Media Downloader Bot',
+        template: '{{url}}',
+        targetPeerIds: [-100111111, -100222222],
+        targetPeers: [
+          {peerId: -100111111, title: 'Memes Channel'},
+          {peerId: -100222222, title: 'Saved Videos'}
+        ],
+        mediaOnly: true,
+        dropAuthor: false,
+        timeoutMs: 300000
+      }
+    ]);
+
+    // Editor closes and saved rule appears in list + top bar shows active rule count pill & live dot
+    expect(drawer.querySelector('[data-testid="automation-rule-editor"]')).toBeNull();
+    const ruleCards = drawer.querySelectorAll('.ugram-auto-rule-card');
+    expect(ruleCards.length).toBe(1);
+    expect(ruleCards[0].textContent).toContain('Media Downloader Bot → 2 channels');
+
+    const topBtn = host.querySelector('#ugram-bridge-toggle-btn');
+    expect(topBtn.hasAttribute('data-ugram-bridge-toggle')).toBe(true);
+    expect(topBtn.textContent).toContain('Automations');
+    expect(topBtn.querySelector('.ugram-multimodal-bridge-btn__dot')).not.toBeNull();
+    const activeBadge = topBtn.querySelector('[data-automation-active-count]');
+    expect(activeBadge.hidden).toBe(false);
+    expect(activeBadge.textContent).toBe('1');
+  });
+
+  it('toggles Master Switch, toggles a rule ON/OFF, runs Test Run, and renders pending jobs + run log entries', async() => {
+    let automationStateCb = null;
+    const sampleRule = {
+      id: 'rule_x_1',
+      name: 'X Likes Bot Relay',
+      description: 'Relay liked X videos',
+      enabled: true,
+      trigger: {type: 'x.like', scanLikesPage: false},
+      filters: {onlyWithLinks: false, onlyWithMedia: false, domains: ['x.com'], keywordIncludes: [], keywordExcludes: [], dedupe: true},
+      actions: [{
+        type: 'telegram.waitReplyAndForward',
+        botPeerId: 777001,
+        botPeerTitle: 'Media Downloader Bot',
+        template: '{{url}}',
+        targetPeerIds: [-100111111, -100222222],
+        targetPeers: [
+          {peerId: -100111111, title: 'Memes Channel'},
+          {peerId: -100222222, title: 'Saved Videos'}
+        ],
+        mediaOnly: true,
+        dropAuthor: false,
+        timeoutMs: 300000
+      }],
+      stats: {triggered: 3, succeeded: 2, skipped: 0, failed: 0, lastRunAt: Date.now()}
+    };
+
+    const currentState = {
+      version: 1,
+      masterEnabled: true,
+      rules: [sampleRule],
+      pendingJobs: [{
+        id: 'job_pending_1',
+        ruleId: 'rule_x_1',
+        ruleName: 'X Likes Bot Relay',
+        botPeerId: 777001,
+        botPeerTitle: 'Media Downloader Bot',
+        targetPeerIds: [-100111111, -100222222],
+        targetPeers: [
+          {peerId: -100111111, title: 'Memes Channel'},
+          {peerId: -100222222, title: 'Saved Videos'}
+        ],
+        sourceEvent: {url: 'https://x.com/demo/status/999'},
+        createdAt: Date.now()
+      }],
+      runs: [
+        {
+          id: 'run_1',
+          ruleId: 'rule_x_1',
+          ruleName: 'X Likes Bot Relay',
+          status: 'waiting_reply',
+          url: 'https://x.com/demo/status/999',
+          startedAt: Date.now()
+        },
+        {
+          id: 'run_2',
+          ruleId: 'rule_x_1',
+          ruleName: 'X Likes Bot Relay',
+          status: 'succeeded',
+          url: 'https://x.com/demo/status/998',
+          startedAt: Date.now() - 120000
+        }
+      ],
+      seenCount: 4,
+      hasTelegramWatchers: true
+    };
+
+    const automationApi = {
+      getState: vi.fn().mockResolvedValue(currentState),
+      saveRule: vi.fn(async(rule) => ({rule, state: currentState})),
+      deleteRule: vi.fn(async(id) => ({deletedId: id, state: {...currentState, rules: []}})),
+      toggleRule: vi.fn(async(id, enabled) => {
+        currentState.rules = currentState.rules.map((r) => (r.id === id ? {...r, enabled} : r));
+        return {rule: currentState.rules[0], state: {...currentState}};
+      }),
+      setMasterEnabled: vi.fn(async(enabled) => {
+        currentState.masterEnabled = enabled;
+        return {...currentState};
+      }),
+      testRule: vi.fn(async(id) => {
+        const testRun = {
+          id: 'run_test_3',
+          ruleId: id,
+          ruleName: 'X Likes Bot Relay',
+          status: 'succeeded',
+          isTest: true,
+          url: 'https://x.com/ugram_demo/status/1',
+          startedAt: Date.now()
+        };
+        currentState.runs = [testRun, ...currentState.runs];
+        return {run: testRun, state: {...currentState}};
+      }),
+      clearRuns: vi.fn(async() => {
+        currentState.runs = [];
+        return {...currentState};
+      }),
+      clearSeen: vi.fn(async() => {
+        currentState.seenCount = 0;
+        return {...currentState};
+      }),
+      listTelegramPeers: vi.fn().mockResolvedValue({peers: MOCK_PEERS}),
+      onStateChange: vi.fn((cb) => {
+        automationStateCb = cb;
+        return vi.fn();
+      })
+    };
+
+    window.electronHelpers = {automation: automationApi};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handle = mountVueRegion({
+      component: ShellBar,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {isShellHost: true}
+    });
+    mountedHandles.push(handle);
+    await multimodalController.init({shellHost: true});
+    multimodalController.openBridge();
+    await nextTick();
+
+    // Top bar shows active rule count (1) AND pending jobs count (1)
+    const topBtn = host.querySelector('#ugram-bridge-toggle-btn');
+    expect(topBtn.querySelector('[data-automation-active-count]').textContent).toBe('1');
+    expect(topBtn.querySelector('[data-automation-pending-count]').textContent).toBe('1');
+
+    // Pending job card & run log entries rendered
+    const drawer = host.querySelector('#ugram-bridge-drawer');
+    const pendingCard = drawer.querySelector('[data-pending-job-id="job_pending_1"]');
+    expect(pendingCard).not.toBeNull();
+    expect(pendingCard.textContent).toContain('Waiting for reply from Media Downloader Bot');
+
+    const runItems = drawer.querySelectorAll('.ugram-auto-run-item');
+    expect(runItems.length).toBe(2);
+    expect(runItems[0].textContent).toContain('Waiting reply');
+    expect(runItems[1].textContent).toContain('Succeeded');
+
+    // Toggle Master Switch OFF
+    const masterBtn = drawer.querySelector('[data-automation-action="master-toggle"]');
+    expect(masterBtn.getAttribute('aria-checked')).toBe('true');
+    masterBtn.click();
+    await vi.waitFor(() => {
+      expect(automationApi.setMasterEnabled).toHaveBeenCalledWith(false);
+    });
+    await nextTick();
+    expect(masterBtn.getAttribute('aria-checked')).toBe('false');
+    expect(masterBtn.textContent).toContain('Automations Paused');
+    expect(topBtn.querySelector('.ugram-multimodal-bridge-btn__dot')).toBeNull();
+
+    // Toggle rule OFF
+    const ruleToggle = drawer.querySelector('[data-rule-id="rule_x_1"] [data-rule-toggle]');
+    expect(ruleToggle.getAttribute('aria-checked')).toBe('true');
+    ruleToggle.click();
+    await vi.waitFor(() => {
+      expect(automationApi.toggleRule).toHaveBeenCalledWith('rule_x_1', false);
+    });
+    await nextTick();
+    expect(ruleToggle.getAttribute('aria-checked')).toBe('false');
+
+    // Run Test Run
+    drawer.querySelector('[data-rule-id="rule_x_1"] [data-rule-action="test"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.testRule).toHaveBeenCalledWith('rule_x_1', undefined);
+    });
+    await nextTick();
+    expect(drawer.querySelectorAll('.ugram-auto-run-item').length).toBe(3);
+    expect(drawer.querySelector('[data-run-id="run_test_3"]').textContent).toContain('Test');
+
+    // Clear history and reset dedupe memory
+    drawer.querySelector('[data-automation-action="clear-seen"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.clearSeen).toHaveBeenCalled();
+    });
+    drawer.querySelector('[data-automation-action="clear-runs"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.clearRuns).toHaveBeenCalled();
+    });
+    await nextTick();
+    expect(drawer.querySelectorAll('.ugram-auto-run-item').length).toBe(0);
+    expect(typeof automationStateCb).toBe('function');
+  });
+
+  it('compiles all multimodal Automations Vue SFCs cleanly in Pure Vapor + Pug mode', () => {
+    const files = [
+      'src/ugram/multimodal/ShellBar.vue',
+      'src/ugram/multimodal/BridgeDrawer.vue',
+      'src/ugram/multimodal/AutomationPanel.vue',
+      'src/ugram/multimodal/AutomationRuleEditor.vue',
+      'src/ugram/multimodal/TelegramPeerPicker.vue'
+    ];
+    for(const rel of files) {
+      const abs = resolve(process.cwd(), rel);
+      const source = readFileSync(abs, 'utf8');
+      const {descriptor, errors} = parse(source, {filename: abs});
+      expect(errors, rel).toEqual([]);
+      expect(descriptor.scriptSetup?.attrs?.vapor, rel).toBe(true);
+      expect(descriptor.template?.lang, rel).toBe('pug');
+      const compiled = compileTemplate({
+        filename: abs,
+        id: rel,
+        preprocessLang: 'pug',
+        preprocessOptions: {doctype: 'html'},
+        source: descriptor.template.content,
+        vapor: true
+      });
+      expect(compiled.errors, rel).toEqual([]);
+    }
+  });
+});

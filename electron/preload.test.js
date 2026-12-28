@@ -59,7 +59,8 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'windowControls',
       'multimodal',
       'bridge',
-      'pip'
+      'pip',
+      'automation'
     ]);
     expect(Object.keys(helpers.windowControls)).toEqual([
       'platform',
@@ -72,8 +73,10 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'isEmbeddedTelegramView',
       'getState',
       'switchMode',
+      'focusWorkspace',
       'setBounds',
       'setOverlayVisible',
+      'setDrawerInset',
       'navigate',
       'reload',
       'goBack',
@@ -97,6 +100,22 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     expect(Object.keys(helpers.pip)).toEqual([
       'supported',
       'focusMainWindow'
+    ]);
+    expect(Object.keys(helpers.automation)).toEqual([
+      'getState',
+      'saveRule',
+      'deleteRule',
+      'toggleRule',
+      'setMasterEnabled',
+      'testRule',
+      'clearRuns',
+      'clearSeen',
+      'listTelegramPeers',
+      'triggerManual',
+      'reportTelegramIncoming',
+      'onTelegramRequest',
+      'sendTelegramResponse',
+      'onStateChange'
     ]);
     expect(helpers.pip.supported).toBe(true);
     expect(helpers.windowControls).toMatchObject({
@@ -122,8 +141,12 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
 
     await helpers.multimodal.getState();
     await helpers.multimodal.switchMode('x');
+    await helpers.multimodal.focusWorkspace('telegram');
+    await helpers.multimodal.focusWorkspace('whatsapp', 'acc-2');
     await helpers.multimodal.setBounds({x: 0, y: 40, width: 1200, height: 800});
     await helpers.multimodal.setOverlayVisible(1);
+    await helpers.multimodal.setOverlayVisible({open: false, rightInset: 400});
+    await helpers.multimodal.setDrawerInset(420);
     await helpers.multimodal.navigate('x', 'https://x.com/explore');
     await helpers.multimodal.reload('whatsapp', {ignoreCache: true});
     await helpers.multimodal.goBack('x');
@@ -139,11 +162,28 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.bridge.clearHistory();
     await helpers.bridge.deliver({id: 'abc', target: 'whatsapp'});
 
+    await helpers.automation.getState();
+    await helpers.automation.saveRule({id: 'r1', name: 'Rule 1'});
+    await helpers.automation.toggleRule('r1', false);
+    await helpers.automation.setMasterEnabled(true);
+    await helpers.automation.testRule('r1', {url: 'https://x.com/a/status/1'});
+    await helpers.automation.clearRuns();
+    await helpers.automation.clearSeen('r1');
+    await helpers.automation.deleteRule('r1');
+    await helpers.automation.listTelegramPeers();
+    await helpers.automation.triggerManual({url: 'https://example.com'});
+    helpers.automation.reportTelegramIncoming({peerId: 10, mid: 20});
+    helpers.automation.sendTelegramResponse({requestId: 'req-1', ok: true, result: {}});
+
     expect(invokedMessages).toEqual([
       ['ugram-multimodal-get-state'],
       ['ugram-multimodal-switch-mode', 'x'],
+      ['ugram-multimodal-focus-workspace', {mode: 'telegram'}],
+      ['ugram-multimodal-focus-workspace', {mode: 'whatsapp', accountId: 'acc-2'}],
       ['ugram-multimodal-set-bounds', {x: 0, y: 40, width: 1200, height: 800}],
       ['ugram-multimodal-set-overlay-visible', true],
+      ['ugram-multimodal-set-overlay-visible', {open: false, rightInset: 400}],
+      ['ugram-multimodal-set-drawer-inset', 420],
       ['ugram-multimodal-navigate', {target: 'x', url: 'https://x.com/explore'}],
       ['ugram-multimodal-reload', {target: 'whatsapp', ignoreCache: true}],
       ['ugram-multimodal-go-back', 'x'],
@@ -156,8 +196,35 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-bridge-share', {source: 'telegram', target: 'x', text: 'hi'}],
       ['ugram-bridge-get-history', {limit: 10}],
       ['ugram-bridge-clear-history'],
-      ['ugram-bridge-deliver', {id: 'abc', target: 'whatsapp'}]
+      ['ugram-bridge-deliver', {id: 'abc', target: 'whatsapp'}],
+      ['ugram-automation-get-state'],
+      ['ugram-automation-save-rule', {id: 'r1', name: 'Rule 1'}],
+      ['ugram-automation-toggle-rule', {ruleId: 'r1', enabled: false}],
+      ['ugram-automation-set-master-enabled', true],
+      ['ugram-automation-test-rule', {ruleId: 'r1', sampleEvent: {url: 'https://x.com/a/status/1'}}],
+      ['ugram-automation-clear-runs'],
+      ['ugram-automation-clear-seen', 'r1'],
+      ['ugram-automation-delete-rule', 'r1'],
+      ['ugram-automation-list-telegram-peers'],
+      ['ugram-automation-trigger-manual', {url: 'https://example.com'}]
     ]);
+    expect(sentMessages.slice(-2)).toEqual([
+      ['ugram-automation-telegram-incoming', {peerId: 10, mid: 20}],
+      ['ugram-automation-telegram-response', {requestId: 'req-1', ok: true, result: {}}]
+    ]);
+
+    const autoStateEvents = [];
+    const autoReqEvents = [];
+    const unsubAutoState = helpers.automation.onStateChange((payload) => autoStateEvents.push(payload));
+    const unsubAutoReq = helpers.automation.onTelegramRequest((payload) => autoReqEvents.push(payload));
+    emit('ugram-automation-state-changed', {masterEnabled: true});
+    emit('ugram-automation-telegram-request', {requestId: 'req-2', action: 'listPeers'});
+    expect(autoStateEvents).toEqual([{masterEnabled: true}]);
+    expect(autoReqEvents).toEqual([{requestId: 'req-2', action: 'listPeers'}]);
+    unsubAutoState();
+    unsubAutoReq();
+    expect(listeners.get('ugram-automation-state-changed').size).toBe(0);
+    expect(listeners.get('ugram-automation-telegram-request').size).toBe(0);
 
     const stateEvents = [];
     const incomingEvents = [];

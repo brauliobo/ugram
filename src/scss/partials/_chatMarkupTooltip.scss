@@ -15,7 +15,7 @@
 	right: 0;
 	bottom: 0;
 	left: 0;
-	height: 44px;
+	height: var(--ds-space-11);
 	width: $widthRegular;
 	overflow: hidden;
 	z-index: 5;
@@ -67,15 +67,15 @@
 	}
 
 	&-delimiter {
-		width: 1px;
-		height: 25px;
+		width: var(--ds-space-px);
+		height: var(--ds-space-6);
 		background-color: var(--border-color);
 	}
 
 	.btn-icon {
 		border-radius: var(--ds-radius-md-lg) !important;
-		width: 1.875rem;
-		height: 1.875rem;
+		width: var(--ds-space-7-5);
+		height: var(--ds-space-7-5);
 		padding: 0;
 
 		&.active {
@@ -131,7 +131,7 @@
 }
 
 .emoji-tone-picker {
-	width: 203px;
+	width: var(--ds-size-200);
 	background: var(--menu-background-color);
 	backdrop-filter: var(--menu-backdrop-filter);
 	box-shadow: var(--menu-box-shadow);
@@ -150,8 +150,8 @@
 	}
 
 	&-emoji {
-		--esg-emoji-size: 1.625rem;
-		--esg-emoji-total-size: 1.625rem;
+		--esg-emoji-size: var(--ds-space-6-5);
+		--esg-emoji-total-size: var(--ds-space-6-5);
 		display: flex;
 		align-items: center;
 		justify-content: center;

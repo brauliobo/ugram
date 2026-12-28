@@ -1,5 +1,5 @@
 .sparkles-container {
-  --sparkles-duration: 5s;
+  --sparkles-duration: var(--ds-duration-ambient-long);
   pointer-events: none;
 
   font-size: var(--ds-text-2xs);
@@ -10,8 +10,8 @@
   position: absolute;
 
   animation: sparkle var(--sparkles-duration) infinite;
-  width: 1em;
-  height: 1em;
+  width: var(--ds-em-1);
+  height: var(--ds-em-1);
 }
 
 @keyframes sparkle {

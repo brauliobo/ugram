@@ -1,6 +1,6 @@
 .popup {
-  --popup-min-width: 26.25rem;
-  --popup-max-width: 26.25rem;
+  --popup-min-width: var(--ds-size-420);
+  --popup-max-width: var(--ds-size-420);
 
   &Container {
     padding: var(--ds-space-4);
@@ -10,13 +10,13 @@
   &Header {
     position: absolute;
     margin: 0;
-    top: .625rem;
-    inset-inline-start: .625rem;
+    top: var(--ds-space-2-5);
+    inset-inline-start: var(--ds-space-2-5);
   }
 
   &CloseButton {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--ds-space-9);
+    height: var(--ds-space-9);
   }
 
   &Footer {

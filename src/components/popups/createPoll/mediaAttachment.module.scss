@@ -26,8 +26,8 @@
 
 .videoCreatingCancel {
   position: relative;
-  width: 24px;
-  height: 24px;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
   border-radius: 50%;
   background-color: rgba(0, 0, 0, 0.6);
   display: flex;

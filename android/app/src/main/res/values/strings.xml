@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ugram</string>
+    <string name="tab_telegram">Telegram</string>
+    <string name="tab_x">X</string>
+    <string name="tab_whatsapp">WhatsApp</string>
+    <string name="tab_reddit">Reddit</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_reload">Reload workspace</string>
+    <string name="cd_bridge">Share Bridge and Automations</string>
+</resources>

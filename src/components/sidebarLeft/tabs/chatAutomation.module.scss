@@ -3,8 +3,8 @@
 }
 
 .accessRadioFocused {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 3px;
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-0-75);
 }
 
 .recipientRow {

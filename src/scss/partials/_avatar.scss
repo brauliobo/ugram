@@ -1,5 +1,5 @@
 .avatar-like {
-  --size: 54px;
+  --size: var(--ds-space-13-5);
   --multiplier: 1;
   color: #fff !important;
   width: var(--size);
@@ -130,12 +130,12 @@
     object-fit: cover;
 
     &.fade-in {
-      animation: fade-in-opacity .2s ease forwards;
+      animation: fade-in-opacity var(--ds-duration-md) ease forwards;
     }
 
     &.emoji {
-      width: calc(1.125rem / var(--multiplier)) !important;
-      height: calc(1.125rem / var(--multiplier)) !important;
+      width: calc(var(--ds-space-4-5) / var(--multiplier)) !important;
+      height: calc(var(--ds-space-4-5) / var(--multiplier)) !important;
       vertical-align: middle !important;
     }
   }
@@ -181,12 +181,12 @@
       content: " ";
       display: block;
       border-radius: 50%;
-      border: 2px solid var(--surface-color);
+      border: var(--ds-border-surface);
       background-color: var(--avatar-online-color);
-      width: 14px;
-      height: 14px;
-      left: 2.4375rem;
-      top: 2.4375rem;
+      width: var(--ds-space-3-5);
+      height: var(--ds-space-3-5);
+      left: var(--ds-space-9-5);
+      top: var(--ds-space-9-5);
     }
   }
 
@@ -206,7 +206,7 @@
   }
 
   &-stories-simple {
-    --offset: -.25rem;
+    --offset: calc(var(--ds-space-1) * -1);
     position: absolute;
     // width: var(--size);
     // height: var(--size);
@@ -239,8 +239,8 @@
 
   &-auto-delete-timer {
     position: absolute;
-    right: -4px;
-    bottom: -2px;
+    right: calc(var(--ds-space-1) * -1);
+    bottom: calc(var(--ds-space-0-5) * -1);
     z-index: 1;
 
     border-radius: 50%;
@@ -289,174 +289,174 @@
 
   // * can get multiplier by diving 54 / X
   &-162 {
-    --size: 162px;
+    --size: var(--ds-size-160);
     --multiplier: .333333;
   }
 
   &-144 {
-    --size: 144px;
+    --size: var(--ds-size-144);
     --multiplier: .375;
   }
 
   &-120 {
-    --size: 120px;
+    --size: var(--ds-size-120);
     --multiplier: .45;
   }
 
   &-128 {
-    --size: 128px;
+    --size: var(--ds-size-128);
     --multiplier: .421875;
   }
 
   &-100 {
-    --size: 100px;
+    --size: var(--ds-size-100);
     --multiplier: .54;
   }
 
   &-107 {
-    --size: 107px;
+    --size: var(--ds-size-112);
     --multiplier: .504672;
   }
 
   &-90 {
-    --size: 90px;
+    --size: var(--ds-size-88);
     --multiplier: .6;
   }
 
   &-89 {
-    --size: 89px;
+    --size: var(--ds-size-88);
     --multiplier: .606742;
   }
 
   &-86 {
-    --size: 86px;
+    --size: var(--ds-size-84);
     --multiplier: .627907;
   }
 
   &-84 {
-    --size: 84px;
+    --size: var(--ds-size-84);
     --multiplier: .642857;
   }
 
   &-80 {
-    --size: 80px;
+    --size: var(--ds-size-80);
     --multiplier: .675;
   }
 
   &-75 {
-    --size: 75px;
+    --size: var(--ds-size-72);
     --multiplier: .72;
   }
 
   &-72 {
-    --size: 72px;
+    --size: var(--ds-size-72);
     --multiplier: .75;
   }
 
   &-76 {
-    --size: 76px;
+    --size: var(--ds-size-72);
     --multiplier: .710526;
   }
 
   &-64 {
-    --size: 64px;
+    --size: var(--ds-space-16);
     --multiplier: .84375;
   }
 
   &-60 {
-    --size: 60px;
+    --size: var(--ds-space-15);
     --multiplier: .9;
   }
 
   &-48 {
-    --size: 48px;
+    --size: var(--ds-space-12);
     --multiplier: 1.125;
   }
 
   &-46 {
-    --size: 46px;
+    --size: var(--ds-space-11-5);
     --multiplier: 1.173913;
   }
 
   &-44 {
-    --size: 44px;
+    --size: var(--ds-space-11);
     --multiplier: 1.227272;
   }
 
   &-42 {
-    --size: 42px;
+    --size: var(--ds-space-10-5);
     --multiplier: 1.285714;
   }
 
   &-40 {
-    --size: 40px;
+    --size: var(--ds-space-10);
     --multiplier: 1.35;
   }
 
   &-37 {
-    --size: 37px;
+    --size: var(--ds-space-9);
     --multiplier: 1.459459;
   }
 
   &-36 {
-    --size: 36px;
+    --size: var(--ds-space-9);
     --multiplier: 1.5;
   }
 
   &-35 {
-    --size: 35px;
+    --size: var(--ds-space-8-5);
     --multiplier: 1.542857;
   }
 
   &-34 {
-    --size: 34px;
+    --size: var(--ds-space-8-5);
     --multiplier: 1.588235;
   }
 
   &-32 {
-    --size: 32px;
+    --size: var(--ds-space-8);
     --multiplier: 1.6875;
   }
 
   &-30 {
-    --size: 30px;
+    --size: var(--ds-space-7-5);
     // --multiplier: 1.8; // text won't be centered
     --multiplier: 1.6875;
   }
 
   &-26 {
-    --size: 26px;
+    --size: var(--ds-space-6-5);
     --multiplier: 2.076923;
   }
 
   &-24 {
-    --size: 24px;
+    --size: var(--ds-space-6);
     --multiplier: 2.25;
   }
 
   &-22 {
-    --size: 22px;
+    --size: var(--ds-space-5-5);
     --multiplier: 2.454545;
   }
 
   &-20 {
-    --size: 20px;
+    --size: var(--ds-space-5);
     --multiplier: 2.7;
   }
 
   &-18 {
-    --size: 18px;
+    --size: var(--ds-space-4-5);
     --multiplier: 3;
   }
 
   &-16 {
-    --size: 16px;
+    --size: var(--ds-space-4);
     --multiplier: 3.375;
   }
 
   .emoji-image {
-    width: calc(1.125rem / var(--multiplier));
-    height: calc(1.125rem / var(--multiplier));
+    width: calc(var(--ds-space-4-5) / var(--multiplier));
+    height: calc(var(--ds-space-4-5) / var(--multiplier));
   }
 }
 

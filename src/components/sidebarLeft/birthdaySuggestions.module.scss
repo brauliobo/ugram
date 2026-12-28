@@ -9,7 +9,7 @@
 
   :global(.stacked-avatars) {
     --border-color: var(--light-filled-secondary-text-color);
-    --border-size: 2px;
+    --border-size: var(--ds-space-0-5);
     --margin-right: calc(var(--ds-space-4-5) * -1);
   }
 }

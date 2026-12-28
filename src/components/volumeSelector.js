@@ -75,11 +75,11 @@ class VolumeSelector extends RangeSelector {
         const btn = this.btn = document.createElement('div');
         btn.classList.add('btn-icon', className);
         attachClickEvent(btn, (e) => {
-            if (!findUpClassName(e.target, className + '__icon') && e.target !== this.btn) {
+            if(!findUpClassName(e.target, className + '__icon') && e.target !== this.btn) {
                 return;
             }
             this.onMuteClick(e);
-        }, { listenerSetter: this.listenerSetter });
+        }, {listenerSetter: this.listenerSetter, ignoreMove: true});
         if (this.useGlobalVolume) {
             this.listenerSetter.add(appMediaPlaybackController)('playbackParams', (params) => {
                 if (this.ignoreGlobalEvents) {

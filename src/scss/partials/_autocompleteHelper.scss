@@ -4,7 +4,7 @@
   --border-radius: #{$border-radius-medium};
   position: absolute !important;
 	// bottom: calc(100% + .625rem);
-	bottom: calc(100% + .5rem);
+	bottom: calc(100% + var(--ds-space-2));
 	overflow: hidden;
 	padding: 0 !important;
   border-radius: var(--border-radius) !important;
@@ -27,8 +27,8 @@
 
 	@include animation-level(2) {
 		&.is-visible {
-			animation: fade-out-opacity .2s ease-in-out forwards;
-			transition: visibility 0s .2s;
+			animation: fade-out-opacity var(--ds-duration-md) ease-in-out forwards;
+			transition: visibility 0s var(--ds-duration-md);
 		}
 	}
 

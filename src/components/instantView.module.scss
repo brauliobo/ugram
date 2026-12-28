@@ -2,7 +2,7 @@
 @use "../scss/variables.scss" as *;
 
 .InstantView {
-  --iv-max-width: 50rem;
+  --iv-max-width: var(--ds-size-800);
   --iv-scale: 1.125;
   --padding-horizontal: calc(var(--ds-space-4) * var(--iv-scale));
   --margin-horizontal: calc(var(--padding-horizontal) * -1);
@@ -234,7 +234,7 @@
 
 .Divider {
   margin: var(--ds-space-4) auto;
-  height: 1px;
+  height: var(--ds-space-px);
   background-color: var(--border-color);
   width: 50%;
 }
@@ -304,9 +304,9 @@
 
 .TaskCheckbox {
   display: inline-block;
-  vertical-align: -0.3em;
+  vertical-align: calc(var(--ds-em-sm) * -1);
   margin-inline-end: var(--ds-space-1-5);
-  --checkbox-size: 1.125em;
+  --checkbox-size: var(--ds-em-1);
 }
 
 .Unsupported {
@@ -352,7 +352,7 @@
   &Border {
     position: absolute;
     inset-inline-start: var(--padding-horizontal);
-    width: 0.2222em;
+    width: var(--ds-em-sm);
     height: 100%;
     border-radius: var(--ds-radius-md);
     background-color: var(--primary-color);
@@ -403,10 +403,10 @@
 
   &Photo {
     position: absolute;
-    width: 100px !important;
-    height: 100px !important;
+    width: var(--ds-size-100) !important;
+    height: var(--ds-size-100) !important;
     inset-inline-end: var(--padding-horizontal);
-    top: .75em;
+    top: var(--ds-em-lg);
     border-radius: var(--ds-radius-md);
     overflow: hidden;
 
@@ -420,7 +420,7 @@
 
 .Border {
   margin-inline-start: var(--padding-horizontal);
-  height: 1px;
+  height: var(--ds-space-px);
   background-color: var(--border-color);
 }
 
@@ -496,7 +496,7 @@
     margin-inline: calc(var(--ds-space-0-5) * -1) var(--padding-horizontal);
     font-size: var(--ds-text-2xl);
     color: var(--text-secondary);
-    transition: transform 0.2s ease-in-out;
+    transition: transform var(--ds-duration-md) ease-in-out;
 
     &Open {
       transform: rotate(180deg);
@@ -529,7 +529,7 @@
   position: relative;
 
   .Media {
-    max-height: var(--max-height, 400px);
+    max-height: var(--max-height, var(--ds-size-400));
   }
 
   :global(.media-photo) {

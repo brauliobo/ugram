@@ -38,8 +38,8 @@
   }
 
   .avatar-edit {
-    width: 120px;
-    height: 120px;
+    width: var(--ds-size-120);
+    height: var(--ds-size-120);
     margin: var(--ds-space-4) auto var(--ds-space-8);
     flex: 0 0 auto;
   }

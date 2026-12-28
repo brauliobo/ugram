@@ -15,7 +15,7 @@
 
   circle {
     transform-origin: 50% 50%; /* Center rotation */
-    animation: transcribe-button-spinner-animation 1s linear infinite, transcribe-button-spinner-length-animation 1.2s linear infinite alternate;
+    animation: transcribe-button-spinner-animation var(--ds-duration-long) linear infinite, transcribe-button-spinner-length-animation var(--ds-duration-long) linear infinite alternate;
   }
 }
 

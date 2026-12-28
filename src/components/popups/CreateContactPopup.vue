@@ -94,12 +94,12 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <style lang="scss">
 .popup-create-contact-native .popup-container {
-  width: min(26.25rem, calc(100vw - 2rem));
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }
 
 .create-contact-native-content {
   display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr);
+  grid-template-columns: var(--ds-size-100) minmax(0, 1fr);
   gap: var(--ds-space-4);
 }
 
@@ -107,8 +107,8 @@ onBeforeUnmount(() => lifecycle.dispose());
   display: grid;
   place-items: center;
   align-self: center;
-  width: 6.25rem;
-  height: 6.25rem;
+  width: var(--ds-size-100);
+  height: var(--ds-size-100);
   border-radius: 50%;
   background: var(--primary-color);
   color: var(--badge-text-color);
@@ -129,9 +129,9 @@ onBeforeUnmount(() => lifecycle.dispose());
 
   input {
     width: 100%;
-    height: 3rem;
+    height: var(--ds-space-12);
     padding: 0 var(--ds-space-3-5);
-    border: 1px solid var(--input-border-color, var(--secondary-text-color));
+    border: var(--ds-border-input);
     border-radius: var(--ds-radius-lg);
     outline: 0;
     background: transparent;
@@ -150,12 +150,12 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 @media (max-width: 480px) {
   .create-contact-native-content {
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: var(--ds-space-16) minmax(0, 1fr);
   }
 
   .create-contact-native-avatar {
-    width: 4rem;
-    height: 4rem;
+    width: var(--ds-space-16);
+    height: var(--ds-space-16);
     font-size: var(--ds-text-2xl);
   }
 }

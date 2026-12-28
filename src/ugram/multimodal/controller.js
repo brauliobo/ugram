@@ -3,6 +3,8 @@ import {
   buildShareIntentUrl,
   clampBounds,
   composeShareText,
+  DEFAULT_DRAWER_WIDTH,
+  getElectronAutomationApi,
   getElectronBridgeApi,
   getElectronMultimodalApi,
   getModeMeta,
@@ -15,6 +17,16 @@ import {
   normalizeSharePayload as normalizeSharePayloadBase
 } from '@/ugram/multimodal/constants';
 import {
+  createEmptyAutomationState,
+  createRuleFromTemplate,
+  normalizeAutomationRule
+} from '@/ugram/multimodal/automationTemplates';
+import {
+  destroyTelegramAutomationRuntime,
+  initTelegramAutomationRuntime,
+  listCachedTelegramPeers
+} from '@/ugram/multimodal/telegramAutomationRuntime';
+import {
   addTelegramAccount,
   listTelegramAccounts,
   switchTelegramAccount
@@ -23,6 +35,7 @@ import {
 export {
   buildShareIntentUrl,
   composeShareText,
+  getElectronAutomationApi,
   getElectronBridgeApi,
   getElectronMultimodalApi,
   getModeMeta,
@@ -32,6 +45,7 @@ export {
 };
 
 const MULTIMODAL_STATE_KEY = Symbol.for('ugram.multimodal.state');
+const AUTOMATION_STORAGE_KEY = 'ugram-automations-v1';
 const DEFAULT_ACCOUNT_ID = 'default';
 const DEFAULT_ACCOUNT_LABEL = 'Account 1';
 const MAX_ACCOUNT_LABEL_LENGTH = 40;
@@ -101,10 +115,14 @@ function createInitialState() {
     isolatedShell: false,
     views: createDefaultViews(),
     overlayVisible: false,
+    drawerWidth: DEFAULT_DRAWER_WIDTH,
+    drawerRightInset: 0,
     bridgeOpen: false,
     accountMenuOpen: false,
     bridgeHistory: [],
     bridgeHistoryVersion: 0,
+    automationState: createEmptyAutomationState(),
+    telegramPeers: [],
     lastToast: null,
     listeners: new Set(),
     incomingListeners: new Set(),
@@ -143,6 +161,18 @@ if(!(state.pendingAccountRequests instanceof Map)) {
 }
 if(typeof state.accountRequestSeq !== 'number') {
   state.accountRequestSeq = 0;
+}
+if(typeof state.drawerWidth !== 'number' || !Number.isFinite(state.drawerWidth) || state.drawerWidth <= 0) {
+  state.drawerWidth = DEFAULT_DRAWER_WIDTH;
+}
+if(typeof state.drawerRightInset !== 'number' || !Number.isFinite(state.drawerRightInset)) {
+  state.drawerRightInset = 0;
+}
+if(!state.automationState || typeof state.automationState !== 'object') {
+  state.automationState = createEmptyAutomationState();
+}
+if(!Array.isArray(state.telegramPeers)) {
+  state.telegramPeers = [];
 }
 
 for(const modeId of MULTIMODAL_MODE_IDS) {
@@ -232,11 +262,97 @@ function isSameHistory(a, b) {
   return true;
 }
 
-function shouldUseOverlay() {
+function supportsDrawerInset(mmApi) {
+  return Boolean(mmApi && typeof mmApi.setDrawerInset === 'function');
+}
+
+function resolveDrawerWidth() {
+  if(typeof document !== 'undefined') {
+    const drawerEl = document.getElementById('ugram-bridge-drawer');
+    const measured = drawerEl ? Math.round(drawerEl.offsetWidth || 0) : 0;
+    if(measured >= 240 && measured <= 720) {
+      return measured;
+    }
+  }
+  return Math.max(240, Math.round(Number(state.drawerWidth) || DEFAULT_DRAWER_WIDTH));
+}
+
+function shouldUseOverlay(mmApi = getElectronMultimodalApi()) {
+  if(supportsDrawerInset(mmApi)) {
+    if(state.isShellHost || state.isolatedShell) {
+      return Boolean(state.accountMenuOpen);
+    }
+    return state.activeMode !== 'telegram' && Boolean(state.accountMenuOpen);
+  }
   if(state.isShellHost || state.isolatedShell) {
     return Boolean(state.bridgeOpen || state.accountMenuOpen);
   }
   return state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+}
+
+function cloneAutomationState(source) {
+  const base = source && typeof source === 'object' ? source : createEmptyAutomationState();
+  return {
+    version: Number(base.version) || 1,
+    masterEnabled: base.masterEnabled !== false,
+    rules: Array.isArray(base.rules) ? base.rules.map((r) => ({
+      ...r,
+      stats: r?.stats ? {...r.stats} : {triggered: 0, succeeded: 0, skipped: 0, failed: 0, lastRunAt: null},
+      trigger: r?.trigger ? {...r.trigger} : {type: 'x.like'},
+      filters: r?.filters ? {
+        ...r.filters,
+        domains: Array.isArray(r.filters.domains) ? [...r.filters.domains] : [],
+        keywordIncludes: Array.isArray(r.filters.keywordIncludes) ? [...r.filters.keywordIncludes] : [],
+        keywordExcludes: Array.isArray(r.filters.keywordExcludes) ? [...r.filters.keywordExcludes] : []
+      } : {onlyWithLinks: false, onlyWithMedia: false, domains: [], keywordIncludes: [], keywordExcludes: [], dedupe: true},
+      actions: Array.isArray(r?.actions) ? r.actions.map((a) => ({
+        ...a,
+        ...(Array.isArray(a?.targetPeerIds) ? {targetPeerIds: [...a.targetPeerIds]} : {}),
+        ...(Array.isArray(a?.targetPeers) ? {targetPeers: a.targetPeers.map((p) => ({...p}))} : {})
+      })) : []
+    })) : [],
+    pendingJobs: Array.isArray(base.pendingJobs) ? base.pendingJobs.map((j) => ({...j})) : [],
+    runs: Array.isArray(base.runs) ? base.runs.map((r) => ({...r})) : [],
+    seenCount: Number(base.seenCount) || 0,
+    hasTelegramWatchers: Boolean(base.hasTelegramWatchers)
+  };
+}
+
+function loadLocalAutomationState() {
+  if(typeof localStorage === 'undefined') {
+    return createEmptyAutomationState();
+  }
+  try {
+    const raw = localStorage.getItem(AUTOMATION_STORAGE_KEY);
+    if(!raw) {
+      return createEmptyAutomationState();
+    }
+    const parsed = JSON.parse(raw);
+    return cloneAutomationState(parsed);
+  } catch(err) {
+    return createEmptyAutomationState();
+  }
+}
+
+function saveLocalAutomationState(nextState) {
+  if(typeof localStorage === 'undefined') {
+    return;
+  }
+  try {
+    localStorage.setItem(AUTOMATION_STORAGE_KEY, JSON.stringify(nextState));
+  } catch(err) {
+    // Ignore storage quota errors
+  }
+}
+
+function applyAutomationState(nextState, {silent = false} = {}) {
+  if(!nextState || typeof nextState !== 'object') {
+    return;
+  }
+  state.automationState = cloneAutomationState(nextState);
+  if(!silent) {
+    emitState();
+  }
 }
 
 function getSnapshot() {
@@ -248,10 +364,14 @@ function getSnapshot() {
     isolatedShell: state.isolatedShell,
     views: cloneViews(state.views),
     overlayVisible: state.overlayVisible,
+    drawerWidth: state.drawerWidth,
+    drawerRightInset: state.drawerRightInset,
     bridgeOpen: state.bridgeOpen,
     accountMenuOpen: state.accountMenuOpen,
     bridgeHistory: state.bridgeHistory.slice(),
     bridgeHistoryVersion: state.bridgeHistoryVersion,
+    automationState: cloneAutomationState(state.automationState),
+    telegramPeers: state.telegramPeers.map((p) => ({...p})),
     lastToast: state.lastToast ? {...state.lastToast} : null,
     modes: MULTIMODAL_MODES,
     hmrRevision: state.hmrRevision
@@ -290,6 +410,10 @@ function applyExternalState(remoteState, {silent = false} = {}) {
   }
   if(typeof remoteState.overlayVisible === 'boolean' && remoteState.overlayVisible !== state.overlayVisible) {
     state.overlayVisible = remoteState.overlayVisible;
+    changed = true;
+  }
+  if(typeof remoteState.drawerRightInset === 'number' && remoteState.drawerRightInset !== state.drawerRightInset) {
+    state.drawerRightInset = remoteState.drawerRightInset;
     changed = true;
   }
   if(typeof remoteState.isolatedShell === 'boolean' && remoteState.isolatedShell !== state.isolatedShell) {
@@ -630,6 +754,7 @@ async function refreshTelegramAccountsImpl({silent = false} = {}) {
 async function initImpl(options = {}) {
   const mmApi = getElectronMultimodalApi();
   const bridgeApi = getElectronBridgeApi();
+  const automationApi = getElectronAutomationApi();
   state.isElectronMultimodal = Boolean(mmApi);
   if(typeof options?.shellHost === 'boolean') {
     state.isShellHost = options.shellHost;
@@ -695,6 +820,31 @@ async function initImpl(options = {}) {
     }
   }
 
+  if(automationApi) {
+    if(typeof automationApi.onStateChange === 'function') {
+      const unsub = automationApi.onStateChange((nextAutomation) => {
+        applyAutomationState(nextAutomation);
+      });
+      if(typeof unsub === 'function') {
+        state.electronUnsubs.push(unsub);
+      }
+    }
+    try {
+      const initialAutomation = await automationApi.getState();
+      applyAutomationState(initialAutomation, {silent: true});
+    } catch(err) {
+      console.error('[ugram-multimodal] failed to load initial automation state', err);
+    }
+  } else {
+    state.automationState = loadLocalAutomationState();
+  }
+
+  if(!state.isShellHost && automationApi) {
+    void initTelegramAutomationRuntime().catch((err) => {
+      console.warn('[ugram-multimodal] failed to initialize Telegram automation runtime', err);
+    });
+  }
+
   bindKeyboardShortcuts();
   state.initialized = true;
   emitState();
@@ -702,18 +852,82 @@ async function initImpl(options = {}) {
   return getSnapshot();
 }
 
-async function setOverlayVisibleImpl(visible, {silent = false} = {}) {
-  const next = Boolean(visible);
+async function syncOverlayAndInsetImpl({silent = false} = {}) {
+  const mmApi = getElectronMultimodalApi();
+  if(supportsDrawerInset(mmApi)) {
+    const nextOverlay = shouldUseOverlay(mmApi);
+    const nextRightInset = state.bridgeOpen ? resolveDrawerWidth() : 0;
+    const changed = state.overlayVisible !== nextOverlay || state.drawerRightInset !== nextRightInset;
+    state.overlayVisible = nextOverlay;
+    state.drawerRightInset = nextRightInset;
+    if(changed && !silent) {
+      emitState();
+    }
+    if(changed && typeof mmApi.setOverlayVisible === 'function') {
+      await mmApi.setOverlayVisible({open: nextOverlay, rightInset: nextRightInset});
+    }
+    return {overlayVisible: nextOverlay, rightInset: nextRightInset};
+  }
+
+  const nextOverlay = shouldUseOverlay(mmApi);
+  const nextRightInset = state.bridgeOpen ? resolveDrawerWidth() : 0;
+  const changed = state.overlayVisible !== nextOverlay || state.drawerRightInset !== nextRightInset;
+  state.overlayVisible = nextOverlay;
+  state.drawerRightInset = nextRightInset;
+  if(changed && !silent) {
+    emitState();
+  }
+  if(mmApi && typeof mmApi.setOverlayVisible === 'function') {
+    await mmApi.setOverlayVisible(nextOverlay);
+  }
+  return {overlayVisible: nextOverlay, rightInset: nextRightInset};
+}
+
+async function setOverlayVisibleImpl(visibleOrOptions, {silent = false} = {}) {
+  const mmApi = getElectronMultimodalApi();
+  if(visibleOrOptions && typeof visibleOrOptions === 'object') {
+    const nextOverlay = visibleOrOptions.hideView !== undefined
+      ? Boolean(visibleOrOptions.hideView)
+      : (visibleOrOptions.open !== undefined ? Boolean(visibleOrOptions.open) : state.overlayVisible);
+    const nextInset = visibleOrOptions.rightInset !== undefined
+      ? Math.max(0, Math.round(Number(visibleOrOptions.rightInset) || 0))
+      : state.drawerRightInset;
+    const changed = state.overlayVisible !== nextOverlay || state.drawerRightInset !== nextInset;
+    state.overlayVisible = nextOverlay;
+    state.drawerRightInset = nextInset;
+    if(changed && !silent) {
+      emitState();
+    }
+    if(changed && mmApi && typeof mmApi.setOverlayVisible === 'function') {
+      await mmApi.setOverlayVisible({open: nextOverlay, rightInset: nextInset});
+    }
+    return nextOverlay;
+  }
+
+  const next = Boolean(visibleOrOptions);
   const changed = state.overlayVisible !== next;
   state.overlayVisible = next;
   if(changed && !silent) {
     emitState();
   }
-  const mmApi = getElectronMultimodalApi();
   if(changed && mmApi && typeof mmApi.setOverlayVisible === 'function') {
     await mmApi.setOverlayVisible(next);
   }
   return next;
+}
+
+function setDrawerWidthImpl(width) {
+  const parsed = Math.max(240, Math.min(720, Math.round(Number(width) || DEFAULT_DRAWER_WIDTH)));
+  if(state.drawerWidth === parsed) {
+    return parsed;
+  }
+  state.drawerWidth = parsed;
+  if(state.bridgeOpen) {
+    void syncOverlayAndInsetImpl();
+  } else {
+    emitState();
+  }
+  return parsed;
 }
 
 async function switchModeImpl(mode) {
@@ -738,10 +952,19 @@ async function switchModeImpl(mode) {
         changed = true;
       }
     }
-    const shouldOverlay = shouldUseOverlay();
-    if(state.overlayVisible !== shouldOverlay) {
-      await setOverlayVisibleImpl(shouldOverlay, {silent: true});
-      changed = true;
+    if(supportsDrawerInset(mmApi)) {
+      const prevOverlay = state.overlayVisible;
+      const prevInset = state.drawerRightInset;
+      await syncOverlayAndInsetImpl({silent: true});
+      if(state.overlayVisible !== prevOverlay || state.drawerRightInset !== prevInset) {
+        changed = true;
+      }
+    } else {
+      const shouldOverlay = shouldUseOverlay(mmApi);
+      if(state.overlayVisible !== shouldOverlay) {
+        await setOverlayVisibleImpl(shouldOverlay, {silent: true});
+        changed = true;
+      }
     }
     if((mode !== 'telegram' || state.isShellHost || state.isolatedShell) && state.lastBounds && typeof mmApi.setBounds === 'function') {
       await mmApi.setBounds(state.lastBounds);
@@ -784,7 +1007,13 @@ function toggleBridgeImpl(force) {
     return next;
   }
   state.bridgeOpen = next;
-  const shouldOverlay = shouldUseOverlay();
+  const mmApi = getElectronMultimodalApi();
+  if(supportsDrawerInset(mmApi)) {
+    void syncOverlayAndInsetImpl();
+    emitState();
+    return next;
+  }
+  const shouldOverlay = shouldUseOverlay(mmApi);
   if(state.overlayVisible !== shouldOverlay) {
     void setOverlayVisibleImpl(shouldOverlay);
   } else {
@@ -799,11 +1028,17 @@ function toggleAccountMenuImpl(force) {
     return next;
   }
   state.accountMenuOpen = next;
-  const shouldOverlay = shouldUseOverlay();
-  if(state.overlayVisible !== shouldOverlay) {
-    void setOverlayVisibleImpl(shouldOverlay);
-  } else {
+  const mmApi = getElectronMultimodalApi();
+  if(supportsDrawerInset(mmApi)) {
+    void syncOverlayAndInsetImpl();
     emitState();
+  } else {
+    const shouldOverlay = shouldUseOverlay(mmApi);
+    if(state.overlayVisible !== shouldOverlay) {
+      void setOverlayVisibleImpl(shouldOverlay);
+    } else {
+      emitState();
+    }
   }
   if(next && state.activeMode === 'telegram') {
     void refreshTelegramAccountsImpl();
@@ -1268,10 +1503,229 @@ function onIncomingShareImpl(listener) {
   };
 }
 
+async function getAutomationStateImpl() {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const remote = await automationApi.getState();
+    applyAutomationState(remote);
+    return cloneAutomationState(state.automationState);
+  }
+  state.automationState = loadLocalAutomationState();
+  emitState();
+  return cloneAutomationState(state.automationState);
+}
+
+async function saveAutomationRuleImpl(ruleInput) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const res = await automationApi.saveRule(ruleInput);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    showToastImpl(`Saved automation "${res?.rule?.name || ruleInput?.name || 'Rule'}"`);
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  const existingIdx = ruleInput?.id ? next.rules.findIndex((r) => r.id === ruleInput.id) : -1;
+  const nowTs = Date.now();
+  const normalized = normalizeAutomationRule({
+    ...ruleInput,
+    id: ruleInput?.id || `rule_${nowTs}_${Math.random().toString(36).slice(2, 8)}`
+  });
+  normalized.createdAt = existingIdx !== -1 ? (next.rules[existingIdx].createdAt || nowTs) : nowTs;
+  normalized.updatedAt = nowTs;
+  if(existingIdx !== -1) {
+    next.rules[existingIdx] = normalized;
+  } else {
+    next.rules.unshift(normalized);
+  }
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl(`Saved automation "${normalized.name}"`);
+  return {rule: normalized, state: cloneAutomationState(state.automationState)};
+}
+
+async function deleteAutomationRuleImpl(ruleId) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const res = await automationApi.deleteRule(ruleId);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    showToastImpl('Deleted automation');
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  next.rules = next.rules.filter((r) => r.id !== ruleId);
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl('Deleted automation');
+  return {deletedId: ruleId, state: cloneAutomationState(state.automationState)};
+}
+
+async function toggleAutomationRuleImpl(ruleId, enabled) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const res = await automationApi.toggleRule(ruleId, enabled);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  const rule = next.rules.find((r) => r.id === ruleId);
+  if(!rule) {
+    throw new Error(`Automation rule not found: ${String(ruleId)}`);
+  }
+  rule.enabled = typeof enabled === 'boolean' ? enabled : !rule.enabled;
+  rule.updatedAt = Date.now();
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  return {rule, state: cloneAutomationState(state.automationState)};
+}
+
+async function setAutomationMasterEnabledImpl(enabled) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const nextState = await automationApi.setMasterEnabled(Boolean(enabled));
+    applyAutomationState(nextState);
+    showToastImpl(enabled ? 'Automations enabled' : 'Automations paused');
+    return cloneAutomationState(state.automationState);
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  next.masterEnabled = Boolean(enabled);
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl(enabled ? 'Automations enabled' : 'Automations paused');
+  return cloneAutomationState(state.automationState);
+}
+
+async function testAutomationRuleImpl(ruleId, sampleEvent) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const res = await automationApi.testRule(ruleId, sampleEvent);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    }
+    const status = res?.run?.status || 'done';
+    showToastImpl(
+      status === 'failed'
+        ? `Automation test failed: ${res?.run?.error || 'error'}`
+        : (status === 'waiting_reply' ? 'Test sent to bot — waiting for reply' : 'Automation test completed'),
+      status === 'failed' ? 'error' : 'info'
+    );
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  const rule = next.rules.find((r) => r.id === ruleId);
+  if(!rule) {
+    throw new Error(`Automation rule not found: ${String(ruleId)}`);
+  }
+  const run = {
+    id: `run_${Date.now()}`,
+    ruleId: rule.id,
+    ruleName: rule.name,
+    triggerType: rule.trigger?.type || 'manual.bridge',
+    source: 'test',
+    url: sampleEvent?.url || 'https://x.com/ugram_demo/status/1',
+    summary: 'Simulated browser test run',
+    status: 'succeeded',
+    isTest: true,
+    steps: [],
+    error: null,
+    startedAt: Date.now(),
+    finishedAt: Date.now()
+  };
+  next.runs.unshift(run);
+  rule.stats.triggered += 1;
+  rule.stats.succeeded += 1;
+  rule.stats.lastRunAt = Date.now();
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl('Simulated automation test succeeded');
+  return {run, state: cloneAutomationState(state.automationState)};
+}
+
+async function clearAutomationRunsImpl() {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const nextState = await automationApi.clearRuns();
+    applyAutomationState(nextState);
+    return cloneAutomationState(state.automationState);
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  next.runs = [];
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  return cloneAutomationState(state.automationState);
+}
+
+async function clearAutomationSeenImpl(ruleId) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi) {
+    const nextState = await automationApi.clearSeen(ruleId);
+    applyAutomationState(nextState);
+    showToastImpl('Cleared deduplication history');
+    return cloneAutomationState(state.automationState);
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  next.seenCount = 0;
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl('Cleared deduplication history');
+  return cloneAutomationState(state.automationState);
+}
+
+async function listTelegramPeersImpl() {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.listTelegramPeers === 'function') {
+    const res = await automationApi.listTelegramPeers();
+    const peers = Array.isArray(res?.peers) ? res.peers : [];
+    state.telegramPeers = peers.map((p) => ({...p}));
+    emitState();
+    return {peers: state.telegramPeers.map((p) => ({...p})), error: res?.error || null};
+  }
+
+  try {
+    const peers = await listCachedTelegramPeers();
+    state.telegramPeers = peers.map((p) => ({...p}));
+    emitState();
+    return {peers: state.telegramPeers.map((p) => ({...p})), error: null};
+  } catch(err) {
+    return {peers: [], error: err?.message || 'Unable to load Telegram chats'};
+  }
+}
+
+async function triggerManualAutomationImpl(event = {}) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.triggerManual === 'function') {
+    const res = await automationApi.triggerManual(event);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    }
+    return res;
+  }
+  return {runs: [], state: cloneAutomationState(state.automationState)};
+}
+
 function resetForTestsImpl() {
   cleanupElectronBindings();
   cleanupBroadcastChannel();
   cleanupKeyboardListener();
+  destroyTelegramAutomationRuntime();
   if(state.toastTimer) {
     clearTimeout(state.toastTimer);
     state.toastTimer = null;
@@ -1283,10 +1737,14 @@ function resetForTestsImpl() {
   state.isolatedShell = false;
   state.views = createDefaultViews();
   state.overlayVisible = false;
+  state.drawerWidth = DEFAULT_DRAWER_WIDTH;
+  state.drawerRightInset = 0;
   state.bridgeOpen = false;
   state.accountMenuOpen = false;
   state.bridgeHistory = [];
   state.bridgeHistoryVersion = 0;
+  state.automationState = createEmptyAutomationState();
+  state.telegramPeers = [];
   state.lastToast = null;
   state.listeners.clear();
   state.incomingListeners.clear();
@@ -1306,6 +1764,7 @@ export const multimodalController = {
   switchMode: (...args) => switchModeImpl(...args),
   setBounds: (...args) => setBoundsImpl(...args),
   setOverlayVisible: (...args) => setOverlayVisibleImpl(...args),
+  setDrawerWidth: (...args) => setDrawerWidthImpl(...args),
   toggleBridge: (...args) => toggleBridgeImpl(...args),
   openBridge: () => toggleBridgeImpl(true),
   closeBridge: () => toggleBridgeImpl(false),
@@ -1329,6 +1788,17 @@ export const multimodalController = {
   clearHistory: (...args) => clearHistoryImpl(...args),
   deliver: (...args) => deliverImpl(...args),
   showToast: (...args) => showToastImpl(...args),
+  getAutomationState: (...args) => getAutomationStateImpl(...args),
+  saveAutomationRule: (...args) => saveAutomationRuleImpl(...args),
+  deleteAutomationRule: (...args) => deleteAutomationRuleImpl(...args),
+  toggleAutomationRule: (...args) => toggleAutomationRuleImpl(...args),
+  setAutomationMasterEnabled: (...args) => setAutomationMasterEnabledImpl(...args),
+  testAutomationRule: (...args) => testAutomationRuleImpl(...args),
+  clearAutomationRuns: (...args) => clearAutomationRunsImpl(...args),
+  clearAutomationSeen: (...args) => clearAutomationSeenImpl(...args),
+  listTelegramPeers: (...args) => listTelegramPeersImpl(...args),
+  triggerManualAutomation: (...args) => triggerManualAutomationImpl(...args),
+  createAutomationRuleFromTemplate: (...args) => createRuleFromTemplate(...args),
   resetForTests: () => resetForTestsImpl()
 };
 

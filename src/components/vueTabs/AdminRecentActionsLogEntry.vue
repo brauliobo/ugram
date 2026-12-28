@@ -80,9 +80,9 @@ div(
 
 <style scoped>
 .admin-recent-actions-actor-avatar {
-  --admin-peer-avatar-size: 2rem;
+  --admin-peer-avatar-size: var(--ds-space-8);
   display: flex;
-  min-width: 2rem;
+  min-width: var(--ds-space-8);
   cursor: pointer;
   border: 0;
   padding: 0;

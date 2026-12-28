@@ -115,12 +115,12 @@ Teleport(v-if="open" :to="overlayRoot")
 }
 
 .active-sessions-dialog {
-  width: min(100%, 24rem);
+  width: min(100%, var(--ds-size-384));
   padding: var(--ds-space-5);
   border-radius: var(--ds-radius-xl);
   color: var(--primary-text-color);
   background: var(--surface-color);
-  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .28);
+  box-shadow: 0 var(--ds-space-4) var(--ds-space-12) rgba(0, 0, 0, .28);
 }
 
 .active-sessions-dialog-title {

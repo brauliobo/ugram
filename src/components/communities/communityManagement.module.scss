@@ -16,7 +16,7 @@
 }
 
 .requestAvatarMedia {
-  inset-block-start: .625rem;
+  inset-block-start: var(--ds-space-2-5);
 }
 
 .requestAction {
@@ -46,8 +46,8 @@
 
 .requestMetadataPill {
   display: inline-flex;
-  min-width: 1.5rem;
-  height: 1.5rem;
+  min-width: var(--ds-space-6);
+  height: var(--ds-space-6);
   align-items: center;
   justify-content: center;
   gap: var(--ds-space-0-5);
@@ -71,7 +71,7 @@
   display: flex;
   gap: var(--ds-space-2);
   padding: var(--ds-space-3);
-  border-top: 1px solid var(--border-color);
+  border-top: var(--ds-border);
   background: var(--surface-color);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .loadMoreSentinel {
-  height: 1px;
+  height: var(--ds-space-px);
 }
 
 .captionAction {

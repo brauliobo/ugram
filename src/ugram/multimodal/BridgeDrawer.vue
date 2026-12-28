@@ -30,13 +30,16 @@ export function copyShareItem(item) {
 </script>
 
 <script setup vapor>
-import {computed, ref, shallowRef, watch} from 'vue';
+import {computed, nextTick, ref, shallowRef, watch} from 'vue';
 import {
   MULTIMODAL_MODES,
   getModeMeta
 } from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 import {blobToDataUrl} from '@/ugram/multimodal/telegramBridge';
+import AutomationPanel from '@/ugram/multimodal/AutomationPanel.vue';
+
+const DEFAULT_DRAWER_WIDTH_PX = 390;
 
 const props = defineProps({
   snap: {type: Object, required: true}
@@ -44,6 +47,8 @@ const props = defineProps({
 
 const externalModes = MULTIMODAL_MODES.filter((mode) => mode.id !== 'telegram');
 
+const drawerRef = ref(null);
+const activeTab = ref('automations');
 const sourceSelectRef = ref(null);
 const textAreaRef = ref(null);
 const urlInputRef = ref(null);
@@ -54,12 +59,26 @@ const isOpen = computed(() => Boolean(props.snap.bridgeOpen));
 const historyCount = computed(() => (
   Array.isArray(props.snap.bridgeHistory) ? props.snap.bridgeHistory.length : 0
 ));
+const activeRuleCount = computed(() => {
+  const rules = props.snap.automationState?.rules;
+  return Array.isArray(rules) ? rules.filter((r) => r.enabled).length : 0;
+});
+const pendingJobCount = computed(() => {
+  const jobs = props.snap.automationState?.pendingJobs;
+  return Array.isArray(jobs) ? jobs.length : 0;
+});
 
 // Gate feed updates so closed drawer performs zero DOM work and reopening with unchanged history does not rebuild
 const feedRendered = ref(false);
 const renderedHistory = shallowRef([]);
 const hasActiveTelegramChat = ref(false);
 let lastFeedKey = '';
+
+function syncDrawerWidth() {
+  const measured = drawerRef.value ? Math.round(drawerRef.value.offsetWidth || 0) : 0;
+  const widthPx = measured >= 240 && measured <= 720 ? measured : DEFAULT_DRAWER_WIDTH_PX;
+  multimodalController.setDrawerWidth(widthPx);
+}
 
 watch(
   () => [
@@ -68,8 +87,17 @@ watch(
     props.snap.bridgeHistory?.length,
     props.snap.activeMode
   ],
-  () => {
-    if(!props.snap.bridgeOpen) return;
+  ([open], prev) => {
+    if(!open) return;
+
+    if(!prev || !prev[0]) {
+      syncDrawerWidth();
+      void nextTick(() => {
+        if(props.snap.bridgeOpen) {
+          syncDrawerWidth();
+        }
+      });
+    }
 
     if(sourceSelectRef.value && document.activeElement !== sourceSelectRef.value && sourceSelectRef.value.value !== props.snap.activeMode) {
       sourceSelectRef.value.value = props.snap.activeMode;
@@ -87,6 +115,10 @@ watch(
   },
   {immediate: true}
 );
+
+function selectTab(tab) {
+  activeTab.value = tab;
+}
 
 function clearHistory() {
   void multimodalController.clearHistory();
@@ -162,153 +194,187 @@ async function submitComposer(target) {
 
 <template lang="pug">
 aside#ugram-bridge-drawer.ugram-bridge-drawer(
+  ref="drawerRef"
   :hidden="!isOpen"
-  aria-label="Share Bridge"
+  aria-label="Automations and Share Bridge"
 )
   .ugram-bridge-drawer__header
-    .ugram-bridge-drawer__title-wrap
-      h2.ugram-bridge-drawer__title Share Bridge
-      span.ugram-bridge-drawer__count {{ historyCount }}
+    .ugram-bridge-drawer__tabs(role="tablist" aria-label="Drawer sections")
+      button.ugram-bridge-drawer__tab(
+        type="button"
+        role="tab"
+        data-drawer-tab="automations"
+        :aria-selected="activeTab === 'automations' ? 'true' : 'false'"
+        :class="{'is-active': activeTab === 'automations'}"
+        @click="selectTab('automations')"
+      )
+        span Automations
+        span.ugram-bridge-drawer__tab-badge(v-if="activeRuleCount > 0") {{ activeRuleCount }}
+        span.ugram-bridge-drawer__tab-pending(v-if="pendingJobCount > 0") {{ pendingJobCount }}
+      button.ugram-bridge-drawer__tab(
+        type="button"
+        role="tab"
+        data-drawer-tab="bridge"
+        :aria-selected="activeTab === 'bridge' ? 'true' : 'false'"
+        :class="{'is-active': activeTab === 'bridge'}"
+        @click="selectTab('bridge')"
+      )
+        span Quick Share
+        span.ugram-bridge-drawer__tab-badge(v-if="historyCount > 0") {{ historyCount }}
+
     .ugram-bridge-drawer__header-actions
       button.ugram-bridge-btn.ugram-bridge-btn--ghost(
         type="button"
         data-bridge-action="clear"
+        :hidden="activeTab !== 'bridge'"
         :disabled="historyCount === 0"
         @click="clearHistory"
       )
         span Clear
       button.ugram-bridge-btn.ugram-bridge-btn--icon(
         type="button"
-        title="Close Share Bridge"
+        title="Close Drawer"
         data-bridge-action="close"
-        aria-label="Close Share Bridge"
+        aria-label="Close Drawer"
         @click="closeBridge"
       )
         svg.ugram-multimodal-icon.ugram-multimodal-icon--close(viewBox="0 0 24 24" width="16" height="16" aria-hidden="true")
           path(d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
 
-  .ugram-bridge-composer
-    .ugram-bridge-composer__row
-      label.ugram-bridge-composer__label Source
-      select.ugram-bridge-composer__select(
-        ref="sourceSelectRef"
-        data-bridge-field="source"
+  .ugram-bridge-drawer__pane(
+    role="tabpanel"
+    data-drawer-panel="automations"
+    :hidden="activeTab !== 'automations'"
+  )
+    AutomationPanel(:snap="snap" :format-time="formatRelativeTime")
+
+  .ugram-bridge-drawer__pane(
+    role="tabpanel"
+    data-drawer-panel="bridge"
+    :hidden="activeTab !== 'bridge'"
+  )
+    .ugram-bridge-composer
+      .ugram-bridge-composer__row
+        label.ugram-bridge-composer__label Source
+        select.ugram-bridge-composer__select(
+          ref="sourceSelectRef"
+          data-bridge-field="source"
+        )
+          option(
+            v-for="mode in MULTIMODAL_MODES"
+            :key="mode.id"
+            :value="mode.id"
+          ) {{ mode.label }}
+
+      textarea.ugram-bridge-composer__textarea(
+        ref="textAreaRef"
+        data-bridge-field="text"
+        rows="3"
+        placeholder="Write or paste text/images to bridge across Telegram, X, WhatsApp, and Reddit…"
+        @paste="onPaste"
       )
-        option(
+
+      input.ugram-bridge-composer__input(
+        ref="urlInputRef"
+        type="url"
+        data-bridge-field="url"
+        placeholder="Optional link URL (https://…)"
+      )
+
+      .ugram-bridge-composer__files
+        button.ugram-bridge-btn.ugram-bridge-btn--subtle(
+          type="button"
+          data-bridge-action="attach"
+          @click="triggerFilePicker"
+        )
+          span Attach files
+        input(
+          ref="fileInputRef"
+          type="file"
+          multiple
+          hidden
+          data-bridge-field="files"
+          @change="onFileChange"
+        )
+        .ugram-bridge-composer__file-chips
+          span.ugram-bridge-file-chip(
+            v-for="(fileObj, idx) in pendingFiles"
+            :key="`${fileObj.name}-${idx}`"
+          )
+            span {{ fileObj.name }}
+            button.ugram-bridge-file-chip__remove(
+              type="button"
+              :aria-label="`Remove ${fileObj.name}`"
+              @click="removePendingFile(idx)"
+            ) ×
+
+      .ugram-bridge-composer__targets
+        button.ugram-bridge-btn.ugram-bridge-btn--target(
           v-for="mode in MULTIMODAL_MODES"
           :key="mode.id"
-          :value="mode.id"
-        ) {{ mode.label }}
-
-    textarea.ugram-bridge-composer__textarea(
-      ref="textAreaRef"
-      data-bridge-field="text"
-      rows="3"
-      placeholder="Write or paste text/images to bridge across Telegram, X, WhatsApp, and Reddit…"
-      @paste="onPaste"
-    )
-
-    input.ugram-bridge-composer__input(
-      ref="urlInputRef"
-      type="url"
-      data-bridge-field="url"
-      placeholder="Optional link URL (https://…)"
-    )
-
-    .ugram-bridge-composer__files
-      button.ugram-bridge-btn.ugram-bridge-btn--subtle(
-        type="button"
-        data-bridge-action="attach"
-        @click="triggerFilePicker"
-      )
-        span Attach files
-      input(
-        ref="fileInputRef"
-        type="file"
-        multiple
-        hidden
-        data-bridge-field="files"
-        @change="onFileChange"
-      )
-      .ugram-bridge-composer__file-chips
-        span.ugram-bridge-file-chip(
-          v-for="(fileObj, idx) in pendingFiles"
-          :key="`${fileObj.name}-${idx}`"
+          type="button"
+          :class="`ugram-bridge-btn--${mode.id}`"
+          :data-bridge-send="mode.id"
+          @click="submitComposer(mode.id)"
         )
-          span {{ fileObj.name }}
-          button.ugram-bridge-file-chip__remove(
-            type="button"
-            :aria-label="`Remove ${fileObj.name}`"
-            @click="removePendingFile(idx)"
-          ) ×
+          span Send to {{ mode.label }}
 
-    .ugram-bridge-composer__targets
-      button.ugram-bridge-btn.ugram-bridge-btn--target(
-        v-for="mode in MULTIMODAL_MODES"
-        :key="mode.id"
-        type="button"
-        :class="`ugram-bridge-btn--${mode.id}`"
-        :data-bridge-send="mode.id"
-        @click="submitComposer(mode.id)"
-      )
-        span Send to {{ mode.label }}
-
-  .ugram-bridge-feed-section
-    h3.ugram-bridge-feed-section__heading Recent Bridge Items
-    .ugram-bridge-feed
-      template(v-if="feedRendered")
-        p.ugram-bridge-feed__empty(v-if="renderedHistory.length === 0") No shared items yet. Share a Telegram message or compose above.
-        article.ugram-bridge-card(
-          v-for="item in renderedHistory"
-          :key="item.id"
-          :data-share-id="item.id"
-        )
-          .ugram-bridge-card__meta
-            span.ugram-bridge-card__route {{ getModeMeta(item.source).label }} → {{ getModeMeta(item.target).label }}
-            span.ugram-bridge-card__time {{ formatRelativeTime(item.createdAt) }}
-          .ugram-bridge-card__author(v-if="item.author || item.title") {{ item.author || item.title }}
-          p.ugram-bridge-card__text(v-if="item.text") {{ item.text }}
-          a.ugram-bridge-card__url(
-            v-if="item.url"
-            :href="item.url"
-            target="_blank"
-            rel="noopener noreferrer"
-          ) {{ item.url }}
-          .ugram-bridge-card__thumbs(v-if="Array.isArray(item.files) && item.files.length")
-            template(v-for="(f, fIdx) in item.files.slice(0, 4)" :key="fIdx")
-              img.ugram-bridge-card__thumb(
-                v-if="f.dataUrl && f.mime && f.mime.startsWith('image/')"
-                :src="f.dataUrl"
-                :alt="f.name || 'Shared image'"
+    .ugram-bridge-feed-section
+      h3.ugram-bridge-feed-section__heading Recent Bridge Items
+      .ugram-bridge-feed
+        template(v-if="feedRendered")
+          p.ugram-bridge-feed__empty(v-if="renderedHistory.length === 0") No shared items yet. Share a Telegram message or compose above.
+          article.ugram-bridge-card(
+            v-for="item in renderedHistory"
+            :key="item.id"
+            :data-share-id="item.id"
+          )
+            .ugram-bridge-card__meta
+              span.ugram-bridge-card__route {{ getModeMeta(item.source).label }} → {{ getModeMeta(item.target).label }}
+              span.ugram-bridge-card__time {{ formatRelativeTime(item.createdAt) }}
+            .ugram-bridge-card__author(v-if="item.author || item.title") {{ item.author || item.title }}
+            p.ugram-bridge-card__text(v-if="item.text") {{ item.text }}
+            a.ugram-bridge-card__url(
+              v-if="item.url"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            ) {{ item.url }}
+            .ugram-bridge-card__thumbs(v-if="Array.isArray(item.files) && item.files.length")
+              template(v-for="(f, fIdx) in item.files.slice(0, 4)" :key="fIdx")
+                img.ugram-bridge-card__thumb(
+                  v-if="f.dataUrl && f.mime && f.mime.startsWith('image/')"
+                  :src="f.dataUrl"
+                  :alt="f.name || 'Shared image'"
+                )
+                span.ugram-bridge-file-chip(v-else) {{ f.name || 'File' }}
+            .ugram-bridge-card__actions
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                type="button"
+                data-bridge-deliver="telegram"
+                @click="deliverShareItem(item.id, 'telegram', {delivery: 'picker'})"
               )
-              span.ugram-bridge-file-chip(v-else) {{ f.name || 'File' }}
-          .ugram-bridge-card__actions
-            button.ugram-bridge-btn.ugram-bridge-btn--mini(
-              type="button"
-              data-bridge-deliver="telegram"
-              @click="deliverShareItem(item.id, 'telegram', {delivery: 'picker'})"
-            )
-              span → Telegram
-            button.ugram-bridge-btn.ugram-bridge-btn--mini(
-              v-if="hasActiveTelegramChat"
-              type="button"
-              data-bridge-deliver="telegram-active"
-              @click="deliverShareItem(item.id, 'telegram', {delivery: 'active-chat'})"
-            )
-              span → Current Chat
-            button.ugram-bridge-btn.ugram-bridge-btn--mini(
-              v-for="mode in externalModes"
-              :key="mode.id"
-              type="button"
-              :class="`ugram-bridge-btn--${mode.id}`"
-              :data-bridge-deliver="mode.id"
-              @click="deliverShareItem(item.id, mode.id)"
-            )
-              span → {{ mode.label }}
-            button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
-              type="button"
-              :data-bridge-copy="item.id"
-              @click="copyShareItem(item)"
-            )
-              span Copy
+                span → Telegram
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                v-if="hasActiveTelegramChat"
+                type="button"
+                data-bridge-deliver="telegram-active"
+                @click="deliverShareItem(item.id, 'telegram', {delivery: 'active-chat'})"
+              )
+                span → Current Chat
+              button.ugram-bridge-btn.ugram-bridge-btn--mini(
+                v-for="mode in externalModes"
+                :key="mode.id"
+                type="button"
+                :class="`ugram-bridge-btn--${mode.id}`"
+                :data-bridge-deliver="mode.id"
+                @click="deliverShareItem(item.id, mode.id)"
+              )
+                span → {{ mode.label }}
+              button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
+                type="button"
+                :data-bridge-copy="item.id"
+                @click="copyShareItem(item)"
+              )
+                span Copy
 </template>

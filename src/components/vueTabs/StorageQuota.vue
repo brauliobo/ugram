@@ -177,14 +177,14 @@ div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL 
               .row-title {{ t('StorageQuota.Other') }}
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('other')) }}
             span.row-icon.tgico.limit_file(aria-hidden="true") {{ getIconContent('limit_file') }}
-          .storage-quota-space(style="padding-top: 1rem")
+          .storage-quota-space(style="padding-top: var(--ds-space-4)")
           .row.row-grid(data-testid="storage-quota-stream-chunks")
             .row-title-row.row-row
               .row-title {{ t('StorageQuota.CachedStreamChunks') }}
             .row-subtitle {{ getSizeText(quotaState.cachedVideoStreamChunksSize.status, quotaState.cachedVideoStreamChunksSize.value) }}
             .row-right
               button(:class="storageQuotaButtonClass + ' primary btn'" type="button" data-testid="storage-quota-clear-stream-chunks" :disabled="pending.streamChunks" @click="clearCachedStreamChunks") {{ t('StorageQuota.Clear') }}
-          .storage-quota-space(style="padding-top: 1rem")
+          .storage-quota-space(style="padding-top: var(--ds-space-4)")
           .range-setting-selector(data-testid="storage-quota-ttl")
             .range-setting-selector-details
               .range-setting-selector-name {{ t('StorageQuota.ClearCacheOlderThan') }}
@@ -192,7 +192,7 @@ div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL 
             .progress-line
               .progress-line__filled(:style="{width: cacheTimeProgress + '%'}")
               input.progress-line__seek(type="range" min="0" :max="cacheTimeOptions.length - 1" step="1" :value="cacheTimeIdx" data-testid="storage-quota-ttl-input" :aria-label="t('StorageQuota.ClearCacheOlderThan')" @input="setCacheTimeIndex")
-          .storage-quota-space(style="padding-top: 0.5rem")
+          .storage-quota-space(style="padding-top: var(--ds-space-2)")
           .range-setting-selector(data-testid="storage-quota-size")
             .range-setting-selector-details
               .range-setting-selector-name {{ t('StorageQuota.CacheSizeLimit') }}
@@ -200,7 +200,7 @@ div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL 
             .progress-line
               .progress-line__filled(:style="{width: cacheSizeProgress + '%'}")
               input.progress-line__seek(type="range" min="0" :max="cacheSizeOptions.length - 1" step="1" :value="cacheSizeIdx" data-testid="storage-quota-size-input" :aria-label="t('StorageQuota.CacheSizeLimit')" @input="setCacheSizeIndex")
-          .storage-quota-space(style="padding-top: 1rem")
+          .storage-quota-space(style="padding-top: var(--ds-space-4)")
           button.btn-primary.primary.btn-transparent(type="button" data-testid="storage-quota-clear-all" :disabled="pending.all" @click="clearAllCachedData")
             span.tgico.button-icon.delete(aria-hidden="true") {{ getIconContent('delete') }}
             | {{ t('StorageQuota.ClearAll') }}

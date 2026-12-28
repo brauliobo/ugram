@@ -13,6 +13,7 @@ const {
   createBaseWebPreferences,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
+  DEFAULT_DRAWER_WIDTH,
   DEFAULT_SHELL_BAR_HEIGHT,
   EXTERNAL_SERVICE_CONFIG,
   getServicePartition,
@@ -55,6 +56,41 @@ const ALLOWED_SERVICE_PERMISSIONS = new Set([
 ]);
 
 const CONSOLE_LEVELS = ['verbose', 'info', 'warning', 'error'];
+
+const SERVICE_NOTIFICATION_HOOK_SCRIPT = `(() => {
+  if(window.__ugramNotifHooked || typeof window.Notification !== 'function') {
+    return;
+  }
+  window.__ugramNotifHooked = true;
+  const NativeNotification = window.Notification;
+  const notifyClick = () => {
+    try {
+      window.postMessage({__ugramServiceNotificationClick: true}, '*');
+    } catch(error) {}
+  };
+  const WrappedNotification = new Proxy(NativeNotification, {
+    construct(target, args) {
+      const instance = Reflect.construct(target, args);
+      try {
+        instance.addEventListener('click', notifyClick);
+      } catch(error) {}
+      return instance;
+    },
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+  try {
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      writable:     true,
+      value:        WrappedNotification
+    });
+  } catch(error) {
+    window.Notification = WrappedNotification;
+  }
+})();`;
 
 function computeCleanUserAgent(rawUserAgent) {
   if(typeof rawUserAgent !== 'string' || !rawUserAgent.trim()) {
@@ -110,27 +146,35 @@ function isTrustedOriginForMode(mode, originOrUrl) {
   return isAllowedServiceUrl(mode, originOrUrl);
 }
 
-function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = {}) {
-  if(!ses) {
-    return;
-  }
-
-  if(cleanUserAgent && typeof ses.setUserAgent === 'function') {
-    ses.setUserAgent(cleanUserAgent);
-  }
+function configureSessionPermissions(ses, {isTrustedOrigin, desktopCapturer} = {}) {
+  const checkOrigin = (origin) => {
+    if(!origin || typeof origin !== 'string') {
+      return true;
+    }
+    if(typeof isTrustedOrigin !== 'function') {
+      return true;
+    }
+    return !!isTrustedOrigin(origin);
+  };
 
   if(typeof ses.setPermissionRequestHandler === 'function') {
     ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
+      if(permission === 'notifications') {
+        callback(true);
+        return;
+      }
       const origin = details?.requestingUrl || details?.securityOrigin || webContents?.getURL?.() || '';
-      const allowed = ALLOWED_SERVICE_PERMISSIONS.has(permission) && (!mode || isTrustedOriginForMode(mode, origin));
-      callback(allowed);
+      callback(ALLOWED_SERVICE_PERMISSIONS.has(permission) && checkOrigin(origin));
     });
   }
 
   if(typeof ses.setPermissionCheckHandler === 'function') {
     ses.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+      if(permission === 'notifications') {
+        return true;
+      }
       const origin = requestingOrigin || webContents?.getURL?.() || '';
-      return ALLOWED_SERVICE_PERMISSIONS.has(permission) && (!mode || isTrustedOriginForMode(mode, origin));
+      return ALLOWED_SERVICE_PERMISSIONS.has(permission) && checkOrigin(origin);
     });
   }
 
@@ -138,7 +182,7 @@ function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = 
     ses.setDisplayMediaRequestHandler(async(request, callback) => {
       try {
         const origin = request?.securityOrigin || request?.frame?.url || '';
-        if(mode && origin && !isTrustedOriginForMode(mode, origin)) {
+        if(!checkOrigin(origin)) {
           callback({});
           return;
         }
@@ -164,6 +208,32 @@ function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = 
       }
     });
   }
+}
+
+function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = {}) {
+  if(!ses) {
+    return;
+  }
+
+  if(cleanUserAgent && typeof ses.setUserAgent === 'function') {
+    ses.setUserAgent(cleanUserAgent);
+  }
+
+  configureSessionPermissions(ses, {
+    isTrustedOrigin: mode ? (origin) => isTrustedOriginForMode(mode, origin) : null,
+    desktopCapturer
+  });
+}
+
+function configureDefaultSession(ses, {isAllowedOrigin, desktopCapturer} = {}) {
+  if(!ses) {
+    return;
+  }
+
+  configureSessionPermissions(ses, {
+    isTrustedOrigin: isAllowedOrigin,
+    desktopCapturer
+  });
 }
 
 function validateAccountLabel(label) {
@@ -373,6 +443,8 @@ function createMultimodalShell({
 
   let activeMode = 'telegram';
   let overlayVisible = false;
+  let drawerRightInset = 0;
+  let drawerTopInset = 0;
   let bounds = null;
   let destroyed = false;
   let deliveryCounter = 0;
@@ -397,22 +469,41 @@ function createMultimodalShell({
   }
 
   function getEffectiveBounds() {
+    let base;
     if(bounds) {
-      return bounds;
+      base = bounds;
+    } else {
+      const contentBounds = mainWindow?.getContentBounds?.();
+      if(contentBounds) {
+        const topInset = hasIsolatedTelegramView ? DEFAULT_SHELL_BAR_HEIGHT : 0;
+        base = clampBounds({
+          x:      0,
+          y:      topInset,
+          width:  contentBounds.width,
+          height: Math.max(0, contentBounds.height - topInset)
+        });
+      } else {
+        base = {x: 0, y: 0, width: 0, height: 0};
+      }
     }
 
-    const contentBounds = mainWindow?.getContentBounds?.();
-    if(contentBounds) {
-      const topInset = hasIsolatedTelegramView ? DEFAULT_SHELL_BAR_HEIGHT : 0;
-      return clampBounds({
-        x:      0,
-        y:      topInset,
-        width:  contentBounds.width,
-        height: Math.max(0, contentBounds.height - topInset)
-      });
+    if(drawerRightInset <= 0 && drawerTopInset <= 0) {
+      return base;
     }
 
-    return {x: 0, y: 0, width: 0, height: 0};
+    const minWidth = Math.min(base.width, 320);
+    const width = drawerRightInset > 0
+      ? Math.max(minWidth, base.width - drawerRightInset)
+      : base.width;
+    const y = base.y + drawerTopInset;
+    const height = Math.max(0, base.height - drawerTopInset);
+
+    return clampBounds({
+      x: base.x,
+      y,
+      width,
+      height
+    });
   }
 
   function buildViewSummary(mode) {
@@ -513,6 +604,8 @@ function createMultimodalShell({
     return {
       activeMode,
       overlayVisible,
+      drawerRightInset,
+      drawerTopInset,
       isolatedShell: hasIsolatedTelegramView,
       bounds:        getEffectiveBounds(),
       views:         viewSummaries
@@ -876,6 +969,10 @@ function createMultimodalShell({
       menu.popup?.({window: mainWindow});
     });
 
+    wc.on?.('dom-ready', () => {
+      wc.executeJavaScript?.(SERVICE_NOTIFICATION_HOOK_SCRIPT, true)?.catch?.(() => {});
+    });
+
     attachMetaListeners(wc, ensureAccountMeta(mode, resolvedAccountId));
 
     views.set(viewKey, view);
@@ -1101,6 +1198,39 @@ function createMultimodalShell({
     return getState();
   }
 
+  async function focusWorkspace(mode = activeMode, accountId = undefined) {
+    const normalizedMode = normalizeTargetMode(mode || activeMode);
+    if(!isValidMode(normalizedMode)) {
+      throw new Error(`Unsupported mode: ${mode}`);
+    }
+
+    if(isWindowUsable(mainWindow)) {
+      if(mainWindow.isMinimized?.()) {
+        mainWindow.restore?.();
+      }
+      if(!mainWindow.isVisible?.()) {
+        mainWindow.show?.();
+      }
+      mainWindow.focus?.();
+    }
+
+    if(overlayVisible) {
+      overlayVisible = false;
+    }
+
+    let state;
+    if(isExternalMode(normalizedMode) && accountId !== undefined && accountId !== null && accountId !== '') {
+      state = await switchAccount(normalizedMode, accountId, {switchMode: true});
+    } else {
+      state = await switchMode(normalizedMode);
+    }
+
+    const activeWc = getWebContents(normalizedMode, {createIfMissing: false, accountId});
+    activeWc?.focus?.();
+
+    return state;
+  }
+
   function setBounds(rect) {
     const next = clampBounds(rect);
     if(next.width < 100 || next.height < 100) {
@@ -1111,10 +1241,45 @@ function createMultimodalShell({
     return bounds;
   }
 
-  function setOverlayVisible(visible) {
-    const next = !!visible;
-    if(overlayVisible !== next) {
-      overlayVisible = next;
+  function setOverlayVisible(input) {
+    let nextOverlay = overlayVisible;
+    let nextRightInset = drawerRightInset;
+    let nextTopInset = drawerTopInset;
+
+    if(input && typeof input === 'object') {
+      if(input.hideView !== undefined) {
+        nextOverlay = !!input.hideView;
+      } else if(input.open !== undefined) {
+        nextOverlay = !!input.open;
+      }
+
+      if(input.rightInset !== undefined) {
+        nextRightInset = Math.max(0, Math.round(Number(input.rightInset) || 0));
+      } else if(input.drawerOpen !== undefined) {
+        nextRightInset = input.drawerOpen ? DEFAULT_DRAWER_WIDTH : 0;
+      }
+
+      if(input.topInset !== undefined) {
+        nextTopInset = Math.max(0, Math.round(Number(input.topInset) || 0));
+      }
+    } else {
+      nextOverlay = !!input;
+    }
+
+    if(nextOverlay !== overlayVisible || nextRightInset !== drawerRightInset || nextTopInset !== drawerTopInset) {
+      overlayVisible = nextOverlay;
+      drawerRightInset = nextRightInset;
+      drawerTopInset = nextTopInset;
+      syncViewLayout();
+      emitStateChange();
+    }
+    return getState();
+  }
+
+  function setDrawerInset(rightInset) {
+    const next = Math.max(0, Math.round(Number(rightInset) || 0));
+    if(drawerRightInset !== next) {
+      drawerRightInset = next;
       syncViewLayout();
       emitStateChange();
     }
@@ -1418,6 +1583,17 @@ function createMultimodalShell({
     }
   };
 
+  const onServiceNotificationClick = (event) => {
+    const match = findViewBySender(event?.sender);
+    if(!match) {
+      return;
+    }
+
+    void focusWorkspace(match.mode, match.accountId).catch((error) => {
+      console.warn(`Failed to focus workspace from notification click (${match.mode}:${match.accountId}):`, error);
+    });
+  };
+
   const registeredHandlers = [];
 
   function registerIpc() {
@@ -1432,8 +1608,15 @@ function createMultimodalShell({
 
     bindHandle(MULTIMODAL_CHANNELS.getState, () => getState());
     bindHandle(MULTIMODAL_CHANNELS.switchMode, (_event, mode) => switchMode(mode));
+    bindHandle(MULTIMODAL_CHANNELS.focusWorkspace, (_event, payload) => {
+      if(payload && typeof payload === 'object') {
+        return focusWorkspace(payload.mode || activeMode, payload.accountId);
+      }
+      return focusWorkspace(payload || activeMode);
+    });
     bindHandle(MULTIMODAL_CHANNELS.setBounds, (_event, rect) => setBounds(rect));
     bindHandle(MULTIMODAL_CHANNELS.setOverlayVisible, (_event, visible) => setOverlayVisible(visible));
+    bindHandle(MULTIMODAL_CHANNELS.setDrawerInset, (_event, rightInset) => setDrawerInset(rightInset));
     bindHandle(MULTIMODAL_CHANNELS.navigate, (_event, payload) => navigate(payload?.target || activeMode, payload?.url));
     bindHandle(MULTIMODAL_CHANNELS.reload, (_event, payload) => reload(payload?.target || activeMode, payload));
     bindHandle(MULTIMODAL_CHANNELS.goBack, (_event, target) => goBack(target || activeMode));
@@ -1447,10 +1630,12 @@ function createMultimodalShell({
     ipcMain.on(SERVICE_INTERNAL_CHANNELS.badge, onServiceBadge);
     ipcMain.on(SERVICE_INTERNAL_CHANNELS.share, onServiceShare);
     ipcMain.on(SERVICE_INTERNAL_CHANNELS.receiveShareResult, onServiceReceiveShareResult);
+    ipcMain.on(SERVICE_INTERNAL_CHANNELS.notificationClick, onServiceNotificationClick);
     registeredHandlers.push(
       ['on', SERVICE_INTERNAL_CHANNELS.badge, onServiceBadge],
       ['on', SERVICE_INTERNAL_CHANNELS.share, onServiceShare],
-      ['on', SERVICE_INTERNAL_CHANNELS.receiveShareResult, onServiceReceiveShareResult]
+      ['on', SERVICE_INTERNAL_CHANNELS.receiveShareResult, onServiceReceiveShareResult],
+      ['on', SERVICE_INTERNAL_CHANNELS.notificationClick, onServiceNotificationClick]
     );
   }
 
@@ -1504,6 +1689,7 @@ function createMultimodalShell({
     destroy,
     ensureTelegramView,
     ensureView,
+    focusWorkspace,
     getConsoleLogs,
     getState,
     getWebContents,
@@ -1520,6 +1706,8 @@ function createMultimodalShell({
     removeAccount,
     renameAccount,
     setBounds,
+    setDrawerInset,
+    setOverlayOpen:    setOverlayVisible,
     setOverlayVisible,
     setShareHandler,
     switchAccount,
@@ -1531,6 +1719,8 @@ module.exports = {
   ALLOWED_SERVICE_PERMISSIONS,
   clampBounds,
   computeCleanUserAgent,
+  configureDefaultSession,
+  configureServiceSession,
   createMultimodalShell,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
@@ -1543,5 +1733,6 @@ module.exports = {
   MAX_CONSOLE_ENTRIES,
   MULTIMODAL_CHANNELS,
   MULTIMODAL_MODES,
-  SERVICE_INTERNAL_CHANNELS
+  SERVICE_INTERNAL_CHANNELS,
+  SERVICE_NOTIFICATION_HOOK_SCRIPT
 };

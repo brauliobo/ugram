@@ -57,15 +57,15 @@ onBeforeUnmount(() => inputField.input.removeEventListener('keydown', forwardKey
 <style scoped lang="scss">
 .poll-rich-input {
   position: relative;
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: 1px solid var(--input-border-color, var(--border-color));
+  border: var(--ds-border-width-hairline) solid var(--input-border-color, var(--border-color));
   border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
   background: var(--surface-color, var(--background-color));
 
   :deep(.input-field-input) {
-    min-height: 1.4rem;
+    min-height: var(--ds-space-5-5);
     outline: 0;
     white-space: pre-wrap;
   }
@@ -75,8 +75,8 @@ onBeforeUnmount(() => inputField.input.removeEventListener('keydown', forwardKey
   }
 
   :deep(.input-field-placeholder) {
-    inset-inline-start: .75rem;
-    top: .625rem;
+    inset-inline-start: var(--ds-space-3);
+    top: var(--ds-space-2-5);
     pointer-events: none;
   }
 }

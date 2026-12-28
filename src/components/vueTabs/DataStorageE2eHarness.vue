@@ -41,7 +41,7 @@ main.data-storage-e2e-shell(data-testid="data-storage-e2e-shell")
 <style scoped>
 .data-storage-e2e-shell {
   box-sizing: border-box;
-  inline-size: min(100%, 44rem);
+  inline-size: min(100%, var(--ds-size-696));
   margin-inline: auto;
   min-inline-size: 0;
   padding: var(--ds-space-2);

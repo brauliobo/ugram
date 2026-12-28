@@ -95,17 +95,17 @@ footer.popup-buttons
 <style scoped>
 .popup-boosts-body { padding: 0 var(--ds-space-2) var(--ds-space-3); }
 .popup-boosts-hero { text-align: center; }
-.popup-boosts-star { width: 8.75rem; height: 8rem; object-fit: contain; }
-.popup-boosts-section { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-2); border-top: 1px solid var(--border-color); }
+.popup-boosts-star { width: var(--ds-size-140); height: var(--ds-size-128); object-fit: contain; }
+.popup-boosts-section { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-2); border-top: var(--ds-border); }
 .popup-boosts-mode { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-2); }
-.popup-boosts-mode-button, .popup-boosts-option, .popup-boosts-channel { display: flex; align-items: center; gap: var(--ds-space-2-5); min-height: 2.75rem; padding: var(--ds-space-2) var(--ds-space-3); border-radius: var(--ds-radius-lg); background: var(--secondary-bg-color); text-align: start; }
+.popup-boosts-mode-button, .popup-boosts-option, .popup-boosts-channel { display: flex; align-items: center; gap: var(--ds-space-2-5); min-height: var(--ds-space-11); padding: var(--ds-space-2) var(--ds-space-3); border-radius: var(--ds-radius-lg); background: var(--secondary-bg-color); text-align: start; }
 .popup-boosts-mode-button.active, .popup-boosts-option.active { color: var(--primary-color); background: rgba(var(--primary-color-rgb), .12); }
 .popup-boosts-option { justify-content: space-between; width: 100%; }
 .popup-boosts-range { width: 100%; accent-color: var(--primary-color); }
 .popup-boosts-range-labels { display: flex; justify-content: space-between; color: var(--secondary-text-color); font-size: var(--type-caption-size); }
 .popup-boosts-boost-count { margin: 0; text-align: center; color: var(--secondary-text-color); }
 .popup-boosts-channel { justify-content: space-between; }
-.popup-boosts-choice { display: flex; align-items: center; gap: var(--ds-space-2-5); min-height: 2.75rem; }
+.popup-boosts-choice { display: flex; align-items: center; gap: var(--ds-space-2-5); min-height: var(--ds-space-11); }
 .popup-boosts-choice input { flex: 0 0 auto; }
 .popup-boosts-end button { justify-content: space-between; }
 .popup-boosts-prepaid { display: grid; gap: var(--ds-space-1); padding: var(--ds-space-4); text-align: center; }

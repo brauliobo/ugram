@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 :root {
-  --sidebar-collapsed-width: 80px;
+  --sidebar-collapsed-width: var(--ds-size-80);
 }
 
 #column-left {
@@ -34,7 +34,7 @@
     &.is-visible {
       display: flex;
       flex: 0 0 auto;
-      width: 2.5rem;
+      width: var(--ds-space-10);
       margin-inline-start: var(--ds-space-3);
     }
   }
@@ -67,7 +67,7 @@
   @include respond-to(no-floating-left-sidebar) {
     body.has-folders-sidebar & {
       .item-main {
-        --stories-additional-offset: -47px;
+        --stories-additional-offset: calc(var(--ds-space-11-5) * -1);
       }
     }
   }
@@ -95,7 +95,7 @@
     }
 
     #chatlist-container {
-      --stories-scrolled: 92px !important;
+      --stories-scrolled: var(--ds-size-92) !important;
 
       .chatlist {
         padding: 0;
@@ -113,7 +113,7 @@
         padding-inline-end: 0;
         border-radius: 0;
         .row-media-bigger {
-          inset-inline-start: 13px !important;
+          inset-inline-start: var(--ds-space-3) !important;
         }
         .row-row {
           display: none;
@@ -155,7 +155,7 @@
 
     .btn-update {
       position: fixed !important;
-      left: calc(var(--page-chats-padding) + 12px) !important;
+      left: calc(var(--page-chats-padding) + var(--ds-space-3)) !important;
       z-index: 4;
     }
 
@@ -166,7 +166,7 @@
     .topics-container.is-floating {
       .sidebar-content,
       .sidebar-header {
-        width: calc(var(--default-column-width) - var(--offset) - 1px);
+        width: calc(var(--default-column-width) - var(--offset) - var(--ds-space-px));
       }
     }
 
@@ -295,7 +295,7 @@
       z-index: 0;
 
       &-item {
-        min-width: 3rem;
+        min-width: var(--ds-space-12);
       }
     }
   }
@@ -350,10 +350,10 @@
 
     .input-search {
       .selector-user {
-        --selector-user-size: 32px;
+        --selector-user-size: var(--ds-space-8);
         position: absolute !important;
-        inset-inline-start: 6px;
-        top: 6px;
+        inset-inline-start: var(--ds-space-1-5);
+        top: var(--ds-space-1-5);
         z-index: 2; // * over the field, which follows it for the focus order
         margin-inline-start: 0;
       }
@@ -370,25 +370,25 @@
 
       &.is-picked-twice {
         .is-first {
-          width: 30px;
+          width: var(--ds-space-7-5);
         }
 
         .is-last {
-          inset-inline-start: 2.5rem;
+          inset-inline-start: var(--ds-space-10);
         }
       }
     }
 
     .sidebar-emoji-status {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: var(--ds-space-10);
+      height: var(--ds-space-10);
       flex: 0 0 auto;
       color: var(--primary-color);
 
       &-emoji {
         position: relative;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: var(--ds-space-6);
+        height: var(--ds-space-6);
       }
     }
 
@@ -414,7 +414,7 @@
 
   #chatlist-container,
   #chats-archived-container {
-    --stories-scrolled: 92px;
+    --stories-scrolled: var(--ds-size-92);
   }
 
   #chatlist-container {
@@ -451,7 +451,7 @@
       height: calc(100% - var(--scrollable-size));
 
       .dialogs-placeholder-canvas {
-        top: .5rem;
+        top: var(--ds-space-2);
       }
     }
   }
@@ -474,13 +474,13 @@
       &:not(.menu-open) .animated-button-icon-icon-first,
       &.menu-open .animated-button-icon-icon-last {
         visibility: visible;
-        animation: grow-icon .4s forwards ease-in-out;
+        animation: grow-icon var(--ds-duration-xl) forwards ease-in-out;
       }
 
       @include respond-to(handhelds) {
-        --size: 54px;
-        bottom: 14px;
-        inset-inline-end: 14px;
+        --size: var(--ds-space-13-5);
+        bottom: var(--ds-space-3-5);
+        inset-inline-end: var(--ds-space-3-5);
 
         position: fixed !important;
         z-index: 1;
@@ -500,7 +500,7 @@
   }
 
   .connection-status-bottom {
-    --offset-top: 92px;
+    --offset-top: var(--ds-size-92);
     position: absolute;
     inset: 0;
     overflow: hidden;
@@ -529,7 +529,7 @@
   z-index: 3;
 
   background-color: rgba(0, 0, 0, 0.3);
-  transition: opacity .4s;
+  transition: opacity var(--ds-duration-xl);
 
   @include respond-to(no-floating-left-sidebar) {
     html:has(#column-left.is-collapsed.has-open-tabs) &:not(.force-hide) {
@@ -540,7 +540,7 @@
 }
 
 .sidebar-tools-submenu {
-  min-width: 200px;
+  min-width: var(--ds-size-200);
 }
 
 .sidebar-left-common {
@@ -568,8 +568,8 @@
   // but stays out of the way of the instant collapsed-mode swap.
   .left-sidebar-burger {
     position: relative;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
     flex: 0 0 auto;
     display: flex;
     align-items: center;
@@ -584,7 +584,7 @@
         margin-inline-start: 0;
 
         &.is-visible {
-          width: 2.5rem;
+          width: var(--ds-space-10);
           opacity: 1;
           overflow: initial;
           pointer-events: initial;
@@ -636,15 +636,15 @@
 
     &-notifications {
       position: absolute;
-      right: -4px;
-      top: -2px;
+      right: calc(var(--ds-space-1) * -1);
+      top: calc(var(--ds-space-0-5) * -1);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-leading);
     }
 
     .btn-menu {
-      min-width: 200px;
-      max-height: calc(var(--100vh-inset) - 3.75rem);
+      min-width: var(--ds-size-200);
+      max-height: calc(var(--100vh-inset) - var(--ds-space-15));
 
       &-item {
         --padding-right: var(--ds-space-1-5);
@@ -666,7 +666,7 @@
       line-height: var(--type-caption-leading);
       color: var(--badge-text-color) !important;
       background-color: var(--primary-color) !important;
-      height: 20px;
+      height: var(--ds-space-5);
       display: inline-flex;
       margin-inline-start: var(--ds-space-4);
     }
@@ -675,8 +675,8 @@
 
 #folders-sidebar {
   .sidebar-tools-button-notifications {
-    top: .5rem;
-    right: .75rem;
+    top: var(--ds-space-2);
+    right: var(--ds-space-3);
     pointer-events: none;
   }
 }
@@ -696,9 +696,9 @@
   z-index: 3;
 
   .search-super {
-    --super-offset: 1rem;
+    --super-offset: var(--ds-space-4);
     --super-height: calc(var(--100vh-inset) - #{$header-height} - var(--super-offset));
-    top: 1rem;
+    top: var(--ds-space-4);
 
     &-tabs-scrollable {
       flex: 0 0 auto;
@@ -733,8 +733,8 @@
 .chat-folders-container,
 .edit-folder-container {
   .sticker-container {
-    width: 86px;
-    height: 86px;
+    width: var(--ds-size-84);
+    height: var(--ds-size-84);
     margin: var(--ds-space-2) auto var(--ds-space-4);
     flex: 0 0 auto;
     position: relative;
@@ -745,7 +745,7 @@
     color: var(--secondary-text-color);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
-    max-width: 20rem;
+    max-width: var(--ds-size-320);
     margin: 0 auto;
   }
 }
@@ -774,7 +774,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 3.5rem;
+    min-height: var(--ds-space-14);
     border-radius: var(--ds-radius-lg);
 
     &.is-dragging {
@@ -790,7 +790,7 @@
     gap: var(--ds-space-3);
     flex: 1;
     min-width: 0;
-    min-height: 3.5rem;
+    min-height: var(--ds-space-14);
     padding: var(--ds-space-2) var(--ds-space-14) var(--ds-space-2) var(--ds-space-3);
     border: 0;
     border-radius: var(--ds-radius-lg);
@@ -871,8 +871,8 @@
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    width: 3.5rem;
-    min-height: 2.75rem;
+    width: var(--ds-space-14);
+    min-height: var(--ds-space-11);
     border: 0;
     background: transparent;
     color: var(--ds-text-secondary);
@@ -881,8 +881,8 @@
     &:focus-visible,
     &[aria-pressed="true"] {
       color: var(--ds-accent-telegram);
-      outline: 2px solid var(--ds-accent-telegram);
-      outline-offset: -3px;
+      outline: var(--ds-border-width-medium) solid var(--ds-accent-telegram);
+      outline-offset: calc(var(--ds-space-0-75) * -1);
     }
   }
 
@@ -892,7 +892,7 @@
 
   .checkbox-field {
     position: absolute;
-    right: 1.125rem !important;
+    right: var(--ds-space-4-5) !important;
   }
 }
 
@@ -905,14 +905,14 @@
 #chats-archived-container {
   .stories-list {
     position: absolute;
-    top: 56px;
+    top: var(--ds-space-14);
     left: 0;
     right: 0;
   }
 
   .sidebar-content {
     // height: calc(100% + 92px);
-    transform: translateY(calc(92px - var(--stories-scrolled)));
+    transform: translateY(calc(var(--ds-size-92) - var(--stories-scrolled)));
 
     @include animation-level(2) {
       transition: transform var(--transition-standard-in);
@@ -948,7 +948,7 @@
 
     &-caption {
       text-align: center;
-      max-width: 342px;
+      max-width: var(--ds-size-360);
       margin-left: auto;
       margin-right: auto;
       margin-bottom: var(--ds-space-4-5);
@@ -966,8 +966,8 @@
   }
 
   .media-sticker-wrapper {
-    width: 168px;
-    height: 168px;
+    width: var(--ds-size-160);
+    height: var(--ds-size-160);
     margin: var(--ds-space-2-5) auto var(--ds-space-4-5);
   }
 
@@ -978,8 +978,8 @@
   &-enter-password {
     .media-sticker-wrapper {
       margin: var(--ds-space-4-5) auto var(--ds-space-7);
-      width: 157px;
-      height: 157px;
+      width: var(--ds-size-160);
+      height: var(--ds-size-160);
     }
   }
 
@@ -992,34 +992,34 @@
   }
 
   &-forgot-popup.popup {
-    --popup-min-width: 22.5rem;
+    --popup-min-width: var(--ds-size-360);
   }
 
   &-hint {
     .media-sticker-wrapper {
-      width: 160px;
-      height: 160px;
+      width: var(--ds-size-160);
+      height: var(--ds-size-160);
       margin: var(--ds-space-2) auto var(--ds-space-8);
     }
   }
 
   &-email {
     .media-sticker-wrapper {
-      width: 160px;
-      height: 160px;
+      width: var(--ds-size-160);
+      height: var(--ds-size-160);
       margin: var(--ds-space-2) auto var(--ds-space-8);
     }
   }
 
   &-set {
     .media-sticker-wrapper {
-      width: 160px;
-      height: 160px;
+      width: var(--ds-size-160);
+      height: var(--ds-size-160);
       margin: var(--ds-space-4) auto var(--ds-space-5);
 
       .lottie,
       .lottie-vector {
-        inset-inline-start: .625rem;
+        inset-inline-start: var(--ds-space-2-5);
       }
     }
   }
@@ -1052,8 +1052,8 @@
 
   .row-media {
     position: relative;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--ds-space-9);
+    height: var(--ds-space-9);
     border-radius: 50%;
   }
 
@@ -1071,8 +1071,8 @@
       position: absolute;
       inset: 0;
       margin: auto;
-      width: 1.75rem;
-      height: 1.75rem;
+      width: var(--ds-space-7);
+      height: var(--ds-space-7);
       z-index: 3;
     }
   }
@@ -1104,8 +1104,8 @@
 }
 
 .range-setting-selector {
-  --option-width: 3px;
-  --option-height: 10px;
+  --option-width: var(--ds-space-0-75);
+  --option-height: var(--ds-space-2-5);
   --background-color: var(--secondary-color);
   padding: var(--ds-space-4);
 
@@ -1144,26 +1144,26 @@
       left: 50%;
       transform: translateX(-50%);
       white-space: nowrap;
-      top: -1.875rem;
+      top: calc(var(--ds-space-7-5) * -1);
     }
 
     &.is-first &-text {
-      left: -2px;
+      left: calc(var(--ds-space-0-5) * -1);
       transform: unset;
     }
 
     &.is-last &-text {
       left: unset;
-      right: -2px;
+      right: calc(var(--ds-space-0-5) * -1);
       transform: unset;
     }
   }
 
   .progress-line {
-    --height: 2px;
+    --height: var(--ds-space-0-5);
     --color: var(--primary-color);
     --border-radius: var(--ds-radius-xs);
-    --thumb-size: 12px;
+    --thumb-size: var(--ds-space-3);
     background-color: var(--background-color);
 
     &:before {
@@ -1187,9 +1187,9 @@
         right: 0;
         bottom: 0;
         left: 0;
-        border: 3px solid var(--primary-color);
+        border: var(--ds-border-width-thick) solid var(--primary-color);
         opacity: 0;
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
 
       $media-corner-radius: calc(#{$border-radius-big} - 4px);
@@ -1222,7 +1222,7 @@
       }
 
       &-media {
-        transition: transform .2s ease-in-out;
+        transition: transform var(--ds-duration-md) ease-in-out;
         transform: scale(1);
       }
     }
@@ -1285,8 +1285,8 @@
   position: relative;
 
   .media-sticker-wrapper {
-    width: 128px;
-    height: 128px;
+    width: var(--ds-size-128);
+    height: var(--ds-size-128);
     margin: 0 auto var(--ds-space-8);
     position: relative;
   }
@@ -1317,7 +1317,7 @@
     opacity: 0;
 
     @include animation-level(2) {
-      transition: opacity .2s ease-in-out;
+      transition: opacity var(--ds-duration-md) ease-in-out;
     }
 
     &-icon {
@@ -1418,12 +1418,12 @@
   }
 
   .sticker-container {
-    width: 100px;
-    height: 100px;
+    width: var(--ds-size-100);
+    height: var(--ds-size-100);
   }
 
   .search-super-content-container {
-    min-height: calc(var(--100vh-inset) - 57px);
+    min-height: calc(var(--100vh-inset) - var(--ds-space-14));
   }
 }
 
@@ -1466,7 +1466,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 5px;
+  width: var(--ds-space-1-25);
 
   z-index: 3;
 
@@ -1476,19 +1476,19 @@
   transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
   cursor: col-resize;
 
-  box-shadow: 0 0 1.5px 0.5px rgba(255, 255, 255, 1);
+  box-shadow: 0 0 var(--ds-space-px) var(--ds-space-0-25) rgba(255, 255, 255, 1);
   .night & {
-    box-shadow: 0 0 0px 0.5px rgba(128, 128, 128, 1);
+    box-shadow: 0 0 0px var(--ds-space-0-25) rgba(128, 128, 128, 1);
   }
 
   // Left column: handle sits on its right edge. Right column: handle on its
   // left edge.
   &-left {
-    right: -3px;
+    right: calc(var(--ds-space-0-75) * -1);
   }
 
   &-right {
-    left: -3px;
+    left: calc(var(--ds-space-0-75) * -1);
   }
 
   html:has(.btn-menu.active) &,
@@ -1542,15 +1542,15 @@
       top: 0;
       left: 50%;
       transform: translate(-50%, 0);
-      width: 32px;
+      width: var(--ds-space-8);
       height: 100%;
     }
   }
 }
 
 .settings-slider-popup {
-  --popup-width: 25rem !important;
-  --popup-height: calc(var(--vh) * 100 - 2rem) !important;
+  --popup-width: var(--ds-size-400) !important;
+  --popup-height: calc(var(--vh) * 100 - var(--ds-space-8)) !important;
 
   .popup-header {
     display: none;
@@ -1566,8 +1566,8 @@
   margin-inline-start: 0 !important;
   &-icon {
     position: relative;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
   }
 }
 

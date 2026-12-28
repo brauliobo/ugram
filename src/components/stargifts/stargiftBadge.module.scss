@@ -1,9 +1,9 @@
 .badge {
   position: absolute;
-  top: -0.125rem;
-  right: -0.25rem;
-  width: 3.625rem;
-  height: 3.625rem;
+  top: calc(var(--ds-space-0-5) * -1);
+  right: calc(var(--ds-space-1) * -1);
+  width: var(--ds-space-14-5);
+  height: var(--ds-space-14-5);
   z-index: 2;
 
   background: linear-gradient(180deg, #6ED2FF 1.72%, #34A4FC 94.83%);
@@ -11,8 +11,8 @@
 }
 
 .text {
-  transform: rotate(45deg) translate(15px, 10px);
-  width: 60px;
+  transform: rotate(45deg) translate(var(--ds-space-3-5), var(--ds-space-2-5));
+  width: var(--ds-space-15);
   color: #fff;
   text-align: center;
   font-size: var(--ds-text-2xs);

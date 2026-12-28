@@ -27,7 +27,7 @@
 }
 
 .sticker {
-  --sticker-size: 130px;
+  --sticker-size: var(--ds-size-128);
   position: relative;
   margin: var(--ds-space-0-5) auto var(--ds-space-2);
   width: var(--sticker-size);

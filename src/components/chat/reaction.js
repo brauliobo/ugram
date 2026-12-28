@@ -6,9 +6,13 @@ import rootScope from '@lib/rootScope';
 import SetTransition from '@components/singleTransition';
 import StackedAvatars from '@components/stackedAvatars';
 import wrapSticker from '@components/wrappers/sticker';
-import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
+import wrapStickerAnimation, {emojiAnimationContainer} from '@components/wrappers/stickerAnimation';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
 import { fastRaf } from '@helpers/schedulers';
+import throttleWithRaf from '@helpers/schedulers/throttleWithRaf';
+import isInDOM from '@helpers/dom/isInDOM';
+import windowSize from '@helpers/windowSize';
+import clamp from '@helpers/number/clamp';
 import { getMiddleware } from '@helpers/middleware';
 import liteMode from '@helpers/liteMode';
 import appImManager from '@lib/appImManager';
@@ -45,6 +49,26 @@ export const REACTIONS_DISPLAY_COUNTER_AT = {
     [ReactionLayoutType.Inline]: 2,
     [ReactionLayoutType.Block]: 4
 };
+// tdesktop reaction animation timing constants (ui/effects/reaction_fly_animation.cpp
+// & history/view/reactions/history_view_reactions_button.cpp)
+export const REACTION_FLY_DURATION = 300;
+export const REACTION_ACTIVATE_DURATION = 150;
+export const REACTION_MINI_COPIES_COUNT = 7;
+export const REACTION_MINI_COPIES_DURATION_MIN = 700;
+export const REACTION_MINI_COPIES_DURATION_MAX = 1400;
+export const REACTION_MINI_COPIES_SCALE_IN_DURATION = 200;
+export const REACTION_MINI_COPIES_SCALE_OUT_DURATION = 200;
+export const REACTION_GENERIC_DEFAULT_FPS = 60;
+export function computeFlyParabola(from, to, top) {
+    const y1 = to - from;
+    const y0 = Math.min(0, y1) - top;
+    const ratio = y1 ? (y0 / y1) : 0;
+    const root = y1 ? Math.sqrt(ratio * (ratio - 1)) : 0;
+    const t0 = !y1 ? 0.5 : (y1 > 0 ? (ratio + root) : (ratio - root));
+    const a = y1 ? (y1 / (1 - 2 * t0)) : (-4 * y0);
+    const b = y1 - a;
+    return {a, b};
+}
 const defaultBezier = (val) => val;
 class TransformationComputator {
     constructor(transformation) {
@@ -165,7 +189,12 @@ function loadReactionGeneric() {
         for (const layer of placeholderLayers) {
             layersPositions.push(computeLayerTransformations(layer));
         }
-        return { layersPositions, op: animationData.op };
+        return {
+            layersPositions,
+            ip: animationData.ip || 0,
+            op: animationData.op,
+            fr: animationData.fr || REACTION_GENERIC_DEFAULT_FPS
+        };
     });
     promise.catch(() => {
         if (reactionGenericPromise === promise) {
@@ -174,15 +203,42 @@ function loadReactionGeneric() {
     });
     return promise;
 }
-// * background warm-up downloads are sequential so the big effect files never
-// * starve the interactive fetches (the reaction icon thumb, the flight media)
-let warmUpChain = Promise.resolve();
+// Bounded parallel warm-up (tdesktop Strip::loadIcons / preloadAnimationsFor):
+// preload reaction around_animation & center_icon in parallel with bounded concurrency
+// instead of serializing all 14 strip downloads behind a single 1-by-1 chain.
+const WARM_UP_CONCURRENCY = 4;
+const warmUpQueue = [];
+const warmUpInFlight = new Set();
+let warmUpActive = 0;
+function pumpWarmUpQueue() {
+    while(warmUpActive < WARM_UP_CONCURRENCY && warmUpQueue.length) {
+        const doc = warmUpQueue.shift();
+        const cacheContext = apiManagerProxy.getCacheContext(doc);
+        if(cacheContext.downloaded || cacheContext.url) {
+            warmUpInFlight.delete(doc.id);
+            continue;
+        }
+        ++warmUpActive;
+        Promise.resolve(appDownloadManager.downloadMediaURL({media: doc}))
+            .catch(noop)
+            .finally(() => {
+                --warmUpActive;
+                warmUpInFlight.delete(doc.id);
+                pumpWarmUpQueue();
+            });
+    }
+}
 function warmUpDownload(doc) {
+    if(!doc || warmUpInFlight.has(doc.id)) {
+        return;
+    }
     const cacheContext = apiManagerProxy.getCacheContext(doc);
     if (cacheContext.downloaded || cacheContext.url) {
         return;
     }
-    warmUpChain = warmUpChain.then(() => appDownloadManager.downloadMediaURL({ media: doc })).catch(noop);
+    warmUpInFlight.add(doc.id);
+    warmUpQueue.push(doc);
+    pumpWarmUpQueue();
 }
 // * warm up the activation effect while the user is aiming at the reaction,
 // * so the click fires the native effect instead of the generic fallback
@@ -524,11 +580,8 @@ function prepareGenericEffect(managers = rootScope.managers) {
             return player;
         };
         try {
-            const [around, flight] = await Promise.all([
-                makePlayer(GENERIC_EFFECT_SIZE, false),
-                makePlayer(GENERIC_EFFECT_STICKER_SIZE, true)
-            ]);
-            preparedGenericEffect = { doc, around, flight };
+            const around = await makePlayer(GENERIC_EFFECT_SIZE, false);
+            preparedGenericEffect = {doc, around};
         }
         catch (err) {
             cancelled = true;
@@ -879,7 +932,7 @@ export default class ReactionElement extends HTMLElement {
                 element: this,
                 className: 'is-chosen',
                 forwards: isChosen,
-                duration: this.isConnected ? 300 : 0
+                duration: this.isConnected ? REACTION_ACTIVATE_DURATION : 0
             });
         }
     }
@@ -944,12 +997,12 @@ export default class ReactionElement extends HTMLElement {
                 width: options.sizes.effectSize,
                 height: options.sizes.effectSize,
                 skipRatio: 1,
+                loop: false,
                 autoplay: false,
                 middleware: options.middleware,
                 container: div,
                 noCache: true
             }, assetName) : aroundWrap.stickerPromise;
-            const genericResult = genericEffect && wrapStickerAnimation(Object.assign(Object.assign({}, aroundParams), { animation: prepared === null || prepared === void 0 ? void 0 : prepared.flight, size: genericEffectSize, stickerSize: size, loopEffect: true, textColor, noOffscreen: true }));
             // * the very same media is already rendered inside the reaction element -
             // * fly it instead of fetching it again
             const liveMediaCandidate = isGenericMasked ? Array.from(options.stickerContainer.querySelectorAll('img.media-sticker, video.media-sticker'))[0] : undefined;
@@ -959,7 +1012,7 @@ export default class ReactionElement extends HTMLElement {
                 undefined;
             // * the masked generic flight always flies the icon's first frame (a
             // * separate static render) - never a mid-animation frame; the native
-            // * effect keeps its animated overlay (rendered here, played explicitly)
+            // * effect keeps its animated overlay (offscreen free-run)
             const stickerResult = (!genericEffect || (isGenericMasked && !liveMaskedMedia)) && !onlyAround && wrapSticker({
                 div: div || document.createElement('div'),
                 doc: sticker || availableReaction.center_icon,
@@ -976,46 +1029,97 @@ export default class ReactionElement extends HTMLElement {
                 textColor,
                 loop: false,
                 static: (isGenericMasked || staticSticker) || undefined,
-                // This player's consumer grabs contexts[0], re-parents canvas[0] and
-                // installs overrideRender after load.
-                noOffscreen: true
+                noOffscreen: isGenericMasked || undefined
             }).then(({ render }) => render);
             return Promise.all([
-                genericEffect ?
-                    genericResult.stickerPromise :
-                    stickerResult,
+                genericEffect ? undefined : stickerResult,
                 aroundResult,
                 genericEffect && loadReactionGeneric(),
                 options.waitPromise
-            ]).then(([iconPlayer, aroundPlayer, reactionGeneric, _]) => {
+            ]).then(([iconPlayer, aroundPlayer, reactionGeneric]) => {
                 var _a, _b;
                 if (onlyAround) {
                     iconPlayer = aroundPlayer;
                 }
                 let flightSourcePlayer;
+                let flightDiv;
+                let flightRafId;
+                let onFlightScroll;
+                let removed = false;
                 const deferred = deferredPromise();
                 const remove = () => {
+                    if(removed) {
+                        return;
+                    }
+                    removed = true;
                     deferred.resolve();
-                    // return;
-                    // if(!isInDOM(div)) return;
-                    iconPlayer === null || iconPlayer === void 0 ? void 0 : iconPlayer.remove();
+                    if(flightRafId !== undefined) {
+                        cancelAnimationFrame(flightRafId);
+                        flightRafId = undefined;
+                    }
+                    if(onFlightScroll && options.scrollable) {
+                        options.scrollable.container.removeEventListener('scroll', onFlightScroll);
+                        onFlightScroll = undefined;
+                    }
+                    flightDiv === null || flightDiv === void 0 ? void 0 : flightDiv.remove();
+                    if(iconPlayer && iconPlayer !== aroundPlayer) {
+                        iconPlayer.remove();
+                    }
+                    else if(onlyAround && assetName && iconPlayer) {
+                        iconPlayer.remove();
+                    }
                     flightSourcePlayer === null || flightSourcePlayer === void 0 ? void 0 : flightSourcePlayer.remove();
                     div === null || div === void 0 ? void 0 : div.remove();
                     options.stickerContainer.classList.remove('has-animation');
                 };
-                if (!iconPlayer || !aroundPlayer) {
+                if ((!genericEffect && !iconPlayer) || !aroundPlayer || (genericEffect && !reactionGeneric)) {
                     remove();
                     return deferred;
                 }
+                const removeOnFrame = () => {
+                    fastRaf(remove);
+                };
+                options.middleware.onDestroy(removeOnFrame);
                 if (genericEffect) {
-                    const canvas = iconPlayer.canvas[0];
-                    canvas.classList.add('hide');
-                    const context = iconPlayer.contexts[0];
-                    const dpr = canvas.dpr;
-                    const newCanvasSize = genericEffectSize * dpr;
-                    const size = canvas.width;
-                    genericResult.animationDiv.append(canvas);
-                    genericResult.animationDiv.style.transform = 'scaleX(-1)';
+                    // Wall-clock rAF flight matching tdesktop's ReactionFlyAnimation::paintMiniCopies:
+                    // drives ReactionGeneric's 7 flying copies directly at its authored 60fps via
+                    // performance.now() without spawning a second dummy Lottie worker player.
+                    const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+                    const newCanvasSize = Math.round(genericEffectSize * dpr);
+                    const baseSize = size * dpr;
+                    flightDiv = document.createElement('div');
+                    flightDiv.classList.add('emoji-animation');
+                    flightDiv.style.width = genericEffectSize + 'px';
+                    flightDiv.style.height = genericEffectSize + 'px';
+                    flightDiv.style.transform = 'scaleX(-1)';
+                    const canvas = document.createElement('canvas');
+                    canvas.width = newCanvasSize;
+                    canvas.height = newCanvasSize;
+                    canvas.style.width = '100%';
+                    canvas.style.height = '100%';
+                    const context = canvas.getContext('2d');
+                    flightDiv.append(canvas);
+                    const setFlightPosition = () => {
+                        if(!isInDOM(options.stickerContainer)) {
+                            remove();
+                            return false;
+                        }
+                        const rect = options.stickerContainer.getBoundingClientRect();
+                        const x = rect.left + (rect.width - genericEffectSize) / 2;
+                        const y = rect.top + (rect.height - genericEffectSize) / 2;
+                        if(y <= -genericEffectSize || y >= windowSize.height) {
+                            remove();
+                            return false;
+                        }
+                        flightDiv.style.top = y + 'px';
+                        flightDiv.style.left = x + 'px';
+                        return true;
+                    };
+                    if(options.scrollable) {
+                        onFlightScroll = throttleWithRaf(setFlightPosition);
+                        options.scrollable.container.addEventListener('scroll', onFlightScroll);
+                    }
+                    emojiAnimationContainer.append(flightDiv);
                     // * the effect is not gated on the masked media: it starts right
                     // * away with the best source available and upgrades on the fly -
                     // * live media > stripped thumb placeholder > nothing, then the
@@ -1067,28 +1171,14 @@ export default class ReactionElement extends HTMLElement {
                             }
                         }).catch(noop);
                     }
-                    iconPlayer.onFirstFrame(() => {
-                        iconPlayer.setSize(newCanvasSize, newCanvasSize);
-                        canvas.classList.remove('hide');
-                    });
-                    let frameNo = 0;
                     const scale = newCanvasSize / 512;
-                    const { layersPositions, op } = reactionGeneric;
-                    iconPlayer.overrideRender = (frame) => {
-                        if (isGenericMasked) {
-                            // * the flight is one composition with the effect around - its
-                            // * timeline keeps running even before there is a drawable
-                            // * source, the copies simply join in whenever it arrives
-                            if (!maskedMedia) {
-                                if (++frameNo >= op) {
-                                    removeOnFrame();
-                                }
-                                return;
-                            }
-                            frame = maskedMedia;
-                        }
-                        const isImageData = frame instanceof ImageData;
+                    const {layersPositions, ip = 0, op, fr = REACTION_GENERIC_DEFAULT_FPS} = reactionGeneric;
+                    const renderGenericFrame = (frameNo) => {
                         context.clearRect(0, 0, newCanvasSize, newCanvasSize);
+                        if(!maskedMedia) {
+                            return;
+                        }
+                        const isImageData = maskedMedia instanceof ImageData;
                         for (let i = 0; i < layersPositions.length; ++i) {
                             const frames = layersPositions[i];
                             const transformations = frames[frameNo];
@@ -1096,13 +1186,13 @@ export default class ReactionElement extends HTMLElement {
                                 continue;
                             }
                             let savedContext = false, flippedX = false, flippedY = false;
-                            let scaledWidth = size, scaledHeight = size;
+                            let scaledWidth = baseSize, scaledHeight = baseSize;
                             if (transformations.scale) {
                                 const [x, y] = transformations.scale;
-                                scaledWidth *= /* Math.abs */ (x) * 4 / 100;
-                                scaledHeight *= /* Math.abs */ (y) * 4 / 100;
-                                flippedX = x < 0 /*  && false */;
-                                flippedY = y < 0 /*  && false */;
+                                scaledWidth *= x * 4 / 100;
+                                scaledHeight *= y * 4 / 100;
+                                flippedX = x < 0;
+                                flippedY = y < 0;
                             }
                             let [x, y] = transformations.translation;
                             x = (x + transformations.anchor[0]) * scale - Math.abs(scaledWidth) / 2;
@@ -1124,39 +1214,54 @@ export default class ReactionElement extends HTMLElement {
                                 context.globalAlpha = transformations.opacity[0] / 100;
                             }
                             if (isImageData) {
-                                context.putImageData(frame, x, y);
+                                context.putImageData(maskedMedia, x, y);
                             }
                             else {
-                                context.drawImage(frame, x, y, scaledWidth, scaledHeight);
+                                context.drawImage(maskedMedia, x, y, scaledWidth, scaledHeight);
                             }
                             if (savedContext) {
                                 context.restore();
                             }
                         }
-                        frameNo++;
-                        if (frameNo >= op) {
-                            removeOnFrame();
-                        }
                     };
+                    aroundPlayer.onFirstFrame(() => {
+                        if(removed || !setFlightPosition()) {
+                            return;
+                        }
+                        aroundPlayer.play();
+                        const startTime = performance.now();
+                        let lastFrameNo = -1;
+                        const step = (now) => {
+                            if(removed) {
+                                return;
+                            }
+                            const frameNo = Math.floor(ip + ((now - startTime) * fr) / 1000);
+                            if(frameNo >= op) {
+                                removeOnFrame();
+                                return;
+                            }
+                            if(frameNo !== lastFrameNo) {
+                                lastFrameNo = frameNo;
+                                renderGenericFrame(frameNo);
+                            }
+                            flightRafId = requestAnimationFrame(step);
+                        };
+                        flightRafId = requestAnimationFrame(step);
+                    });
+                    return deferred;
                 }
-                const removeOnFrame = () => {
-                    // if(!isInDOM(div)) return;
-                    fastRaf(remove);
-                };
-                options.middleware.onDestroy(removeOnFrame);
-                !genericEffect && iconPlayer.addEventListener('enterFrame', (frameNo) => {
-                    if (frameNo === iconPlayer.maxFrame) {
-                        if (options.cache.wrapStickerPromise) { // wait for fade in animation
-                            options.cache.wrapStickerPromise.then(() => {
-                                setTimeout(removeOnFrame, 1e3);
-                            });
-                        }
-                        else {
-                            removeOnFrame();
-                        }
+                iconPlayer.addEventListener('complete', () => {
+                    if (options.cache.wrapStickerPromise) {
+                        options.cache.wrapStickerPromise.then(removeOnFrame, removeOnFrame);
                     }
-                });
+                    else {
+                        removeOnFrame();
+                    }
+                }, {once: true});
                 iconPlayer.onFirstFrame(() => {
+                    if(removed) {
+                        return;
+                    }
                     // * has-animation hides the sticker (.media-sticker opacity: 0)
                     // * while the activate overlay replaces it - the generic effect has
                     // * no overlay, the sticker must stay visible under the flight
@@ -1165,7 +1270,9 @@ export default class ReactionElement extends HTMLElement {
                         options.stickerContainer.classList.add('has-animation');
                     }
                     iconPlayer.play();
-                    aroundPlayer.play();
+                    if(aroundPlayer !== iconPlayer) {
+                        aroundPlayer.play();
+                    }
                 });
                 return deferred;
             });

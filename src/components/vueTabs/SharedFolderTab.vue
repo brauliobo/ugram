@@ -256,14 +256,14 @@ onBeforeUnmount(() => {
 .shared-folder-tab {
   box-sizing: border-box;
   margin: 0 auto;
-  max-width: 42rem;
+  max-width: var(--ds-size-672);
   padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-8);
   width: 100%;
 }
 
 .shared-folder-heading {
   margin: 0 auto var(--ds-space-4-5);
-  max-width: 24rem;
+  max-width: var(--ds-size-384);
   text-align: center;
 }
 
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
   background: var(--background-color);
   border-radius: var(--border-radius);
   display: flex;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   padding-inline: var(--ds-space-4) var(--ds-space-1);
   width: 100%;
 }
@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 601px) and (max-width: 1024px) {
   .shared-folder-tab {
-    max-width: 36rem;
+    max-width: var(--ds-size-600);
     padding-inline: var(--ds-space-6);
   }
 }

@@ -27,12 +27,12 @@ $corner-button-size: 2.5rem;
     text-transform: uppercase;
 
     :global(.inline-icon) {
-      margin-inline-start: .125rem;
+      margin-inline-start: var(--ds-space-0-5);
     }
   }
 
   :global(.input-wrapper) {
-    margin-top: 2rem;
+    margin-top: var(--ds-space-8);
     flex: 0 0 auto;
   }
 }
@@ -81,7 +81,7 @@ $corner-button-size: 2.5rem;
   flex-direction: column;
   position: relative;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 var(--ds-space-4);
   opacity: 1;
   transition: opacity var(--transition-standard-in);
 }
@@ -89,7 +89,7 @@ $corner-button-size: 2.5rem;
 // Top/bottom flex spacers — they push the active card to the vertical center.
 .placeholder {
   flex: 1;
-  min-height: 1rem;
+  min-height: var(--ds-space-4);
   width: 100%;
 }
 
@@ -104,7 +104,7 @@ $corner-button-size: 2.5rem;
 .cardsContainer {
   margin: 0 auto;
   position: relative;
-  width: min(24.5rem, 100%);
+  width: min(var(--ds-size-384), 100%);
 }
 
 // ----- Card scaffold (see AuthCard.tsx) -----------------------------
@@ -112,12 +112,12 @@ $corner-button-size: 2.5rem;
 // Single card surface. Page-specific tweaks live in the `.pageX` classes.
 .card {
   background-color: var(--surface-color);
-  border-radius: 2rem;
-  padding: 1rem;
+  border-radius: var(--ds-radius-4xl);
+  padding: var(--ds-space-4);
 
   :global(.btn-secondary) {
     font-weight: var(--font-weight-normal);
-    margin-top: .5rem;
+    margin-top: var(--ds-space-2);
   }
 }
 
@@ -129,7 +129,7 @@ $corner-button-size: 2.5rem;
 }
 
 .logoContainer {
-  margin-block: 1rem 1.5rem !important;
+  margin-block: var(--ds-space-4) var(--ds-space-6) !important;
 }
 
 // ----- Per-card pieces ----------------------------------------------
@@ -138,7 +138,7 @@ $corner-button-size: 2.5rem;
 .errorLabel {
   text-align: center;
   height: 1lh;
-  font-size: 14px;
+  font-size: var(--ds-text-md);
   color: var(--danger-color);
 }
 
@@ -147,8 +147,8 @@ $corner-button-size: 2.5rem;
   text-align: left;
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
-  margin-top: -12px;
-  margin-left: 8px;
+  margin-top: calc(var(--ds-space-3) * -1);
+  margin-left: var(--ds-space-2);
   color: var(--secondary-text-color);
 
   a { color: var(--primary-color); }
@@ -156,7 +156,7 @@ $corner-button-size: 2.5rem;
 
 .resendLink {
   text-align: center;
-  margin-top: .5rem;
+  margin-top: var(--ds-space-2);
 }
 
 // Phone-number row in the AuthCode header — wrapped by <MediaHeader.Title>,
@@ -176,13 +176,13 @@ $corner-button-size: 2.5rem;
 
   // Pencil icon next to the phone number; click → back to SignIn.
   .phoneEdit {
-    width: 1.5rem;
-    height: 1.5rem;
-    margin-inline-start: .4rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+    margin-inline-start: var(--ds-space-1-5);
     opacity: .5;
-    transition: .2s opacity;
+    transition: var(--ds-duration-md) opacity;
     cursor: pointer;
-    font-size: 1.5rem;
+    font-size: var(--ds-text-3xl);
     line-height: 1;
 
     @include hover() {
@@ -192,16 +192,16 @@ $corner-button-size: 2.5rem;
 }
 
 .codeInputField {
-  margin-top: 1.5rem;
+  margin-top: var(--ds-space-6);
 }
 
 // Numbered help list on the QR card — wrapped by <MediaHeader.Subtitle>.
 // We override the subtitle's text-center alignment.
 .qrDescription {
-  --marker-size: 1.375rem;
-  max-width: 480px;
-  margin: 1.5rem auto 1rem;
-  padding-inline-start: 1rem;
+  --marker-size: var(--ds-space-5-5);
+  max-width: var(--ds-size-480);
+  margin: var(--ds-space-6) auto var(--ds-space-4);
+  padding-inline-start: var(--ds-space-4);
   line-height: var(--line-height);
   text-align: start;
   list-style: none;
@@ -226,8 +226,8 @@ $corner-button-size: 2.5rem;
 .qrDescriptionItem {
   display: flex;
   align-items: flex-start;
-  gap: .75rem;
-  margin-top: .75rem;
+  gap: var(--ds-space-3);
+  margin-top: var(--ds-space-3);
   font-family: var(--type-family-base);
   font-size: var(--type-body-size);
   line-height: var(--marker-size);
@@ -236,19 +236,19 @@ $corner-button-size: 2.5rem;
 .qrDescriptionText {
   min-width: 0;
   color: var(--primary-text-color);
-  letter-spacing: 0.005em;
+  letter-spacing: var(--ds-tracking-hairline);
 }
 
 .qrDescriptionSeparator {
   display: inline-block;
-  margin-inline: .375rem;
+  margin-inline: var(--ds-space-1-5);
   color: var(--secondary-text-color);
   font-weight: 500;
 }
 
 .qrContainer {
-  margin-block: 1rem 1.5rem !important;
-  padding: 1rem;
+  margin-block: var(--ds-space-4) var(--ds-space-6) !important;
+  padding: var(--ds-space-4);
   background-color: var(--light-filled-primary-color);
   border-radius: $border-radius-medium;
 }
@@ -283,11 +283,11 @@ $corner-button-size: 2.5rem;
 .pagePassword {
   :global(.input-wrapper) {
     @include respond-to(handhelds) {
-      margin-top: 31px;
+      margin-top: var(--ds-space-7-5);
     }
 
     :global(.btn-primary) {
-      margin-top: -.5rem;
+      margin-top: calc(var(--ds-space-2) * -1);
     }
   }
 }
@@ -307,9 +307,9 @@ $corner-button-size: 2.5rem;
 // Host enter when arriving from another account (writes happen in
 // `runEnterSequence` in AuthCardsHost.tsx).
 .hostEnter {
-  transition: 0.4s;
+  transition: var(--ds-duration-xl);
   opacity: 0;
-  transform: translateX(100px);
+  transform: translateX(var(--ds-size-100));
 }
 
 .hostEntering {
@@ -319,7 +319,7 @@ $corner-button-size: 2.5rem;
 
 // Host exit before changeAccount (back button in AuthCardsHost.tsx).
 .hostExit {
-  transition: 0.2s;
+  transition: var(--ds-duration-md);
   transform: scale(1);
   opacity: 1;
 }
@@ -333,12 +333,12 @@ $corner-button-size: 2.5rem;
 // finishes its exit before the new one enters, and each card unmounts fully.
 .cardEnterActive,
 .cardExitActive {
-  transition: opacity 0.18s ease, transform 0.2s ease;
+  transition: opacity var(--ds-duration-md) ease, transform var(--ds-duration-md) ease;
 }
 
 .cardEnter {
   opacity: 0;
-  transform: translateX(24px);
+  transform: translateX(var(--ds-space-6));
 }
 
 .cardEnterTo {
@@ -353,5 +353,5 @@ $corner-button-size: 2.5rem;
 
 .cardExitTo {
   opacity: 0;
-  transform: translateX(-24px);
+  transform: translateX(calc(var(--ds-space-6) * -1));
 }

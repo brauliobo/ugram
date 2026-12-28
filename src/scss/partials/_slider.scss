@@ -50,7 +50,7 @@
       line-height: var(--line-height);
       border-radius: var(--ds-radius-2xl);
       margin: 0 var(--ds-space-1);
-      min-width: 1px; // * fix width
+      min-width: var(--ds-space-px); // * fix width
 
       @include animation-level(2) {
         transition: background-color var(--tabs-transition) !important;
@@ -125,7 +125,7 @@
     --alpha: 1;
     --gradient-color-rgb: var(--background-color-rgb);
     --gradient-color: rgba(var(--gradient-color-rgb), var(--alpha));
-    height: 80px;
+    height: var(--ds-size-80);
     background: linear-gradient(180deg, var(--gradient-color), transparent 100%);
     position: absolute;
     width: 100%;
@@ -146,7 +146,7 @@
     }
 
     &-smaller {
-      height: 64px;
+      height: var(--ds-space-16);
     }
 
     &-color {

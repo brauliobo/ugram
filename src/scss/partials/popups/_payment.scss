@@ -7,21 +7,21 @@
   #{$parent} {
     &-container {
       padding: 0;
-      width: 26.25rem;
-      max-width: 26.25rem;
-      max-height: string.unquote('min(100%, 43.5rem)');
+      width: var(--ds-size-420);
+      max-width: var(--ds-size-420);
+      max-height: string.unquote('min(100%, var(--ds-size-696))');
       border-radius: $border-radius-big;
     }
 
     &-header {
-      height: 3.5rem;
+      height: var(--ds-space-14);
       margin: 0;
       padding: 0 var(--ds-space-4);
     }
   }
 
   &.is-loading .popup-container {
-    min-height: 26.25rem;
+    min-height: var(--ds-size-420);
   }
 
   .scrollable {
@@ -37,7 +37,7 @@
   }
 
   .input-field {
-    --height: 3rem;
+    --height: var(--ds-space-12);
     margin: var(--ds-space-3) var(--ds-space-2) 0;
 
     &-input {
@@ -73,12 +73,12 @@
   }
 
   .select-wrapper {
-    max-height: 10rem;
+    max-height: var(--ds-size-160);
     box-shadow: var(--menu-box-shadow);
 
     li {
-      grid-template-columns: calc(26px + 2rem) 1fr;
-      height: 3rem;
+      grid-template-columns: calc(var(--ds-space-6-5) + var(--ds-space-8)) 1fr;
+      height: var(--ds-space-12);
     }
   }
 
@@ -89,7 +89,7 @@
 
 .payment-verification {
   width: 100%;
-  height: 40rem;
+  height: var(--ds-size-640);
   max-height: 100%;
   border: none;
   flex: 1 1 auto;
@@ -118,8 +118,8 @@
     }
 
     &-photo {
-      width: 6.25rem;
-      height: 6.25rem;
+      width: var(--ds-size-100);
+      height: var(--ds-size-100);
       flex: 0 0 auto;
       border-radius: $border-radius-medium;
       margin-right: var(--ds-space-4);
@@ -194,7 +194,7 @@
       --background-intensity: .1;
       flex: 1 1 auto;
       text-align: center;
-      height: 2.5rem;
+      height: var(--ds-space-10);
       border-radius: var(--ds-radius-2xl);
       background-color: rgba(84, 190, 97, var(--background-intensity));
       color: #3ba748;
@@ -204,7 +204,7 @@
       margin-top: var(--ds-space-2);
 
       @include animation-level(2) {
-        transition: color .1s ease-in-out, background-color .1s ease-in-out;
+        transition: color var(--ds-duration-xs) ease-in-out, background-color var(--ds-duration-xs) ease-in-out;
       }
 
       &:not(:last-child) {
@@ -246,7 +246,7 @@
   &-pay {
     flex: 0 0 auto;
     width: auto;
-    height: 3rem;
+    height: var(--ds-space-12);
     margin: var(--ds-space-4);
     text-transform: uppercase;
   }

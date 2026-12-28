@@ -35,7 +35,7 @@
 
 	.menu-send {
 		top: auto;
-    bottom: calc(100% + .5rem);
+    bottom: calc(100% + var(--ds-space-2));
 	}
 
   .chat-input-secondary-button {
@@ -70,10 +70,10 @@
 		&:after {
 			content: "";
 			position: absolute;
-			top: 5px;
-			inset-inline-end: 5px;
-			width: .5rem;
-			height: .5rem;
+			top: var(--ds-space-1-25);
+			inset-inline-end: var(--ds-space-1-25);
+			width: var(--ds-space-2);
+			height: var(--ds-space-2);
 			border-radius: 50%;
 			background: var(--message-checkbox-color);
 		}
@@ -81,8 +81,8 @@
 
 	.btn-preloader {
 		.preloader {
-			width: 1.5rem;
-			height: 1.5rem;
+			width: var(--ds-space-6);
+			height: var(--ds-space-6);
 
 			.preloader-path {
 				stroke: var(--secondary-text-color);
@@ -91,7 +91,7 @@
 
 		&.show.backwards {
 			@include animation-level(2) {
-				animation: hide-icon .4s forwards ease-in-out !important;
+				animation: hide-icon var(--ds-duration-xl) forwards ease-in-out !important;
 			}
 		}
 	}
@@ -102,7 +102,7 @@
 		margin: 0 !important;
 
 		@include animation-level(2) {
-			animation: grow-icon .4s forwards ease-in-out !important;
+			animation: grow-icon var(--ds-duration-xl) forwards ease-in-out !important;
 		}
 	}
 
@@ -137,7 +137,7 @@
 	}
 
 	.btn-icon {
-		transition: /* .2s color, background-color .2s, */ .2s opacity;
+		transition: /* .2s color, background-color .2s, */ var(--ds-duration-md) opacity;
 
 		@include animation-level(0) {
 			transition: none;
@@ -149,9 +149,9 @@
     background-color: var(--primary-color) !important;
 		z-index: 3;
     opacity: 1 !important;
-    min-width: 3rem;
+    min-width: var(--ds-space-12);
     border-radius: var(--ds-radius-2xl) !important;
-    height: 2.5rem !important;
+    height: var(--ds-space-10) !important;
     margin: 0 !important;
 
     .is-rtl & {
@@ -184,13 +184,13 @@
 		&.schedule .btn-send-icon-schedule,
     &.forward .btn-send-icon-forward {
 			visibility: visible !important;
-      animation: grow-icon .4s forwards ease-in-out !important;
+      animation: grow-icon var(--ds-duration-xl) forwards ease-in-out !important;
 		}
 	}
 
   &.is-ephemeral-composer {
     .btn-send {
-      box-shadow: 0 0 0 2px var(--surface-color), 0 0 0 4px var(--primary-color);
+      box-shadow: 0 0 0 var(--ds-space-0-5) var(--surface-color), 0 0 0 var(--ds-space-1) var(--primary-color);
     }
 
     .btn-send-stars-badge {
@@ -201,7 +201,7 @@
   .reply-title-ephemeral-icon {
     margin-inline-end: var(--ds-space-1);
     font-size: var(--ds-text-xl);
-    vertical-align: -2px;
+    vertical-align: calc(var(--ds-space-0-5) * -1);
   }
 
 	.btn-record-cancel,
@@ -284,9 +284,9 @@
 
   &-ai-editor-button {
     position: absolute;
-    top: 0.25rem;
-    right: 0.75rem;
-    --button-size: 2rem;
+    top: var(--ds-space-1);
+    right: var(--ds-space-3);
+    --button-size: var(--ds-space-8);
 
     &__icon {
       pointer-events: none;
@@ -295,12 +295,12 @@
 
     &__star-1 {
       opacity: 0;
-      animation: chat-input-ai-editor-button-star-animation 3.2s ease-in-out forwards;
+      animation: chat-input-ai-editor-button-star-animation var(--ds-duration-ambient-slow) ease-in-out forwards;
     }
 
     &__star-2 {
       opacity: 0;
-      animation: chat-input-ai-editor-button-star-animation 3.2s ease-in-out 0.32s forwards;
+      animation: chat-input-ai-editor-button-star-animation var(--ds-duration-ambient-slow) ease-in-out var(--ds-duration-slower) forwards;
     }
   }
 }
@@ -489,7 +489,7 @@
 	@include respond-to(floating-left-sidebar) {
 		body.is-left-column-shown & {
 			//transform: translate3d(26.5rem, 0, 0);
-			transform: translate3d(26.5625rem, 0, 0); // + 1px to show left border
+			transform: translate3d(var(--ds-size-420), 0, 0); // + 1px to show left border
 
 			.sidebar-close-button {
         &:before {
@@ -505,7 +505,7 @@
 }
 
 .chat {
-  --chat-topbar-height: 3rem;
+  --chat-topbar-height: var(--ds-space-12);
   --chat-input-height-surplus: 0px;
   --pinned-floating-height: 0px;
   --chat-padding-top: calc(var(--chat-topbar-height) + var(--chat-chrome-inset, var(--page-chats-padding)) + var(--pinned-floating-height));
@@ -523,17 +523,17 @@
 
   &:not(.active) {
     opacity: 0;
-    transform: translate3d(-200px, 0, 0);
+    transform: translate3d(calc(var(--ds-size-200) * -1), 0, 0);
 
     &:last-child {
-      transform: translate3d(200px, 0, 0);
+      transform: translate3d(var(--ds-size-200), 0, 0);
     }
   }
 
   .drops-container {
     --padding: var(--ds-space-5);
     --pinned-floating-height: 0px;
-    top: calc(56px + var(--pinned-floating-height) + var(--padding));
+    top: calc(var(--ds-space-14) + var(--pinned-floating-height) + var(--padding));
 
     body.is-right-column-shown:not(.right-column-floats) & {
       inset-inline-end: calc(var(--right-column-width));
@@ -545,18 +545,18 @@
   }
 
   .drop {
-    max-width: 696px;
+    max-width: var(--ds-size-696);
     --wrapper-padding: var(--ds-space-3-5);
   }
 
   &.is-search-active {
     .bubbles-inner:before {
       content: " ";
-      height: 3.75rem;
+      height: var(--ds-space-15);
     }
 
     .is-date {
-      top: calc(var(--chat-padding-top) + 3.75rem);
+      top: calc(var(--chat-padding-top) + var(--ds-space-15));
     }
   }
 }
@@ -565,7 +565,7 @@
 	--padding-vertical: var(--ds-space-1);
 	--padding-horizontal: var(--ds-space-1);
 	--padding: var(--padding-vertical) var(--padding-horizontal);
-  --button-size: 2.5rem;
+  --button-size: var(--ds-space-10);
   --button-horizontal-margin: var(--ds-space-1);
 	display: flex;
 	align-items: center;
@@ -576,7 +576,7 @@
   background: var(--chat-input-background);
 	border-radius: var(--chat-input-border-radius);
 	min-height: var(--chat-input-height);
-	max-height: 30rem;
+	max-height: var(--ds-size-480);
 	flex: 0 0 auto;
 	position: relative;
 	z-index: 3;
@@ -815,7 +815,7 @@
       --border-radius: var(--ds-radius-md);
 			order: 1;
 			flex: 1 1 auto;
-      min-height: 2.5rem;
+      min-height: var(--ds-space-10);
 
       &-content {
         padding-block: var(--ds-space-0-5);
@@ -843,7 +843,7 @@
 
       &-subtitle {
         color: var(--secondary-text-color) !important;
-        height: 1.125rem;
+        height: var(--ds-space-4-5);
 
         .formatted-date {
           color: inherit;
@@ -875,11 +875,11 @@
   }
 
 	.new-message-wrapper {
-    --send-as-size: 2.5rem;
+    --send-as-size: var(--ds-space-10);
     --send-as-margin-left: 0rem;
     --send-as-margin-right: var(--ds-space-1);
     --send-as-total-size: calc(var(--send-as-size) + var(--send-as-margin-left) + var(--send-as-margin-right));
-    --commands-size: 2.5rem;
+    --commands-size: var(--ds-space-10);
     --commands-margin-left: 0rem;
     --commands-margin-right: 0rem;
     --commands-total-size: calc(var(--commands-size) + var(--commands-margin-left) + var(--commands-margin-right));
@@ -900,7 +900,7 @@
 
     .new-message-bot-commands {
       width: var(--commands-size);
-      height: 2.5rem;
+      height: var(--ds-space-10);
       border-radius: var(--ds-radius-2xl);
       background-color: var(--primary-color);
       display: flex;
@@ -1172,9 +1172,9 @@
     // --chat-padding-top is already topbar-height + page padding + every plate's floating height,
     // i.e. exactly where content starts, so the fade reaches each plate and grows with extra ones.
     // No plate → chat-padding-top == 3rem + page padding, so this stays 3.5rem + padding.
-    --bubbles-scrollable-fade-top: calc(var(--chat-padding-top) + 0.5rem);
+    --bubbles-scrollable-fade-top: calc(var(--chat-padding-top) + var(--ds-space-2));
     --bubbles-scrollable-fade-top-add: var(--pinned-floating-height);
-    --bubbles-scrollable-fade-bottom: calc(3.5rem + var(--chat-chrome-inset, var(--page-chats-padding)));
+    --bubbles-scrollable-fade-bottom: calc(var(--ds-space-14) + var(--chat-chrome-inset, var(--page-chats-padding)));
     --bubbles-scrollable-fade-color: rgba(255, 255, 255, 0.24);
     --bubbles-scrollable-fade-top-ramp: calc(var(--bubbles-scrollable-fade-top) - var(--bubbles-scrollable-fade-top-add));
     // Ease the fade along a cubic-bezier(.42, 0, .58, 1) curve (iOS-style ease-in-out)
@@ -1220,11 +1220,11 @@
       }
 
       .is-in .bubble-content-wrapper {
-        transform: translateX(calc(2.5rem * var(--reflect))) scale(1);
+        transform: translateX(calc(var(--ds-space-10) * var(--reflect))) scale(1);
       }
 
       .bubbles-group-avatar {
-        transform: translate3d(calc(2.5rem * var(--reflect)), 0, 0) scale3d(.76, .76, 1);
+        transform: translate3d(calc(var(--ds-space-10) * var(--reflect)), 0, 0) scale3d(.76, .76, 1);
       }
 
       .bubble.selection-group-incompatible .bubble-content-wrapper {
@@ -1259,21 +1259,21 @@
   }
 
   .bubbles-go-mention {
-    --translateY: calc(var(--chat-input-height) * -1 + -.625rem);
+    --translateY: calc(var(--chat-input-height) * -1 + calc(var(--ds-space-2-5) * -1));
 
     &.is-visible + .bubbles-go-reaction {
-      --translateY: calc(var(--chat-input-height) * -2 + -.625rem * 2);
+      --translateY: calc(var(--chat-input-height) * -2 + calc(var(--ds-space-2-5) * -1) * 2);
     }
   }
 
   // 3rd corner button (poll votes): mention visible, reaction hidden -> shift by 1 (+ base -1 = -2)
   .bubbles-go-mention.is-visible + .bubbles-go-mention:not(.is-visible) + .bubbles-go-mention {
-    --translateY: calc(var(--chat-input-height) * -2 + -.625rem * 2);
+    --translateY: calc(var(--chat-input-height) * -2 + calc(var(--ds-space-2-5) * -1) * 2);
   }
 
   // 3rd corner button (poll votes): both mention and reaction visible -> shift by 2 (+ base -1 = -3)
   .bubbles-go-mention.is-visible + .bubbles-go-mention.is-visible + .bubbles-go-mention {
-    --translateY: calc(var(--chat-input-height) * -3 + -.625rem * 3);
+    --translateY: calc(var(--chat-input-height) * -3 + calc(var(--ds-space-2-5) * -1) * 3);
   }
 }
 
@@ -1353,12 +1353,12 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 420px;
+    width: var(--ds-size-420);
     max-width: 80%;
   }
 
 	&.is-broadcast {
-		--message-media-max-height: min(540px, 65vh);
+		--message-media-max-height: min(var(--ds-size-520), 65vh);
 
 		.bubble {
 			--max-width: 100%;
@@ -1394,7 +1394,7 @@
 	opacity: 0;
 	visibility: hidden;
 	transform: none !important;
-	transition: opacity var(--layer-transition), transform var(--layer-transition), visibility 0s .2s !important;
+	transition: opacity var(--layer-transition), transform var(--layer-transition), visibility 0s var(--ds-duration-md) !important;
 }
 
 .bubbles-go-mention {
@@ -1402,7 +1402,7 @@
 	cursor: default;
 	opacity: 0;
 	visibility: hidden;
-  transition: transform var(--layer-transition), opacity var(--layer-transition), visibility 0s .2s !important;
+  transition: transform var(--layer-transition), opacity var(--layer-transition), visibility 0s var(--ds-duration-md) !important;
 
 	&.is-visible {
 		cursor: pointer;
@@ -1412,18 +1412,18 @@
 	}
 
   &.is-visible + .bubbles-go-reaction {
-    --translateY: calc(var(--chat-input-height) * -1 + -.625rem * 1);
+    --translateY: calc(var(--chat-input-height) * -1 + calc(var(--ds-space-2-5) * -1) * 1);
   }
 }
 
 // 3rd corner button (poll votes): mention visible, reaction hidden -> shift by 1
 .bubbles-go-mention.is-visible + .bubbles-go-mention:not(.is-visible) + .bubbles-go-mention {
-  --translateY: calc(var(--chat-input-height) * -1 + -.625rem * 1);
+  --translateY: calc(var(--chat-input-height) * -1 + calc(var(--ds-space-2-5) * -1) * 1);
 }
 
 // 3rd corner button (poll votes): both mention and reaction visible -> shift by 2
 .bubbles-go-mention.is-visible + .bubbles-go-mention.is-visible + .bubbles-go-mention {
-  --translateY: calc(var(--chat-input-height) * -2 + -.625rem * 2);
+  --translateY: calc(var(--chat-input-height) * -2 + calc(var(--ds-space-2-5) * -1) * 2);
 }
 
 .chat-secondary-button {
@@ -1465,7 +1465,7 @@
 
 .bubbles-corner-button {
 	inset-inline-end: 0;
-	bottom: calc(var(--chat-input-height) + .5rem);
+	bottom: calc(var(--chat-input-height) + var(--ds-space-2));
 	z-index: 2;
 	overflow: visible;
   transform: translateY(var(--translateY)) translateY(calc(var(--chat-input-height-surplus) * -1)) !important;
@@ -1476,16 +1476,16 @@
 
 	.badge {
 		position: absolute;
-    top: -.25rem;
-		inset-inline-end: -.25rem;
+    top: calc(var(--ds-space-1) * -1);
+		inset-inline-end: calc(var(--ds-space-1) * -1);
 
 		&.badge-primary:not(.badge-gray) {
 			background-color: var(--primary-color);
 		}
 
 		@include respond-to(handhelds) {
-			top: -.75rem;
-			inset-inline-end: .1875rem;
+			top: calc(var(--ds-space-3) * -1);
+			inset-inline-end: var(--ds-space-0-75);
 		}
 	}
 }
@@ -1499,15 +1499,15 @@
 }
 
 .btn-send-effect {
-  width: .875rem;
-  height: .875rem;
+  width: var(--ds-space-3-5);
+  height: var(--ds-space-3-5);
 
   &-container {
     position: absolute;
-    width: 1.375rem;
-    height: 1.375rem;
+    width: var(--ds-space-5-5);
+    height: var(--ds-space-5-5);
     align-self: flex-end;
-    inset-inline-end: -.25rem;
+    inset-inline-end: calc(var(--ds-space-1) * -1);
     z-index: 3;
     bottom: calc(var(--bottom) + 0rem);
     background-color: var(--surface-color);
@@ -1543,27 +1543,27 @@
 }
 
 .reply-collectible {
-  width: 24px;
-  height: 24px;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
   position: absolute;
-  inset-inline-end: 4px;
-  top: 4px;
+  inset-inline-end: var(--ds-space-1);
+  top: var(--ds-space-1);
 }
 
 .new-message-send-as {
   &-menu {
-    max-height: 20rem !important;
-    max-width: 20rem !important;
+    max-height: var(--ds-size-320) !important;
+    max-width: var(--ds-size-320) !important;
     width: auto !important;
     height: auto !important;
 
     $parent: ".btn-menu";
     #{$parent} {
       &-item {
-        height: 2.25rem;
+        height: var(--ds-space-9);
 
         &-header {
-          height: 1.875rem;
+          height: var(--ds-space-7-5);
         }
 
         &-icon {

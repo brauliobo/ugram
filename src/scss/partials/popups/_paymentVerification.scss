@@ -5,8 +5,8 @@
       content: " ";
       left: 0;
       right: 0;
-      bottom: -1px;
-      height: 1px;
+      bottom: calc(var(--ds-space-px) * -1);
+      height: var(--ds-space-px);
       background-color: var(--border-color);
     }
   }

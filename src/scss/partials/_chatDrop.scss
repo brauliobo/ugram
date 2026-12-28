@@ -20,10 +20,10 @@
   }
 
   &.is-visible {
-    animation: fade-in-opacity .2s linear forwards;
+    animation: fade-in-opacity var(--ds-duration-md) linear forwards;
 
     &.backwards {
-      animation: fade-in-backwards-opacity .2s linear forwards;
+      animation: fade-in-backwards-opacity var(--ds-duration-md) linear forwards;
     }
   }
 }
@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: center;
   color: var(--input-placeholder-color);
-  transition: color .2s ease-in-out;
+  transition: color var(--ds-duration-md) ease-in-out;
   pointer-events: all;
   flex: 1 1 auto;
 
@@ -61,11 +61,11 @@
       stroke: var(--input-placeholder-color);
       stroke-width: 2;
       stroke-linecap: round;
-      transition: stroke .2s ease-in-out;
+      transition: stroke var(--ds-duration-md) ease-in-out;
       stroke-dashoffset: 0;
 
       .drop.is-dragover & {
-        animation: drop-outline-move .5s linear infinite;
+        animation: drop-outline-move var(--ds-duration-2xl) linear infinite;
         stroke: var(--primary-color);
       }
 

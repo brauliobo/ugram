@@ -17,8 +17,8 @@
   &.corner-download {
     .audio-download {
       // top: 0;
-      width: 1.375rem;
-      height: 1.375rem;
+      width: var(--ds-space-5-5);
+      height: var(--ds-space-5-5);
       // margin: 2rem 2rem 0;
       margin: 0 !important;
       top: 57.5%;
@@ -33,7 +33,7 @@
     }
 
     .preloader-path-new {
-      stroke-width: .25rem;
+      stroke-width: var(--ds-border-width-heavy);
     }
   }
 
@@ -50,7 +50,7 @@
     border-radius: inherit;
 
     @include animation-level(2) {
-      transition: transform .25s ease-in-out;
+      transition: transform var(--ds-duration-slow) ease-in-out;
     }
   }
 
@@ -63,12 +63,12 @@
       transform: translate(-50%, -50%);
 
       @include animation-level(2) {
-        transition: clip-path .25s ease-in-out;
+        transition: clip-path var(--ds-duration-slow) ease-in-out;
       }
 
       // @include respond-to(not-handhelds) {
-        height: 140px;
-        width: 140px;
+        height: var(--ds-size-140);
+        width: var(--ds-size-140);
       // }
 
       // @include respond-to(handhelds) {
@@ -222,8 +222,8 @@
     &:not(.playing) {
       .part {
         // @include respond-to(not-handhelds) {
-          height: 136px;
-          width: 136px;
+          height: var(--ds-size-136);
+          width: var(--ds-size-136);
         // }
   
         // @include respond-to(handhelds) {
@@ -402,7 +402,7 @@
 
     &-container {
       position: relative;
-      height: 23px;
+      height: var(--ds-space-5-5);
       margin-top: var(--ds-space-px);
       display: flex;
       align-items: center;
@@ -426,7 +426,7 @@
   // //}
 
   // &.audio-48 {
-    --icon-size: 3rem;
+    --icon-size: var(--ds-space-12);
     --icon-margin: var(--ds-space-2);
     height: var(--icon-size);
 
@@ -444,8 +444,8 @@
     }
 
     .part {
-      height: 112px !important;
-      width: 112px !important;
+      height: var(--ds-size-112) !important;
+      width: var(--ds-size-112) !important;
 
       // @include respond-to(handhelds) {
       //   width: 100px !important;
@@ -460,8 +460,8 @@
     width: max-content;
     font-size: var(--ds-text-xl-lg);
     border-radius: var(--ds-radius-xs);
-    width: 2rem;
-    height: 1.5rem;
+    width: var(--ds-space-8);
+    height: var(--ds-space-6);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -492,7 +492,7 @@
       width: 100%;
       height: 100%;
       opacity: 0;
-      transition: opacity .2s;
+      transition: opacity var(--ds-duration-md);
 
       &.active {
         opacity: 1;
@@ -510,7 +510,7 @@
     }
 
     &-rect {
-      animation: 1s ease-in-out loading infinite;
+      animation: var(--ds-duration-long) ease-in-out loading infinite;
     }
   }
 
@@ -599,8 +599,8 @@
       .audio-time {
         &:after {
           content: " ";
-          width: .5rem;
-          height: .5rem;
+          width: var(--ds-space-2);
+          height: var(--ds-space-2);
           background-color: var(--primary-color);
           border-radius: 50%;
           margin-left: var(--ds-space-1-5);
@@ -615,9 +615,9 @@
 
   // * for audio
   .progress-line {
-    --height: 2px;
+    --height: var(--ds-space-0-5);
     --border-radius: var(--ds-radius-xs);
-    --thumb-size: .75rem;
+    --thumb-size: var(--ds-space-3);
     flex: 1 1 auto;
     margin: 0 var(--ds-space-1-5) 0 var(--ds-space-1); // margin-right due to overflow
   }
@@ -629,7 +629,7 @@
       opacity: 1;
 
       @include animation-level(2) {
-        transition: transform .25s ease-in-out, background-color .2s ease-in-out, opacity .2s ease-in-out;
+        transition: transform var(--ds-duration-slow) ease-in-out, background-color var(--ds-duration-md) ease-in-out, opacity var(--ds-duration-md) ease-in-out;
       }
 
       .part {

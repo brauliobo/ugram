@@ -17,6 +17,12 @@ const emit = defineEmits(['change', 'close']);
 const root = ref();
 const slider = ref();
 
+function getSliderProgress() {
+  const current = normalizePlaybackSpeed(props.value);
+  const ratio = (current - PLAYBACK_SPEED_MIN) / (PLAYBACK_SPEED_MAX - PLAYBACK_SPEED_MIN);
+  return `${Math.max(0, Math.min(1, ratio)) * 100}%`;
+}
+
 function select(value) {
   emit('change', value);
   emit('close', true);
@@ -83,11 +89,12 @@ defineExpose({focus, getElement});
       :max="PLAYBACK_SPEED_MAX"
       :step="PLAYBACK_SPEED_STEP"
       :value="normalizePlaybackSpeed(props.value)"
+      :style="{'--playback-speed-progress': getSliderProgress()}"
       aria-label="Playback speed"
       data-testid="playback-speed-slider"
       @input="onInput"
     )
-  hr
+  hr.playback-speed-menu__divider
   .playback-speed-menu__options(role="group")
     button.playback-speed-menu__option(
       v-for="speed in PLAYBACK_SPEEDS"

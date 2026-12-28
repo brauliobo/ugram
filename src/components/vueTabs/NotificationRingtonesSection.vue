@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--ds-space-2-5);
   width: 100%;
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   padding: var(--ds-space-1-5) var(--ds-space-2-5);
   border: none;
   border-radius: var(--ds-radius-lg);
@@ -366,9 +366,9 @@ onBeforeUnmount(() => {
 
 .ringtone-radio {
   flex: 0 0 auto;
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 2px solid var(--ds-text-secondary);
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
+  border: var(--ds-border-width-medium) solid var(--ds-text-secondary);
   border-radius: var(--ds-radius-pill);
   position: relative;
   transition: border-color var(--ds-duration-normal) var(--ds-ease-standard);
@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
 .ringtone-radio.is-checked::after {
   content: '';
   position: absolute;
-  inset: 0.1875rem;
+  inset: var(--ds-space-0-75);
   border-radius: var(--ds-radius-pill);
   background: var(--ds-accent-telegram);
 }

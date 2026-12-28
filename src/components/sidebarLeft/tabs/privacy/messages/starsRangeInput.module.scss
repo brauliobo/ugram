@@ -34,7 +34,7 @@
 
 .InputWrapper {
   position: relative;
-  height: 4px;
+  height: var(--ds-space-1);
   border-radius: var(--ds-radius-2xs);
 
   input {
@@ -45,8 +45,8 @@
     margin: 0;
 
     position: absolute;
-    top: -12px;
-    bottom: -12px;
+    top: calc(var(--ds-space-3) * -1);
+    bottom: calc(var(--ds-space-3) * -1);
 
     cursor: pointer;
   }
@@ -60,7 +60,7 @@
   pointer-events: none;
   position: absolute;
 
-  --size: 20px;
+  --size: var(--ds-space-5);
 
   width: var(--size);
   height: var(--size);
@@ -73,9 +73,9 @@
 
   @include animation-level-global(2) {
     transition:
-      width 0.1s,
-      height 0.1s,
-      box-shadow 0.1s;
+      width var(--ds-duration-xs),
+      height var(--ds-duration-xs),
+      box-shadow var(--ds-duration-xs);
   }
 }
 
@@ -83,7 +83,7 @@
   pointer-events: none;
   position: absolute;
 
-  height: 4px;
+  height: var(--ds-space-1);
   border-radius: var(--ds-radius-2xs);
 
   background-color: var(--secondary-color);
@@ -96,7 +96,7 @@
   pointer-events: none;
   position: absolute;
 
-  height: 4px;
+  height: var(--ds-space-1);
   border-radius: var(--ds-radius-2xs);
 
   width: var(--w);

@@ -1,6 +1,6 @@
 .skeleton {
-  height: 1em;
-  min-height: 10px;
+  height: var(--ds-em-1);
+  min-height: var(--ds-space-2-5);
   margin: var(--ds-space-0-5) 0;
   border-radius: var(--ds-radius-xs);
 }
@@ -29,7 +29,7 @@
     inset: 0;
 
     background: linear-gradient(90deg, transparent 0%, var(--gradient-color) 50%, transparent 100%);
-    animation: skeleton-animation 2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    animation: skeleton-animation var(--ds-duration-ambient) infinite cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 

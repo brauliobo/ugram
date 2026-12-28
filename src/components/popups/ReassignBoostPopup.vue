@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1, var(--ds-space-1));
-  max-height: 20rem;
+  max-height: var(--ds-size-320);
   overflow-y: auto;
   padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
 }
@@ -298,9 +298,9 @@ onBeforeUnmount(() => {
 
 .reassign-boost-check {
   flex: 0 0 auto;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--secondary-text-color);
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
 }
 

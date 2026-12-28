@@ -123,7 +123,7 @@ div(:class="styles.Container" data-testid="passcode-lock-screen")
   PasscodeBackground(ref="background" :theme-source="backgroundThemeSource")
   div(:class="styles.Card")
     PasswordMonkey(ref="monkey" :hidden="monkeyHidden" :visible="passwordVisible")
-    .passcode-space(style="height: 1.125rem")
+    .passcode-space(style="height: var(--ds-space-4-5)")
     h1.passcode-lock-title {{ t('PasscodeLock.EnterYourPasscode') }}
     form(autocomplete="off" @submit.prevent="controller.submit")
       .input-field.input-field-password(:class="[styles.Input, {'error': !!state.error}]")
@@ -152,14 +152,14 @@ div(:class="styles.Container" data-testid="passcode-lock-screen")
         )
           span.tgico {{ getIconContent(passwordVisible ? 'eye2' : 'eye1') }}
       .passcode-error#passcode-lock-error(v-if="state.error" role="alert") {{ t(state.error) }}
-      .passcode-space(style="height: 1rem")
+      .passcode-space(style="height: var(--ds-space-4)")
       button.btn-primary.btn-color-primary.btn-large(
         :class="styles.SubmitButton"
         type="submit"
         data-testid="passcode-lock-submit"
         :disabled="!canSubmit || state.submitting"
       ) {{ t('PasscodeLock.Proceed') }}
-    .passcode-space(style="height: 1.625rem")
+    .passcode-space(style="height: var(--ds-space-6-5)")
     div(ref="description" :class="styles.Description")
   SimplePopup(
     :visible="state.logoutOpen"

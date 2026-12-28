@@ -329,7 +329,12 @@ describe('ugram AyuGram parity — edit history preservation', () => {
     applyUgramHistoryBadge(bubble, timeSpan, summary);
     expect(bubble.classList.contains('has-ugram-history')).toBe(true);
     expect(bubble.classList.contains('is-ugram-deleted')).toBe(false);
-    expect(timeSpan.querySelector('.time-ugram-history')?.textContent).toBe('edited 2');
+    const editedBadge = timeSpan.querySelector('.time-ugram-history');
+    expect(editedBadge?.classList.contains('time-ugram-history-edited')).toBe(true);
+    expect(editedBadge?.querySelector('.time-ugram-history-icon')).toBeTruthy();
+    expect(editedBadge?.dataset.ugramEdits).toBe('2');
+    expect(editedBadge?.title).toContain('2 edits');
+    expect(editedBadge?.textContent).not.toContain('edited 2');
   });
 });
 

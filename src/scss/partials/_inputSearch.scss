@@ -1,12 +1,12 @@
 @use "../shared" as *;
 
 .input-search {
-  --border-width: 1px;
-  --height: 44px;
+  --border-width: var(--ds-space-px);
+  --height: var(--ds-space-11);
   --border-radius: calc(var(--height) / 2);
-  --icon-left-add-offset: .1875rem;
-  --icon-left-offset: calc(.8125rem + var(--icon-left-add-offset));
-  --icon-size: 1.5rem;
+  --icon-left-add-offset: var(--ds-space-0-75);
+  --icon-left-offset: calc(var(--ds-space-3) + var(--icon-left-add-offset));
+  --icon-size: var(--ds-space-6);
   --padding-horizontal: calc(var(--height) + var(--ds-space-0-5) + var(--icon-left-add-offset) - var(--border-width));
   position: relative;
   width: 100%;
@@ -45,12 +45,12 @@
 
   .will-animate {
     @include animation-level(2) {
-      animation: grow-input .25s forwards ease-in-out;
+      animation: grow-input var(--ds-duration-slow) forwards ease-in-out;
     }
 
     &.is-hiding {
       @include animation-level(2) {
-        animation: hide-input .25s forwards ease-in-out;
+        animation: hide-input var(--ds-duration-slow) forwards ease-in-out;
       }
 
       @include animation-level(0) {
@@ -94,7 +94,7 @@
     line-height: var(--type-body-leading);
     
     @include animation-level(2) {
-      transition: background-color .2s ease-in-out, border-color .2s ease-in-out;
+      transition: background-color var(--ds-duration-md) ease-in-out, border-color var(--ds-duration-md) ease-in-out;
     }
 
     @include hover() {
@@ -151,7 +151,7 @@
     z-index: 1;
 
     @include animation-level(2) {
-      transition: opacity .2s ease-out, color .2s ease-out;
+      transition: opacity var(--ds-duration-md) ease-out, color var(--ds-duration-md) ease-out;
     }
   }
 
@@ -171,13 +171,13 @@
       stroke: var(--secondary-color);
 
       @include animation-level(2) {
-        transition: stroke .2s ease-out !important;
+        transition: stroke var(--ds-duration-md) ease-out !important;
       }
     }
   }
 
   &-clear {
-    inset-inline-end: calc((var(--height) - 2.25rem) / 2);
+    inset-inline-end: calc((var(--height) - var(--ds-space-9)) / 2);
     z-index: 1;
   }
 

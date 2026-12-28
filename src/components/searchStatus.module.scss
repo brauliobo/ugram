@@ -1,11 +1,11 @@
 .loading {
   position: relative;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
 }
 
 .preloader {
-  width: 2rem;
-  height: 2rem;
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
 }
 
 .empty {

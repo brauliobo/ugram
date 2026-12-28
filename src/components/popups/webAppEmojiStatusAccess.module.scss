@@ -1,6 +1,6 @@
 .popup {
   :global(.popup-container) {
-    width: 21rem;
+    width: var(--ds-size-320);
     border-radius: var(--ds-radius-lg-xl);
     padding: 0;
   }

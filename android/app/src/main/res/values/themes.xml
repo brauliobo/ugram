@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Ugram" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/ugram_shell_bg</item>
+        <item name="android:statusBarColor">@color/ugram_shell_bg</item>
+        <item name="android:navigationBarColor">@color/ugram_shell_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">@color/ugram_accent</item>
+        <item name="colorPrimaryDark">@color/ugram_shell_bg</item>
+        <item name="colorAccent">@color/ugram_accent</item>
+    </style>
+
+    <style name="Theme.Ugram.Dialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowBackground">@drawable/bg_dialog_surface</item>
+        <item name="colorAccent">@color/ugram_accent</item>
+        <item name="android:textColorPrimary">@color/ugram_text_primary</item>
+        <item name="android:textColorSecondary">@color/ugram_text_secondary</item>
+    </style>
+</resources>

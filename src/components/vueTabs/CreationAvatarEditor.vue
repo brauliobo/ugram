@@ -71,20 +71,20 @@ onBeforeUnmount(() => {
 .creation-avatar-editor {
   position: relative;
   display: grid;
-  min-block-size: 7.5rem;
+  min-block-size: var(--ds-size-120);
   margin-block: var(--ds-space-5);
   place-items: center;
 }
 
 .creation-avatar-editor:focus-visible {
   border-radius: 50%;
-  outline: .125rem solid var(--primary-color);
-  outline-offset: .25rem;
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-1);
 }
 
 @media (max-width: 600px) {
   .creation-avatar-editor {
-    min-block-size: 6.5rem;
+    min-block-size: var(--ds-size-100);
     margin-block: var(--ds-space-4);
   }
 }

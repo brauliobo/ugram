@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .color-picker {
-  width: 380px;
+  width: var(--ds-size-384);
   max-width: 100%;
   margin: 0 auto;
 

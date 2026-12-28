@@ -64,14 +64,14 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .password-popup-input-wrap {
-  grid-template-columns: minmax(0, 1fr) 2.75rem;
-  border: 1px solid var(--input-border-color, var(--secondary-text-color));
+  grid-template-columns: minmax(0, 1fr) var(--ds-space-11);
+  border: var(--ds-border-input);
   border-radius: var(--ds-radius-lg);
 }
 
 .password-popup-input {
   min-width: 0;
-  height: 3rem;
+  height: var(--ds-space-12);
   padding: 0 var(--ds-space-3-5);
   border: 0;
   outline: 0;
@@ -80,8 +80,8 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .password-popup-toggle {
-  width: 2.75rem;
-  height: 3rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-12);
 }
 
 .password-popup-recovery {

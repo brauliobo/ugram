@@ -162,7 +162,7 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
 .transfer-gift-table {
   display: grid;
   margin: 0;
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   overflow: hidden;
 }
@@ -173,7 +173,7 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
   justify-content: space-between;
   gap: var(--ds-space-3, var(--ds-space-3));
   padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: var(--ds-border);
 }
 
 .transfer-gift-row:last-child {

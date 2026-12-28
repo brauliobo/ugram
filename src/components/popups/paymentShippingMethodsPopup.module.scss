@@ -1,6 +1,6 @@
 .popup {
-  width: min(28rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-4);
 }
@@ -12,8 +12,8 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .header h2,
@@ -33,7 +33,7 @@
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
   font-weight: 600;
-  letter-spacing: .02em;
+  letter-spacing: var(--ds-tracking-normal);
   text-transform: uppercase;
 }
 
@@ -47,10 +47,10 @@
 
 .option {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-columns: var(--ds-space-6) minmax(0, 1fr);
   gap: var(--ds-space-3);
   align-items: center;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   padding: var(--ds-space-3) var(--ds-space-4);
   border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
@@ -65,14 +65,14 @@
 }
 
 .radio {
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 2px solid var(--secondary-text-color);
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
 }
 
 .option:has(input:checked) .radio {
-  border: .375rem solid var(--primary-color);
+  border: var(--ds-space-1-5) solid var(--primary-color);
 }
 
 .details {
@@ -99,5 +99,5 @@
 }
 
 .footer button {
-  min-width: 7rem;
+  min-width: var(--ds-size-112);
 }

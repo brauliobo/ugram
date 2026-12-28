@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
 <style lang="scss">
 .vue-popup-dialog.ai-editor-popup {
   .popup-container {
-    max-height: min(800px, 100%);
+    max-height: min(var(--ds-size-800), 100%);
     padding: 0;
   }
 
@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
 .ai-editor-popup-header {
   display: flex;
   align-items: center;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
 }
 
 .ai-editor-scrollable {
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 .ai-editor-tone-strip {
   display: flex;
   gap: var(--ds-space-0-5);
-  min-height: 88px;
+  min-height: var(--ds-size-88);
   overflow-x: auto;
   padding: var(--ds-space-1);
 }
@@ -365,25 +365,25 @@ onBeforeUnmount(() => {
 .ai-editor-tone-wrap { position: relative; }
 .ai-editor-tone-menu {
   position: absolute;
-  inset: .35rem .35rem auto auto;
+  inset: var(--ds-space-1-5) var(--ds-space-1-5) auto auto;
   z-index: 1;
 }
 .ai-editor-tone-actions {
   position: absolute;
   z-index: 5;
-  inset: 2rem 0 auto auto;
+  inset: var(--ds-space-8) 0 auto auto;
   display: grid;
-  min-width: 7rem;
+  min-width: var(--ds-size-112);
   padding: var(--ds-space-1);
   border-radius: var(--ds-radius-lg);
   background: var(--background-color);
-  box-shadow: 0 .25rem 1rem #0003;
+  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) #0003;
 }
 .ai-editor-tone-actions button { padding: var(--ds-space-2); text-align: start; }
 .ai-editor-preview { margin-top: var(--ds-space-4); padding: var(--ds-space-3) var(--ds-space-4); }
 .ai-editor-original-header,
 .ai-editor-result-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); font-weight: var(--font-weight-bold); }
-.ai-editor-rich-text { max-height: 14rem; overflow: auto; padding: var(--ds-space-3) 0; white-space: pre-wrap; word-break: break-word; }
+.ai-editor-rich-text { max-height: var(--ds-size-240); overflow: auto; padding: var(--ds-space-3) 0; white-space: pre-wrap; word-break: break-word; }
 .ai-editor-divider { margin: var(--ds-space-2) 0; }
 .ai-editor-loading,
 .ai-editor-error { padding: var(--ds-space-8) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
@@ -398,8 +398,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 480px) {
   .vue-popup-dialog.ai-editor-popup {
-    --popup-min-width: min(398px, calc(100vw - 1rem));
-    --popup-max-width: min(398px, calc(100vw - 1rem));
+    --popup-min-width: min(var(--ds-size-400), calc(100vw - var(--ds-space-4)));
+    --popup-max-width: min(var(--ds-size-400), calc(100vw - var(--ds-space-4)));
   }
 }
 </style>

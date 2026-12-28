@@ -38,7 +38,7 @@
     // up the centring. `!important` because StackedAvatars writes the var as
     // an inline style, which a plain rule can never outrank.
     @include respond-to(handhelds) {
-      --avatar-size: 1.5rem !important;
+      --avatar-size: var(--ds-space-6) !important;
     }
   }
 }

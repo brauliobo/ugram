@@ -17,14 +17,14 @@
   position: absolute;
   inset-block: var(--page-chats-padding);
   inset-inline-start: var(--page-chats-padding);
-  width: var(--ugram-ux-shell-folder-rail-width, var(--folders-sidebar-width, 72px));
+  width: var(--ugram-ux-shell-folder-rail-width, var(--folders-sidebar-width, var(--ds-size-72)));
 
   display: flex;
   flex-direction: column;
 
   border-start-start-radius: var(--main-column-border-radius);
   border-end-start-radius: var(--main-column-border-radius);
-  border-inline-end: 1px solid var(--folders-sidebar-divider);
+  border-inline-end: var(--ds-border-width-hairline) solid var(--folders-sidebar-divider);
   background-color: var(--folders-sidebar-surface);
 
   color: var(--folders-sidebar-item-color);
@@ -51,7 +51,7 @@
   }
 
   &__folder-item {
-    --size: var(--ugram-ux-shell-folder-icon-size, 2rem);
+    --size: var(--ugram-ux-shell-folder-icon-size, var(--ds-space-8));
     box-sizing: border-box;
     position: relative;
     flex-shrink: 0;
@@ -66,11 +66,11 @@
     flex-direction: column;
     gap: var(--ugram-ux-shell-folder-item-gap, var(--ds-space-0-5));
 
-    height: var(--ugram-ux-shell-folder-item-height, 60px);
+    height: var(--ugram-ux-shell-folder-item-height, var(--ds-space-15));
     padding-block: var(--ugram-ux-shell-folder-item-padding-block-start, 0)
       var(--ugram-ux-shell-folder-item-padding-block-end, 0);
     padding-inline: 0;
-    min-height: var(--ugram-ux-shell-folder-item-height, 60px);
+    min-height: var(--ugram-ux-shell-folder-item-height, var(--ds-space-15));
 
     font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
     line-height: var(--ugram-ux-shell-folder-label-leading, var(--ds-leading-tight));
@@ -83,8 +83,8 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--folders-sidebar-item-focus-color);
-      outline-offset: -2px;
+      outline: var(--ds-border-width-medium) solid var(--folders-sidebar-item-focus-color);
+      outline-offset: calc(var(--ds-space-0-5) * -1);
     }
 
     &-icon {
@@ -117,13 +117,13 @@
 
     &-badge {
       position: absolute;
-      top: 4px;
-      inset-inline-end: 8px;
+      top: var(--ds-space-1);
+      inset-inline-end: var(--ds-space-2);
       font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
       line-height: var(--ugram-ux-shell-folder-label-leading, var(--ds-leading-tight)) !important;
       transition: none !important;
       pointer-events: none;
-      box-shadow: 0 0 0 2px var(--folders-sidebar-surface);
+      box-shadow: 0 0 0 var(--ds-space-0-5) var(--folders-sidebar-surface);
     }
 
     &-name {
@@ -137,10 +137,10 @@
 
     &-title-custom-emoji {
       display: inline-block;
-      width: 1em;
-      height: 1em;
+      width: var(--ds-em-1);
+      height: var(--ds-em-1);
       margin-inline: var(--ds-space-px);
-      vertical-align: -.125em;
+      vertical-align: calc(var(--ds-em-xs) * -1);
     }
 
     &--selected {
@@ -154,7 +154,7 @@
   }
 
   &__menu-button {
-    min-height: var(--ugram-shell-bottom-bar-height, 50px);
+    min-height: var(--ugram-shell-bottom-bar-height, var(--ds-space-12-5));
     padding-block: 0;
 
     &.is-first {
@@ -173,7 +173,7 @@
   .btn-new-menu {
     display: none;
     position: absolute !important;
-    bottom: 1.25rem;
+    bottom: var(--ds-space-5);
     left: 50%;
     transform: translateX(-50%) !important;
 
@@ -186,7 +186,7 @@
 
   &__add-folders-button {
     position: absolute;
-    top: calc(var(--offset) * 1px);
+    top: calc(var(--offset) * var(--ds-space-px));
     inset-inline-end: 0;
     transform: translate(calc(100% * var(--reflect)), -50%);
 
@@ -196,12 +196,12 @@
     justify-content: center;
     gap: var(--ugram-ux-shell-folder-item-gap, var(--ds-space-0-5));
 
-    width: 4.5rem;
-    height: 5.5rem;
+    width: var(--ds-size-72);
+    height: var(--ds-size-88);
     padding: 0;
     border-block: 0;
     border-inline-end: 0;
-    border-inline-start: 1px solid var(--folders-sidebar-divider);
+    border-inline-start: var(--ds-border-width-hairline) solid var(--folders-sidebar-divider);
     background-color: var(--folders-sidebar-surface);
 
     font-size: var(--ugram-ux-shell-folder-label-size, var(--ds-text-xs));
@@ -219,8 +219,8 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--folders-sidebar-item-focus-color);
-      outline-offset: -2px;
+      outline: var(--ds-border-width-medium) solid var(--folders-sidebar-item-focus-color);
+      outline-offset: calc(var(--ds-space-0-5) * -1);
     }
 
     :has(#column-left.is-collapsed:not(.has-open-tabs)) & {
@@ -252,8 +252,8 @@
     cursor: inherit;
 
     &:focus-visible {
-      outline: 2px solid var(--folders-sidebar-item-focus-color);
-      outline-offset: -2px;
+      outline: var(--ds-border-width-medium) solid var(--folders-sidebar-item-focus-color);
+      outline-offset: calc(var(--ds-space-0-5) * -1);
     }
   }
 
@@ -262,8 +262,8 @@
     inset-inline-end: 0;
     bottom: 0;
     z-index: 2;
-    width: var(--ugram-ux-shell-control-size, 2.75rem);
-    height: var(--ugram-ux-shell-control-size, 2.75rem);
+    width: var(--ugram-ux-shell-control-size, var(--ds-space-11));
+    height: var(--ugram-ux-shell-control-size, var(--ds-space-11));
     padding: 0;
     border: 0;
     background: transparent;
@@ -274,8 +274,8 @@
     &:focus-visible,
     &[aria-pressed="true"] {
       opacity: 1;
-      outline: 2px solid var(--folders-sidebar-item-focus-color);
-      outline-offset: -3px;
+      outline: var(--ds-border-width-medium) solid var(--folders-sidebar-item-focus-color);
+      outline-offset: calc(var(--ds-space-0-75) * -1);
     }
   }
 
@@ -286,9 +286,9 @@
 
 .folder-reorder-handle__grip {
   display: inline-block;
-  width: 1rem;
-  height: .75rem;
-  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / .375rem .375rem;
+  width: var(--ds-space-4);
+  height: var(--ds-space-3);
+  background: radial-gradient(circle, currentColor var(--ds-space-px), transparent var(--ds-space-px)) 0 0 / var(--ds-space-1-5) var(--ds-space-1-5);
 }
 
 .is-reordering .folders-sidebar__folder-item,

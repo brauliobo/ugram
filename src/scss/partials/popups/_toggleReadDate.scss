@@ -1,8 +1,8 @@
 @use "../../shared" as *;
 
 .popup-toggle-read-date {
-  --popup-min-width: 24rem;
-  --popup-max-width: 24rem;
+  --popup-min-width: var(--ds-size-384);
+  --popup-max-width: var(--ds-size-384);
   text-align: center;
   @include text-overflow(false);
 
@@ -15,8 +15,8 @@
   }
 
   &-sticker {
-    width: 86px;
-    height: 86px;
+    width: var(--ds-size-84);
+    height: var(--ds-size-84);
     position: relative;
     border-radius: 50%;
     background-color: var(--primary-color);
@@ -35,7 +35,7 @@
   }
 
   &-button {
-    height: 3rem;
+    height: var(--ds-space-12);
     text-transform: initial;
     margin-top: var(--ds-space-4);
   }

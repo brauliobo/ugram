@@ -70,15 +70,15 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 360px;
-    height: 360px;
+    width: var(--ds-size-360);
+    height: var(--ds-size-360);
 
     &.has-effect {
-      width: 280px;
-      height: 280px;
+      width: var(--ds-size-280);
+      height: var(--ds-size-280);
 
       .sticker-viewer-emoji {
-        top: -5.5rem;
+        top: calc(var(--ds-size-88) * -1);
       }
     }
 
@@ -103,7 +103,7 @@
 
   &-emoji {
     position: absolute;
-    top: -3rem;
+    top: calc(var(--ds-space-12) * -1);
     transform: translateX(var(--translateX)) scale(2);
   }
 

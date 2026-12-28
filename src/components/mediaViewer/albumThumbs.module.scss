@@ -37,10 +37,10 @@
   :global(:where(.a11y)) & {
     visibility: var(--media-viewer-album-thumbs-visibility, inherit);
   }
-  animation: thumb-appear .2s ease-out;
+  animation: thumb-appear var(--ds-duration-md) ease-out;
 
   @include animation-level-global(2) {
-    transition: transform var(--move-duration, .35s) ease, width var(--move-duration, .35s) ease, opacity .2s ease;
+    transition: transform var(--move-duration, var(--ds-duration-slower)) ease, width var(--move-duration, var(--ds-duration-slower)) ease, opacity var(--ds-duration-md) ease;
   }
 
   @include hover-global() {

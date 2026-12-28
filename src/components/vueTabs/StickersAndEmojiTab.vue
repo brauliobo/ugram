@@ -246,7 +246,7 @@ div.stickers-emoji-settings(
 <style scoped>
 .stickers-settings-status {
   display: grid;
-  min-height: 5rem;
+  min-height: var(--ds-size-80);
   place-items: center;
   padding: var(--ds-space-3);
   color: var(--secondary-text-color);

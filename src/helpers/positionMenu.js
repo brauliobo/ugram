@@ -13,15 +13,23 @@ const OPPOSITE_SIDE = {
     left: 'right',
     right: 'left'
 };
+function getMenuViewport(menu) {
+    const win = menu?.ownerDocument?.defaultView || getAppWindow();
+    return {
+        width: win?.innerWidth || 0,
+        height: win?.innerHeight || 0
+    };
+}
 function canFitSide(triggerBcr, menu, side, mainOffset) {
     const margin = DEFAULT_MENU_WINDOW_MARGIN;
-    switch (side) {
+    const viewport = getMenuViewport(menu);
+    switch(side) {
         case 'right':
-            return triggerBcr.right + mainOffset + menu.clientWidth + margin <= getAppWindow().innerWidth;
+            return triggerBcr.right + mainOffset + menu.clientWidth + margin <= viewport.width;
         case 'left':
             return triggerBcr.left - mainOffset - menu.clientWidth - margin >= 0;
         case 'bottom':
-            return triggerBcr.bottom + mainOffset + menu.clientHeight + margin <= getAppWindow().innerHeight;
+            return triggerBcr.bottom + mainOffset + menu.clientHeight + margin <= viewport.height;
         case 'top':
             return triggerBcr.top - mainOffset - menu.clientHeight - margin >= 0;
     }
@@ -48,56 +56,59 @@ export function positionFloatingMenu(triggerBcr, menu, direction, offset = [0, 0
         requestedSide :
         opposite;
     const margin = DEFAULT_MENU_WINDOW_MARGIN;
+    const viewport = getMenuViewport(menu);
     const menuW = menu.clientWidth;
     const menuH = menu.clientHeight;
+    const maxLeft = Math.max(margin, viewport.width - menuW - margin);
+    const maxTop = Math.max(margin, viewport.height - menuH - margin);
     // Main-axis position.
     let left;
     let top;
-    if (side === 'right' || side === 'left') {
-        if (side === 'right') {
+    if(side === 'right' || side === 'left') {
+        if(side === 'right') {
             left = triggerBcr.right + mainOffset;
         }
         else {
             left = triggerBcr.left - mainOffset - menuW;
         }
-        left = clamp(left, margin, getAppWindow().innerWidth - menuW - margin);
+        left = clamp(left, margin, maxLeft);
         // Cross axis: vertical.
-        if (alignment === 'start') {
+        if(alignment === 'start') {
             top = triggerBcr.top + crossOffset;
         }
-        else if (alignment === 'center') {
+        else if(alignment === 'center') {
             top = triggerBcr.top + triggerBcr.height / 2 - menuH / 2 + crossOffset;
         }
         else {
             top = triggerBcr.bottom - menuH - crossOffset;
         }
-        top = clamp(top, margin, getAppWindow().innerHeight - menuH - margin);
+        top = clamp(top, margin, maxTop);
     }
     else {
-        if (side === 'bottom') {
+        if(side === 'bottom') {
             top = triggerBcr.bottom + mainOffset;
         }
         else {
             top = triggerBcr.top - mainOffset - menuH;
         }
-        top = clamp(top, margin, getAppWindow().innerHeight - menuH - margin);
+        top = clamp(top, margin, maxTop);
         // Cross axis: horizontal.
-        if (alignment === 'start') {
+        if(alignment === 'start') {
             left = triggerBcr.left + crossOffset;
         }
-        else if (alignment === 'center') {
+        else if(alignment === 'center') {
             left = triggerBcr.left + triggerBcr.width / 2 - menuW / 2 + crossOffset;
         }
         else {
             left = triggerBcr.right - menuW - crossOffset;
         }
-        left = clamp(left, margin, getAppWindow().innerWidth - menuW - margin);
+        left = clamp(left, margin, maxLeft);
     }
     // Transform origin: corner/edge closest to the trigger.
     let originX;
     let originY;
     const alignmentToPercent = alignment === 'start' ? '0' : alignment === 'center' ? '50%' : '100%';
-    if (side === 'right' || side === 'left') {
+    if(side === 'right' || side === 'left') {
         originX = side === 'right' ? '0' : '100%';
         originY = alignmentToPercent;
     }
@@ -105,6 +116,8 @@ export function positionFloatingMenu(triggerBcr, menu, direction, offset = [0, 0
         originY = side === 'bottom' ? '0' : '100%';
         originX = alignmentToPercent;
     }
+    menu.style.right = 'auto';
+    menu.style.bottom = 'auto';
     menu.style.left = left + 'px';
     menu.style.top = top + 'px';
     menu.style.transformOrigin = `${originX} ${originY}`;
@@ -255,21 +268,22 @@ export default function positionMenu(e, elem, side, additionalPadding) {
 export function positionMenuTrigger(trigger, menu, direction, additionalPadding) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const triggerRect = trigger.getBoundingClientRect();
+    const viewport = getMenuViewport(menu);
     const [directionX, directionY] = direction.split('-');
-    if (directionX === 'bottom') {
+    if(directionX === 'bottom') {
         const top = triggerRect.top + triggerRect.height + ((_a = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.top) !== null && _a !== void 0 ? _a : 0);
         menu.style.top = `${Math.max(top, (_b = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.top) !== null && _b !== void 0 ? _b : 0)}px`;
     }
     else {
-        const bottom = getAppWindow().innerHeight - triggerRect.top + ((_c = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.bottom) !== null && _c !== void 0 ? _c : 0);
+        const bottom = viewport.height - triggerRect.top + ((_c = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.bottom) !== null && _c !== void 0 ? _c : 0);
         menu.style.bottom = `${Math.max(bottom, (_d = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.bottom) !== null && _d !== void 0 ? _d : 0)}px`;
     }
-    if (directionY === 'right' || directionY === 'center') {
+    if(directionY === 'right' || directionY === 'center') {
         const left = triggerRect.left + ((_e = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.left) !== null && _e !== void 0 ? _e : 0);
         menu.style.left = `${Math.max(left, (_f = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.left) !== null && _f !== void 0 ? _f : 0)}px`;
     }
     else {
-        const right = getAppWindow().innerWidth - triggerRect.left - triggerRect.width - ((_g = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.right) !== null && _g !== void 0 ? _g : 0);
+        const right = viewport.width - triggerRect.left - triggerRect.width - ((_g = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.right) !== null && _g !== void 0 ? _g : 0);
         menu.style.right = `${Math.max(right, (_h = additionalPadding === null || additionalPadding === void 0 ? void 0 : additionalPadding.right) !== null && _h !== void 0 ? _h : 0)}px`;
     }
     if (directionY === 'center') {

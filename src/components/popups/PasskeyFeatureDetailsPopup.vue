@@ -103,13 +103,13 @@ onBeforeUnmount(() => lifecycle.dispose());
   display: flex;
   gap: var(--ds-space-4);
   margin-top: var(--ds-space-3);
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   align-items: center;
 }
 
 .passkey-feature-icon {
-  width: 2.75rem;
-  flex: 0 0 2.75rem;
+  width: var(--ds-space-11);
+  flex: 0 0 var(--ds-space-11);
   color: var(--primary-color);
   font-size: var(--ds-text-3xl);
   text-align: center;
@@ -132,6 +132,6 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .passkey-feature-footer button {
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
 }
 </style>

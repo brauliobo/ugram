@@ -21,7 +21,7 @@
   position: relative;
 
   &-search {
-    --selector-search-height: 3rem;
+    --selector-search-height: var(--ds-space-12);
     display: flex;
     flex-flow: wrap;
     align-content: flex-start;
@@ -32,14 +32,14 @@
     flex: 0 0 auto;
 
     @include animation-level(2) {
-      transition: height .15s ease;
+      transition: height var(--ds-duration-normal) ease;
     }
 
     &-container {
       flex: 0 0 auto;
       //flex: 1 1 auto;
       position: relative;
-      max-height: 132px;
+      max-height: var(--ds-size-128);
       overflow: hidden;
 
       .scrollable-y {
@@ -76,15 +76,15 @@
       background: none;
 
       &-container {
-        --icon-left-offset: .4375rem;
-        --icon-left-add-offset: .5rem;
+        --icon-left-offset: var(--ds-space-1-75);
+        --icon-left-add-offset: var(--ds-space-2);
         --height: var(--selector-user-size);
         margin: 0;
         flex: 1 1 0;
-        min-width: 150px;
+        min-width: var(--ds-size-150);
 
         @include animation-level(2) {
-          transition: transform .15s ease;
+          transition: transform var(--ds-duration-normal) ease;
         }
       }
     }
@@ -105,7 +105,7 @@
     line-height: var(--selector-user-size);
     border-radius: var(--ds-radius-3xl);
     flex: 0 0 auto;
-    max-width: 11.25rem;
+    max-width: var(--ds-size-180);
     font-size: var(--type-body-size);
     font-weight: var(--font-weight-bold);
     cursor: pointer;
@@ -133,14 +133,14 @@
 
     @include animation-level(2) {
       transform-origin: var(--transform-origin-left-center);
-      transition: .15s opacity, .15s transform, .15s background-color, .15s color;
+      transition: var(--ds-duration-normal) opacity, var(--ds-duration-normal) transform, var(--ds-duration-normal) background-color, var(--ds-duration-normal) color;
 
       &.scale-in {
-        animation: scaleIn .15s ease forwards;
+        animation: scaleIn var(--ds-duration-normal) ease forwards;
       }
 
       &.scale-out {
-        animation: scaleIn .15s ease forwards;
+        animation: scaleIn var(--ds-duration-normal) ease forwards;
         animation-direction: reverse;
       }
     }
@@ -178,7 +178,7 @@
         justify-content: center;
 
         @include animation-level(2) {
-          transition: .2s opacity, .2s transform;
+          transition: var(--ds-duration-md) opacity, var(--ds-duration-md) transform;
         }
       }
 
@@ -211,7 +211,7 @@
   }
 
   &-height-container {
-    min-height: string.unquote('max(360px, calc(100% - 8rem))');
+    min-height: string.unquote('max(var(--ds-size-360), calc(100% - var(--ds-size-128)))');
     position: relative;
     z-index: 0;
   }
@@ -271,8 +271,8 @@
   }
 
   .checkbox-field-round {
-    inset-inline-end: 1.125rem;
-    --size: 1.25rem;
+    inset-inline-end: var(--ds-space-4-5);
+    --size: var(--ds-space-5);
 
     .checkbox-box-border {
       z-index: unset;
@@ -281,12 +281,12 @@
 
   &-left {
     .checkbox-field-round {
-      inset-inline: 1.125rem auto;
+      inset-inline: var(--ds-space-4-5) auto;
     }
   }
 
   .search-group-people .checkbox-field-round {
-    inset-inline-end: .5rem;
+    inset-inline-end: var(--ds-space-2);
     transform: none;
 
     .checkbox-box-border {
@@ -298,7 +298,7 @@
     $add: 3rem;
 
     .checkbox-field {
-      inset-inline-start: 1.25rem !important;
+      inset-inline-start: var(--ds-space-5) !important;
     }
 
     .chatlist-chat.row-with-padding {
@@ -329,8 +329,8 @@
     }
 
     &-sticker {
-      width: 140px;
-      height: 140px;
+      width: var(--ds-size-140);
+      height: var(--ds-size-140);
       position: relative;
       margin-bottom: var(--ds-space-4);
     }
@@ -387,25 +387,25 @@
       font-size: var(--ds-text-5xl);
 
       .emoji-image {
-        width: 2rem;
-        height: 2rem;
+        width: var(--ds-space-8);
+        height: var(--ds-space-8);
       }
     }
   }
 
   &-premium-lock {
-    border: 2px solid var(--surface-color);
+    border: var(--ds-border-surface);
     position: absolute;
     color: #fff;
     font-size: var(--ds-text-xl);
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
     background-color: var(--premium-color);
     border-radius: 50%;
     text-align: center;
     line-height: var(--ds-leading-relaxed);
-    inset-inline-start: 2.25rem;
-    top: 2rem;
+    inset-inline-start: var(--ds-space-9);
+    top: var(--ds-space-8);
   }
 }
 

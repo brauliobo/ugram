@@ -3,15 +3,15 @@
 
 .popup-peer {
   $parent: ".popup";
-  --popup-min-width: 19.5rem;
-  --popup-max-width: 25rem;
+  --popup-min-width: var(--ds-size-320);
+  --popup-max-width: var(--ds-size-400);
 
   #{$parent} {
     &-header {
       display: flex;
       align-items: center;
       padding: 0 var(--ds-space-4);
-      height: 2.5rem;
+      height: var(--ds-space-10);
       margin: 0;
       width: max-content;
       max-width: 100%;
@@ -36,7 +36,7 @@
     &-description {
       margin-top: 0;
       margin-bottom: 0;
-      min-width: string.unquote('min(100%, 15rem)');
+      min-width: string.unquote('min(100%, var(--ds-size-240))');
       max-width: fit-content;
       line-height: var(--line-height);
       padding: var(--ds-space-2-5) var(--ds-space-4) var(--ds-space-2);
@@ -50,7 +50,7 @@
   .checkbox-field {
     display: flex;
     align-items: center;
-    min-height: 3rem;
+    min-height: var(--ds-space-12);
     height: auto;
     margin: 0;
     padding: var(--ds-space-1) var(--ds-space-4-5);
@@ -76,8 +76,8 @@
 }
 
 .popup-user-profile {
-  --profile-popup-preferred-width: 33rem;
-  --profile-popup-min-width: 24.5rem;
+  --profile-popup-preferred-width: var(--ds-size-520);
+  --profile-popup-min-width: var(--ds-size-384);
   --profile-popup-desktop-inline-margin: var(--ds-space-12);
   --profile-popup-compact-inline-margin: var(--ds-space-4);
   --profile-popup-block-margin: clamp(var(--ds-space-4), 4.5vh, var(--ds-space-10));

@@ -14,7 +14,7 @@
   // --padding: calc((var(--height) - var(--border-width) * 2 - var(--line-height)) / 2);
   --padding: var(--ds-space-3);
   --padding-horizontal: var(--ds-space-4);
-  --border-width: 1px;
+  --border-width: var(--ds-space-px);
   position: relative;
   display: flex;
   align-items: center;
@@ -24,7 +24,7 @@
     content: " ";
     top: 50%;
     bottom: 0;
-    right: 21px;
+    right: var(--ds-space-5);
     cursor: pointer;
     
     height: 0;
@@ -32,7 +32,7 @@
     
     border: solid var(--secondary-text-color);
     border-radius: var(--ds-radius-2xs);
-    border-width: 0 2px 2px 0;
+    border-width: 0 var(--ds-border-width-medium) var(--ds-border-width-medium) 0;
     display: inline-block;
     padding: var(--ds-space-1);
     vertical-align: middle;
@@ -41,7 +41,7 @@
     
     margin-top: calc(var(--ds-space-2) * -1);
     transform: rotate(45deg);
-    transition: .2s transform, .2s border-color;
+    transition: var(--ds-duration-md) transform, var(--ds-duration-md) border-color;
   }
 
   label {
@@ -50,7 +50,7 @@
     top: 0;
     inset-inline: var(--padding-horizontal) auto;
     z-index: 2;
-    height: 1.5rem;
+    height: var(--ds-space-6);
     transform: translate(0, 0);
     background-color: var(--surface-color);
     transform-origin: var(--transform-origin-left-center);
@@ -59,7 +59,7 @@
     white-space: nowrap;
 
     @include animation-level(2) {
-      transition: .2s transform, .2s padding, .1s opacity, font-weight 0s .1s;
+      transition: var(--ds-duration-md) transform, var(--ds-duration-md) padding, var(--ds-duration-xs) opacity, font-weight 0s var(--ds-duration-xs);
     }
   }
 
@@ -69,25 +69,25 @@
     right: 0;
     bottom: 0;
     left: 0;
-    border: 2px solid var(--primary-color);
+    border: var(--ds-border-primary);
     opacity: 0;
     border-radius: var(--border-radius);
     pointer-events: none;
     z-index: 1;
 
     @include animation-level(2) {
-      transition: opacity .2s;
+      transition: opacity var(--ds-duration-md);
     }
   }
 
   &-icon {
     position: absolute;
-    right: 1rem;
+    right: var(--ds-space-4);
     z-index: 1;
     top: 50%;
     transform: translateY(-50%);
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
     border-radius: var(--ds-radius-sm);
     pointer-events: none;
   }
@@ -111,7 +111,7 @@
     &:-webkit-autofill:focus,
     &:-webkit-autofill:active {
       //transition: background-color 5000s ease-in-out 0s;
-      -webkit-box-shadow: 0 0 0px 1000px var(--surface-color) inset;
+      -webkit-box-shadow: 0 0 0px var(--ds-size-1024) var(--surface-color) inset;
     }
 
     &:-webkit-autofill::first-line,
@@ -131,7 +131,7 @@
     @include hover() {
       &:not(:focus):not(.error):not(.valid) {
         border-color: var(--primary-color);
-        transition: .2s border-color;
+        transition: var(--ds-duration-md) border-color;
 
         & ~ label {
           color: var(--primary-color);
@@ -197,7 +197,7 @@
     &:not(.is-empty) ~ label,
     &:disabled ~ label,
     &.force-focus ~ label {
-      transform: translate(calc(-.1875rem + (1rem - var(--padding-horizontal))), calc(var(--height) / -2 + .0625rem)) scale(.75);
+      transform: translate(calc(calc(var(--ds-space-0-75) * -1) + (var(--ds-space-4) - var(--padding-horizontal))), calc(var(--height) / -2 + var(--ds-space-px))) scale(.75);
       padding: 0 var(--ds-space-1);
       opacity: 1;
     }
@@ -240,8 +240,8 @@
     @include text-overflow(true);
 
     @include animation-level(2) {
-      transform: translateX(calc(1rem * var(--reflect)));
-      transition: opacity var(--input-placeholder-transition) .01s, transform var(--input-placeholder-transition) .01s;
+      transform: translateX(calc(var(--ds-space-4) * var(--reflect)));
+      transition: opacity var(--input-placeholder-transition) var(--ds-duration-instant), transform var(--input-placeholder-transition) var(--ds-duration-instant);
     }
 
     &.is-empty {
@@ -255,7 +255,7 @@
 
   &-right-label {
     position: absolute;
-    inset-inline-end: 1rem;
+    inset-inline-end: var(--ds-space-4);
     top: 50%;
     transform: translateY(-50%);
     z-index: 1;
@@ -292,7 +292,7 @@
     }
 
     body:not(.animation-level-0) & {
-      animation: input-shake .2s ease-in-out forwards;
+      animation: input-shake var(--ds-duration-md) ease-in-out forwards;
     }
   }
 }
@@ -303,11 +303,11 @@
   }
 
   25% {
-    transform: translateX(-.5rem);
+    transform: translateX(calc(var(--ds-space-2) * -1));
   }
 
   75% {
-    transform: translateX(.5rem);
+    transform: translateX(var(--ds-space-2));
   }
 
   100% {
@@ -323,7 +323,7 @@
     &[type="password"] {
       font-size: var(--font-size, var(--ds-text-xl));
       line-height: var(--line-height, 1.4);
-      letter-spacing: .125rem;
+      letter-spacing: var(--ds-space-0-5);
       font-family: Arial, Helvetica, sans-serif; // roboto is weird here, can't make them centered
 
       html.is-ios & {
@@ -339,12 +339,12 @@
   
   .toggle-visible {
     position: absolute;
-    right: .375rem;
+    right: var(--ds-space-1-5);
     z-index: 2;
     font-size: var(--ds-text-3xl);
     color: $placeholder-color;
     cursor: pointer;
-    transition: color .2s;
+    transition: color var(--ds-duration-md);
     padding: var(--ds-space-2);
     display: flex;
     align-items: center;
@@ -360,7 +360,7 @@
 
 .input-field-phone {
   .input-field-input {
-    --letter-spacing: .24px;
+    --letter-spacing: var(--ds-space-0-25);
 
     &:after {
       content: attr(data-left-pattern);

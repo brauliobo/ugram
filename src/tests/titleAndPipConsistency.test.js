@@ -50,7 +50,8 @@ describe('Title and PiP branding consistency', () => {
     expect(distServer).toContain('http://localhost:${port}');
     expect(mediaPlayer).toContain('ugram-video-pip');
     expect(mediaPlayer).toContain('openElectronVideoPip');
-    expect(mediaPlayer).toContain('doc.title = APP_TITLE');
+    expect(mediaPlayer).toContain('resolveVideoPipTitle');
+    expect(mediaPlayer).toContain('doc.title = pipTitle');
     expect(clientPip).toContain('ugram-client-pip');
     expect(clientPip).toContain('sanitizeAppTitle(document.title, APP_TITLE)');
     expect(playbackController).toContain('album: APP_TITLE');

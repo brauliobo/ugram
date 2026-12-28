@@ -48,7 +48,7 @@
   // Runtime message settings overwrite --messages-text-size. Its semantic
   // default keeps first paint and fixtures at the same readable scale.
   --messages-text-size: var(--type-message-size);
-  --messages-line-height: calc(var(--messages-text-size) + .375rem);
+  --messages-line-height: calc(var(--messages-text-size) + var(--ds-space-1-5));
   --messages-secondary-text-size: var(--type-secondary-size);
   --messages-secondary-line-height: var(--type-secondary-leading);
   --messages-forwarded-text-size: var(--type-caption-size);
@@ -68,16 +68,16 @@
   --line-height: var(--type-body-leading);
 
   @include respond-to(handhelds) {
-    --type-caption-size: .8125rem;
-    --type-caption-leading: 1.125rem;
-    --type-secondary-size: .875rem;
-    --type-secondary-leading: 1.1875rem;
-    --type-row-title-size: 1rem;
-    --type-row-title-leading: 1.375rem;
-    --type-composer-size: 1rem;
-    --type-composer-leading: 1.375rem;
-    --type-message-size: 1.0625rem;
-    --type-message-leading: 1.5rem;
+    --type-caption-size: var(--ds-text-base);
+    --type-caption-leading: var(--ds-leading-snug);
+    --type-secondary-size: var(--ds-text-md);
+    --type-secondary-leading: var(--ds-leading-normal);
+    --type-row-title-size: var(--ds-text-xl);
+    --type-row-title-leading: var(--ds-leading-heading);
+    --type-composer-size: var(--ds-text-xl);
+    --type-composer-leading: var(--ds-leading-heading);
+    --type-message-size: var(--ds-text-xl);
+    --type-message-leading: var(--ds-leading-display);
   }
 }
 
@@ -87,7 +87,7 @@ a {
 
 html {
   font-family: var(--type-family-base);
-  font-size: 16px;
+  font-size: var(--ds-root-font-size);
   font-weight: var(--type-weight-regular);
   line-height: var(--type-body-leading);
 }

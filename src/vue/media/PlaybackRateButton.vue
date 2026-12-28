@@ -4,7 +4,7 @@ import {getIconContent} from '@components/icon';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {getFullScreenElement} from '@helpers/dom/fullScreen';
 import {getOverlayRoot} from '@helpers/appWindow';
-import {positionMenuTrigger} from '@helpers/positionMenu';
+import {positionFloatingMenu} from '@helpers/positionMenu';
 import {formatPlaybackSpeed} from '@components/playbackSpeedPolicy';
 import PlaybackSpeedMenu from '@/vue/media/PlaybackSpeedMenu.vue';
 
@@ -20,6 +20,8 @@ const value = ref(props.model.getValue());
 const open = ref(false);
 const menuTarget = ref(document.body);
 let unsubscribe;
+let listenerDoc;
+let listenerWin;
 const geometricFontMap = {
   '0': 'geometric_digit_0', '1': 'geometric_digit_1', '2': 'geometric_digit_2',
   '3': 'geometric_digit_3', '4': 'geometric_digit_4', '5': 'geometric_digit_5',
@@ -27,9 +29,41 @@ const geometricFontMap = {
   '9': 'geometric_digit_9', 'x': 'geometric_letter_x', '.': 'geometric_dot'
 };
 
+function getOwnerDocument() {
+  return button.value?.ownerDocument || document;
+}
+
+function detachMenuListeners() {
+  if(listenerDoc) {
+    listenerDoc.removeEventListener('pointerdown', onPointerDown, true);
+    listenerDoc.removeEventListener('keydown', onKeydown);
+    listenerDoc = undefined;
+  }
+  if(listenerWin) {
+    listenerWin.removeEventListener('resize', reposition);
+    listenerWin = undefined;
+  }
+}
+
+function attachMenuListeners(ownerDoc) {
+  detachMenuListeners();
+  listenerDoc = ownerDoc;
+  listenerWin = ownerDoc.defaultView;
+  listenerDoc.addEventListener('pointerdown', onPointerDown, true);
+  listenerDoc.addEventListener('keydown', onKeydown);
+  listenerWin?.addEventListener('resize', reposition);
+}
+
+function reposition() {
+  const menuElement = menu.value?.getElement();
+  if(!open.value || !button.value || !menuElement) return;
+  positionFloatingMenu(button.value.getBoundingClientRect(), menuElement, 'top-end', [0, 8]);
+}
+
 function close(restoreFocus = false) {
   if(!open.value) return;
   open.value = false;
+  detachMenuListeners();
   props.onMenuToggle?.(false);
   if(restoreFocus) nextTick(() => button.value?.focus());
 }
@@ -40,14 +74,20 @@ async function toggle(event) {
     close();
     return;
   }
-  const fullScreen = getFullScreenElement();
-  menuTarget.value = fullScreen?.contains(button.value) ? fullScreen : getOverlayRoot();
+  const ownerDoc = getOwnerDocument();
+  const fullScreen = ownerDoc === document ? getFullScreenElement() : ownerDoc.fullscreenElement;
+  menuTarget.value = fullScreen?.contains(button.value) ?
+    fullScreen :
+    ownerDoc !== document ?
+      ownerDoc.body :
+      getOverlayRoot();
   open.value = true;
+  attachMenuListeners(ownerDoc);
   props.onMenuToggle?.(true);
   await nextTick();
   const menuElement = menu.value?.getElement();
-  if(!menuElement) return;
-  positionMenuTrigger(button.value, menuElement, 'top-right', {top: 8, bottom: 8});
+  if(!menuElement || !open.value) return;
+  reposition();
   menu.value.focus();
 }
 
@@ -58,25 +98,27 @@ function onPointerDown(event) {
 }
 
 function onKeydown(event) {
-  if(event.key === 'Escape' && open.value) close(true);
+  if(event.key === 'Escape' && open.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    close(true);
+  }
 }
 
 onMounted(() => {
   unsubscribe = props.model.subscribe((next) => value.value = next);
-  document.addEventListener('pointerdown', onPointerDown, true);
-  document.addEventListener('keydown', onKeydown);
   props.controlsRef?.({
     setPlayBackRate: props.model.set,
     changeRateByAmount: props.model.change,
-    isMenuOpen: () => open.value
+    isMenuOpen: () => open.value,
+    close: () => close(false)
   });
 });
 
 onBeforeUnmount(() => {
   close();
+  detachMenuListeners();
   unsubscribe?.();
-  document.removeEventListener('pointerdown', onPointerDown, true);
-  document.removeEventListener('keydown', onKeydown);
 });
 </script>
 

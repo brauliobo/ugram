@@ -32,7 +32,7 @@
     max-width: inherit !important;
     max-height: inherit !important;
     pointer-events: none;
-    text-indent: -9999px;
+    text-indent: calc(var(--ds-size-offscreen) * -1);
   }
 
   &-canvas {

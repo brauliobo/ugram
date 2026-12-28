@@ -554,7 +554,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   justify-content: flex-start;
   gap: var(--ds-space-1-5);
   background: var(--theme-card-bg);
-  border: 2px solid var(--ds-border-subtle);
+  border: var(--ds-border-width-medium) solid var(--ds-border-subtle);
   box-sizing: border-box;
   transition: border-color var(--ds-duration-fast) var(--ds-ease-standard), box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
 }
@@ -615,7 +615,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   width: var(--ds-space-4);
   height: var(--ds-space-4);
   border-radius: var(--ds-radius-pill);
-  border: 2px solid var(--ds-on-accent);
+  border: var(--ds-border-width-medium) solid var(--ds-on-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -686,7 +686,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   width: var(--ds-space-6);
   height: var(--ds-space-6);
   border-radius: var(--ds-radius-pill);
-  border: 2px solid transparent;
+  border: var(--ds-border-medium-transparent);
   background: var(--peer-color-color, var(--ds-accent-telegram));
   cursor: pointer;
 }
@@ -714,7 +714,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   justify-content: center;
   gap: var(--ds-space-1);
   background: var(--ds-surface-subtle);
-  border: 1px solid var(--ds-border-subtle);
+  border: var(--ds-border-subtle-line);
   box-sizing: border-box;
 }
 
@@ -782,7 +782,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   padding: var(--ds-space-0-5);
   border-radius: var(--ds-radius-md);
   background: var(--ds-surface-subtle);
-  border: 1px solid var(--ds-border-subtle);
+  border: var(--ds-border-subtle-line);
   gap: var(--ds-space-0-5);
 }
 
@@ -817,7 +817,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   height: var(--ds-control-xl);
   padding-inline: var(--ds-space-2-5);
   border-radius: var(--ds-radius-md);
-  border: 1px solid var(--ds-border-subtle);
+  border: var(--ds-border-subtle-line);
   background: var(--ds-surface-elevated);
   color: var(--ds-text-primary);
   font-size: var(--ds-text-sm);

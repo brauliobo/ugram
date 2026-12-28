@@ -1,5 +1,5 @@
 .popup {
-  --popup-width: 22.5rem;
+  --popup-width: var(--ds-size-360);
 }
 
 .body {
@@ -13,7 +13,7 @@
 }
 
 .header .icon {
-  --size: 4.5rem;
+  --size: var(--ds-size-72);
 }
 
 // the username or number in the title: copies itself, so it reads as a link

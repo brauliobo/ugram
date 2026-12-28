@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .limit-line {
-  height: 2rem;
+  height: var(--ds-space-8);
   border-radius: $border-radius-medium;
   font-weight: var(--font-weight-bold);
   display: flex;
@@ -28,7 +28,7 @@
 
   &-hint {
     --translateX: 0;
-    --height: 2rem;
+    --height: var(--ds-space-8);
     height: var(--height);
     border-radius: calc(var(--height) / 2);
     color: #fff;
@@ -36,10 +36,10 @@
     align-items: center;
     justify-content: center;
     font-weight: var(--font-weight-bold);
-    transform: scale(.6) translate(-280px, 16px) rotate(-30deg);
+    transform: scale(.6) translate(calc(var(--ds-size-280) * -1), var(--ds-space-4)) rotate(-30deg);
 
     @include animation-level(2) {
-      transition: transform .3s cubic-bezier(.12, 1.1, .56, 1.2)/* , left .3s cubic-bezier(.12, 1.1, .56, 1.2) */;
+      transition: transform var(--ds-duration-slower) cubic-bezier(.12, 1.1, .56, 1.2)/* , left .3s cubic-bezier(.12, 1.1, .56, 1.2) */;
     }
 
     &.active {
@@ -52,19 +52,19 @@
       padding: 0 var(--ds-space-3);
       position: absolute;
       background: linear-gradient(73.4deg, #6C93FF -7.21%, #976FFF 114.57%, #DF69D1 241.52%);
-      background-size: 200px var(--height);
+      background-size: var(--ds-size-200) var(--height);
   
       &:after {
         display: block;
         content: " ";
         width: 100%; // 26
-        height: 9px;
+        height: var(--ds-space-2-25);
         position: absolute;
-        bottom: -9px;
+        bottom: calc(var(--ds-space-2-25) * -1);
         clip-path: path("M0 0H26H24.4853C22.894 0 21.3679 0.632141 20.2426 1.75736L14.4142 7.58579C13.6332 8.36684 12.3668 8.36683 11.5858 7.58579L5.75736 1.75736C4.63214 0.632139 3.10602 0 1.51472 0H0Z");
         background: inherit;
         background-size: inherit;
-        background-position-x: calc(-50% + -86px);
+        background-position-x: calc(-50% + calc(var(--ds-size-84) * -1));
         background-repeat: no-repeat;
         left: 50%;
         margin-left: calc(var(--ds-space-3) * -1);
@@ -72,7 +72,7 @@
     }
 
     &.is-locked {
-      --height: 2.75rem;
+      --height: var(--ds-space-11);
       padding: 0 var(--ds-space-5) 0 var(--ds-space-4);
       margin-right: calc(var(--ds-space-1) * -1);
       background-color: var(--primary-color);
@@ -96,7 +96,7 @@
       left: auto;
       border-bottom-right-radius: 0;
       background-position-x: 100% !important;
-      min-width: 66px;
+      min-width: var(--ds-size-68);
 
       &:after {
         left: 100%;
@@ -109,15 +109,15 @@
     &.is-start {
       --translateX: 0;
       background: linear-gradient(84.4deg,#6c93ff -4.85%,#976fff 51.72%,#df69d1 110.7%);
-      background-size: 200px var(--height);
+      background-size: var(--ds-size-200) var(--height);
 
       @include animation-level(2) {
-        transition: transform .3s cubic-bezier(.12, 1.1, .56, 1.1);
+        transition: transform var(--ds-duration-slower) cubic-bezier(.12, 1.1, .56, 1.1);
       }
 
       &:after {
-        height: 12px;
-        bottom: -11.3px;
+        height: var(--ds-space-3);
+        bottom: calc(var(--ds-space-3) * -1);
         clip-path: path("M8.44528 0.5H20.5V10.1943C20.5 10.9154 19.9154 11.5 19.1943 11.5C18.8178 11.5 18.4597 11.3375 18.2117 11.0541L10.2274 1.92918C9.75146 1.38523 9.18812 0.924478 8.56057 0.565879L8.44528 0.5Z");
       }
     }

@@ -14,7 +14,7 @@
 }
 
 .Button {
-  height: 2.5rem;
+  height: var(--ds-space-10);
   padding: 0 var(--ds-space-5);
   width: unset;
 }

@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .spoiler {
-  --anim: .4s ease;
+  --anim: var(--ds-duration-xl) ease;
   // position: relative; // ! idk what it was for
   background-color: var(--spoiler-background-color);
   
@@ -93,7 +93,7 @@
     width: 100%;
     // height: 100%; // Don't set height as blockquote collapsing / uncollapsing is animated
 
-    transition: opacity .4s;
+    transition: opacity var(--ds-duration-xl);
 
     &--hidden {
       opacity: 0;
@@ -121,7 +121,7 @@
 
   &-letter {
     display: inline-block;
-    width: 0.75em;
+    width: var(--ds-em-lg);
     white-space: pre;
     color: transparent;
   }

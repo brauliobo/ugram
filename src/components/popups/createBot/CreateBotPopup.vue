@@ -61,19 +61,19 @@ footer.popup-buttons.create-bot-footer
 
 <style scoped>
 .create-bot-body { padding: 0 var(--ds-space-4) var(--ds-space-3); }
-.create-bot-header { min-height: 2.5rem !important; }
+.create-bot-header { min-height: var(--ds-space-10) !important; }
 .create-bot-header-content { display: grid; justify-items: center; gap: var(--ds-space-2); padding: var(--ds-space-1) 0 var(--ds-space-4); text-align: center; }
-.create-bot-avatar { min-height: 7.5rem; }
+.create-bot-avatar { min-height: var(--ds-size-120); }
 .create-bot-title { margin: 0; font-size: var(--type-heading-size); }
 .create-bot-subtitle, .create-bot-caption { margin: 0; color: var(--secondary-text-color); font-size: var(--type-caption-size); line-height: 1.35; }
 .create-bot-section { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3); border-radius: var(--ds-radius-xl); background: var(--surface-color); }
 .create-bot-section + .create-bot-section { margin-top: var(--ds-space-3); }
 .create-bot-field { display: grid; gap: var(--ds-space-1); }
 .create-bot-label { color: var(--secondary-text-color); font-size: var(--type-caption-size); }
-.create-bot-field input { min-width: 0; width: 100%; padding: var(--ds-space-2-5) var(--ds-space-3); border: 1px solid var(--border-color); border-radius: var(--ds-radius-md-lg); background: transparent; color: var(--primary-text-color); font: inherit; }
+.create-bot-field input { min-width: 0; width: 100%; padding: var(--ds-space-2-5) var(--ds-space-3); border: var(--ds-border); border-radius: var(--ds-radius-md-lg); background: transparent; color: var(--primary-text-color); font: inherit; }
 .create-bot-field.error input { border-color: var(--danger-color); }
 .create-bot-username { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-1); }
-.create-bot-username input { border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; padding-inline: var(--ds-space-1); }
+.create-bot-username input { border: 0; border-bottom: var(--ds-border); border-radius: 0; padding-inline: var(--ds-space-1); }
 .create-bot-caption.error { color: var(--danger-color); }
 .create-bot-caption.success { color: var(--primary-color); }
 .create-bot-footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4); }

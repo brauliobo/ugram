@@ -7,13 +7,13 @@
     align-items: center;
     inset-block: 0;
     // inset-inline-start: 7.3125rem;
-    inset-inline-start: calc(var(--topbar-close-active-size) + var(--topbar-avatar-active-size) + var(--topbar-avatar-close-gap) + 1rem);
-    inset-inline-end: .25rem;
+    inset-inline-start: calc(var(--topbar-close-active-size) + var(--topbar-avatar-active-size) + var(--topbar-avatar-close-gap) + var(--ds-space-4));
+    inset-inline-end: var(--ds-space-1);
     gap: var(--ds-space-2);
     z-index: 1;
 
     @include respond-to(handhelds) {
-      inset-inline: .5rem;
+      inset-inline: var(--ds-space-2);
       background-color: var(--surface-color);
     }
   }
@@ -21,13 +21,13 @@
   &-left {
     &-container {
       --border-radius: var(--ds-radius-2xl);
-      --height: 40px;
+      --height: var(--ds-space-10);
       flex: 1 1 auto;
       align-self: flex-start;
       margin-top: var(--ds-space-1);
       position: relative;
       max-width: 100%;
-      width: 1px; // fix max-width
+      width: var(--ds-space-px); // fix max-width
       // max-height: 313px;
       // height: var(--height);
 
@@ -39,7 +39,7 @@
     &-background {
       position: absolute;
       inset: 0;
-      box-shadow: 0px 0px 10px 0px #00000000;
+      box-shadow: 0px 0px var(--ds-space-2-5) 0px #00000000;
       // opacity: 0;
       border-radius: var(--border-radius);
       background-color: var(--old-input-background-color);
@@ -49,7 +49,7 @@
       }
 
       .is-focused & {
-        box-shadow: 0px 0px 10px 0px #00000040;
+        box-shadow: 0px 0px var(--ds-space-2-5) 0px #00000040;
         background-color: var(--surface-color);
       }
 
@@ -74,7 +74,7 @@
     }
 
     &-delimiter {
-      height: 1px;
+      height: var(--ds-space-px);
       margin: 0 var(--ds-space-2) var(--ds-space-2);
       background-color: var(--border-color);
       border-radius: var(--ds-radius-2xs);
@@ -97,8 +97,8 @@
     &-collapsable {
       height: 0px;
       overflow: hidden;
-      border-bottom-left-radius: 22px;
-      border-bottom-right-radius: 22px;
+      border-bottom-left-radius: var(--ds-radius-2xl);
+      border-bottom-right-radius: var(--ds-radius-2xl);
       position: relative;
 
       @include animation-level(2) {
@@ -107,11 +107,11 @@
     }
 
     &-results {
-      max-height: 271px;
+      max-height: var(--ds-size-280);
       max-width: 100%;
 
       &-padding {
-        height: 8px;
+        height: var(--ds-space-2);
       }
 
       &-empty {
@@ -138,10 +138,10 @@
       // height: 70px;
 
       &-padding {
-        width: 1rem;
+        width: var(--ds-space-4);
 
         @include respond-to(handhelds) {
-          width: .5rem;
+          width: var(--ds-space-2);
         }
       }
 
@@ -149,7 +149,7 @@
         position: relative;
         display: flex;
         align-items: center;
-        height: 44px;
+        height: var(--ds-space-11);
       }
 
       &-padding,
@@ -192,8 +192,8 @@
     }
 
     &-filter {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: var(--ds-space-10);
+      height: var(--ds-space-10);
       opacity: 1;
       position: relative;
       // margin-inline-end: .5rem;
@@ -221,12 +221,12 @@
     }
 
     @include animation-level(2) {
-      transition: padding-inline-start .2s ease-in-out;
+      transition: padding-inline-start var(--ds-duration-md) ease-in-out;
     }
 
     &-container {
-      --height: 40px;
-      --icon-left-offset: 1rem;
+      --height: var(--ds-space-10);
+      --icon-left-offset: var(--ds-space-4);
       --border-width: 0px;
       --padding-horizontal: calc(var(--height) + var(--ds-space-2));
       --padding-horizontal-start: calc(var(--padding-horizontal) + var(--padding-placeholder, 0px) + var(--padding-sender, 0px));
@@ -237,7 +237,7 @@
         inset-inline-start: calc(var(--padding-horizontal-start) + var(--padding-hashtag));
 
         @include animation-level(2) {
-          transition: inset-inline-start .2s ease-in-out;
+          transition: inset-inline-start var(--ds-duration-md) ease-in-out;
         }
       }
 
@@ -274,7 +274,7 @@
       opacity: 0;
 
       @include animation-level(2) {
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
 
       &.is-visible {

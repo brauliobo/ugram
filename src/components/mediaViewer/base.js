@@ -6,7 +6,7 @@ import calcImageInBox from '@helpers/calcImageInBox';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_MOBILE, IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { logger } from '@lib/logger';
-import VideoPlayer from '@lib/mediaPlayer';
+import VideoPlayer, {resolveVideoPipTitle} from '@lib/mediaPlayer';
 import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
@@ -2193,6 +2193,7 @@ class AppMediaViewerBase extends EventListenerBase {
                         const storyboard = await storyboardPromise;
                         // const play = useController ? appMediaPlaybackController.willBePlayedMedia === video : true;
                         const play = !isLiveStream;
+                        const pipTitle = resolveVideoPipTitle({message, media});
                         const player = this.videoPlayer = new VideoPlayer({
                             videoTimestamps: this.videoTimestamps,
                             video,
@@ -2201,6 +2202,7 @@ class AppMediaViewerBase extends EventListenerBase {
                             live: isLiveStream,
                             width: mediaSize === null || mediaSize === void 0 ? void 0 : mediaSize.width,
                             height: mediaSize === null || mediaSize === void 0 ? void 0 : mediaSize.height,
+                            title: pipTitle,
                             onMenuToggle: (open) => {
                                 // Any player menu (playback rate / quality) overlaps the caption, so
                                 // hide it while a menu is open.

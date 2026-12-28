@@ -123,8 +123,8 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 
 <style scoped>
 .quick-switcher-popup {
-  --popup-min-width: min(520px, 92vw);
-  --popup-max-width: min(520px, 92vw);
+  --popup-min-width: min(var(--ds-size-520), 92vw);
+  --popup-max-width: min(var(--ds-size-520), 92vw);
 }
 
 .quick-switcher-container {
@@ -136,7 +136,7 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
   color: var(--ds-text-primary);
   display: flex;
   flex-direction: column;
-  max-height: min(520px, 80vh);
+  max-height: min(var(--ds-size-520), 80vh);
 }
 
 .quick-switcher-header {

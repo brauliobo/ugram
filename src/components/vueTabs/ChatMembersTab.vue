@@ -203,11 +203,11 @@ onBeforeUnmount(() => {
 .chat-members-tab {
   display: flex;
   flex-direction: column;
-  min-height: min(72vh, 740px);
+  min-height: min(72vh, var(--ds-size-720));
 }
 
 .chat-members-hide-section {
-  border-block-start: 1px solid var(--border-color);
+  border-block-start: var(--ds-border);
   padding: var(--ds-space-3-5) var(--ds-space-5);
 }
 
@@ -236,15 +236,15 @@ onBeforeUnmount(() => {
 }
 
 .chat-members-add {
-  bottom: 16px;
-  inset-inline-end: 16px;
+  bottom: var(--ds-space-4);
+  inset-inline-end: var(--ds-space-4);
   position: fixed;
   z-index: 3;
 }
 
 @media (max-width: 600px) {
   .chat-members-tab {
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - var(--ds-space-14));
   }
 }
 </style>

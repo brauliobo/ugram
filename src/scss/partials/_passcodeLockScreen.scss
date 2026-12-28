@@ -30,15 +30,15 @@
     position: absolute;
     left: var(--x);
     top: var(--y);
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
 
     color: var(--secondary-text-color);
 
     z-index: 10;
 
-    --transition-time-move: 0.3s;
-    --transition-time: 0.4s;
+    --transition-time-move: var(--ds-duration-slower);
+    --transition-time: var(--ds-duration-xl);
     transition:
       transform var(--transition-time),
       left var(--transition-time-move) ease-out,
@@ -65,12 +65,12 @@
       }
 
       svg {
-        left: 3px;
+        left: var(--ds-space-0-75);
       }
 
       .lock-icon-shackle {
         transform-origin: 56.5% center;
-        transform: rotateY(180deg) translate(/* -3.25px */ 0, 1px);
+        transform: rotateY(180deg) translate(/* -3.25px */ 0, var(--ds-space-px));
       }
     }
 

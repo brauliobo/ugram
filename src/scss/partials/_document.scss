@@ -5,7 +5,7 @@
 .document {
   --background-color: #{var(--primary-color)};
   $border-radius: var(--ds-radius-sm);
-  height: 70px;
+  height: var(--ds-size-68);
 
   .media-photo {
     border-radius: inherit;
@@ -29,7 +29,7 @@
       opacity: 0;
 
       @include animation-level(2) {
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
     }
 
@@ -47,7 +47,7 @@
     }
 
     &:after {
-      --size: 1.125rem;
+      --size: var(--ds-space-4-5);
       content: "";
       display: block;
       position: absolute;
@@ -55,7 +55,7 @@
       right: 0;
       // width: var(--size);
       // height: var(--size);
-      border-bottom-left-radius: .25rem;
+      border-bottom-left-radius: var(--ds-radius-xs);
       border-style: solid;
       border-width: calc(var(--size) / 2);
       border-left-color: rgba(0, 0, 0, .25);
@@ -64,7 +64,7 @@
       border-right-color: var(--message-background-color);
 
       @include animation-level(2) {
-        transition: border-width .2s ease-in-out;
+        transition: border-width var(--ds-duration-md) ease-in-out;
       }
     }
   }
@@ -139,7 +139,7 @@
     }
 
     .preloader-circular {
-      transition: background-color .2s;
+      transition: background-color var(--ds-duration-md);
     }
 
     .preloader-container:not(.manual) {
@@ -172,8 +172,8 @@
   }
 
   .preloader-container {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
 
     // @include respond-to(handhelds) {
     //   width: 1.625rem;
@@ -193,7 +193,7 @@
 .document, 
 .audio {
   --padding: 0px;
-  --icon-size: 3.375rem;
+  --icon-size: var(--ds-space-13-5);
   --icon-margin: var(--ds-space-3-5);
   --padding-left: calc(var(--icon-size) + var(--icon-margin) + var(--padding));
   padding: var(--padding);
@@ -222,7 +222,7 @@
     cursor: pointer;
     display: flex;
     justify-content: center;
-    transition: opacity .2s ease-in-out/* , transform .2s ease-in-out */;
+    transition: opacity var(--ds-duration-md) ease-in-out/* , transform .2s ease-in-out */;
     opacity: 1;
     //transform: scale(1);
 

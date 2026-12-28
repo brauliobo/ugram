@@ -8,14 +8,14 @@
   #{$parent} {
     &-container {
       padding: 0;
-      width: 26.25rem;
-      max-width: 26.25rem;
-      max-height: string.unquote('min(100%, 43.5rem)');
+      width: var(--ds-size-420);
+      max-width: var(--ds-size-420);
+      max-height: string.unquote('min(100%, var(--ds-size-696))');
       border-radius: $border-radius-big;
     }
 
     &-header {
-      height: 3.5rem;
+      height: var(--ds-space-14);
       margin: 0;
       padding: 0 var(--ds-space-2);
       margin-bottom: calc(var(--ds-space-8) * -1);
@@ -76,7 +76,7 @@
     color: #fff;
     margin-inline-end: var(--ds-space-1-5);
     padding: 0 var(--ds-space-1);
-    height: 20px;
+    height: var(--ds-space-5);
     display: inline-block;
     line-height: var(--ds-leading-relaxed);
     font-weight: var(--font-weight-bold);
@@ -89,7 +89,7 @@
     font-weight: var(--font-weight-bold);
     color: #fff;
     text-transform: uppercase;
-    height: 3rem;
+    height: var(--ds-space-12);
 
     @include hover() {
       &:after {

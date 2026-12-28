@@ -85,8 +85,8 @@ onBeforeUnmount(() => controller.dispose());
 
 .poll-media__preview {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
   padding: 0;
   border: 0;
   border-radius: var(--ds-radius-md);
@@ -109,9 +109,9 @@ onBeforeUnmount(() => controller.dispose());
   position: absolute;
   z-index: 4;
   inset-inline-end: 0;
-  top: calc(100% + .25rem);
+  top: calc(100% + var(--ds-space-1));
   display: grid;
-  min-width: 13rem;
+  min-width: var(--ds-size-200);
   padding: var(--ds-space-1-5);
   border-radius: var(--ds-radius-lg);
   color: var(--primary-text-color);
@@ -122,7 +122,7 @@ onBeforeUnmount(() => controller.dispose());
 .poll-media__menu button,
 .poll-media__link button,
 .poll-media__link input {
-  min-height: 2.5rem;
+  min-height: var(--ds-space-10);
 }
 
 .poll-media__menu button {
@@ -135,7 +135,7 @@ onBeforeUnmount(() => controller.dispose());
 
 .poll-media__link {
   gap: var(--ds-space-2);
-  min-width: 18rem;
+  min-width: var(--ds-size-280);
 }
 
 .poll-media__link label {

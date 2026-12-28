@@ -1,5 +1,5 @@
 .rtmp-popup .popup-container {
-  max-width: 420px;
+  max-width: var(--ds-size-420);
   border-radius: var(--ds-radius-xl);
 }
 
@@ -21,7 +21,7 @@
 .rtmp-popup-button {
   --ripple-color: rgba(255, 255, 255, 0.2);
   width: 100%;
-  height: 48px;
+  height: var(--ds-space-12);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,8 +1,8 @@
 .popup {
   display: grid;
   gap: var(--ds-space-4);
-  min-width: min(32rem, 92vw);
-  max-height: min(42rem, 90vh);
+  min-width: min(var(--ds-size-512), 92vw);
+  max-height: min(var(--ds-size-672), 90vh);
   padding: var(--ds-space-5);
   overflow: auto;
   color: var(--primary-text-color);
@@ -10,7 +10,7 @@
 
 .header {
   display: grid;
-  grid-template-columns: 2rem 2.5rem 1fr;
+  grid-template-columns: var(--ds-space-8) var(--ds-space-10) 1fr;
   align-items: center;
   gap: var(--ds-space-2);
 }
@@ -22,8 +22,8 @@
 
 .icon {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
   place-items: center;
   border-radius: 50%;
   background: var(--surface-color);
@@ -76,7 +76,7 @@
 }
 
 .field input {
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md);
   padding: var(--ds-space-2-5);
   color: inherit;

@@ -27,14 +27,72 @@ import createCanvasStream from '@helpers/canvas/createCanvasStream';
 import simulateEvent from '@helpers/dom/dispatchEvent';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import {APP_TITLE} from '@config/app';
+import {APP_TITLE, sanitizeAppTitle} from '@config/app';
+import {BRAND_LOGO_SVG_PATH} from '@config/brand';
+import mirrorDocumentStyles from '@helpers/dom/mirrorDocumentStyles';
 import {createQualityLevelsSwitchButton} from './qualityLevelsSwitchButton';
 import {createPlaybackRateButton} from './playbackRateButton';
 import {createSpeedDragHandler} from './speedDragHandler';
 import {createPreview} from './preview';
 
 const VIDEO_PIP_FRAME_NAME = 'ugram-video-pip';
+const PIP_TITLE_MAX_LENGTH = 120;
 let activeElectronPip = null;
+
+function extractFirstNonEmptyLine(text) {
+    if(typeof text !== 'string') {
+        return '';
+    }
+    for(const line of text.split(/\r?\n/)) {
+        const trimmed = line.replace(/[ \t]+/g, ' ').trim();
+        if(trimmed) {
+            return trimmed;
+        }
+    }
+    return '';
+}
+
+function clampPipTitle(text, maxLength = PIP_TITLE_MAX_LENGTH) {
+    if(text.length <= maxLength) {
+        return text;
+    }
+    return `${text.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+function getMediaFileName(media) {
+    if(!media || typeof media !== 'object') {
+        return '';
+    }
+    if(typeof media.file_name === 'string' && media.file_name.trim()) {
+        return media.file_name;
+    }
+    if(Array.isArray(media.attributes)) {
+        const filenameAttr = media.attributes.find((attr) => attr?._ === 'documentAttributeFilename' && typeof attr.file_name === 'string' && attr.file_name.trim());
+        if(filenameAttr) {
+            return filenameAttr.file_name;
+        }
+    }
+    return '';
+}
+
+export function resolveVideoPipTitle({title, message, media, fallback = APP_TITLE} = {}) {
+    const candidates = [
+        title,
+        message?.message,
+        getMediaFileName(media)
+    ];
+    for(const raw of candidates) {
+        const firstLine = extractFirstNonEmptyLine(raw);
+        if(!firstLine) {
+            continue;
+        }
+        const sanitized = sanitizeAppTitle(firstLine, '');
+        if(sanitized) {
+            return clampPipTitle(sanitized);
+        }
+    }
+    return fallback;
+}
 
 function isElectronPipSupported() {
     return Boolean(typeof window !== 'undefined' && window.electronHelpers?.pip?.supported);
@@ -52,7 +110,7 @@ function computeElectronPipSize(width, height) {
     return {width: Math.max(260, Math.round(h * ratio)), height: h};
 }
 
-function createPipIconSvg(doc, pathD) {
+function createPipIconSvg(doc, pathD, className) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -60,6 +118,9 @@ function createPipIconSvg(doc, pathD) {
     svg.setAttribute('height', '16');
     svg.setAttribute('fill', 'currentColor');
     svg.setAttribute('aria-hidden', 'true');
+    if(className) {
+        svg.setAttribute('class', className);
+    }
     const path = doc.createElementNS(svgNS, 'path');
     path.setAttribute('d', pathD);
     svg.append(path);
@@ -67,23 +128,18 @@ function createPipIconSvg(doc, pathD) {
 }
 
 const PIP_ICONS = {
-    brand: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z',
     returnToTab: 'M19 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 12H5V7h14v10zm-8-7l-4 3 4 3v-2h5v-2h-5v-2z',
-    close: 'M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6 16.89 4.29z',
-    play: 'M8 5v14l11-7z',
-    pause: 'M6 5h4v14H6zm8 0h4v14h-4z',
-    volumeOn: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z',
-    volumeOff: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z'
+    close: 'M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6 16.89 4.29z'
 };
 export default class VideoPlayer extends ControlsHover {
-    constructor({video, container, play = false, streamable = false, duration, live, width, height, videoTimestamps, onMenuToggle, onTimePreviewToggle, onPip, onPipClose, listenKeyboardEvents, useGlobalVolume, onVolumeChange, onFullScreen, onFullScreenToPip, shouldEnableSoundOnClick, storyboard}) {
+    constructor({video, container, play = false, streamable = false, duration, live, width, height, title, videoTimestamps, onMenuToggle, onTimePreviewToggle, onPip, onPipClose, listenKeyboardEvents, useGlobalVolume, onVolumeChange, onFullScreen, onFullScreenToPip, shouldEnableSoundOnClick, storyboard}) {
         var _a;
         super();
         this._inPip = false;
         this._onPip = (pip) => {
             var _a;
             this._inPip = pip;
-            this.wrapper.style.visibility = pip ? 'hidden' : '';
+            this.wrapper.style.visibility = pip && !this._electronPip ? 'hidden' : '';
             (_a = this.onPip) === null || _a === void 0 ? void 0 : _a.call(this, pip);
         };
         this.onEnterPictureInPictureLeave = (e) => {
@@ -109,6 +165,10 @@ export default class VideoPlayer extends ControlsHover {
         };
         this.requestPictureInPicture = async() => {
             var _a;
+            if(this._electronPip) {
+                this._electronPip.close({closeViewer: false});
+                return;
+            }
             if(isElectronPipSupported() && this.openElectronVideoPip()) {
                 return;
             }
@@ -150,6 +210,7 @@ export default class VideoPlayer extends ControlsHover {
         this.canSeek = !live;
         this._width = width;
         this._height = height;
+        this.title = resolveVideoPipTitle({title});
         this.onMenuToggle = onMenuToggle;
         this.onTimePreviewToggle = onTimePreviewToggle;
         this.onPip = onPip;
@@ -185,7 +246,7 @@ export default class VideoPlayer extends ControlsHover {
                     return false;
                 return true;
             },
-            showOnLeaveToClassName: ['media-viewer-caption', 'media-viewer-topbar'],
+            showOnLeaveToClassName: ['media-viewer-caption', 'media-viewer-topbar', 'playback-speed-menu'],
             ignoreClickClassName: 'ckin__controls'
         });
         if(!this.hadContainer) {
@@ -303,15 +364,15 @@ export default class VideoPlayer extends ControlsHover {
             if(!IS_MOBILE && (document.pictureInPictureEnabled || isElectronPipSupported())) {
                 this.pipButton = ButtonIcon(`pip ${skin}__button`, {noRipple: true});
             }
-            const fullScreenButton = ButtonIcon(` ${skin}__button`, {noRipple: true});
+            const fullScreenButton = ButtonIcon(` ${skin}__button ckin__fullscreen-btn`, {noRipple: true});
             rightControls.append(...[
                 (_a = this.playbackRateButton) === null || _a === void 0 ? void 0 : _a.element,
                 this.createQualityLevelsButton(),
                 this.pipButton,
                 fullScreenButton
             ].filter(Boolean));
-            const timeElapsed = wrapper.querySelector('.ckin__time-elapsed');
-            timeDuration = wrapper.querySelector('.ckin__time-duration');
+            const timeElapsed = this.timeElapsed = wrapper.querySelector('.ckin__time-elapsed');
+            timeDuration = this.timeDuration = wrapper.querySelector('.ckin__time-duration');
             const volumeSelector = this.volumeSelector = new VolumeSelector({
                 listenerSetter,
                 vertical: false,
@@ -329,10 +390,10 @@ export default class VideoPlayer extends ControlsHover {
             this.toggles.forEach((button) => {
                 attachClickEvent(button, () => {
                     this.togglePlay();
-                }, {listenerSetter: this.listenerSetter});
+                }, {listenerSetter: this.listenerSetter, ignoreMove: true});
             });
             if(this.pipButton) {
-                attachClickEvent(this.pipButton, this.requestPictureInPicture, {listenerSetter: this.listenerSetter});
+                attachClickEvent(this.pipButton, this.requestPictureInPicture, {listenerSetter: this.listenerSetter, ignoreMove: true});
                 this.debouncePipTime = 20;
                 this.debouncedPip = debounce(this._onPip, this.debouncePipTime, false, true);
                 this.addPipListeners(video);
@@ -406,7 +467,7 @@ export default class VideoPlayer extends ControlsHover {
             });
             attachClickEvent(fullScreenButton, () => {
                 this.toggleFullScreen();
-            }, {listenerSetter: this.listenerSetter});
+            }, {listenerSetter: this.listenerSetter, ignoreMove: true});
             addFullScreenListener(wrapper, () => this._onFullScreen(fullScreenButton), listenerSetter);
             this._onFullScreen(fullScreenButton, true);
             if(timeElapsed) {
@@ -499,6 +560,9 @@ export default class VideoPlayer extends ControlsHover {
             (_a = this.onFullScreenToPip) === null || _a === void 0 ? void 0 : _a.call(this);
             cancelFullScreen();
         }
+        this.playbackRateButton?.controls?.close?.();
+        this.speedDragHandler?.controls?.cancel?.();
+
         const {width, height} = computeElectronPipSize(this.width, this.height);
         let pipWin;
         try {
@@ -509,42 +573,49 @@ export default class VideoPlayer extends ControlsHover {
         if(!pipWin || !pipWin.document) {
             return false;
         }
-        const doc = pipWin.document;
-        doc.title = APP_TITLE;
-        const style = doc.createElement('style');
-        style.textContent =
-            '*{box-sizing:border-box}' +
-            'html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}' +
-            '.ugram-pip{position:relative;width:100%;height:100%;background:#000;-webkit-app-region:drag;app-region:drag}' +
-            '.ugram-pip video{width:100%;height:100%;object-fit:contain;display:block;background:#000}' +
-            '.ugram-pip__top,.ugram-pip__bottom{position:absolute;left:0;right:0;display:flex;align-items:center;padding:8px 10px;opacity:0;transition:opacity .16s ease;pointer-events:none}' +
-            '.ugram-pip:hover .ugram-pip__top,.ugram-pip:hover .ugram-pip__bottom,.ugram-pip.is-paused .ugram-pip__top,.ugram-pip.is-paused .ugram-pip__bottom{opacity:1;pointer-events:auto}' +
-            '.ugram-pip__top{top:0;justify-content:space-between;background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,0));-webkit-app-region:drag;app-region:drag}' +
-            '.ugram-pip__brand{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.6)}' +
-            '.ugram-pip__brand svg{color:#3390ec;flex:0 0 auto}' +
-            '.ugram-pip__actions,.ugram-pip__controls-left{display:flex;align-items:center;gap:6px;-webkit-app-region:no-drag;app-region:no-drag}' +
-            '.ugram-pip__btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:50%;background:rgba(24,24,24,.66);color:#fff;cursor:pointer;padding:0;-webkit-app-region:no-drag;app-region:no-drag;transition:background .12s ease}' +
-            '.ugram-pip__btn:hover{background:rgba(255,255,255,.24)}' +
-            '.ugram-pip__bottom{bottom:0;gap:8px;background:linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,0));-webkit-app-region:no-drag;app-region:no-drag}' +
-            '.ugram-pip__range{flex:1 1 auto;height:4px;accent-color:#3390ec;cursor:pointer;-webkit-app-region:no-drag;app-region:no-drag}' +
-            '.ugram-pip__time{font-size:11px;font-variant-numeric:tabular-nums;opacity:.9;white-space:nowrap}';
-        doc.head.append(style);
 
-        const stage = doc.createElement('div');
-        stage.className = 'ugram-pip';
+        const doc = pipWin.document;
+        const pipTitle = resolveVideoPipTitle({title: this.title});
+        if(document.baseURI) {
+            const base = doc.createElement('base');
+            base.href = document.baseURI;
+            doc.head.append(base);
+        }
+        doc.title = pipTitle;
+
+        const disposeStyles = mirrorDocumentStyles(document, doc);
+        doc.documentElement.classList.add('ugram-pip-window');
+        doc.body.classList.add('ugram-pip-body');
+
+        const baseStyle = doc.createElement('style');
+        baseStyle.textContent =
+            'html.ugram-pip-window,body.ugram-pip-body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}';
+        doc.head.append(baseStyle);
+
         const topBar = doc.createElement('div');
-        topBar.className = 'ugram-pip__top';
-        const brand = doc.createElement('div');
-        brand.className = 'ugram-pip__brand';
-        const brandLabel = doc.createElement('span');
-        brandLabel.textContent = APP_TITLE;
-        brand.append(createPipIconSvg(doc, PIP_ICONS.brand), brandLabel);
+        topBar.className = 'ugram-pip__top ckin__controls';
+        topBar.dataset.testid = 'pip-topbar';
+
+        const titleGroup = doc.createElement('div');
+        titleGroup.className = 'ugram-pip__title-group';
+        const brandIcon = doc.createElement('img');
+        brandIcon.className = 'ugram-pip__brand-icon';
+        brandIcon.src = BRAND_LOGO_SVG_PATH;
+        brandIcon.alt = '';
+        brandIcon.setAttribute('aria-hidden', 'true');
+        const titleEl = doc.createElement('span');
+        titleEl.className = 'ugram-pip__title';
+        titleEl.dataset.testid = 'pip-title';
+        titleEl.textContent = pipTitle;
+        titleEl.title = pipTitle;
+        titleGroup.append(brandIcon, titleEl);
 
         const topActions = doc.createElement('div');
         topActions.className = 'ugram-pip__actions';
         const backBtn = doc.createElement('button');
         backBtn.type = 'button';
         backBtn.className = 'ugram-pip__btn';
+        backBtn.dataset.testid = 'pip-return';
         backBtn.title = `Back to ${APP_TITLE}`;
         backBtn.setAttribute('aria-label', `Back to ${APP_TITLE}`);
         backBtn.append(createPipIconSvg(doc, PIP_ICONS.returnToTab));
@@ -552,121 +623,247 @@ export default class VideoPlayer extends ControlsHover {
         const closeBtn = doc.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'ugram-pip__btn';
+        closeBtn.dataset.testid = 'pip-close';
         closeBtn.title = 'Close';
         closeBtn.setAttribute('aria-label', 'Close');
         closeBtn.append(createPipIconSvg(doc, PIP_ICONS.close));
 
         topActions.append(backBtn, closeBtn);
-        topBar.append(brand, topActions);
-
-        const bottomBar = doc.createElement('div');
-        bottomBar.className = 'ugram-pip__bottom';
-        const controlsLeft = doc.createElement('div');
-        controlsLeft.className = 'ugram-pip__controls-left';
-
-        let playBtn;
-        if(this.canPause) {
-            playBtn = doc.createElement('button');
-            playBtn.type = 'button';
-            playBtn.className = 'ugram-pip__btn';
-            playBtn.title = 'Play / Pause';
-            playBtn.setAttribute('aria-label', 'Play or Pause');
-            controlsLeft.append(playBtn);
-        }
-
-        const muteBtn = doc.createElement('button');
-        muteBtn.type = 'button';
-        muteBtn.className = 'ugram-pip__btn';
-        muteBtn.title = 'Mute / Unmute';
-        muteBtn.setAttribute('aria-label', 'Mute or Unmute');
-        controlsLeft.append(muteBtn);
-        bottomBar.append(controlsLeft);
-
-        let rangeInput;
-        let timeLabel;
-        if(!this.live) {
-            rangeInput = doc.createElement('input');
-            rangeInput.type = 'range';
-            rangeInput.className = 'ugram-pip__range';
-            rangeInput.min = '0';
-            rangeInput.max = '1000';
-            rangeInput.value = '0';
-            timeLabel = doc.createElement('span');
-            timeLabel.className = 'ugram-pip__time';
-            timeLabel.textContent = '0:00 / 0:00';
-            bottomBar.append(rangeInput, timeLabel);
-        }
+        topBar.append(titleGroup, topActions);
 
         const video = this.video;
-        const placeholder = document.createComment('ugram-video-pip');
-        const prevInlineStyle = video.getAttribute('style');
         const wasPlaying = !video.paused;
-        video.before(placeholder);
-        stage.append(video, topBar, bottomBar);
-        doc.body.replaceChildren(stage);
-        video.style.width = '100%';
-        video.style.height = '100%';
-        video.style.objectFit = 'contain';
-        video.style.display = 'block';
+        const videoPlaceholder = document.createComment('ugram-video-pip-video');
+        const wrapperPlaceholder = document.createComment('ugram-video-pip-wrapper');
+        video.before(videoPlaceholder);
+        this.wrapper.before(wrapperPlaceholder);
+
+        // Keep the real <video> rendered inside the opener document so Blink never
+        // triggers DidMoveToNewDocument (which tears down ServiceWorker/MSE playback).
+        const keeper = document.createElement('div');
+        keeper.className = 'ugram-pip-video-keeper';
+        keeper.setAttribute('aria-hidden', 'true');
+        keeper.append(video);
+        document.body.append(keeper);
         if(wasPlaying && video.paused) {
             safePlay(video);
         }
 
-        const syncPlaybackUi = () => {
-            stage.classList.toggle('is-paused', !!video.paused);
-            if(playBtn) {
-                playBtn.replaceChildren(createPipIconSvg(doc, video.paused ? PIP_ICONS.play : PIP_ICONS.pause));
+        const mirrorVideo = doc.createElement('video');
+        mirrorVideo.className = 'ckin__video ugram-pip__mirror-video';
+        mirrorVideo.dataset.testid = 'pip-mirror-video';
+        mirrorVideo.muted = true;
+        mirrorVideo.autoplay = true;
+        mirrorVideo.playsInline = true;
+        mirrorVideo.disablePictureInPicture = true;
+
+        videoPlaceholder.after(mirrorVideo);
+        this.wrapper.classList.add('ckin__pip');
+        this.wrapper.append(topBar);
+        doc.body.replaceChildren(this.wrapper);
+
+        let closed = false;
+        let mirrorStream = null;
+
+        const captureVideoPoster = () => {
+            if(closed || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+                return;
             }
-            const isMuted = video.muted || video.volume === 0;
-            muteBtn.replaceChildren(createPipIconSvg(doc, isMuted ? PIP_ICONS.volumeOff : PIP_ICONS.volumeOn));
-            if(rangeInput && timeLabel) {
-                const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-                const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-                rangeInput.value = dur > 0 ? String(Math.round((cur / dur) * 1000)) : '0';
-                timeLabel.textContent = `${toHHMMSS(cur | 0)} / ${toHHMMSS(Math.round(dur))}`;
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                if(ctx) {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    mirrorVideo.poster = canvas.toDataURL('image/jpeg', 0.85);
+                }
+            } catch(error) {}
+        };
+
+        const ensureMirrorPlaying = () => {
+            if(closed || !mirrorVideo.srcObject) {
+                return;
+            }
+            if(mirrorVideo.paused) {
+                const playPromise = mirrorVideo.play?.();
+                playPromise?.catch?.(() => {});
             }
         };
 
-        let closed = false;
+        const syncMirrorTracks = (sourceStream) => {
+            if(closed || !sourceStream) {
+                return;
+            }
+            const videoTracks = typeof sourceStream.getVideoTracks === 'function' ?
+                sourceStream.getVideoTracks() :
+                [];
+            if(videoTracks.length && typeof MediaStream === 'function') {
+                mirrorVideo.srcObject = new MediaStream(videoTracks);
+            } else {
+                mirrorVideo.srcObject = sourceStream;
+            }
+            ensureMirrorPlaying();
+        };
+
+        const onStreamAddTrack = () => {
+            syncMirrorTracks(mirrorStream);
+        };
+
+        const attachMirrorStream = () => {
+            if(closed) {
+                return;
+            }
+            captureVideoPoster();
+            const captureFn = typeof video.captureStream === 'function' ?
+                video.captureStream :
+                typeof video.mozCaptureStream === 'function' ?
+                    video.mozCaptureStream :
+                    null;
+            if(!captureFn) {
+                return;
+            }
+            try {
+                const hasLiveVideoTrack = mirrorStream?.getVideoTracks?.().some((track) => track.readyState === 'live');
+                if(!hasLiveVideoTrack) {
+                    mirrorStream?.removeEventListener?.('addtrack', onStreamAddTrack);
+                    const captured = captureFn.call(video);
+                    if(captured) {
+                        mirrorStream = captured;
+                        captured.addEventListener?.('addtrack', onStreamAddTrack);
+                        syncMirrorTracks(captured);
+                    }
+                } else {
+                    ensureMirrorPlaying();
+                }
+            } catch(error) {
+                captureVideoPoster();
+            }
+        };
+
+        const onVideoSeeked = () => {
+            if(video.paused) {
+                captureVideoPoster();
+            }
+        };
+
+        const onMirrorClick = () => {
+            if(!this.canPause || this.checkInteraction() || video.dataset.wasChangingSpeed) {
+                return;
+            }
+            this.togglePlay();
+        };
+
+        const onMirrorDblClick = () => close({closeViewer: false});
+        const onMirrorContextMenu = (event) => event.preventDefault();
+        const onPipWindowClose = () => close({closeViewer: true});
+        const onOpenerUnload = () => close({closeViewer: false, silent: true});
+        const onPipKeyDown = (event) => {
+            const target = event.target;
+            const inInteractiveMenu = target?.closest?.('.playback-speed-menu, .quality-levels-menu');
+            if(event.code === 'Escape') {
+                if(this.playbackRateButton?.controls?.isMenuOpen?.()) {
+                    return;
+                }
+                event.preventDefault();
+                close({closeViewer: false});
+                return;
+            }
+            if(inInteractiveMenu) {
+                return;
+            }
+            if(event.code === 'Space' && this.canPause && !target?.closest?.('button, input')) {
+                event.preventDefault();
+                this.togglePlay();
+            } else if(event.code === 'KeyM') {
+                event.preventDefault();
+                if(this.useGlobalVolume) {
+                    appMediaPlaybackController.muted = !appMediaPlaybackController.muted;
+                } else {
+                    video.muted = !video.muted;
+                }
+            } else if(event.altKey && (event.code === 'Equal' || event.code === 'Minus') && this.canSeek) {
+                event.preventDefault();
+                this.playbackRateButton?.controls?.changeRateByAmount?.(event.code === 'Equal' ? 1 : -1);
+            } else if((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && this.canSeek && !target?.closest?.('input')) {
+                event.preventDefault();
+                const delta = event.key === 'ArrowLeft' ? -5 : 5;
+                const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+                const nextTime = Math.max(0, duration > 0 ? Math.min(duration, video.currentTime + delta) : video.currentTime + delta);
+                setCurrentTime(video, nextTime);
+            }
+        };
+
         const close = ({closeViewer = false, silent = false} = {}) => {
             if(closed) {
                 return;
             }
             closed = true;
-            video.removeEventListener('play', syncPlaybackUi);
-            video.removeEventListener('pause', syncPlaybackUi);
-            video.removeEventListener('volumechange', syncPlaybackUi);
-            video.removeEventListener('timeupdate', syncPlaybackUi);
-            video.removeEventListener('loadedmetadata', syncPlaybackUi);
-            video.removeEventListener('durationchange', syncPlaybackUi);
-            video.removeEventListener('dblclick', onVideoDblClick);
+            this.playbackRateButton?.controls?.close?.();
+            video.removeEventListener('play', attachMirrorStream);
+            video.removeEventListener('playing', attachMirrorStream);
+            video.removeEventListener('loadedmetadata', attachMirrorStream);
+            video.removeEventListener('loadeddata', attachMirrorStream);
+            video.removeEventListener('canplay', attachMirrorStream);
+            video.removeEventListener('seeked', onVideoSeeked);
+            mirrorStream?.removeEventListener?.('addtrack', onStreamAddTrack);
+            mirrorVideo.removeEventListener('click', onMirrorClick);
+            mirrorVideo.removeEventListener('dblclick', onMirrorDblClick);
+            mirrorVideo.removeEventListener('contextmenu', onMirrorContextMenu);
             pipWin.removeEventListener('pagehide', onPipWindowClose);
             pipWin.removeEventListener('beforeunload', onPipWindowClose);
             pipWin.removeEventListener('keydown', onPipKeyDown);
             window.removeEventListener('beforeunload', onOpenerUnload);
+
+            try {
+                mirrorVideo.pause?.();
+                mirrorVideo.srcObject = null;
+                mirrorVideo.removeAttribute('poster');
+                mirrorStream?.getTracks?.().forEach((track) => {
+                    try {
+                        track.stop?.();
+                    } catch(error) {}
+                });
+            } catch(error) {}
+            mirrorStream = null;
+
             if(this._electronPip === controller) {
                 this._electronPip = undefined;
             }
             if(activeElectronPip === controller) {
                 activeElectronPip = null;
             }
+
             const keepPlaying = !closeViewer && !video.paused;
             if(closeViewer && this.canPause) {
                 video.pause();
             }
-            if(prevInlineStyle === null) {
-                video.removeAttribute('style');
-            } else {
-                video.setAttribute('style', prevInlineStyle);
+
+            topBar.remove();
+            mirrorVideo.remove();
+            this.wrapper.classList.remove('ckin__pip');
+
+            if(wrapperPlaceholder.parentNode) {
+                wrapperPlaceholder.replaceWith(this.wrapper);
             }
-            if(placeholder.parentNode) {
-                placeholder.replaceWith(video);
+            if(videoPlaceholder.parentNode) {
+                videoPlaceholder.replaceWith(video);
             } else if(this.wrapper && this.wrapper.isConnected) {
                 this.wrapper.prepend(video);
             }
+            keeper.remove();
+            disposeStyles();
+
             if(keepPlaying && video.paused) {
                 safePlay(video);
             }
+            if(keepPlaying) {
+                this.progress?.onPlay?.();
+            } else {
+                this.progress?.setProgress?.();
+            }
+            this.progress?.setTimestampsClipPath?.();
+
             this._suppressNativeLeavePip = true;
             try {
                 video.dispatchEvent(new Event('leavepictureinpicture'));
@@ -691,60 +888,39 @@ export default class VideoPlayer extends ControlsHover {
             } catch(error) {}
         };
 
-        const onPipWindowClose = () => close({closeViewer: true});
-        const onVideoDblClick = () => close({closeViewer: false});
-        const onOpenerUnload = () => close({closeViewer: false, silent: true});
-        const onPipKeyDown = (event) => {
-            if(event.code === 'Space' && this.canPause) {
-                event.preventDefault();
-                this.togglePlay();
-            } else if(event.code === 'KeyM') {
-                event.preventDefault();
-                video.muted = !video.muted;
-            } else if(event.code === 'Escape') {
-                event.preventDefault();
-                close({closeViewer: false});
-            }
-        };
-
         backBtn.addEventListener('click', () => close({closeViewer: false}));
         closeBtn.addEventListener('click', () => close({closeViewer: true}));
-        video.addEventListener('dblclick', onVideoDblClick);
-        if(playBtn) {
-            playBtn.addEventListener('click', () => this.togglePlay());
-        }
-        muteBtn.addEventListener('click', () => {
-            if(video.muted || video.volume === 0) {
-                video.muted = false;
-                if(video.volume === 0) {
-                    video.volume = 1;
-                }
-            } else {
-                video.muted = true;
-            }
-        });
-        if(rangeInput) {
-            rangeInput.addEventListener('input', () => {
-                const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
-                if(dur > 0) {
-                    setCurrentTime(video, (Number(rangeInput.value) / 1000) * dur);
-                }
-            });
-        }
+        mirrorVideo.addEventListener('click', onMirrorClick);
+        mirrorVideo.addEventListener('dblclick', onMirrorDblClick);
+        mirrorVideo.addEventListener('contextmenu', onMirrorContextMenu);
 
-        video.addEventListener('play', syncPlaybackUi);
-        video.addEventListener('pause', syncPlaybackUi);
-        video.addEventListener('volumechange', syncPlaybackUi);
-        video.addEventListener('timeupdate', syncPlaybackUi);
-        video.addEventListener('loadedmetadata', syncPlaybackUi);
-        video.addEventListener('durationchange', syncPlaybackUi);
+        video.addEventListener('play', attachMirrorStream);
+        video.addEventListener('playing', attachMirrorStream);
+        video.addEventListener('loadedmetadata', attachMirrorStream);
+        video.addEventListener('loadeddata', attachMirrorStream);
+        video.addEventListener('canplay', attachMirrorStream);
+        video.addEventListener('seeked', onVideoSeeked);
         pipWin.addEventListener('pagehide', onPipWindowClose);
         pipWin.addEventListener('beforeunload', onPipWindowClose);
         pipWin.addEventListener('keydown', onPipKeyDown);
         window.addEventListener('beforeunload', onOpenerUnload);
-        syncPlaybackUi();
 
-        const controller = {pipWin, close};
+        attachMirrorStream();
+        if(this.timeElapsed) {
+            this.timeElapsed.textContent = toHHMMSS(video.currentTime | 0);
+        }
+        if(this.timeDuration && Number.isFinite(video.duration) && video.duration > 0) {
+            this.timeDuration.textContent = toHHMMSS(Math.round(video.duration));
+        }
+        if(!video.paused) {
+            this.progress?.onPlay?.();
+        } else {
+            this.progress?.setProgress?.();
+        }
+        this.progress?.setTimestampsClipPath?.();
+        this.showControls(!video.paused);
+
+        const controller = {pipWin, mirrorVideo, keeper, title: pipTitle, close};
         this._electronPip = controller;
         activeElectronPip = controller;
         this.checkInteraction();
@@ -784,6 +960,10 @@ export default class VideoPlayer extends ControlsHover {
         }
     }
     toggleFullScreen() {
+        if(this._electronPip) {
+            this._electronPip.close({closeViewer: false});
+            return;
+        }
         const player = this.wrapper;
         // * https://caniuse.com/#feat=fullscreen
         if(IS_APPLE_MOBILE) {

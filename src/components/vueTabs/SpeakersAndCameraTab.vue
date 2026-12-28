@@ -253,7 +253,7 @@ div.speakers-camera-settings(
 }
 
 .speakers-camera-settings .row-title-right-secondary {
-  max-width: min(52%, 15rem);
+  max-width: min(52%, var(--ds-size-240));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -262,7 +262,7 @@ div.speakers-camera-settings(
 .speakers-camera-preview-status,
 .speakers-camera-alert {
   display: grid;
-  min-height: 4.5rem;
+  min-height: var(--ds-size-72);
   align-items: center;
   gap: var(--ds-space-2);
   padding: var(--ds-space-4);

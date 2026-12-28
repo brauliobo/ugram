@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
   border: 0;
   color: var(--primary-text-color);
   display: flex;
-  min-height: 52px;
+  min-height: var(--ds-space-13);
   padding-inline: var(--ds-space-5);
   text-align: start;
 }
@@ -189,13 +189,13 @@ onBeforeUnmount(() => {
 }
 
 .peer-selector-extra-check {
-  border: 2px solid var(--secondary-text-color);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
   display: grid;
-  height: 22px;
+  height: var(--ds-space-5-5);
   margin-inline-start: auto;
   place-items: center;
-  width: 22px;
+  width: var(--ds-space-5-5);
 }
 
 .peer-selector-extra[aria-checked="true"] .peer-selector-extra-check {
@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
 
 .peer-selector-scroll {
   flex: 1 1 auto;
-  min-height: 160px;
+  min-height: var(--ds-size-160);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
   }
 
   .peer-selector-scroll {
-    min-height: 120px;
+    min-height: var(--ds-size-120);
   }
 }
 </style>

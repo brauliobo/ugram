@@ -4,7 +4,7 @@
 
   #{$parent} {
     &-container {
-      width: 26.25rem;
+      width: var(--ds-size-420);
       padding: 0;
       border-radius: var(--ds-radius-xl);
       background: none;
@@ -48,8 +48,8 @@
 
   &-close {
     position: absolute;
-    top: 0.25rem;
-    left: 0.25rem;
+    top: var(--ds-space-1);
+    left: var(--ds-space-1);
     z-index: 1;
     color: #fff;
   }
@@ -61,8 +61,8 @@
   }
 
   &-sticker {
-    width: 7.5rem;
-    height: 7.5rem;
+    width: var(--ds-size-120);
+    height: var(--ds-size-120);
     position: relative;
     margin-top: var(--ds-space-6);
     z-index: 1;

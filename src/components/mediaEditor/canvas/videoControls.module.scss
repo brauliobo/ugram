@@ -14,7 +14,7 @@
 
   transform: translateX(-50%);
 
-  animation: container-fade-in 0.2s forwards;
+  animation: container-fade-in var(--ds-duration-md) forwards;
 
   @keyframes container-fade-in {
     from {opacity: 0;}
@@ -30,15 +30,15 @@
     --cropper-color: #F0DB56;
   }
 
-  --handle-width: 9px;
+  --handle-width: var(--ds-space-2-25);
   --cropper-default-bg: #212121;
   --cropper-color: white;
   /* --cropper-default-bg: gray; */
 }
 
 .InnerContainer {
-  height: 48px;
-  width: 584px;
+  height: var(--ds-space-12);
+  width: var(--ds-size-600);
   max-width: 100%;
 
   display: flex;
@@ -111,14 +111,14 @@
   &HorizontalBorder {
     position: absolute;
 
-    left: calc((100% - 2 * var(--handle-width)) * var(--start) + var(--handle-width) - 1px);
-    width: calc((100% - 2 * var(--handle-width)) * var(--length) + 2px);
+    left: calc((100% - 2 * var(--handle-width)) * var(--start) + var(--handle-width) - var(--ds-space-px));
+    width: calc((100% - 2 * var(--handle-width)) * var(--length) + var(--ds-space-0-5));
 
     height: 100%;
 
-    border-top: 2px solid var(--cropper-color);
-    border-bottom: 2px solid var(--cropper-color);
-    transition: border-color .2s;
+    border-top: var(--ds-border-width-medium) solid var(--cropper-color);
+    border-bottom: var(--ds-border-width-medium) solid var(--cropper-color);
+    transition: border-color var(--ds-duration-md);
 
     cursor: pointer;
 
@@ -133,7 +133,7 @@
     width: var(--handle-width);
 
     background-color: var(--cropper-color);
-    transition: background-color .2s;
+    transition: background-color var(--ds-duration-md);
 
     display: flex;
     justify-content: center;
@@ -145,8 +145,8 @@
       content: '';
       display: block;
 
-      height: 16px;
-      width: 3px;
+      height: var(--ds-space-4);
+      width: var(--ds-space-0-75);
       border-radius: var(--ds-radius-xs);
 
       background-color: #212121;
@@ -168,8 +168,8 @@
 .TimeStick {
   position: absolute;
   top: 50%;
-  width: 6px;
-  height: 60px;
+  width: var(--ds-space-1-5);
+  height: var(--ds-space-15);
 
   transform: translate(-50%, -50%);
   left: calc((100% - 2 * var(--handle-width)) * var(--current-time) + var(--handle-width));
@@ -191,14 +191,14 @@
   position: absolute;
   left: 50%;
   top: 0;
-  transform: translate(-50%, calc(-100% - 2px));
+  transform: translate(-50%, calc(-100% - var(--ds-space-0-5)));
 
   font-size: var(--ds-text-base);
   font-weight: 500;
 
-  text-shadow: 0px 0px 4px rgba(0, 0, 0, 0.5);
+  text-shadow: 0px 0px var(--ds-space-1) rgba(0, 0, 0, 0.5);
 
-  transition: opacity .3s ease-in;
+  transition: opacity var(--ds-duration-slower) ease-in;
 
   opacity: 0;
 
@@ -211,10 +211,10 @@
   position: absolute;
   top: 0;
 
-  width: 20px;
-  height: 25px;
+  width: var(--ds-space-5);
+  height: var(--ds-space-6);
 
-  transform: translate(-50%, calc(-100% - 8px));
+  transform: translate(-50%, calc(-100% - var(--ds-space-2)));
   left: calc((100% - 2 * var(--handle-width)) * var(--position) + var(--handle-width));
 
   opacity: 0;
@@ -228,7 +228,7 @@
   }
 
   &.withTransition {
-    transition: opacity .2s ease-out;
+    transition: opacity var(--ds-duration-md) ease-out;
   }
 }
 
@@ -238,9 +238,9 @@
   left: 0;
 
   width: 100%;
-  height: 32px;
+  height: var(--ds-space-8);
 
-  transform: translateY(calc(-4px - 100%));
+  transform: translateY(calc(calc(var(--ds-space-1) * -1) - 100%));
 
   cursor: pointer;
 
@@ -251,17 +251,17 @@
 
 .PausePlaySvg {
   --play-scale: 2.2;
-  --play-translate-x: -8px;
+  --play-translate-x: calc(var(--ds-space-2) * -1);
   --pause-scale-x: 1;
   --pause-scale-y: 1;
   --pause-rotation: 0deg;
-  --pause-left-translate: 12px;
-  --pause-right-translate: 12px;
+  --pause-left-translate: var(--ds-space-3);
+  --pause-right-translate: var(--ds-space-3);
 
-  --transition-time: 0.2s;
+  --transition-time: var(--ds-duration-md);
 
   &Play {
-    transform: translate(8px, 12px) scale(var(--play-scale)) translate(var(--play-translate-x), -12px);
+    transform: translate(var(--ds-space-2), var(--ds-space-3)) scale(var(--play-scale)) translate(var(--play-translate-x), calc(var(--ds-space-3) * -1));
     transition: transform var(--transition-time);
   }
 
@@ -276,18 +276,18 @@
     --pause-scale-x: 1;
     --pause-scale-y: 4.5;
     --pause-rotation: 90deg;
-    --pause-left-translate: 24px;
+    --pause-left-translate: var(--ds-space-6);
     --pause-right-translate: 0px;
-    --play-translate-x: -6px;
+    --play-translate-x: calc(var(--ds-space-1-5) * -1);
   }
 
   &Pause {
     &Left {
-      transform: translate(12px, var(--pause-left-translate)) scale(var(--pause-scale-x), var(--pause-scale-y)) rotate(var(--pause-rotation)) translate(-12px, -12px);
+      transform: translate(var(--ds-space-3), var(--pause-left-translate)) scale(var(--pause-scale-x), var(--pause-scale-y)) rotate(var(--pause-rotation)) translate(calc(var(--ds-space-3) * -1), calc(var(--ds-space-3) * -1));
     }
 
     &Right {
-      transform: translate(12px, var(--pause-right-translate)) scale(var(--pause-scale-x), var(--pause-scale-y)) rotate(var(--pause-rotation)) translate(-12px, -12px);
+      transform: translate(var(--ds-space-3), var(--pause-right-translate)) scale(var(--pause-scale-x), var(--pause-scale-y)) rotate(var(--pause-rotation)) translate(calc(var(--ds-space-3) * -1), calc(var(--ds-space-3) * -1));
     }
   }
 }

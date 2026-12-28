@@ -27,14 +27,14 @@
     right: 0;
     bottom: 0;
     left: 0;
-    box-shadow: 0px 2px 16px 0px rgba(0, 0, 0, 0.23);
+    box-shadow: 0px var(--ds-space-0-5) var(--ds-space-4) 0px rgba(0, 0, 0, 0.23);
     border-radius: var(--ds-radius-lg-xl);
     z-index: -1;
   }
 
   &-background,
   &-notch {
-    backdrop-filter: var(--blur-off, blur(25px));
+    backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
     background-color: rgba(29, 29, 29, .74);
   }
 
@@ -54,17 +54,17 @@
 
   &-notch {
     position: absolute;
-    width: 19px;
-    height: 8px;
+    width: var(--ds-space-4-5);
+    height: var(--ds-space-2);
     left: var(--notch-offset);
     clip-path: url(#tooltip-notch-clip);
 
     .tooltip-bottom & {
-      top: -7px;
+      top: calc(var(--ds-space-1-75) * -1);
     }
     
     .tooltip-top & {
-      bottom: -7px;
+      bottom: calc(var(--ds-space-1-75) * -1);
       transform: scaleY(-1);
     }
   }

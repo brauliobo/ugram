@@ -46,7 +46,7 @@ $round-border-radius: var(--ds-radius-pill);
     }
   }
 
-  transition: opacity 0.4s;
+  transition: opacity var(--ds-duration-xl);
 
   &.hidden {
     opacity: 0 !important;
@@ -70,7 +70,7 @@ $round-border-radius: var(--ds-radius-pill);
   top: 50%;
   transform: translateY(-50%);
   width: 50vw;
-  height: 2px;
+  height: var(--ds-space-0-5);
 
   opacity: 0.075;
   background-image: url('/assets/img/chat-thread-separator-dash-black.svg');
@@ -80,7 +80,7 @@ $round-border-radius: var(--ds-radius-pill);
   }
 
   &Left {
-    left: calc(100% + 2px);
+    left: calc(100% + var(--ds-space-0-5));
 
     &.center {
       left: calc(50%);
@@ -88,7 +88,7 @@ $round-border-radius: var(--ds-radius-pill);
   }
 
   &Right {
-    right: calc(100% + 2px);
+    right: calc(100% + var(--ds-space-0-5));
 
     &.center {
       right: calc(50%);

@@ -49,8 +49,8 @@ $btn-menu-z-index: 4;
 }
 
 .btn-corner {
-  --offset: 1.25rem;
-  --translateY: calc(54px + var(--offset));
+  --offset: var(--ds-space-5);
+  --translateY: calc(var(--ds-space-13-5) + var(--offset));
   position: absolute !important;
   bottom: var(--offset);
   inset-inline-end: var(--offset);
@@ -90,8 +90,8 @@ $btn-menu-z-index: 4;
   }
 
   .preloader-circular {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
   }
 }
 
@@ -109,7 +109,7 @@ $btn-menu-z-index: 4;
   }
   // transform: scale(.8) !important;
   font-size: var(--ds-text-xl);
-  min-width: 11.25rem;
+  min-width: var(--ds-size-180);
   // max-width: 16.25rem;
   -webkit-touch-callout: none; /* disable the IOS popup when long-press on a link */
   width: max-content;
@@ -167,15 +167,15 @@ $btn-menu-z-index: 4;
     min-width: auto;
 
     .btn-menu-reactions-container {
-      --menu-offset: calc((var(--height) + 1rem) * -1);
+      --menu-offset: calc((var(--height) + var(--ds-space-4)) * -1);
     }
 
     .btn-menu-item {
       --padding-left: var(--ds-space-4);
       --padding-right: var(--ds-space-10);
       --icon-margin: var(--ds-space-6);
-      --icon-size: 1.5rem;
-      height: 3rem;
+      --icon-size: var(--ds-space-6);
+      height: var(--ds-space-12);
       line-height: var(--type-body-leading);
       font-size: var(--type-body-size);
       border-radius: 0;
@@ -195,7 +195,7 @@ $btn-menu-z-index: 4;
       min-width: auto;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-leading);
-      max-width: 15rem;
+      max-width: var(--ds-size-240);
     }
 
     .btn-menu-footer {
@@ -281,12 +281,12 @@ $btn-menu-z-index: 4;
     --padding-left: var(--ds-space-3);
     --padding-right: var(--ds-space-3);
     --icon-margin: var(--ds-space-5);
-    --icon-size: 1.25rem;
+    --icon-size: var(--ds-space-5);
     display: flex;
     position: relative;
     padding-block: var(--padding-vertical);
     padding-inline: var(--padding-left) var(--padding-right);
-    height: 2rem;
+    height: var(--ds-space-8);
     cursor: pointer !important;
     pointer-events: all !important;
     color: var(--primary-text-color);
@@ -385,7 +385,7 @@ $btn-menu-z-index: 4;
       }
 
       &.is-external {
-        --add: .25rem;
+        --add: var(--ds-space-1);
         margin-top: 0;
       }
 
@@ -405,7 +405,7 @@ $btn-menu-z-index: 4;
     }
 
     &.with-subtitle {
-      height: 44px;
+      height: var(--ds-space-11);
     }
 
     &.with-subtitle &-icon {
@@ -468,15 +468,15 @@ $btn-menu-z-index: 4;
 
     &-header {
       color: var(--secondary-text-color);
-      height: 2rem;
+      height: var(--ds-space-8);
       font-weight: var(--font-weight-bold);
       pointer-events: none !important;
     }
 
     &-loader {
-      height: 8px;
+      height: var(--ds-space-2);
       border-radius: var(--ds-radius-md);
-      width: 100px;
+      width: var(--ds-size-100);
       background-color: var(--secondary-color);
       overflow: hidden;
       position: relative;
@@ -485,7 +485,7 @@ $btn-menu-z-index: 4;
     .stacked-avatars {
       --margin-right: calc(var(--ds-space-2-5) * -1);
       flex: 0 0 auto;
-      inset-inline-end: .5rem;
+      inset-inline-end: var(--ds-space-2);
       // margin-right: -1.5rem;
       // margin-left: 1rem;
       position: absolute;
@@ -500,8 +500,8 @@ $btn-menu-z-index: 4;
     &.is-secondary {
       height: auto !important;
       width: fit-content;
-      min-width: calc(100% - .625rem);
-      max-width: 16.25rem;
+      min-width: calc(100% - var(--ds-space-2-5));
+      max-width: var(--ds-size-240);
 
       .btn-menu-item-text {
         white-space: pre-wrap;
@@ -552,20 +552,20 @@ $btn-menu-z-index: 4;
       margin-top: 0 !important;
 
       &.active:before {
-        --offset: -3px;
+        --offset: calc(var(--ds-space-0-75) * -1);
         content: " ";
         position: absolute;
         top: var(--offset);
         right: var(--offset);
         bottom: var(--offset);
         left: var(--offset);
-        border: 1.5px solid var(--primary-color);
+        border: var(--ds-border-width-thin) solid var(--primary-color);
         border-radius: inherit;
       }
     }
 
     .checkbox-field {
-      --size: 1.25rem;
+      --size: var(--ds-space-5);
       order: 0;
       margin: 0;
       margin-inline-end: var(--icon-margin);
@@ -635,7 +635,7 @@ $btn-menu-z-index: 4;
   }
 
   &-footer {
-    height: 2rem;
+    height: var(--ds-space-8);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -682,7 +682,7 @@ $btn-menu-z-index: 4;
 
     &-container/* ,
     &-bubble-big */ {
-      filter: drop-shadow(0 .125rem .5rem rgba(0, 0, 0, .24));
+      filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-2) rgba(0, 0, 0, .24));
     }
 
     @if $standalone {
@@ -701,10 +701,10 @@ $btn-menu-z-index: 4;
     }
 
     &-container {
-      --height: 2.5rem; // 3
-      --bubble-side-offset: -2.5rem;
-      --other-side-offset: -1rem;
-      --menu-offset: calc((var(--height) + .5rem) * -1);
+      --height: var(--ds-space-10); // 3
+      --bubble-side-offset: calc(var(--ds-space-10) * -1);
+      --other-side-offset: calc(var(--ds-space-4) * -1);
+      --menu-offset: calc((var(--height) + var(--ds-space-2)) * -1);
       // position: absolute;
       margin-top: var(--menu-offset);
       // margin-inline-start: var(--other-side-offset);
@@ -741,7 +741,7 @@ $btn-menu-z-index: 4;
       } @else {
         justify-content: center;
         position: absolute;
-        min-width: 3.5rem;
+        min-width: var(--ds-space-14);
         // max-width: calc(100% + (var(--bubble-side-offset) + var(--other-side-offset)) * -1);
 
         &:not(.is-visible) {
@@ -750,19 +750,19 @@ $btn-menu-z-index: 4;
       }
 
       &-tags {
-        --height: 3.5rem;
+        --height: var(--ds-space-14);
         height: auto;
         min-height: var(--height);
         border-radius: var(--ds-radius-xl);
         flex-direction: column;
-        min-width: 290px;
+        min-width: var(--ds-size-280);
 
         .btn-menu-reactions {
-          height: 2.5rem;
+          height: var(--ds-space-10);
         }
 
         .btn-menu-reactions-bubble {
-          --height: 2.5rem;
+          --height: var(--ds-space-10);
         }
       }
 
@@ -824,7 +824,7 @@ $btn-menu-z-index: 4;
       } */
 
       &-big {
-        --size: 1rem;
+        --size: var(--ds-space-4);
         --offset: calc(var(--height) / 2);
         width: var(--size);
         height: calc(var(--size) / 2);
@@ -864,7 +864,7 @@ $btn-menu-z-index: 4;
     }
 
     &-reaction {
-      --size: 1.75rem; // 2.25
+      --size: var(--ds-space-7); // 2.25
       --padding-base: var(--ds-space-1);
       --padding-vertical: 0rem;
       --padding-horizontal: var(--padding-base);
@@ -918,8 +918,8 @@ $btn-menu-z-index: 4;
       color: var(--secondary-text-color);
       background-color: transparent;
       flex: 0 0 auto;
-      width: 2rem;
-      height: 2rem;
+      width: var(--ds-space-8);
+      height: var(--ds-space-8);
       padding: 0 var(--ds-space-0-5);
       margin-inline-end: var(--ds-space-1);
     }
@@ -941,7 +941,7 @@ $btn-menu-z-index: 4;
   }
 
   &-search-delimiter {
-    height: 1px;
+    height: var(--ds-space-px);
     background-color: var(--border-color);
     margin: 0 var(--btn-menu-padding);
     margin-bottom: 0;
@@ -961,7 +961,7 @@ $btn-menu-z-index: 4;
   justify-content: space-between;
   align-items: center;
 
-  min-width: 114px;
+  min-width: var(--ds-size-112);
 }
 
 .btn-menu-item-auxiliary-text {
@@ -970,9 +970,9 @@ $btn-menu-z-index: 4;
 }
 
 .reaction-context-menu {
-  width: min(15rem, calc(100vw - 2rem)) !important;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-240), calc(100vw - var(--ds-space-8))) !important;
+  max-width: calc(100vw - var(--ds-space-8));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow-y: auto;
 
   &-participant {
@@ -998,8 +998,8 @@ $btn-menu-z-index: 4;
   }
 
   &-delete {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
     margin-inline: var(--ds-space-2) calc(var(--ds-space-1) * -1);
     flex: 0 0 auto;
     color: var(--secondary-text-color);
@@ -1020,7 +1020,7 @@ $btn-menu-z-index: 4;
 
   &-hint {
     padding: var(--ds-space-2) var(--ds-space-3);
-    max-width: 15rem;
+    max-width: var(--ds-size-240);
     color: var(--secondary-text-color);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
@@ -1084,8 +1084,8 @@ $btn-menu-z-index: 4;
 
   > svg,
   use {
-    height: calc(100% - 20px);
-    inset-inline-end: 15px;
+    height: calc(100% - var(--ds-space-5));
+    inset-inline-end: var(--ds-space-3-5);
     left: auto;
   }
 
@@ -1135,7 +1135,7 @@ $btn-menu-z-index: 4;
 
 .btn-control {
   width: auto;
-  height: 2.5rem;
+  height: var(--ds-space-10);
   line-height: var(--ds-leading-display);
   align-items: center;
   padding-inline: var(--ds-space-4-5);
@@ -1144,7 +1144,7 @@ $btn-menu-z-index: 4;
   display: flex;
 
   &-small {
-    height: 1.875rem;
+    height: var(--ds-space-7-5);
     padding-inline: var(--ds-space-3);
     font-size: var(--ds-text-md);
     width: auto;
@@ -1172,11 +1172,11 @@ $btn-menu-z-index: 4;
 
 .btn-primary.btn-circle {
   .preloader-circular {
-    height: calc(100% - 20px);
+    height: calc(100% - var(--ds-space-5));
     right: auto;
     left: auto;
     margin: 0;
-    top: 10px;
+    top: var(--ds-space-2-5);
 
     .preloader-path {
       stroke: var(--on-primary-active-color);
@@ -1201,14 +1201,14 @@ $btn-menu-z-index: 4;
 }
 
 .btn-circle {
-  --size: 54px;
+  --size: var(--ds-space-13-5);
   border-radius: 50%;
   height: var(--size);
   width: var(--size);
   line-height: var(--size);
 
   @include respond-to(handhelds) {
-    --size: 46px;
+    --size: var(--ds-space-11-5);
   }
 }
 
@@ -1245,7 +1245,7 @@ $btn-menu-z-index: 4;
   font-size: var(--ds-text-3xl);
   position: relative;
   border-radius: 50%;
-  backdrop-filter: var(--blur-off, blur(25px));
+  backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
 
   &-container {
     display: flex;
@@ -1326,7 +1326,7 @@ $btn-menu-z-index: 4;
 }
 
 .btn-large {
-  height: 3.375rem;
+  height: var(--ds-space-13-5);
   font-size: var(--ds-text-xl);
 
   text-transform: uppercase;

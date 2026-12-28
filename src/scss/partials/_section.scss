@@ -41,8 +41,8 @@
       }
 
       > .media-sticker-wrapper {
-        width: 86px;
-        height: 86px;
+        width: var(--ds-size-84);
+        height: var(--ds-size-84);
         margin: var(--ds-space-px) auto var(--ds-space-7);
         flex: 0 0 auto;
         position: relative;
@@ -92,7 +92,7 @@
     .checkbox-field {
       display: flex;
       align-items: center;
-      height: 3.5rem;
+      height: var(--ds-space-14);
       padding: 0 var(--ds-space-4-5);
     }
 

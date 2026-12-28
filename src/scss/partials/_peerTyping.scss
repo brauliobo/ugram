@@ -25,19 +25,19 @@
   &:not(.peer-typing-text):not(.peer-typing-choosing-sticker) {
     display: inline-block;
     vertical-align: middle;
-    transform: translateY(-1px);
+    transform: translateY(calc(var(--ds-space-px) * -1));
   }
 
   &-text {
     &-dot {
-      width: 6px;
-      height: 6px;
+      width: var(--ds-space-1-5);
+      height: var(--ds-space-1-5);
       border-radius: 50%;
       background-color: currentColor;
       margin: 0 var(--ds-space-px);
       display: inline-block;
       vertical-align: middle;
-      animation-duration: .6s;
+      animation-duration: var(--ds-duration-2xl);
       animation-iteration-count: infinite;
       animation-timing-function: linear;
       animation-name: dotMiddle;
@@ -53,8 +53,8 @@
   }
 
   &-upload {
-    width: 13px;
-    height: 5px;
+    width: var(--ds-space-3);
+    height: var(--ds-space-1-25);
     overflow: hidden;
     position: relative;
     border-radius: var(--ds-radius-2xs);
@@ -75,7 +75,7 @@
     }
 
     &:after {
-      animation: upload 1s ease-in-out infinite;
+      animation: upload var(--ds-duration-long) ease-in-out infinite;
     }
   }
 
@@ -85,11 +85,11 @@
     &:before {
       content: " ";
       display: block;
-      width: 6px;
-      height: 6px;
+      width: var(--ds-space-1-5);
+      height: var(--ds-space-1-5);
       border-radius: 50%;
       background-color: currentColor;
-      animation: recordBlink 1.25s infinite;
+      animation: recordBlink var(--ds-duration-long) infinite;
     }
   }
 
@@ -98,32 +98,32 @@
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    height: 16px;
+    height: var(--ds-space-4);
 
     &-eye {
-      width: 8px;
-      height: 14px;
+      width: var(--ds-space-2);
+      height: var(--ds-space-3-5);
       border-radius: 50%;
       display: inline-block;
       vertical-align: middle;
-      border: 1px solid currentColor;
+      border: var(--ds-border-width-hairline) solid currentColor;
       margin: 0 var(--ds-space-px);
       position: relative;
-      animation: eye 1.8s ease-in-out infinite;
+      animation: eye var(--ds-duration-ambient) ease-in-out infinite;
 
       &:before {
         content: " ";
         display: block;
-        width: .25rem;
-        height: .25rem;
+        width: var(--ds-space-1);
+        height: var(--ds-space-1);
         background-color: currentColor;
         border-radius: 50%;
         position: absolute;
         // left: 50%;
         top: 50%;
         // transform: translate(-50%, -50%);
-        animation: eye-move 1.8s ease-in-out infinite;
-        transform: translate(-1px, -50%);
+        animation: eye-move var(--ds-duration-ambient) ease-in-out infinite;
+        transform: translate(calc(var(--ds-space-px) * -1), -50%);
       }
     }
   }
@@ -210,17 +210,17 @@ $opacity-min: $opacity-max - ($opacity-step * 2);
 
 @keyframes upload {
   0% {
-    transform: translateX(-13px);
+    transform: translateX(calc(var(--ds-space-3) * -1));
   }
 
   100% {
-    transform: translate(13px);
+    transform: translate(var(--ds-space-3));
   }
 }
 
 @keyframes eye {
   0% {
-    transform: scale(1.1) translateX(-.75px);
+    transform: scale(1.1) translateX(calc(var(--ds-space-0-25) * -1));
   }
   
   12.5% {
@@ -228,11 +228,11 @@ $opacity-min: $opacity-max - ($opacity-step * 2);
   }
 
   25% {
-    transform: scale(1.1) translateX(.375px);
+    transform: scale(1.1) translateX(var(--ds-space-0-25));
   }
 
   50% {
-    transform: scale(1.1) translateX(.75px);
+    transform: scale(1.1) translateX(var(--ds-space-0-25));
   }
   
   62.5% {
@@ -240,32 +240,32 @@ $opacity-min: $opacity-max - ($opacity-step * 2);
   }
 
   75% {
-    transform: scale(1.1) translateX(-.375px);
+    transform: scale(1.1) translateX(calc(var(--ds-space-0-25) * -1));
   }
 
   100% {
-    transform: scale(1.1) translateX(-.75px);
+    transform: scale(1.1) translateX(calc(var(--ds-space-0-25) * -1));
   }
 }
 
 @keyframes eye-move {
   0% {
-    transform: translate(-1px, -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), -50%);
   }
 
   25% {
-    transform: translate(3px, -50%);
+    transform: translate(var(--ds-space-0-75), -50%);
   }
   
   50% {
-    transform: translate(3px, -50%);
+    transform: translate(var(--ds-space-0-75), -50%);
   }
 
   75% {
-    transform: translate(-1px, -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), -50%);
   }
   
   100% {
-    transform: translate(-1px, -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), -50%);
   }
 }

@@ -19,27 +19,27 @@
 .wrap {
   background-color: var(--stargift-backdrop-edge-color);
   transition-property: background-color;
-  transition-duration: 0.5s;
+  transition-duration: var(--ds-duration-2xl);
   transition-timing-function: ease-in-out;
   overflow: hidden;
 }
 
 .halo {
-  width: 400px;
-  height: 400px;
+  width: var(--ds-size-400);
+  height: var(--ds-size-400);
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   top: var(--stargift-backdrop-offset-y);
   transition-property: --stargift-backdrop-edge-color, --stargift-backdrop-center-color;
-  transition-duration: 0.5s;
+  transition-duration: var(--ds-duration-2xl);
   transition-timing-function: ease-in-out;
   background: radial-gradient(var(--stargift-backdrop-center-color) 0%, var(--stargift-backdrop-edge-color) 50%);
 }
 
 .haloSmall {
-  width: 200px;
-  height: 200px;
+  width: var(--ds-size-200);
+  height: var(--ds-size-200);
 }
 
 .canvas {
@@ -47,7 +47,7 @@
   top: 0;
   left: 50%;
   z-index: 1;
-  transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out;
+  transition: opacity var(--ds-duration-slow) ease-in-out, transform var(--ds-duration-slow) ease-in-out;
   transform-origin: center;
   will-change: transform;
   transform: translateX(-50%) scale(1);

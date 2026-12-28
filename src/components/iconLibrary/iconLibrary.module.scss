@@ -2,17 +2,17 @@
   position: fixed;
   z-index: 1000000;
 
-  right: 2rem;
-  bottom: 2rem;
+  right: var(--ds-space-8);
+  bottom: var(--ds-space-8);
 
-  height: 520px;
-  width: 520px;
+  height: var(--ds-size-520);
+  width: var(--ds-size-520);
   border-radius: var(--ds-radius-xl);
   background-color: var(--surface-color);
 
-  --size: 2.5rem;
+  --size: var(--ds-space-10);
 
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 var(--ds-space-0-5) var(--ds-space-1) rgba(0, 0, 0, 0.1);
 
   padding: var(--ds-space-8);
 
@@ -27,7 +27,7 @@
 
 .Name {
   padding: 0 var(--ds-space-1);
-  border-bottom: 1px solid hsl(from var(--secondary-color) h s calc(l - 16));
+  border-bottom: var(--ds-border-width-hairline) solid hsl(from var(--secondary-color) h s calc(l - 16));
   color: var(--secondary-text-color);
   font-family: 'Courier New', Courier, monospace;
   margin-bottom: var(--ds-space-4);

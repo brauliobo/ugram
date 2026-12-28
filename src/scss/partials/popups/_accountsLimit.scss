@@ -8,7 +8,7 @@
   }
   .popup-container {
     padding: var(--ds-space-3);
-    max-width: 360px;
+    max-width: var(--ds-size-360);
     border-radius: var(--ds-radius-xl);
   }
 
@@ -27,32 +27,32 @@
 
     transform-origin: 50% 100%;
 
-    animation: accounts-limit-pin-animation 0.8s forwards linear;
+    animation: accounts-limit-pin-animation var(--ds-duration-long) forwards linear;
   }
 
   &__pin-icon {
     position: absolute;
-    top: 6px;
-    left: 12px;
+    top: var(--ds-space-1-5);
+    left: var(--ds-space-3);
     font-size: var(--ds-text-2xl);
     color: white;
   }
   &__pin-count {
     position: absolute;
-    top: 6px;
-    right: 12px;
+    top: var(--ds-space-1-5);
+    right: var(--ds-space-3);
     font-size: var(--ds-text-xl);
     line-height: var(--ds-leading-relaxed);
     color: white;
     font-weight: 500;
     opacity: 0;
     transform: translateY(100%);
-    animation: accounts-limit-pin-count-animation 0.12s forwards 0.4s;
+    animation: accounts-limit-pin-count-animation var(--ds-duration-fast) forwards var(--ds-duration-xl);
   }
 
   &__bar {
     display: flex;
-    height: 2rem;
+    height: var(--ds-space-8);
     margin: 0 var(--ds-space-1);
     margin-bottom: var(--ds-space-2);
 
@@ -60,7 +60,7 @@
     line-height: var(--ds-leading-relaxed);
     font-weight: 500;
 
-    --radius: 10px;
+    --radius: var(--ds-radius-md-lg);
   }
 
   &__bar-left {
@@ -109,7 +109,7 @@
 
 @keyframes accounts-limit-pin-animation {
   0% {
-    transform: translateX(-160px) rotate(-16deg);
+    transform: translateX(calc(var(--ds-size-160) * -1)) rotate(-16deg);
     opacity: 0.5;
   }
 

@@ -3,8 +3,8 @@
 .popup {
   :global {
     .popup-container {
-      width: 26.25rem;
-      height: calc(var(--100vh) - 6.5rem);
+      width: var(--ds-size-420);
+      height: calc(var(--100vh) - var(--ds-size-100));
       border-radius: var(--ds-radius-lg-xl);
       padding: 0;
     }
@@ -45,7 +45,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ds-space-3);
-  max-height: calc(var(--100vh) - 12rem);
+  max-height: calc(var(--100vh) - var(--ds-size-192));
   overflow: auto;
   padding: var(--ds-space-3) var(--ds-space-4);
 }
@@ -72,8 +72,8 @@
 
 .icon {
   display: grid;
-  width: 4rem;
-  height: 4rem;
+  width: var(--ds-space-16);
+  height: var(--ds-space-16);
   place-items: center;
   border-radius: 50%;
   background: linear-gradient(145deg, #a78bfa, #38bdf8);
@@ -91,11 +91,11 @@
 
 .check {
   position: absolute;
-  top: .4rem;
-  right: .4rem;
+  top: var(--ds-space-1-5);
+  right: var(--ds-space-1-5);
   display: grid;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
   place-items: center;
   border-radius: 50%;
   background: #8b5cf6;

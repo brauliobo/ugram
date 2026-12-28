@@ -3,6 +3,7 @@ const path = require('node:path');
 const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
 const SHELL_TARGET = 'shell';
 const DEFAULT_SHELL_BAR_HEIGHT = 38;
+const DEFAULT_DRAWER_WIDTH = 400;
 const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
 const DEFAULT_ACCOUNT_ID = 'default';
@@ -46,8 +47,10 @@ const EXTERNAL_SERVICE_CONFIG = {
 const MULTIMODAL_CHANNELS = {
   getState:          'ugram-multimodal-get-state',
   switchMode:        'ugram-multimodal-switch-mode',
+  focusWorkspace:    'ugram-multimodal-focus-workspace',
   setBounds:         'ugram-multimodal-set-bounds',
   setOverlayVisible: 'ugram-multimodal-set-overlay-visible',
+  setDrawerInset:    'ugram-multimodal-set-drawer-inset',
   navigate:          'ugram-multimodal-navigate',
   reload:            'ugram-multimodal-reload',
   goBack:            'ugram-multimodal-go-back',
@@ -64,7 +67,26 @@ const SERVICE_INTERNAL_CHANNELS = {
   badge:              'ugram-service-badge',
   share:              'ugram-service-share',
   receiveShare:       'ugram-service-receive-share',
-  receiveShareResult: 'ugram-service-receive-share-result'
+  receiveShareResult: 'ugram-service-receive-share-result',
+  automationEvent:    'ugram-service-automation-event',
+  notificationClick:  'ugram-service-notification-click'
+};
+
+const AUTOMATION_CHANNELS = {
+  getState:          'ugram-automation-get-state',
+  saveRule:          'ugram-automation-save-rule',
+  deleteRule:        'ugram-automation-delete-rule',
+  toggleRule:        'ugram-automation-toggle-rule',
+  setMasterEnabled:  'ugram-automation-set-master-enabled',
+  testRule:          'ugram-automation-test-rule',
+  clearRuns:         'ugram-automation-clear-runs',
+  clearSeen:         'ugram-automation-clear-seen',
+  listTelegramPeers: 'ugram-automation-list-telegram-peers',
+  triggerManual:     'ugram-automation-trigger-manual',
+  telegramIncoming:  'ugram-automation-telegram-incoming',
+  telegramRequest:   'ugram-automation-telegram-request',
+  telegramResponse:  'ugram-automation-telegram-response',
+  stateChanged:      'ugram-automation-state-changed'
 };
 
 const BRIDGE_CHANNELS = {
@@ -215,11 +237,13 @@ function formatShareText(item) {
 }
 
 module.exports = {
+  AUTOMATION_CHANNELS,
   BRIDGE_CHANNELS,
   clampBounds,
   createBaseWebPreferences,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
+  DEFAULT_DRAWER_WIDTH,
   DEFAULT_SHELL_BAR_HEIGHT,
   EXTERNAL_SERVICE_CONFIG,
   formatShareText,

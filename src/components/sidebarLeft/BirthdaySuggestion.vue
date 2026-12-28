@@ -101,7 +101,7 @@ button.birthday-suggestion-collapsed.hover-effect(
 
 .birthday-suggestion {
   position: relative;
-  min-height: 4.25rem;
+  min-height: var(--ds-size-68);
 }
 
 .birthday-suggestion-avatars {

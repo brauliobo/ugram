@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
 
-  --size: 100px;
+  --size: var(--ds-size-100);
   --icon-size: calc(var(--size) * 0.6);
 
   width: var(--size);

@@ -213,7 +213,7 @@ div.auto-delete-duration-wheel(:style="{'--option-size': optionSize + 'px'}" dat
   top: 50%;
   left: 0;
   width: 100%;
-  height: 1px;
+  height: var(--ds-space-px);
   background: linear-gradient(to right, transparent 5%, var(--primary-color) 45%, var(--primary-color) 55%, transparent 95%);
   pointer-events: none;
 }

@@ -362,7 +362,7 @@ div.my-stories-tab(
 <style scoped>
 .my-stories-tab,
 .search-super-content-stories {
-  min-height: calc(var(--100vh-inset) - 57px);
+  min-height: calc(var(--100vh-inset) - var(--ds-space-14));
 }
 
 .my-stories-header-actions,
@@ -373,7 +373,7 @@ div.my-stories-tab(
 }
 
 .my-stories-selection-count {
-  min-width: 5rem;
+  min-width: var(--ds-size-80);
   text-align: center;
   font-weight: 500;
 }
@@ -413,7 +413,7 @@ div.my-stories-tab(
 
 .my-stories-state,
 .my-stories-placeholder {
-  min-height: calc(var(--100vh-inset) - 96px);
+  min-height: calc(var(--100vh-inset) - var(--ds-size-96));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -464,13 +464,13 @@ div.my-stories-tab(
 }
 
 .my-stories-check {
-  top: .4rem;
-  inset-inline-end: .4rem;
+  top: var(--ds-space-1-5);
+  inset-inline-end: var(--ds-space-1-5);
 }
 
 .grid-item-pin {
-  bottom: .4rem;
-  inset-inline-start: .4rem;
+  bottom: var(--ds-space-1-5);
+  inset-inline-start: var(--ds-space-1-5);
 }
 
 .my-stories-load-more {

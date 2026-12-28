@@ -22,10 +22,10 @@
 }
 
 .button {
-  height: 42px;
+  height: var(--ds-space-10-5);
   width: auto;
   padding-inline: var(--ds-space-4);
-  width: 240px;
+  width: var(--ds-size-240);
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -36,7 +36,7 @@
 }
 
 .buttonPaidSearch {
-  height: 46px;
+  height: var(--ds-space-11-5);
   flex-direction: column;
   gap: 0;
 }

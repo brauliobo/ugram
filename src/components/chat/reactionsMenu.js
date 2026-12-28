@@ -39,8 +39,12 @@ const REACTIONS_MAX_LENGTH = 7;
 const REACTION_SIZE = 28; // 36
 const PADDING = 6;
 export const REACTION_CONTAINER_SIZE = REACTION_SIZE + PADDING * 2;
+// tdesktop parity (history_view_reactions_strip.cpp):
+// kHoverScale = 1.24, kHoverScaleDuration = 200ms
+export const REACTION_STRIP_HOVER_SCALE = 1.24;
+export const REACTION_STRIP_HOVER_SCALE_DURATION = 200;
 const CAN_USE_TRANSFORM = !IS_SAFARI;
-const SCALE_ON_HOVER = CAN_USE_TRANSFORM && false;
+const SCALE_ON_HOVER = CAN_USE_TRANSFORM;
 export class ChatReactionsMenu {
     constructor(options) {
         var _a, _b;
@@ -239,28 +243,59 @@ export class ChatReactionsMenu {
         //     scaleContainer.style.transform = transform;
         //   }
         // }
-        this.onMouseMove = (e) => {
-            var _a;
-            const reactionDiv = findUpClassName(e.target, REACTION_CLASS_NAME);
-            if (!reactionDiv) {
+        this.playSelectAnimationIfReady = (reactionDiv, players) => {
+            if(!players || players.selectAnimated) {
                 return;
             }
-            const players = this.reactionsMap.get(reactionDiv);
-            if (!players) {
-                return;
-            }
-            // do not play select animation when appearing
-            if (!((_a = players.appear) === null || _a === void 0 ? void 0 : _a.paused)) {
+            // Match tdesktop Strip::setSelected: do not play select animation while appearing
+            if(!players.appearDone && players.appear && !players.appear.paused) {
                 return;
             }
             const player = players.select;
-            if (!player) {
+            if(!player || !player.paused) {
                 return;
             }
-            if (player.paused) {
-                player.autoplay = true;
-                player.restart();
+            players.selectAnimated = true;
+            player.autoplay = true;
+            player.addEventListener('complete', () => {
+                if(this.hoveredReactionDiv !== reactionDiv) {
+                    players.selectAnimated = false;
+                }
+            }, {once: true});
+            player.restart();
+        };
+        this.setHoveredReaction = (reactionDiv) => {
+            if(this.hoveredReactionDiv === reactionDiv) {
+                return;
             }
+            const prevDiv = this.hoveredReactionDiv;
+            if(prevDiv) {
+                prevDiv.classList.remove('is-hovered');
+                const prevPlayers = this.reactionsMap.get(prevDiv);
+                if(prevPlayers && (!prevPlayers.select || prevPlayers.select.paused)) {
+                    prevPlayers.selectAnimated = false;
+                }
+            }
+            this.hoveredReactionDiv = reactionDiv;
+            if(!reactionDiv) {
+                return;
+            }
+            reactionDiv.classList.add('is-hovered');
+            const players = this.reactionsMap.get(reactionDiv);
+            if(!players) {
+                return;
+            }
+            if(players.availableReaction) {
+                warmUpReactionEffect(players.availableReaction);
+            }
+            this.playSelectAnimationIfReady(reactionDiv, players);
+        };
+        this.onMouseMove = (e) => {
+            const reactionDiv = findUpClassName(e.target, REACTION_CLASS_NAME);
+            this.setHoveredReaction(reactionDiv || undefined);
+        };
+        this.onMouseLeave = () => {
+            this.setHoveredReaction(undefined);
         };
         this.managers = options.managers;
         this.middlewareHelper = options.middleware ? options.middleware.create() : getMiddleware();
@@ -308,7 +343,8 @@ export class ChatReactionsMenu {
         this.animationGroup = `CHAT-MENU-REACTIONS-${Date.now()}`;
         animationIntersector.setOverrideIdleGroup(this.animationGroup, true);
         if (!IS_TOUCH_SUPPORTED) {
-            reactionsContainer.addEventListener('mousemove', this.onMouseMove);
+            this.listenerSetter.add(reactionsContainer)('mousemove', this.onMouseMove);
+            this.listenerSetter.add(reactionsContainer)('mouseleave', this.onMouseLeave);
         }
         attachClickEvent(reactionsContainer, (e) => {
             const reactionDiv = findUpClassName(e.target, REACTION_CLASS_NAME);
@@ -413,6 +449,7 @@ export class ChatReactionsMenu {
         this.inited = true;
     }
     cleanup() {
+        this.hoveredReactionDiv = undefined;
         this.middlewareHelper.clean();
         // this.scrollable.removeListeners();
         this.reactionsMap.clear();
@@ -458,12 +495,15 @@ export class ChatReactionsMenu {
         const players = {
             selectWrapper,
             appearWrapper,
-            reaction
+            reaction,
+            availableReaction,
+            appearDone: false,
+            selectAnimated: false
         };
         this.reactionsMap.set(reactionDiv, players);
         const middleware = this.middlewareHelper.get();
-        const hoverScale = IS_TOUCH_SUPPORTED || !SCALE_ON_HOVER ? 1 : 1.25;
-        const size = REACTION_SIZE * hoverScale;
+        const hoverScale = IS_TOUCH_SUPPORTED || !SCALE_ON_HOVER ? 1 : REACTION_STRIP_HOVER_SCALE;
+        const size = Math.round(REACTION_SIZE * hoverScale);
         const loadPromises = [];
         const options = {
             width: size,
@@ -475,6 +515,25 @@ export class ChatReactionsMenu {
             middleware,
             loadPromises
         };
+        const bindAppearToSelect = (player, selectLoadPromise) => {
+            assumeType(player);
+            players.appear = player;
+            player.addEventListener('complete', () => {
+                players.appearDone = true;
+                selectLoadPromise.then((selectPlayer) => {
+                    if(!middleware() || !selectPlayer) {
+                        return;
+                    }
+                    assumeType(selectPlayer);
+                    appearWrapper.classList.add('hide');
+                    selectWrapper.classList.remove('hide');
+                    players.select = selectPlayer;
+                    if(this.hoveredReactionDiv === reactionDiv) {
+                        this.playSelectAnimationIfReady(reactionDiv, players);
+                    }
+                }, noop);
+            }, {once: true});
+        };
         const canUseAnimations = this.canUseAnimations();
         const isPaidReaction = reaction._ === 'reactionPaid';
         this.container.append(reactionDiv);
@@ -482,6 +541,11 @@ export class ChatReactionsMenu {
             appearWrapper.append(StarsStar());
         }
         else if (isPaidReaction && canUseAnimations) {
+            const selectLoadPromise = lottieLoader.loadAnimationAsAsset(Object.assign({ container: selectWrapper, loop: false, autoplay: false }, options), 'StarReactionSelect').then((selectPlayer) => {
+                assumeType(selectPlayer);
+                players.select = selectPlayer;
+                return lottieLoader.waitForFirstFrame(selectPlayer);
+            }).catch(noop);
             const promise = lottieLoader.loadAnimationAsAsset({
                 container: appearWrapper,
                 loop: false,
@@ -491,20 +555,7 @@ export class ChatReactionsMenu {
                 skipRatio: 1,
                 middleware,
                 group: this.animationGroup
-            }, 'StarReactionAppear').then((player) => {
-                players.appear = player;
-                const selectLoadPromise = lottieLoader.loadAnimationAsAsset(Object.assign({ container: selectWrapper, loop: false, autoplay: false }, options), 'StarReactionSelect');
-                player.addEventListener('enterFrame', (frameNo) => {
-                    if (player.maxFrame === frameNo) {
-                        selectLoadPromise.then((selectPlayer) => {
-                            assumeType(selectPlayer);
-                            appearWrapper.classList.add('hide');
-                            selectWrapper.classList.remove('hide');
-                            players.select = selectPlayer;
-                        }, noop);
-                    }
-                });
-            });
+            }, 'StarReactionAppear').then((player) => bindAppearToSelect(player, selectLoadPromise));
             loadPromises.push(promise);
         }
         else if (!canUseAnimations || !availableReaction) {
@@ -539,28 +590,12 @@ export class ChatReactionsMenu {
             }
         }
         else {
-            let isFirst = true;
-            wrapSticker(Object.assign({ doc: availableReaction.appear_animation, div: appearWrapper, play: true, liteModeKey: false }, options)).then(({ render }) => render).then((player) => {
+            const selectLoadPromise = wrapSticker(Object.assign({ doc: availableReaction.select_animation, div: selectWrapper, play: false, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => {
                 assumeType(player);
-                players.appear = player;
-                player.addEventListener('enterFrame', (frameNo) => {
-                    if (player.maxFrame === frameNo) {
-                        selectLoadPromise.then((selectPlayer) => {
-                            assumeType(selectPlayer);
-                            appearWrapper.classList.add('hide');
-                            selectWrapper.classList.remove('hide');
-                            if (isFirst) {
-                                players.select = selectPlayer;
-                                isFirst = false;
-                            }
-                        }, noop);
-                    }
-                });
-            }, noop);
-            const selectLoadPromise = wrapSticker(Object.assign({ doc: availableReaction.select_animation, div: selectWrapper, liteModeKey: false }, options)).then(({ render }) => render).then((player) => {
-                assumeType(player);
+                players.select = player;
                 return lottieLoader.waitForFirstFrame(player);
             }).catch(noop);
+            wrapSticker(Object.assign({ doc: availableReaction.appear_animation, div: appearWrapper, play: true, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => bindAppearToSelect(player, selectLoadPromise), noop);
         }
         scaleContainer.append(appearWrapper);
         selectWrapper && scaleContainer.append(selectWrapper);

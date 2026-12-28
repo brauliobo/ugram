@@ -293,8 +293,8 @@ footer.popup-footer.abitlarger
 }
 
 .star-reaction-checkbox-row input {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
   accent-color: var(--primary-color);
 }
 </style>

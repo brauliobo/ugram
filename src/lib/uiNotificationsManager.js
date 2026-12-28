@@ -61,6 +61,15 @@ function wrapUserName(user) {
     name = limitSymbols(name, 12, 15);
     return wrapPlainText(name);
 }
+function focusTelegramWorkspace() {
+    const multimodal = typeof window !== 'undefined' ? window.electronHelpers?.multimodal : undefined;
+    if(typeof multimodal?.focusWorkspace === 'function') {
+        return Promise.resolve(multimodal.focusWorkspace('telegram')).catch(() => {});
+    }
+    if(typeof multimodal?.switchMode === 'function') {
+        return Promise.resolve(multimodal.switchMode('telegram')).catch(() => {});
+    }
+}
 export class UiNotificationsManager {
     constructor() {
         this.flushNotificationCancels = () => {
@@ -328,6 +337,7 @@ export class UiNotificationsManager {
             if (!peerId && !isStoryReaction) {
                 return;
             }
+            void focusTelegramWorkspace();
             this.topMessagesDeferred.then(async() => {
                 const managers = rootScope.managers;
                 if (isStoryReaction) {
@@ -804,6 +814,7 @@ export class UiNotificationsManager {
             var _a;
             this.log('notification onclick');
             notification.close();
+            void focusTelegramWorkspace();
             appNavigationController.focus();
             this.clear(pushData.accountNumber);
             (_a = data.onclick) === null || _a === void 0 ? void 0 : _a.call(data);

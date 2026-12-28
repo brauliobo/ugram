@@ -13,24 +13,24 @@
   transform: translate(-50%, -50%) translateY(var(--translate-y)) rotate(var(--rotate)) scale(0.75);
 
   @include animation-level-global(2) {
-    transition: transform 0.1s;
+    transition: transform var(--ds-duration-xs);
   }
 
   &.first {
     --rotate: 180deg;
-    --translate-y: -5px;
+    --translate-y: calc(var(--ds-space-1-25) * -1);
 
     &.toggled {
-      --translate-y: 5px;
+      --translate-y: var(--ds-space-1-25);
     }
   }
 
   &.second {
     --rotate: 0deg;
-    --translate-y: 5px;
+    --translate-y: var(--ds-space-1-25);
 
     &.toggled {
-      --translate-y: -5px;
+      --translate-y: calc(var(--ds-space-1-25) * -1);
     }
   }
 }

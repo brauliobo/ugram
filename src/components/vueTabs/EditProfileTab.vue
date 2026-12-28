@@ -473,8 +473,8 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
 }
 
 .edit-profile-username-order .btn-icon {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--ds-space-9);
+  height: var(--ds-space-9);
 }
 
 .sidebar-left-section-caption p {

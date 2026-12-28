@@ -318,19 +318,19 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .create-poll {
   display: flex;
-  width: min(26.25rem, calc(100vw - 2rem));
-  max-height: min(50rem, calc(100vh - 2rem));
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: min(var(--ds-size-800), calc(100vh - var(--ds-space-8)));
   flex-direction: column;
 }
 
 .create-poll__header {
   display: grid;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   padding: var(--ds-space-3) var(--ds-space-4);
   align-items: center;
-  grid-template-columns: 2.5rem 1fr auto;
+  grid-template-columns: var(--ds-space-10) 1fr auto;
   gap: var(--ds-space-2);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: var(--ds-border);
 }
 
 .create-poll__title,
@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
 }
 
 .create-poll__submit {
-  min-width: 5rem;
+  min-width: var(--ds-size-80);
   border-radius: var(--ds-radius-xl);
 }
 
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
   display: grid;
   padding: var(--ds-space-4);
   gap: var(--ds-space-3);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: var(--ds-border);
 }
 
 .create-poll__section-title {
@@ -379,9 +379,9 @@ onBeforeUnmount(() => {
 
 .create-poll__duration select {
   width: 100%;
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: 1px solid var(--input-border-color, var(--border-color));
+  border: var(--ds-border-width-hairline) solid var(--input-border-color, var(--border-color));
   border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
   background: var(--surface-color, var(--background-color));
@@ -410,10 +410,10 @@ onBeforeUnmount(() => {
 
 .create-poll__correct,
 .create-poll__reorder button {
-  width: 2rem;
-  height: 2rem;
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
   padding: 0;
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: 50%;
   color: var(--primary-color);
   background: transparent;
@@ -425,15 +425,15 @@ onBeforeUnmount(() => {
 }
 
 .create-poll__reorder button {
-  width: 1.5rem;
-  height: 1.25rem;
+  width: var(--ds-space-6);
+  height: var(--ds-space-5);
   border-radius: var(--ds-radius-xs);
   line-height: 1;
 }
 
 .create-poll__setting,
 .create-poll__subrow {
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   justify-content: space-between;
 }
 
@@ -446,8 +446,8 @@ onBeforeUnmount(() => {
 }
 
 .create-poll__setting input {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
 }
 
 .create-poll__setting.is-disabled {
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
   display: grid;
   padding-inline-start: var(--ds-space-3);
   gap: var(--ds-space-3);
-  border-inline-start: 2px solid var(--primary-color);
+  border-inline-start: var(--ds-border-primary);
 }
 
 .create-poll__duration > label {
@@ -483,8 +483,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 600px) {
   .create-poll {
-    width: calc(100vw - 2rem);
-    max-height: calc(100dvh - 2rem);
+    width: calc(100vw - var(--ds-space-8));
+    max-height: calc(100dvh - var(--ds-space-8));
   }
 
   .create-poll__header {
@@ -497,7 +497,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 601px) and (max-width: 900px) {
   .create-poll {
-    width: min(32rem, calc(100vw - 3rem));
+    width: min(var(--ds-size-512), calc(100vw - var(--ds-space-12)));
   }
 }
 </style>

@@ -1,15 +1,15 @@
 @use "../../shared" as *;
 
  .popup-delete-megagroup-messages {
-  --popup-max-width: 420px;
-  --popup-min-width: 360px;
+  --popup-max-width: var(--ds-size-420);
+  --popup-min-width: var(--ds-size-360);
   --disabled-opacity: 1;
   $parent: ".popup";
   @include text-overflow(true);
 
   #{$parent} {
     &-container {
-      max-height: calc(var(--100vh) - 5rem);
+      max-height: calc(var(--100vh) - var(--ds-size-80));
     }
 
     &-body {
@@ -66,7 +66,7 @@
 
   &-avatars {
     --margin-right: calc(var(--ds-space-4-5) * -1);
-    --border-size: 2px;
+    --border-size: var(--ds-space-0-5);
   }
 
   .scrollable-y {

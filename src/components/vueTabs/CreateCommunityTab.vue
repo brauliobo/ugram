@@ -207,7 +207,7 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
 
 .community-create-actions .btn-primary {
   inline-size: 100%;
-  min-block-size: 3rem;
+  min-block-size: var(--ds-space-12);
   border-radius: var(--ds-radius-lg);
 }
 

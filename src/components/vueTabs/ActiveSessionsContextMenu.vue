@@ -86,18 +86,18 @@ Teleport(v-if="open" :to="overlayRoot")
 .active-sessions-context-menu {
   position: fixed;
   z-index: 1001;
-  min-width: 10rem;
+  min-width: var(--ds-size-160);
   padding: var(--ds-space-1-5);
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
-  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .2);
+  box-shadow: 0 var(--ds-space-2) var(--ds-space-6) rgba(0, 0, 0, .2);
 }
 
 .active-sessions-context-menu-item {
   display: flex;
   width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--ds-space-10);
   align-items: center;
   gap: var(--ds-space-3);
   padding: var(--ds-space-2) var(--ds-space-3);

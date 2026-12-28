@@ -33,7 +33,7 @@
 
 .photo,
 .photo :global(.media-photo) {
-  width: 2rem !important;
-  height: 2rem !important;
+  width: var(--ds-space-8) !important;
+  height: var(--ds-space-8) !important;
   border-radius: var(--ds-radius-xs);
 }

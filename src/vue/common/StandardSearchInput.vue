@@ -115,7 +115,7 @@ defineExpose({
   width: 100%;
   min-height: var(--ds-bar-height);
   padding: 0 var(--ds-space-3);
-  border: 1px solid var(--ds-border-subtle);
+  border: var(--ds-border-subtle-line);
   border-radius: var(--ds-radius-pill);
   background: var(--ds-surface-subtle);
   color: var(--ds-text-primary);

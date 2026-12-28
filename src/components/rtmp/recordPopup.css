@@ -1,5 +1,5 @@
 .rtmp-record-popup .popup-container {
-  max-width: 420px;
+  max-width: var(--ds-size-420);
   border-radius: var(--ds-radius-xl);
 }
 
@@ -25,7 +25,7 @@
 .rtmp-record-popup-preview {
   background: var(--background-color);
   margin: var(--ds-space-2) calc(var(--ds-space-4) * -1) 0;
-  width: calc(100% + 32px);
+  width: calc(100% + var(--ds-space-8));
   padding: var(--ds-space-3);
   display: flex;
   flex-direction: column;
@@ -38,7 +38,7 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 4px;
+  height: var(--ds-space-1);
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0));
 }
 
@@ -56,21 +56,21 @@
 }
 
 .rtmp-record-popup-preview-img {
-  box-shadow: 0px 1px 4px 0px rgba(0, 0, 0, 0.05);
+  box-shadow: 0px var(--ds-space-px) var(--ds-space-1) 0px rgba(0, 0, 0, 0.05);
 }
 
 .rtmp-record-popup-preview-img_audio {
   margin-top: var(--ds-space-10);
   margin-bottom: var(--ds-space-4-5);
-  width: 168px;
-  height: 64px;
+  width: var(--ds-size-160);
+  height: var(--ds-space-16);
   border-radius: var(--ds-radius-md-lg);
 }
 
 .rtmp-record-popup-button {
   --ripple-color: rgba(255, 255, 255, 0.1);
   width: 100%;
-  height: 48px;
+  height: var(--ds-space-12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,14 +96,14 @@
 }
 
 .rtmp-record-popup-preview-img_videoH {
-  width: 110px;
-  height: 72px;
+  width: var(--ds-size-112);
+  height: var(--ds-size-72);
   cursor: pointer;
 }
 
 .rtmp-record-popup-preview-img_videoV {
-  width: 72px;
-  height: 110px;
+  width: var(--ds-size-72);
+  height: var(--ds-size-112);
   cursor: pointer;
 }
 
@@ -111,10 +111,10 @@
 .rtmp-record-popup-preview-img_videoV {
   border-radius: var(--ds-radius-lg);
   padding: 0;
-  transition: all 0.05s ease-in-out;
+  transition: all var(--ds-duration-instant) ease-in-out;
 }
 
 .rtmp-record-popup-preview-img_active {
-  border: 2px solid var(--primary-color);
-  transition: all 0.05s ease-in-out;
+  border: var(--ds-border-primary);
+  transition: all var(--ds-duration-instant) ease-in-out;
 }

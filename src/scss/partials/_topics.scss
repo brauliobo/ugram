@@ -21,7 +21,7 @@
     }
 
     &.is-floating {
-      --offset: 5rem;
+      --offset: var(--ds-size-80);
       --width: calc(100% - var(--offset));
       transform: translateX(calc(100% * var(--reflect)));
       overflow: unset !important;
@@ -31,7 +31,7 @@
       inset-inline-end: 0;
       z-index: 1;
       pointer-events: all;
-      border-inline-start: 1px solid var(--border-color);
+      border-inline-start: var(--ds-border);
     }
 
     &.is-visible {
@@ -99,7 +99,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 1.5rem;
+      height: var(--ds-space-6);
       padding: 0 var(--ds-space-2);
       color: var(--color);
       font-weight: var(--font-weight-bold);
@@ -139,7 +139,7 @@
   }
 
   &-icon {
-    --size: 1.25rem;
+    --size: var(--ds-space-5);
     --custom-emoji-size: var(--size);
     font-size: calc(var(--size) / 2);
     line-height: 1.875 !important;
@@ -204,12 +204,12 @@
     position: absolute;
 
     .topic-icon {
-      --size: 4rem;
+      --size: var(--ds-space-16);
     }
 
     &-container {
-      width: 100px;
-      height: 100px;
+      width: var(--ds-size-100);
+      height: var(--ds-size-100);
       margin: 0 auto;
       position: relative;
       display: flex;
@@ -247,7 +247,7 @@
 }
 
 .topic-dialogs-override .chatlist-chat {
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   padding-inline-start: var(--ds-space-3);
 }
 
@@ -260,8 +260,8 @@
   inset-inline-end: 0;
   bottom: 0;
   z-index: 2;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-11);
   padding: 0;
   border: 0;
   background: transparent;
@@ -272,16 +272,16 @@
   &:focus-visible,
   &:active {
     opacity: 1;
-    outline: 2px solid var(--primary-color);
-    outline-offset: -3px;
+    outline: var(--ds-border-width-medium) solid var(--primary-color);
+    outline-offset: calc(var(--ds-space-0-75) * -1);
   }
 }
 
 .forum-topic-reorder-handle__grip {
   display: inline-block;
-  width: 1rem;
-  height: .75rem;
-  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / .375rem .375rem;
+  width: var(--ds-space-4);
+  height: var(--ds-space-3);
+  background: radial-gradient(circle, currentColor var(--ds-space-px), transparent var(--ds-space-px)) 0 0 / var(--ds-space-1-5) var(--ds-space-1-5);
 }
 
 .topic-dialogs-override .chatlist-chat.forum-topic-pinned:hover .forum-topic-reorder-handle {

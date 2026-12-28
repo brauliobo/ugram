@@ -3,7 +3,7 @@
 .popup {
   :global {
     .popup-container {
-      width: 26.25rem;
+      width: var(--ds-size-420);
       border-radius: var(--ds-radius-lg-xl);
       padding: 0;
     }
@@ -20,7 +20,7 @@
       padding-top: var(--ds-space-3);
 
       .btn-primary {
-        height: 48px;
+        height: var(--ds-space-12);
         line-height: var(--ds-leading-display);
       }
     }

@@ -9,6 +9,7 @@ import {describe, expect, it, vi} from 'vitest';
 const {
   clampBounds,
   computeCleanUserAgent,
+  configureDefaultSession,
   createMultimodalShell,
   DEFAULT_ACCOUNT_ID,
   getServicePartition,
@@ -16,7 +17,8 @@ const {
   makeViewKey,
   MAX_CONSOLE_ENTRIES,
   MULTIMODAL_CHANNELS,
-  SERVICE_INTERNAL_CHANNELS
+  SERVICE_INTERNAL_CHANNELS,
+  SERVICE_NOTIFICATION_HOOK_SCRIPT
 } = require('./multimodalShell');
 const {VALID_SHARE_TARGETS} = require('./multimodalConstants');
 
@@ -46,6 +48,7 @@ function createMockWebContents(initialUrl = '') {
     executeJavaScript:    vi.fn(async(code) => `eval:${code}`),
     openDevTools:         vi.fn(),
     inspectElement:       vi.fn(),
+    focus:                vi.fn(),
     send:                 vi.fn(),
     close:                vi.fn(() => {
       destroyed = true;
@@ -70,6 +73,11 @@ function createHarness(options = {}) {
   const childViews = [];
   const mainWindow = {
     isDestroyed:      vi.fn(() => false),
+    isMinimized:      vi.fn(() => false),
+    isVisible:        vi.fn(() => true),
+    restore:          vi.fn(),
+    show:             vi.fn(),
+    focus:            vi.fn(),
     getContentBounds: vi.fn(() => ({x: 0, y: 0, width: 1280, height: 860})),
     setTitle:         vi.fn(),
     webContents:      mainWebContents,
@@ -758,6 +766,150 @@ describe('Electron multi-modal shell', () => {
     const extRes = windowOpenHandler({url: 'https://example.com', frameName: '_blank'});
     expect(extRes).toEqual({action: 'deny'});
     expect(openExternal).toHaveBeenCalledWith('https://example.com');
+
+    shell.destroy();
+  });
+
+  it('keeps active Telegram and external views mounted and interactive using drawer right-inset when Bridge drawer opens', async() => {
+    const {childViews, createdViews, shell} = createHarness({
+      telegramUrl: 'http://localhost:18180/'
+    });
+
+    const tgView = createdViews[0];
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.visible).toBe(true);
+    expect(tgView.bounds).toEqual({x: 0, y: 38, width: 1280, height: 822});
+
+    // Opening Bridge drawer via rightInset resizes Telegram instead of unmounting/hiding it
+    shell.setOverlayVisible({open: false, rightInset: 400});
+    expect(shell.getState().overlayVisible).toBe(false);
+    expect(shell.getState().drawerRightInset).toBe(400);
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.visible).toBe(true);
+    expect(tgView.bounds).toEqual({x: 0, y: 38, width: 880, height: 822});
+
+    // Switching to Reddit while drawer is open mounts Reddit with the same right-inset
+    await shell.switchMode('reddit');
+    const redditView = createdViews[1];
+    expect(childViews).toEqual([redditView]);
+    expect(redditView.visible).toBe(true);
+    expect(redditView.bounds).toEqual({x: 0, y: 38, width: 880, height: 822});
+
+    // Updating inset via setDrawerInset clamps narrow viewports to at least 320px
+    shell.setBounds({x: 0, y: 38, width: 600, height: 700});
+    shell.setDrawerInset(400);
+    expect(redditView.bounds).toEqual({x: 0, y: 38, width: 320, height: 700});
+
+    // Closing drawer restores full bounds without remounting
+    shell.setBounds({x: 0, y: 38, width: 1280, height: 822});
+    shell.setOverlayVisible({open: false, rightInset: 0});
+    expect(shell.getState().drawerRightInset).toBe(0);
+    expect(childViews).toEqual([redditView]);
+    expect(redditView.visible).toBe(true);
+    expect(redditView.bounds).toEqual({x: 0, y: 38, width: 1280, height: 822});
+
+    shell.destroy();
+  });
+
+  it('grants notifications unconditionally across defaultSession and all service sessions regardless of origin', async() => {
+    const defaultSes = {
+      setPermissionRequestHandler:   vi.fn(),
+      setPermissionCheckHandler:     vi.fn(),
+      setDisplayMediaRequestHandler: vi.fn()
+    };
+    const isAllowedOrigin = (url) => url.startsWith('ugram://app');
+    configureDefaultSession(defaultSes, {isAllowedOrigin});
+
+    const defaultReq = defaultSes.setPermissionRequestHandler.mock.calls[0][0];
+    const defaultCheck = defaultSes.setPermissionCheckHandler.mock.calls[0][0];
+
+    // Notifications are always granted on defaultSession even for external/arbitrary origins
+    const notifCb = vi.fn();
+    defaultReq({}, 'notifications', notifCb, {requestingUrl: 'https://external.example.org/alerts'});
+    expect(notifCb).toHaveBeenCalledWith(true);
+    expect(defaultCheck({}, 'notifications', 'https://external.example.org')).toBe(true);
+
+    // Media/clipboard/fullscreen are granted for our app origin and denied for untrusted origins
+    const appMediaCb = vi.fn();
+    defaultReq({}, 'media', appMediaCb, {requestingUrl: 'ugram://app/index.html'});
+    expect(appMediaCb).toHaveBeenCalledWith(true);
+    expect(defaultCheck({}, 'fullscreen', 'ugram://app')).toBe(true);
+
+    const evilMediaCb = vi.fn();
+    defaultReq({}, 'media', evilMediaCb, {requestingUrl: 'https://evil.example.com/'});
+    expect(evilMediaCb).toHaveBeenCalledWith(false);
+    expect(defaultCheck({}, 'media', 'https://evil.example.com')).toBe(false);
+
+    // Service sessions also unconditionally allow notifications for any origin
+    const {createdViews, partitionSessions, shell} = createHarness();
+    await shell.switchMode('x');
+    const xView = createdViews[0];
+    const xSes = partitionSessions.get('persist:ugram-x');
+    const xReq = xSes.setPermissionRequestHandler.mock.calls[0][0];
+    const xCheck = xSes.setPermissionCheckHandler.mock.calls[0][0];
+
+    const xNotifCb = vi.fn();
+    xReq(xView.webContents, 'notifications', xNotifCb, {requestingUrl: 'https://arbitrary-cdn.example.net/'});
+    expect(xNotifCb).toHaveBeenCalledWith(true);
+    expect(xCheck(xView.webContents, 'notifications', 'https://arbitrary-cdn.example.net')).toBe(true);
+
+    shell.destroy();
+  });
+
+  it('focusWorkspace restores/shows/focuses mainWindow, switches workspace & account, and relays service notification clicks', async() => {
+    const {
+      childViews,
+      createdViews,
+      ipcHandlers,
+      ipcListeners,
+      mainWindow,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18180/'
+    });
+
+    const tgView = createdViews[0];
+    await shell.switchMode('x');
+    const xView = createdViews[1];
+
+    // dom-ready injects main-world Notification click hook into service view
+    xView.webContents.emit('dom-ready');
+    expect(xView.webContents.executeJavaScript).toHaveBeenCalledWith(SERVICE_NOTIFICATION_HOOK_SCRIPT, true);
+
+    // Simulate window minimized and hidden in tray while overlay was open on X
+    mainWindow.isMinimized.mockReturnValue(true);
+    mainWindow.isVisible.mockReturnValue(false);
+    shell.setOverlayVisible(true);
+
+    // Clicking a Telegram notification invokes focusWorkspace('telegram')
+    const focusHandler = ipcHandlers.get(MULTIMODAL_CHANNELS.focusWorkspace);
+    const state = await focusHandler({}, {mode: 'telegram'});
+
+    expect(mainWindow.restore).toHaveBeenCalledOnce();
+    expect(mainWindow.show).toHaveBeenCalledOnce();
+    expect(mainWindow.focus).toHaveBeenCalledOnce();
+    expect(state.activeMode).toBe('telegram');
+    expect(state.overlayVisible).toBe(false);
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.webContents.focus).toHaveBeenCalledOnce();
+
+    // Add a second WhatsApp account, switch back to Telegram, then simulate a notification click from wa2
+    await shell.switchMode('whatsapp');
+    await shell.addAccount('whatsapp', {label: 'Work WA'});
+    const wa2View = createdViews[3];
+    await shell.switchMode('telegram');
+    expect(shell.getState().activeMode).toBe('telegram');
+
+    mainWindow.focus.mockClear();
+    const onNotifClick = ipcListeners.get(SERVICE_INTERNAL_CHANNELS.notificationClick);
+    onNotifClick({sender: wa2View.webContents});
+    await Promise.resolve();
+
+    expect(mainWindow.focus).toHaveBeenCalledOnce();
+    expect(shell.getState().activeMode).toBe('whatsapp');
+    expect(shell.getState().views.whatsapp.activeAccountId).toBe('acc-2');
+    expect(childViews).toEqual([wa2View]);
+    expect(wa2View.webContents.focus).toHaveBeenCalledOnce();
 
     shell.destroy();
   });

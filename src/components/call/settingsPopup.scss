@@ -1,7 +1,7 @@
 @use "../../scss/variables" as *;
 
 .call-settings-popup {
-  --popup-width: 420px;
+  --popup-width: var(--ds-size-420);
 }
 
 .call-settings-popup-meter-wrap,
@@ -14,13 +14,13 @@
   background-color: var(--light-secondary-text-color);
   border-radius: var(--ds-radius-xs);
   overflow: hidden;
-  height: 8px;
+  height: var(--ds-space-2);
 
   &__fill {
     height: 100%;
     background-color: var(--primary-color);
     border-radius: var(--ds-radius-xs);
-    transition: width 80ms linear;
+    transition: width var(--ds-duration-xs) linear;
   }
 }
 

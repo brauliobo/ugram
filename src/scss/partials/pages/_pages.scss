@@ -41,7 +41,7 @@
 
   &-exiting {
     opacity: 0;
-    transform: translateY(18px) scale(1.01);
+    transform: translateY(var(--ds-space-4-5)) scale(1.01);
   }
 }
 

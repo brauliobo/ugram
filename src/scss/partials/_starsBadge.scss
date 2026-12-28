@@ -1,7 +1,7 @@
 .stars-badge-base {
   position: absolute;
 
-  height: 20px;
+  height: var(--ds-space-5);
   border-radius: var(--ds-radius-md-lg);
 
   padding-left: var(--ds-space-1);
@@ -31,8 +31,8 @@
 
   --scale: 0;
 
-  transform: translate(-50%, -11px) scale(var(--scale));
-  transform-origin: center 50px;
+  transform: translate(-50%, calc(var(--ds-space-2-5) * -1)) scale(var(--scale));
+  transform-origin: center var(--ds-space-12-5);
   transition: transform var(--motion-duration-standard) var(--motion-easing-standard), opacity var(--motion-duration-standard) var(--motion-easing-standard);
 
   z-index: 4;
@@ -42,7 +42,7 @@
   }
 
   &--active .stars-badge-base__icon {
-    animation: btn-send-stars-badge-icon-rotate 1.25s ease forwards;
+    animation: btn-send-stars-badge-icon-rotate var(--ds-duration-long) ease forwards;
   }
 
   @keyframes btn-send-stars-badge-icon-rotate {
@@ -56,8 +56,8 @@
 }
 
 .dialog-stars-badge {
-  top: 2px;
-  left: 58px;
+  top: var(--ds-space-0-5);
+  left: var(--ds-space-14-5);
 
   transform: translate(-100%);
 

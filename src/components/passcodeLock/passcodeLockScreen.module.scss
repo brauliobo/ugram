@@ -16,7 +16,7 @@
 .Card {
   z-index: 1;
 
-  width: 320px;
+  width: var(--ds-size-320);
   max-width: 100%;
   padding: var(--ds-space-4) var(--ds-space-6);
   border-radius: var(--ds-radius-2xl);
@@ -45,11 +45,11 @@
 }
 
 .Input {
-  --height: 3rem;
+  --height: var(--ds-space-12);
 }
 
 .SubmitButton {
-  height: 3rem;
+  height: var(--ds-space-12);
 }
 
 .LogoutButton {
@@ -57,7 +57,7 @@
   color: inherit;
   text-decoration: underline;
 
-  transition: color 0.1s;
+  transition: color var(--ds-duration-xs);
   &:hover {
     color: hsl(from currentColor h s calc(l - 15));
   }
@@ -66,15 +66,15 @@
   :global(.is-mobile) &::before {
     content: '';
     position: absolute;
-    left: -0.5rem;
-    right: -0.5rem;
-    top: -0.5rem;
-    bottom: -0.5rem;
+    left: calc(var(--ds-space-2) * -1);
+    right: calc(var(--ds-space-2) * -1);
+    top: calc(var(--ds-space-2) * -1);
+    bottom: calc(var(--ds-space-2) * -1);
   }
 }
 
 :global(.passcode-error) {
-  min-height: 1.25rem;
+  min-height: var(--ds-space-5);
   margin-top: var(--ds-space-1-5);
   color: var(--danger-color);
   font-size: var(--ds-text-md);

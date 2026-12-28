@@ -10,7 +10,7 @@
       padding-bottom: var(--ds-space-2);
 
       .transition {
-        height: 3rem;
+        height: var(--ds-space-12);
 
         &-item {
           display: flex;
@@ -21,7 +21,7 @@
     }
 
     &-container {
-      max-height: calc(var(--100vh) - 5rem);
+      max-height: calc(var(--100vh) - var(--ds-size-80));
       padding-bottom: 0;
       padding-top: var(--ds-space-2);
     }
@@ -54,7 +54,7 @@
   }
 
   &-tab {
-    width: 22rem;
+    width: var(--ds-size-360);
     background-color: var(--surface-color) !important;
     padding-bottom: var(--ds-space-4);
 
@@ -94,8 +94,8 @@
   }
 
   .media-sticker-wrapper {
-    width: 130px;
-    height: 130px;
+    width: var(--ds-size-128);
+    height: var(--ds-size-128);
     position: relative;
     margin: 0 auto;
   }

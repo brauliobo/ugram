@@ -10,8 +10,8 @@ $menu-height: 3.0625rem;
 $menu-search-translateY: -#{$menu-height};
 
 .emoji-dropdown {
-  --width: 23.875rem;
-  --height: 26.25rem;
+  --width: var(--ds-size-384);
+  --height: var(--ds-size-420);
 	display: flex/*  !important */;
 	flex-direction: column;
 	width: var(--width);
@@ -23,10 +23,10 @@ $menu-search-translateY: -#{$menu-height};
 	flex: 1 1 auto;
   position: absolute;
   inset-inline-end: 0;
-  bottom: calc(var(--chat-input-height) + .5rem);
-  max-width: calc(100% - 1rem);
-  max-height: 26.25rem;
-  box-shadow: 0px 5px 10px 5px rgba(16, 35, 47, .14);
+  bottom: calc(var(--chat-input-height) + var(--ds-space-2));
+  max-width: calc(100% - var(--ds-space-4));
+  max-height: var(--ds-size-420);
+  box-shadow: 0px var(--ds-space-1-25) var(--ds-space-2-5) var(--ds-space-1-25) rgba(16, 35, 47, .14);
   z-index: 4;
   border-radius: var(--ds-radius-2xl);
   transition: transform var(--esg-transition), opacity var(--esg-transition);
@@ -43,12 +43,12 @@ $menu-search-translateY: -#{$menu-height};
   }
 
   &.smaller {
-    --height: 20rem;
-    max-height: 20rem;
+    --height: var(--ds-size-320);
+    max-height: var(--ds-size-320);
   }
 
   &.is-standalone {
-    transform-origin: calc(9rem * var(--reflect)) 4.625rem;
+    transform-origin: calc(var(--ds-size-144) * var(--reflect)) var(--ds-size-72);
     transform: scale(.85);
     bottom: auto;
     // Physical `right`, not `inset-inline-start`: --top/--left are physical viewport
@@ -57,13 +57,13 @@ $menu-search-translateY: -#{$menu-height};
     // `inset-inline-start: auto` here becomes `left: auto` in the bundle, beating the
     // `left` below and pinning the panel to the base rule's `inset-inline-end: 0`.
     right: auto;
-    top: string.unquote('min(100vh - var(--height) - .5rem, var(--top))');
-    left: string.unquote('min(100vw - var(--width) - .5rem, max(.5rem, var(--left)))');
+    top: string.unquote('min(100vh - var(--height) - var(--ds-space-2), var(--top))');
+    left: string.unquote('min(100vw - var(--width) - var(--ds-space-2), max(var(--ds-space-2), var(--left)))');
   }
 
   &.is-under {
     --width: 100%;
-    --height: min(282px, calc(var(--100vh-inset) - 135px));
+    --height: min(var(--ds-size-280), calc(var(--100vh-inset) - var(--ds-size-136)));
     position: relative;
     transform: none;
     inset: unset;
@@ -96,7 +96,7 @@ $menu-search-translateY: -#{$menu-height};
 		justify-content: center;
 		//font-weight: 500;
 		border: none;
-		border-top: 1px solid var(--border-color);
+		border-top: var(--ds-border);
 
     &:after {
       content: none;
@@ -175,13 +175,13 @@ $menu-search-translateY: -#{$menu-height};
 
     &-down {
       .is-searching & {
-        transform: translateY(.5rem);
+        transform: translateY(var(--ds-space-2));
       }
     }
   }
 
   &-menu {
-    --item-size: 1.875rem;
+    --item-size: var(--ds-space-7-5);
 		width: 100%;
 		height: $menu-height;
     min-height: $menu-height;
@@ -195,7 +195,7 @@ $menu-search-translateY: -#{$menu-height};
       height: $menu-height;
       max-width: 100%;
       position: relative;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: var(--ds-border);
       // background-color: var(--surface-color);
       background-color: transparent;
     }
@@ -204,8 +204,8 @@ $menu-search-translateY: -#{$menu-height};
       content: " ";
       display: block;
       flex: 0 0 auto;
-      width: .1875rem;
-      height: 1px;
+      width: var(--ds-space-0-75);
+      height: var(--ds-space-px);
     }
 
     .menu-horizontal-div-item {
@@ -220,7 +220,7 @@ $menu-search-translateY: -#{$menu-height};
       margin: 0 var(--ds-space-1);
 
       &.not-local {
-        --item-size: 2.375rem;
+        --item-size: var(--ds-space-9-5);
         padding: var(--ds-space-1);
         border-radius: var(--ds-radius-xs) !important;
       }
@@ -244,7 +244,7 @@ $menu-search-translateY: -#{$menu-height};
     .menu-horizontal-inner {
       overflow: hidden;
       flex: 0 0 auto;
-      width: 1.875rem;
+      width: var(--ds-space-7-5);
       border-radius: var(--ds-radius-lg-xl);
       margin: 0 var(--ds-space-1);
 
@@ -258,7 +258,7 @@ $menu-search-translateY: -#{$menu-height};
 
       &-scroll {
         position: relative;
-        width: 8.5rem;
+        width: var(--ds-size-136);
         height: 100%;
         display: flex;
         align-items: center;
@@ -274,7 +274,7 @@ $menu-search-translateY: -#{$menu-height};
       }
 
       &.active {
-        width: 8.5rem;
+        width: var(--ds-size-136);
         background-color: rgba(var(--primary-text-color-rgb), $menu-item-active-background-opacity) !important;
 
         .menu-horizontal-div-item {
@@ -330,7 +330,7 @@ $menu-search-translateY: -#{$menu-height};
     .sticky_sentinel {
 			&--top {
 				top: 0;
-				height: 1px;
+				height: var(--ds-space-px);
 			}
 		}
 
@@ -349,7 +349,7 @@ $menu-search-translateY: -#{$menu-height};
 
       .btn-icon {
         position: absolute;
-        inset-inline-end: 0.5rem;
+        inset-inline-end: var(--ds-space-2);
         top: 50%;
         transform: translateY(-50%);
         font-size: var(--ds-text-2xl);
@@ -380,7 +380,7 @@ $menu-search-translateY: -#{$menu-height};
 
   &-search {
     &-container {
-      height: 2.375rem;
+      height: var(--ds-space-9-5);
       margin: 0 var(--ds-space-2) var(--ds-space-1);
       border-radius: $border-radius-medium;
       background-color: rgba(var(--primary-text-color-rgb), #{$menu-item-active-background-opacity});
@@ -392,25 +392,25 @@ $menu-search-translateY: -#{$menu-height};
       border: none;
 
       &-container {
-        --height: 2.375rem;
-        --icon-size: 1.25rem;
+        --height: var(--ds-space-9-5);
+        --icon-size: var(--ds-space-5);
         --primary-color: var(--secondary-text-color);
         --border-width: 0px;
         --padding-horizontal: calc(var(--icon-size) + var(--ds-space-5));
-        --icon-left-offset: 1rem;
+        --icon-left-offset: var(--ds-space-4);
         background: none;
         border-radius: inherit;
         margin: 0;
 
         .input-search-clear {
-          inset-inline-end: .1875rem;
+          inset-inline-end: var(--ds-space-0-75);
         }
       }
 
       &-arrow {
         position: absolute;
         pointer-events: all;
-        inset-inline-start: calc(var(--icon-left-offset) - (2rem - var(--icon-size)) / 2 - .125rem);
+        inset-inline-start: calc(var(--icon-left-offset) - (var(--ds-space-8) - var(--icon-size)) / 2 - var(--ds-space-0-5));
         font-size: var(--ds-text-3xl) !important;
         padding: var(--ds-space-1) !important;
         opacity: 1;
@@ -448,14 +448,14 @@ $menu-search-translateY: -#{$menu-height};
           -webkit-mask-image: linear-gradient(
             to right,
             rgba(0, 0, 0, 0) 0%,
-            rgb(0, 0, 0) .75rem
+            rgb(0, 0, 0) var(--ds-space-3)
           );
         }
 
         .input-search-placeholder {
           inset-inline-start: auto;
           position: relative;
-          min-width: 132px;
+          min-width: var(--ds-size-128);
           cursor: text;
           pointer-events: all;
         }
@@ -469,8 +469,8 @@ $menu-search-translateY: -#{$menu-height};
       }
 
       &-category {
-        width: 1.75rem;
-        height: 1.75rem;
+        width: var(--ds-space-7);
+        height: var(--ds-space-7);
         border-radius: 50%;
         cursor: pointer;
         padding: var(--ds-space-0-5);
@@ -510,7 +510,7 @@ $menu-search-translateY: -#{$menu-height};
 
       .emoji-category {
         content-visibility: auto;
-        contain-intrinsic-size: auto 160px;
+        contain-intrinsic-size: auto var(--ds-size-160);
       }
 
       &.emoticons-has-search:after {
@@ -519,7 +519,7 @@ $menu-search-translateY: -#{$menu-height};
         height: calc(#{$menu-height} + .5rem);
 
         .is-searching & {
-          height: .5rem;
+          height: var(--ds-space-2);
         }
       }
     }

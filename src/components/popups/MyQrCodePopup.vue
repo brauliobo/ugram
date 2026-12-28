@@ -258,9 +258,9 @@ onBeforeUnmount(() => {
 
 <style lang="scss">
 .popup-my-qr-native {
-  --popup-width: 23.5rem;
-  --popup-min-width: 22rem;
-  --popup-max-width: 26rem;
+  --popup-width: var(--ds-size-384);
+  --popup-min-width: var(--ds-size-360);
+  --popup-max-width: var(--ds-size-420);
   --popup-border-radius: var(--ds-radius-2xl);
 
   .popup-container {
@@ -285,10 +285,10 @@ onBeforeUnmount(() => {
 
 .my-qr-popup-avatar-host {
   position: absolute;
-  left: -99999px;
+  left: calc(var(--ds-size-offscreen) * -1);
   top: 0;
-  width: 6.25rem;
-  height: 6.25rem;
+  width: var(--ds-size-100);
+  height: var(--ds-size-100);
   overflow: hidden;
   pointer-events: none;
 }
@@ -305,16 +305,16 @@ onBeforeUnmount(() => {
 
 .my-qr-popup-header {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  grid-template-columns: var(--ds-space-12) minmax(0, 1fr) var(--ds-space-12);
   align-items: center;
-  min-height: 4rem;
+  min-height: var(--ds-space-16);
   padding: var(--ds-space-2) var(--ds-space-3) 0;
 }
 
 .my-qr-popup-close,
 .my-qr-popup-mode {
-  width: 3rem;
-  height: 3rem;
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
 }
 
 .my-qr-popup-title {
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--ds-space-2);
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   border-radius: var(--ds-radius-3xl);
 }
 
@@ -352,13 +352,13 @@ onBeforeUnmount(() => {
     padding: var(--ds-space-2);
 
     .popup-container {
-      width: min(100%, 23.5rem);
-      max-height: calc(100dvh - 1rem);
+      width: min(100%, var(--ds-size-384));
+      max-height: calc(100dvh - var(--ds-space-4));
     }
   }
 
   .my-qr-popup-layout {
-    max-height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - var(--ds-space-4));
     overflow: auto;
   }
 }

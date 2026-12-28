@@ -148,22 +148,22 @@ Teleport(to="body")
 
 .sticker-set-preview {
   display: grid;
-  grid-template-rows: auto minmax(8rem, 1fr) auto;
-  width: min(31rem, 100%);
-  max-height: min(42rem, calc(100dvh - 2rem));
+  grid-template-rows: auto minmax(var(--ds-size-128), 1fr) auto;
+  width: min(var(--ds-size-480), 100%);
+  max-height: min(var(--ds-size-672), calc(100dvh - var(--ds-space-8)));
   overflow: hidden;
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   color: var(--primary-text-color);
-  box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25);
+  box-shadow: 0 var(--ds-space-2) var(--ds-space-8) rgba(0, 0, 0, .25);
 }
 
 .sticker-set-preview__header {
   display: flex;
   align-items: center;
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   padding-inline: var(--ds-space-2) var(--ds-space-4);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: var(--ds-border);
 }
 
 .sticker-set-preview__title {
@@ -176,7 +176,7 @@ Teleport(to="body")
 
 .sticker-set-preview__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--ds-size-72), 1fr));
   align-content: start;
   gap: var(--ds-space-1);
   overflow: auto;
@@ -205,7 +205,7 @@ Teleport(to="body")
 .sticker-set-preview__status {
   display: grid;
   place-items: center;
-  min-height: 10rem;
+  min-height: var(--ds-size-160);
   padding: var(--ds-space-4);
   color: var(--secondary-text-color);
   text-align: center;
@@ -213,7 +213,7 @@ Teleport(to="body")
 
 .sticker-set-preview__footer {
   padding: var(--ds-space-3);
-  border-top: 1px solid var(--border-color);
+  border-top: var(--ds-border);
 }
 
 .sticker-set-preview__action {

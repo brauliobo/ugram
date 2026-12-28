@@ -22,8 +22,8 @@
 .Select {
   &Clip {
     position: absolute;
-    left: calc(var(--x) * 1px);
-    top: calc(var(--y) * 1px);
+    left: calc(var(--x) * var(--ds-space-px));
+    top: calc(var(--y) * var(--ds-space-px));
     transform: translateX(-50%);
 
     padding: var(--ds-space-8);
@@ -31,7 +31,7 @@
 
   overflow: hidden;
 
-  min-width: 114px;
+  min-width: var(--ds-size-112);
   border-radius: var(--ds-radius-md);
 
   padding: var(--ds-space-1) 0;
@@ -45,7 +45,7 @@
 
 .Option {
   position: relative;
-  height: 40px;
+  height: var(--ds-space-10);
   overflow: hidden;
   border: 0;
 

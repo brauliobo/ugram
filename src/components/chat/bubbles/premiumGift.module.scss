@@ -1,7 +1,7 @@
 .bubble {
-  min-width: 12.5rem;
-  max-width: 15rem !important;
-  min-height: 12.875rem;
+  min-width: var(--ds-size-200);
+  max-width: var(--ds-size-240) !important;
+  min-height: var(--ds-size-200);
   display: flex;
   flex-direction: column;
   padding-bottom: var(--ds-space-2-5) !important;
@@ -10,8 +10,8 @@
 
 .sticker {
   position: relative;
-  width: 160px;
-  height: 160px;
+  width: var(--ds-size-160);
+  height: var(--ds-size-160);
   margin-bottom: var(--ds-space-2-5);
   margin-top: calc(var(--ds-space-5) * -1);
 }

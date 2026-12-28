@@ -37,7 +37,7 @@
   --vertical-padding: var(--ds-space-3);
   padding: var(--vertical-padding) var(--ds-space-3) var(--vertical-padding) var(--ds-space-2-5);
 
-  min-width: 260px;
+  min-width: var(--ds-size-240);
 
   &.hasMedia {
     --vertical-padding: var(--ds-space-2);
@@ -50,8 +50,8 @@
     justify-content: center;
 
     user-select: none;
-    width: 2rem;
-    height: 2rem;
+    width: var(--ds-space-8);
+    height: var(--ds-space-8);
 
     &.stripped {
       overflow: hidden;
@@ -148,12 +148,12 @@
     }
 
     :global(.preloader-container) {
-      height: 30px;
-      width: 30px;
+      height: var(--ds-space-7-5);
+      width: var(--ds-space-7-5);
 
       :global(.preloader-download), :global(.preloader-close) {
-        width: 20px;
-        height: 20px;
+        width: var(--ds-space-5);
+        height: var(--ds-space-5);
       }
     }
   }
@@ -167,19 +167,19 @@
     }
     :global(.geo-pin) {
       margin-top: unset;
-      height: 1.25rem;
+      height: var(--ds-space-5);
       width: unset;
     }
   }
 
   &SpacerFirst {
     flex-shrink: 0;
-    width: 1.5rem;
+    width: var(--ds-space-6);
   }
 
   &SpacerLast {
     flex-shrink: 0;
-    width: 0.5rem;
+    width: var(--ds-space-2);
   }
 
   &.isAddOption.isIncoming {
@@ -208,7 +208,7 @@
   @include hoverable;
 
   &.hoveredTransition {
-    transition: background-color 0.4s ease-in-out;
+    transition: background-color var(--ds-duration-xl) ease-in-out;
   }
 
   &.hovered {
@@ -250,9 +250,9 @@
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 0.25rem;
+    height: var(--ds-space-1);
     border-radius: var(--ds-radius-xs);
-    transform: translateY(13px);
+    transform: translateY(var(--ds-space-3));
 
     --opacity: 0.15;
     background-color: rgba(0, 0, 0, var(--opacity));
@@ -266,7 +266,7 @@
       top: 0;
       left: 0;
       height: 100%;
-      --zero-offset: 5px;
+      --zero-offset: var(--ds-space-1-25);
       width: calc(var(--zero-offset) + var(--progress, 0) * (100% - var(--zero-offset)));
 
       border-radius: inherit;
@@ -287,8 +287,8 @@
 
 .checkContainer {
   position: relative;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
 }
 
 .checkbox {
@@ -303,7 +303,7 @@
   position: absolute;
   top: 50%;
   right: 0;
-  transform: translate(0.5rem, -50%);
+  transform: translate(var(--ds-space-2), -50%);
   white-space: nowrap;
   font-weight: var(--font-weight-bold);
   user-select: none;
@@ -315,9 +315,9 @@
     position: absolute;
     bottom: 0;
     left: 0;
-    transform: translate(-1.875rem, 18px);
+    transform: translate(calc(var(--ds-space-7-5) * -1), var(--ds-space-4-5));
 
-    --checkbox-size: 0.875rem;
+    --checkbox-size: var(--ds-space-3-5);
     --checkbox-scale: 1.25;
   }
 
@@ -333,10 +333,10 @@
     position: absolute;
     bottom: 0;
     left: 0;
-    transform: translate(-41px, 15px);
+    transform: translate(calc(var(--ds-space-10) * -1), var(--ds-space-3-5));
 
-    width: 0.5rem;
-    height: 0.5rem;
+    width: var(--ds-space-2);
+    height: var(--ds-space-2);
     background-color: var(--primary-color);
     border-radius: 50%;
 
@@ -422,7 +422,7 @@
   display: flex;
   flex-direction: row-reverse;
   /* height: 28px; */
-  height: 1em;
+  height: var(--ds-em-1);
   align-items: center;
 }
 
@@ -431,14 +431,14 @@
   cursor: pointer;
 
   &.pushOverNext {
-    width: 0.625rem;
+    width: var(--ds-space-2-5);
   }
 
   &Wrapper {
-    width: 26px;
-    height: 26px;
+    width: var(--ds-space-6-5);
+    height: var(--ds-space-6-5);
     border-radius: 50%;
-    border: 2px solid var(--surface-color);
+    border: var(--ds-border-surface);
   }
 
   &.outgoing &Wrapper {
@@ -475,7 +475,7 @@
   &Input {
     background-color: unset;
     // prevent the input collapsing when removing contenteditable
-    min-height: calc(1em * var(--line-height));
+    min-height: calc(var(--ds-em-1) * var(--line-height));
   }
 
   &Placeholder {
@@ -527,8 +527,8 @@
   overflow: hidden;
 
   border-radius: var(--ds-radius-xs);
-  border-start-start-radius: calc(var(--border-start-start-radius) - 1px);
-  border-start-end-radius: calc(var(--border-start-end-radius) - 1px);
+  border-start-start-radius: calc(var(--border-start-start-radius) - var(--ds-space-px));
+  border-start-end-radius: calc(var(--border-start-end-radius) - var(--ds-space-px));
 
   cursor: pointer;
 
@@ -538,12 +538,12 @@
 }
 
 .pollDescriptionWebPage {
-  width: calc(100% - 2px);
-  height: 11.25rem;
+  width: calc(100% - var(--ds-space-0-5));
+  height: var(--ds-size-180);
   margin: var(--ds-space-px);
 
-  border-start-start-radius: calc(var(--border-start-start-radius) - 1px);
-  border-start-end-radius: calc(var(--border-start-end-radius) - 1px);
+  border-start-start-radius: calc(var(--border-start-start-radius) - var(--ds-space-px));
+  border-start-end-radius: calc(var(--border-start-end-radius) - var(--ds-space-px));
 
   .pollOptionMediaLinkIcon {
     font-size: var(--ds-text-5xl);
@@ -562,14 +562,14 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  transform: translate(-33px, 9px);
+  transform: translate(calc(var(--ds-space-8) * -1), var(--ds-space-2-25));
 }
 
 .timer {
   position: relative;
   text-align: center;
 
-  transform: translateY(-2px);
+  transform: translateY(calc(var(--ds-space-0-5) * -1));
   line-height: 1;
   padding: 0 var(--ds-space-6);
   font-size: var(--ds-text-xs);
@@ -579,8 +579,8 @@
 
 .spinnerContainer {
   position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);

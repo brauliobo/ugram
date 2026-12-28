@@ -17,10 +17,10 @@
 
 .peerAvatarOverlay {
   position: absolute;
-  right: -.1875rem;
-  bottom: -.1875rem;
+  right: calc(var(--ds-space-0-75) * -1);
+  bottom: calc(var(--ds-space-0-75) * -1);
   display: flex;
-  border: 2px solid var(--surface-color);
+  border: var(--ds-border-surface);
   border-radius: 50%;
 }
 
@@ -38,8 +38,8 @@
 }
 
 .primaryButton {
-  width: calc(100% - 2rem);
-  min-height: 3rem;
+  width: calc(100% - var(--ds-space-8));
+  min-height: var(--ds-space-12);
   margin: 0 var(--ds-space-4) var(--ds-space-6);
   border-radius: var(--ds-radius-3xl);
 }

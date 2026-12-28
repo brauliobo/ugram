@@ -6,8 +6,8 @@
 }
 
 .IconContainer {
-  width: 80px;
-  height: 80px;
+  width: var(--ds-size-80);
+  height: var(--ds-size-80);
   border-radius: 50%;
   background-color: rgba(var(--message-highlighting-color-rgb), 0.8);
   margin-bottom: var(--ds-space-3);
@@ -39,7 +39,7 @@
   font-size: var(--ds-text-2xl);
   display: flex;
   align-items: center;
-  height: 1px;
+  height: var(--ds-space-px);
   opacity: 0.4;
   margin-bottom: calc(var(--ds-space-1) * -1);
 }

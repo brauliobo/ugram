@@ -2,8 +2,8 @@
    replacing the legacy input-field-input class. */
 .editableFieldContent {
   word-break: break-word;
-  padding: 0.5rem 0;
-  min-height: 1em;
+  padding: var(--ds-space-2) 0;
+  min-height: var(--ds-em-1);
   width: 100%;
   font-size: inherit;
 }

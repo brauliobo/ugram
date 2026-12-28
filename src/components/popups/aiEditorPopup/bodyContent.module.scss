@@ -27,10 +27,10 @@
   flex: 1;
   overflow: hidden;
 
-  --tone-height: 80px;
-  --tone-width: 88px;
+  --tone-height: var(--ds-size-80);
+  --tone-width: var(--ds-size-88);
   --tone-border-radius: var(--ds-radius-2xl);
-  --tone-icon-size: 42px;
+  --tone-icon-size: var(--ds-space-10-5);
 }
 
 .padded {
@@ -69,7 +69,7 @@
   border-radius: var(--ds-radius-pill);
 
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color var(--ds-duration-md);
 
   @include hoverable;
 
@@ -93,7 +93,7 @@
   --content-padding-y: var(--ds-space-2);
   --content-padding-x: var(--ds-space-4);
 
-  --original-extra-height: 1.25rem;
+  --original-extra-height: var(--ds-space-5);
   --original-padding-bottom: var(--ds-space-3);
   --original-collapsed-height: calc(1lh + var(--original-extra-height));
 
@@ -143,7 +143,7 @@
     font-size: var(--ds-text-xs);
     font-weight: var(--font-weight-bold);
     white-space: nowrap;
-    width: 64px;
+    width: var(--ds-space-16);
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -160,11 +160,11 @@
 
   &ContextMenuIcon {
     position: absolute;
-    right: 0.5rem;
-    top: 0.5rem;
+    right: var(--ds-space-2);
+    top: var(--ds-space-2);
     font-size: var(--ds-text-xs);
     opacity: 0;
-    transition: opacity 0.2s;
+    transition: opacity var(--ds-duration-md);
     color: var(--secondary-text-color);
   }
 
@@ -196,7 +196,7 @@
     }
 
     &Text {
-      width: calc(var(--tone-width) - 2.5rem);
+      width: calc(var(--tone-width) - var(--ds-space-10));
     }
   }
 }
@@ -218,16 +218,16 @@
 
 .sendButtonWrapper {
   position: relative;
-  flex: 64px 0;
+  flex: var(--ds-space-16) 0;
   display: flex;
 
   :global(.menu-send) {
-    inset-block: auto calc(100% + 0.5rem);
+    inset-block: auto calc(100% + var(--ds-space-2));
     inset-inline: auto 0;
   }
 
   :global(.btn-send-effect-container) {
-    bottom: -0.25rem;
+    bottom: calc(var(--ds-space-1) * -1);
   }
 }
 
@@ -260,18 +260,18 @@
   display: flex;
   pointer-events: none;
   transform: translateY(-50%);
-  transition: opacity 0.2s;
+  transition: opacity var(--ds-duration-md);
   border-radius: var(--ds-radius-xs);
 
   opacity: 0;
 
   &Left {
-    left: 2px;
+    left: var(--ds-space-0-5);
     transform: translateY(-50%) rotate(90deg);
   }
 
   &Right {
-    right: 2px;
+    right: var(--ds-space-0-5);
     transform: translateY(-50%) rotate(-90deg);
   }
 

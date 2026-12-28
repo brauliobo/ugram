@@ -114,7 +114,7 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
 .community-forum-surface { padding: var(--ds-space-2) 0 var(--ds-space-8); }
 .community-forum-toolbar { display: flex; gap: var(--ds-space-2); align-items: center; padding: var(--ds-space-2) var(--ds-space-4); position: sticky; top: 0; z-index: 2; background: var(--surface-color, #17212b); }
 .community-forum-toolbar .btn-primary { flex: 1; min-width: 0; }
-.community-forum-toolbar .btn-menu { right: 16px; top: 48px; }
+.community-forum-toolbar .btn-menu { right: var(--ds-space-4); top: var(--ds-space-12); }
 .community-forum-section-title { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5); margin: 0; font-size: var(--ds-text-base); font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); }
 .community-forum-list { display: grid; gap: var(--ds-space-1); padding: 0 var(--ds-space-2); }
 .community-forum-item { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-2); border: 0; border-radius: var(--ds-radius-md-lg); color: inherit; background: transparent; text-align: start; cursor: pointer; }

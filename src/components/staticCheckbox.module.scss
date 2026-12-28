@@ -1,7 +1,7 @@
 @use "../scss/mixins" as *;
 
 .Checkbox {
-  --checkbox-size: 1.25rem;
+  --checkbox-size: var(--ds-space-5);
   --checkbox-scale: 1;
   --checkbox-background-color: var(--primary-color);
   --checkbox-border-color: #8d969c;
@@ -55,7 +55,7 @@
   inset-inline: 0;
   bottom: 0;
   border-radius: inherit;
-  border: 2px solid var(--checkbox-border-color);
+  border: var(--ds-border-width-medium) solid var(--checkbox-border-color);
   //border-color: #000;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .Check {
-  --offset: 7px;
+  --offset: var(--ds-space-1-75);
   width: calc(var(--checkbox-size) - var(--offset));
   height: calc(var(--checkbox-size) - var(--offset));
   top: 50%;

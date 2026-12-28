@@ -126,8 +126,8 @@ footer.popup-footer.abitlarger
   align-items: center;
   gap: var(--ds-space-2, var(--ds-space-2));
   padding: 0 var(--ds-space-3, var(--ds-space-3));
-  min-height: 3rem;
-  border: 1px solid var(--border-color);
+  min-height: var(--ds-space-12);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: var(--surface-color);
 }

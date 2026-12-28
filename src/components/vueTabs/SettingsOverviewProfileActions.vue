@@ -122,9 +122,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   z-index: 4;
   inset-block-start: calc(100% + var(--ds-space-1));
   inset-inline-end: 0;
-  min-width: 11rem;
+  min-width: var(--ds-size-180);
   padding: var(--ds-space-1-5);
-  border: 1px solid var(--ugram-shell-divider, var(--ds-border-default));
+  border: var(--ds-border-width-hairline) solid var(--ugram-shell-divider, var(--ds-border-default));
   border-radius: var(--ds-radius-lg);
   background: var(--ugram-ux-shell-detail-surface, var(--ds-surface-elevated));
   box-shadow: var(--ds-shadow-md);
@@ -133,7 +133,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 .settings-profile-menu-item {
   display: flex;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: var(--ds-space-9);
   align-items: center;
   gap: var(--ds-space-2-5);
   padding: var(--ds-space-1-5) var(--ds-space-2-5);

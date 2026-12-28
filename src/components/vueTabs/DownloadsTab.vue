@@ -304,7 +304,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 
 .downloads-empty-subtitle {
   font-size: var(--ds-text-sm);
-  max-width: 15rem;
+  max-width: var(--ds-size-240);
 }
 
 .downloads-list {

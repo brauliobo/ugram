@@ -61,7 +61,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 3px;
+  width: var(--ds-space-0-75);
   height: 100%;
 
   &.added {
@@ -78,7 +78,7 @@
 }
 
 .Separator {
-  height: 1px;
+  height: var(--ds-space-px);
   background-color: var(--surface-color);
 }
 

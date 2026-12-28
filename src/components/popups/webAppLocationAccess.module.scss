@@ -1,6 +1,6 @@
 .popup {
   :global(.popup-container) {
-    width: 26.25rem;
+    width: var(--ds-size-420);
     border-radius: var(--ds-radius-lg-xl);
     padding: 0;
   }
@@ -32,15 +32,15 @@
 
 .locationIcon {
   position: absolute;
-  right: -0.25rem;
-  bottom: -0.25rem;
+  right: calc(var(--ds-space-1) * -1);
+  bottom: calc(var(--ds-space-1) * -1);
   background: var(--primary-color);
   color: var(--white);
   border-radius: 50%;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
   font-size: var(--ds-text-xs);
-  border: 2px solid var(--surface-color);
+  border: var(--ds-border-surface);
   display: flex;
   align-items: center;
   justify-content: center;

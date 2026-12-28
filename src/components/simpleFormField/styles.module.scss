@@ -3,7 +3,7 @@
 
 .Container {
   box-sizing: border-box;
-  --height: 54px;
+  --height: var(--ds-space-13-5);
   --border-radius: #{$border-radius-medium};
   --padding-horizontal: var(--ds-space-4);
 
@@ -86,19 +86,19 @@
   }
 
   &Thin {
-    border: 1px solid var(--input-search-border-color);
+    border: var(--ds-border-input-search);
 
     @include animation-level-global(2) {
-      transition: border-color .2s;
+      transition: border-color var(--ds-duration-md);
     }
   }
 
   &Thick {
-    border: 2px solid var(--primary-color);
+    border: var(--ds-border-primary);
     opacity: 0;
 
     @include animation-level-global(2) {
-      transition: opacity .2s;
+      transition: opacity var(--ds-duration-md);
     }
   }
 }
@@ -152,7 +152,7 @@
   pointer-events: none;
 
   @include animation-level-global(2) {
-    transition: all .2s, font-weight .05s 0.1s;
+    transition: all var(--ds-duration-md), font-weight var(--ds-duration-instant) var(--ds-duration-xs);
   }
 
   &.noTransition {

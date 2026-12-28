@@ -3,14 +3,14 @@
 .autocomplete-peer-helper {
   .scrollable {
     position: relative;
-    max-height: 232px;
+    max-height: var(--ds-size-240);
   }
 
   &-list {
     padding: var(--ds-space-2) 0;
 
     &-element {
-      height: 3.125rem;
+      height: var(--ds-space-12-5);
       display: flex;
       // padding: 0 .75rem;
       padding-block: 0;

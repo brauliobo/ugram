@@ -5,7 +5,7 @@ html.overlay-scroll {
     width: 0;
     height: 0;
     opacity: 0; // for safari
-    width: .375rem;
+    width: var(--ds-space-1-5);
   }
 
   .scrollable::-webkit-scrollbar-thumb {
@@ -15,7 +15,7 @@ html.overlay-scroll {
 
   .scrollable::-webkit-scrollbar-thumb {
     opacity: 0;
-    transition: .2s ease-in-out;
+    transition: var(--ds-duration-md) ease-in-out;
   }
 
   .scrollable::-webkit-scrollbar-button {
@@ -37,8 +37,8 @@ html.overlay-scroll {
   }
 
   .scrollable:hover::-webkit-scrollbar-thumb {
-    min-height: 5rem;
-    max-height: 12.5rem;
+    min-height: var(--ds-size-80);
+    max-height: var(--ds-size-200);
     border-radius: $border-radius-medium;
     background-color: var(--scrollbar-color);
     opacity: 1;
@@ -126,8 +126,8 @@ html.custom-scroll {
     }
 
     &.scrollable-y-bordered {
-      border-top: 1px solid transparent;
-      border-bottom: 1px solid transparent;
+      border-top: var(--ds-border-transparent);
+      border-bottom: var(--ds-border-transparent);
 
       @include animation-level(2) {
         transition: border-top-color var(--transition-standard-in), border-bottom-color var(--transition-standard-in);
@@ -162,8 +162,8 @@ html.custom-scroll {
 
   &-thumb {
     position: absolute;
-    inset-inline-end: 1px;
-    width: 5px;
+    inset-inline-end: var(--ds-space-px);
+    width: var(--ds-space-1-25);
     //margin-left: 2px;
     background-color: var(--scrollbar-color);
     //cursor: grab;
@@ -173,7 +173,7 @@ html.custom-scroll {
     // z-index: 5;
 
     @include animation-level(2) {
-      transition: opacity .1s ease-in-out;
+      transition: opacity var(--ds-duration-xs) ease-in-out;
     }
 
     &-container {

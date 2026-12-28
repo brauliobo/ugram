@@ -3,7 +3,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  width: 430px;
+  width: var(--ds-size-420);
 }
 
 .rtmp-player-empty-text {
@@ -22,7 +22,7 @@
 }
 
 .rtmp-player-empty-loader {
-  animation: loader-spin 1s linear infinite;
+  animation: loader-spin var(--ds-duration-long) linear infinite;
 }
 
 .rtmp-player-empty-title {

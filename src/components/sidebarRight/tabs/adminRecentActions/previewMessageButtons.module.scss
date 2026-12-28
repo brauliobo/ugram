@@ -6,7 +6,7 @@
 
 .Button {
   flex: 1;
-  height: 2.5rem;
+  height: var(--ds-space-10);
   overflow: hidden;
 
   border-radius: var(--ds-radius-md);

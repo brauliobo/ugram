@@ -1,5 +1,6 @@
 export const BRIDGE_CHANNEL_NAME = 'ugram-multimodal-bridge';
 export const MAX_BRIDGE_HISTORY = 100;
+export const DEFAULT_DRAWER_WIDTH = 400;
 
 export const MULTIMODAL_MODES = Object.freeze([
   Object.freeze({
@@ -70,6 +71,14 @@ export function getElectronBridgeApi() {
   const bridge = getSafeElectronHelpers()?.bridge;
   if(bridge && typeof bridge.share === 'function' && typeof bridge.getHistory === 'function') {
     return bridge;
+  }
+  return null;
+}
+
+export function getElectronAutomationApi() {
+  const automation = getSafeElectronHelpers()?.automation;
+  if(automation && typeof automation.getState === 'function' && typeof automation.saveRule === 'function') {
+    return automation;
   }
   return null;
 }

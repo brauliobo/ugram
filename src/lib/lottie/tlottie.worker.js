@@ -36,17 +36,42 @@ export class TLottieItem {
                 return;
             }
             freeRun.timeout = undefined;
-            // mirrors mainLoopForwards/mainLoopBackwards: loop wraps at the bound, play-once
-            // parks on it and ends - exactly the command-mode onLap trigger (curFrame unchanged
-            // across the step while the next step would still overrun the bound)
-            const {curFrame, skipDelta, direction, minFrame, maxFrame, loop} = freeRun;
+            // Wall-clock frame advance matching tdesktop's Ui::AnimatedIcon / Lottie::Player:
+            // advance by the number of elapsed frIntervals so worker contention never slows
+            // reaction or sticker playback into slow motion.
+            const {curFrame, skipDelta, direction, minFrame, maxFrame, loop, frInterval} = freeRun;
+            const now = Date.now();
+            const steps = frInterval > 0 ? Math.max(1, Math.floor((now - freeRun.frThen) / frInterval)) : 1;
+            freeRun.frThen += steps * frInterval;
             const forwards = direction === 1;
-            const frame = forwards ?
-                ((curFrame + skipDelta) > maxFrame ? (loop ? minFrame : maxFrame) : curFrame + skipDelta) :
-                ((curFrame - skipDelta) < minFrame ? (loop ? maxFrame : minFrame) : curFrame - skipDelta);
+            const delta = Math.max(1, skipDelta || 1);
+            const span = maxFrame - minFrame;
+            let frame;
+            let ended = false;
+            if(span <= 0) {
+                frame = forwards ? maxFrame : minFrame;
+                ended = !loop;
+            }
+            else {
+                const stepsToBound = Math.max(0, Math.floor((forwards ? (maxFrame - curFrame) : (curFrame - minFrame)) / delta));
+                if(steps <= stepsToBound) {
+                    frame = forwards ? curFrame + steps * delta : curFrame - steps * delta;
+                    if(!loop && (forwards ? (frame + delta) > maxFrame : (frame - delta) < minFrame)) {
+                        frame = forwards ? maxFrame : minFrame;
+                        ended = true;
+                    }
+                }
+                else if(!loop) {
+                    frame = forwards ? maxFrame : minFrame;
+                    ended = true;
+                }
+                else {
+                    const lapSteps = Math.floor(span / delta) + 1;
+                    const offset = ((steps - stepsToBound - 1) % lapSteps) * delta;
+                    frame = forwards ? minFrame + offset : maxFrame - offset;
+                }
+            }
             freeRun.curFrame = frame;
-            const ended = !loop && curFrame === frame &&
-                (forwards ? (frame + skipDelta) > maxFrame : (frame - skipDelta) < minFrame);
             try {
                 await this.renderOffscreen(frame); // posts to the compositor itself when compositorDelivery
                 if(this.dead || this.freeRun !== freeRun || this.freeRunSuspended) {
@@ -308,6 +333,9 @@ export class TLottieItem {
             return;
         }
         safeAssign(freeRun, params); // skips undefined values
+        if(params.frInterval !== undefined) {
+            freeRun.frThen = Date.now();
+        }
     }
     suspendFreeRun() {
         const freeRun = this.freeRun;
@@ -346,8 +374,8 @@ export class TLottieItem {
             return;
         }
         const now = Date.now();
-        freeRun.frThen = Math.max(now, freeRun.frThen + freeRun.frInterval); // deadline-corrected cadence
-        freeRun.timeout = setTimeout(this.freeRunTick, freeRun.frThen - now);
+        const delay = Math.max(0, freeRun.frThen + freeRun.frInterval - now);
+        freeRun.timeout = setTimeout(this.freeRunTick, delay);
     }
     destroy() {
         var _a, _b, _c;

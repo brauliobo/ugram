@@ -83,7 +83,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
   color: var(--primary-text-color);
   cursor: pointer;
   display: flex;
-  min-height: 64px;
+  min-height: var(--ds-space-16);
   text-align: start;
   width: 100%;
 }
@@ -94,14 +94,14 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
 
 .shared-folder-peer-checkbox {
   align-items: center;
-  border: 2px solid var(--secondary-text-color);
+  border: var(--ds-border-secondary);
   border-radius: 50%;
   display: flex;
-  flex: 0 0 22px;
-  height: 22px;
+  flex: 0 0 var(--ds-space-5-5);
+  height: var(--ds-space-5-5);
   justify-content: center;
   margin-inline-start: var(--ds-space-3);
-  width: 22px;
+  width: var(--ds-space-5-5);
 }
 
 .is-selected .shared-folder-peer-checkbox {
@@ -115,7 +115,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
 }
 
 .is-rejected {
-  outline: 2px solid var(--danger-color);
-  outline-offset: -2px;
+  outline: var(--ds-border-width-medium) solid var(--danger-color);
+  outline-offset: calc(var(--ds-space-0-5) * -1);
 }
 </style>

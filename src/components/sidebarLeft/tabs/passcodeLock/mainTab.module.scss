@@ -25,7 +25,7 @@
 }
 
 .ShortcutBuilderRow {
-  height: 48px;
+  height: var(--ds-space-12);
   padding: 0 var(--ds-space-4);
 
   overflow: hidden;
@@ -33,7 +33,7 @@
   // display: flex;
   // align-items: center;
 
-  transition: opacity 0.1s, height 0.2s ease-out;
+  transition: opacity var(--ds-duration-xs), height var(--ds-duration-md) ease-out;
 
   &Child {
     margin-top: var(--ds-space-1-5); // can't use padding on container because it will break the height transition
@@ -49,8 +49,8 @@
   padding: 0 var(--ds-space-6);
 
   &:global(.from-bottom) {
-    bottom: 1.5rem;
-    --push-quiz: 1.75rem;
+    bottom: var(--ds-space-6);
+    --push-quiz: var(--ds-space-7);
   }
 
   :global(.quiz-hint-container) {

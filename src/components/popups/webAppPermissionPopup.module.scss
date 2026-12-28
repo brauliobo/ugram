@@ -1,5 +1,5 @@
 .popup {
-  min-width: min(24rem, calc(100vw - 2rem));
+  min-width: min(var(--ds-size-384), calc(100vw - var(--ds-space-8)));
   padding: var(--ds-space-6);
 }
 
@@ -18,8 +18,8 @@
 
 .avatar {
   display: grid;
-  width: 4rem;
-  height: 4rem;
+  width: var(--ds-space-16);
+  height: var(--ds-space-16);
   place-items: center;
   border-radius: 50%;
   color: white;
@@ -41,8 +41,8 @@
 
 .emoji {
   display: grid;
-  width: 6rem;
-  height: 6rem;
+  width: var(--ds-size-96);
+  height: var(--ds-size-96);
   place-items: center;
   border-radius: var(--ds-radius-3xl);
   background: var(--surface-color);
@@ -55,7 +55,7 @@
 }
 
 .description {
-  max-width: 26rem;
+  max-width: var(--ds-size-420);
   margin: 0;
   color: var(--secondary-text-color);
   line-height: 1.45;
@@ -68,5 +68,5 @@
 }
 
 button {
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
 }

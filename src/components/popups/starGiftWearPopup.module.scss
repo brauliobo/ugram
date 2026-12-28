@@ -1,5 +1,5 @@
 .popup {
-  width: min(26rem, calc(100vw - 2rem));
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
   background: var(--surface-color, #1f2937);
@@ -17,15 +17,15 @@
 
 .header :global(.btn-icon) {
   position: absolute;
-  top: .75rem;
-  left: .75rem;
+  top: var(--ds-space-3);
+  left: var(--ds-space-3);
   color: #fff;
 }
 
 .gift {
   display: grid;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   place-items: center;
   margin-top: var(--ds-space-2);
   border-radius: 50%;
@@ -74,15 +74,15 @@
 
 .benefits li {
   display: grid;
-  grid-template-columns: 2rem 1fr;
+  grid-template-columns: var(--ds-space-8) 1fr;
   gap: var(--ds-space-3);
   align-items: start;
 }
 
 .benefitIcon {
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
   place-items: center;
   border-radius: 50%;
   background: rgb(255 255 255 / 12%);

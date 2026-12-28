@@ -1,19 +1,19 @@
 .ChildBadge {
   position: absolute;
   z-index: 3;
-  top: 2.75rem;
-  inset-inline-start: 2.875rem;
+  top: var(--ds-space-11);
+  inset-inline-start: var(--ds-space-11-5);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
   padding: 0;
-  border: 2px solid var(--background, var(--surface-color));
+  border: var(--ds-border-width-medium) solid var(--background, var(--surface-color));
   border-radius: 50%;
   appearance: none;
   background: var(--surface-color);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
+  box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) rgba(0, 0, 0, .18);
   color: var(--primary-text-color);
   cursor: pointer;
   font-size: var(--ds-text-2xs);
@@ -24,8 +24,8 @@
   transition: transform var(--chatlist-badge-transition-in);
 
   &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
+    outline: var(--ds-border-width-medium) solid var(--primary-color);
+    outline-offset: var(--ds-space-0-5);
   }
 }
 
@@ -37,8 +37,8 @@
 
 .ChildBadgeHitArea {
   position: absolute;
-  top: -2.3125rem;
-  inset-inline-start: -2.4375rem;
-  width: 3.375rem;
-  height: 3.375rem;
+  top: calc(var(--ds-space-9) * -1);
+  inset-inline-start: calc(var(--ds-space-9-5) * -1);
+  width: var(--ds-space-13-5);
+  height: var(--ds-space-13-5);
 }

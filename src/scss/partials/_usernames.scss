@@ -12,14 +12,14 @@
       &-svg {
         // --stroke-offset: 0;
         position: absolute;
-        width: 51px;
-        height: 51px;
+        width: var(--ds-space-12-5);
+        height: var(--ds-space-12-5);
         transform: scaleX(-1) rotate(270deg);
       }
 
       &-circle {
         fill: none;
-        stroke-width: 2px;
+        stroke-width: var(--ds-border-width-medium);
         stroke: var(--color);
         stroke-linecap: round;
 

@@ -240,8 +240,8 @@ footer.popup-footer(:class="styles.popupFooter")
   align-items: center;
   gap: var(--ds-space-2, var(--ds-space-2));
   padding: 0 var(--ds-space-3, var(--ds-space-3));
-  min-height: 3rem;
-  border: 1px solid var(--border-color);
+  min-height: var(--ds-space-12);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: var(--surface-color);
 }
@@ -288,11 +288,11 @@ footer.popup-footer(:class="styles.popupFooter")
   align-items: center;
   justify-content: space-between;
   gap: var(--ds-space-3, var(--ds-space-3));
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
 }
 
 .offer-duration-select {
-  border: 1px solid var(--border-color);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-sm, var(--ds-radius-md));
   padding: var(--ds-space-1, var(--ds-space-1)) var(--ds-space-2, var(--ds-space-2));
   background: var(--surface-color);

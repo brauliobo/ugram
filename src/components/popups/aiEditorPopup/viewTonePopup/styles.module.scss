@@ -9,7 +9,7 @@
 }
 
 .emoji {
-  --size: 4rem;
+  --size: var(--ds-space-16);
   width: var(--size);
   height: var(--size);
   display: flex;
@@ -37,7 +37,7 @@
 .description {
   text-align: center;
   font-size: var(--ds-text-md);
-  max-width: 180px;
+  max-width: var(--ds-size-180);
   margin: 0 auto;
   color: var(--secondary-text-color);
 }
@@ -54,7 +54,7 @@
     justify-content: space-between;
     align-items: center;
     gap: var(--ds-space-4);
-    height: 3rem;
+    height: var(--ds-space-12);
     padding: 0 var(--ds-space-4);
 
     font-weight: var(--font-weight-bold);
@@ -62,7 +62,7 @@
 
   &Divider {
     background-color: var(--surface-color);
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    border-top: var(--ds-border-width-hairline) solid rgba(0, 0, 0, 0.1);
 
     :global(.night) & {
       border-color: rgba(255, 255, 255, 0.1);
@@ -70,7 +70,7 @@
   }
 
   &Content {
-    max-height: 200px;
+    max-height: var(--ds-size-200);
     white-space: pre-wrap;
     word-wrap: break-word;
     padding: 0 var(--ds-space-4) var(--ds-space-4);
@@ -80,7 +80,7 @@
     }
 
     &Skeleton {
-      height: 5rem;
+      height: var(--ds-size-80);
       border-radius: var(--ds-radius-lg);
     }
   }

@@ -1,11 +1,41 @@
 @use "../shared" as *;
 
+.ugram-pip-video-keeper {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: var(--ds-space-0-5);
+  height: var(--ds-space-0-5);
+  opacity: .001;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+
+  > video {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+html.ugram-pip-window,
+body.ugram-pip-body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
 .ckin {
   &__player {
-    &.ckin__fullscreen {
+    &.ckin__fullscreen,
+    &.ckin__pip {
       position: fixed;
       inset: 0;
-      z-index: 10000; // TODO: Check if it's big enough
+      width: 100%;
+      height: 100%;
+      z-index: 10000;
       background: #000;
       border-radius: 0 !important;
       display: flex;
@@ -16,12 +46,131 @@
         object-fit: contain;
       }
     }
+
+    &.ckin__pip {
+      visibility: visible !important;
+
+      .default__gradient-bottom {
+        display: block;
+      }
+
+      .default__controls {
+        -webkit-app-region: no-drag;
+        app-region: no-drag;
+      }
+
+      .bottom-controls {
+        height: calc(var(--ds-space-8) + var(--ds-space-1));
+        padding: 0 var(--ds-space-2);
+      }
+
+      .ckin__time {
+        margin-left: var(--ds-space-2);
+        font-size: var(--ds-text-xs);
+        white-space: nowrap;
+      }
+
+      .ckin__fullscreen-btn {
+        display: none;
+      }
+
+      .ugram-pip__top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ds-space-2);
+        padding: var(--ds-space-2) var(--ds-space-2-5);
+        background: linear-gradient(180deg, rgba(0, 0, 0, .74), rgba(0, 0, 0, 0));
+        color: var(--ds-on-accent);
+        opacity: 0;
+        transform: translate3d(0, calc(var(--ds-space-2) * -1), 0);
+        -webkit-app-region: drag;
+        app-region: drag;
+
+        @include animation-level(2) {
+          transition: opacity var(--ds-duration-normal) var(--ds-ease-standard), transform var(--ds-duration-normal) var(--ds-ease-standard);
+        }
+      }
+
+      &.show-controls .ugram-pip__top,
+      &:not(.is-playing) .ugram-pip__top {
+        opacity: 1;
+        transform: translateZ(0);
+      }
+
+      .ugram-pip__title-group {
+        display: flex;
+        align-items: center;
+        gap: var(--ds-space-1-5);
+        min-width: 0;
+        flex: 1;
+        -webkit-app-region: drag;
+        app-region: drag;
+      }
+
+      .ugram-pip__brand-icon {
+        width: var(--ds-icon-md);
+        height: var(--ds-icon-md);
+        border-radius: var(--ds-radius-2xs);
+        display: block;
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      .ugram-pip__title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: var(--ds-text-xs);
+        font-weight: var(--ds-weight-semibold);
+        line-height: var(--ds-leading-tight);
+        color: var(--ds-on-accent);
+      }
+
+      .ugram-pip__actions {
+        display: flex;
+        align-items: center;
+        gap: var(--ds-space-1);
+        flex-shrink: 0;
+        -webkit-app-region: no-drag;
+        app-region: no-drag;
+      }
+
+      .ugram-pip__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--ds-space-7);
+        height: var(--ds-space-7);
+        padding: 0;
+        border: 0;
+        border-radius: var(--ds-radius-pill);
+        background: rgba(0, 0, 0, .48);
+        color: var(--ds-on-accent);
+        cursor: pointer;
+        -webkit-app-region: no-drag;
+        app-region: no-drag;
+        transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+        &:hover,
+        &:focus-visible {
+          background: rgba(255, 255, 255, .24);
+          outline: none;
+        }
+      }
+    }
   }
 
   &__time {
     margin-left: var(--ds-space-3-5);
     font-size: var(--ds-text-md);
-    color: #fff;
+    color: var(--ds-on-accent);
 
     @include respond-to(handhelds) {
       margin-left: var(--ds-space-4-5);
@@ -33,8 +182,8 @@
   position: relative;
   font-size: 0;
   display: flex;
-	align-items: center;
-	justify-content: center;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 
   &.show-controls:not(.default-live) .ckin__video {
@@ -42,14 +191,13 @@
   }
 
   &__button {
-    color: #fff;
-    // padding: .375rem;
+    color: var(--ds-on-accent);
 
     &--big {
       background: none;
       border: 0;
       line-height: 1;
-      color: #fff;
+      color: var(--ds-on-accent);
       text-align: center;
       outline: 0;
       padding: 0;
@@ -99,15 +247,15 @@
       margin: 0 var(--ds-space-4);
       border-radius: var(--border-radius);
       background: rgba(255, 255, 255, .38);
-  
+
       &__filled {
         background: var(--primary-color);
       }
 
       &__loaded {
-        background-color: #fff;
+        background-color: var(--ds-on-accent);
       }
-  
+
       @include respond-to(handhelds) {
         margin-bottom: calc(var(--ds-space-px) * -1);
       }
@@ -115,17 +263,13 @@
   }
 
   &__gradient-bottom {
-    height: 49px;
+    height: var(--ds-space-12);
     padding-top: var(--ds-space-12);
-    // padding-top: 93px;
     bottom: 0;
     z-index: 2;
     width: 100%;
     position: absolute;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
-    // background-position: bottom;
-    // background-repeat: repeat-x;
-    // background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAADGCAYAAAAT+OqFAAAAdklEQVQoz42QQQ7AIAgEF/T/D+kbq/RWAlnQyyazA4aoAB4FsBSA/bFjuF1EOL7VbrIrBuusmrt4ZZORfb6ehbWdnRHEIiITaEUKa5EJqUakRSaEYBJSCY2dEstQY7AuxahwXFrvZmWl2rh4JZ07z9dLtesfNj5q0FU3A5ObbwAAAABJRU5ErkJggg==);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .7));
     pointer-events: none;
     border-bottom-left-radius: inherit;
     border-bottom-right-radius: inherit;
@@ -135,26 +279,26 @@
     }
   }
 
-  &:not(.ckin__fullscreen) .default__gradient-bottom {
+  &:not(.ckin__fullscreen):not(.ckin__pip) .default__gradient-bottom {
     @include respond-to(handhelds) {
       display: none;
     }
   }
 
   &__gradient-bottom {
-    transform: translate3d(0, 50px, 0);
+    transform: translate3d(0, var(--ds-space-12), 0);
   }
 
   &__controls {
-    transform: translate3d(0, 52px, 0);
+    transform: translate3d(0, var(--ds-space-14), 0);
 
     @include respond-to(handhelds) {
-      transform: translate3d(0, 65px, 0);
+      transform: translate3d(0, var(--ds-space-16), 0);
     }
   }
 
   &.show-controls {
-    .default__gradient-bottom, 
+    .default__gradient-bottom,
     .default__controls {
       transform: translateZ(0);
     }
@@ -184,13 +328,12 @@
   }
 
   .player-volume {
-    --icon-size: 2.25rem;
+    --icon-size: calc(var(--ds-space-8) + var(--ds-space-1));
     --icon-margin-right: var(--ds-space-2);
-    --selector-size: 50px;
-    --selector-thumb-size: .75rem;
+    --selector-size: var(--ds-space-12);
+    --selector-thumb-size: var(--ds-space-3);
     --hide-width: var(--icon-size);
     --show-width: calc(var(--icon-size) + var(--icon-margin-right) + var(--selector-size) + var(--selector-thumb-size) * .75);
-    // margin: 0 .125rem;
     display: flex;
     align-items: center;
     width: var(--hide-width);
@@ -201,7 +344,6 @@
     }
 
     html.is-touch & {
-      // margin-left: .125rem;
       display: none;
     }
 
@@ -216,7 +358,7 @@
     }
 
     &__icon {
-      color: #fff;
+      color: var(--ds-on-accent);
       width: var(--icon-size);
       height: var(--icon-size);
       margin-right: var(--icon-margin-right);
@@ -228,14 +370,13 @@
     }
 
     .progress-line {
-      --color: #fff;
+      --color: var(--ds-on-accent);
       --thumb-size: var(--selector-thumb-size);
-      --height: 4px;
+      --height: var(--ds-space-1);
       margin: 0;
       width: var(--selector-size);
       min-width: var(--selector-size);
 
-      // https://stackoverflow.com/a/4816050
       html.is-ios & {
         display: none;
       }
@@ -269,9 +410,9 @@ video::-webkit-media-controls-enclosure {
 
 .progress-line {
   --color: var(--primary-color);
-  --height: 5px;
+  --height: calc(var(--ds-space-1) + var(--ds-space-px));
   --border-radius: var(--ds-radius-sm);
-  --thumb-size: 13px;
+  --thumb-size: var(--ds-space-3-5);
   --focus-scale: 1.125;
   border-radius: var(--border-radius);
   height: var(--height);
@@ -297,19 +438,11 @@ video::-webkit-media-controls-enclosure {
     outline: none;
     caret-color: var(--color);
     position: absolute;
-    top: -.5rem;
-    bottom: -.5rem;
+    top: calc(var(--ds-space-2) * -1);
+    bottom: calc(var(--ds-space-2) * -1);
 
     &:focus {
       outline: none;
-
-      /* &::-webkit-slider-runnable-track {
-        background: transparent;
-      }
-
-      &::-moz-range-track {
-        outline: none;
-      } */
     }
 
     &::-webkit-slider-thumb {
@@ -329,23 +462,10 @@ video::-webkit-media-controls-enclosure {
     &::-webkit-slider-runnable-track {
       display: none;
     }
-
-    /* &::-webkit-slider-thumb,
-    &::-moz-range-thumb,
-    &::-moz-range-track,
-    &::-webkit-slider-runnable-track {
-      -webkit-appearance: none;
-      background: transparent; 
-      border-color: transparent;
-      color: transparent;
-      width: 0;
-      height: 0;
-    } */
   }
 
   &__filled {
     pointer-events: none;
-    // padding-right: 1px; // * need because there is border-radius
     max-width: 100%;
 
     &:not(.progress-line__loaded) {
@@ -366,7 +486,7 @@ video::-webkit-media-controls-enclosure {
         transform: translateX(calc(var(--thumb-size) / 2 * var(--reflect))) scale(1);
 
         @include animation-level(2) {
-          transition: transform .125s ease-in-out;
+          transition: transform var(--ds-duration-fast) var(--ds-ease-standard);
         }
       }
     }
@@ -382,7 +502,7 @@ video::-webkit-media-controls-enclosure {
     background-color: var(--secondary-color);
   }
 
-  &__filled, 
+  &__filled,
   &__loaded {
     border-radius: var(--border-radius);
     position: absolute;
@@ -393,7 +513,7 @@ video::-webkit-media-controls-enclosure {
   @include animation-level(2) {
     &.with-transition {
       .progress-line__filled {
-        transition: width .2s;
+        transition: width var(--ds-duration-normal);
       }
     }
   }
@@ -434,13 +554,13 @@ input[type=range] {
 
 .bottom-controls {
   padding: 0 var(--ds-space-2-5);
-  height: 2.25rem;
+  height: calc(var(--ds-space-8) + var(--ds-space-1));
   display: flex;
   justify-content: space-between;
   align-items: center;
 
   @include respond-to(handhelds) {
-    height: 3.625rem;
+    height: var(--ds-space-14);
   }
 }
 
@@ -448,8 +568,8 @@ input[type=range] {
   position: absolute;
   inset: 0;
 
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
-  animation: rtmp-loading-animation 1.5s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .5) 50%, transparent 100%);
+  animation: rtmp-loading-animation calc(var(--ds-duration-normal) * 10) infinite cubic-bezier(.4, 0, .2, 1);
 
   @keyframes rtmp-loading-animation {
     0%, 10% {
@@ -464,15 +584,15 @@ input[type=range] {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    border: 2px solid transparent;
-    mask: 
-      linear-gradient(#fff 0 0) padding-box, 
+    border: var(--ds-space-0-5) solid transparent;
+    mask:
+      linear-gradient(#fff 0 0) padding-box,
       linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-  
+
     .loading {
-      height: calc(100% + 8px);
+      height: calc(100% + var(--ds-space-2));
       margin-top: calc(var(--ds-space-1) * -1);
     }
   }
@@ -489,7 +609,6 @@ input[type=range] {
 }
 
 .default-live {
-  // video { display: none; }
   border-radius: $border-radius-medium;
 
   @include respond-to(handhelds) {
@@ -507,7 +626,7 @@ input[type=range] {
   &.dim-background {
     background: #000;
   }
-  
+
   .bottom-controls {
     padding: var(--ds-space-2);
     height: auto;
@@ -528,14 +647,13 @@ input[type=range] {
     justify-content: center;
     align-items: center;
     border-radius: var(--ds-radius-lg);
-    color: #fff;
+    color: var(--ds-on-accent);
     font-size: var(--type-caption-size);
     font-weight: var(--font-weight-bold);
-    line-height: normal;
+    line-height: var(--ds-leading-tight);
     transition: filter var(--transition-standard-in);
     margin: var(--ds-space-2);
     filter: grayscale(1);
-    line-height: var(--ds-leading-tight);
 
     &.is-not-buffering {
       filter: none;
@@ -543,7 +661,7 @@ input[type=range] {
   }
 
   .btn-menu-toggle {
-    color: #fff !important;
+    color: var(--ds-on-accent) !important;
   }
 
   .player-volume {

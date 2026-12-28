@@ -10,7 +10,7 @@
   width: 100%;
 
   position: relative;
-  padding-top: 21px;
+  padding-top: var(--ds-space-5);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: none;
   touch-action: manipulation;
@@ -24,8 +24,8 @@
     --tchart-text-color: #000;
     --tchart-secondary-color: #d2d5d7;
     --tchart-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --tchart-letter-spacing-small: -0.015em;
-    --tchart-letter-spacing-large: -0.035em;
+    --tchart-letter-spacing-small: calc(var(--ds-em-xs) * -1);
+    --tchart-letter-spacing-large: calc(var(--ds-em-xs) * -1);
 
     position: relative;
     width: 100%;
@@ -82,18 +82,18 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 45px;
+    height: var(--ds-space-11);
   }
 
   &#{&}__no-subchart &--switchers {
-    margin-top: -36px;
+    margin-top: calc(var(--ds-space-9) * -1);
   }
 
   &--header {
     position: absolute;
-    font-size: 16px;
+    font-size: var(--ds-text-xl);
     color: var(--tchart-text-color);
-    left: 16px;
+    left: var(--ds-space-4);
     top: 0px;
     letter-spacing: var(--tchart-letter-spacing-small);
     font-weight: 700;
@@ -101,7 +101,7 @@
     margin: 0;
     padding: 0;
 
-    transform-origin: 0 -28px;
+    transform-origin: 0 calc(var(--ds-space-7) * -1);
     transform: none;
     transition: opacity $d-zoom ease, transform $d-zoom ease,
       visibility $d-zoom step-start;
@@ -117,26 +117,26 @@
     }
 
     @media only screen and (max-width: 374px) {
-      font-size: 14px;
-      top: 4px;
+      font-size: var(--ds-text-md);
+      top: var(--ds-space-1);
     }
   }
 
   &--zoom {
     position: absolute;
-    font-size: 16px;
+    font-size: var(--ds-text-xl);
     color: var(--tchart-primary-color);
-    left: 17px;
-    top: 2px;
+    left: var(--ds-space-4);
+    top: var(--ds-space-0-5);
     letter-spacing: var(--tchart-letter-spacing-small);
     font-weight: 700;
     z-index: 11;
-    height: 17px;
-    line-height: 15px;
-    padding-left: 25px;
+    height: var(--ds-space-4);
+    line-height: var(--ds-leading-tight);
+    padding-left: var(--ds-space-6);
     cursor: pointer;
 
-    transform-origin: 0 35px;
+    transform-origin: 0 var(--ds-space-8-5);
     transform: scale(0.54);
     transition: opacity $d-zoom ease, transform $d-zoom ease,
       visibility $d-zoom step-end;
@@ -154,49 +154,49 @@
     @media (pointer: fine) {
       &:hover {
         .tchart--zoom-icon:after {
-          transform: translate(-0.2px, 0.9px) rotate(55deg);
+          transform: translate(calc(var(--ds-space-0-25) * -1), var(--ds-space-px)) rotate(55deg);
         }
       }
     }
 
     @media only screen and (max-width: 374px) {
-      font-size: 14px;
-      top: 6px;
+      font-size: var(--ds-text-md);
+      top: var(--ds-space-1-5);
     }
 
     &-icon {
       position: absolute;
       left: 0;
-      width: 13px;
-      height: 13px;
+      width: var(--ds-space-3);
+      height: var(--ds-space-3);
       border-radius: 50%;
       box-sizing: border-box;
-      border: 2px solid var(--tchart-primary-color);
+      border: var(--ds-border-width-medium) solid var(--tchart-primary-color);
 
       &:before {
         content: "";
         position: absolute;
-        height: 2px;
-        top: 3px;
-        transform: translateY(0.5px);
-        width: 5px;
-        left: 2px;
+        height: var(--ds-space-0-5);
+        top: var(--ds-space-0-75);
+        transform: translateY(var(--ds-space-0-25));
+        width: var(--ds-space-1-25);
+        left: var(--ds-space-0-5);
         background: var(--tchart-primary-color);
-        border-radius: 1px;
+        border-radius: var(--ds-space-px);
       }
 
       &:after {
         content: "";
         position: absolute;
-        height: 2px;
-        width: 8px;
-        left: 11px;
-        top: 3px;
-        transform-origin: -6px 1px;
-        transform: translate(-0.3px, 0.8px) rotate(45deg);
-        transition: 0.17s transform ease;
+        height: var(--ds-space-0-5);
+        width: var(--ds-space-2);
+        left: var(--ds-space-2-5);
+        top: var(--ds-space-0-75);
+        transform-origin: calc(var(--ds-space-1-5) * -1) var(--ds-space-px);
+        transform: translate(calc(var(--ds-space-0-25) * -1), var(--ds-space-px)) rotate(45deg);
+        transition: var(--ds-duration-normal) transform ease;
         background: var(--tchart-primary-color);
-        border-radius: 1px;
+        border-radius: var(--ds-space-px);
       }
     }
   }
@@ -204,8 +204,8 @@
   &--graph {
     position: relative;
     width: 100%;
-    height: 380px;
-    margin-top: -15px;
+    height: var(--ds-size-384);
+    margin-top: calc(var(--ds-space-3-5) * -1);
 
     &-canvas {
       position: relative;
@@ -237,11 +237,11 @@
     top: 0;
     left: 0;
     background: var(--tchart-background-color);
-    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.135);
-    padding: 8px 12px 4px;
-    border-radius: 10px;
+    box-shadow: 0 var(--ds-space-px) var(--ds-space-1-25) rgba(0, 0, 0, 0.135);
+    padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-1);
+    border-radius: var(--ds-radius-md-lg);
     z-index: 20;
-    min-width: 160px;
+    min-width: var(--ds-size-160);
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
 
@@ -270,14 +270,14 @@
       @media (pointer: fine) {
         &:hover {
           .tchart--tip-arrow {
-            transform: translateX(2px);
+            transform: translateX(var(--ds-space-0-5));
           }
         }
       }
 
       &:active {
         .tchart--tip-arrow {
-          transform: translateX(5px);
+          transform: translateX(var(--ds-space-1-25));
         }
       }
     }
@@ -300,25 +300,25 @@
         background: #e53e3e !important;
       }
 
-      animation: tchart_animation_error 0.5s linear;
+      animation: tchart_animation_error var(--ds-duration-2xl) linear;
 
       @keyframes tchart_animation_error {
         8%,
         41% {
-          transform: translateX(-4px);
+          transform: translateX(calc(var(--ds-space-1) * -1));
         }
 
         25%,
         58% {
-          transform: translateX(4px);
+          transform: translateX(var(--ds-space-1));
         }
 
         75% {
-          transform: translateX(-2px);
+          transform: translateX(calc(var(--ds-space-0-5) * -1));
         }
 
         92% {
-          transform: translateX(2px);
+          transform: translateX(var(--ds-space-0-5));
         }
 
         0%,
@@ -333,7 +333,7 @@
     }
 
     &#{&}__scroll {
-      width: 183px;
+      width: var(--ds-size-180);
     }
 
     // &#{&}__scroll &-scroller {
@@ -361,7 +361,7 @@
         left: 0;
         top: 0;
         width: 100%;
-        height: 25px;
+        height: var(--ds-space-6);
         background: linear-gradient(
           to bottom,
           rgba(var(--tchart-background-color-rgb), 1) 0%,
@@ -369,7 +369,7 @@
         );
         z-index: 1;
         opacity: 0;
-        transition: 0.2s opacity ease;
+        transition: var(--ds-duration-md) opacity ease;
       }
 
       &:after {
@@ -378,7 +378,7 @@
         left: 0;
         bottom: 0;
         width: 100%;
-        height: 25px;
+        height: var(--ds-space-6);
         background: linear-gradient(
           to top,
           rgba(var(--tchart-background-color-rgb), 1) 0%,
@@ -386,12 +386,12 @@
         );
         z-index: 1;
         opacity: 0;
-        transition: 0.2s opacity ease;
+        transition: var(--ds-duration-md) opacity ease;
       }
     }
 
     &-scroller {
-      max-height: 147px;
+      max-height: var(--ds-size-144);
       overflow-y: auto;
 
       &::-webkit-scrollbar {
@@ -403,56 +403,56 @@
       position: relative;
       font-weight: 700;
       letter-spacing: var(--tchart-letter-spacing-small);
-      font-size: 13px;
+      font-size: var(--ds-text-base);
       color: var(--tchart-text-color);
       margin: 0;
       padding: 0;
-      margin-bottom: 6px;
+      margin-bottom: var(--ds-space-1-5);
       white-space: nowrap;
       display: inline-block;
     }
 
     &-arrow {
       position: absolute;
-      top: 10px;
-      right: 14px;
-      width: 6px;
-      height: 10px;
-      transition: 0.17s transform ease;
+      top: var(--ds-space-2-5);
+      right: var(--ds-space-3-5);
+      width: var(--ds-space-1-5);
+      height: var(--ds-space-2-5);
+      transition: var(--ds-duration-normal) transform ease;
       display: none;
 
       &:before,
       &:after {
         content: "";
         position: absolute;
-        height: 2px;
-        width: 7px;
-        right: -1px;
-        top: 4px;
+        height: var(--ds-space-0-5);
+        width: var(--ds-space-1-75);
+        right: calc(var(--ds-space-px) * -1);
+        top: var(--ds-space-1);
         transform-origin: 100% 50%;
         background: var(--tchart-secondary-color);
-        border-radius: 1px 0.5px 0.5px 1px;
+        border-radius: var(--ds-space-px) var(--ds-space-px) var(--ds-space-px) var(--ds-space-px);
       }
 
       &:before {
-        transform: translateY(-0.5px) rotate(-45deg) scaleY(0.8);
+        transform: translateY(calc(var(--ds-space-0-25) * -1)) rotate(-45deg) scaleY(0.8);
       }
 
       &:after {
-        transform: translateY(0.5px) rotate(45deg) scaleY(0.8);
+        transform: translateY(var(--ds-space-0-25)) rotate(45deg) scaleY(0.8);
       }
     }
 
     &-loader {
       display: none;
-      animation: tchart_animation_loading 600ms infinite linear;
+      animation: tchart_animation_loading var(--ds-duration-2xl) infinite linear;
       position: absolute;
-      top: 9px;
-      right: 9px;
-      width: 8px;
-      height: 8px;
+      top: var(--ds-space-2-25);
+      right: var(--ds-space-2-25);
+      width: var(--ds-space-2);
+      height: var(--ds-space-2);
       border-radius: 50%;
-      border: 2px solid var(--tchart-secondary-color);
+      border: var(--ds-border-width-medium) solid var(--tchart-secondary-color);
       border-right-color: #333;
 
       @keyframes tchart_animation_loading {
@@ -465,8 +465,8 @@
     &-row {
       position: relative;
       width: 100%;
-      height: 14px;
-      margin-bottom: 7px;
+      height: var(--ds-space-3-5);
+      margin-bottom: var(--ds-space-1-75);
 
       &-per {
         position: absolute;
@@ -474,7 +474,7 @@
         top: 0;
         font-weight: 700;
         letter-spacing: var(--tchart-letter-spacing-small);
-        font-size: 13px;
+        font-size: var(--ds-text-base);
         color: var(--tchart-text-color);
         text-align: right;
         margin: 0;
@@ -484,10 +484,10 @@
         position: absolute;
         top: 0;
         left: 0;
-        font-size: 13px;
+        font-size: var(--ds-text-base);
         color: var(--tchart-text-color);
         white-space: nowrap;
-        max-width: 120px; //can be safely changed to any value, js calcs for tooltip overall width take it into consideration
+        max-width: var(--ds-size-120); //can be safely changed to any value, js calcs for tooltip overall width take it into consideration
         text-overflow: ellipsis;
         overflow: hidden;
       }
@@ -497,7 +497,7 @@
         top: 0;
         right: 0;
         text-align: right;
-        font-size: 13px;
+        font-size: var(--ds-text-base);
         font-weight: 700;
         letter-spacing: var(--tchart-letter-spacing-small);
         white-space: nowrap;
@@ -507,7 +507,7 @@
 
   &--line {
     position: absolute;
-    width: 1px;
+    width: var(--ds-space-px);
     z-index: 15;
     pointer-events: none;
 
@@ -532,7 +532,7 @@
     &-fill {
       position: absolute;
       left: 0;
-      width: 1px;
+      width: var(--ds-space-px);
     }
 
     &-point {
@@ -540,11 +540,11 @@
       display: block;
       box-sizing: border-box;
       background: var(--tchart-background-color);
-      border: 2px solid transparent;
-      width: 10px;
-      height: 10px;
-      margin-left: -5px;
-      margin-top: -5px;
+      border: var(--ds-border-medium-transparent);
+      width: var(--ds-space-2-5);
+      height: var(--ds-space-2-5);
+      margin-left: calc(var(--ds-space-1-25) * -1);
+      margin-top: calc(var(--ds-space-1-25) * -1);
       left: 0;
       z-index: 12;
       border-radius: 50%;
@@ -554,46 +554,46 @@
   &--switchers {
     position: relative;
     z-index: 12;
-    width: calc(100% - 32px);
-    margin: 16px auto 0;
+    width: calc(100% - var(--ds-space-8));
+    margin: var(--ds-space-4) auto 0;
     font-size: 0;
-    transition: margin 0.45s;
+    transition: margin var(--ds-duration-xl);
   }
 
   &--switcher {
     display: inline-block;
     position: relative;
-    height: 36px;
+    height: var(--ds-space-9);
     cursor: pointer;
-    border-radius: 18px;
-    margin: 0 6px 8px 0;
-    padding: 0 22px 0 22px;
+    border-radius: var(--ds-radius-xl);
+    margin: 0 var(--ds-space-1-5) var(--ds-space-2) 0;
+    padding: 0 var(--ds-space-5-5) 0 var(--ds-space-5-5);
     box-sizing: border-box;
     background-color: transparent;
-    box-shadow: inset 0 0 0 2px currentcolor;
+    box-shadow: inset 0 0 0 var(--ds-space-0-5) currentcolor;
     transition: background-color $d-switcher, opacity 0.3s linear;
     -webkit-tap-highlight-color: transparent;
 
     &#{&}__denied {
-      animation: tchart_animation_shake 0.5s linear;
+      animation: tchart_animation_shake var(--ds-duration-2xl) linear;
 
       @keyframes tchart_animation_shake {
         8%,
         41% {
-          transform: translateX(-6px);
+          transform: translateX(calc(var(--ds-space-1-5) * -1));
         }
 
         25%,
         58% {
-          transform: translateX(6px);
+          transform: translateX(var(--ds-space-1-5));
         }
 
         75% {
-          transform: translateX(-3px);
+          transform: translateX(calc(var(--ds-space-0-75) * -1));
         }
 
         92% {
-          transform: translateX(3px);
+          transform: translateX(var(--ds-space-0-75));
         }
 
         0%,
@@ -612,17 +612,17 @@
 
       .tchart--switcher-text {
         color: #fff;
-        left: 8px;
+        left: var(--ds-space-2);
       }
     }
 
     &:before {
       content: "";
       position: absolute;
-      top: 5px;
-      left: 6px;
-      height: 25px;
-      width: 25px;
+      top: var(--ds-space-1-25);
+      left: var(--ds-space-1-5);
+      height: var(--ds-space-6);
+      width: var(--ds-space-6);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 60 60'%3E%3Cpath d='M17.2,33.7L24.2,41.0L40.6,22.2' stroke-linejoin='round' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");
       transition: opacity $d-switcher;
       opacity: 0;
@@ -631,8 +631,8 @@
     &-text {
       position: relative;
       display: inline-block;
-      font-size: 14px;
-      line-height: 36px;
+      font-size: var(--ds-text-md);
+      line-height: var(--ds-space-9);
       left: 0;
       letter-spacing: var(--tchart-letter-spacing-large);
       transition: left $d-switcher, color $d-switcher;
@@ -647,8 +647,8 @@
     top: 0;
     height: 100%;
     margin: 0 !important; //override __no-subchart shift
-    padding: 0 16px;
-    width: 200px; //js takes it into account
+    padding: 0 var(--ds-space-4);
+    width: var(--ds-size-200); //js takes it into account
     display: inline-flex;
     flex-direction: column;
     overflow-y: auto;
@@ -657,10 +657,10 @@
   &--switchers__side-legend &--switcher {
     display: block;
     width: fit-content;
-    height: 22px;
+    height: var(--ds-space-5-5);
     border-radius: 0;
-    margin: 2px 0;
-    padding: 0 0 0 20px;
+    margin: var(--ds-space-0-5) 0;
+    padding: 0 0 0 var(--ds-space-5);
     box-sizing: border-box;
     background-color: transparent !important;
     box-shadow: none;
@@ -676,12 +676,12 @@
 
     &:before {
       display: inline-block;
-      height: 9px;
-      width: 17px;
-      transform: rotate(-45deg) translate3d(0px, -4px, 0);
-      border-width: 0 0 3px 3px;
+      height: var(--ds-space-2-25);
+      width: var(--ds-space-4);
+      transform: rotate(-45deg) translate3d(0px, calc(var(--ds-space-1) * -1), 0);
+      border-width: 0 0 var(--ds-border-width-thick) var(--ds-border-width-thick);
       border-style: solid;
-      margin: 3px 0 0;
+      margin: var(--ds-space-0-75) 0 0;
       vertical-align: text-top;
       transition: none;
       opacity: 0;
@@ -700,9 +700,9 @@
   &--switchers__side-legend &--switcher &--switcher-text,
   &--switchers__side-legend &--switcher__active &--switcher-text {
     color: currentColor;
-    left: 7px;
-    line-height: 22px;
-    max-width: 140px;
+    left: var(--ds-space-1-75);
+    line-height: var(--ds-leading-heading);
+    max-width: var(--ds-size-140);
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;

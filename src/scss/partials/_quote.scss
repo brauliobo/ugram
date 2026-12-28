@@ -11,7 +11,7 @@
 
   &-hoverable {
     --ripple-color: rgba(var(--primary-color-rgb), .2);
-    --ripple-duration: 0.4s;
+    --ripple-duration: var(--ds-duration-xl);
     --ripple-start-scale: 0.4;
     cursor: pointer;
 
@@ -29,7 +29,7 @@
     // top: -2px;
     // bottom: -2px;
     flex: 0 0 auto;
-    width: .1875rem;
+    width: var(--ds-space-0-75);
     background: var(--peer-border-background, rgb(var(--peer-color-rgb)));
     z-index: 1;
     // background-size: 100% 1rem;
@@ -40,8 +40,8 @@
   &-icon {
     &:after {
       position: absolute;
-      top: .125rem;
-      inset-inline-end: .1875rem;
+      top: var(--ds-space-0-5);
+      inset-inline-end: var(--ds-space-0-75);
       color: var(--primary-color);
       font-size: 78.571428%;
       line-height: 1;
@@ -58,8 +58,8 @@
     position: absolute;
     inset-inline-end: 0;
     bottom: 0;
-    width: 1rem;
-    height: 1rem;
+    width: var(--ds-space-4);
+    height: var(--ds-space-4);
     overflow: hidden;
     cursor: pointer;
 
@@ -78,7 +78,7 @@
   }
 
   &-collapsable {
-    max-height: calc(var(--messages-secondary-line-height) * 3 + 2px); // don't forget padding here
+    max-height: calc(var(--messages-secondary-line-height) * 3 + var(--ds-space-0-5)); // don't forget padding here
 
     @include animation-level(2) {
       transition: max-height var(--transition-standard-in);
@@ -109,8 +109,8 @@
   &.can-send-collapsed {
     &:after {
       content: $tgico-collapse;
-      width: 1.25rem;
-      height: 1.25rem;
+      width: var(--ds-space-5);
+      height: var(--ds-space-5);
       text-align: end;
       cursor: pointer;
     }

@@ -244,10 +244,10 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-4);
 
   .popup-container {
-    width: min(31rem, calc(100vw - 2rem));
-    height: min(43rem, calc(100dvh - 2rem));
+    width: min(var(--ds-size-480), calc(100vw - var(--ds-space-8)));
+    height: min(var(--ds-size-696), calc(100dvh - var(--ds-space-8)));
     max-width: 100%;
-    max-height: calc(100dvh - 2rem);
+    max-height: calc(100dvh - var(--ds-space-8));
   }
 
   .pick-user-layout {
@@ -268,7 +268,7 @@ onBeforeUnmount(() => {
   .popup-forward-search {
     align-items: center;
     display: flex;
-    flex: 0 0 3.25rem;
+    flex: 0 0 var(--ds-space-13);
     gap: var(--ds-space-3);
     margin: 0 var(--ds-space-1) var(--ds-space-2);
     padding: 0 var(--ds-space-3-5);
@@ -322,26 +322,26 @@ onBeforeUnmount(() => {
     position: relative;
     display: grid;
     place-items: center;
-    width: 4rem;
-    height: 4rem;
+    width: var(--ds-space-16);
+    height: var(--ds-space-16);
     margin-inline: auto;
-    min-height: 4rem;
+    min-height: var(--ds-space-16);
   }
 
   .popup-forward-avatar > .session-avatar {
-    width: 4rem;
-    height: 4rem;
+    width: var(--ds-space-16);
+    height: var(--ds-space-16);
   }
 
   .popup-forward-selection {
     position: absolute;
-    right: -.1rem;
-    bottom: -.1rem;
+    right: calc(var(--ds-space-0-5) * -1);
+    bottom: calc(var(--ds-space-0-5) * -1);
     display: grid;
     place-items: center;
-    width: 1.35rem;
-    height: 1.35rem;
-    border: 2px solid var(--surface-color, #202124);
+    width: var(--ds-space-5-5);
+    height: var(--ds-space-5-5);
+    border: var(--ds-border-width-medium) solid var(--surface-color, #202124);
     border-radius: 50%;
     background: var(--primary-color);
     color: #fff;
@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
   .popup-forward-topic {
     display: flex;
     width: 100%;
-    min-height: 3.5rem;
+    min-height: var(--ds-space-14);
     align-items: center;
     gap: var(--ds-space-3);
     border: 0;
@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-footer {
-    min-height: 4.25rem;
+    min-height: var(--ds-size-68);
   }
 }
 

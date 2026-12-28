@@ -1,5 +1,14 @@
 import {composeShareText, inferShareKind, isValidMode} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
+export {
+  destroyTelegramAutomationRuntime,
+  executeTelegramForward,
+  executeTelegramSend,
+  extractIncomingTelegramMessage,
+  initTelegramAutomationRuntime,
+  listCachedTelegramPeers,
+  setTelegramAutomationServices
+} from '@/ugram/multimodal/telegramAutomationRuntime';
 
 const TELEGRAM_BRIDGE_STATE_KEY = Symbol.for('ugram.telegramBridge.state');
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;

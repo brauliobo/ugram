@@ -59,13 +59,13 @@ button.payment-item-pay.btn-primary(type="button" :disabled="!canSubmit" data-te
 .payment-checkout-body { padding: 0 var(--ds-space-2) var(--ds-space-3); }
 .payment-checkout-body > hr { margin: var(--ds-space-2) 0; }
 .payment-checkout-rows { display: grid; gap: var(--ds-space-1); }
-.payment-checkout-rows .payment-item-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; width: 100%; text-align: start; }
+.payment-checkout-rows .payment-item-row { display: grid; grid-template-columns: var(--ds-space-10) minmax(0, 1fr); align-items: center; width: 100%; text-align: start; }
 .payment-checkout-rows .row-media { display: grid; place-items: center; font-size: var(--ds-text-2xl); }
 .payment-checkout-rows .row-content { display: grid; gap: var(--ds-space-0-5); min-width: 0; }
 .payment-checkout-rows .row-title, .payment-checkout-rows .row-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .payment-checkout-rows .row-subtitle { color: var(--secondary-text-color); font-size: var(--type-caption-size); }
 .payment-item-tips-input-row { align-items: center; }
-.payment-item-tips-input { min-width: 4rem; max-width: 7rem; text-align: end; }
+.payment-item-tips-input { min-width: var(--ds-space-16); max-width: var(--ds-size-112); text-align: end; }
 .payment-checkout-terms { display: flex; gap: var(--ds-space-2); align-items: flex-start; margin: var(--ds-space-3) var(--ds-space-2) 0; font-size: var(--type-caption-size); }
 .payment-checkout-terms input { flex: 0 0 auto; margin-top: var(--ds-space-0-5); }
 </style>

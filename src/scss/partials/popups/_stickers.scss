@@ -2,8 +2,8 @@
 
 .popup-stickers {
   $parent: ".popup";
-  --popup-width: 420px;
-  --popup-max-height: 420px;
+  --popup-width: var(--ds-size-420);
+  --popup-max-height: var(--ds-size-420);
   --popup-footer-gradient-start: 0%;
 
   #{$parent} {
@@ -11,7 +11,7 @@
       padding-bottom: var(--popup-footer-height);
 
       &.is-loading {
-        min-height: 9rem;
+        min-height: var(--ds-size-144);
         position: relative;
       }
     }

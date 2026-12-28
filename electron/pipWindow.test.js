@@ -27,16 +27,20 @@ describe('Electron PiP window and title sanitization', () => {
     expect(isLocalhostTitle('http://localhost:18181/index.html')).toBe(true);
     expect(isLocalhostTitle('127.0.0.1:8080')).toBe(true);
     expect(isLocalhostTitle('ugram://app')).toBe(true);
+    expect(isLocalhostTitle('about:blank')).toBe(true);
     expect(isLocalhostTitle('Ugram')).toBe(false);
 
     expect(sanitizeAppTitle('localhost:18181')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('http://localhost:18181/shell.html')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('ugram://app')).toBe(APP_TITLE);
+    expect(sanitizeAppTitle('about:blank')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('Telegram')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('Telegram Web')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('Telegram Web K')).toBe(APP_TITLE);
     expect(sanitizeAppTitle('3 notifications — Ugram')).toBe('3 notifications — Ugram');
     expect(sanitizeAppTitle('(5) Ugram')).toBe('(5) Ugram');
+    expect(sanitizeAppTitle('Demo caption line')).toBe('Demo caption line');
+    expect(sanitizeAppTitle('vacation_2026.mp4')).toBe('vacation_2026.mp4');
   });
 
   it('parses notification counts and formats main window titles cleanly', () => {
@@ -169,6 +173,19 @@ describe('Electron PiP window and title sanitization', () => {
     childWindow.emit('page-title-updated', titleEvent, 'localhost:18181');
     expect(titleEvent.preventDefault).toHaveBeenCalledOnce();
     expect(childWindow.setTitle).toHaveBeenLastCalledWith('Ugram');
+
+    const blankTitleEvent = {preventDefault: vi.fn()};
+    childWindow.emit('page-title-updated', blankTitleEvent, 'about:blank');
+    expect(blankTitleEvent.preventDefault).toHaveBeenCalledOnce();
+    expect(childWindow.setTitle).toHaveBeenLastCalledWith('Ugram');
+
+    const videoTitleEvent = {preventDefault: vi.fn()};
+    childWindow.emit('page-title-updated', videoTitleEvent, 'First caption line');
+    expect(videoTitleEvent.preventDefault).not.toHaveBeenCalled();
+
+    const filenameTitleEvent = {preventDefault: vi.fn()};
+    childWindow.emit('page-title-updated', filenameTitleEvent, 'demo_clip.mp4');
+    expect(filenameTitleEvent.preventDefault).not.toHaveBeenCalled();
 
     // Destroying opener closes active PiP windows
     wc.emit('destroyed');

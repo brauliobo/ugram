@@ -1,7 +1,7 @@
 @use "../../scss/variables.scss" as *;
 
 .popup {
-  --popup-width: 23rem;
+  --popup-width: var(--ds-size-360);
 
   :global(.input-field) {
     width: 100%;
@@ -24,8 +24,8 @@
 
   &RemoveButton {
     position: absolute;
-    top: 0.25rem;
-    right: 0.5rem;
+    top: var(--ds-space-1);
+    right: var(--ds-space-2);
     z-index: 2;
   }
 
@@ -35,7 +35,7 @@
   }
 
   :global(.input-field-input) {
-    border-bottom: 1px solid transparent;
+    border-bottom: var(--ds-border-transparent);
     padding-inline-end: var(--ds-space-12);
 
     &:hover {
@@ -63,7 +63,7 @@
     }
 
     :global(.input-field-input) {
-      border-bottom: 1px solid var(--input-search-border-color);
+      border-bottom: var(--ds-border-input-search);
 
       &:global(.error) {
         border-bottom-color: var(--danger-color);

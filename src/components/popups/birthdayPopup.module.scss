@@ -1,6 +1,6 @@
 .popup {
-  width: min(32rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-5);
 }
@@ -11,14 +11,14 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .illustration {
   display: grid;
   place-items: center;
-  min-height: 7.5rem;
+  min-height: var(--ds-size-120);
   font-size: var(--ds-text-5xl);
 }
 
@@ -53,9 +53,9 @@
 .field input,
 .field select {
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   padding: var(--ds-space-3);
-  border: 1px solid var(--border-color, rgba(127, 127, 127, .35));
+  border: var(--ds-border-width-hairline) solid var(--border-color, rgba(127, 127, 127, .35));
   border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
@@ -91,7 +91,7 @@
 }
 
 .footer button {
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   padding: 0 var(--ds-space-4);
 }
 

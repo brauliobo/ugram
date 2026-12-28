@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
 }
 
 .edit-contact-note-field textarea {
-  min-height: 5.5rem;
+  min-height: var(--ds-size-88);
   resize: vertical;
 }
 
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
 .edit-contact-loading,
 .edit-contact-error {
   display: grid;
-  min-height: 12rem;
+  min-height: var(--ds-size-192);
   padding: var(--ds-space-8);
   place-content: center;
   text-align: center;

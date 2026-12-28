@@ -21,7 +21,7 @@ defineProps({
 
 .call-stacked-avatars :deep(.call-avatar-native) {
   flex: 0 0 auto;
-  border: 2px solid var(--surface-color);
+  border: var(--ds-border-surface);
 }
 
 .call-stacked-avatars :deep(.call-avatar-native + .call-avatar-native) {

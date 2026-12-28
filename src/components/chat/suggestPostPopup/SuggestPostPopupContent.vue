@@ -174,7 +174,7 @@ form.suggest-post-content(
 }
 
 .suggest-post-spacer {
-  height: 2rem;
+  height: var(--ds-space-8);
 }
 
 .suggest-post-time {

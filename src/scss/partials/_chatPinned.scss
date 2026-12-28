@@ -1,27 +1,27 @@
 @use "../shared" as *;
 
 .pinned-message {
-  --custom-emoji-size: calc(var(--font-size) + 2px) !important;
+  --custom-emoji-size: calc(var(--font-size) + var(--ds-space-0-5)) !important;
 
   &-border {
     position: relative;
-    height: 2.5rem;
-    width: .1875rem;
+    height: var(--ds-space-10);
+    width: var(--ds-space-0-75);
     flex: 0 0 auto;
 
     &-wrapper-1 {
       position: relative;
       top: 50%;
       transform: translateY(-50%);
-      height: 2.5rem;
-      width: .1875rem;
+      height: var(--ds-space-10);
+      width: var(--ds-space-0-75);
       border-radius: var(--ds-radius-2xs);
       background: var(--primary-color);
     }
 
     &-mask {
-      --mask-height: .375rem;
-      --height: 2.5rem;
+      --mask-height: var(--ds-space-1-5);
+      --height: var(--ds-space-10);
       height: var(--height);
       overflow: hidden;
 
@@ -37,7 +37,7 @@
         opacity: 0;
 
         @include animation-level(2) {
-          transition: opacity .2s ease-in-out;
+          transition: opacity var(--ds-duration-md) ease-in-out;
         }
       }
 
@@ -76,7 +76,7 @@
 
     &-bars {
       stroke: currentColor;
-      stroke-width: 2px;
+      stroke-width: var(--ds-border-width-medium);
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -85,7 +85,7 @@
       position: absolute;
       left: 0;
       top: 0;
-      width: 3px;
+      width: var(--ds-space-0-75);
       background: currentColor;
       border-radius: var(--ds-radius-2xs);
     }
@@ -93,7 +93,7 @@
     body:not(.animation-level-0) & {
       &-wrapper,
       &-mark {
-        transition: transform .25s ease-in-out;
+        transition: transform var(--ds-duration-slow) ease-in-out;
       }
     }
   }
@@ -106,7 +106,7 @@
 .pinned-message,
 .reply {
   --font-size: var(--type-caption-size);
-  --custom-emoji-size: calc(var(--font-size) + 4px);
+  --custom-emoji-size: calc(var(--font-size) + var(--ds-space-1));
   --line-height: calc(var(--font-size) + var(--ds-leading-tight));
   cursor: pointer;
   display: flex;
@@ -139,12 +139,12 @@
   }
 
   &-media {
-    height: 2rem !important;
-    width: 2rem !important;
+    height: var(--ds-space-8) !important;
+    width: var(--ds-space-8) !important;
     overflow: hidden;
     position: absolute;
     left: 0;
-    top: .125rem;
+    top: var(--ds-space-0-5);
 
     &.is-round {
       border-radius: 50%;
@@ -171,8 +171,8 @@
   }
 
   .emoji-image {
-    height: 1rem;
-    width: 1rem;
+    height: var(--ds-space-4);
+    width: var(--ds-space-4);
     vertical-align: top;
   }
 
@@ -183,7 +183,7 @@
 }
 
 .reply {
-  min-height: calc(var(--font-size) * 2 + .875rem);
+  min-height: calc(var(--font-size) * 2 + var(--ds-space-3-5));
   display: block;
   white-space: initial;
   font-size: var(--font-size);
@@ -248,11 +248,11 @@
 
 .pinned-container {
   --container-height: var(--pinned-container-height);
-  --pc-button-height: 2.5rem;
+  --pc-button-height: var(--ds-space-10);
   // Width of a pill centred between two button slots — one at each end of the
   // plate, whether or not both actually carry a button (`.pinned-translation`,
   // `.pinned-requests`).
-  --pc-centered-button-width: calc(100% - var(--pc-button-height) * 2 - 1rem);
+  --pc-centered-button-width: calc(100% - var(--pc-button-height) * 2 - var(--ds-space-4));
   position: relative;
   inset-inline: 0;
   margin: 0;
@@ -314,7 +314,7 @@
 
   &-action-button {
     --font-size: var(--type-body-size);
-    --custom-emoji-size: calc(var(--font-size) + 4px);
+    --custom-emoji-size: calc(var(--font-size) + var(--ds-space-1));
     height: var(--pc-button-height);
     border-radius: calc(var(--pc-button-height) / 2);
     padding: 0 var(--ds-space-4);
@@ -326,8 +326,8 @@
     line-height: var(--pc-button-height);
     cursor: pointer;
     text-decoration: none;
-    max-width: 10rem;
-    transition: opacity .2s ease;
+    max-width: var(--ds-size-160);
+    transition: opacity var(--ds-duration-md) ease;
 
     @include hover() {
       background-color: var(--dark-primary-color);
@@ -352,16 +352,16 @@
 }
 
 .pinned-message {
-  --pm-item-height: 2.5rem;
-  --pm-row-height: 1.25rem;
-  --pm-media-offset: var(--pm-item-height) + .375rem;
+  --pm-item-height: var(--ds-space-10);
+  --pm-row-height: var(--ds-space-5);
+  --pm-media-offset: var(--pm-item-height) + var(--ds-space-1-5);
   --container-height: var(--pinned-message-height);
   display: flex;
   cursor: initial;
 
   &-wrapper {
     --ripple-color: var(--light-primary-color);
-    height: 2.75rem;
+    height: var(--ds-space-11);
     padding: var(--ds-space-0-5) var(--ds-space-1);
     border-radius: var(--ds-radius-md);
   }
@@ -494,7 +494,7 @@
 }
 
 .pinned-audio {
-  --progress-height: .25rem;
+  --progress-height: var(--ds-space-1);
   --container-height: var(--topbar-audio-height);
 
   z-index: 2;
@@ -535,8 +535,8 @@
 
   &:before {
     border-top: none !important;
-    border-bottom: 1px solid var(--border-color);
-    border-left: 1px solid var(--border-color);
+    border-bottom: var(--ds-border);
+    border-left: var(--ds-border);
   }
 
   &-title {
@@ -569,7 +569,7 @@
   &-progress {
     --border-radius: 0;
     --height: var(--progress-height);
-    --translateY: .125rem;
+    --translateY: var(--ds-space-0-5);
     position: absolute;
     right: 0;
     bottom: 0;
@@ -580,7 +580,7 @@
 
     &:before {
       @include animation-level(2) {
-        transition: opacity .2s ease-in-out;
+        transition: opacity var(--ds-duration-md) ease-in-out;
       }
     }
 
@@ -600,7 +600,7 @@
       }
 
       &__seek {
-        top: -1rem;
+        top: calc(var(--ds-space-4) * -1);
       }
     }
 
@@ -615,8 +615,8 @@
   &-volume {
     align-items: center;
     position: relative;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
 
     html.is-touch & {
       display: none;
@@ -627,7 +627,7 @@
       top: 100%;
       left: 0;
       right: 0;
-      bottom: -1rem;
+      bottom: calc(var(--ds-space-4) * -1);
       content: " ";
     }
 
@@ -639,16 +639,16 @@
       &-container {
         position: absolute;
         top: 100%;
-        width: 7rem;
+        width: var(--ds-size-112);
         padding: var(--ds-space-3) var(--ds-space-4);
         margin-top: var(--ds-space-12);
         transform: rotate(270deg);
         border-radius: $border-radius-medium;
         background-color: var(--surface-color);
-        box-shadow: 0px 1px 5px 0px rgb(0 0 0 / 15%);
+        box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) 0px rgb(0 0 0 / 15%);
         opacity: 0;
         visibility: hidden;
-        transition: opacity .2s ease-in-out, visibility 0s .2s;
+        transition: opacity var(--ds-duration-md) ease-in-out, visibility 0s var(--ds-duration-md);
 
         // make a tunnel so volume won't hide during moving the cursor
         /* &:before {
@@ -670,7 +670,7 @@
       .progress-line-container {
         opacity: 1;
         visibility: visible;
-        transition: opacity .2s ease-in-out, visibility 0s 0s;
+        transition: opacity var(--ds-duration-md) ease-in-out, visibility 0s 0s;
       }
     }
   }
@@ -690,7 +690,7 @@
   // .25rem inset: an avatar is `--pc-button-height` tall, like that button.
   .stacked-avatars {
     position: absolute;
-    inset-inline-start: .25rem;
+    inset-inline-start: var(--ds-space-1);
     pointer-events: none;
 
     // A phone's plate is too narrow for the full-size stack: the label is
@@ -699,13 +699,13 @@
     // at full size, so they stay sharp) rather than give up the centring.
     // `!important` because StackedAvatars writes the var as an inline style.
     @include respond-to(handhelds) {
-      --avatar-size: 2rem !important;
+      --avatar-size: var(--ds-space-8) !important;
     }
   }
 
   &-close {
     position: absolute;
-    inset-inline-end: .25rem;
+    inset-inline-end: var(--ds-space-1);
   }
 }
 
@@ -802,7 +802,7 @@
 
   &-menu {
     position: absolute;
-    inset-inline-end: .25rem;
+    inset-inline-end: var(--ds-space-1);
   }
 }
 
@@ -830,9 +830,9 @@
 
 .pinned-call {
   --container-height: var(--topbar-call-height);
-  --pinned-call-side-btn-width: 44px;
-  --pinned-call-item-radius: 28px;
-  --pc-transition: 250ms ease;
+  --pinned-call-side-btn-width: var(--ds-space-11);
+  --pinned-call-item-radius: var(--ds-radius-3xl);
+  --pc-transition: var(--ds-duration-slow) ease;
   height: var(--container-height) !important;
   max-height: var(--container-height) !important;
   position: absolute;
@@ -974,7 +974,7 @@
   // Avatar stack inside the gradient bar — borderless so the gradient shows through.
   .stacked-avatars {
     --border-color: transparent;
-    --avatar-size: 16px;
+    --avatar-size: var(--ds-space-4);
     flex: 0 0 auto;
   }
 

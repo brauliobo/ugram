@@ -93,19 +93,19 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
 .add-members-tab {
   display: flex;
   flex-direction: column;
-  min-height: min(70vh, 720px);
+  min-height: min(70vh, var(--ds-size-720));
 }
 
 .add-members-next {
-  bottom: 16px;
-  inset-inline-end: 16px;
+  bottom: var(--ds-space-4);
+  inset-inline-end: var(--ds-space-4);
   position: fixed;
   z-index: 3;
 }
 
 @media (max-width: 600px) {
   .add-members-tab {
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - var(--ds-space-14));
   }
 }
 </style>

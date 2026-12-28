@@ -11,7 +11,7 @@ body.is-pinned-audio-shown {
 // * fix blank space underneath topbar when animating
 body.is-pinned-audio-shown, body.is-calling.forwards {
   .topbar {
-    transition-delay: 0s, .25s !important;
+    transition-delay: 0s, var(--ds-duration-slow) !important;
   }
 }
 
@@ -24,17 +24,17 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 
 .topbar {
   --topbar-avatar-active-size: 0px;
-  --topbar-close-active-size: 2.5rem;
+  --topbar-close-active-size: var(--ds-space-10);
   --topbar-avatar-close-gap: var(--ds-space-0-5);
-  --topbar-box-shadow: 0px 1px 5px -1px rgba(0, 0, 0, .21);
+  --topbar-box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) calc(var(--ds-space-px) * -1) rgba(0, 0, 0, .21);
 
-  --pinned-container-height: 3rem;
+  --pinned-container-height: var(--ds-space-12);
 	--pinned-audio-height: var(--pinned-container-height);
 	--pinned-message-height: var(--pinned-container-height);
   --pinned-translation-height: var(--pinned-container-height);
   --pinned-live-height: var(--pinned-container-height);
   --pinned-group-call-height: var(--pinned-container-height);
-  --pinned-fee-height: 4.625rem;
+  --pinned-fee-height: var(--ds-size-72);
 
   min-height: var(--chat-topbar-height) !important;
 	max-width: var(--chat-width);
@@ -80,14 +80,14 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 	}
 
   &.has-avatar {
-    --topbar-close-active-size: 2.5rem;
-    --topbar-avatar-active-size: 2.625rem;
+    --topbar-close-active-size: var(--ds-space-10);
+    --topbar-avatar-active-size: var(--ds-space-10-5);
     --topbar-avatar-close-gap: var(--ds-space-1-5);
   }
 
   &-floating-plates {
     position: absolute;
-    top: calc(var(--chat-topbar-height) + .5rem);
+    top: calc(var(--chat-topbar-height) + var(--ds-space-2));
     inset-inline: 0;
     display: flex;
     flex-direction: column;
@@ -109,7 +109,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 	.user-title {
 		font-size: var(--type-topbar-size);
 		line-height: var(--type-topbar-leading);
-		max-width: calc(100% - 0.5rem);
+		max-width: calc(100% - var(--ds-space-2));
 		display: flex;
 		align-items: center;
     font-weight: var(--font-weight-bold);
@@ -136,7 +136,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 	.chat-info {
 		flex: 1 1 auto;
 		padding-inline-start: var(--ds-space-12);
-    width: 1px; // * fix width
+    width: var(--ds-space-px); // * fix width
 
     &-button {
       display: block;
@@ -178,7 +178,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 
 	.chat-join {
 		width: auto;
-		height: 2.25rem;
+		height: var(--ds-space-9);
 		font-weight: 400;
 		font-size: var(--type-caption-size);
 		line-height: var(--type-caption-leading);
@@ -221,7 +221,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
     --pinned-floating-height: 0px !important;
 
     &.search-top-active {
-      --pinned-floating-height: 3rem !important;
+      --pinned-floating-height: var(--ds-space-12) !important;
     }
 
     .pinned-container {
@@ -240,7 +240,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
     font-weight: var(--font-weight-bold);
 
     @include respond-to(handhelds) {
-      max-width: 9rem;
+      max-width: var(--ds-size-144);
     }
   }
 
@@ -252,8 +252,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 
   .back-unread-badge {
     position: absolute;
-    top: -.25rem;
-    inset-inline-end: -.5rem;
+    top: calc(var(--ds-space-1) * -1);
+    inset-inline-end: calc(var(--ds-space-2) * -1);
 
     @include respond-to(not-handhelds) {
       display: none;
@@ -264,7 +264,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 @include respond-to(not-handhelds) {
   html.is-ugram-ux-swift {
     .chat:has(.topbar-search-container) {
-      --chat-search-height: 2.5rem;
+      --chat-search-height: var(--ds-space-10);
       --chat-topbar-height: calc(var(--ugram-shell-toolbar-height) + var(--chat-search-height));
     }
 
@@ -284,17 +284,17 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
         height: var(--chat-search-height);
         padding-inline: var(--ds-space-2);
         background-color: var(--ugram-shell-sidebar-background);
-        border-block-end: 1px solid var(--ugram-shell-divider);
+        border-block-end: var(--ds-border-divider);
         opacity: 1 !important;
 
         .topbar-search-left-container {
-          --height: 2.25rem;
+          --height: var(--ds-space-9);
           align-self: center;
           margin-top: 0;
         }
 
         .topbar-search-input-container {
-          --height: 2.25rem;
+          --height: var(--ds-space-9);
         }
       }
 

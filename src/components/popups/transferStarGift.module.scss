@@ -1,6 +1,6 @@
 .popup {
-  --popup-min-width: 22.5rem;
-  --popup-max-width: 22.5rem;
+  --popup-min-width: var(--ds-size-360);
+  --popup-max-width: var(--ds-size-360);
   overflow: visible;
 
   &Container {
@@ -15,7 +15,7 @@
 
 .starsBalance {
   left: 50%;
-  top: -1rem;
+  top: calc(var(--ds-space-4) * -1);
   transform: translate(-50%, -100%);
 }
 

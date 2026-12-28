@@ -5,16 +5,16 @@ $transition: .2s var(--transition-standard-easing);
 
 .Browser {
   position: fixed;
-  width: 480px;
-  height: 688px;
+  width: var(--ds-size-480);
+  height: var(--ds-size-696);
   border-radius: $border-radius-big;
   // top: 100px;
   // left: calc(50vw - 240px);
   z-index: 4;
-  backdrop-filter: var(--blur-off, blur(20px));
+  backdrop-filter: var(--blur-off, blur(var(--ds-blur-lg)));
   // background-color: rgba(var(--surface-color-rgb), .65);
   background-color: rgba(var(--body-background-color-rgb), .65);
-  box-shadow: 0px 0px 16px 0px rgba(0, 0, 0, .15);
+  box-shadow: 0px 0px var(--ds-space-4) 0px rgba(0, 0, 0, .15);
   overflow: hidden;
 
   @include animation-level-global(2) {
@@ -25,7 +25,7 @@ $transition: .2s var(--transition-standard-easing);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 3rem;
+    height: var(--ds-space-12);
     width: 100%;
     padding-inline: var(--ds-space-2) var(--ds-space-3);
     position: relative;
@@ -33,8 +33,8 @@ $transition: .2s var(--transition-standard-easing);
 
     &Button {
       font-size: var(--ds-text-3xl);
-      width: 1.875rem !important;
-      height: 1.875rem !important;
+      width: var(--ds-space-7-5) !important;
+      height: var(--ds-space-7-5) !important;
       margin: 0 var(--ds-space-1);
       flex: 0 0 auto;
     }
@@ -56,8 +56,8 @@ $transition: .2s var(--transition-standard-easing);
         -webkit-mask-image: linear-gradient(
           to right,
           transparent,
-          #000 .5rem,
-          #000 calc(100% - 30px),
+          #000 var(--ds-space-2),
+          #000 calc(100% - var(--ds-space-7-5)),
           transparent
         );
 
@@ -100,9 +100,9 @@ $transition: .2s var(--transition-standard-easing);
       //   transparent,
       //   #000 1.875rem
       // );
-      -webkit-mask-image: linear-gradient(to right, #000 1.875rem, #000 calc(100% - 30px), transparent);
+      -webkit-mask-image: linear-gradient(to right, #000 var(--ds-space-7-5), #000 calc(100% - var(--ds-space-7-5)), transparent);
       &.first {
-        -webkit-mask-image: linear-gradient(to right, #000 2.875rem, #000 calc(100% - 30px), transparent);
+        -webkit-mask-image: linear-gradient(to right, #000 var(--ds-space-11-5), #000 calc(100% - var(--ds-space-7-5)), transparent);
       }
 
       @include animation-level-global(2) {
@@ -129,9 +129,9 @@ $transition: .2s var(--transition-standard-easing);
         }
 
         &Inner {
-          border: 1.5px solid transparent;
-          width: 1.6875rem;
-          height: 1.6875rem;
+          border: var(--ds-border-width-thin) solid transparent;
+          width: var(--ds-space-6-5);
+          height: var(--ds-space-6-5);
           border-radius: 50%;
 
           @include animation-level-global(2) {
@@ -142,8 +142,8 @@ $transition: .2s var(--transition-standard-easing);
 
       &More {
         position: absolute;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: var(--ds-space-6);
+        height: var(--ds-space-6);
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
@@ -159,7 +159,7 @@ $transition: .2s var(--transition-standard-easing);
       &Close {
         font-size: var(--ds-text-xl);
         position: absolute;
-        transform: translateX(calc(var(--text-width) - 3px + 1rem));
+        transform: translateX(calc(var(--text-width) - var(--ds-space-0-75) + var(--ds-space-4)));
         z-index: 1;
         padding: var(--ds-space-1);
         color: var(--secondary-text-color);
@@ -168,7 +168,7 @@ $transition: .2s var(--transition-standard-easing);
       &Mask {
         position: absolute;
         height: 100%;
-        transform: translate(1.875rem);
+        transform: translate(var(--ds-space-7-5));
         width: var(--text-width);
         background: linear-gradient(
           90deg,
@@ -216,7 +216,7 @@ $transition: .2s var(--transition-standard-easing);
       border-top-right-radius: $border-radius-big;
       pointer-events: none;
       opacity: 1;
-      box-shadow: 0px 0px 5px rgba(0, 0, 0, .08);
+      box-shadow: 0px 0px var(--ds-space-1-25) rgba(0, 0, 0, .08);
 
       @include animation-level-global(2) {
         transition: transform $transition, width $transition, opacity $transition;
@@ -227,11 +227,11 @@ $transition: .2s var(--transition-standard-easing);
         bottom: 0;
 
         &.left {
-          left: -1rem;
+          left: calc(var(--ds-space-4) * -1);
         }
 
         &.right {
-          right: -1rem;
+          right: calc(var(--ds-space-4) * -1);
           transform: scaleX(-1);
         }
       }
@@ -241,9 +241,9 @@ $transition: .2s var(--transition-standard-easing);
       position: absolute;
       opacity: 0;
       font-weight: var(--font-weight-bold);
-      left: 7rem;
-      transform: translateX(3.5rem);
-      max-width: 10.25rem;
+      left: var(--ds-size-112);
+      transform: translateX(var(--ds-space-14));
+      max-width: var(--ds-size-160);
       pointer-events: none;
 
       @include text-overflow();
@@ -268,7 +268,7 @@ $transition: .2s var(--transition-standard-easing);
     border-top-right-radius: $border-radius-big;
     overflow: hidden;
     position: relative;
-    box-shadow: 0px 0px 5px rgba(0, 0, 0, .08);
+    box-shadow: 0px 0px var(--ds-space-1-25) rgba(0, 0, 0, .08);
   }
 
   &Page {
@@ -310,8 +310,8 @@ $transition: .2s var(--transition-standard-easing);
   }
 
   &.collapsed {
-    width: 328px !important;
-    height: 3rem !important;
+    width: var(--ds-size-320) !important;
+    height: var(--ds-space-12) !important;
   }
 
   // &.collapsed &HeaderTabs {
@@ -336,21 +336,21 @@ $transition: .2s var(--transition-standard-easing);
     padding: var(--ds-space-6) var(--ds-space-6) 0;
 
     &Search {
-      --height: 44px;
-      --icon-left-add-offset: .1875rem;
+      --height: var(--ds-space-11);
+      --icon-left-add-offset: var(--ds-space-0-75);
       margin: 0 0 var(--ds-space-1-5);
     }
 
     &List {
       display: grid;
-	    grid-template-columns: repeat(auto-fill, 5rem);
+	    grid-template-columns: repeat(auto-fill, var(--ds-size-80));
       margin: var(--ds-space-0-5) calc(var(--ds-space-2) * -1) 0;
       justify-content: space-between;
       row-gap: var(--ds-space-1);
       column-gap: var(--ds-space-3);
 
       &.folded {
-        height: 7rem;
+        height: var(--ds-size-112);
         overflow: hidden;
         margin-bottom: calc(var(--ds-space-4-5) * -1);
       }
@@ -375,12 +375,12 @@ $transition: .2s var(--transition-standard-easing);
       }
 
       .similar-channels-channel {
-        width: 5rem;
-        height: 7rem;
+        width: var(--ds-size-80);
+        height: var(--ds-size-112);
 
         &-badge {
-          top: 55px;
-          height: 19px;
+          top: var(--ds-space-13-5);
+          height: var(--ds-space-4-5);
         }
 
         &-name {
@@ -389,12 +389,12 @@ $transition: .2s var(--transition-standard-easing);
         }
 
         &.no-badge {
-          height: 6.5rem;
+          height: var(--ds-size-100);
         }
       }
 
       .animated-item {
-        width: calc(100% - 3rem);
+        width: calc(100% - var(--ds-space-12));
       }
     }
   }

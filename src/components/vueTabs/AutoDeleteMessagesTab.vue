@@ -125,9 +125,9 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.auto-delete-messages-settings(data-testid="auto-delete-messages-settings")
-  .auto-delete-messages-space(style="padding-top: 1rem")
+  .auto-delete-messages-space(style="padding-top: var(--ds-space-4)")
   PasscodeLottie(name="UtyanDisappear" :size="100")
-  .auto-delete-messages-space(style="padding-top: 2rem")
+  .auto-delete-messages-space(style="padding-top: var(--ds-space-8)")
 
   .sidebar-left-section-container(data-testid="auto-delete-messages-section")
     .sidebar-left

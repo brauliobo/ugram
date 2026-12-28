@@ -1,7 +1,7 @@
 .Preview {
-  border-radius: .625rem;
-  border: .125rem solid rgba(255, 255, 255, .15);
+  border-radius: var(--ds-radius-md-lg);
+  border: var(--ds-border-width-medium) solid rgba(255, 255, 255, .15);
   overflow: hidden;
-  margin-bottom: .25rem;
+  margin-bottom: var(--ds-space-1);
   display: flex; // * fix extra height
 }

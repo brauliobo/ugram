@@ -1,6 +1,6 @@
 .popup {
-  width: min(26.25rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: hidden;
   padding: var(--ds-space-4) 0 0;
 }
@@ -10,19 +10,19 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .content {
-  max-height: calc(100vh - 12rem);
+  max-height: calc(100vh - var(--ds-size-192));
   overflow: auto;
   padding: var(--ds-space-4);
 }
 
 .progress {
   position: relative;
-  height: 3rem;
+  height: var(--ds-space-12);
   overflow: hidden;
   border-radius: var(--ds-radius-pill);
   background: var(--secondary-bg-color);
@@ -32,7 +32,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--primary-color);
-  transition: width .18s ease-out;
+  transition: width var(--ds-duration-md) ease-out;
 }
 
 .progressValue {
@@ -72,9 +72,9 @@
   display: flex;
   justify-content: space-between;
   gap: var(--ds-space-4);
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   padding: var(--ds-space-3) var(--ds-space-3-5);
-  border-bottom: 1px solid var(--border-color, rgba(127, 127, 127, .14));
+  border-bottom: var(--ds-border-width-hairline) solid var(--border-color, rgba(127, 127, 127, .14));
 }
 
 .row:last-child {
@@ -105,5 +105,5 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
 }

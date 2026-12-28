@@ -86,22 +86,22 @@ section.settings-profile-card(
   container-type: inline-size;
   margin-block-end: var(--ds-space-3);
   padding: var(--ds-space-3-5);
-  border: 1px solid var(--ds-border-subtle);
+  border: var(--ds-border-subtle-line);
   border-radius: var(--ds-radius-lg);
   background: var(--ugram-ux-shell-detail-surface, var(--ds-surface-elevated));
 }
 
 .settings-profile-main {
   display: grid;
-  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--ds-space-15) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ds-space-3);
 }
 
 .settings-profile-avatar {
   display: grid;
-  width: 3.75rem;
-  height: 3.75rem;
+  width: var(--ds-space-15);
+  height: var(--ds-space-15);
   overflow: hidden;
   place-items: center;
   border-radius: var(--ds-radius-pill);
@@ -174,7 +174,7 @@ section.settings-profile-card(
 .settings-profile-error {
   margin-block-start: var(--ds-space-3);
   padding-block-start: var(--ds-space-3);
-  border-block-start: 1px solid var(--ugram-shell-divider, var(--ds-border-default));
+  border-block-start: var(--ds-border-width-hairline) solid var(--ugram-shell-divider, var(--ds-border-default));
   color: var(--ds-danger);
   font-size: var(--type-secondary-size);
   line-height: var(--type-secondary-leading);
@@ -182,32 +182,32 @@ section.settings-profile-card(
 
 @container (max-width: 420px) {
   .settings-profile-main {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
+    grid-template-columns: var(--ds-space-14) minmax(0, 1fr);
     gap: var(--ds-space-2-5) var(--ds-space-3);
   }
 
   .settings-profile-avatar {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: var(--ds-space-14);
+    height: var(--ds-space-14);
   }
 
   .settings-profile-main :deep(.settings-profile-actions) {
     grid-column: 1 / -1;
     justify-content: flex-end;
     padding-block-start: var(--ds-space-1-5);
-    border-block-start: 1px solid var(--ds-border-subtle);
+    border-block-start: var(--ds-border-subtle-line);
   }
 }
 
 @media (max-width: 600px) {
   .settings-profile-main {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
+    grid-template-columns: var(--ds-space-14) minmax(0, 1fr);
     gap: var(--ds-space-2-5) var(--ds-space-3);
   }
 
   .settings-profile-avatar {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: var(--ds-space-14);
+    height: var(--ds-space-14);
   }
 
   .settings-profile-main :deep(.settings-profile-actions) {

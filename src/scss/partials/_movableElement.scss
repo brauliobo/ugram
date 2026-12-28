@@ -1,5 +1,5 @@
 .movable-element {
-  --size: .5rem;
+  --size: var(--ds-space-2);
   position: relative;
 
   &-resize-handler {

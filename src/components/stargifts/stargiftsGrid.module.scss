@@ -11,7 +11,7 @@
 
   &.viewProfile {
     @include respond-to(handhelds) {
-      max-width: 380px;
+      max-width: var(--ds-size-384);
     }
   }
 }
@@ -52,8 +52,8 @@
   z-index: 1;
 
   :global(.currency-star-icon) {
-    width: 1rem;
-    height: 1rem;
+    width: var(--ds-space-4);
+    height: var(--ds-space-4);
   }
 
   :global(.sparkles-container) {
@@ -93,14 +93,14 @@
 
   .viewProfile & {
     position: absolute;
-    bottom: 0.375rem;
+    bottom: var(--ds-space-1-5);
     background: var(--overlay-color);
     border-radius: var(--ds-radius-pill);
     font-size: var(--ds-text-xs);
     line-height: 1;
     font-weight: 500;
     gap: var(--ds-space-0-5);
-    height: 1.125rem;
+    height: var(--ds-space-4-5);
     padding: 0 var(--ds-space-1-5);
 
     :global(.tgico) {
@@ -120,15 +120,15 @@
 .itemFromAnonymous {
   background: linear-gradient(180deg, #6ED2FF 1.72%, #34A4FC 94.83%);
   border-radius: 50%;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1;
 
   img {
-    width: 1rem;
+    width: var(--ds-space-4);
     object-fit: contain;
   }
 }
@@ -136,7 +136,7 @@
 .itemBackdrop {
   position: absolute;
   inset: 0;
-  --stargift-backdrop-offset-y: -50px;
+  --stargift-backdrop-offset-y: calc(var(--ds-space-12-5) * -1);
   border-radius: var(--ds-radius-md-lg);
 }
 
@@ -159,7 +159,7 @@
 .itemPremiumBackground {
   position: absolute;
   z-index: 0;
-  inset: 2px;
+  inset: var(--ds-space-0-5);
   background: var(--surface-color);
   opacity: 1;
   border-radius: var(--ds-radius-md);
@@ -172,13 +172,13 @@
 .itemSticker {
   position: relative;
   width: 100%;
-  max-width: 90px;
+  max-width: var(--ds-size-88);
   aspect-ratio: 1;
   z-index: 1;
 
   @include respond-to(handhelds) {
-    width: 72px;
-    height: 72px;
+    width: var(--ds-size-72);
+    height: var(--ds-size-72);
     max-width: none;
     aspect-ratio: auto;
   }
@@ -186,8 +186,8 @@
 
 .itemPin {
   position: absolute;
-  left: 0.125rem;
-  top: 0.125rem;
+  left: var(--ds-space-0-5);
+  top: var(--ds-space-0-5);
   z-index: 1;
   font-size: var(--ds-text-5xl);
   color: #fff;
@@ -195,8 +195,8 @@
 
 .itemLock {
   position: absolute;
-  left: 0.25rem;
-  top: 0.25rem;
+  left: var(--ds-space-1);
+  top: var(--ds-space-1);
   z-index: 1;
   font-size: var(--ds-text-3xl);
   color: var(--danger-color);
@@ -216,16 +216,16 @@
 }
 
 .tonIcon {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
   background: var(--overlay-color);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
+  top: var(--ds-space-1);
+  left: var(--ds-space-1);
   font-size: var(--ds-text-xl-lg);
   color: #fff;
   z-index: 2;
@@ -233,13 +233,13 @@
 
 .checkbox {
   position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
+  top: var(--ds-space-2);
+  left: var(--ds-space-2);
   z-index: 3;
   margin: 0;
-  --size: 1.25rem;
+  --size: var(--ds-space-5);
 
   :global(.checkbox-box-border) {
-    border-width: 1px;
+    border-width: var(--ds-border-width-hairline);
   }
 }

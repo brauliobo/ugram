@@ -3,5 +3,5 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  max-height: 600px;
+  max-height: var(--ds-size-600);
 }

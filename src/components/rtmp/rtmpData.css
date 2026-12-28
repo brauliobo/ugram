@@ -5,7 +5,7 @@
   cursor: pointer;
   border-radius: var(--ds-radius-md-lg);
   overflow: hidden;
-  transition: background 0.2s ease-in-out;
+  transition: background var(--ds-duration-md) ease-in-out;
 }
 
 .rtmp-data-row:hover {
@@ -59,11 +59,11 @@
 .rtmp-data-row-item-text_hidden,
 .rtmp-data-row-item-text_hidden .skeleton-child {
   font-size: var(--ds-text-5xl);
-  letter-spacing: -1px;
+  letter-spacing: calc(var(--ds-space-px) * -1);
 }
 
 .rtmp-data-row-item-text .skeleton {
-  height: 18px;
+  height: var(--ds-space-4-5);
 }
 
 .rtmp-data-row-item-label {
@@ -89,7 +89,7 @@
 .rtmp-data-row-item-show {
   font-size: var(--ds-text-xl);
   padding: 0;
-  width: 20px;
+  width: var(--ds-space-5);
   pointer-events: auto;
 }
 
@@ -98,7 +98,7 @@
 }
 
 .rtmp-data-row-item-copy {
-  width: 48px;
-  height: 48px;
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
   flex-shrink: 0;
 }

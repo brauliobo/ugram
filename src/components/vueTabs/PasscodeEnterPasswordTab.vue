@@ -73,7 +73,7 @@ div.passcode-enter-settings(data-testid="passcode-enter-password" :aria-busy="su
       .sidebar-left-section
         .sidebar-left-section-content
           PasscodeLottie(name="UtyanPasscode")
-          .passcode-space(style="height: 1.125rem")
+          .passcode-space(style="height: var(--ds-space-4-5)")
           form(autocomplete="off" @submit.prevent="submit")
             .additional-padding(:class="commonStyles.AdditionalPadding")
               .input-field.input-field-password(:class="{'error': !!errorKey}")
@@ -101,10 +101,10 @@ div.passcode-enter-settings(data-testid="passcode-enter-password" :aria-busy="su
                   @click="visible = !visible"
                 )
                   span.tgico {{ getIconContent(visible ? 'eye2' : 'eye1') }}
-            .passcode-space(style="height: 1rem")
+            .passcode-space(style="height: var(--ds-space-4)")
             .additional-padding(:class="commonStyles.AdditionalPadding")
               .passcode-error#passcode-enter-error(v-if="errorKey" role="alert" data-testid="passcode-enter-error") {{ t(errorKey) }}
               button.btn-primary.btn-color-primary.btn-large(type="submit" data-testid="passcode-enter-submit" :disabled="!canSubmit() || submitting") {{ t(tab.payload.buttonText) }}
-          .passcode-space(style="height: 1rem")
+          .passcode-space(style="height: var(--ds-space-4)")
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('PasscodeLock.Notice') }}
 </template>

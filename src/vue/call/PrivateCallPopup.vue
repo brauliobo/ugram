@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
 
 .call-native-header {
   position: absolute;
-  inset: .5rem .5rem auto;
+  inset: var(--ds-space-2) var(--ds-space-2) auto;
   z-index: 3;
   display: flex;
   justify-content: flex-end;

@@ -8,9 +8,9 @@
     &-container {
       //max-height: 468px;
       height: auto;
-      max-height: string.unquote('min(640px, 100%)');
-      min-width: string.unquote('min(100%, 22.5rem)');
-      max-width: 22.5rem;
+      max-height: string.unquote('min(var(--ds-size-640), 100%)');
+      min-width: string.unquote('min(100%, var(--ds-size-360))');
+      max-width: var(--ds-size-360);
       // padding: 0;
     }
 
@@ -61,7 +61,7 @@
 
   &-button {
     &-text {
-      --badge-size: 1.125rem;
+      --badge-size: var(--ds-space-4-5);
       position: relative;
 
       &:after {
@@ -108,7 +108,7 @@
   .chatlist-container {
     .scrollable-y {
       height: auto;
-      border-bottom: 1px solid transparent;
+      border-bottom: var(--ds-border-transparent);
     }
   }
 }

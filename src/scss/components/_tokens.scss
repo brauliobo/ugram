@@ -1,28 +1,97 @@
 // Canonical Design System Tokens for Ugram
-// Single source of truth for spacing, radii, typography, semantic colors,
-// brand accents, elevation, motion, and shell chrome dimensions.
+// Single source of truth for spacing, sizing, borders, radii, typography,
+// tracking, relative em scale, blur, semantic colors, brand accents,
+// elevation, motion, and shell chrome dimensions.
 
 :root {
-  // Spacing scale (4px base grid with fine micro steps for desktop chrome)
+  // Spacing scale (4px base grid with fine micro & 2px steps up to 64px)
   --ds-space-0: 0;
+  --ds-space-0-25: 0.5px;
   --ds-space-px: 1px;
   --ds-space-0-5: .125rem;
+  --ds-space-0-75: .1875rem;
   --ds-space-1: .25rem;
+  --ds-space-1-25: .3125rem;
   --ds-space-1-5: .375rem;
+  --ds-space-1-75: .4375rem;
   --ds-space-2: .5rem;
+  --ds-space-2-25: .5625rem;
   --ds-space-2-5: .625rem;
   --ds-space-3: .75rem;
   --ds-space-3-5: .875rem;
   --ds-space-4: 1rem;
   --ds-space-4-5: 1.125rem;
   --ds-space-5: 1.25rem;
+  --ds-space-5-5: 1.375rem;
   --ds-space-6: 1.5rem;
+  --ds-space-6-5: 1.625rem;
   --ds-space-7: 1.75rem;
+  --ds-space-7-5: 1.875rem;
   --ds-space-8: 2rem;
+  --ds-space-8-5: 2.125rem;
+  --ds-space-9: 2.25rem;
+  --ds-space-9-5: 2.375rem;
   --ds-space-10: 2.5rem;
+  --ds-space-10-5: 2.625rem;
+  --ds-space-11: 2.75rem;
+  --ds-space-11-5: 2.875rem;
   --ds-space-12: 3rem;
+  --ds-space-12-5: 3.125rem;
+  --ds-space-13: 3.25rem;
+  --ds-space-13-5: 3.375rem;
   --ds-space-14: 3.5rem;
+  --ds-space-14-5: 3.625rem;
+  --ds-space-15: 3.75rem;
+  --ds-space-15-5: 3.875rem;
   --ds-space-16: 4rem;
+
+  // Layout & container size scale (> 64px)
+  --ds-size-68: 4.25rem;
+  --ds-size-72: 4.5rem;
+  --ds-size-80: 5rem;
+  --ds-size-84: 5.25rem;
+  --ds-size-88: 5.5rem;
+  --ds-size-92: 5.75rem;
+  --ds-size-96: 6rem;
+  --ds-size-100: 6.25rem;
+  --ds-size-112: 7rem;
+  --ds-size-120: 7.5rem;
+  --ds-size-128: 8rem;
+  --ds-size-136: 8.5rem;
+  --ds-size-140: 8.75rem;
+  --ds-size-144: 9rem;
+  --ds-size-150: 9.375rem;
+  --ds-size-160: 10rem;
+  --ds-size-180: 11.25rem;
+  --ds-size-192: 12rem;
+  --ds-size-200: 12.5rem;
+  --ds-size-240: 15rem;
+  --ds-size-280: 17.5rem;
+  --ds-size-320: 20rem;
+  --ds-size-360: 22.5rem;
+  --ds-size-384: 24rem;
+  --ds-size-400: 25rem;
+  --ds-size-420: 26.25rem;
+  --ds-size-480: 30rem;
+  --ds-size-512: 32rem;
+  --ds-size-520: 32.5rem;
+  --ds-size-600: 37.5rem;
+  --ds-size-640: 40rem;
+  --ds-size-672: 42rem;
+  --ds-size-696: 43.5rem;
+  --ds-size-720: 45rem;
+  --ds-size-800: 50rem;
+  --ds-size-960: 60rem;
+  --ds-size-1024: 64rem;
+  --ds-size-1280: 80rem;
+  --ds-size-offscreen: 10000px;
+
+  // Border widths
+  --ds-border-width-hairline: 1px;
+  --ds-border-width-thin: 1.5px;
+  --ds-border-width-medium: 2px;
+  --ds-border-width-thick: 3px;
+  --ds-border-width-heavy: 4px;
 
   // Border radii
   --ds-radius-2xs: .125rem;
@@ -35,12 +104,14 @@
   --ds-radius-xl: 1rem;
   --ds-radius-2xl: 1.25rem;
   --ds-radius-3xl: 1.5rem;
+  --ds-radius-4xl: 2rem;
   --ds-radius-pill: 9999px;
 
   // Typography families
   --ds-font-sans: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
   --ds-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ds-font-rounded: ui-rounded, "Numbers Rounded", "Roboto", "Helvetica Neue", sans-serif;
+  --ds-root-font-size: 16px;
 
   // Calibrated desktop typography scale (matched to Telegram Desktop at 100%)
   --ds-text-2xs: .625rem; // 10px (micro badge counts)
@@ -55,6 +126,8 @@
   --ds-text-3xl: 1.5rem; // 24px (icon glyphs, large headings)
   --ds-text-4xl: 1.75rem; // 28px (hero icons)
   --ds-text-5xl: 2rem; // 32px (splash icons)
+  --ds-text-6xl: 2.5rem; // 40px (feature icons)
+  --ds-text-7xl: 3rem; // 48px (hero emblems)
 
   // Line heights (compact desktop rhythm)
   --ds-leading-none: 1;
@@ -65,6 +138,8 @@
   --ds-leading-message: 1.28125rem; // 20.5px
   --ds-leading-heading: 1.375rem; // 22px
   --ds-leading-display: 1.5625rem; // 25px
+  --ds-leading-xl: 1.75rem; // 28px
+  --ds-leading-2xl: 2rem; // 32px
 
   // Theme preview card tokens (Classic, Day, Tinted, Night)
   --ds-theme-preview-classic-bg: linear-gradient(145deg, #dbddbb, #6ba587);
@@ -84,9 +159,22 @@
   --ds-theme-preview-night-out: #8774e1;
   --ds-theme-preview-night-accent: #8774e1;
 
-  // Letter spacing
+  // Letter spacing & relative em scale
+  --ds-tracking-tighter: -.035em;
   --ds-tracking-tight: -.01em;
+  --ds-tracking-hairline: .005em;
+  --ds-tracking-subtle: .01em;
+  --ds-tracking-snug: .015em;
+  --ds-tracking-normal: .02em;
   --ds-tracking-wide: .04em;
+  --ds-em-xs: .125em;
+  --ds-em-sm: .25em;
+  --ds-em-md: .5em;
+  --ds-em-lg: .75em;
+  --ds-em-1: 1em;
+  --ds-em-1-25: 1.25em;
+  --ds-em-1-5: 1.5em;
+  --ds-em-2: 2em;
 
   // Font weights
   --ds-weight-regular: 400;
@@ -124,16 +212,36 @@
   --ds-border-accent-subtle: rgba(var(--ds-accent-telegram-rgb), .22);
   --ds-border-accent-strong: rgba(var(--ds-accent-telegram-rgb), .45);
   --ds-border-reddit-subtle: rgba(var(--ds-accent-reddit-rgb), .24);
+
+  // Semantic border shorthands
+  --ds-border: var(--ds-border-width-hairline) solid var(--border-color);
+  --ds-border-subtle-line: var(--ds-border-width-hairline) solid var(--ds-border-subtle);
+  --ds-border-strong-line: var(--ds-border-width-hairline) solid var(--ds-border-strong);
+  --ds-border-transparent: var(--ds-border-width-hairline) solid transparent;
+  --ds-border-medium-transparent: var(--ds-border-width-medium) solid transparent;
+  --ds-border-surface: var(--ds-border-width-medium) solid var(--surface-color);
+  --ds-border-primary: var(--ds-border-width-medium) solid var(--primary-color);
+  --ds-border-secondary: var(--ds-border-width-medium) solid var(--secondary-text-color);
+  --ds-border-divider: var(--ds-border-width-hairline) solid var(--ugram-shell-divider);
+  --ds-border-input: var(--ds-border-width-hairline) solid var(--input-border-color, var(--secondary-text-color));
+  --ds-border-input-search: var(--ds-border-width-hairline) solid var(--input-search-border-color);
+
   --ds-dot-inactive: rgba(var(--primary-text-color-rgb, 128, 128, 128), .28);
   --ds-ring-accent: 0 0 0 2px rgba(var(--ds-accent-telegram-rgb), .25);
   --ds-inset-border-accent: inset 0 0 0 1px var(--ds-border-accent-subtle);
   --ds-inset-border-reddit: inset 0 0 0 1px var(--ds-border-reddit-subtle);
 
-  // Elevation shadows
+  // Elevation shadows & blur
   --ds-shadow-sm: 0 2px 8px rgba(0, 0, 0, .12);
   --ds-shadow-md: 0 6px 20px rgba(0, 0, 0, .24);
   --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, .24);
   --ds-shadow-drawer: -8px 0 28px rgba(0, 0, 0, .18);
+  --ds-blur-xs: 2px;
+  --ds-blur-sm: 4px;
+  --ds-blur-md: 8px;
+  --ds-blur-lg: 16px;
+  --ds-blur-xl: 24px;
+  --ds-blur-2xl: 40px;
 
   // Shell chrome heights & control dimensions
   --ds-topbar-height: 3.125rem;
@@ -168,8 +276,20 @@
   --ds-workspace-max-width: 42.5rem;
 
   // Motion & opacity
+  --ds-duration-instant: 50ms;
+  --ds-duration-xs: 100ms;
   --ds-duration-fast: 120ms;
   --ds-duration-normal: 140ms;
+  --ds-duration-md: 200ms;
+  --ds-duration-slow: 250ms;
+  --ds-duration-slower: 300ms;
+  --ds-duration-xl: 400ms;
+  --ds-duration-2xl: 500ms;
+  --ds-duration-long: 1000ms;
+  --ds-duration-xlong: 1500ms;
+  --ds-duration-ambient: 2000ms;
+  --ds-duration-ambient-slow: 3200ms;
+  --ds-duration-ambient-long: 5000ms;
   --ds-ease-standard: ease;
   --ds-opacity-disabled: .45;
   --ds-opacity-muted: .8;
@@ -187,9 +307,31 @@ body.animation-level-0 {
   --ds-duration-normal: 0ms;
 }
 
+body.animation-level-0 {
+  --ds-duration-instant: 0ms;
+  --ds-duration-xs: 0ms;
+  --ds-duration-md: 0ms;
+  --ds-duration-slow: 0ms;
+  --ds-duration-slower: 0ms;
+  --ds-duration-xl: 0ms;
+  --ds-duration-2xl: 0ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --ds-duration-fast: 0ms;
     --ds-duration-normal: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-duration-instant: 0ms;
+    --ds-duration-xs: 0ms;
+    --ds-duration-md: 0ms;
+    --ds-duration-slow: 0ms;
+    --ds-duration-slower: 0ms;
+    --ds-duration-xl: 0ms;
+    --ds-duration-2xl: 0ms;
   }
 }

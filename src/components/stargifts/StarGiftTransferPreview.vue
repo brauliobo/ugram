@@ -61,5 +61,5 @@ div(:class="[styles.graph, attrs.class]" data-testid="stargift-transfer-preview"
 </template>
 
 <style scoped>
-.stargift-transfer-sticker { position:absolute; inset:6px; z-index:1; }
+.stargift-transfer-sticker { position:absolute; inset:var(--ds-space-1-5); z-index:1; }
 </style>

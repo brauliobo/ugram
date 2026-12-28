@@ -5,8 +5,8 @@
   position: relative;
   overflow: hidden;
   display: inline-flex;
-  padding: 0 4px;
-  border-radius: 8px;
+  padding: 0 var(--ds-space-1);
+  border-radius: var(--ds-radius-md);
   color: var(--primary-color);
   cursor: pointer;
   @include hover-global(blue, background-color, true);

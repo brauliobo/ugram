@@ -1,8 +1,8 @@
 @use "../../scss/mixins" as *;
 
 .popup {
-  --popup-min-width: 26.25rem;
-  --popup-max-width: 26.25rem;
+  --popup-min-width: var(--ds-size-420);
+  --popup-max-width: var(--ds-size-420);
 
   &Container {
     border-radius: var(--ds-radius-lg-xl);
@@ -18,8 +18,8 @@
   }
 
   &CloseButton {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--ds-space-9);
+    height: var(--ds-space-9);
   }
 
   &Footer {
@@ -31,7 +31,7 @@
 
 .balance {
   left: 50%;
-  top: -1rem;
+  top: calc(var(--ds-space-4) * -1);
   transform: translate(-50%, -100%);
   opacity: 1;
   z-index: -1;

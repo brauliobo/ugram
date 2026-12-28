@@ -11,8 +11,8 @@
 
   &-fullscreen-buttons {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: var(--ds-space-2);
+    right: var(--ds-space-2);
     z-index: 999;
     flex-direction: row;
     gap: var(--ds-space-2);
@@ -30,7 +30,7 @@
 
   &-body {
     flex: 1 1 auto;
-    height: 1px;
+    height: var(--ds-space-px);
     display: flex;
     flex-direction: column;
 
@@ -61,10 +61,10 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 1px;
+      height: var(--ds-space-px);
       background-color: var(--border-color);
       content: " ";
-      transform: translateY(1px);
+      transform: translateY(var(--ds-space-px));
 
       @include animation-level(2) {
         transition: transform var(--transition-standard-in);
@@ -86,8 +86,8 @@
 
   &-icon {
     position: absolute;
-    width: 5rem;
-    height: 5rem;
+    width: var(--ds-size-80);
+    height: var(--ds-size-80);
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
@@ -110,13 +110,13 @@
     display: block;
     text-transform: uppercase;
     padding: 0 var(--ds-space-4);
-    height: 44px;
+    height: var(--ds-space-11);
     line-height: var(--ds-leading-display);
 
     position: absolute;
-    left: 0.5rem;
-    top: 0.5rem;
-    width: calc(var(--browser-width) - 1rem);
+    left: var(--ds-space-2);
+    top: var(--ds-space-2);
+    width: calc(var(--browser-width) - var(--ds-space-4));
     color: var(--text-color);
 
     &-content {
@@ -127,45 +127,45 @@
     }
 
     .has-two-buttons & {
-      width: calc(var(--browser-width) / 2 - 0.75rem);
-      left: calc(var(--browser-width) / 2 + 0.25rem);
+      width: calc(var(--browser-width) / 2 - var(--ds-space-3));
+      left: calc(var(--browser-width) / 2 + var(--ds-space-1));
 
       &.web-app-button-secondary {
-        left: 0.5rem;
+        left: var(--ds-space-2);
       }
     }
 
     .position-right & {
-      left: 0.5rem;
+      left: var(--ds-space-2);
 
       &.web-app-button-secondary {
-        left: calc(var(--browser-width) / 2 + 0.25rem);
+        left: calc(var(--browser-width) / 2 + var(--ds-space-1));
       }
     }
 
     .position-top & {
-      width: calc(var(--browser-width) - 1rem);
-      left: 0.5rem;
-      top: 60px;
+      width: calc(var(--browser-width) - var(--ds-space-4));
+      left: var(--ds-space-2);
+      top: var(--ds-space-15);
 
       &.web-app-button-secondary {
-        top: 0.5rem;
+        top: var(--ds-space-2);
       }
     }
 
     .position-bottom & {
-      width: calc(var(--browser-width) - 1rem);
-      left: 0.5rem;
-      top: 0.5rem;
+      width: calc(var(--browser-width) - var(--ds-space-4));
+      left: var(--ds-space-2);
+      top: var(--ds-space-2);
 
       &.web-app-button-secondary {
-        top: 60px;
+        top: var(--ds-space-15);
       }
     }
 
     .preloader {
-      width: 2rem;
-      height: 2rem;
+      width: var(--ds-space-8);
+      height: var(--ds-space-8);
       
       .preloader-path {
         stroke: var(--text-color);
@@ -173,7 +173,7 @@
     }
 
     @include animation-level(2) {
-      transition-duration: 0.3s!important;
+      transition-duration: var(--ds-duration-slower)!important;
       transition-timing-function: var(--transition-standard-easing)!important;
       transition-property: opacity, transform, top, left, width!important;
       opacity: 0;

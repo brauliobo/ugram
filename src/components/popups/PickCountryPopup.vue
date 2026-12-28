@@ -123,14 +123,14 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <style lang="scss">
 .popup-pick-country-native .popup-container {
-  width: min(28rem, calc(100vw - 2rem));
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }
 
 .pick-country-search input {
   width: 100%;
-  height: 3rem;
+  height: var(--ds-space-12);
   padding: 0 var(--ds-space-3-5);
-  border: 1px solid var(--input-border-color, var(--secondary-text-color));
+  border: var(--ds-border-input);
   border-radius: var(--ds-radius-lg);
   outline: 0;
   background: transparent;
@@ -138,7 +138,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .pick-country-results {
-  max-height: min(25rem, calc(100dvh - 15rem));
+  max-height: min(var(--ds-size-400), calc(100dvh - var(--ds-size-240)));
   margin: var(--ds-space-3) calc(var(--ds-space-5) * -1) calc(var(--ds-space-3) * -1);
   padding: var(--ds-space-1) 0;
   overflow: auto;
@@ -146,7 +146,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 }
 
 .pick-country-row {
-  min-height: 3.25rem;
+  min-height: var(--ds-space-13);
 
   &.is-active {
     background: var(--light-secondary-text-color);
@@ -154,10 +154,10 @@ onBeforeUnmount(() => lifecycle.dispose());
 
   label {
     display: grid;
-    grid-template-columns: 1.25rem 2rem minmax(0, 1fr);
+    grid-template-columns: var(--ds-space-5) var(--ds-space-8) minmax(0, 1fr);
     align-items: center;
     gap: var(--ds-space-2-5);
-    min-height: 3.25rem;
+    min-height: var(--ds-space-13);
     padding: var(--ds-space-1-5) var(--ds-space-5);
     cursor: pointer;
   }

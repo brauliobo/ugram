@@ -1,6 +1,6 @@
 .popup {
-  width: min(30rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-480), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-5);
 }
@@ -30,9 +30,9 @@
 
 .field input,
 .field select {
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, .14));
+  border: var(--ds-border-width-hairline) solid var(--border-color, rgba(255, 255, 255, .14));
   border-radius: var(--ds-radius-md-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
@@ -57,6 +57,6 @@
 }
 
 .frame {
-  min-height: min(32rem, 70vh);
+  min-height: min(var(--ds-size-512), 70vh);
   margin-top: var(--ds-space-4);
 }

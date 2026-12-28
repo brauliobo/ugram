@@ -153,7 +153,7 @@ onUnmounted(() => {
 <template lang="pug">
 div(:class="[authStyles.card, authStyles.pageSignIn]" data-testid="auth-sign-in")
   div(:class="mediaStyles.container")
-    div(:class="[mediaStyles.sticker, authStyles.logoContainer]" style="--sticker-size: 120px")
+    div(:class="[mediaStyles.sticker, authStyles.logoContainer]" style="--sticker-size: var(--ds-size-120)")
       svg(:class="authStyles.logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160")
         use(href="#logo")
     div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']") {{ t('Login.Title') }}

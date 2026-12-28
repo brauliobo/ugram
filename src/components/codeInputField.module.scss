@@ -21,7 +21,7 @@
   outline: transparent solid 0px;
   box-shadow: none;
   line-height: 1;
-  letter-spacing: -1em;
+  letter-spacing: var(--ds-tracking-tighter);
   font-family: monospace;
   font-variant-numeric: tabular-nums;
   pointer-events: all;
@@ -32,15 +32,15 @@
 }
 
 .digit {
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid var(--input-search-border-color);
+  width: var(--ds-space-12);
+  height: var(--ds-space-12);
+  border: var(--ds-border-input-search);
   border-radius: var(--ds-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   transition-property: border-color, opacity;
-  transition-duration: 0.1s, 0.3s;
+  transition-duration: var(--ds-duration-xs), var(--ds-duration-slower);
   transition-timing-function: var(--transition-standard-easing);
   flex-shrink: 0;
   position: relative;
@@ -72,12 +72,12 @@
     .s-enter-active,
     .s-exit-active {
       transition-property: opacity, transform;
-      transition-duration: 0.2s;
+      transition-duration: var(--ds-duration-md);
       transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
     .s-enter {
-      transform: translateY(20px);
+      transform: translateY(var(--ds-space-5));
     }
 
     .s-exit-to {
@@ -89,16 +89,16 @@
 
 @container (width <= 320px) {
   .digit {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
   }
 }
 
 .caret {
-  height: 1rem;
-  width: 1px;
-  animation: caret-blink 1.25s ease-out infinite;
-  transition-duration: 1000ms;
+  height: var(--ds-space-4);
+  width: var(--ds-space-px);
+  animation: caret-blink var(--ds-duration-long) ease-out infinite;
+  transition-duration: var(--ds-duration-long);
   background-color: var(--primary-text-color);
 }
 

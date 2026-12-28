@@ -1,5 +1,5 @@
 .bubble {
-  width: 13.75rem;
+  width: var(--ds-size-200);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -21,8 +21,8 @@
 }
 
 .sticker {
-  width: 120px;
-  height: 120px;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   position: relative;
   z-index: 1;
 }
@@ -87,9 +87,9 @@
 
 .backdrop {
   position: absolute;
-  inset: 0.25rem;
+  inset: var(--ds-space-1);
   border-radius: var(--ds-radius-xl);
-  --stargift-backdrop-offset-y: -150px;
+  --stargift-backdrop-offset-y: calc(var(--ds-size-150) * -1);
 }
 
 .uniqueGiftInfo {
@@ -139,8 +139,8 @@
 }
 
 .webPageSticker {
-  width: 120px;
-  height: 120px;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
   position: relative;
   z-index: 1;
   left: 50%;

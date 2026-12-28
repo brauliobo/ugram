@@ -236,8 +236,8 @@ Teleport(:to="overlayRoot")
 
   .popup-container {
     display: flex;
-    width: min(420px, calc(100vw - 2rem));
-    max-height: min(680px, calc(100vh - 2rem));
+    width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+    max-height: min(var(--ds-size-672), calc(100vh - var(--ds-space-8)));
     flex-direction: column;
   }
 
@@ -263,7 +263,7 @@ Teleport(:to="overlayRoot")
 .settings-overview-option {
   display: flex;
   width: 100%;
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   align-items: center;
   justify-content: space-between;
   gap: var(--ds-space-4);
@@ -305,7 +305,7 @@ Teleport(:to="overlayRoot")
 }
 
 .settings-overview-transaction + .settings-overview-transaction {
-  border-top: 1px solid var(--border-color);
+  border-top: var(--ds-border);
 }
 
 .settings-overview-transaction .incoming {
@@ -336,7 +336,7 @@ Teleport(:to="overlayRoot")
 
     .popup-container {
       width: 100%;
-      max-height: calc(100vh - 1rem);
+      max-height: calc(100vh - var(--ds-space-4));
       margin: 0;
       border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
     }

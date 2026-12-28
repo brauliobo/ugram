@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
 }
 
 .input-field-status {
-  min-height: 1.25rem;
+  min-height: var(--ds-space-5);
   padding-inline: var(--ds-space-3);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
 
 @media (min-width: 600px) and (max-width: 1024px) {
   .edit-bot-tab {
-    max-width: 44rem;
+    max-width: var(--ds-size-696);
     margin-inline: auto;
   }
 }

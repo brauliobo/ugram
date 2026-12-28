@@ -71,8 +71,8 @@ onBeforeUnmount(() => requestId++);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--ds-space-6-5);
+  height: var(--ds-space-6-5);
   line-height: 1;
 }
 

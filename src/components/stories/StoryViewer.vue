@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
   place-items: center;
   color: #fff;
   background: #0b1119;
-  font: 400 1rem/1.4 system-ui, sans-serif;
+  font: 400 var(--ds-text-xl)/1.4 system-ui, sans-serif;
 }
 
 .story-viewer-backdrop {
@@ -126,15 +126,15 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   display: grid;
-  width: min(100%, 1100px);
-  height: min(100%, 920px);
+  width: min(100%, var(--ds-size-1024));
+  height: min(100%, var(--ds-size-960));
   grid-template-rows: auto minmax(0, 1fr);
   padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
 }
 
 .story-viewer-toolbar {
   display: flex;
-  min-height: 3rem;
+  min-height: var(--ds-space-12);
   align-items: center;
   justify-content: space-between;
 }
@@ -147,8 +147,8 @@ onBeforeUnmount(() => {
 .story-viewer-close,
 .story-viewer-navigation {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--ds-space-11);
+  height: var(--ds-space-11);
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -201,13 +201,13 @@ onBeforeUnmount(() => {
 
 .story-viewer-card {
   display: grid;
-  width: min(100%, 760px);
+  width: min(100%, var(--ds-size-720));
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
   background: #172331;
-  box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 32%);
+  box-shadow: 0 var(--ds-space-5) var(--ds-space-16) rgb(0 0 0 / 32%);
 }
 
 .story-viewer-media-host {
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
   display: grid;
   min-width: min(0, 100%);
   min-height: 0;
-  max-height: calc(100vh - 10rem);
+  max-height: calc(100vh - var(--ds-size-160));
   place-items: center;
   overflow: hidden;
   background: #0b1119;
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
 .story-viewer-media-host :deep(.story-viewer-media) {
   display: grid;
   width: 100%;
-  max-height: calc(100vh - 10rem);
+  max-height: calc(100vh - var(--ds-size-160));
   place-items: center;
 }
 
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
   width: auto;
   max-width: 100%;
   height: auto;
-  max-height: calc(100vh - 10rem);
+  max-height: calc(100vh - var(--ds-size-160));
   object-fit: contain;
 }
 
@@ -256,10 +256,10 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-viewers-panel {
-  max-height: 12rem;
+  max-height: var(--ds-size-192);
   overflow: auto;
   padding: var(--ds-space-2-5) var(--ds-space-4) var(--ds-space-3-5);
-  border-top: 1px solid rgb(183 197 213 / 16%);
+  border-top: var(--ds-border-width-hairline) solid rgb(183 197 213 / 16%);
 }
 
 .story-viewer-viewers-list {
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
   }
 
   .story-viewer-stage {
-    grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+    grid-template-columns: var(--ds-space-10) minmax(0, 1fr) var(--ds-space-10);
     gap: var(--ds-space-2);
   }
 

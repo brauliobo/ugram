@@ -2,7 +2,7 @@
 
 .popup {
   :global(.popup-container) {
-    width: 21.5rem;
+    width: var(--ds-size-360);
     border-radius: var(--ds-radius-md-lg);
     padding: 0;
     overflow: visible;
@@ -53,6 +53,6 @@
 
 .starsBalance {
   left: 50%;
-  top: -1rem;
+  top: calc(var(--ds-space-4) * -1);
   transform: translate(-50%, -100%);
 }

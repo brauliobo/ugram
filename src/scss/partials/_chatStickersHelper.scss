@@ -3,7 +3,7 @@
 .stickers-helper {
 	> .scrollable {
 		position: relative;
-		max-height: 13.75rem;
+		max-height: var(--ds-size-200);
   	min-height: var(--esg-sticker-size);
 	  padding: var(--ds-space-1-5);
 	}

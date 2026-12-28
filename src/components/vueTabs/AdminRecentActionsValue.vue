@@ -104,7 +104,7 @@ button.interactable(
 .admin-log-photo {
   display: grid;
   place-items: center;
-  min-height: 5rem;
+  min-height: var(--ds-size-80);
   border-radius: var(--ds-radius-md);
   background: var(--surface-color);
   font-size: var(--ds-text-5xl);

@@ -162,7 +162,7 @@ import {
     routeConversationSenderAvatarTarget,
     tryOpenInConversationUserProfile
 } from './userProfileRouting';
-import { ReactionLayoutType, stashFlightSource } from '@components/chat/reaction';
+import {ReactionLayoutType, stashFlightSource, warmUpReactionEffect} from '@components/chat/reaction';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
 import cancelClickOrNextIfNotClick from '@helpers/dom/cancelClickOrNextIfNotClick';
@@ -195,6 +195,7 @@ import {readLocalHistoryForRequest, readUnreadFromDialog} from '@components/chat
 import {getDialog} from '@stores/dialogs';
 import { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import PopupStarGiftInfo from '@components/popups/starGiftInfo';
+import {decorateWebPageVideoPreview, playWebPageVideo} from '@components/popups/webPageVideo';
 import {createStarGiftBubble, createUniqueStarGiftWebPageBox} from '@components/chat/bubbles/starGiftNative';
 import {createPremiumGiftBubble} from '@components/chat/bubbles/premiumGiftNative';
 import {createUnknownUserBubble} from '@components/chat/bubbles/unknownUser';
@@ -463,6 +464,7 @@ export default class ChatBubbles {
         this.logsBubbleByMid = new Map();
         this.contexts = new Map();
         this.webPageClickCallbacks = new WeakMap();
+        this.webPageVideoInfo = new WeakMap();
         // Snapshot the scroll position (the top visible bubble + its offset from the container top) so it can
         // be re-pinned after a reflow rewraps the bubbles. Container-relative on purpose — see reflowAnchor.
         this.saveReflowScroll = () => {
@@ -751,10 +753,11 @@ export default class ChatBubbles {
                 return;
             }
             message = await this.managers.appMessagesManager.getGroupsFirstMessage(message);
+            // tdesktop parity (history_view_reactions_button.cpp): kButtonShowDelay = 300ms
             Promise.all([
                 this.managers.appReactionsManager.getAvailableReactionsByMessage(message, true),
                 apiManagerProxy.getAvailableReactions(),
-                pause(400)
+                pause(300)
             ]).then(async ([{ reactions }, availableReactions]) => {
                 var _b;
                 const reaction = reactions.find((reaction) => reaction._ !== 'reactionPaid');
@@ -763,6 +766,9 @@ export default class ChatBubbles {
                     return;
                 }
                 const availableReaction = reaction._ === 'reactionEmoji' ? availableReactions.find((r) => r.reaction === reaction.emoticon) : undefined;
+                if(availableReaction) {
+                    warmUpReactionEffect(availableReaction);
+                }
                 const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await this.managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
                 if (!middleware()) {
                     return;
@@ -772,6 +778,7 @@ export default class ChatBubbles {
                     doc,
                     width: 18,
                     height: 18,
+                    skipRatio: 1,
                     needUpscale: true,
                     middleware,
                     group: this.chat.animationGroup,
@@ -1214,8 +1221,10 @@ export default class ChatBubbles {
                     return;
                 }
                 if (findUpClassName(target, 'webpage-preview-resizer')) {
-                    e.preventDefault();
-                    return;
+                    if (!(e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                        return;
+                    }
                 }
                 this.dispatchWebPageClick(webPageContainer, e);
                 return;
@@ -3107,7 +3116,7 @@ export default class ChatBubbles {
             element: hoverReaction,
             className: 'is-visible',
             forwards: visible,
-            duration: 200,
+            duration: 120,
             onTransitionEnd: visible ? undefined : () => {
                 hoverReaction.remove();
                 hoverReaction.middlewareHelper.destroy();
@@ -3259,8 +3268,22 @@ export default class ChatBubbles {
         if (this.chat.type === ChatType.Logs)
             return;
         // Prevent recursive click event simulation
-        if (e[SimulatedClickSymbol])
+        if (e && e[SimulatedClickSymbol])
             return;
+        const playableWebPagePreview = findUpClassName(target, 'is-playable-video');
+        if (playableWebPagePreview) {
+            const videoInfo = this.webPageVideoInfo && this.webPageVideoInfo.get(playableWebPagePreview);
+            if (videoInfo) {
+                if (e && (e.metaKey || e.ctrlKey)) {
+                    return;
+                }
+                if (e) {
+                    cancelEvent(e);
+                }
+                playWebPageVideo(videoInfo);
+                return true;
+            }
+        }
         const simulateClickEvent = (target) => {
             const event = getSimulatedEvent(CLICK_EVENT_NAME);
             event[SimulatedClickSymbol] = true;
@@ -5434,9 +5457,22 @@ export default class ChatBubbles {
         const target = event.target instanceof Element ? event.target : undefined;
         if (target === null || target === void 0 ? void 0 : target.closest('.webpage-name-tip'))
             return false;
+        const playablePreview = target === null || target === void 0 ? void 0 : target.closest('.webpage-preview.is-playable-video');
+        if (playablePreview) {
+            const videoInfo = this.webPageVideoInfo && this.webPageVideoInfo.get(playablePreview);
+            if (videoInfo && !(event && (event.metaKey || event.ctrlKey))) {
+                if (event) {
+                    cancelEvent(event);
+                }
+                playWebPageVideo(videoInfo);
+                return true;
+            }
+        }
         if (target === null || target === void 0 ? void 0 : target.closest('.webpage-preview-resizer')) {
-            event.preventDefault();
-            return false;
+            if (!(event && (event.metaKey || event.ctrlKey))) {
+                event.preventDefault();
+                return false;
+            }
         }
         const targetAnchor = (target === null || target === void 0 ? void 0 : target.closest('a')) || webPageContainer;
         const callback = webPageContainer.dataset.callback;
@@ -7138,6 +7174,12 @@ export default class ChatBubbles {
                             // otherwise a web page that has no stripped thumb renders only its text.
                             autoDownloadSize: undefined
                         });
+                        if (!sponsoredMessage && !storyAttribute && photo && !doc && !starGiftAttribute) {
+                            const webPageVideo = decorateWebPageVideoPreview(preview, webPage);
+                            if (webPageVideo) {
+                                this.webPageVideoInfo.set(preview, webPageVideo);
+                            }
+                        }
                     }
                     if (storyAttribute) {
                         bubble.classList.add('photo', 'story');

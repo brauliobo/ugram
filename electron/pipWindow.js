@@ -25,7 +25,7 @@ const PIP_SIZE_CONFIG = {
   }
 };
 
-const LOCALHOST_TITLE_RE = /^(?:ugram:\/\/.*|(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/.*)?)$/i;
+const LOCALHOST_TITLE_RE = /^(?:about:blank|ugram:\/\/.*|(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/.*)?)$/i;
 const LEGACY_TELEGRAM_TITLE_RE = /^telegram(?:\s+web(?:\s+[akz])?)?$/i;
 
 function isLocalhostTitle(title) {

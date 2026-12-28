@@ -1,7 +1,7 @@
 @use "../shared" as *;
 
 .emoji-helper {
-  height: 50px;
+  height: var(--ds-space-12-5);
   padding: var(--ds-space-1) 0 !important;
   //transition: width .15s ease-in-out;
 
@@ -22,7 +22,7 @@
       display: inline-block;
       content: " ";
       //flex: 0 0 auto;
-      width: .25rem;
+      width: var(--ds-space-1);
     }
   }
 

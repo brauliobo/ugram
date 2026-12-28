@@ -3,7 +3,7 @@
 .popup {
   :global {
     .popup-container {
-      width: 26.25rem;
+      width: var(--ds-size-420);
       border-radius: var(--ds-radius-lg-xl);
       padding: 0;
     }
@@ -20,8 +20,8 @@
 
 .close {
   position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
+  top: var(--ds-space-2);
+  left: var(--ds-space-2);
 }
 
 .sticker {
@@ -54,8 +54,8 @@
   width: 100%;
 
   :global(.currency-star-icon) {
-    width: 16px;
-    height: 16px;
+    width: var(--ds-space-4);
+    height: var(--ds-space-4);
     margin-right: var(--ds-space-0-5);
     vertical-align: text-top;
   }
@@ -70,7 +70,7 @@
 
   button {
     border-radius: var(--ds-radius-md);
-    height: 50px;
+    height: var(--ds-space-12-5);
     justify-content: center;
     margin-top: var(--ds-space-2-5);
 

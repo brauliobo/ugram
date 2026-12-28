@@ -1,6 +1,6 @@
 .popup {
-  width: min(26.25rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-4);
 }
@@ -12,8 +12,8 @@
 }
 
 .header button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
 }
 
 .header h2 {
@@ -31,11 +31,11 @@
 
 .row {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) 1.5rem;
+  grid-template-columns: var(--ds-space-10) minmax(0, 1fr) var(--ds-space-6);
   gap: var(--ds-space-3);
   align-items: center;
   width: 100%;
-  min-height: 3.5rem;
+  min-height: var(--ds-space-14);
   padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
   border-radius: var(--ds-radius-lg);

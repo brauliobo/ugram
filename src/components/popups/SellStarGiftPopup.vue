@@ -194,8 +194,8 @@ footer.popup-footer
   align-items: center;
   gap: var(--ds-space-2, var(--ds-space-2));
   padding: 0 var(--ds-space-3, var(--ds-space-3));
-  min-height: 3rem;
-  border: 1px solid var(--border-color);
+  min-height: var(--ds-space-12);
+  border: var(--ds-border);
   border-radius: var(--ds-radius-md, var(--ds-radius-lg));
   background: var(--surface-color);
 }
@@ -241,13 +241,13 @@ footer.popup-footer
   display: flex;
   align-items: center;
   gap: var(--ds-space-3, var(--ds-space-3));
-  min-height: 2.75rem;
+  min-height: var(--ds-space-11);
   cursor: pointer;
 }
 
 .sell-ton-row input {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
   accent-color: var(--primary-color);
 }
 </style>

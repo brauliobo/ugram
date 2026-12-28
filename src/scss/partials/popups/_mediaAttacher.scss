@@ -2,7 +2,7 @@
 @use "../../shared" as *;
 
 .popup-new-media {
-  --popup-width: 420px;
+  --popup-width: var(--ds-size-420);
   --popup-max-height: 100%;
   $parent: ".popup";
 
@@ -10,7 +10,7 @@
     &-header {
       .btn-primary {
         width: auto;
-        height: 2.25rem;
+        height: var(--ds-space-9);
         font-size: var(--type-caption-size);
         padding: 0 var(--ds-space-5);
         border-radius: $border-radius-medium;
@@ -48,14 +48,14 @@
 
   .menu-send {
     z-index: 4;
-    top: calc(100% + .25rem);
+    top: calc(100% + var(--ds-space-1));
   }
 }
 
 .popup-new-media.popup-send-photo {
   .menu-send {
     top: unset;
-    bottom: 4.5rem;
+    bottom: var(--ds-size-72);
     right: var(--section-padding-inline);
   }
 
@@ -110,10 +110,10 @@
   }
 
   .video-time {
-    --height: calc(var(--messages-time-text-size) + .375rem);
+    --height: calc(var(--messages-time-text-size) + var(--ds-space-1-5));
     position: absolute;
-    top: .75rem;
-    left: .75rem;
+    top: var(--ds-space-3);
+    left: var(--ds-space-3);
     border-radius: var(--height);
     background-color: var(--message-time-background);
     padding: 0px var(--ds-space-1-5);
@@ -143,11 +143,11 @@
   .document,
   .audio {
     --icon-margin: var(--ds-space-2);
-    --icon-size: 3rem;
+    --icon-size: var(--ds-space-12);
     --padding: var(--ds-space-1);
     border-radius: $border-radius-medium;
     cursor: default;
-    height: 3.5rem;
+    height: var(--ds-space-14);
     padding-inline-end: var(--ds-space-14);
 
     @include hover-background-effect() {
@@ -166,7 +166,7 @@
   .popup-item-document-delete {
     position: absolute;
     top: 50%;
-    inset-inline-end: .5rem;
+    inset-inline-end: var(--ds-space-2);
     transform: translateY(-50%);
     opacity: 0;
     z-index: 2;
@@ -181,8 +181,8 @@
     overflow: hidden;
 
     &.document-with-thumb {
-      --icon-size: 4.5rem;
-      height: 5rem;
+      --icon-size: var(--ds-size-72);
+      height: var(--ds-size-80);
     }
 
     &-name {
@@ -217,8 +217,8 @@
 
   .btn-send-effect {
     &-container {
-      bottom: -.25rem;
-      inset-inline-end: -.25rem;
+      bottom: calc(var(--ds-space-1) * -1);
+      inset-inline-end: calc(var(--ds-space-1) * -1);
       box-shadow: var(--menu-box-shadow);
     }
   }
@@ -232,10 +232,10 @@
 
 .popup-item-media-action-menu {
   position: fixed;
-  --size: 20px;
+  --size: var(--ds-space-5);
   --move: 0px;
 
-  transform: translate(-50%, calc(-100% - 6px));
+  transform: translate(-50%, calc(-100% - var(--ds-space-1-5)));
 
   display: flex;
   padding: var(--ds-space-0-5) var(--ds-space-1-5);
@@ -244,7 +244,7 @@
   border-radius: var(--ds-radius-pill);
 
   background-color: rgba(0, 0, 0, .4);
-  backdrop-filter: var(--blur-off, blur(35px));
+  backdrop-filter: var(--blur-off, blur(var(--ds-blur-2xl)));
 
   @supports (-moz-animation: animation 1s) {
     // Firefox doesn't render backdrop-filter by default
@@ -255,7 +255,7 @@
   color: rgba(255, 255, 255, .7);
   font-size: var(--size);
 
-  transition: opacity .2s;
+  transition: opacity var(--ds-duration-md);
 
   opacity: 0;
   z-index: 4;
@@ -292,7 +292,7 @@
   height: calc(var(--size) + var(--padding) * 2);
   width: calc(var(--size) + var(--padding) * 2);
 
-  transition: .2s;
+  transition: var(--ds-duration-md);
 
   &:hover {
     color: #ffffff;
@@ -306,7 +306,7 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    transition: .2s;
+    transition: var(--ds-duration-md);
   }
 
   .spoiler-off {

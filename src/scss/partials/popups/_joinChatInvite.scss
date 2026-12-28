@@ -2,8 +2,8 @@
 
  
 .popup-join-chat-invite {
-  --popup-min-width: 22.5rem;
-  --popup-max-width: 420px;
+  --popup-min-width: var(--ds-size-360);
+  --popup-max-width: var(--ds-size-420);
 
   .popup-body {
     align-items: center;

@@ -1,8 +1,8 @@
 .stacked-avatars {
   --border-color: var(--surface-color);
-  --border-size: 1px;
+  --border-size: var(--ds-space-px);
   --margin-right: calc(var(--ds-space-1) * -1);
-  --avatar-size: 1rem;
+  --avatar-size: var(--ds-space-4);
   --avatar-total-size: calc(var(--avatar-size) + var(--border-size) * 2);
   display: flex;
   flex-direction: row-reverse;

@@ -84,7 +84,7 @@
     position: relative;
     border-radius: var(--popup-border-radius);
     background-color: var(--popup-background-color);
-    transform: translate3d(var(--translateX), 3rem, 0);
+    transform: translate3d(var(--translateX), var(--ds-space-12), 0);
     backface-visibility: hidden;
     transition: transform var(--popup-transition-time) var(--popup-transition-function);
     display: flex;
@@ -135,8 +135,8 @@
     z-index: 3;
     justify-self: center;
     flex: 0 0 auto;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: var(--ds-space-10);
+    height: var(--ds-space-10);
     margin-inline-end: var(--ds-space-4);
   }
 
@@ -145,7 +145,7 @@
     align-items: center;
     flex: 0 0 auto;
     position: relative;
-    height: 3.5rem;
+    height: var(--ds-space-14);
     padding: 0 var(--ds-space-4);
 
     &.is-floating {
@@ -180,7 +180,7 @@
       position: absolute;
       inset: 0;
       background-color: var(--surface-color);
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: var(--ds-border);
       z-index: -1;
     }
 
@@ -260,7 +260,7 @@
 
       .btn-primary-transparent.danger {
         background: #fff;
-        box-shadow: 0px 0px 12px 4px var(--section-box-shadow-color) !important;
+        box-shadow: 0px 0px var(--ds-space-3) var(--ds-space-1) var(--section-box-shadow-color) !important;
 
         @include hover() {
           background-color: var(--danger-color) !important;
@@ -275,7 +275,7 @@
   }
 
   &-button {
-    --height: 2.5rem;
+    --height: var(--ds-space-10);
     font-weight: var(--font-weight-bold);
     padding: 0 var(--ds-space-4);
     text-transform: uppercase;
@@ -312,7 +312,7 @@
     flex-direction: row-reverse;
     justify-content: flex-start;
     align-items: center;
-    height: 3rem;
+    height: var(--ds-space-12);
     padding: 0 var(--ds-space-2);
     flex: 0 0 auto;
 
@@ -340,7 +340,7 @@
 
 .suggested-post-popup {
   .popup-container {
-    width: 400px !important;
+    width: var(--ds-size-400) !important;
     max-width: 100%;
   }
 
@@ -361,7 +361,7 @@
 
 .auto-delete-messages-custom-time-popup {
   .popup-container {
-    max-width: 340px !important;
+    max-width: var(--ds-size-320) !important;
   }
 
   .popup-header {

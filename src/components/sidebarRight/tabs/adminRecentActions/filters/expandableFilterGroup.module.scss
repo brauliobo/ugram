@@ -26,8 +26,8 @@
   }
 
   &Separator {
-    height: 1.5em;
-    width: 1px;
+    height: var(--ds-em-1-5);
+    width: var(--ds-space-px);
     margin-right: var(--padding);
     background-color: rgba(var(--secondary-text-color-rgb), 0.25);
   }
@@ -55,7 +55,7 @@
   font-size: var(--ds-text-md);
 
   &Arrow {
-    transition: transform 0.28s ease-in-out;
+    transition: transform var(--ds-duration-slower) ease-in-out;
 
     &.toggled {
       transform: rotate(180deg);

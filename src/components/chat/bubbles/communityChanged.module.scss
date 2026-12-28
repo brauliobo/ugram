@@ -1,6 +1,6 @@
 :global(.bubble.service .service-msg.bubble-community-changed) {
-  width: 11.25rem;
-  min-height: 10.3125rem;
+  width: var(--ds-size-180);
+  min-height: var(--ds-size-160);
   padding: 0;
   border-radius: var(--ds-radius-3xl);
   overflow: hidden;
@@ -23,7 +23,7 @@
 }
 
 .Text {
-  max-width: 9.25rem;
+  max-width: var(--ds-size-150);
   font-size: var(--ds-text-base);
   line-height: var(--ds-leading-tight);
   text-wrap: balance;

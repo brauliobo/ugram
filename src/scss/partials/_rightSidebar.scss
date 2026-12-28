@@ -5,7 +5,7 @@
   overflow: unset;
 
   @include respond-to(floating-left-sidebar) {
-    box-shadow: 0 0.25rem 0.5rem 0.1rem rgba(0, 0, 0, .2);
+    box-shadow: 0 var(--ds-space-1) var(--ds-space-2) var(--ds-space-0-5) rgba(0, 0, 0, .2);
   }
 
   border-radius: var(--main-column-border-radius);
@@ -113,10 +113,10 @@
     z-index: 2;
 
     @include respond-to(handhelds) {
-      width: 54px;
-      height: 54px;
-      bottom: 14px;
-      inset-inline-end: 14px;
+      width: var(--ds-space-13-5);
+      height: var(--ds-space-13-5);
+      bottom: var(--ds-space-3-5);
+      inset-inline-end: var(--ds-space-3-5);
 
       position: fixed !important;
       z-index: 1;
@@ -140,7 +140,7 @@
   .sticker-set {
     display: flex;
     flex-direction: column;
-    height: 140px;
+    height: var(--ds-size-140);
     cursor: pointer;
 
     &-name {
@@ -162,7 +162,7 @@
     }
 
     &-button {
-      height: 30px;
+      height: var(--ds-space-7-5);
       padding-left: var(--ds-space-3);
       padding-right: var(--ds-space-3);
       margin-right: var(--ds-space-4);
@@ -185,8 +185,8 @@
     }
 
     &-sticker {
-      width: 68px;
-      height: 68px;
+      width: var(--ds-size-68);
+      height: var(--ds-size-68);
       position: relative;
       //padding: 0 5px;  
 
@@ -228,7 +228,7 @@
       position: absolute;
       display: flex;
       flex-direction: column;
-      inset-inline-end: 1rem;
+      inset-inline-end: var(--ds-space-4);
       font-size: var(--type-caption-size);
       text-align: end;
     }
@@ -252,12 +252,12 @@
 
 .chat-requests-container {
   .chatlist-chat.no-wrap {
-    min-height: 5.75rem;
+    min-height: var(--ds-size-92);
     padding-bottom: var(--ds-space-8) !important;
 
     .chatlist-chat-buttons {
       position: absolute;
-      bottom: .5rem;
+      bottom: var(--ds-space-2);
       display: flex;
     }
 
@@ -295,8 +295,8 @@
 
 .chat-discussion-container {
   .sticker-container {
-    width: 120px;
-    height: 120px;
+    width: var(--ds-size-120);
+    height: var(--ds-size-120);
     margin-top: var(--ds-space-4);
   }
 
@@ -332,7 +332,7 @@
       line-height: 1;
       gap: var(--ds-space-1);
       overflow: hidden;
-      min-height: 2.5rem;
+      min-height: var(--ds-space-10);
 
       &-value {
         // font-size: var(--type-heading-size);
@@ -443,7 +443,7 @@
         width: 100%;
         height: 100%;
         position: relative;
-        border: 2px solid var(--surface-color);
+        border: var(--ds-border-surface);
       }
 
       .avatar-stories-simple {
@@ -507,7 +507,7 @@
     }
 
     &-content {
-      min-height: 3rem;
+      min-height: var(--ds-space-12);
       padding: var(--ds-space-2);
 
       @include respond-to(handhelds) {
@@ -533,7 +533,7 @@
       color: var(--primary-color);
       background-color: rgba(var(--primary-color-rgb), .2);
       padding-inline: var(--ds-space-1) var(--ds-space-2);
-      height: 1.25rem;
+      height: var(--ds-space-5);
       font-size: var(--type-caption-size);
       font-weight: var(--font-weight-bold);
       display: inline-flex;
@@ -544,7 +544,7 @@
       position: relative;
 
       &-right {
-        height: 1.5rem;
+        height: var(--ds-space-6);
         padding-inline: var(--ds-space-2) var(--ds-space-3);
         gap: var(--ds-space-1);
 

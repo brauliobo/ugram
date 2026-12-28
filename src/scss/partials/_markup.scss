@@ -73,11 +73,11 @@
   background-color: currentColor;
   -webkit-mask-image: $dust;
   mask-image: $dust;
-  -webkit-mask-size: 96px 32px;
-  mask-size: 96px 32px;
+  -webkit-mask-size: var(--ds-size-96) var(--ds-space-8);
+  mask-size: var(--ds-size-96) var(--ds-space-8);
 
   @include animation-level(2) {
-    animation: spoiler-dust-drift 1.6s steps(8) infinite;
+    animation: spoiler-dust-drift var(--ds-duration-xlong) steps(8) infinite;
   }
 }
 
@@ -88,8 +88,8 @@
   }
 
   100% {
-    -webkit-mask-position: 96px 32px;
-    mask-position: 96px 32px;
+    -webkit-mask-position: var(--ds-size-96) var(--ds-space-8);
+    mask-position: var(--ds-size-96) var(--ds-space-8);
   }
 }
 

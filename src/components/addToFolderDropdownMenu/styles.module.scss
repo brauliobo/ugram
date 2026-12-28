@@ -2,7 +2,7 @@
 @use "../../scss/mixins" as *;
 
 .Container {
-  min-width: 12rem !important;
+  min-width: var(--ds-size-192) !important;
   overflow: hidden;
 
   &.withScrollable {
@@ -28,8 +28,8 @@
   padding: inherit;
   position: relative;
 
-  --aditional-height: 18px;
-  height: calc(32px * var(--max-visible-items, 8) + var(--aditional-height, 18px));
+  --aditional-height: var(--ds-space-4-5);
+  height: calc(var(--ds-space-8) * var(--max-visible-items, 8) + var(--aditional-height, var(--ds-space-4-5)));
 
   &.mobile {
     --aditional-height: 0px;
@@ -87,7 +87,7 @@
 
 .Char {
   --border-radius: var(--ds-radius-xs);
-  --border-width: 1px;
+  --border-width: var(--ds-space-px);
 
   background-color: hsl(from var(--primary-color) h s calc(l + 20) / 0.25);
   border-style: solid;
@@ -140,7 +140,7 @@
     justify-content: space-between;
 
     &Text {
-      --custom-emoji-size: 1.25em;
+      --custom-emoji-size: var(--ds-em-1-25);
     }
 
     &Enter {
@@ -153,8 +153,8 @@
 
     &Check {
       position: absolute;
-      right: -5px;
-      bottom: -2px;
+      right: calc(var(--ds-space-1-25) * -1);
+      bottom: calc(var(--ds-space-0-5) * -1);
 
       font-size: var(--ds-text-xs);
       line-height: 1;
@@ -164,7 +164,7 @@
       background-color: var(--primary-text-color);
 
       border-radius: 50%;
-      border: 1px solid var(--surface-color);
+      border: var(--ds-border-width-hairline) solid var(--surface-color);
     }
   }
 }
@@ -172,7 +172,7 @@
 .AppearZoom {
   &EnterActive, &ExitActive {
     @include animation-level-global(2) {
-      transition: transform 0.1s;
+      transition: transform var(--ds-duration-xs);
     }
   }
 
