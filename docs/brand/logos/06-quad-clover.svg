@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u06-n" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="u06-e" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="u06-s" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="u06-w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <!-- Top chat petal -->
+  <path d="M256 36 C318 36 356 80 356 132 C356 186 306 216 256 232 C206 216 156 186 156 132 C156 80 194 36 256 36 Z" fill="url(#u06-n)"/>
+  <!-- Right chat petal -->
+  <path d="M476 256 C476 318 432 356 380 356 C326 356 296 306 280 256 C296 206 326 156 380 156 C432 156 476 194 476 256 Z" fill="url(#u06-e)"/>
+  <!-- Bottom chat petal -->
+  <path d="M256 476 C194 476 156 432 156 380 C156 326 206 296 256 280 C306 296 356 326 356 380 C356 432 318 476 256 476 Z" fill="url(#u06-s)"/>
+  <!-- Left chat petal -->
+  <path d="M36 256 C36 194 80 156 132 156 C186 156 216 206 232 256 C216 306 186 356 132 356 C80 356 36 318 36 256 Z" fill="url(#u06-w)"/>
+  <!-- Unified central diamond hub -->
+  <rect x="218" y="218" width="76" height="76" rx="18" transform="rotate(45 256 256)" fill="#0F172A"/>
+  <rect x="234" y="234" width="44" height="44" rx="10" transform="rotate(45 256 256)" fill="#FFFFFF"/>
+</svg>

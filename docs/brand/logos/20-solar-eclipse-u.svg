@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u20-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090814"/>
+      <stop offset="100%" stop-color="#191433"/>
+    </linearGradient>
+    <radialGradient id="u20-halo" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.65"/>
+      <stop offset="52%" stop-color="#FB7185" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#090814" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="u20-corona" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="u20-orb" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#090814"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u20-bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u20-halo)"/>
+  <!-- Radiant golden-amber U-eclipse cradle -->
+  <circle cx="256" cy="272" r="142" fill="url(#u20-corona)"/>
+  <!-- Eclipsing dark planet creating editorial U-crescent -->
+  <circle cx="256" cy="204" r="126" fill="url(#u20-orb)"/>
+  <!-- Subtle upper indigo rim on eclipsing sphere -->
+  <path d="M148 164 A126 126 0 0 1 364 164" fill="none" stroke="#818CF8" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+  <!-- Crisp luminous zenith star -->
+  <circle cx="256" cy="186" r="14" fill="#FEF3C7"/>
+</svg>

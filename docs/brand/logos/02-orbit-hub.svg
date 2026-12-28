@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u02-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#16233D"/>
+    </linearGradient>
+    <linearGradient id="u02-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="u02-core" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="232" fill="url(#u02-bg)"/>
+  <circle cx="256" cy="256" r="228" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="4"/>
+  <!-- Outer convergence ring -->
+  <circle cx="256" cy="256" r="142" fill="none" stroke="url(#u02-ring)" stroke-width="22"/>
+  <!-- 4 convergence spokes -->
+  <g stroke="#94A3B8" stroke-opacity="0.55" stroke-width="12" stroke-linecap="round">
+    <line x1="156" y1="156" x2="218" y2="218"/>
+    <line x1="356" y1="156" x2="294" y2="218"/>
+    <line x1="156" y1="356" x2="218" y2="294"/>
+    <line x1="356" y1="356" x2="294" y2="294"/>
+  </g>
+  <!-- 4 platform nodes (Telegram sky, X silver, WhatsApp emerald, Reddit coral) -->
+  <circle cx="156" cy="156" r="34" fill="#38BDF8" stroke="#0B1324" stroke-width="10"/>
+  <circle cx="356" cy="156" r="34" fill="#F8FAFC" stroke="#0B1324" stroke-width="10"/>
+  <circle cx="156" cy="356" r="34" fill="#22C55E" stroke="#0B1324" stroke-width="10"/>
+  <circle cx="356" cy="356" r="34" fill="#FB7185" stroke="#0B1324" stroke-width="10"/>
+  <!-- Unified central hub -->
+  <circle cx="256" cy="256" r="64" fill="url(#u02-core)"/>
+  <circle cx="256" cy="256" r="26" fill="#0F172A"/>
+</svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u12-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#131B2E"/>
+    </linearGradient>
+    <radialGradient id="u12-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u12-bg)"/>
+  <!-- Glowing halo under top-right corner node -->
+  <circle cx="372" cy="140" r="64" fill="url(#u12-halo)"/>
+  <!-- Inactive Swiss lattice cells (5x5 grid at 116,174,232,290,348; size 48, rx 12) -->
+  <g fill="#1E293B">
+    <rect x="174" y="116" width="48" height="48" rx="12"/>
+    <rect x="232" y="116" width="48" height="48" rx="12"/>
+    <rect x="290" y="116" width="48" height="48" rx="12"/>
+    <rect x="174" y="174" width="48" height="48" rx="12"/>
+    <rect x="232" y="174" width="48" height="48" rx="12"/>
+    <rect x="290" y="174" width="48" height="48" rx="12"/>
+    <rect x="174" y="232" width="48" height="48" rx="12"/>
+    <rect x="232" y="232" width="48" height="48" rx="12"/>
+    <rect x="290" y="232" width="48" height="48" rx="12"/>
+    <rect x="232" y="290" width="48" height="48" rx="12"/>
+    <rect x="116" y="348" width="48" height="48" rx="12"/>
+    <rect x="348" y="348" width="48" height="48" rx="12"/>
+  </g>
+  <!-- Active U lattice cells -->
+  <g fill="#F8FAFC">
+    <!-- Left column -->
+    <rect x="116" y="116" width="48" height="48" rx="12"/>
+    <rect x="116" y="174" width="48" height="48" rx="12"/>
+    <rect x="116" y="232" width="48" height="48" rx="12"/>
+    <rect x="116" y="290" width="48" height="48" rx="12"/>
+    <!-- Right column (below corner node) -->
+    <rect x="348" y="174" width="48" height="48" rx="12"/>
+    <rect x="348" y="232" width="48" height="48" rx="12"/>
+    <rect x="348" y="290" width="48" height="48" rx="12"/>
+    <!-- Bottom U curve -->
+    <rect x="174" y="290" width="48" height="48" rx="12" fill="#334155"/>
+    <rect x="290" y="290" width="48" height="48" rx="12" fill="#334155"/>
+    <rect x="174" y="348" width="48" height="48" rx="12"/>
+    <rect x="232" y="348" width="48" height="48" rx="12"/>
+    <rect x="290" y="348" width="48" height="48" rx="12"/>
+  </g>
+  <!-- Glowing emerald top-right signal corner node -->
+  <rect x="348" y="116" width="48" height="48" rx="12" fill="#10B981"/>
+  <rect x="362" y="130" width="20" height="20" rx="6" fill="#D1FAE5"/>
+</svg>

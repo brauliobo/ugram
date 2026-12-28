@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Architectural Bauhaus warm alabaster base -->
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="#F5F2EB" stroke="#DFD9CC" stroke-width="6"/>
+  <!-- Left monolith pillar curving into solid base -->
+  <path d="M126 112 H206 V278 C206 312 228 332 258 332 C288 332 308 312 308 278 V254 H386 V282 C386 362 332 406 256 406 C180 406 126 362 126 282 Z" fill="#14151A"/>
+  <!-- Vermilion Bauhaus accent dot crowning the split right pillar -->
+  <circle cx="347" cy="156" r="44" fill="#FF4D2D"/>
+</svg>

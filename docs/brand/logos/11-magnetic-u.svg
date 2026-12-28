@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u11-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14151B"/>
+      <stop offset="100%" stop-color="#232530"/>
+    </linearGradient>
+    <linearGradient id="u11-mag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="50%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <linearGradient id="u11-pole" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="u11-spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u11-bg)"/>
+  <!-- Magnetic U horseshoe body -->
+  <path d="M126 190 V272 C126 350 184 406 256 406 C328 406 386 350 386 272 V190 H314 V272 C314 308 289 334 256 334 C223 334 198 308 198 272 V190 Z" fill="url(#u11-mag)"/>
+  <!-- Brushed metallic magnet poles -->
+  <rect x="126" y="114" width="72" height="70" rx="14" fill="url(#u11-pole)"/>
+  <rect x="314" y="114" width="72" height="70" rx="14" fill="url(#u11-pole)"/>
+  <!-- Floating message spark suspended between poles -->
+  <path d="M256 106 L274 146 L300 162 L274 178 L256 218 L238 178 L212 162 L238 146 Z" fill="url(#u11-spark)"/>
+</svg>

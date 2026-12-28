@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u18-hex" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <!-- Precision hexagon relay with crisp negative-space U channel carved from top -->
+  <path fill="url(#u18-hex)" fill-rule="evenodd" d="
+    M232 36
+    C247 28 265 28 280 36
+    L436 126
+    C451 135 460 151 460 168
+    V344
+    C460 361 451 377 436 386
+    L280 476
+    C265 484 247 484 232 476
+    L76 386
+    C61 377 52 361 52 344
+    V168
+    C52 151 61 135 76 126
+    Z
+    M154 140
+    H212
+    V282
+    C212 308 231 326 256 326
+    C281 326 300 308 300 282
+    V140
+    H358
+    V286
+    C358 344 314 384 256 384
+    C198 384 154 344 154 286
+    Z
+  "/>
+</svg>

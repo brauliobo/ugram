@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u07-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070812"/>
+      <stop offset="100%" stop-color="#13162D"/>
+    </linearGradient>
+    <radialGradient id="u07-glow" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#06B6D4" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#070812" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="u07-tube" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="48%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="u07-spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u07-bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u07-glow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="url(#u07-tube)" stroke-opacity="0.32" stroke-width="4"/>
+  <!-- Soft outer conduit aura -->
+  <path d="M148 142 V276 C148 342 194 388 256 388 C318 388 364 342 364 276 V142"
+        fill="none" stroke="#8B5CF6" stroke-opacity="0.28" stroke-width="76" stroke-linecap="round"/>
+  <!-- Primary luminous U conduit -->
+  <path d="M148 142 V276 C148 342 194 388 256 388 C318 388 364 342 364 276 V142"
+        fill="none" stroke="url(#u07-tube)" stroke-width="52" stroke-linecap="round"/>
+  <!-- Inner specular core -->
+  <path d="M148 142 V276 C148 342 194 388 256 388 C318 388 364 342 364 276 V142"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round"/>
+  <!-- 4-point electric spark -->
+  <path d="M256 106 L270 162 L326 176 L270 190 L256 246 L242 190 L186 176 L242 162 Z" fill="url(#u07-spark)"/>
+</svg>

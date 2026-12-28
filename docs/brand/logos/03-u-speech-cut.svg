@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u03-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <!-- Squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#u03-bg)"/>
+  <!-- Bold speech bubble with negative-space U notch carved from top -->
+  <path fill="#FFFFFF" d="
+    M124 116
+    H198
+    V264
+    C198 298 223 322 256 322
+    C289 322 314 298 314 264
+    V116
+    H388
+    C406 116 420 130 420 148
+    V284
+    C420 356 352 400 256 400
+    C226 400 198 395 174 386
+    L104 416
+    C96 419 88 411 92 403
+    L118 349
+    C101 330 92 308 92 284
+    V148
+    C92 130 106 116 124 116
+    Z
+  "/>
+</svg>

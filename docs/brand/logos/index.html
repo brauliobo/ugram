@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ugram — 20 Brand Logo Concepts</title>
+  <style>
+    :root {
+      --page-bg: #0b0d12;
+      --surface: #131722;
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --text: #f3f6fb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --dark-swatch: #090c12;
+      --light-swatch: #f4f6fa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 28px 64px;
+      background: var(--page-bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      max-width: 1480px;
+      margin: 0 auto 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--surface-border);
+    }
+
+    .title-block h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 720px;
+      line-height: 1.5;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 500;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--surface-border);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .grid {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .name {
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .rationale {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .swatch {
+      border-radius: 12px;
+      padding: 14px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .swatch.dark {
+      background: var(--dark-swatch);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+    }
+
+    .swatch.light {
+      background: var(--light-swatch);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #475569;
+    }
+
+    .swatch-label {
+      align-self: flex-start;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.75;
+    }
+
+    .hero-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 128px;
+    }
+
+    .hero-wrap img {
+      width: 128px;
+      height: 128px;
+      display: block;
+    }
+
+    .size-row {
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding-top: 8px;
+      border-top: 1px solid currentColor;
+      border-top-color: rgba(148, 163, 184, 0.2);
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .size-item span {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      opacity: 0.75;
+    }
+
+    @media (max-width: 520px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .swatches {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>Ugram — Brand Logo Concepts (20)</h1>
+      <p>
+        Original vector marks for Ugram, the multi-modal desktop messaging client uniting Telegram, X, WhatsApp, and Reddit.
+        Each concept is shown at 128px (dock), 48px (app bar), 24px (toolbar), and 16px (tray/favicon) on both dark and light surfaces.
+      </p>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">viewBox 0 0 512 512</span>
+      <span class="pill">Self-contained SVG</span>
+      <span class="pill">Zero paper planes</span>
+    </div>
+  </header>
+
+  <main class="grid" id="gallery"></main>
+
+  <script>
+    const concepts = [
+      { num: '01', file: '01-u-prism.svg', name: 'U-Prism', rationale: 'Folded geometric U ribbon prism with crisp facet gradients and subtle glass bevel highlight.' },
+      { num: '02', file: '02-orbit-hub.svg', name: 'Orbit Hub', rationale: 'Minimalist 4-node orbital convergence ring uniting 4 distinct platform accents into one core.' },
+      { num: '03', file: '03-u-speech-cut.svg', name: 'U-Speech Cut', rationale: 'Vibrant cobalt-cyan squircle with an unmistakable negative-space U carved inside a speech bubble.' },
+      { num: '04', file: '04-signal-wave.svg', name: 'Signal Wave', rationale: 'Dual-arc counter-phase frequency waves dipping into an abstract rhythmic U with resonance core.' },
+      { num: '05', file: '05-monolith-u.svg', name: 'Monolith U', rationale: 'Architectural Bauhaus split-pillar U on warm alabaster crowned with a vermilion accent dot.' },
+      { num: '06', file: '06-quad-clover.svg', name: 'Quad Clover', rationale: 'Four interlocking jewel-toned chat petals converging on a unified central diamond hub.' },
+      { num: '07', file: '07-neon-spark-u.svg', name: 'Neon Spark U', rationale: 'Electric violet-cyan luminous U conduit on deep obsidian with a 4-point spark suspended above.' },
+      { num: '08', file: '08-infinity-loop.svg', name: 'Infinity Loop', rationale: 'Continuous sculpted Moebius bridge symbolizing seamless cross-platform message flow.' },
+      { num: '09', file: '09-origami-crest.svg', name: 'Origami Crest', rationale: 'Upright faceted geometric shield-diamond crest framing a crisp folded U interior.' },
+      { num: '10', file: '10-portal-gate.svg', name: 'Portal Gate', rationale: 'Three concentric U-shaped archways stepping inward with progressive luminance and depth.' },
+      { num: '11', file: '11-magnetic-u.svg', name: 'Magnetic U', rationale: 'Bold crimson-and-steel horseshoe magnet U pulling a glowing message spark between its poles.' },
+      { num: '12', file: '12-pixel-lattice.svg', name: 'Pixel Lattice', rationale: 'Precision 5x5 Swiss-grid dot-matrix U on obsidian with a glowing emerald top-right signal node.' },
+      { num: '13', file: '13-compass-link.svg', name: 'Compass Link', rationale: 'Four-point cardinal vector nexus centering a crisp high-contrast message bubble.' },
+      { num: '14', file: '14-liquid-droplet.svg', name: 'Liquid Droplet', rationale: 'Organic smooth-gradient chalice and suspended teardrop in a frosted Apple macOS icon aesthetic.' },
+      { num: '15', file: '15-minimal-stroke.svg', name: 'Minimal Stroke', rationale: 'Ultra-clean continuous monoline U with an integrated geometric chat tail on dark slate.' },
+      { num: '16', file: '16-stacked-panes.svg', name: 'Stacked Panes', rationale: 'Isometric layered glass panes representing multi-modal split views and unified workspaces.' },
+      { num: '17', file: '17-beacon-arc.svg', name: 'Beacon Arc', rationale: 'Three progressive emerald radar arcs cradling a vibrant luminous core orb.' },
+      { num: '18', file: '18-hex-relay.svg', name: 'Hex Relay', rationale: 'Precision unboxed hexagon relay with an architectural negative-space U channel.' },
+      { num: '19', file: '19-kinetic-chevron.svg', name: 'Kinetic Chevron', rationale: 'Twin opposing cyan and magenta message chevrons interlocking into a stylized U emblem.' },
+      { num: '20', file: '20-solar-eclipse-u.svg', name: 'Solar Eclipse U', rationale: 'Editorial dark-mode astronomical crescent cradle glowing with warm amber-indigo corona.' }
+    ];
+
+    const gallery = document.getElementById('gallery');
+
+    function renderSwatch(file, name, mode) {
+      return `
+        <div class="swatch ${mode}">
+          <span class="swatch-label">${mode}</span>
+          <div class="hero-wrap">
+            <img src="./${file}" alt="${name} 128px" width="128" height="128" />
+          </div>
+          <div class="size-row">
+            <div class="size-item">
+              <img src="./${file}" alt="${name} 48px" width="48" height="48" />
+              <span>48px</span>
+            </div>
+            <div class="size-item">
+              <img src="./${file}" alt="${name} 24px" width="24" height="24" />
+              <span>24px</span>
+            </div>
+            <div class="size-item">
+              <img src="./${file}" alt="${name} 16px" width="16" height="16" />
+              <span>16px</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    gallery.innerHTML = concepts.map(c => `
+      <article class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <span class="num">${c.num}</span>
+            <span class="name">${c.name}</span>
+          </div>
+          <span class="file">${c.file}</span>
+        </div>
+        <p class="rationale">${c.rationale}</p>
+        <div class="swatches">
+          ${renderSwatch(c.file, c.name, 'dark')}
+          ${renderSwatch(c.file, c.name, 'light')}
+        </div>
+      </article>
+    `).join('');
+  </script>
+</body>
+</html>

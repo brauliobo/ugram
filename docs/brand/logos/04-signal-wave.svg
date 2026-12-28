@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="u04-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110D22"/>
+      <stop offset="100%" stop-color="#201842"/>
+    </linearGradient>
+    <linearGradient id="u04-w1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="u04-w2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="55%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#FACC15"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#u04-bg)"/>
+  <!-- Outer U frequency arc -->
+  <path d="M116 156 C116 320 176 388 256 388 C336 388 396 320 396 156"
+        fill="none" stroke="url(#u04-w1)" stroke-width="46" stroke-linecap="round"/>
+  <!-- Inner counter-phase pulse arc -->
+  <path d="M174 176 C182 284 214 322 256 322 C298 322 330 284 338 176"
+        fill="none" stroke="url(#u04-w2)" stroke-width="34" stroke-linecap="round"/>
+  <!-- Signal resonance core -->
+  <circle cx="256" cy="186" r="30" fill="#FFFFFF"/>
+  <circle cx="256" cy="186" r="14" fill="#6366F1"/>
+</svg>

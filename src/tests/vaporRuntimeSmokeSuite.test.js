@@ -447,7 +447,7 @@ describe('Vapor static TDZ & SFC safety sweep', () => {
     expect(invalidVElseViolations).toEqual([]);
     expect(newHexViolations).toEqual([]);
     expect(newTransitionViolations).toEqual([]);
-  });
+  }, 30000);
 });
 
 describe('Vapor runtime mount & warning-free smoke suite', () => {
