@@ -3,34 +3,34 @@
 :root {
   // Readable typography has one owner. Layout dimensions and icon glyphs stay
   // local to their components so browser text zoom never distorts geometry.
-  --type-family-base: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  --type-family-monospace: "Roboto Mono", monospace;
-  --type-family-rounded: ui-rounded, "Numbers Rounded", "Roboto", "Helvetica Neue", sans-serif;
+  --type-family-base: var(--ds-font-sans);
+  --type-family-monospace: var(--ds-font-mono);
+  --type-family-rounded: var(--ds-font-rounded);
 
-  --type-caption-size: .875rem;
-  --type-caption-leading: 1.1875rem;
-  --type-secondary-size: .9375rem;
-  --type-secondary-leading: 1.25rem;
-  --type-body-size: 1rem;
-  --type-body-leading: 1.375rem;
-  --type-row-title-size: 1.0625rem;
-  --type-row-title-leading: 1.4375rem;
-  --type-composer-size: 1.0625rem;
-  --type-composer-leading: 1.5rem;
-  --type-message-size: 1.125rem;
-  --type-message-leading: 1.5625rem;
-  --type-topbar-size: 1.125rem;
-  --type-topbar-leading: 1.5rem;
-  --type-heading-size: 1.25rem;
-  --type-heading-leading: 1.625rem;
-  --type-profile-name-size: 1.375rem;
-  --type-profile-name-leading: 1.75rem;
-  --type-display-size: 1.5rem;
-  --type-display-leading: 1.875rem;
+  --type-caption-size: var(--ds-text-xs);
+  --type-caption-leading: var(--ds-leading-tight);
+  --type-secondary-size: var(--ds-text-base);
+  --type-secondary-leading: var(--ds-leading-snug);
+  --type-body-size: var(--ds-text-md);
+  --type-body-leading: var(--ds-leading-normal);
+  --type-row-title-size: var(--ds-text-md);
+  --type-row-title-leading: var(--ds-leading-snug);
+  --type-composer-size: var(--ds-text-md);
+  --type-composer-leading: var(--ds-leading-relaxed);
+  --type-message-size: var(--ds-text-lg);
+  --type-message-leading: var(--ds-leading-message);
+  --type-topbar-size: var(--ds-text-lg);
+  --type-topbar-leading: var(--ds-leading-relaxed);
+  --type-heading-size: var(--ds-text-xl);
+  --type-heading-leading: var(--ds-leading-heading);
+  --type-profile-name-size: var(--ds-text-xl);
+  --type-profile-name-leading: var(--ds-leading-heading);
+  --type-display-size: var(--ds-text-2xl);
+  --type-display-leading: var(--ds-leading-display);
 
-  --type-weight-regular: 400;
-  --type-weight-emphasis: 500;
-  --type-weight-strong: 600;
+  --type-weight-regular: var(--ds-weight-regular);
+  --type-weight-emphasis: var(--ds-weight-medium);
+  --type-weight-strong: var(--ds-weight-semibold);
 
   // Contextual roles let shared row primitives adapt without reintroducing
   // numeric sizes in individual surfaces.

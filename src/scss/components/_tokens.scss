@@ -1,0 +1,151 @@
+// Canonical Design System Tokens for Ugram
+// Single source of truth for spacing, radii, typography, semantic colors,
+// brand accents, elevation, motion, and shell chrome dimensions.
+
+:root {
+  // Spacing scale (4px base grid with fine micro steps for desktop chrome)
+  --ds-space-0: 0;
+  --ds-space-px: 1px;
+  --ds-space-0-5: .125rem;
+  --ds-space-1: .25rem;
+  --ds-space-1-5: .375rem;
+  --ds-space-2: .5rem;
+  --ds-space-2-5: .625rem;
+  --ds-space-3: .75rem;
+  --ds-space-3-5: .875rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-7: 1.75rem;
+  --ds-space-8: 2rem;
+
+  // Border radii
+  --ds-radius-xs: .25rem;
+  --ds-radius-sm: .375rem;
+  --ds-radius-md: .5rem;
+  --ds-radius-lg: .75rem;
+  --ds-radius-xl: 1rem;
+  --ds-radius-pill: 9999px;
+
+  // Typography families
+  --ds-font-sans: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --ds-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ds-font-rounded: ui-rounded, "Numbers Rounded", "Roboto", "Helvetica Neue", sans-serif;
+
+  // Calibrated desktop typography scale
+  --ds-text-2xs: .65625rem; // 10.5px (micro badge counts)
+  --ds-text-xs: .75rem; // 12px (timestamps, captions, compact controls)
+  --ds-text-sm: .8125rem; // 13px (chrome controls, secondary labels)
+  --ds-text-base: .875rem; // 14px (chatlist subtitles, secondary body)
+  --ds-text-md: .9375rem; // 15px (chatlist titles, primary body)
+  --ds-text-lg: 1rem; // 16px (messages, topbar, section titles)
+  --ds-text-xl: 1.125rem; // 18px (headings, modal titles)
+  --ds-text-2xl: 1.375rem; // 22px (display titles)
+
+  // Line heights
+  --ds-leading-none: 1;
+  --ds-leading-tight: 1rem; // 16px
+  --ds-leading-snug: 1.25rem; // 20px
+  --ds-leading-normal: 1.3125rem; // 21px
+  --ds-leading-relaxed: 1.375rem; // 22px
+  --ds-leading-message: 1.4375rem; // 23px
+  --ds-leading-heading: 1.5rem; // 24px
+  --ds-leading-display: 1.75rem; // 28px
+
+  // Letter spacing
+  --ds-tracking-tight: -.01em;
+  --ds-tracking-wide: .04em;
+
+  // Font weights
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+
+  // Brand accents
+  --ds-accent-telegram: var(--primary-color, #3390ec);
+  --ds-accent-telegram-rgb: var(--primary-color-rgb, 51, 144, 236);
+  --ds-accent-x: var(--primary-text-color, #0f1419);
+  --ds-accent-whatsapp: #25d366;
+  --ds-accent-whatsapp-rgb: 37, 211, 102;
+  --ds-accent-reddit: #ff4500;
+  --ds-accent-reddit-rgb: 255, 69, 0;
+  --ds-danger: var(--danger-color, #e53935);
+  --ds-danger-rgb: 229, 57, 53;
+  --ds-on-accent: #ffffff;
+
+  // Semantic surfaces, text & borders
+  --ds-surface-base: var(--background-color-true, var(--surface-color));
+  --ds-surface-elevated: var(--surface-color);
+  --ds-surface-subtle: rgba(var(--primary-text-color-rgb, 128, 128, 128), .05);
+  --ds-surface-hover: rgba(var(--primary-text-color-rgb, 128, 128, 128), .08);
+  --ds-surface-hover-strong: rgba(var(--primary-text-color-rgb, 128, 128, 128), .12);
+  --ds-surface-accent-subtle: var(--light-filled-message-primary-color, rgba(var(--ds-accent-telegram-rgb), .14));
+  --ds-surface-accent-hover: rgba(var(--ds-accent-telegram-rgb), .18);
+  --ds-surface-reddit-subtle: rgba(var(--ds-accent-reddit-rgb), .14);
+  --ds-surface-danger-subtle: rgba(var(--ds-danger-rgb), .14);
+  --ds-text-primary: var(--primary-text-color);
+  --ds-text-secondary: var(--secondary-text-color);
+  --ds-border-default: var(--border-color);
+  --ds-border-subtle: rgba(var(--primary-text-color-rgb, 128, 128, 128), .14);
+  --ds-border-strong: rgba(var(--primary-text-color-rgb, 128, 128, 128), .22);
+  --ds-border-accent-subtle: rgba(var(--ds-accent-telegram-rgb), .22);
+  --ds-border-accent-strong: rgba(var(--ds-accent-telegram-rgb), .45);
+  --ds-border-reddit-subtle: rgba(var(--ds-accent-reddit-rgb), .24);
+  --ds-dot-inactive: rgba(var(--primary-text-color-rgb, 128, 128, 128), .28);
+  --ds-ring-accent: 0 0 0 2px rgba(var(--ds-accent-telegram-rgb), .25);
+  --ds-inset-border-accent: inset 0 0 0 1px var(--ds-border-accent-subtle);
+  --ds-inset-border-reddit: inset 0 0 0 1px var(--ds-border-reddit-subtle);
+
+  // Elevation shadows
+  --ds-shadow-sm: 0 2px 8px rgba(0, 0, 0, .12);
+  --ds-shadow-md: 0 6px 20px rgba(0, 0, 0, .24);
+  --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, .24);
+  --ds-shadow-drawer: -8px 0 28px rgba(0, 0, 0, .18);
+
+  // Shell chrome heights & control dimensions
+  --ds-topbar-height: 3.125rem;
+  --ds-bar-height: 2.375rem;
+  --ds-bar-darwin-inset: 4.875rem;
+  --ds-control-xs: 1.25rem;
+  --ds-control-sm: 1.5rem;
+  --ds-control-md: 1.625rem;
+  --ds-control-lg: 1.875rem;
+  --ds-control-xl: 2rem;
+
+  // Component sizing tokens
+  --ds-badge-sm: .9375rem;
+  --ds-badge-md: 1rem;
+  --ds-icon-xs: .8125rem;
+  --ds-icon-sm: .875rem;
+  --ds-icon-md: .9375rem;
+  --ds-icon-lg: 1.75rem;
+  --ds-icon-xl: 2rem;
+  --ds-dot-size: .4375rem;
+  --ds-thumb-size: 3.5rem;
+  --ds-textarea-min-height: 4rem;
+  --ds-select-min-width: 7.5rem;
+  --ds-label-max-width: 7.5rem;
+  --ds-menu-offset-left: 16.25rem;
+  --ds-menu-width: 17.5rem;
+  --ds-menu-list-max-height: 17.5rem;
+  --ds-url-pill-max-width: 18.75rem;
+  --ds-drawer-width: 24.375rem;
+  --ds-placeholder-max-width: 26.25rem;
+  --ds-nav-max-width: 41.25rem;
+  --ds-workspace-max-width: 42.5rem;
+
+  // Motion & opacity
+  --ds-duration-fast: 120ms;
+  --ds-duration-normal: 140ms;
+  --ds-ease-standard: ease;
+  --ds-opacity-disabled: .45;
+  --ds-opacity-muted: .8;
+
+  // Layering
+  --ds-z-viewport: 380;
+  --ds-z-bar: 420;
+  --ds-z-drawer: 430;
+  --ds-z-menu: 440;
+  --ds-z-toast: 460;
+}

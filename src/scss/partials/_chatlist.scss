@@ -95,16 +95,25 @@ ul.chatlist {
   -webkit-touch-callout: none; /* disable the IOS popup when long-press on a link */
 
   &-chat {
-    --row-title-size: var(--type-row-title-size);
-    --row-title-leading: var(--type-row-title-leading);
-    --row-subtitle-size: var(--type-body-size);
-    --row-subtitle-leading: var(--type-body-leading);
+    --row-title-size: var(--ds-text-md);
+    --row-title-leading: var(--ds-leading-snug);
+    --row-subtitle-size: var(--ds-text-base);
+    --row-subtitle-leading: var(--ds-leading-snug);
     --background: unset;
     min-height: var(--ugram-ux-chat-list-row-height, 4.25rem);
 
+    .row-title {
+      font-weight: var(--ds-weight-medium);
+    }
+
+    .row-subtitle {
+      color: var(--ds-text-secondary);
+    }
+
     .row-title-right-secondary {
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
+      font-size: var(--ds-text-xs);
+      line-height: var(--ds-leading-tight);
+      font-variant-numeric: tabular-nums;
     }
     background: var(--background) !important;
     -webkit-user-drag: none;
@@ -374,10 +383,6 @@ ul.chatlist {
     position: relative; // for z-index
   }
 
-  .dialog-title .dialog-subtitle-badge-unread {
-    align-self: flex-start;
-  }
-
   .user-title {
     display: flex !important;
     align-items: center;
@@ -545,8 +550,9 @@ ul.chatlist {
 .dialog {
   &-title {
     &-details {
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
+      font-size: var(--ds-text-xs);
+      line-height: var(--ds-leading-tight);
+      font-variant-numeric: tabular-nums;
       padding: 1px 0px 0px 0px;
       flex: 0 0 auto;
       margin-inline-start: .5rem !important;
@@ -623,6 +629,13 @@ ul.chatlist {
 
       &-unread {
         order: 3;
+
+        &:not(.is-badge-empty) {
+          display: inline-flex !important;
+          align-items: center;
+          justify-content: center;
+          line-height: var(--ds-leading-none) !important;
+        }
       }
 
       &-pinned {

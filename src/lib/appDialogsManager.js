@@ -352,7 +352,7 @@ export class DialogElement extends Row {
             return;
         const badge = this.dom.unreadBadge = document.createElement('div');
         badge.className = `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} dialog-subtitle-badge-unread`;
-        this.titleRow.insertBefore(badge, this.titleRight);
+        this.dom.subtitleEl.append(badge);
     }
     createUnreadAvatarBadge() {
         if (this.dom.unreadAvatarBadge)
