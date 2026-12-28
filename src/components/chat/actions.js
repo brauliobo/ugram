@@ -1,65 +1,41 @@
-import {i18n} from '@lib/langPack';
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import ChatActionsPlate from '@/vue/chat/ChatActionsPlate.vue';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {getCachedPeerSettings, peerSettingsStore} from '@stores/chatQueries';
-import ripple from '@components/ripple';
 import confirmationPopup from '@components/confirmationPopup';
-import {createNativeTopbarPlate, createNativeTopbarCloseButton} from '@components/chat/topbarPlate';
-
-const LANG_KEY_MAP = {
-  add_contact: 'AddContact',
-  autoarchived: 'Unarchive',
-  block_contact: 'BlockUser',
-  report_spam: 'DeleteReportSpam'
-};
-
-function createActionsBody({buttons, disabled, onClose}) {
-  const body = document.createElement('div');
-  body.className = 'pinned-container-wrapper pinned-actions-wrapper';
-  const buttonsContainer = document.createElement('div');
-  buttonsContainer.className = 'pinned-actions-buttons';
-  body.append(buttonsContainer);
-
-  const utils = document.createElement('div');
-  utils.className = 'pinned-container-wrapper-utils pinned-actions-wrapper-utils';
-  utils.append(createNativeTopbarCloseButton({modifier: 'actions', onClick: onClose}));
-  body.append(utils);
-
-  const update = (nextButtons, nextDisabled) => {
-    buttonsContainer.replaceChildren();
-    buttonsContainer.classList.toggle('hide', !nextButtons?.length);
-    buttonsContainer.classList.toggle('is-disabled', nextDisabled);
-    nextButtons?.forEach((action, index) => {
-      const button = document.createElement('div');
-      const total = nextButtons.length;
-      button.className = ['pinned-actions-button', action.danger ? 'danger' : 'primary', total > 1 ? 'half' : '', total > 1 ? (index === 0 ? 'is-first' : 'is-last') : ''].filter(Boolean).join(' ');
-      button.append(i18n(LANG_KEY_MAP[action.key]));
-      button.addEventListener('click', () => action.onClick());
-      ripple(button);
-      buttonsContainer.append(button);
-    });
-  };
-
-  update(buttons, disabled);
-  return {body, update};
-}
+import {createTopbarPlate} from '@components/chat/topbarPlate';
 
 export default function createChatActionsPlate(topbar, chat, managers, peerSettingsConsumer) {
   let currentPeerId;
   let activeActions = [];
   let currentButtons = [];
   let disabled = false;
-  let updateBody;
+  let snapshot = {buttons: [], disabled: false};
+  const subscribers = new Set();
+
+  const publish = () => {
+    snapshot = {buttons: currentButtons, disabled};
+    subscribers.forEach((subscriber) => subscriber(snapshot));
+  };
+
+  const controller = {
+    getSnapshot: () => snapshot,
+    subscribe(subscriber) {
+      subscribers.add(subscriber);
+      return () => subscribers.delete(subscriber);
+    }
+  };
 
   const freeze = async(promise) => {
     disabled = true;
-    updateBody?.(currentButtons, disabled);
+    publish();
     try {
       await promise;
     } catch(error) {
       // The existing action surface intentionally leaves error presentation to the manager/toast layer.
     }
     disabled = false;
-    updateBody?.(currentButtons, disabled);
+    publish();
   };
 
   const actions = [{
@@ -98,14 +74,24 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
     unsetOwn(currentPeerId);
   };
 
-  const plate = createNativeTopbarPlate({
+  const host = document.createElement('div');
+  host.dataset.vueMountOwner = 'chat-actions-plate';
+  host.style.display = 'contents';
+
+  const plate = createTopbarPlate({
     modifier: 'actions',
     height: 52,
     onVisibilityChange: () => topbar.setFloating(),
-    render: () => {
-      const result = createActionsBody({buttons: currentButtons, disabled, onClose});
-      updateBody = result.update;
-      return result.body;
+    render: () => host
+  });
+
+  const mountHandle = mountVueRegion({
+    component: ChatActionsPlate,
+    target: host,
+    mode: VueRegionMode.PURE_VAPOR,
+    props: {
+      controller,
+      onClose
     }
   });
 
@@ -113,7 +99,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
     currentPeerId = peerId;
     activeActions = [];
     currentButtons = [];
-    updateBody?.(currentButtons, disabled);
+    publish();
     plate.setHidden(true);
   }
 
@@ -135,7 +121,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
       currentPeerId = peerId;
       activeActions = supportedActions;
       currentButtons = supportedActions.slice(0, 2);
-      updateBody?.(currentButtons, disabled);
+      publish();
       plate.setHidden(false);
       chat.bubbles.setPeerSettings(peerId, settings);
       peerSettingsCallback?.();
@@ -147,5 +133,16 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
     return {cached: painted.cached, result: painted.result.then((peerSettings) => set(peerId, peerSettings))};
   };
 
-  return { ...plate, set, unset, setPeerId };
+  return {
+    ...plate,
+    set,
+    unset,
+    setPeerId,
+    destroy() {
+      mountHandle.unmount();
+      subscribers.clear();
+      host.remove();
+      plate.destroy();
+    }
+  };
 }

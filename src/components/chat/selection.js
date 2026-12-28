@@ -1,5 +1,6 @@
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import ChatSelectionBar from '@/vue/chat/ChatSelectionBar.vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
-import Button from '@components/button';
 import ButtonIcon from '@components/buttonIcon';
 import CheckboxField from '@components/checkboxField';
 import SetTransition from '@components/singleTransition';
@@ -24,7 +25,6 @@ import flatten from '@helpers/array/flatten';
 import IS_STANDALONE from '@environment/standalone';
 import { expandAlbumSelectionRange, isSameGroupedSelectionUnit, setAlbumItemsSelection } from '@components/chat/selectionRange';
 import { ChatType } from './chatType';
-import ChatInputPlate from '@components/chat/controlPlate.js';
 import { getMessageSelectionGroup } from '@components/chat/isSameMessageSelectionGroup';
 import { canSelectMessageBubble } from '@components/chat/selectionPolicy';
 import {appImManager} from '@lib/appImManagerInstance';
@@ -823,59 +823,43 @@ export default class ChatSelection extends AppSelection {
                 this.selectionContainerForReport = !!this.isReportSelection;
                 this.selectionInputWrapper = document.createElement('div');
                 this.selectionInputWrapper.classList.add('chat-input-wrapper', 'selection-wrapper');
-                this.containerListenerSetter = new ListenerSetter();
-                const attachClickOptions = { listenerSetter: this.containerListenerSetter };
-                this.selectionCountEl = document.createElement('div');
-                this.selectionCountEl.classList.add('selection-container-count');
-                if (this.isReportSelection) {
-                    // * report-selection mode (tdesktop's choose-for-report): cancel on the left,
-                    // * a "Report N Messages" action in the centre, nothing on the right
-                    const cancelBtn = ButtonIcon('close selection-container-close');
-                    attachClickEvent(cancelBtn, () => this.cancelSelection(), attachClickOptions);
-                    this.selectionReportBtn = Button('btn-primary btn-transparent text-bold chat-input-plate-button selection-container-report');
-                    this.selectionReportBtn.append(this.selectionCountEl);
-                    attachClickEvent(this.selectionReportBtn, () => {
-                        const mids = this.getSelectedMids();
-                        const data = this.reportSelectionData;
-                        if (!mids.length || !data) {
-                            return;
-                        }
-                        showReportMessagesPopup(this.chat.peerId, mids, data.option, data.text, () => {
-                            this.cancelSelection();
-                        });
-                    }, attachClickOptions);
-                    this.selectionContainer = ChatInputPlate({
-                        class: 'selection-container',
-                        left: cancelBtn,
-                        center: this.selectionReportBtn
-                    });
-                }
-                else {
-                    // Centre slot — the "N selected" count, styled as a transparent button;
-                    // tapping it clears the selection.
-                    const countButton = Button('btn-primary btn-transparent text-bold chat-input-plate-button');
-                    countButton.append(this.selectionCountEl);
-                    attachClickEvent(countButton, () => this.cancelSelection(), attachClickOptions);
-                    // Left slot — delete.
-                    this.selectionDeleteBtn = ButtonIcon('delete danger selection-container-delete');
-                    attachClickEvent(this.selectionDeleteBtn, () => {
-                        showDeleteMessagesPopup(this.chat.peerId, this.getSelectedMids(), this.chat.type, () => {
-                            this.cancelSelection();
-                        });
-                    }, attachClickOptions);
-                    // Right slot — forward (or "send now" for scheduled messages).
-                    let rightButton;
-                    if (this.chat.type === ChatType.Scheduled) {
-                        rightButton = this.selectionSendNowBtn = ButtonIcon('send2 selection-container-send');
-                        attachClickEvent(this.selectionSendNowBtn, () => {
-                            showSendNowPopup(this.chat.peerId, [...this.selectedMids.get(this.chat.peerId)], () => {
+                this.selectionInputWrapper.dataset.vueMountOwner = 'chat-selection-bar';
+                const subscribers = new Set();
+                let snapshot = {
+                    isReport: this.selectionContainerForReport,
+                    isScheduled: this.chat.type === ChatType.Scheduled,
+                    length: this.length(),
+                    cantForward: true,
+                    cantDelete: true,
+                    cantSend: true
+                };
+                this.selectionBarController = {
+                    getSnapshot: () => snapshot,
+                    subscribe(subscriber) {
+                        subscribers.add(subscriber);
+                        return () => subscribers.delete(subscriber);
+                    },
+                    update(patch) {
+                        snapshot = { ...snapshot, ...patch };
+                        subscribers.forEach((subscriber) => subscriber(snapshot));
+                    },
+                    dispose() {
+                        subscribers.clear();
+                    }
+                };
+                this.selectionBarMountHandle = mountVueRegion({
+                    component: ChatSelectionBar,
+                    target: this.selectionInputWrapper,
+                    mode: VueRegionMode.PURE_VAPOR,
+                    props: {
+                        controller: this.selectionBarController,
+                        onCancel: () => this.cancelSelection(),
+                        onDelete: () => {
+                            showDeleteMessagesPopup(this.chat.peerId, this.getSelectedMids(), this.chat.type, () => {
                                 this.cancelSelection();
                             });
-                        }, attachClickOptions);
-                    }
-                    else {
-                        rightButton = this.selectionForwardBtn = ButtonIcon('forward selection-container-forward');
-                        attachClickEvent(this.selectionForwardBtn, () => {
+                        },
+                        onForward: () => {
                             const obj = {};
                             for (const [fromPeerId, mids] of this.selectedMids) {
                                 obj[fromPeerId] = Array.from(mids).sort((a, b) => a - b);
@@ -883,38 +867,46 @@ export default class ChatSelection extends AppSelection {
                             showForwardMessagesPopup(obj, () => {
                                 this.cancelSelection();
                             });
-                        }, attachClickOptions);
+                        },
+                        onSendNow: () => {
+                            showSendNowPopup(this.chat.peerId, [...this.selectedMids.get(this.chat.peerId)], () => {
+                                this.cancelSelection();
+                            });
+                        },
+                        onReport: () => {
+                            const mids = this.getSelectedMids();
+                            const data = this.reportSelectionData;
+                            if (!mids.length || !data) {
+                                return;
+                            }
+                            showReportMessagesPopup(this.chat.peerId, mids, data.option, data.text, () => {
+                                this.cancelSelection();
+                            });
+                        }
                     }
-                    this.selectionContainer = ChatInputPlate({
-                        class: 'selection-container',
-                        left: this.selectionDeleteBtn,
-                        center: countButton,
-                        right: rightButton
-                    });
-                }
+                });
+                this.selectionContainer = this.selectionInputWrapper.querySelector('.selection-container');
+                this.selectionCountEl = this.selectionInputWrapper.querySelector('.selection-container-count');
+                this.selectionDeleteBtn = this.selectionInputWrapper.querySelector('.selection-container-delete');
+                this.selectionForwardBtn = this.selectionInputWrapper.querySelector('.selection-container-forward');
+                this.selectionSendNowBtn = this.selectionInputWrapper.querySelector('.selection-container-send');
+                this.selectionReportBtn = this.selectionInputWrapper.querySelector('.selection-container-report');
                 this.selectionInputWrapper.style.opacity = '0';
-                this.selectionInputWrapper.append(this.selectionContainer);
                 this.input.inputContainer.append(this.selectionInputWrapper);
                 void this.selectionInputWrapper.offsetLeft; // reflow
                 this.selectionInputWrapper.style.opacity = '';
             }
         };
         this.onUpdateContainer = (cantForward, cantDelete, cantSend) => {
-            var _a, _b, _c, _d;
-            if (!this.selectionCountEl) {
+            if (!this.selectionBarController) {
                 return;
             }
-            const length = this.length();
-            if (this.selectionContainerForReport) {
-                replaceContent(this.selectionCountEl, length ? i18n('Report2MessagesCount', [length]) : i18n('Chat.Menu.SelectMessages'));
-            }
-            else {
-                replaceContent(this.selectionCountEl, i18n('messages', [length]));
-            }
-            (_a = this.selectionSendNowBtn) === null || _a === void 0 ? void 0 : _a.toggleAttribute('disabled', cantSend);
-            (_b = this.selectionForwardBtn) === null || _b === void 0 ? void 0 : _b.toggleAttribute('disabled', cantForward);
-            (_c = this.selectionDeleteBtn) === null || _c === void 0 ? void 0 : _c.toggleAttribute('disabled', cantDelete);
-            (_d = this.selectionReportBtn) === null || _d === void 0 ? void 0 : _d.toggleAttribute('disabled', !length);
+            this.selectionBarController.update({
+                length: this.length(),
+                cantForward,
+                cantDelete,
+                cantSend
+            });
         };
         this.onCancelSelection = async() => {
             this.reportSelectionData = undefined;
@@ -1087,10 +1079,12 @@ export default class ChatSelection extends AppSelection {
         }
     }
     removeSelectionContainer() {
-        var _a;
-        (_a = this.containerListenerSetter) === null || _a === void 0 ? void 0 : _a.removeAll();
-        this.containerListenerSetter = null;
-        this.selectionInputWrapper.remove();
+        this.selectionBarMountHandle?.unmount();
+        this.selectionBarController?.dispose();
+        this.selectionBarMountHandle =
+            this.selectionBarController =
+                null;
+        this.selectionInputWrapper?.remove();
         this.selectionInputWrapper =
             this.selectionContainer =
                 this.selectionCountEl =

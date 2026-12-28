@@ -1,64 +1,77 @@
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import ChatRemoveFeePlate from '@/vue/chat/ChatRemoveFeePlate.vue';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {getMonoforumDialog} from '@stores/dialogs';
 import {getPeer} from '@stores/peers';
-import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {i18n} from '@lib/langPack';
 import confirmationPopup from '@components/confirmationPopup';
-import Icon from '@components/icon';
-import PeerTitle from '@components/peerTitle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
+import {createTopbarPlate} from '@components/chat/topbarPlate';
 
 const className = 'remove-fee';
 
-function createBody(args, chat, hide) {
-  const body = document.createElement('div');
-  body.className = `pinned-${className}-content`;
-  if(!args) return body;
-  const peerTitle = new PeerTitle();
-  peerTitle.update({peerId: args.monoforumThreadId || args.peerId, onlyFirstName: true, limitSymbols: 20});
-  const inlineStars = document.createElement('span');
-  inlineStars.append(Icon('star', 'inline-icon', 'inline-icon-left'), numberThousandSplitterForStars(+args.starsCharged));
-  const text = i18n('PaidMessages.UserPaysForMessagesNotice', [peerTitle.element, inlineStars]);
-  text.classList.add(`pinned-${className}-text`, 'text-overflow-no-wrap');
-  body.append(text, TopbarPlate.PrimaryButton({modifier: className, onClick: async() => {
+export default function createChatRemoveFeePlate(topbar, chat, managers) {
+  let args;
+  let snapshot = {args: undefined};
+  const subscribers = new Set();
+
+  const publish = () => {
+    snapshot = {args};
+    subscribers.forEach((subscriber) => subscriber(snapshot));
+  };
+
+  const controller = {
+    getSnapshot: () => snapshot,
+    subscribe(subscriber) {
+      subscribers.add(subscriber);
+      return () => subscribers.delete(subscriber);
+    }
+  };
+
+  function hide() {
+    plate.setHidden(true);
+    args = undefined;
+    publish();
+  }
+
+  const onRemoveFee = async() => {
+    if(!args) return;
     await openRemoveFeePopup({
       parentPeerId: args.monoforumThreadId ? args.peerId : undefined,
       peerId: args.monoforumThreadId || args.peerId,
       managers: chat.managers
     });
     hide();
-  }, children: i18n('PaidMessages.RemoveFee')}));
-  return body;
-}
+  };
 
-export default function createChatRemoveFeePlate(topbar, chat, managers) {
-  let args;
-  let body;
-  function hide() {
-    plate.setHidden(true);
-    args = undefined;
-    update();
-  }
-  function update() {
-    if(body) body.replaceChildren(createBody(args, chat, hide));
-  }
+  const host = document.createElement('div');
+  host.dataset.vueMountOwner = 'chat-remove-fee-plate';
+  host.style.display = 'contents';
+
   const plate = createTopbarPlate({
     modifier: className,
     height: 74,
     onVisibilityChange: () => topbar.setFloating(),
-    render: () => {
-      body = document.createElement('div');
-      update();
-      return body;
+    render: () => host
+  });
+
+  const mountHandle = mountVueRegion({
+    component: ChatRemoveFeePlate,
+    target: host,
+    mode: VueRegionMode.PURE_VAPOR,
+    props: {
+      controller,
+      onRemoveFee
     }
   });
+
   const show = (next) => {
     args = next;
-    update();
+    publish();
     plate.setHidden(false);
   };
+
   const setPeerId = (peerId) => {
     if(chat.isMonoforum && chat.canManageDirectMessages && chat.monoforumThreadId) {
       const chatPeer = getPeer(peerId);
@@ -80,7 +93,18 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
       })
     };
   };
-  return {...plate, setPeerId, hide};
+
+  return {
+    ...plate,
+    setPeerId,
+    hide,
+    destroy() {
+      mountHandle.unmount();
+      subscribers.clear();
+      host.remove();
+      plate.destroy();
+    }
+  };
 }
 
 export async function openRemoveFeePopup({peerId, parentPeerId, managers, requirePayment}) {
