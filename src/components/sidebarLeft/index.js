@@ -117,6 +117,7 @@ export class AppSidebarLeft extends SidebarSlider {
         });
         this.searchGroups = {};
         this.isAnimatingCollapse = false;
+        this.closeTabsBeforeToken = 0;
         this.onSomethingOpenInsideChange = (force = false) => {
             var _a, _b;
             const wasFloating = this.sidebarEl.classList.contains('has-open-tabs');
@@ -602,23 +603,18 @@ export class AppSidebarLeft extends SidebarSlider {
             this.desktopBottomBarButtons.set(id, button);
         };
         addButton('contacts', 'user', DESKTOP_BOTTOM_BAR_LABELS[0], () => {
-            this.closeTabsBefore(() => {
-                this.createTab(AppContactsTab).open();
-            });
+            this.openDesktopNavigationTab(AppContactsTab);
         });
         addButton('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS[1], () => {
-            this.closeTabsBefore(() => {
-                this.createTab(AppCallsTab).open();
-            });
+            this.openDesktopNavigationTab(AppCallsTab);
         });
         addButton('chats', 'message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {
+            this.closeTabsBeforeToken++;
             this.closeEverythingInside();
             this.setDesktopBottomBarSelection('chats');
         });
         addButton('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
-            this.closeTabsBefore(() => {
-                this.createTab(AppSettingsTab).open();
-            });
+            this.openDesktopNavigationTab(AppSettingsTab);
         });
         const moreButton = ButtonIcon('more', { noRipple: true });
         moreButton.classList.add('ugram-sidebar-bottom-bar__button', 'sidebar-tools-button');
@@ -1604,10 +1600,37 @@ export class AppSidebarLeft extends SidebarSlider {
             tab.container.classList.add('item-secondary');
         }
     }
-    async closeTabsBefore(clb) {
-            this.closeEverythingInside() && (await pause(200));
-            clb();
+    async selectTab(id) {
+        const selected = await super.selectTab(id);
+        if(selected) {
+            this.onSomethingOpenInsideChange();
         }
+        return selected;
+    }
+    openDesktopNavigationTab(ctor) {
+        const existingTab = this.getTab(ctor);
+        if(existingTab) {
+            if(lastItem(this.getHistory()) === existingTab) {
+                this.onSomethingOpenInsideChange();
+                return;
+            }
+            void this.closeTabsUntilTab(existingTab).then(() => {
+                this.onSomethingOpenInsideChange();
+            });
+            return;
+        }
+        this.closeTabsBefore(() => {
+            this.createTab(ctor).open();
+        });
+    }
+    async closeTabsBefore(clb) {
+        const token = ++this.closeTabsBeforeToken;
+        this.closeEverythingInside() && (await pause(200));
+        if(token !== this.closeTabsBeforeToken) {
+            return;
+        }
+        clb();
+    }
     openArchiveTab() {
         this.closeTabsBefore(() => {
             this.createTab(AppArchivedTab).open({});

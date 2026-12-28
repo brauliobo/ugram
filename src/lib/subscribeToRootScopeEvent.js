@@ -1,7 +1,7 @@
 import rootScope from '@lib/rootScope';
 
 export default function subscribeToRootScopeEvent(name, listener, lifecycle, source = rootScope) {
-  if(lifecycle.disposed) {
+  if(lifecycle?.disposed) {
     return () => {};
   }
 
@@ -18,6 +18,8 @@ export default function subscribeToRootScopeEvent(name, listener, lifecycle, sou
   };
 
   source.addEventListener(name, listener);
-  unregisterLifecycle = lifecycle.onDispose(unsubscribe);
+  if(lifecycle?.onDispose) {
+    unregisterLifecycle = lifecycle.onDispose(unsubscribe);
+  }
   return unsubscribe;
 }

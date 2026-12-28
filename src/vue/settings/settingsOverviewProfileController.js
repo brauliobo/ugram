@@ -141,7 +141,7 @@ export function createSettingsOverviewProfileController(options) {
   cleanups.push(
     peers.source.subscribe(publish),
     fullPeerAccessor.subscribe(publish),
-    settingsSource.subscribe(publish)
+    settingsSource.subscribe(publish, options.lifecycle)
   );
 
   return {

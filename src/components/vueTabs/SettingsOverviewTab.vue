@@ -61,6 +61,7 @@ const ownsProfileMiddleware = !props.tab.middlewareHelper;
 const profileController = createSettingsOverviewProfileController({
     actions: createSettingsOverviewProfileActions({openEdit: props.tab.open.editProfile}),
     appSettings: createAppSettingsAdapter(),
+    lifecycle,
     peerId: rootScope.myId
 });
 function updatePremiumBlocked(snapshot) {
@@ -160,6 +161,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     contextMenuController.close();
     props.tab.container.classList.remove('settings-container', 'profile-container');
+    profileController.dispose();
     lifecycle.dispose();
     settingsOverviewController.dispose();
     if(ownsProfileMiddleware) profileMiddleware.destroy();
