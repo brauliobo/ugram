@@ -150,6 +150,7 @@ function createMultimodalShell({
   Menu,
   ipcMain,
   desktopCapturer,
+  dialog,
   openExternal,
   isDev = false,
   servicePreloadPath = path.join(__dirname, 'servicePreload.js'),
@@ -444,23 +445,45 @@ function createMultimodalShell({
 
     attachConsoleCapture(mode, wc);
 
-    wc.setWindowOpenHandler?.(({url}) => {
-      if(isAllowedServiceUrl(mode, url)) {
-        wc.loadURL(url).catch(() => {});
-      } else {
-        openExternal?.(url);
+    async function offerDirectLogin() {
+      const {response} = await dialog.showMessageBox(mainWindow, {
+        type:      'info',
+        message:   'Sign in directly to X',
+        detail:    'Google sign-in is unavailable in this embedded browser. Enter your email, phone or username on X. ' +
+          'If you usually use Google, choose “Forgot password?” on X to set a password.',
+        buttons:   ['Open X sign-in', 'Cancel'],
+        defaultId: 0,
+        cancelId:  1
+      });
+      if(response === 0 && !wc.isDestroyed()) {
+        await wc.loadURL('https://x.com/i/flow/login');
       }
+    }
 
+    function handleNavigation(url) {
+      const target = parseHttpUrl(url);
+      if(mode === 'x' && target?.origin === 'https://accounts.google.com' &&
+        /^\/(gsi|o\/oauth2|signin)(\/|$)/.test(target.pathname)) {
+        offerDirectLogin().catch(console.error);
+      } else if(!isAllowedServiceUrl(mode, url)) {
+        openExternal?.(url);
+      } else {
+        return false;
+      }
+      return true;
+    }
+
+    wc.setWindowOpenHandler?.(({url}) => {
+      if(!handleNavigation(url)) {
+        wc.loadURL(url).catch(console.error);
+      }
       return {action: 'deny'};
     });
 
     wc.on?.('will-navigate', (event, url) => {
-      if(isAllowedServiceUrl(mode, url)) {
-        return;
+      if(handleNavigation(url)) {
+        event.preventDefault();
       }
-
-      event.preventDefault();
-      openExternal?.(url);
     });
 
     wc.on?.('context-menu', (_event, params) => {

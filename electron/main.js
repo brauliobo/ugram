@@ -7,6 +7,7 @@ const {
   BrowserWindow,
   clipboard,
   desktopCapturer,
+  dialog,
   ipcMain,
   Menu,
   nativeImage,
@@ -154,6 +155,7 @@ function attachWindowServices(mainWindow) {
     Menu,
     ipcMain,
     desktopCapturer,
+    dialog,
     openExternal,
     isDev,
     servicePreloadPath: path.join(__dirname, 'servicePreload.js')

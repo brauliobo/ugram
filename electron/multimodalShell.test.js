@@ -203,6 +203,37 @@ describe('Electron multi-modal shell', () => {
     });
   });
 
+  it('offers direct X sign-in for Google OAuth popups in the same view', async() => {
+    const dialog = {showMessageBox: vi.fn().mockResolvedValue({response: 0})};
+    const {createdViews, mainWindow, openExternal, shell} = createHarness({dialog});
+    await shell.switchMode('x');
+    const wc = createdViews[0].webContents;
+    const [[open]] = wc.setWindowOpenHandler.mock.calls;
+    expect(open({url: 'https://accounts.google.com/gsi/select'})).toEqual({action: 'deny'});
+    expect(dialog.showMessageBox).toHaveBeenCalledWith(mainWindow, expect.objectContaining({cancelId: 1}));
+    await dialog.showMessageBox.mock.results[0].value;
+    expect(wc.loadURL).toHaveBeenLastCalledWith('https://x.com/i/flow/login');
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it('keeps X in place on cancellation and leaves other navigation alone', async() => {
+    const dialog = {showMessageBox: vi.fn().mockResolvedValue({response: 1})};
+    const {createdViews, shell} = createHarness({dialog});
+    await shell.switchMode('x');
+    const wc = createdViews[0].webContents;
+    const event = {preventDefault: vi.fn()};
+    const url = 'https://accounts.google.com/o/oauth2/v2/auth';
+    wc.emit('will-navigate', event, url);
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    await dialog.showMessageBox.mock.results[0].value;
+    expect(wc.getURL()).toBe('https://x.com/home');
+    wc.emit('will-navigate', event, 'https://accounts.google.com/account');
+    await shell.switchMode('reddit');
+    createdViews[1].webContents.emit('will-navigate', event, url);
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(dialog.showMessageBox).toHaveBeenCalledOnce();
+  });
+
   it('lazily creates external views, preserves them across mode switches, and hides them when overlays open', async() => {
     const {childViews, createdViews, mainWindow, shell} = createHarness();
 
