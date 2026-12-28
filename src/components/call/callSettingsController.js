@@ -1,11 +1,40 @@
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
 import { getDeviceLabel, getDeviceSettingKey } from '@components/vueTabs/speakersAndCameraModel';
+export function normalizeCallOutputVolume(volume) {
+    const numeric = Number(volume);
+    if(!Number.isFinite(numeric)) return 1;
+    return Math.min(1, Math.max(0, Math.round(numeric * 100) / 100));
+}
+export function applyCallOutputVolume(instance, volume) {
+    const normalized = normalizeCallOutputVolume(volume);
+    if(!instance) return normalized;
+    instance.outputVolume = normalized;
+    if(typeof instance.setOutputVolume === 'function') {
+        instance.setOutputVolume(normalized);
+    }
+    if(instance.elements && typeof instance.elements[Symbol.iterator] === 'function') {
+        for(const entry of instance.elements) {
+            const element = Array.isArray(entry) ? entry[1] : entry;
+            if(element && typeof element.volume === 'number' && !element.muted) {
+                element.volume = normalized;
+            }
+        }
+    }
+    if(instance.outputAudioElement && typeof instance.outputAudioElement.volume === 'number') {
+        instance.outputAudioElement.volume = normalized;
+    }
+    if(instance.audioElement && typeof instance.audioElement.volume === 'number') {
+        instance.audioElement.volume = normalized;
+    }
+    return normalized;
+}
 export function createCallSettingsState(options, settings) {
     var _a, _b, _c, _d, _e;
     const groupCall = options.mode === 'groupCall' ? options.instance.groupCall : undefined;
     return {
         speakerId: ((_a = settings.callDevices) === null || _a === void 0 ? void 0 : _a.speakerId) || '',
+        speakerVolume: normalizeCallOutputVolume(settings.callDevices?.speakerVolume),
         microphoneId: ((_b = settings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '',
         noiseSuppression: (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true,
         joinMuted: !!((_e = groupCall === null || groupCall === void 0 ? void 0 : groupCall.pFlags) === null || _e === void 0 ? void 0 : _e.join_muted),
@@ -24,8 +53,10 @@ export function createCallSettingsController(controllerOptions) {
         if (disposed)
             return;
         state.speakerId = ((_a = settings.callDevices) === null || _a === void 0 ? void 0 : _a.speakerId) || '';
+        state.speakerVolume = normalizeCallOutputVolume(settings.callDevices?.speakerVolume);
         state.microphoneId = ((_b = settings.callDevices) === null || _b === void 0 ? void 0 : _b.microphoneId) || '';
         state.noiseSuppression = (_d = (_c = settings.callDevices) === null || _c === void 0 ? void 0 : _c.noiseSuppression) !== null && _d !== void 0 ? _d : true;
+        applyCallOutputVolume(options.instance, state.speakerVolume);
     };
     if (options.mode === 'groupCall' && eventSource) {
         subscribeToRootScopeEvent('group_call_update', (call) => {
@@ -81,8 +112,17 @@ export function createCallSettingsController(controllerOptions) {
         if (disposed || started)
             return;
         started = true;
+        applyCallOutputVolume(options.instance, state.speakerVolume);
         void refreshDevices();
         (_a = mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.addEventListener) === null || _a === void 0 ? void 0 : _a.call(mediaDevices, 'devicechange', refreshDevices);
+    };
+    const setSpeakerVolume = (volume) => {
+        if(disposed) return;
+        const normalized = applyCallOutputVolume(options.instance, volume);
+        state.speakerVolume = normalized;
+        void settingsAdapter.setPath(['callDevices', 'speakerVolume'], normalized).catch((error) => {
+            if(!disposed) console.error('Failed to persist speaker volume preference', error);
+        });
     };
     const toggleNoiseSuppression = (enabled) => {
         if (disposed)
@@ -125,6 +165,7 @@ export function createCallSettingsController(controllerOptions) {
         syncSettings,
         getDeviceLabel: (kind, deviceId, defaultLabel) => getDeviceLabel(kind, deviceId, state.devices, defaultLabel),
         setDevice,
+        setSpeakerVolume,
         clearDevice,
         toggleNoiseSuppression,
         toggleJoinMuted,

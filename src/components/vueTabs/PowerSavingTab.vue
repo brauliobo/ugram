@@ -21,6 +21,13 @@ function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
 }
+function optionLabel(option) {
+    const translated = t(option.label);
+    if(option.fallbackLabel && (!translated || translated === option.label)) {
+        return option.fallbackLabel;
+    }
+    return translated;
+}
 function isChecked(option) {
     return isPowerSavingOptionChecked(liteMode.value, option);
 }
@@ -116,7 +123,7 @@ form.power-saving-form(data-testid="power-saving-root")
             )
               .row-title-row.row-row
                 .row-title
-                  | {{ t(option.label) }}
+                  | {{ optionLabel(option) }}
                   template(v-if="option.nested")
                     |&nbsp;
                     b.accordion-counter {{ getNestedCounter(option) }}
@@ -129,7 +136,7 @@ form.power-saving-form(data-testid="power-saving-root")
                       :checked="isChecked(option)"
                       :disabled="!!option.nested || isDisabled(option)"
                       :class="{'is-fake-disabled': isDisabled(option)}"
-                      :aria-label="t(option.label)"
+                      :aria-label="optionLabel(option)"
                       @change="handleOptionChange(option, $event)"
                     )
                     .checkbox-toggle
@@ -147,7 +154,7 @@ form.power-saving-form(data-testid="power-saving-root")
                 @click="handleOptionClick($event, nestedOption)"
               )
                 .row-title-row.row-row
-                  .row-title {{ t(nestedOption.label) }}
+                  .row-title {{ optionLabel(nestedOption) }}
                   .row-title.row-title-right
                     label.checkbox-field.checkbox-field-toggle
                       input.checkbox-field-input(
@@ -156,7 +163,7 @@ form.power-saving-form(data-testid="power-saving-root")
                         :checked="isChecked(nestedOption)"
                         :disabled="isDisabled(nestedOption)"
                         :class="{'is-fake-disabled': isDisabled(nestedOption)}"
-                        :aria-label="t(nestedOption.label)"
+                        :aria-label="optionLabel(nestedOption)"
                         @change="handleOptionChange(nestedOption, $event)"
                       )
                       .checkbox-toggle

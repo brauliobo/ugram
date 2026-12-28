@@ -11,7 +11,8 @@ const props = defineProps({
     i18nAdapter: {type: Object, default: undefined},
     storageQuotaController: {type: Object, default: undefined},
     confirmReset: {type: Function, default: undefined},
-    confirmClear: {type: Function, default: undefined}
+    confirmClear: {type: Function, default: undefined},
+    openExportData: {type: Function, default: undefined}
 });
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
@@ -85,6 +86,14 @@ async function resetAutomaticMediaDownload() {
     ]);
     settings.value = settingsAdapter.getSnapshot();
 }
+async function openExportTelegramData() {
+    if(props.openExportData) {
+        props.openExportData();
+        return;
+    }
+    const {showExportDataPopup} = await import('@components/popups/exportData');
+    showExportDataPopup({scope: 'account'});
+}
 </script>
 
 <template lang="pug">
@@ -125,4 +134,13 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
     :i18n-adapter="i18nAdapter"
     :settings-adapter="settingsAdapter"
   )
+
+  .sidebar-left-section-container(data-testid="data-storage-export-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name Export Data
+          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-export-data" @click="openExportTelegramData")
+            .row-title-row.row-row
+              .row-title Export Telegram Data
 </template>

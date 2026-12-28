@@ -25,7 +25,8 @@ export const POWER_SAVING_OPTIONS = [
         label: 'LiteMode.Key.chat.Title',
         nested: [
             { key: 'chat_background', label: 'LiteMode.Key.chat_background.Title' },
-            { key: 'chat_spoilers', label: 'LiteMode.Key.chat_spoilers.Title' }
+            { key: 'chat_spoilers', label: 'LiteMode.Key.chat_spoilers.Title' },
+            { key: 'avatar_animations', label: 'LiteMode.Key.avatar_animations.Title', fallbackLabel: 'Animated profile pictures' }
         ]
     },
     { key: 'animations', label: 'LiteMode.Key.animations.Title' },

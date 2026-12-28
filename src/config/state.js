@@ -235,6 +235,7 @@ export const SETTINGS_INIT = {
     liteMode: {
         all: false,
         animations: false,
+        avatar_animations: false,
         blur: false,
         chat: false,
         chat_background: false,
@@ -302,6 +303,7 @@ export const SETTINGS_INIT = {
     },
     callDevices: {
         speakerId: '',
+        speakerVolume: 1,
         microphoneId: '',
         cameraId: '',
         micVolume: 1,

@@ -4,7 +4,10 @@ import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/
 import useAppSettings from '@/vue/composables/useAppSettings';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
+import callsController from '@lib/calls/callsController';
+import groupCallsController from '@lib/calls/groupCallsController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
+import {applyCallOutputVolume, normalizeCallOutputVolume} from '@components/call/callSettingsController';
 import SpeakersCameraDevicePicker from '@components/vueTabs/SpeakersCameraDevicePicker.vue';
 import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
 import {createSpeakersCameraState, getDeviceSettingKey} from '@components/vueTabs/speakersAndCameraModel';
@@ -51,6 +54,8 @@ const isRTL = computed(() => {
   return i18nAdapter.getSnapshot().isRTL;
 });
 const defaultDeviceLabel = computed(() => t('CallSettings.DeviceDefault'));
+const speakerVolume = computed(() => normalizeCallOutputVolume(settings.value.callDevices?.speakerVolume));
+const speakerVolumePercent = computed(() => `${Math.round(speakerVolume.value * 100)}%`);
 const speakerLabel = computed(() => controller.getDeviceLabel('speaker', state.speakerId, defaultDeviceLabel.value));
 const microphoneLabel = computed(() => controller.getDeviceLabel('microphone', state.microphoneId, defaultDeviceLabel.value));
 const cameraLabel = computed(() => controller.getDeviceLabel('camera', state.cameraId, defaultDeviceLabel.value));
@@ -71,6 +76,13 @@ function getChecked(event) {
 
 function deviceAriaLabel(label, value) {
   return `${label}: ${value}`;
+}
+
+function onSpeakerVolumeInput(event) {
+  const nextVolume = normalizeCallOutputVolume(event.currentTarget.value);
+  const activeCall = callsController.currentCall || groupCallsController.groupCall;
+  applyCallOutputVolume(activeCall, nextVolume);
+  void settingsAdapter.setPath(['callDevices', 'speakerVolume'], nextVolume);
 }
 
 watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
@@ -117,6 +129,20 @@ div.speakers-camera-settings(
             .row-title-row.row-row
               .row-title {{ t('CallSettings.OutputDevice') }}
               .row-title.row-title-right.row-title-right-secondary {{ speakerLabel }}
+          .speakers-camera-volume-row(data-testid="speakers-camera-output-volume-row")
+            .speakers-camera-volume-header
+              label.speakers-camera-volume-label(for="speakers-camera-output-volume") Output Volume
+              span.speakers-camera-volume-value(data-testid="speakers-camera-output-volume-value") {{ speakerVolumePercent }}
+            input#speakers-camera-output-volume.speakers-camera-volume-slider(
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              data-testid="speakers-camera-output-volume"
+              :value="speakerVolume"
+              aria-label="Output Volume"
+              @input="onSpeakerVolumeInput"
+            )
 
   .sidebar-left-section-container(data-testid="speakers-camera-input-section")
     .sidebar-left
@@ -252,6 +278,30 @@ div.speakers-camera-settings(
 .speakers-camera-preview-error,
 .speakers-camera-alert[role='alert'] {
   color: var(--danger-color);
+}
+
+.speakers-camera-volume-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2, .5rem);
+  padding: var(--spacing-2, .5rem) var(--spacing-3, .75rem) var(--spacing-3, .75rem);
+}
+
+.speakers-camera-volume-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--type-secondary-size, .875rem);
+  color: var(--primary-text-color);
+}
+
+.speakers-camera-volume-value {
+  color: var(--secondary-text-color);
+}
+
+.speakers-camera-volume-slider {
+  width: 100%;
+  accent-color: var(--primary-color);
 }
 
 @media (max-width: 560px) {

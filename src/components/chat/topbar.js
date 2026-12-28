@@ -785,6 +785,20 @@ export default class ChatTopbar {
                 }),
                 verify: () => this.chat.type === ChatType.Logs
             }, {
+                icon: 'download',
+                regularText: 'Export Chat History',
+                onClick: () => {
+                    void import('@components/popups/exportData').then(({showExportDataPopup}) => {
+                        showExportDataPopup({
+                            peerId: this.peerId,
+                            threadId: this.chat.threadId,
+                            scope: this.chat.threadId ? 'topic' : 'chat',
+                            managers: this.managers
+                        });
+                    });
+                },
+                verify: () => this.chat.type === ChatType.Chat && !this.chat.isMonoforum
+            }, {
                 icon: 'flag',
                 text: 'ReportChat',
                 onClick: () => {

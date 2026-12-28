@@ -8,7 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCallSettingsController, createCallSettingsState } from '@components/call/callSettingsController';
+import { createCallSettingsController, createCallSettingsState, normalizeCallOutputVolume } from '@components/call/callSettingsController';
 function createSettingsAdapter(initial) {
     let settings = structuredClone(initial);
     const listeners = new Set();
@@ -167,6 +167,41 @@ describe('call settings controller', () => {
         yield controller.toggleJoinMuted(true);
         expect(toggleGroupCallSettings).not.toHaveBeenCalled();
         expect(state.joinMuted).toBe(false);
+        controller.dispose();
+    }));
+    it('applies, clamps, syncs, and persists live call output audio volume', () => __awaiter(void 0, void 0, void 0, function* () {
+        const remoteAudio = { volume: 1, muted: false };
+        const localMutedVideo = { volume: 1, muted: true };
+        const options = createP2pOptions();
+        options.instance.elements = new Map([
+            ['output-audio', remoteAudio],
+            ['input-video', localMutedVideo]
+        ]);
+        const { adapter } = createSettingsAdapter({ callDevices: { speakerVolume: 0.65 } });
+        const state = createCallSettingsState(options, adapter.getSnapshot());
+        const controller = createCallSettingsController({
+            options,
+            state,
+            settingsAdapter: adapter
+        });
+        expect(state.speakerVolume).toBe(0.65);
+        expect(normalizeCallOutputVolume(1.8)).toBe(1);
+        expect(normalizeCallOutputVolume(-0.2)).toBe(0);
+        expect(normalizeCallOutputVolume('bad')).toBe(1);
+
+        controller.start();
+        expect(remoteAudio.volume).toBe(0.65);
+        expect(localMutedVideo.volume).toBe(1);
+
+        controller.setSpeakerVolume(0.35);
+        yield Promise.resolve();
+        expect(state.speakerVolume).toBe(0.35);
+        expect(remoteAudio.volume).toBe(0.35);
+        expect(adapter.getSnapshot().callDevices.speakerVolume).toBe(0.35);
+
+        controller.syncSettings({ callDevices: { speakerVolume: 0.9 } });
+        expect(state.speakerVolume).toBe(0.9);
+        expect(remoteAudio.volume).toBe(0.9);
         controller.dispose();
     }));
 });
