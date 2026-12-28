@@ -180,7 +180,7 @@ describe('Ugram settings moved into native settings tabs', () => {
     expect(settingsAdapter.getSnapshot().ugram.filters.rules).toHaveLength(0);
   });
 
-  it('exposes Message Tools, Local visual extras, and UX controls in GeneralSettingsTab', async() => {
+  it('exposes Message Tools and omits removed Appearance/UX controls in GeneralSettingsTab', async() => {
     const settingsAdapter = createSettingsAdapter();
     const target = mount(GeneralSettingsTab, {
       tab: {},
@@ -203,28 +203,9 @@ describe('Ugram settings moved into native settings tabs', () => {
     await nextTick();
     expect(settingsAdapter.getSnapshot().ugram.messageTools.translationProvider).toBe('local');
 
-    const localExtras = target.querySelector('[data-testid="ugram-appearance-local-extras"]');
-    expect(localExtras).not.toBeNull();
-    localExtras.click();
-    await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.appearance.localVisualExtras).toBe(true);
-
-    const presetTdesktop = target.querySelector('[data-testid="ugram-ux-preset-tdesktop"] input');
-    expect(presetTdesktop).not.toBeNull();
-    presetTdesktop.click();
-    await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.ux.preset).toBe('tdesktop');
-
-    const densityCompact = target.querySelector('[data-testid="ugram-ux-density-compact"] input');
-    expect(densityCompact).not.toBeNull();
-    densityCompact.click();
-    await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.ux.density).toBe('compact');
-
-    const motionReduced = target.querySelector('[data-testid="ugram-ux-motion-reduced"] input');
-    expect(motionReduced).not.toBeNull();
-    motionReduced.click();
-    await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.ux.motion).toBe('reduced');
+    expect(target.querySelector('[data-testid="ugram-settings-appearance"]')).toBeNull();
+    expect(target.querySelector('[data-testid="ugram-settings-ux-preset"]')).toBeNull();
+    expect(target.querySelector('[data-testid="ugram-settings-ux-density"]')).toBeNull();
+    expect(target.querySelector('[data-testid="ugram-settings-ux-motion"]')).toBeNull();
   });
 });

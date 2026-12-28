@@ -23,9 +23,6 @@ import {
   GENERAL_THEME_CARDS,
   GENERAL_TIME_FORMATS,
   GENERAL_TRANSLATION_OPTIONS,
-  GENERAL_UX_DENSITY_OPTIONS,
-  GENERAL_UX_MOTION_OPTIONS,
-  GENERAL_UX_PRESET_OPTIONS,
   formatTimePreview,
   getAccentCircleStyle,
   getAccentPickerState,
@@ -144,16 +141,8 @@ function setUgramSetting(path, value) {
   setSetting(['ugram', ...path], value);
 }
 
-function setAppearance(key, value) {
-  setUgramSetting(['appearance', key], value);
-}
-
 function setMessageTool(key, value) {
   setUgramSetting(['messageTools', key], value);
-}
-
-function setUx(key, value) {
-  setUgramSetting(['ux', key], value);
 }
 
 function t(key) {
@@ -524,92 +513,6 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
                       :checked="ugram.messageTools.translationProvider === option.value"
                       :aria-label="t(option.langKey)"
                       @change="setMessageTool('translationProvider', option.value)"
-                    )
-                    .radio-field-main {{ t(option.langKey) }}
-
-  .sidebar-left-section-container(data-testid="ugram-settings-appearance")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.Appearance.Section') }}
-          label.row.no-subtitle.row-clickable.hover-effect
-            .row-title-row.row-row
-              .row-title {{ t('Ugram.Appearance.EnhancedVisuals') }}
-              .row-title.row-title-right
-                .checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(
-                    type="checkbox"
-                    data-testid="ugram-appearance-local-extras"
-                    :checked="ugram.appearance.localVisualExtras"
-                    :aria-label="t('Ugram.Appearance.EnhancedVisuals')"
-                    @change="setAppearance('localVisualExtras', $event.currentTarget.checked)"
-                  )
-                  .checkbox-toggle
-                    .checkbox-toggle-circle
-
-  .sidebar-left-section-container(data-testid="ugram-settings-ux-preset")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Section') }}
-          .row
-            .row-title-row.row-row
-              .row-title {{ t('Ugram.UX.Preset') }}
-            .row-subtitle-row.row-row
-              .row-subtitle {{ t('Ugram.UX.Preset.Description') }}
-          form
-            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_PRESET_OPTIONS" :key="option.value" :data-testid="option.testId")
-              .row-title-row.row-row
-                .row-title
-                  .radio-field
-                    input(
-                      type="radio"
-                      name="ugram-ux-preset"
-                      :value="option.value"
-                      :checked="ugram.ux.preset === option.value"
-                      :aria-label="t(option.langKey)"
-                      @change="setUx('preset', option.value)"
-                    )
-                    .radio-field-main {{ t(option.langKey) }}
-      .sidebar-left-section-caption {{ t('Ugram.UX.Caption') }}
-
-  .sidebar-left-section-container(data-testid="ugram-settings-ux-density")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Density') }}
-          form
-            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_DENSITY_OPTIONS" :key="option.value" :data-testid="option.testId")
-              .row-title-row.row-row
-                .row-title
-                  .radio-field
-                    input(
-                      type="radio"
-                      name="ugram-ux-density"
-                      :value="option.value"
-                      :checked="ugram.ux.density === option.value"
-                      :aria-label="t(option.langKey)"
-                      @change="setUx('density', option.value)"
-                    )
-                    .radio-field-main {{ t(option.langKey) }}
-
-  .sidebar-left-section-container(data-testid="ugram-settings-ux-motion")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Motion') }}
-          form
-            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_MOTION_OPTIONS" :key="option.value" :data-testid="option.testId")
-              .row-title-row.row-row
-                .row-title
-                  .radio-field
-                    input(
-                      type="radio"
-                      name="ugram-ux-motion"
-                      :value="option.value"
-                      :checked="ugram.ux.motion === option.value"
-                      :aria-label="t(option.langKey)"
-                      @change="setUx('motion', option.value)"
                     )
                     .radio-field-main {{ t(option.langKey) }}
 </template>

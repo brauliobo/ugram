@@ -964,6 +964,8 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     min-width: 0;
     background: var(--ugram-shell-pane-background);
     border-inline-start: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
+    transform: none !important;
+    transition: none !important;
     z-index: 1;
   }
 
@@ -996,6 +998,10 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     min-width: 0;
     background: var(--ugram-shell-sidebar-background);
     border-inline-end: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transition: none !important;
     z-index: 2;
   }
 
