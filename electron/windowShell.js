@@ -24,14 +24,15 @@ function getWindowShellState(platform) {
   };
 }
 
-function getMainWindowOptions({platform, preloadPath, devTools}) {
+function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true}) {
   const options = {
-    width:     1280,
-    height:    860,
-    minWidth:  900,
-    minHeight: 640,
-    show:      false,
-    title:     'Ugram',
+    width:           1280,
+    height:          860,
+    minWidth:        900,
+    minHeight:       640,
+    show:            false,
+    title:           'Ugram',
+    backgroundColor: darkMode === false ? '#ffffff' : '#181818',
     webPreferences: {
       preload:                     preloadPath,
       contextIsolation:            true,

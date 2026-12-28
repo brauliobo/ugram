@@ -267,6 +267,13 @@ export class ThemeController {
         const colorScheme = document.head.querySelector('[name="color-scheme"]');
         colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.setAttribute('content', isNight ? 'dark' : 'light');
         document.documentElement.classList.toggle('night', isNight);
+        try {
+            localStorage.setItem('ugram_theme_hint', JSON.stringify({
+                isNight,
+                surfaceColor: isNight ? '#212121' : '#ffffff',
+                backgroundColor: isNight ? '#181818' : '#ffffff'
+            }));
+        } catch(e) {}
         this.setThemeColor();
         const theme = this.getTheme();
         this.applyTheme(theme);

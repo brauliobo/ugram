@@ -219,14 +219,31 @@ $corner-button-size: 2.5rem;
   color: var(--primary-color);
   font-weight: var(--font-weight-bold);
   font-size: var(--type-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .qrDescriptionItem {
   display: flex;
   align-items: flex-start;
   gap: .75rem;
-  margin-top: .625rem;
+  margin-top: .75rem;
+  font-family: var(--type-family-base);
+  font-size: var(--type-body-size);
   line-height: var(--marker-size);
+}
+
+.qrDescriptionText {
+  min-width: 0;
+  color: var(--primary-text-color);
+  letter-spacing: 0.005em;
+}
+
+.qrDescriptionSeparator {
+  display: inline-block;
+  margin-inline: .375rem;
+  color: var(--secondary-text-color);
+  font-weight: 500;
 }
 
 .qrContainer {

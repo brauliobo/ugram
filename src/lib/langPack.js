@@ -328,8 +328,8 @@ var I18n;
         // '⭐️': currencyStarIcon as () => HTMLElement
     };
     const plainTextIconMap = new Map([
-        [String.fromCharCode(parseInt(Icons.next, 16)), '›'],
-        [String.fromCharCode(parseInt(Icons.previous, 16)), '‹']
+        [String.fromCharCode(parseInt(Icons.next, 16)), ' › '],
+        [String.fromCharCode(parseInt(Icons.previous, 16)), ' ‹ ']
     ]);
     const iconsNoWhitespace = '><';
     const iconsKeys = Object.keys(IconMap);

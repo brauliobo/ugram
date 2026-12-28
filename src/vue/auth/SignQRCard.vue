@@ -45,6 +45,10 @@ function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
 }
+function formatHelpParts(key) {
+    const raw = String(t(key) || '');
+    return raw.split(/\s*›\s*/).filter(Boolean);
+}
 function stop() {
     stopped.value = true;
 }
@@ -156,7 +160,10 @@ div(:class="[authStyles.card, authStyles.pageSignQR]" data-testid="auth-sign-qr-
   ol(:class="authStyles.qrDescription")
     li(:class="authStyles.qrDescriptionItem" v-for="(key, index) in helpKeys" :key="key")
       span(:class="authStyles.qrDescriptionMarker") {{ index + 1 }}
-      | {{ t(key) }}
+      span(:class="authStyles.qrDescriptionText")
+        template(v-for="(part, partIndex) in formatHelpParts(key)" :key="partIndex")
+          span(v-if="partIndex > 0" :class="authStyles.qrDescriptionSeparator" aria-hidden="true") ›
+          | {{ part }}
   button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="auth-qr-cancel" @click="stop(); emit('navigate', {name: 'signIn'})") {{ t('Login.QR.Cancel') }}
   AuthLanguageButton(v-if="showLanguage")
   AuthPasskeyButton(@navigate="emit('navigate', $event)" @to-im="emit('to-im')")
