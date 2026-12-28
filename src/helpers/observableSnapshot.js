@@ -33,9 +33,22 @@ export function createObservableSnapshot(initialSnapshot, options = {}) {
   };
 }
 
-export function createSnapshotAccessor(source, select = (snapshot) => snapshot) {
+export function createSnapshotAccessor(source, select = (snapshot) => snapshot, options = {}) {
   const accessor = () => select(source.getSnapshot());
   accessor.getSnapshot = accessor;
-  accessor.subscribe = (listener) => source.subscribe((snapshot) => listener(select(snapshot)));
+  accessor.subscribe = (listener) => {
+    if(!options.shouldNotify) {
+      return source.subscribe((snapshot) => listener(select(snapshot)));
+    }
+    let previous = accessor();
+    return source.subscribe((snapshot) => {
+      const next = select(snapshot);
+      if(!options.shouldNotify(snapshot, previous, next)) {
+        return;
+      }
+      previous = next;
+      listener(next);
+    });
+  };
   return accessor;
 }

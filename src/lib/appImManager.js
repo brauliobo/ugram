@@ -132,6 +132,7 @@ import positionMenu from '@helpers/positionMenu';
 import { copyTextToClipboard } from '@helpers/clipboard';
 import showDatePickerPopup from '@components/popups/datePicker';
 import noop from '@helpers/noop';
+import LruCache from '@helpers/lruCache';
 import {setAppImManager} from '@lib/appImManagerInstance';
 export const MAX_CACHED_CHATS = 4;
 export var APP_TABS;
@@ -148,6 +149,12 @@ export class AppImManager extends EventListenerBase {
         this.updateStatusInterval = 0;
         this.setPeerPromise = null;
         this.chats = [];
+        this.warmChats = new LruCache({
+            maxSize: MAX_CACHED_CHATS,
+            onEvict: (_key, warmChat) => {
+                this.destroyWarmChatInstance(warmChat);
+            }
+        });
         this.joinChatFlowsByQueryId = new Map();
         this.cacheStorage = new CacheStorageController('cachedFiles');
         this.isShiftLockShortcut = false;
@@ -222,6 +229,9 @@ export class AppImManager extends EventListenerBase {
                                     .catch((error) => {
                                     this.log.error('open community route error', error);
                                 });
+                                break;
+                            }
+                            if (!params.call && !messageId && !threadId && this.chat?.peerId === peerId && !this.chat.threadId && !this.chat.monoforumThreadId && this.chat.type === ChatType.Chat) {
                                 break;
                             }
                             const cachedCommunity = !peerId.isUser() ?
@@ -2218,32 +2228,34 @@ export class AppImManager extends EventListenerBase {
     }
     // * не могу использовать тут TransitionSlider, так как мне нужен отрисованный блок рядом
     // * (или под текущим чатом) чтобы правильно отрендерить чат (напр. scrollTop)
-    chatsSelectTab(chat, animate) {
+    chatsSelectTab(chat, animate, isWarmSwap = false) {
         const tab = chat.container;
         if (this.prevTab === tab) {
             return;
         }
-        if (animate === false && this.prevTab) { // * will be used for Safari iOS history swipe
+        if ((animate === false || isWarmSwap) && this.prevTab) { // * will be used for Safari iOS history swipe
             disableTransition([tab, this.prevTab].filter(Boolean));
         }
         if (this.prevTab) {
             this.prevTab.classList.remove('active');
-            this.chatsSelectTabDebounced();
-            // ! нужно переделать на animation, так как при лаге анимация будет длиться не 250мс
-            if (liteMode.isAvailable('animations') && animate !== false) {
-                dispatchHeavyAnimationEvent(pause(250 + 150), 250 + 150);
-            }
-            const prevIdx = whichChild(this.prevTab);
-            const idx = whichChild(tab);
-            if (idx > prevIdx) {
-                const found = appNavigationController.findItem((item) => item.context === chat);
-                appNavigationController.spliceItems(found ? found.index : appNavigationController.getNextIndex(), 0, {
-                    type: 'chat',
-                    onPop: (canAnimate) => {
-                        this.setPeer({}, canAnimate);
-                        blurActiveElement();
-                    }
-                });
+            if (!isWarmSwap) {
+                this.chatsSelectTabDebounced();
+                // ! нужно переделать на animation, так как при лаге анимация будет длиться не 250мс
+                if (liteMode.isAvailable('animations') && animate !== false) {
+                    dispatchHeavyAnimationEvent(pause(250 + 150), 250 + 150);
+                }
+                const prevIdx = whichChild(this.prevTab);
+                const idx = whichChild(tab);
+                if (idx > prevIdx) {
+                    const found = appNavigationController.findItem((item) => item.context === chat);
+                    appNavigationController.spliceItems(found ? found.index : appNavigationController.getNextIndex(), 0, {
+                        type: 'chat',
+                        onPop: (canAnimate) => {
+                            this.setPeer({}, canAnimate);
+                            blurActiveElement();
+                        }
+                    });
+                }
             }
         }
         tab.classList.add('active');
@@ -2525,6 +2537,108 @@ export class AppImManager extends EventListenerBase {
         this.offline = true;
         this.updateStatus();
     }
+    destroyWarmChatInstance(chat) {
+        if(!chat) {
+            return;
+        }
+        chat.beforeDestroy?.();
+        chat.container?.remove();
+        chat.destroy?.();
+    }
+    getWarmChatKey(options) {
+        if(!options?.peerId) {
+            return undefined;
+        }
+        if(options.type && options.type !== ChatType.Chat) {
+            return undefined;
+        }
+        if(options.query || options.savedReaction || options.fromTemporaryThread || options.isPublicHashtag || options.fromPeerId || options.inputFilter || options.hashtagType) {
+            return undefined;
+        }
+        return `${options.peerId}_${options.threadId || 0}_${options.monoforumThreadId || 0}`;
+    }
+    canParkWarmChat(chat) {
+        return !!(chat && chat.inited && chat.peerId && chat.type === ChatType.Chat && !chat.query && !chat.savedReaction && !chat.isPreview && !chat.setPeerPromise && !chat.destroyPromise);
+    }
+    trimWarmChats(maxChats = MAX_CACHED_CHATS) {
+        if(!this.warmChats) {
+            return;
+        }
+        const maxWarm = Math.max(0, maxChats - this.chats.length);
+        this.warmChats.setMaxSize(maxWarm);
+    }
+    parkWarmChat(chat) {
+        if(!this.warmChats || !this.canParkWarmChat(chat)) {
+            this.destroyWarmChatInstance(chat);
+            return false;
+        }
+        const key = this.getWarmChatKey(chat);
+        if(!key) {
+            this.destroyWarmChatInstance(chat);
+            return false;
+        }
+        this.saveChatPosition(chat);
+        const existing = this.warmChats.peek(key);
+        if(existing && existing !== chat) {
+            this.warmChats.delete(key);
+            this.destroyWarmChatInstance(existing);
+        }
+        this.warmChats.set(key, chat);
+        this.trimWarmChats();
+        return true;
+    }
+    evictWarmChat(chatOrKey) {
+        if(!this.warmChats || !chatOrKey) {
+            return false;
+        }
+        if(typeof chatOrKey === 'string') {
+            const warmChat = this.warmChats.peek(chatOrKey);
+            if(!warmChat) {
+                return false;
+            }
+            this.warmChats.delete(chatOrKey);
+            this.destroyWarmChatInstance(warmChat);
+            return true;
+        }
+        for(const [key, value] of this.warmChats.entries()) {
+            if(value === chatOrKey) {
+                this.warmChats.delete(key);
+                this.destroyWarmChatInstance(value);
+                return true;
+            }
+        }
+        return false;
+    }
+    activateWarmChat(warmChat, prevChat, animate) {
+        const key = this.getWarmChatKey(warmChat);
+        if(key) {
+            this.warmChats.delete(key);
+        }
+        this.chats[0] = warmChat;
+        if(prevChat && prevChat !== warmChat) {
+            this.parkWarmChat(prevChat);
+        }
+        this.dispatchEvent('peer_changing', warmChat);
+        this.dispatchEvent('chat_changing', {from: prevChat, to: warmChat});
+        this.chatsSelectTab(warmChat, false, true);
+        if(warmChat.peerId) {
+            void warmChat.publishBackground('auto');
+        }
+        const searchTab = appSidebarRight.getTab(AppPrivateSearchTab);
+        searchTab?.close();
+        if(warmChat.sharedMediaTab) {
+            appSidebarRight.replaceSharedMediaTab(warmChat.sharedMediaTab);
+        }
+        if(warmChat.bubbles?.lazyLoadQueue) {
+            this.managers.apiFileManager.setQueueId(warmChat.bubbles.lazyLoadQueue.queueId);
+        }
+        warmChat.topbar?.pinnedMessage?.setCorrectIndex(0);
+        this.dispatchEvent('peer_changed', warmChat);
+        warmChat.bubbles?.scrollable?.onScroll?.();
+        if(this.tabId !== APP_TABS.CHAT) {
+            this.selectTab(APP_TABS.CHAT, animate);
+        }
+    }
     createNewChat() {
         const chat = new Chat(this, this.managers, true);
         this.chatsContainer.append(chat.container);
@@ -2543,6 +2657,7 @@ export class AppImManager extends EventListenerBase {
             oldest.container.remove();
             oldest.destroy();
         }
+        this.trimWarmChats(maxChats);
     }
     spliceChats(fromIndex, justReturn = true, animate, spliced) {
         if (fromIndex >= this.chats.length)
@@ -2617,11 +2732,15 @@ export class AppImManager extends EventListenerBase {
                 });
             }
         }
-        const chat = this.chat;
+        let chat = this.chat;
         const chatIndex = this.chats.indexOf(chat);
         const isSamePeer = this.isSamePeer(chat, options);
         if (!peerId) {
             if (options.isDeleting) {
+                const deletingKey = this.getWarmChatKey(chat);
+                if (deletingKey) {
+                    this.evictWarmChat(deletingKey);
+                }
                 await this.selectTab(APP_TABS.CHATLIST, animate);
                 await chat.setPeer(options);
                 return;
@@ -2662,6 +2781,25 @@ export class AppImManager extends EventListenerBase {
             this.selectTab(APP_TABS.CHAT, animate);
             return false;
         }
+        let isWarmTopLevelSwap = false;
+        if (peerId && !isSamePeer && chatIndex === 0 && !options.lastMsgId && !options.startParam && !options.text && !options.mediaTimestamp && !options.stack) {
+            const warmKey = this.getWarmChatKey(options);
+            const warmHit = warmKey && this.warmChats?.get(warmKey);
+            if (warmHit) {
+                this.activateWarmChat(warmHit, chat, animate);
+                return;
+            }
+            if (warmKey && this.warmChats && this.chatsContainer && this.canParkWarmChat(chat)) {
+                const prevChat = chat;
+                const nextChat = new Chat(this, this.managers, true);
+                this.chatsContainer.append(nextChat.container);
+                this.chats[0] = nextChat;
+                this.parkWarmChat(prevChat);
+                this.dispatchEvent('chat_changing', {from: prevChat, to: nextChat});
+                chat = nextChat;
+                isWarmTopLevelSwap = true;
+            }
+        }
         if (peerId || mediaSizes.activeScreen !== ScreenSize.mobile) {
             const result = await chat.setPeer(options);
             // * wait for cached render
@@ -2671,6 +2809,14 @@ export class AppImManager extends EventListenerBase {
                     promise,
                     this.appChatBackground.getReadyPromise()
                 ]).then(() => {
+                    if (this.chat !== chat) {
+                        return;
+                    }
+                    if (isWarmTopLevelSwap) {
+                        this.chatsSelectTab(this.chat, false, true);
+                        this.selectTab(APP_TABS.CHAT, animate);
+                        return;
+                    }
                     // window.requestAnimationFrame(() => {
                     setTimeout(() => {
                         setTimeout(() => {

@@ -75,6 +75,23 @@ export function bindChatChrome(target, peerId, listener, dependencies) {
   return target.unbindChatChrome;
 }
 
+export function createCoalescedCallback(callback) {
+  let scheduled = false;
+  const schedule = () => {
+    if(scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      if(!scheduled) return;
+      scheduled = false;
+      callback();
+    });
+  };
+  schedule.cancel = () => {
+    scheduled = false;
+  };
+  return schedule;
+}
+
 export function applyPeerChangeCallback(callback) {
   if(typeof callback === 'function') callback();
 }

@@ -27,7 +27,7 @@ import { makeMediaSize } from '@helpers/mediaSize';
 import { FOLDER_ID_ALL } from '@appManagers/constants';
 import formatNumber from '@helpers/number/formatNumber';
 import PopupElement from '@components/popups';
-import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {bindChatChrome, createCoalescedCallback, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import {getMonoforumDialogs} from '@stores/dialogs';
 import callbackify from '@helpers/callbackify';
 import confirmationPopup from '@components/confirmationPopup';
@@ -1152,10 +1152,20 @@ export default class ChatTopbar {
             setStatusCallback: undefined,
             setTitleCallback: undefined
         };
+        let didInitialApply = false;
+        let appliedTitleCb;
+        let appliedFallbackTitle;
+        let appliedStatusCb;
+        let appliedRequestsCb;
+        let appliedActionsCb;
+        let appliedRemoveFeeCb;
+        let lastVerifyPeer;
+        let lastVerifyFullPeer;
         const apply = () => {
             if (generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
                 return;
             }
+            const isInitialApply = !didInitialApply;
             const snapshot = readChatChromeSnapshot(peerId);
             const canHaveSomeButtons = !(this.chat.type === ChatType.Pinned || this.chat.type === ChatType.Scheduled || this.chat.type === ChatType.Static || this.chat.type === ChatType.Logs);
             const canHaveSearch = canHaveSomeButtons || this.chat.type === ChatType.Logs;
@@ -1178,51 +1188,83 @@ export default class ChatTopbar {
                 this.container.classList.toggle('has-avatar', !!newAvatar);
             }
             this.avatar?.setAutoDeletePeriod(this.chat.type === ChatType.Chat ? snapshot.autoDeletePeriod : undefined);
-            this.verifyButtons();
+            if (isInitialApply || snapshot.peer !== lastVerifyPeer || snapshot.fullPeer !== lastVerifyFullPeer) {
+                lastVerifyPeer = snapshot.peer;
+                lastVerifyFullPeer = snapshot.fullPeer;
+                this.verifyButtons();
+            }
             const canHaveMore = canHaveSomeButtons || this.chat.type === ChatType.Logs;
             if (this.btnMore) {
                 this.btnMore.classList.toggle('hide', !canHaveMore);
             }
-            this.revealPreparedPinnedMessage();
+            if (isInitialApply || this.pendingPinnedSetup) {
+                this.revealPreparedPinnedMessage();
+            }
             if (!extras.setTitleCallback) {
                 const peer = snapshot.peer;
-                replaceContent(this.title, peer?.first_name || peer?.title || '');
+                const fallbackTitle = peer?.first_name || peer?.title || '';
+                if (isInitialApply || fallbackTitle !== appliedFallbackTitle) {
+                    appliedFallbackTitle = fallbackTitle;
+                    replaceContent(this.title, fallbackTitle);
+                }
             }
-            else {
+            else if (extras.setTitleCallback !== appliedTitleCb) {
+                appliedTitleCb = extras.setTitleCallback;
                 extras.setTitleCallback();
             }
-            extras.setStatusCallback?.();
+            if (extras.setStatusCallback !== appliedStatusCb) {
+                appliedStatusCb = extras.setStatusCallback;
+                extras.setStatusCallback?.();
+            }
             this.subtitle.classList.toggle('hide', !extras.setStatusCallback);
             this.container.classList.remove('hide');
-            this.plates.live?.setPeerId(peerId);
-            this.plates.groupCall?.setPeerId(peerId);
-            this.plates.translation.setPeerId(peerId);
-            this.plates.sponsored.setPeerId(peerId);
-            extras.setRequestsCallback?.();
-            extras.setActionsCallback?.();
-            extras.setChatRemoveFeeCallback?.();
+            if (isInitialApply) {
+                this.plates.live?.setPeerId(peerId);
+                this.plates.groupCall?.setPeerId(peerId);
+                this.plates.translation.setPeerId(peerId);
+                this.plates.sponsored.setPeerId(peerId);
+            }
+            if (extras.setRequestsCallback !== appliedRequestsCb) {
+                appliedRequestsCb = extras.setRequestsCallback;
+                extras.setRequestsCallback?.();
+            }
+            if (extras.setActionsCallback !== appliedActionsCb) {
+                appliedActionsCb = extras.setActionsCallback;
+                extras.setActionsCallback?.();
+            }
+            if (extras.setChatRemoveFeeCallback !== appliedRemoveFeeCb) {
+                appliedRemoveFeeCb = extras.setChatRemoveFeeCallback;
+                extras.setChatRemoveFeeCallback?.();
+            }
             this.container.classList.toggle('show-back-button', needArrowBack);
+            didInitialApply = true;
         };
-        bindChatChrome(this, peerId, () => {
+        const scheduleApply = createCoalescedCallback(() => {
             if (generation !== this.peerChangeGeneration || !middleware()) return;
             apply();
+        });
+        bindChatChrome(this, peerId, () => {
+            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            scheduleApply();
         });
         void this.setTitleManual().then((callback) => {
             if (generation !== this.peerChangeGeneration || !middleware()) return;
             extras.setTitleCallback = callback;
-            apply();
+            scheduleApply();
         });
         void status?.prepare(true).then((callback) => {
             if (generation !== this.peerChangeGeneration || !middleware()) return;
             extras.setStatusCallback = callback;
-            apply();
+            scheduleApply();
         });
         const applyPlate = (acked, onPending, onReady) => {
             if (!acked.cached) onPending();
             callbackify(acked.result, (callback) => {
                 if (generation !== this.peerChangeGeneration || !middleware()) return;
                 onReady(callback);
-                apply();
+                if (didInitialApply) {
+                    scheduleApply();
+                }
             });
         };
         applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);

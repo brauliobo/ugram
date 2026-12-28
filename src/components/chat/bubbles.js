@@ -2910,6 +2910,9 @@ export default class ChatBubbles {
                     const bubble = this.getBubble(peerId, message.mid);
                     if (!bubble)
                         return;
+                    if (!finishPeerChange && bubble.message && deepEqual(bubble.message, message)) {
+                        return;
+                    }
                     this.safeRenderMessage({
                         message,
                         reverse: true,

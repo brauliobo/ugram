@@ -72,7 +72,7 @@ import wrapMessageForReply from '@components/wrappers/messageForReply';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import contextMenuController from '@helpers/contextMenuController';
 import { emojiFromCodePoints } from '@vendor/emoji';
-import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {bindChatChrome, createCoalescedCallback, readChatChromeSnapshot} from '@components/chat/chatChrome';
 import ChatSendAs from '@components/chat/sendAs';
 import filterAsync from '@helpers/array/filterAsync';
 import InputFieldAnimated from '@components/inputFieldAnimated';
@@ -2153,7 +2153,19 @@ class ChatInput {
                 peerTitleShort: '',
                 placeholderParams: undefined
             };
+            let didInitialApply = false;
+            let lastJoinKey;
+            let lastMuteKey;
+            let lastPinnedKey;
+            let lastAutoDeletePeriod;
+            let lastBotUserFull;
+            let lastUpdateInput;
+            let lastCenteredFakeContainer;
+            let lastStarsAmount;
+            let lastInputState;
+            let lastSendMenuIsPaid;
             const apply = () => {
+            const isInitialApply = !didInitialApply;
             const snapshot = readChatChromeSnapshot(peerId, { getAppConfig: () => { var _a; return ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.appConfig) || {}; } });
             const extras = this.swrInputExtras || {};
             const isBroadcast = snapshot.isBroadcast;
@@ -2182,48 +2194,60 @@ class ChatInput {
                     goDownBtn.classList.toggle('is-broadcast', isBroadcast);
                     goDownBtn.classList.remove('hide');
                 }
-                if (this.goDownUnreadBadge) {
+                if (this.goDownUnreadBadge && isInitialApply) {
                     this.setUnreadCount();
                 }
                 if (((_a = this.chat) === null || _a === void 0 ? void 0 : _a.type) === ChatType.Pinned) {
                     chatInput.classList.toggle('can-pin', canPinMessage);
                 } /*  else if(this.chat.type === 'chat') {
                 } */
-                if (forwardElements) {
+                if (forwardElements && isInitialApply) {
                     this.forwardWasDroppingAuthor = false;
                     forwardElements.showCaption.checkboxField.setValueSilently(true);
                     forwardElements.showSender.checkboxField.setValueSilently(true);
                 }
                 if (btnScheduled && ackedScheduledMids) {
-                    btnScheduled.classList.add('hide');
-                    callbackify(ackedScheduledMids.result, (mids) => {
+                    const scheduledList = ackedScheduledMids.result;
+                    if (isInitialApply && (!scheduledList || scheduledList instanceof Promise)) {
+                        btnScheduled.classList.add('hide');
+                    }
+                    callbackify(scheduledList, (mids) => {
                         if (!middleware() || !mids)
                             return;
                         btnScheduled.classList.toggle('hide', !mids.length);
                     });
                 }
-                if (this.newMessageWrapper) {
+                if (this.newMessageWrapper && isInitialApply) {
                     this.updateOffset(null, false, true);
                 }
                 if (botCommandsToggle) {
-                    this.hasBotCommands = undefined;
-                    this.botMenuButton = undefined;
-                    this.botCommands.toggle(true, undefined, true);
-                    this.updateBotCommandsToggle(true);
-                    botCommandsToggle.remove();
+                    if (isInitialApply) {
+                        this.hasBotCommands = undefined;
+                        this.botMenuButton = undefined;
+                        this.botCommands.toggle(true, undefined, true);
+                        this.updateBotCommandsToggle(true);
+                        botCommandsToggle.remove();
+                    }
                     if (isBot) {
                         const result = ackedPeerFull.result;
                         callbackify(result, (userFull) => {
-                            if (!middleware() || !userFull)
+                            if (!middleware() || !userFull || userFull === lastBotUserFull)
                                 return;
+                            lastBotUserFull = userFull;
                             this.updateBotCommands(userFull, !(result instanceof Promise));
                         });
                     }
                 }
-                previousSendAs === null || previousSendAs === void 0 ? void 0 : previousSendAs.destroy();
-                setSendAsCallback === null || setSendAsCallback === void 0 ? void 0 : setSendAsCallback();
-                replyKeyboard === null || replyKeyboard === void 0 ? void 0 : replyKeyboard.setPeer(peerId);
-                sendMenu === null || sendMenu === void 0 ? void 0 : sendMenu.setPeerParams({ peerId, isPaid: !!this.chat.starsAmount });
+                if (isInitialApply) {
+                    previousSendAs === null || previousSendAs === void 0 ? void 0 : previousSendAs.destroy();
+                    setSendAsCallback === null || setSendAsCallback === void 0 ? void 0 : setSendAsCallback();
+                    replyKeyboard === null || replyKeyboard === void 0 ? void 0 : replyKeyboard.setPeer(peerId);
+                }
+                const isPaid = !!this.chat.starsAmount;
+                if (isInitialApply || isPaid !== lastSendMenuIsPaid) {
+                    lastSendMenuIsPaid = isPaid;
+                    sendMenu === null || sendMenu === void 0 ? void 0 : sendMenu.setPeerParams({ peerId, isPaid });
+                }
                 let haveSomethingInControl = false;
                 if (this.chat && this.frozenBtn) {
                     const good = !haveSomethingInControl && appConfig.freeze_since_date && !canSend;
@@ -2250,13 +2274,20 @@ class ChatInput {
                         const joinKey = type === 'request' ?
                             'ChannelJoinRequest' :
                             isBroadcast ? 'Chat.Subscribe' : 'ChannelJoin';
-                        this.joinBtn.replaceChildren(i18n(joinKey));
+                        if (joinKey !== lastJoinKey) {
+                            lastJoinKey = joinKey;
+                            this.joinBtn.replaceChildren(i18n(joinKey));
+                        }
                     }
                     this.channelMuteBtn.classList.toggle('hide', !(good && showMute));
                     if (good && showMute) {
                         // Synchronous initial label (no flash); live toggles are handled by
                         // the dialog_notify_settings listener -> updateChannelMuteButton().
-                        this.channelMuteBtn.replaceChildren(i18n(peerMuted ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute'));
+                        const muteKey = peerMuted ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute';
+                        if (muteKey !== lastMuteKey) {
+                            lastMuteKey = muteKey;
+                            this.channelMuteBtn.replaceChildren(i18n(muteKey));
+                        }
                     }
                     // Channel "can't write" plate: write-in-direct (only when the channel
                     // has a linked direct-messages chat) on the left, gift on the right.
@@ -2269,12 +2300,16 @@ class ChatInput {
                     const good = !haveSomethingInControl && this.chat.type === ChatType.Pinned;
                     haveSomethingInControl || (haveSomethingInControl = good);
                     this.pinnedControlBtn.classList.toggle('hide', !good);
-                    this.pinnedControlBtn.replaceChildren(i18n(canPinMessage ? 'Chat.Input.UnpinAll' : 'Chat.Pinned.DontShow'));
+                    const pinnedKey = canPinMessage ? 'Chat.Input.UnpinAll' : 'Chat.Pinned.DontShow';
+                    if (good && pinnedKey !== lastPinnedKey) {
+                        lastPinnedKey = pinnedKey;
+                        this.pinnedControlBtn.replaceChildren(i18n(pinnedKey));
+                    }
                 }
                 if (this.chat && this.openChatBtn) {
                     const good = !haveSomethingInControl && this.chat.type === ChatType.Saved;
                     haveSomethingInControl || (haveSomethingInControl = good);
-                    if (good) {
+                    if (good && isInitialApply) {
                         const savedPeerId = this.chat.threadId;
                         const peer = apiManagerProxy.getPeer(savedPeerId);
                         const key = peer.pFlags.broadcast ? 'OpenChannel2' : (savedPeerId.isUser() ? (peer.pFlags.bot ? 'BotWebViewOpenBot' : 'OpenChat') : 'OpenGroup2');
@@ -2291,9 +2326,11 @@ class ChatInput {
                 if (this.chat && this.onlyPremiumBtn) {
                     const good = !haveSomethingInControl && !isBot && peerId.isUser() && isPremiumRequired;
                     haveSomethingInControl || (haveSomethingInControl = good);
-                    this.onlyPremiumBtnText.compareAndUpdate({
-                        args: [peerTitleShort, this.onlyPremiumBtnText.args[1]]
-                    });
+                    if (good) {
+                        this.onlyPremiumBtnText.compareAndUpdate({
+                            args: [peerTitleShort, this.onlyPremiumBtnText.args[1]]
+                        });
+                    }
                     this.onlyPremiumBtn.classList.toggle('hide', !good);
                 }
                 if (this.chat) {
@@ -2306,18 +2343,19 @@ class ChatInput {
                 }
                 if (this.chat) {
                     callbackify(autoDeletePeriod.result, (period) => {
-                        if (canManageAutoDelete && period)
-                            this.btnAutoDeletePeriod.replaceChildren(createAutoDeleteIcon(period));
-                        this.btnAutoDeletePeriod.classList.toggle('hide', !(canManageAutoDelete && period));
+                        const visiblePeriod = canManageAutoDelete && period ? period : 0;
+                        if (visiblePeriod && visiblePeriod !== lastAutoDeletePeriod) {
+                            this.btnAutoDeletePeriod.replaceChildren(createAutoDeleteIcon(visiblePeriod));
+                        }
+                        lastAutoDeletePeriod = visiblePeriod;
+                        this.btnAutoDeletePeriod.classList.toggle('hide', !visiblePeriod);
                     });
                 }
                 if (this.btnSendGift) {
-                    // Default to hidden so the previous chat's state never leaks.
-                    // Cached acked.result → callbackify fires synchronously inside
-                    // this render closure (same tick as the hide above → no visible
-                    // flicker, button settles into the correct state immediately).
-                    // Cold first-load → async toggle once both fetches resolve.
-                    this.btnSendGift.classList.add('hide');
+                    if (isInitialApply) {
+                        // Default to hidden so the previous chat's state never leaks.
+                        this.btnSendGift.classList.add('hide');
+                    }
                     if (this.giftButtonBasePeerEligible(peerId) && !isBot) {
                         callbackify(ackedPeerFull.result, (peerFull) => {
                             if (!middleware())
@@ -2329,60 +2367,104 @@ class ChatInput {
                             });
                         });
                     }
+                    else {
+                        this.btnSendGift.classList.add('hide');
+                    }
                 }
                 haveSomethingInControl || (haveSomethingInControl = this.chat.isBotforum && this.chat.canManageBotforumTopics);
                 this.botStartBtn.classList.toggle('hide', haveSomethingInControl);
                 if (this.messageInput) {
-                    this.updateMessageInput(canSend || haveSomethingInControl, canSendPlain && !this.chat.isTemporaryThread, placeholderParams, peerId.isUser() ? options.text : undefined, peerId.isUser() ? options.entities : undefined);
-                    this.messageInput.dataset.peerId = '' + peerId;
-                    if (filteredAttachMenuButtons && attachMenu) {
-                        filteredAttachMenuButtons.then((visible) => {
-                            if (!middleware()) {
-                                return;
-                            }
-                            attachMenu.toggleAttribute('disabled', !visible.length);
-                            attachMenu.classList.toggle('btn-disabled', !visible.length);
-                        });
+                    const nextCanSend = canSend || haveSomethingInControl;
+                    const nextCanSendPlain = canSendPlain && !this.chat.isTemporaryThread;
+                    const nextText = peerId.isUser() ? options.text : undefined;
+                    const nextEntities = peerId.isUser() ? options.entities : undefined;
+                    const inputChanged = isInitialApply ||
+                        lastUpdateInput.canSend !== nextCanSend ||
+                        lastUpdateInput.canSendPlain !== nextCanSendPlain ||
+                        !deepEqual(lastUpdateInput.placeholderParams, placeholderParams) ||
+                        lastUpdateInput.text !== nextText ||
+                        lastUpdateInput.entities !== nextEntities;
+                    if (inputChanged) {
+                        lastUpdateInput = {
+                            canSend: nextCanSend,
+                            canSendPlain: nextCanSendPlain,
+                            placeholderParams,
+                            text: nextText,
+                            entities: nextEntities
+                        };
+                        this.updateMessageInput(nextCanSend, nextCanSendPlain, placeholderParams, nextText, nextEntities);
+                        (_d = this.messageInputField) === null || _d === void 0 ? void 0 : _d.onFakeInput(undefined, true);
+                    }
+                    if (isInitialApply) {
+                        this.messageInput.dataset.peerId = '' + peerId;
+                        if (filteredAttachMenuButtons && attachMenu) {
+                            filteredAttachMenuButtons.then((visible) => {
+                                if (!middleware()) {
+                                    return;
+                                }
+                                attachMenu.toggleAttribute('disabled', !visible.length);
+                                attachMenu.classList.toggle('btn-disabled', !visible.length);
+                            });
+                        }
                     }
                 }
-                (_d = this.messageInputField) === null || _d === void 0 ? void 0 : _d.onFakeInput(undefined, true);
                 // * testing
                 // this.startParam = this.appPeersManager.isBot(peerId) ? '123' : undefined;
                 this.startParam = startParam;
-                this._center(neededFakeContainer, false);
-                this.setStarsAmount((_e = this.chat) === null || _e === void 0 ? void 0 : _e.starsAmount); // should reset when undefined
-                this.inputState.set({
+                if (isInitialApply || neededFakeContainer !== lastCenteredFakeContainer) {
+                    lastCenteredFakeContainer = neededFakeContainer;
+                    this._center(neededFakeContainer, false);
+                }
+                const nextStarsAmount = (_e = this.chat) === null || _e === void 0 ? void 0 : _e.starsAmount;
+                if (isInitialApply || nextStarsAmount !== lastStarsAmount) {
+                    lastStarsAmount = nextStarsAmount;
+                    this.setStarsAmount(nextStarsAmount); // should reset when undefined
+                }
+                const nextInputState = {
                     isMonoforumAllChats: isMonoforum && canManageDirectMessages && !monoforumThreadId,
                     isReplying: !!this.helperType
-                });
+                };
+                if (isInitialApply ||
+                    lastInputState.isMonoforumAllChats !== nextInputState.isMonoforumAllChats ||
+                    lastInputState.isReplying !== nextInputState.isReplying) {
+                    lastInputState = nextInputState;
+                    this.inputState.set(nextInputState);
+                }
                 this.peerChanging = false;
+                didInitialApply = true;
                 // console.warn('[input] finishpeerchange ends');
             };
-            bindChatChrome(this, peerId, () => {
+            const scheduleApply = createCoalescedCallback(() => {
                 if(!middleware()) return;
                 apply();
             });
-            void this.getNeededFakeContainer(startParam).then((neededFakeContainer) => {
+            bindChatChrome(this, peerId, () => {
                 if(!middleware()) return;
+                scheduleApply();
+            });
+            void this.getNeededFakeContainer(startParam).then((neededFakeContainer) => {
+                if(!middleware() || this.swrInputExtras.neededFakeContainer === neededFakeContainer) return;
                 this.swrInputExtras.neededFakeContainer = neededFakeContainer;
-                apply();
+                scheduleApply();
             }).catch(noop);
             if(this.messageInput) {
                 void this.getPlaceholderParams(true).then((placeholderParams) => {
-                    if(!middleware()) return;
+                    if(!middleware() || deepEqual(this.swrInputExtras.placeholderParams, placeholderParams)) return;
                     this.swrInputExtras.placeholderParams = placeholderParams;
-                    apply();
+                    scheduleApply();
                 }).catch(noop);
             }
             void this.chat.canManageAutoDelete().then((canManage) => {
-                if(!middleware()) return;
+                if(!middleware() || this.swrInputExtras.canManageAutoDelete === canManage) return;
                 this.swrInputExtras.canManageAutoDelete = canManage;
-                apply();
+                scheduleApply();
             }).catch(noop);
             void wrapPeerTitle({peerId, onlyFirstName: true}).then((title) => {
-                if(!middleware()) return;
+                if(!middleware() || this.swrInputExtras.peerTitleShort === title) return;
                 this.swrInputExtras.peerTitleShort = title;
-                apply();
+                if(this.chat.isPremiumRequired) {
+                    scheduleApply();
+                }
             }).catch(noop);
             return apply;
     }

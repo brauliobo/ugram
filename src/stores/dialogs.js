@@ -46,7 +46,21 @@ export function createDialogsStore() {
     const bucket = extras[kind];
     return bucket ? applyRecord(bucket, key, dialog) : false;
   };
-  const accessor = (select) => createSnapshotAccessor(source, ({value}) => select(value));
+  const accessor = (select, options) => createSnapshotAccessor(source, ({value}) => select(value), options);
+  const dialogAccessor = (peerId) => accessor(
+    (snapshot) => snapshot[read(peerId)],
+    {
+      shouldNotify: ({change}, previous, next) => {
+        if(!change) return !Object.is(previous, next);
+        const targetPeerId = read(peerId);
+        if(targetPeerId === undefined) return !Object.is(previous, next);
+        const targetKey = '' + targetPeerId;
+        if(change.peerId !== undefined) return '' + change.peerId === targetKey;
+        if(change.peerIds) return change.peerIds.includes(targetKey);
+        return false;
+      }
+    }
+  );
   const list = (kind, filter, limit) => {
     const items = Object.values(extras[kind] || {}).filter(filter || (() => true))
       .sort((left, right) => (getDialogIndex(right) || 0) - (getDialogIndex(left) || 0));
@@ -55,7 +69,7 @@ export function createDialogsStore() {
 
   return {
     getDialog: (peerId) => dialogs[read(peerId)],
-    getDialogAccessor: (peerId) => accessor((snapshot) => snapshot[read(peerId)]),
+    getDialogAccessor: (peerId) => dialogAccessor(peerId),
     getDialogs: () => dialogs,
     getDialogsAccessor: () => accessor((snapshot) => snapshot),
     getFolderDialogs(filterId = FOLDER_ID_ALL, limit) {

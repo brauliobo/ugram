@@ -23,17 +23,31 @@ export function createPeersStore() {
     peers[peerId] = reconcileValue(current, peer);
     return true;
   };
-  const accessor = (select) => createSnapshotAccessor(source, ({value}) => select(value));
+  const accessor = (select, options) => createSnapshotAccessor(source, ({value}) => select(value), options);
+  const peerAccessor = (resolvePeerId) => accessor(
+    (snapshot) => snapshot[resolvePeerId()],
+    {
+      shouldNotify: ({change}, previous, next) => {
+        if(!change) return !Object.is(previous, next);
+        const targetPeerId = resolvePeerId();
+        if(targetPeerId === undefined) return !Object.is(previous, next);
+        const targetKey = '' + targetPeerId;
+        if(change.peerId !== undefined) return '' + change.peerId === targetKey;
+        if(change.peerIds) return change.peerIds.includes(targetKey);
+        return !Object.is(previous, next);
+      }
+    }
+  );
 
   return {
     getChat: (chatId) => peers[read(chatId)?.toPeerId(true)],
-    getChatAccessor: (chatId) => accessor((snapshot) => snapshot[read(chatId)?.toPeerId(true)]),
+    getChatAccessor: (chatId) => peerAccessor(() => read(chatId)?.toPeerId(true)),
     getPeer: (peerId) => peers[read(peerId)],
-    getPeerAccessor: (peerId) => accessor((snapshot) => snapshot[read(peerId)]),
+    getPeerAccessor: (peerId) => peerAccessor(() => read(peerId)),
     getPeers: () => peers,
     getPeersAccessor: () => accessor((snapshot) => snapshot),
     getUser: (userId) => peers[read(userId)?.toPeerId(false)],
-    getUserAccessor: (userId) => accessor((snapshot) => snapshot[read(userId)?.toPeerId(false)]),
+    getUserAccessor: (userId) => peerAccessor(() => read(userId)?.toPeerId(false)),
     reconcilePeer(peerId, peer) {
       if(!applyPeer(peerId, peer)) return false;
       publish({peerId});

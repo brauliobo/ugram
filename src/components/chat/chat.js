@@ -447,6 +447,10 @@ export default class Chat extends EventListenerBase {
         this.container.append(this.topbar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
         this.bubbles.listenerSetter.add(rootScope)('dialog_migrate', ({ migrateFrom, migrateTo }) => {
             if (this.peerId === migrateFrom) {
+                if (this !== this.appImManager.chat) {
+                    this.appImManager.evictWarmChat?.(this);
+                    return;
+                }
                 this.setPeer({ peerId: migrateTo });
             }
         });
@@ -460,11 +464,19 @@ export default class Chat extends EventListenerBase {
             // and would close the *real* chat behind the popup if the previewed dialog got dropped.
             this.bubbles.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
                 if (dialog.peerId === this.peerId && (isDialog(dialog) || this.threadId === getDialogKey(dialog))) {
+                    if (this !== this.appImManager.chat) {
+                        this.appImManager.evictWarmChat?.(this);
+                        return;
+                    }
                     this.appImManager.setPeer({ isDeleting: true });
                 }
             });
             this.bubbles.listenerSetter.add(rootScope)('monoforum_dialogs_drop', ({ ids, parentPeerId }) => {
                 if (parentPeerId === this.peerId && ids.includes(this.monoforumThreadId)) {
+                    if (this !== this.appImManager.chat) {
+                        this.appImManager.evictWarmChat?.(this);
+                        return;
+                    }
                     this.appImManager.setPeer({ isDeleting: true });
                 }
             });
@@ -504,9 +516,14 @@ export default class Chat extends EventListenerBase {
                 }
             };
             if (!freeze) {
-                setTimeout(() => {
+                if (this.appImManager.chats.length <= 1) {
                     cb();
-                }, 400);
+                }
+                else {
+                    setTimeout(() => {
+                        cb();
+                    }, 400);
+                }
             }
             else {
                 cb();
