@@ -47,7 +47,8 @@
   }
 
   &-primary {
-    background-color: var(--primary-color);
+    background-color: var(--primary-active-bg);
+    color: var(--on-primary-active-color);
   }
 
   &__label {
@@ -56,6 +57,7 @@
 
   &-gray {
     background-color: var(--secondary-color);
+    color: var(--badge-text-color);
   }
 
   // the default is a pill sized to stand alone; this one is a compact rectangle meant to sit
@@ -69,7 +71,7 @@
     font-size: var(--type-caption-size);
     line-height: 1.25 !important;
     color: var(--primary-color);
-    background-color: rgba(var(--primary-color-rgb), .2);
+    background-color: rgba(var(--primary-color-rgb), .14);
   }
 
   // pairs an icon with the label; the tighter start padding balances the icon's own bearing

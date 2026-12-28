@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onMounted, ref} from 'vue';
+<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -82,13 +82,19 @@ async function changeEmail() {
         submitting.value = false;
     }
 }
+let focusTimeout;
 onMounted(() => {
-    window.setTimeout(() => {
+    focusTimeout = window.setTimeout(() => {
+        focusTimeout = undefined;
         var _a, _b;
         if(canFocus((_a = props.payload.isFirst) !== null && _a !== void 0 ? _a : false)) {
             (_b = props.tab.container.querySelector('[data-testid="two-factor-email-code-input"]')) === null || _b === void 0 ? void 0 : _b.focus();
         }
     }, 0);
+});
+onBeforeUnmount(() => {
+    if(focusTimeout !== undefined)
+        window.clearTimeout(focusTimeout);
 });
 </script>
 

@@ -28,6 +28,7 @@ const isNew = isTwoFactorPasswordNew(props.payload.state, props.payload.plainPas
 const label = computed(() => isNew ? 'PleaseEnterFirstPassword' : 'LoginPassword');
 const labelText = computed(() => !isNew && state.value.hint ? state.value.hint : undefined);
 let getStateInterval;
+let focusTimeout;
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -80,7 +81,8 @@ onMounted(() => {
             void refreshState();
         }, 10e3);
     }
-    window.setTimeout(() => {
+    focusTimeout = window.setTimeout(() => {
+        focusTimeout = undefined;
         var _a, _b;
         if(canFocus((_a = props.payload.isFirst) !== null && _a !== void 0 ? _a : true))
             (_b = input.value) === null || _b === void 0 ? void 0 : _b.focus();
@@ -89,6 +91,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
     if(getStateInterval)
         window.clearInterval(getStateInterval);
+    if(focusTimeout !== undefined)
+        window.clearTimeout(focusTimeout);
 });
 </script>
 

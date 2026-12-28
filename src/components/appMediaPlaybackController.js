@@ -23,6 +23,7 @@ import setCurrentTime from '@helpers/dom/setCurrentTime';
 import { pinObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import createMediaMetadataObjectURLPins from '@helpers/mediaMetadataObjectURLPins';
+import {APP_TITLE, sanitizeAppTitle} from '@config/app';
 const SHOULD_USE_SAFARI_FIX = (() => {
     try {
         return IS_SAFARI && +navigator.userAgent.match(/ Version\/(\d+)/)[1] < 14;
@@ -642,9 +643,9 @@ export class AppMediaPlaybackController extends EventListenerBase {
         // @ts-ignore
         media.safariBuffering = value;
     }
-    async setNewMediadata(message) {
+    async setNewMediadata(message, playingMedia = this.playingMedia) {
             var _a, _b;
-            if (getAppWindow().document.pictureInPictureElement) {
+            if(getAppWindow().document.pictureInPictureElement || !playingMedia) {
                 return;
             }
             await onMediaLoad(playingMedia, undefined, false); // have to wait for load, otherwise on macOS won't set
@@ -734,8 +735,9 @@ export class AppMediaPlaybackController extends EventListenerBase {
                 }
             }
             const metadata = new MediaMetadata({
-                title,
-                artist,
+                title: sanitizeAppTitle(title, APP_TITLE),
+                artist: sanitizeAppTitle(artist, APP_TITLE),
+                album: APP_TITLE,
                 artwork
             });
             this.setMediaMetadata(metadata);

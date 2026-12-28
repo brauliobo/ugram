@@ -4,6 +4,8 @@ import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
 import {getElectronWindowControls} from '@/ugram/multimodal/constants';
 import {initMultiModalShell} from '@/ugram/multimodal/shellBar';
 
+let storageListener = null;
+
 export function bootShellHost() {
   document.documentElement.classList.add('is-ugram-shell-host');
   if(getElectronWindowControls()?.isCustomWindow) {
@@ -12,11 +14,26 @@ export function bootShellHost() {
   applyThemeHint({applyPalette: true});
   const shell = initMultiModalShell({shellHost: true});
 
-  window.addEventListener('storage', (event) => {
+  if(storageListener) {
+    window.removeEventListener('storage', storageListener);
+  }
+  storageListener = (event) => {
     if(event.key === THEME_HINT_KEY) {
       applyThemeHint({applyPalette: true});
     }
-  });
+  };
+  window.addEventListener('storage', storageListener);
+
+  const originalDestroy = shell?.destroy;
+  if(shell && typeof originalDestroy === 'function') {
+    shell.destroy = () => {
+      if(storageListener) {
+        window.removeEventListener('storage', storageListener);
+        storageListener = null;
+      }
+      return originalDestroy();
+    };
+  }
 
   return shell;
 }

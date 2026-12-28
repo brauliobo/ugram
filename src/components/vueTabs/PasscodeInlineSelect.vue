@@ -1,6 +1,6 @@
 <script setup vapor>import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {animateValue, simpleEasing} from '@helpers/animateValue';
-import {getIconContent} from '@components/icon';
+import liteMode from '@helpers/liteMode';
 import styles from '@components/sidebarLeft/tabs/passcodeLock/inlineSelect.module.scss';
 const props = defineProps({
     isOpen: {type: Boolean, required: true},
@@ -11,6 +11,12 @@ const props = defineProps({
 const emit = defineEmits(['close', 'change']);
 const valueHost = ref();
 const selectHost = ref();
+let cancelClipAnimation;
+const stopClipAnimation = () => {
+    cancelClipAnimation?.();
+    cancelClipAnimation = undefined;
+    selectHost.value?.style.removeProperty('clip-path');
+};
 const onResize = () => {
     if(props.isOpen)
         emit('close');
@@ -18,6 +24,7 @@ const onResize = () => {
 function position() {
     if(!valueHost.value || !selectHost.value)
         return;
+    stopClipAnimation();
     const valueRect = valueHost.value.getBoundingClientRect();
     const selectRect = selectHost.value.getBoundingClientRect();
     const option = selectHost.value.querySelector('.' + styles.selected);
@@ -32,14 +39,19 @@ function position() {
         y += Math.max(0, -y) + Math.min(0, window.innerHeight - (y + selectRect.height));
     selectHost.value.style.setProperty('--x', String(valueRect.left + valueRect.width / 2));
     selectHost.value.style.setProperty('--y', String(y));
-    selectHost.value.animate({opacity: [0, 1]}, {duration: 120});
+    if(!liteMode.isAvailable('animations'))
+        return;
+    selectHost.value.animate?.({opacity: [0, 1]}, {duration: 120});
     if(overflow)
         return;
     const maxDist = Math.max(optionTop, selectRect.height - optionBottom);
-    animateValue(0, maxDist, 400, (distance) => {
+    cancelClipAnimation = animateValue(0, maxDist, 400, (distance) => {
         var _a;
         (_a = selectHost.value) === null || _a === void 0 ? void 0 : _a.style.setProperty('clip-path', `polygon(0% ${optionTop - distance}px, 100% ${optionTop - distance}px, 100% ${optionBottom + distance}px, 0px ${optionBottom + distance}px)`);
-    }, {easing: simpleEasing, onEnd: () => { var _a; return (_a = selectHost.value) === null || _a === void 0 ? void 0 : _a.style.removeProperty('clip-path'); }});
+    }, {easing: simpleEasing, onEnd: () => {
+        cancelClipAnimation = undefined;
+        selectHost.value?.style.removeProperty('clip-path');
+    }});
 }
 function isOutside(event) {
     const elements = [props.parent, selectHost.value].filter(Boolean);
@@ -53,9 +65,14 @@ function isOutside(event) {
 watch(() => props.isOpen, (open) => {
     if(open)
         void nextTick(position);
+    else
+        stopClipAnimation();
 });
 onMounted(() => window.addEventListener('resize', onResize));
-onBeforeUnmount(() => window.removeEventListener('resize', onResize));
+onBeforeUnmount(() => {
+    stopClipAnimation();
+    window.removeEventListener('resize', onResize);
+});
 </script>
 
 <template lang="pug">

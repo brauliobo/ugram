@@ -1,5 +1,12 @@
 const fs = require('node:fs');
 const {bindServiceNavigation} = require('./serviceNavigation');
+const {
+  APP_TITLE,
+  attachPipWindowSupport,
+  formatWindowTitle,
+  parseTelegramNotificationCount,
+  sanitizeAppTitle
+} = require('./pipWindow');
 const path = require('node:path');
 const {
   clampBounds,
@@ -264,6 +271,7 @@ function createMultimodalShell({
   dialog,
   openExternal,
   isDev = false,
+  iconPath = null,
   telegramUrl = null,
   telegramPreloadPath = path.join(__dirname, 'preload.js'),
   isAllowedTelegramNavigation = null,
@@ -285,12 +293,13 @@ function createMultimodalShell({
   }, {[SHELL_TARGET]: []});
   const telegramMeta = {
     mode:        'telegram',
-    title:       'Telegram',
+    title:       APP_TITLE,
     url:         hasIsolatedTelegramView ? telegramUrl : '',
     unreadCount: 0,
     loading:     false
   };
   let telegramView = null;
+  let telegramPipSupport = null;
   let telegramMounted = false;
   const accountMeta = new Map();
 
@@ -414,7 +423,7 @@ function createMultimodalShell({
       return {
         target:       SHELL_TARGET,
         mode:         SHELL_TARGET,
-        title:        wc?.getTitle?.() || 'Ugram',
+        title:        sanitizeAppTitle(wc?.getTitle?.(), APP_TITLE),
         url:          wc?.getURL?.() || '',
         active:       true,
         mounted:      true,
@@ -437,7 +446,7 @@ function createMultimodalShell({
       return {
         target:       'telegram',
         mode:         'telegram',
-        title:        wc?.getTitle?.() || telegramMeta.title,
+        title:        sanitizeAppTitle(wc?.getTitle?.(), sanitizeAppTitle(telegramMeta.title, APP_TITLE)),
         url:          wc?.getURL?.() || telegramMeta.url,
         active:       activeMode === 'telegram',
         mounted,
@@ -514,12 +523,29 @@ function createMultimodalShell({
     return MULTIMODAL_MODES.map((mode) => buildViewSummary(mode));
   }
 
+  function syncMainWindowTitle(state) {
+    if(!isWindowUsable(mainWindow) || typeof mainWindow.setTitle !== 'function') {
+      return;
+    }
+
+    let totalUnread = 0;
+    const viewsState = state?.views;
+    if(viewsState && typeof viewsState === 'object') {
+      for(const mode of MULTIMODAL_MODES) {
+        totalUnread += Math.max(0, Number(viewsState[mode]?.unreadCount) || 0);
+      }
+    }
+
+    mainWindow.setTitle(formatWindowTitle({totalUnread}));
+  }
+
   function emitStateChange() {
     if(destroyed || !isWindowUsable(mainWindow)) {
       return;
     }
 
     const state = getState();
+    syncMainWindowTitle(state);
     mainWindow.webContents?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
     if(typeof onStateChange === 'function') {
       try {
@@ -678,7 +704,16 @@ function createMultimodalShell({
     return template;
   }
 
-  function attachMetaListeners(wc, meta) {
+  function attachMetaListeners(wc, meta, {isTelegram = false} = {}) {
+    const applyTitle = (rawTitle) => {
+      if(isTelegram) {
+        meta.title = sanitizeAppTitle(rawTitle, APP_TITLE);
+        meta.unreadCount = parseTelegramNotificationCount(rawTitle);
+      } else {
+        meta.title = rawTitle || meta.title;
+      }
+    };
+
     wc.on?.('did-start-loading', () => {
       meta.loading = true;
       emitStateChange();
@@ -687,7 +722,7 @@ function createMultimodalShell({
     wc.on?.('did-stop-loading', () => {
       meta.loading = false;
       meta.url = wc.getURL?.() || meta.url;
-      meta.title = wc.getTitle?.() || meta.title;
+      applyTitle(wc.getTitle?.());
       emitStateChange();
     });
 
@@ -702,7 +737,7 @@ function createMultimodalShell({
     });
 
     wc.on?.('page-title-updated', (_event, title) => {
-      meta.title = title;
+      applyTitle(title);
       emitStateChange();
     });
   }
@@ -759,9 +794,11 @@ function createMultimodalShell({
 
     attachConsoleCapture('telegram', wc);
 
-    wc.setWindowOpenHandler?.(({url}) => {
-      openExternal?.(url);
-      return {action: 'deny'};
+    telegramPipSupport = attachPipWindowSupport({
+      webContents: wc,
+      isDev,
+      iconPath,
+      openExternal
     });
 
     wc.on?.('will-navigate', (event, url) => {
@@ -775,7 +812,7 @@ function createMultimodalShell({
       openExternal?.(url);
     });
 
-    attachMetaListeners(wc, telegramMeta);
+    attachMetaListeners(wc, telegramMeta, {isTelegram: true});
 
     telegramView = view;
     view.setVisible?.(false);
@@ -1440,6 +1477,10 @@ function createMultimodalShell({
     }
 
     const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
+    if(telegramPipSupport) {
+      telegramPipSupport.closeAll();
+      telegramPipSupport = null;
+    }
     if(telegramView) {
       disposeView(telegramView, telegramMounted, contentView);
       telegramMounted = false;

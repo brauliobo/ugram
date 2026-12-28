@@ -58,7 +58,8 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'setContentProtection',
       'windowControls',
       'multimodal',
-      'bridge'
+      'bridge',
+      'pip'
     ]);
     expect(Object.keys(helpers.windowControls)).toEqual([
       'platform',
@@ -93,6 +94,11 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'onIncoming',
       'onUpdate'
     ]);
+    expect(Object.keys(helpers.pip)).toEqual([
+      'supported',
+      'focusMainWindow'
+    ]);
+    expect(helpers.pip.supported).toBe(true);
     expect(helpers.windowControls).toMatchObject({
       platform:       'linux',
       isCustomWindow: true
@@ -103,13 +109,15 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     helpers.windowControls.close();
     helpers.windowControls.minimize();
     helpers.windowControls.toggleMaximize();
+    helpers.pip.focusMainWindow();
 
     expect(sentMessages).toEqual([
       ['ugram-open-external', 'https://example.com'],
       ['ugram-content-protection', true],
       ['ugram-window-close'],
       ['ugram-window-minimize'],
-      ['ugram-window-toggle-maximize']
+      ['ugram-window-toggle-maximize'],
+      ['ugram-pip-focus-main']
     ]);
 
     await helpers.multimodal.getState();

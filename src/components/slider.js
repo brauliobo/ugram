@@ -13,6 +13,19 @@ export default class SidebarSlider {
         this.historyTabIds = []; // * key is any, since right sidebar is ugly nowz
         this.canHideFirst = false;
         this.maxHistoryTabs = MAX_CACHED_SLIDER_TABS;
+        this.closeBtnListeners = new WeakMap();
+        this.onTabCloseBtnClick = (tab) => {
+            const topTab = this.historyTabIds[this.historyTabIds.length - 1];
+            if(!tab || topTab === tab || !this.historyTabIds.includes(tab)) {
+                this.onCloseBtnClick();
+                return;
+            }
+            void this.closeTabsUntilTab(tab).then((reached) => {
+                if(reached && this.historyTabIds[this.historyTabIds.length - 1] === tab) {
+                    this.onCloseBtnClick();
+                }
+            });
+        };
         this.onCloseBtnClick = () => {
             var _a;
             const item = appNavigationController.findItemByType(this.navigationType);
@@ -232,13 +245,19 @@ export default class SidebarSlider {
         if (!tab.container.parentElement) {
             this.tabsContainer.append(tab.container);
             if (tab.closeBtn) {
-                tab.closeBtn.addEventListener('click', this.onCloseBtnClick);
+                const onClick = () => {
+                    this.onTabCloseBtnClick(tab);
+                };
+                this.closeBtnListeners.set(tab, onClick);
+                tab.closeBtn.addEventListener('click', onClick);
             }
         }
     }
     deleteTab(tab) {
         if(tab?.closeBtn) {
-            tab.closeBtn.removeEventListener('click', this.onCloseBtnClick);
+            const listener = this.closeBtnListeners.get(tab) || this.onCloseBtnClick;
+            tab.closeBtn.removeEventListener('click', listener);
+            this.closeBtnListeners.delete(tab);
         }
         if(!this.tabs.delete(tab)) {
             for(const [key, value] of this.tabs) {

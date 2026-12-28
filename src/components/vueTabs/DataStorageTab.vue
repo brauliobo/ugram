@@ -8,7 +8,8 @@ import {SETTINGS_INIT} from '@config/state';
 const RETENTION_OPTIONS = [
     {value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7'},
     {value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30'},
-    {value: 90, langKey: 'Ugram.History.Retention.90', testId: 'ugram-history-retention-90'}
+    {value: 90, langKey: 'Ugram.History.Retention.90', testId: 'ugram-history-retention-90'},
+    {value: 0, langKey: 'Ugram.History.Retention.Unlimited', testId: 'ugram-history-retention-unlimited'}
 ];
 const props = defineProps({
     tab: {type: Object, required: true},

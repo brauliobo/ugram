@@ -1,4 +1,4 @@
-<script setup vapor>import {onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {validateTwoFactorPasswordConfirmation} from '@components/vueTabs/twoFactorAuthModel';
 import TwoFactorPasswordInput from '@components/vueTabs/TwoFactorPasswordInput.vue';
@@ -28,8 +28,17 @@ function submit() {
         newPassword: props.payload.newPassword
     });
 }
+let focusTimeout;
 onMounted(() => {
-    window.setTimeout(() => { var _a; return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus(); }, 0);
+    focusTimeout = window.setTimeout(() => {
+        focusTimeout = undefined;
+        var _a;
+        return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus();
+    }, 0);
+});
+onBeforeUnmount(() => {
+    if(focusTimeout !== undefined)
+        window.clearTimeout(focusTimeout);
 });
 </script>
 

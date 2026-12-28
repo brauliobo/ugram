@@ -181,3 +181,15 @@
   --ds-z-menu: 440;
   --ds-z-toast: 460;
 }
+
+body.animation-level-0 {
+  --ds-duration-fast: 0ms;
+  --ds-duration-normal: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-duration-fast: 0ms;
+    --ds-duration-normal: 0ms;
+  }
+}

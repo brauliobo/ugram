@@ -138,18 +138,23 @@ describe('Data and Storage Vapor runtime', () => {
 
     const keepDeleted = target.querySelector('[data-testid="ugram-history-keep-deleted"]');
     const keepEdits = target.querySelector('[data-testid="ugram-history-keep-edits"]');
-    expect(keepDeleted.checked).toBe(false);
-    expect(keepEdits.checked).toBe(false);
+    expect(keepDeleted.checked).toBe(true);
+    expect(keepEdits.checked).toBe(true);
+    expect(settingsAdapter.getSnapshot().ugram.history.retentionDays).toBe(90);
 
     keepDeleted.click();
     keepEdits.click();
     await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.history.keepDeletedMessages).toBe(true);
-    expect(settingsAdapter.getSnapshot().ugram.history.keepEditHistory).toBe(true);
+    expect(settingsAdapter.getSnapshot().ugram.history.keepDeletedMessages).toBe(false);
+    expect(settingsAdapter.getSnapshot().ugram.history.keepEditHistory).toBe(false);
 
-    target.querySelector('[data-testid="ugram-history-retention-90"]').click();
+    target.querySelector('[data-testid="ugram-history-retention-unlimited"]').click();
     await nextTick();
-    expect(settingsAdapter.getSnapshot().ugram.history.retentionDays).toBe(90);
+    expect(settingsAdapter.getSnapshot().ugram.history.retentionDays).toBe(0);
+
+    target.querySelector('[data-testid="ugram-history-retention-30"]').click();
+    await nextTick();
+    expect(settingsAdapter.getSnapshot().ugram.history.retentionDays).toBe(30);
 
     target.querySelector('[data-testid="ugram-history-clear"]').click();
     await nextTick();

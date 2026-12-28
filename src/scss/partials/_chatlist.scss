@@ -236,11 +236,15 @@ ul.chatlist {
 
     @include respond-to(not-handhelds) {
       &.active {
-        --background: var(--primary-color) !important;
+        --background: var(--primary-active-bg) !important;
         //background: var(--light-secondary-text-color);
 
         .row-subtitle,
+        .row-title-right-secondary,
         .dialog-recent-topics,
+        .dialog-recent-topic,
+        .dialog-recent-topic.is-unread,
+        .dialog-recent-topics-separator,
         .row-title,
         .dialog-subtitle-badge-pinned,
         //.user-title:after,
@@ -250,35 +254,35 @@ ul.chatlist {
         .verified-icon,
         .sending-status-icon,
         .dialog-subtitle-ico {
-          color: #fff !important;
+          color: var(--on-primary-active-color) !important;
         }
 
         .avatar-stories-svg-circle {
-          stroke: #fff !important;
+          stroke: var(--on-primary-active-color) !important;
         }
 
         .badge-fake {
-          color: #fff;
-          border-color: #fff;
+          color: var(--on-primary-active-color);
+          border-color: var(--on-primary-active-color);
         }
 
         .primary-text,
         .danger {
-          color: #fff !important;
+          color: var(--on-primary-active-color) !important;
         }
 
         .dialog-muted-icon {
-          color: rgba(255, 255, 255, .7);
+          color: var(--on-primary-active-muted-color);
         }
 
         .peer-title-direct-badge {
-          color: white;
-          background-color: rgba(255, 255, 255, .2);
+          color: var(--on-primary-active-color);
+          background-color: var(--on-primary-active-subtle-bg);
         }
 
         .verified-icon {
           &-background {
-            fill: #fff !important;
+            fill: var(--on-primary-active-color) !important;
           }
 
           &-check {
@@ -289,8 +293,8 @@ ul.chatlist {
 
         .dialog-avatar.is-online:after,
         .dialog-group-call-icon {
-          background-color: #fff;
-          border-color: var(--primary-color);
+          background-color: var(--on-primary-active-color);
+          border-color: var(--primary-active-bg);
         }
 
         .badge.unread,
@@ -298,13 +302,13 @@ ul.chatlist {
         .dialog-subtitle-badge-reaction,
         .dialog-subtitle-badge-pollvote,
         .dialog-subtitle-badge-bot-app {
-          background-color: #fff !important;
-          color: var(--primary-color);
+          background-color: var(--on-primary-active-color) !important;
+          color: var(--primary-active-bg);
         }
 
         // * its focus ring goes around it, on the accent of the row
         .dialog-subtitle-badge-bot-app {
-          outline-color: #fff;
+          outline-color: var(--on-primary-active-color);
         }
 
         // .badge.avatar-badge {
@@ -312,7 +316,7 @@ ul.chatlist {
         // }
 
         .peer-typing-container {
-          --color: #fff;
+          --color: var(--on-primary-active-color);
         }
       }
 
@@ -435,7 +439,8 @@ ul.chatlist {
 
   .mention {
     padding: 0;
-    background-color: var(--chatlist-status-color) !important;
+    background-color: var(--primary-active-bg) !important;
+    color: var(--on-primary-active-color);
   }
 
   .mention-badge {
@@ -446,7 +451,8 @@ ul.chatlist {
   .dialog-subtitle-badge-pollvote,
   .is-muted.backwards .unread,
   .is-muted.backwards .dialog-subtitle-badge-pollvote {
-    background-color: var(--chatlist-status-color);
+    background-color: var(--primary-active-bg);
+    color: var(--on-primary-active-color);
   }
 
   .is-muted .unread,
@@ -621,7 +627,8 @@ ul.chatlist {
       }
 
       &-reaction {
-        background-color: var(--danger-color) !important;
+        background-color: var(--danger-active-bg) !important;
+        color: var(--on-primary-active-color);
         order: 1;
       }
 
@@ -665,7 +672,7 @@ ul.chatlist {
         }
 
         @include hover() {
-          background-color: var(--dark-primary-color);
+          background-color: var(--dark-primary-active-bg);
         }
       }
 

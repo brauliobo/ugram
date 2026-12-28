@@ -1661,7 +1661,7 @@ if(appSidebarLeft) {
 export default appSidebarLeft;
 function getVersionLink() {
     const btnMenuFooter = document.createElement('a');
-    btnMenuFooter.href = 'https://github.com/morethanwords/tweb/blob/master/CHANGELOG.md';
+    btnMenuFooter.href = 'https://github.com/brauliobo/ugram/blob/master/CHANGELOG.md';
     setBlankToAnchor(btnMenuFooter);
     btnMenuFooter.classList.add('btn-menu-footer');
     btnMenuFooter.addEventListener(CLICK_EVENT_NAME, (e) => {

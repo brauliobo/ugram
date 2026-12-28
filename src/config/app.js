@@ -7,6 +7,29 @@
 var _a;
 import langPackLocalVersion from '@/langPackLocalVersion';
 export const MAIN_DOMAINS = ['web.telegram.org', 'webk.telegram.org'];
+export const APP_TITLE = 'Ugram';
+const LOCALHOST_TITLE_RE = /^(?:ugram:\/\/.*|(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(?::\d+)?(?:\/.*)?)$/i;
+const LEGACY_TELEGRAM_TITLE_RE = /^telegram(?:\s+web(?:\s+[akz])?)?$/i;
+export function isLocalhostTitle(title) {
+    if(typeof title !== 'string') {
+        return true;
+    }
+    const trimmed = title.trim();
+    if(!trimmed) {
+        return true;
+    }
+    return LOCALHOST_TITLE_RE.test(trimmed);
+}
+export function sanitizeAppTitle(title, fallback = APP_TITLE) {
+    if(isLocalhostTitle(title)) {
+        return fallback;
+    }
+    const trimmed = title.trim();
+    if(LEGACY_TELEGRAM_TITLE_RE.test(trimmed)) {
+        return APP_TITLE;
+    }
+    return trimmed;
+}
 // Legacy factory wallpaper sentinel. Swift resolves this exact object to a quiet color-only
 // wallpaper at render time; retaining the sentinel keeps older settings compatible elsewhere.
 export const DEFAULT_BACKGROUND_SLUG = 'pattern';
@@ -49,6 +72,7 @@ export function migrateFactoryDefaultWallpaperForSwift(wallPaper, isSwiftPresent
 }
 const threads = Math.min(4, (_a = navigator.hardwareConcurrency) !== null && _a !== void 0 ? _a : 4);
 const App = {
+    name: APP_TITLE,
     id: +import.meta.env.VITE_API_ID,
     hash: import.meta.env.VITE_API_HASH,
     pushServerKey: import.meta.env.VITE_PUSH_SERVER_KEY,

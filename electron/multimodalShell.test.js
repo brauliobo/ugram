@@ -71,6 +71,7 @@ function createHarness(options = {}) {
   const mainWindow = {
     isDestroyed:      vi.fn(() => false),
     getContentBounds: vi.fn(() => ({x: 0, y: 0, width: 1280, height: 860})),
+    setTitle:         vi.fn(),
     webContents:      mainWebContents,
     contentView:      {
       addChildView:    vi.fn((view) => childViews.push(view)),
@@ -703,5 +704,61 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
     expect(tgView.webContents.close).toHaveBeenCalledOnce();
+  });
+
+  it('sanitizes localhost/Telegram titles, syncs mainWindow title with unread count, and enables frameless Ugram PiP on Telegram view', () => {
+    const {
+      createdViews,
+      mainWindow,
+      openExternal,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html'
+    });
+
+    const tgView = createdViews[0];
+    const tgWc = tgView.webContents;
+
+    // Localhost and legacy Telegram titles are sanitized to Ugram
+    tgWc._setTitle('localhost:18181');
+    tgWc.emit('page-title-updated', {}, 'localhost:18181');
+    expect(shell.getState().views.telegram.title).toBe('Ugram');
+    expect(mainWindow.setTitle).toHaveBeenLastCalledWith('Ugram');
+
+    tgWc._setTitle('Telegram Web');
+    tgWc.emit('page-title-updated', {}, 'Telegram Web');
+    expect(shell.getState().views.telegram.title).toBe('Ugram');
+
+    // Notification count updates telegram unreadCount and mainWindow title
+    tgWc._setTitle('3 notifications — Ugram');
+    tgWc.emit('page-title-updated', {}, '3 notifications — Ugram');
+    expect(shell.getState().views.telegram.unreadCount).toBe(3);
+    expect(mainWindow.setTitle).toHaveBeenLastCalledWith('(3) Ugram');
+
+    // Clearing notifications resets mainWindow title back to Ugram
+    tgWc._setTitle('Ugram');
+    tgWc.emit('page-title-updated', {}, 'Ugram');
+    expect(shell.getState().views.telegram.unreadCount).toBe(0);
+    expect(mainWindow.setTitle).toHaveBeenLastCalledWith('Ugram');
+
+    // Telegram WebContentsView allows about:blank Ugram PiP windows and denies external popups
+    const [[windowOpenHandler]] = tgWc.setWindowOpenHandler.mock.calls;
+    const pipRes = windowOpenHandler({
+      url:       'about:blank',
+      frameName: 'ugram-video-pip',
+      features:  'width=480,height=270'
+    });
+    expect(pipRes.action).toBe('allow');
+    expect(pipRes.overrideBrowserWindowOptions).toMatchObject({
+      frame:       false,
+      alwaysOnTop: true,
+      title:       'Ugram'
+    });
+
+    const extRes = windowOpenHandler({url: 'https://example.com', frameName: '_blank'});
+    expect(extRes).toEqual({action: 'deny'});
+    expect(openExternal).toHaveBeenCalledWith('https://example.com');
+
+    shell.destroy();
   });
 });

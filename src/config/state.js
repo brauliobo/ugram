@@ -325,9 +325,9 @@ export const SETTINGS_INIT = {
             hideOnline: false
         },
         history: {
-            keepDeletedMessages: false,
-            keepEditHistory: false,
-            retentionDays: 30
+            keepDeletedMessages: true,
+            keepEditHistory: true,
+            retentionDays: 90
         },
         filters: {
             enabled: false,

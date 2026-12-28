@@ -13,6 +13,7 @@ let initialized = false;
 let dragged = false;
 let pointerStartY = 0;
 let snapTimeoutId;
+let dragResetTimeoutId;
 function optionRef(index) {
     return (element) => {
         optionElements.value[index] = element instanceof HTMLElement ? element : undefined;
@@ -109,7 +110,10 @@ function onPointerMove(event) {
         dragged = true;
 }
 function onPointerUp() {
-    window.setTimeout(() => {
+    if(dragResetTimeoutId !== undefined)
+        window.clearTimeout(dragResetTimeoutId);
+    dragResetTimeoutId = window.setTimeout(() => {
+        dragResetTimeoutId = undefined;
         dragged = false;
     }, 0);
 }
@@ -138,6 +142,8 @@ watch(() => props.value, (value) => {
 onBeforeUnmount(() => {
     if(snapTimeoutId !== undefined)
         window.clearTimeout(snapTimeoutId);
+    if(dragResetTimeoutId !== undefined)
+        window.clearTimeout(dragResetTimeoutId);
 });
 </script>
 

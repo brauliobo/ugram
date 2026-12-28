@@ -33,6 +33,10 @@ const BRIDGE_CHANNELS = {
   updated:      'ugram-bridge-updated'
 };
 
+const PIP_CHANNELS = {
+  focusMain: 'ugram-pip-focus-main'
+};
+
 const platform = process.platform;
 const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
 
@@ -91,5 +95,9 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     ),
     onIncoming:   (listener) => subscribe(BRIDGE_CHANNELS.incoming, listener),
     onUpdate:     (listener) => subscribe(BRIDGE_CHANNELS.updated, listener)
+  }),
+  pip: Object.freeze({
+    supported:       true,
+    focusMainWindow: () => ipcRenderer.send(PIP_CHANNELS.focusMain)
   })
 });

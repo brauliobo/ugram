@@ -89,7 +89,8 @@ button.row {
       grid-template-areas: "left title right";
       grid-template-rows: auto;
 
-      .row-title {
+      .row-title,
+      .row-title-row {
         align-self: unset;
       }
     }
@@ -99,17 +100,20 @@ button.row {
       grid-template-rows: auto auto auto;
     }
 
-    .row-title {
+    .row-title,
+    .row-title-row {
       grid-area: title;
       align-self: flex-end;
     }
 
-    .row-subtitle {
+    .row-subtitle,
+    .row-subtitle-row {
       grid-area: subtitle;
       align-self: flex-start;
     }
 
-    .row-midtitle {
+    .row-midtitle,
+    .row-midtitle-row {
       grid-area: midtitle;
       align-self: flex-start;
     }

@@ -22,6 +22,7 @@ const lang = {
     'Ugram.History.Retention.30': '30 days',
     'Ugram.History.Retention.7': '7 days',
     'Ugram.History.Retention.90': '90 days',
+    'Ugram.History.Retention.Unlimited': 'Unlimited',
     'Ugram.History.Section': 'Local history',
     'Ugram.History.Show': 'Ugram history',
     'Ugram.MessageTools.Forward': 'Forward mode',
@@ -468,8 +469,8 @@ const lang = {
     'Deleted': 'Deleted',
     'ReportBug': 'Report Bug',
     'Notifications.Count': {
-        'one_value': '%d notification',
-        'other_value': '%d notifications'
+        'one_value': '%d notification — Ugram',
+        'other_value': '%d notifications — Ugram'
     },
     'Notifications.Forwarded': {
         'one_value': 'Forwarded %d message',
@@ -1904,7 +1905,7 @@ const lang = {
     'AddOneMemberForwardMessages': 'Show the last 100 messages to **%1$s**',
     'PinToTopLimitReached2': 'Sorry, you can only pin %1$s to the top in the main list. More chats can be pinned in Chat Folders and your Archive.',
     'FiltersSetupPinAlert': 'Set Up Folders',
-    'AppName': 'Telegram',
+    'AppName': 'Ugram',
     'OK': 'OK',
     'PinFolderLimitReached': 'Sorry, you can\'t pin any more chats to the top.',
     'Send': 'Send',

@@ -1,5 +1,5 @@
 <script setup vapor>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import styles from './emailSetupPopup.module.scss';
@@ -24,8 +24,14 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
+let focusTimer;
+
 function focusCurrent() {
-  window.setTimeout(() => (page.value ? codeInput.value : emailInput.value)?.focus(), 0);
+  if(focusTimer !== undefined) window.clearTimeout(focusTimer);
+  focusTimer = window.setTimeout(() => {
+    focusTimer = undefined;
+    (page.value ? codeInput.value : emailInput.value)?.focus();
+  }, 0);
 }
 
 async function submitEmail() {
@@ -33,7 +39,7 @@ async function submitEmail() {
   error.value = undefined;
   loading.value = true;
   try {
-    sentCode.value = await props.popupProps.managers.appAccountManager.sendVerifyEmailCode(props.popupProps.purpose, email.value);
+    sentCode.value = await props.popupProps.managers.appAccountManager.sendVerifyEmailCode(toRaw(props.popupProps.purpose), email.value);
     page.value = 1;
     props.popupProps.onPageChange?.(1);
     focusCurrent();
@@ -49,7 +55,7 @@ async function submitCode() {
   error.value = undefined;
   loading.value = true;
   try {
-    await props.popupProps.managers.appAccountManager.verifyEmail(props.popupProps.purpose, {
+    await props.popupProps.managers.appAccountManager.verifyEmail(toRaw(props.popupProps.purpose), {
       _: 'emailVerificationCode',
       code: code.value
     });
@@ -87,7 +93,11 @@ function goBack() {
 }
 
 onMounted(focusCurrent);
-onBeforeUnmount(() => i18n.dispose?.());
+onBeforeUnmount(() => {
+  if(focusTimer !== undefined) window.clearTimeout(focusTimer);
+  focusTimer = undefined;
+  i18n.dispose?.();
+});
 
 const closeIcon = getIconContent('close');
 const backIcon = getIconContent('back');

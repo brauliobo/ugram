@@ -232,8 +232,18 @@
   --avatar-online-color: var(--primary-color);
   // --avatar-color-top: var(--peer-avatar-saved-top);
   // --avatar-color-bottom: var(--peer-avatar-saved-bottom);
+  --primary-active-bg: var(--primary-color);
+  --dark-primary-active-bg: var(--dark-primary-color);
+  --on-primary-active-color: #fff;
+  --on-primary-active-muted-color: rgba(255, 255, 255, .86);
+  --on-primary-active-subtle-bg: rgba(0, 0, 0, .22);
+  --on-primary-color: #fff;
+  --on-primary-muted-color: rgba(255, 255, 255, .86);
+  --on-primary-subtle-bg: rgba(0, 0, 0, .22);
+  --danger-active-bg: var(--danger-color);
+  --on-danger-color: #fff;
   --chatlist-status-color: var(--avatar-online-color);
-  --chatlist-pinned-color: #a2abb2;
+  --chatlist-pinned-color: var(--secondary-text-color);
   --badge-text-color: #fff;
   --original-ripple-color: rgba(0, 0, 0, #{$hover-alpha});
   --ripple-color: var(--original-ripple-color);
@@ -286,7 +296,7 @@
   // --avatar-color-top: var(--peer-avatar-violet-top);
   // --avatar-color-bottom: var(--peer-avatar-violet-bottom);
   --chatlist-status-color: var(--primary-color);
-  --chatlist-pinned-color: var(--secondary-color);
+  --chatlist-pinned-color: var(--secondary-text-color);
   --badge-text-color: #fff;
   --original-ripple-color: rgba(255, 255, 255, #{$hover-alpha});
   --ripple-color: var(--original-ripple-color);
@@ -340,7 +350,7 @@
 
   --message-out-link-color: #fff;
   --message-out-status-color: #fff;
-  --message-out-time-color: rgba(255, 255, 255, .6);
+  --message-out-time-color: rgba(255, 255, 255, .82);
   --message-out-icon-text-color: var(--message-out-background-color);
   --message-out-selection-background-color: rgba(var(--surface-color-rgb), .4);
   // --message-out-reaction-tag-dot-color: rgba(var(--message-out-background-color-rgb), 1);
@@ -1550,11 +1560,11 @@ hr {
   }
 
   &-check {
-    fill: #fff;
+    fill: var(--on-primary-active-color);
   }
 
   &-background {
-    fill: var(--primary-color);
+    fill: var(--primary-active-bg);
   }
 }
 

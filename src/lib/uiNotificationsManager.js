@@ -1,6 +1,7 @@
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import { FontFamily } from '@config/font';
+import { APP_TITLE, sanitizeAppTitle } from '@config/app';
 import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from '@config/notifications';
 import { IS_MOBILE } from '@environment/userAgent';
 import IS_VIBRATE_SUPPORTED from '@environment/vibrateSupport';
@@ -245,7 +246,10 @@ export class UiNotificationsManager {
         this.soundsPlayed = {};
         this.vibrateSupport = IS_VIBRATE_SUPPORTED;
         this.faviconElements = Array.from(document.head.querySelectorAll('link[rel="icon"], link[rel="alternate icon"]'));
-        this.titleBackup = document.title;
+        this.titleBackup = sanitizeAppTitle(document.title, APP_TITLE);
+        if(document.title !== this.titleBackup) {
+            document.title = this.titleBackup;
+        }
         this.titleChanged = false;
         this.titleMiddlewareHelper = getMiddleware();
         this.stopped = true;
@@ -691,7 +695,7 @@ export class UiNotificationsManager {
             return;
         }
         this.titleChanged = false;
-        document.title = this.titleBackup;
+        document.title = sanitizeAppTitle(this.titleBackup, APP_TITLE);
         this.setFavicon();
     }
     async toggleToggler(enable = idleController.isIdle) {
@@ -767,6 +771,7 @@ export class UiNotificationsManager {
             silent: data.silent || false,
             data: pushData
         };
+        const notificationTitle = sanitizeAppTitle(data.title, APP_TITLE);
         try {
             if (data.tag) {
                 for (const key in this.notificationsShown) {
@@ -777,12 +782,12 @@ export class UiNotificationsManager {
                 }
             }
             // throw new Error('test');
-            notification = new Notification(data.title, notificationOptions);
+            notification = new Notification(notificationTitle, notificationOptions);
         }
         catch (e) {
             try {
                 const registration = await navigator.serviceWorker.ready;
-                await registration.showNotification(data.title, notificationOptions);
+                await registration.showNotification(notificationTitle, notificationOptions);
                 const notifications = await registration.getNotifications({ tag: notificationOptions.tag });
                 notification = notifications[notifications.length - 1];
             }

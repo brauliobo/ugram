@@ -1,5 +1,5 @@
 <script setup vapor>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
@@ -113,7 +113,7 @@ async function handleConfirm() {
   loading.value = true;
   const amount = isUnlistAction.value ? null : buildStarsOrTonAmount(sellAmount.value, ton.value);
   try {
-    await props.controller.managers.appGiftsManager.updateResalePrice(gift.value.input, amount);
+    await props.controller.managers.appGiftsManager.updateResalePrice(toRaw(gift.value.input), amount);
     props.popupProps.onFinish?.(amount === null ? 'unlist' : 'list');
     props.controller.hide();
   } catch(_error) {

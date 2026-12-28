@@ -58,10 +58,10 @@ $btn-menu-z-index: 4;
   transition: transform var(--btn-corner-transition) !important;
   transform: translate3d(0, var(--translateY), 0);
   z-index: 1;
-  background-color: var(--primary-color);
+  background-color: var(--primary-active-bg);
   text-align: center;
   font-size: var(--ds-text-3xl);
-  color: #fff;
+  color: var(--on-primary-active-color);
   border: none;
   outline: none;
   cursor: pointer;
@@ -73,7 +73,7 @@ $btn-menu-z-index: 4;
   padding: 0 !important;
 
   @include hover() {
-    background-color: var(--dark-primary-color);
+    background-color: var(--dark-primary-active-bg);
   }
 
   &.is-visible {
@@ -453,8 +453,8 @@ $btn-menu-z-index: 4;
     &-badge {
       text-transform: uppercase;
       border-radius: var(--ds-radius-xs);
-      background-color: var(--primary-color);
-      color: #fff;
+      background-color: var(--primary-active-bg);
+      color: var(--on-primary-active-color);
       padding: var(--ds-space-0-5) var(--ds-space-1);
       flex: 0 0 auto;
       // margin-inline-end: .125rem;
@@ -1057,7 +1057,7 @@ $btn-menu-z-index: 4;
 
   @include hover() {
     // transition: /* .2s background-color,  */.2s opacity;
-    background: var(--dark-primary-color);
+    background: var(--dark-primary-active-bg);
   }
 
   &-transparent {
@@ -1179,7 +1179,7 @@ $btn-menu-z-index: 4;
     top: 10px;
 
     .preloader-path {
-      stroke: #fff;
+      stroke: var(--on-primary-active-color);
     }
   }
 }
@@ -1227,8 +1227,8 @@ $btn-menu-z-index: 4;
 }
 
 .btn-color-primary {
-  background: var(--primary-color);
-  color: #fff;
+  background: var(--primary-active-bg);
+  color: var(--on-primary-active-color);
 
   /* .c-ripple__circle {
     background-color: var(--light-primary-color);

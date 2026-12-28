@@ -8,6 +8,7 @@ const {
   isWindowUsable,
   normalizeTargetMode
 } = require('./multimodalConstants');
+const {APP_TITLE, sanitizeAppTitle} = require('./pipWindow');
 
 const MAX_EXPRESSION_LENGTH = 64 * 1024;
 const MAX_INJECT_SCRIPT_LENGTH = 256 * 1024;
@@ -430,7 +431,7 @@ async function runViewCommand(window, multimodal, method, params, rootDir, scree
         views:          [{
           target:       'telegram',
           mode:         'telegram',
-          title:        window.webContents?.getTitle?.() || 'Ugram',
+          title:        sanitizeAppTitle(window.webContents?.getTitle?.(), APP_TITLE),
           url:          window.webContents?.getURL?.() || '',
           active:       true,
           mounted:      true,

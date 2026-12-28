@@ -447,11 +447,29 @@ export const AppSpeakersAndCameraTab = scaffoldVueTab({
         this.header.classList.remove('with-border');
     }
 });
+async function prepareSettingsSubTab(fromTab, tabConstructor) {
+    const slider = fromTab?.slider;
+    if(!slider?.getHistory) {
+        return true;
+    }
+    const history = slider.getHistory();
+    const topTab = history[history.length - 1];
+    if(topTab instanceof tabConstructor) {
+        return false;
+    }
+    if(history.includes(fromTab) && topTab !== fromTab) {
+        return slider.closeTabsUntilTab(fromTab);
+    }
+    return true;
+}
 function createSettingsTabOpener(fromTab, tabConstructor) {
     const getInitArgs = tabConstructor.getInitArgs;
     let args = getInitArgs ? Promise.resolve(getInitArgs(fromTab)).then((value) => [value]) : undefined;
     return () => {
         void (() => (async() => {
+            if(!(await prepareSettingsSubTab(fromTab, tabConstructor))) {
+                return;
+            }
             const resolvedArgs = args ? await args : [];
             const subTab = fromTab.slider.createTab(tabConstructor);
             subTab.open(...resolvedArgs);
@@ -479,12 +497,22 @@ function createSettingsNavigation(fromTab) {
         keyboard: createSettingsTabOpener(fromTab, AppKeyboardShortcutsTab),
         downloads: createSettingsTabOpener(fromTab, AppDownloadsTab),
         activeSessions: ({ authorizations, connectedBot, onClose }) => {
-            const subTab = fromTab.slider.createTab(AppActiveSessionsTab);
-            subTab.eventListener.addEventListener('destroy', onClose, { once: true });
-            subTab.open({ authorizations, connectedBot });
+            void (async() => {
+                if(!(await prepareSettingsSubTab(fromTab, AppActiveSessionsTab))) {
+                    return;
+                }
+                const subTab = fromTab.slider.createTab(AppActiveSessionsTab);
+                subTab.eventListener.addEventListener('destroy', onClose, { once: true });
+                subTab.open({ authorizations, connectedBot });
+            })();
         },
         editProfile: () => {
-            fromTab.slider.createTab(AppEditProfileTab).open(getEditProfileInitArgs(true));
+            void (async() => {
+                if(!(await prepareSettingsSubTab(fromTab, AppEditProfileTab))) {
+                    return;
+                }
+                fromTab.slider.createTab(AppEditProfileTab).open(getEditProfileInitArgs(true));
+            })();
         }
     };
 }

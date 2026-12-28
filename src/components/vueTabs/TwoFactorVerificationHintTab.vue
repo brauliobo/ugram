@@ -1,4 +1,4 @@
-<script setup vapor>import {onMounted, ref} from 'vue';
+<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
 import {validateTwoFactorHint} from '@components/vueTabs/twoFactorAuthModel';
@@ -36,8 +36,17 @@ function openEmail(saveHint) {
         justSetPasssword: true
     });
 }
+let focusTimeout;
 onMounted(() => {
-    window.setTimeout(() => { var _a; return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus(); }, 0);
+    focusTimeout = window.setTimeout(() => {
+        focusTimeout = undefined;
+        var _a;
+        return (_a = input.value) === null || _a === void 0 ? void 0 : _a.focus();
+    }, 0);
+});
+onBeforeUnmount(() => {
+    if(focusTimeout !== undefined)
+        window.clearTimeout(focusTimeout);
 });
 </script>
 

@@ -1,5 +1,6 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {getIconContent} from '@components/icon';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createVerificationIframe} from './paymentVerification';
 import cardFormattingPatterns from '@helpers/cards/cardFormattingPatterns';
@@ -97,7 +98,7 @@ onBeforeUnmount(() => {
   i18n.dispose?.();
 });
 
-const closeIcon = '\ue8b3';
+const closeIcon = getIconContent('close');
 </script>
 
 <template lang="pug">

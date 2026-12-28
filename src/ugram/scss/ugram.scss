@@ -65,7 +65,7 @@ html.is-ugram-ux-swift {
     width: 36px;
     height: 36px;
     border-radius: var(--ugram-shell-control-radius);
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
   }
 
   .topbar > *,
@@ -73,6 +73,12 @@ html.is-ugram-ux-swift {
   .topbar .btn-menu-toggle,
   .topbar .chat-info-container,
   #column-left .sidebar-header > *,
+  #column-left .sidebar-header button,
+  #column-left .sidebar-header button *,
+  #column-left .sidebar-header .btn-icon,
+  #column-left .sidebar-header .btn-icon *,
+  #column-left .sidebar-header .sidebar-close-button,
+  #column-left .sidebar-header .sidebar-close-button *,
   #folders-sidebar .folders-sidebar__folder-item {
     -webkit-app-region: no-drag;
   }
@@ -104,7 +110,7 @@ html.is-ugram-ux-swift {
     border: var(--ugram-ux-shell-divider-size, 1px) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background);
     padding-inline: var(--ds-space-2);
-    transition: border-color 140ms ease, box-shadow 140ms ease;
+    transition: border-color var(--ds-duration-normal) var(--ds-ease-standard), box-shadow var(--ds-duration-normal) var(--ds-ease-standard);
 
     &:focus-within {
       border-color: rgba(var(--primary-color-rgb), .48);
@@ -118,7 +124,7 @@ html.is-ugram-ux-swift {
     box-shadow: none !important;
     min-width: 2.5rem;
     border-radius: 50% !important;
-    transition: color 140ms ease, background-color 140ms ease;
+    transition: color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard);
 
     &:hover,
     &:focus-visible {
@@ -252,7 +258,7 @@ html.is-ugram-electron-custom-shell {
     color: var(--secondary-text-color);
     background: transparent;
     cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
     -webkit-app-region: no-drag;
   }
 
@@ -279,6 +285,10 @@ html.is-ugram-electron-custom-shell {
     outline-offset: 2px;
   }
 
+  #column-left .sidebar-header {
+    -webkit-app-region: no-drag;
+  }
+
   #column-left .main-search-sidebar-header {
     min-height: var(--ugram-shell-toolbar-height, 3.25rem);
     -webkit-app-region: no-drag;
@@ -301,6 +311,12 @@ html.is-ugram-electron-custom-shell {
 
   #column-left .main-search-sidebar-header > .ugram-window-drag-spacer {
     -webkit-app-region: drag;
+  }
+}
+
+html.is-ugram-multimodal {
+  #column-left .sidebar-header {
+    -webkit-app-region: no-drag;
   }
 }
 
@@ -330,7 +346,7 @@ html.is-ugram-ux-swift {
       padding: 0;
       color: inherit;
       border-radius: var(--ugram-shell-control-radius) !important;
-      transition: background-color 140ms ease, color 140ms ease;
+      transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
 
       &:hover,
       &:focus-visible {
@@ -367,7 +383,7 @@ html.is-ugram-ux-swift {
     border-radius: var(--ds-radius-pill);
     color: var(--secondary-text-color);
     background: rgba(var(--primary-text-color-rgb), .06);
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: border-color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard);
 
     &:focus-within {
       border-color: rgba(var(--primary-color-rgb), .55);
@@ -420,7 +436,7 @@ html.is-ugram-ux-swift {
     min-height: 2.75rem;
     padding-inline: var(--ds-space-4);
     border-radius: 0;
-    transition: background-color 120ms ease;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
   }
 
   .settings-overview .row:hover,
@@ -479,7 +495,7 @@ html.is-ugram-ux-swift {
     line-height: var(--ds-leading-tight);
     font-weight: 500;
     letter-spacing: -.01em;
-    transition: background-color 140ms ease, color 140ms ease;
+    transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
   }
 
   #folders-sidebar .folders-sidebar__folder-item-name {
@@ -514,7 +530,7 @@ html.is-ugram-ux-swift {
   .chatlist-chat {
     border-radius: var(--ds-radius-lg);
     contain: layout style;
-    transition: background-color 120ms ease;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
   }
 
   .chatlist-chat .message-time {
@@ -545,7 +561,7 @@ html.is-ugram-ux-swift {
       background-color: rgba(var(--primary-text-color-rgb), .06);
       font-size: var(--ds-text-lg);
       line-height: var(--ds-leading-relaxed);
-      transition: border-color 140ms ease, background-color 140ms ease;
+      transition: border-color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard);
 
       &:focus {
         border-color: rgba(var(--primary-color-rgb), .55);

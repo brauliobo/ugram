@@ -27,6 +27,12 @@ const {createShareBridge} = require('./shareBridge');
 const {startDistServer} = require('./distServer');
 const {createTrayManager, resolveIconPath} = require('./trayManager');
 const {
+  APP_TITLE,
+  attachPipWindowSupport,
+  guardWindowTitle,
+  registerPipIpc
+} = require('./pipWindow');
+const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
   isMacOS,
@@ -213,7 +219,7 @@ function installMacOSTitlebarDragRegion(mainWindow) {
   });
 }
 
-function attachWindowServices(mainWindow, {telegramUrl} = {}) {
+function attachWindowServices(mainWindow, {telegramUrl, iconPath = null} = {}) {
   currentShareBridge?.destroy();
   currentMultimodal?.destroy();
 
@@ -227,6 +233,7 @@ function attachWindowServices(mainWindow, {telegramUrl} = {}) {
     dialog,
     openExternal,
     isDev,
+    iconPath,
     telegramUrl,
     telegramPreloadPath:         path.join(__dirname, 'preload.js'),
     isAllowedTelegramNavigation: isAllowedAppNavigation,
@@ -282,9 +289,10 @@ async function createMainWindow() {
     devTools:    isDev || initialDevControl.enabled
   });
 
+  let windowIconPath = null;
   if(process.platform === 'linux') {
     const appPath = app.getAppPath();
-    const windowIconPath = resolveIconPath([
+    windowIconPath = resolveIconPath([
       path.join(appPath, 'dist/assets/img/android-chrome-192x192.png'),
       path.join(appPath, 'dist/assets/img/favicon-32x32.png'),
       path.join(appPath, 'public/assets/img/android-chrome-192x192.png'),
@@ -296,9 +304,11 @@ async function createMainWindow() {
   }
 
   const mainWindow = new BrowserWindow(windowOptions);
+  mainWindow.setTitle?.(APP_TITLE);
+  guardWindowTitle(mainWindow);
 
   installMacOSTitlebarDragRegion(mainWindow);
-  attachWindowServices(mainWindow, {telegramUrl});
+  attachWindowServices(mainWindow, {telegramUrl, iconPath: windowIconPath});
 
   const lockShellZoom = () => {
     mainWindow.webContents.setZoomLevel?.(0);
@@ -333,10 +343,11 @@ async function createMainWindow() {
     showWindow(mainWindow);
   });
 
-  mainWindow.webContents.setWindowOpenHandler(({url}) => {
-    openExternal(url);
-
-    return {action: 'deny'};
+  attachPipWindowSupport({
+    webContents: mainWindow.webContents,
+    isDev,
+    iconPath:    windowIconPath,
+    openExternal
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -408,6 +419,9 @@ app.whenReady().then(async() => {
     BrowserWindow.fromWebContents(event.sender)?.setContentProtection(!!enabled);
   });
   registerWindowShellIpc(ipcMain, BrowserWindow);
+  registerPipIpc(ipcMain, () => isWindowUsable(currentMainWindow)
+    ? currentMainWindow
+    : BrowserWindow.getAllWindows()[0]);
 
   const mainWindow = await createMainWindow();
 

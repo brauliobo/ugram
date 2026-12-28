@@ -78,11 +78,14 @@ describe('ugram AyuGram parity — settings propagation', () => {
     ugramManager.rootScope = perAccountRootScope;
     ugramManager.after();
 
-    expect(ugramManager.shouldKeepDeletedMessages()).toBe(false);
+    expect(ugramManager.shouldKeepDeletedMessages()).toBe(true);
+    expect(ugramManager.shouldKeepEditHistory()).toBe(true);
     expect(ugramManager.shouldSuppressReadReceipts()).toBe(false);
 
     // AppStateManager dispatches settings_updated on the global rootScope singleton,
     // not on the per-account managers.rootScope.
+    stateManager.setByKey(joinDeepPath('settings', 'ugram', 'history', 'keepDeletedMessages'), false);
+    expect(ugramManager.shouldKeepDeletedMessages()).toBe(false);
     stateManager.setByKey(joinDeepPath('settings', 'ugram', 'history', 'keepDeletedMessages'), true);
     stateManager.setByKey(joinDeepPath('settings', 'ugram', 'ghostMode', 'hideReadReceipts'), true);
     stateManager.setByKey(joinDeepPath('settings', 'ugram', 'ghostMode', 'hideTyping'), true);
@@ -163,7 +166,11 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
 
   test('does not persist deletions when keepDeletedMessages is disabled', async() => {
     const backing = createMemoryBackedStorage();
-    const ugramManager = createUgramManager(backing, copy(SETTINGS_INIT.ugram));
+    const disabledSettings = {
+      ...copy(SETTINGS_INIT.ugram),
+      history: {...copy(SETTINGS_INIT.ugram.history), keepDeletedMessages: false}
+    };
+    const ugramManager = createUgramManager(backing, disabledSettings);
 
     await ugramManager.recordMessageDeletions(1001, [{
       mid: 99,
@@ -171,6 +178,26 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
     }]);
 
     expect(await ugramManager.getPreservedMessages(1001)).toEqual([]);
+  });
+
+  test('unlimited retention (retentionDays = 0) never prunes preserved history records', async() => {
+    const backing = createMemoryBackedStorage();
+    const unlimitedSettings = {
+      ...copy(SETTINGS_INIT.ugram),
+      history: {keepDeletedMessages: true, keepEditHistory: true, retentionDays: 0}
+    };
+    const ugramManager = createUgramManager(backing, unlimitedSettings);
+
+    await ugramManager.saveRecord({
+      id: 'messageDeletion:1001:42',
+      type: 'messageDeletion',
+      peerId: 1001,
+      mid: 42,
+      createdAt: Date.now() - 3650 * 86400000
+    });
+
+    expect(await ugramManager.pruneExpiredRecords()).toBe(0);
+    expect(await ugramManager.getRecord('messageDeletion:1001:42')).toBeTruthy();
   });
 
   test('mergeUgramPreservedHistory merges deleted messages into timeline and restores storage', async() => {

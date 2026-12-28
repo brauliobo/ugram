@@ -2,7 +2,7 @@ import { blendWallpaperForTinted, presetThemeId, presetToThemeSettings } from '@
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
 import rootScope from '@lib/rootScope';
-import { changeColorAccent, getAccentColor, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, hsvToRgb, mixColors, rgbaToHexa, rgbaToHsla, rgbToHsv } from '@helpers/color';
+import { changeColorAccent, ensureContrast, ensureContrastAgainstAll, getAccentColor, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, hsvToRgb, mixColors, pickContrastingTextColor, rgbaToHexa, rgbaToHsla, rgbToHsv, WCAG_AA_NORMAL } from '@helpers/color';
 import { SETTINGS_INIT } from '@config/state';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import customProperties from '@helpers/dom/customProperties';
@@ -79,85 +79,84 @@ const appColorMap = {
     'link-color': {},
     'input-search-background-color': {}
 };
-const colorMap = {
+// Target slightly above 4.50 for filled accent surfaces so white foreground text,
+// inverted badges, and muted icons remain comfortably WCAG 2.1 AA compliant.
+const FILLED_ACCENT_MIN_CONTRAST = 4.6;
+export const colorMap = {
     day: {
-        'primary-color': '#3390ec',
-        'message-out-primary-color': '#5CA853',
+        'primary-color': '#156dc7',
+        'message-out-primary-color': '#2a7624',
         'message-background-color': '#ffffff',
         'surface-color': '#ffffff',
-        'danger-color': '#df3f40',
+        'danger-color': '#cc292b',
         'primary-text-color': '#000000',
-        'secondary-text-color': '#707579',
-        'saved-color': '#359AD4',
-        'green-color': '#70b768',
+        'secondary-text-color': '#666b6f',
+        'saved-color': '#156dc7',
+        'green-color': '#2b7d26',
         // SCSS-side defaults migrated from base.scss :root
         'background-color': '#f4f4f5',
         'body-background-color': '#ffffff',
         'border-color': '#dfe1e5',
-        'secondary-color': '#c4c9cc',
+        'secondary-color': '#6b7075',
         'link-color': '#00488f',
         'input-search-background-color': '#ffffff'
     },
     night: {
-        'primary-color': '#8774E1',
-        'message-out-primary-color': '#8774E1',
+        'primary-color': '#9180E5',
+        'message-out-primary-color': '#9180E5',
         'message-background-color': '#212121',
         'surface-color': '#212121',
         'danger-color': '#ff595a',
         'primary-text-color': '#ffffff',
         'secondary-text-color': '#aaaaaa',
-        'saved-color': '#8774E1',
+        'saved-color': '#9180E5',
         'green-color': '#5CC85E',
         // SCSS-side defaults migrated from base.scss .night
         'background-color': '#181818',
         'body-background-color': '#181818',
         'border-color': '#0f0f0f',
         'secondary-color': '#707579',
-        'link-color': '#8774E1', // SCSS resolves to var(--primary-color)
+        'link-color': '#9180E5', // SCSS resolves to var(--primary-color)
         'input-search-background-color': '#181818'
     },
     tinted: {
-        // base colors ported from Telegram-Android darkblue.attheme (Dark Blue / Tinted)
-        // mapping: surface ← windowBackgroundWhite, message-bg ← chat_inBubble, primary-text ← windowBackgroundWhiteBlackText,
-        // secondary-text ← windowBackgroundWhiteGrayText, green ← windowBackgroundWhiteGreenText2.
-        // Accent #3685FA — Theme.java::loadDefaultThemes(): Dark Blue's "home" ThemeAccent ID 0
-        // (sortAccents puts isHome first, isHome for Dark Blue = id 0; that accent is at array index 8 of Dark Blue's accentColor[]).
-        'primary-color': '#3685FA',
-        'message-out-primary-color': '#3685FA',
+        // base colors ported from Telegram-Android darkblue.attheme (Dark Blue / Tinted),
+        // tuned to pass WCAG 2.1 AA (>= 4.5:1) on all tinted surfaces and badges.
+        'primary-color': '#4d95ff',
+        'message-out-primary-color': '#4d95ff',
         'message-background-color': '#232E3B',
         'surface-color': '#1D2733',
-        'danger-color': '#FF595A',
+        'danger-color': '#ff6263',
         'primary-text-color': '#FFFFFF',
-        'secondary-text-color': '#7D8B99',
-        'saved-color': '#3685FA',
+        'secondary-text-color': '#8b9aa8',
+        'saved-color': '#4d95ff',
         'green-color': '#61D36B',
         // background / body-bg ← windowBackgroundGray, border ← divider (alpha-stripped),
         // input-search-bg ← chat_messagePanelBackground, link ← windowBackgroundWhiteLinkText
         'background-color': '#151E27',
         'body-background-color': '#151E27',
         'border-color': '#0F151B',
-        'secondary-color': '#7D8B99',
+        'secondary-color': '#637382',
         'link-color': '#5EABE1',
         'input-search-background-color': '#212D3B'
     },
     light: {
-        // base colors ported from Telegram-Android day.attheme (Android's "Day" / baseThemeDay)
-        // Distinct from tweb's existing `day` theme (which maps to baseThemeClassic with green outgoing bubbles)
-        // primary ← chat_outBubble (#2D7ED5 — signature Day blue, replaces day's green out-message).
-        'primary-color': '#2D7ED5',
-        'message-out-primary-color': '#2D7ED5',
+        // base colors ported from Telegram-Android day.attheme (Android's "Day" / baseThemeDay),
+        // tuned to pass WCAG 2.1 AA (>= 4.5:1) on white, #F4F4F5, and #F0F0F0 bubbles.
+        'primary-color': '#1c6cc4',
+        'message-out-primary-color': '#1c6cc4',
         'message-background-color': '#F0F0F0', // chat_inBubble — light gray (vs day's pure white)
         'surface-color': '#FFFFFF',
-        'danger-color': '#DF3F40',
+        'danger-color': '#CC292B',
         'primary-text-color': '#333333', // windowBackgroundWhiteBlackText
-        'secondary-text-color': '#8C8E91', // windowBackgroundWhiteGrayText
-        'saved-color': '#2D7ED5',
-        'green-color': '#04AC35', // windowBackgroundWhiteGreenText2
+        'secondary-text-color': '#636569', // windowBackgroundWhiteGrayText
+        'saved-color': '#1c6cc4',
+        'green-color': '#037a25', // windowBackgroundWhiteGreenText2
         'background-color': '#F4F4F5',
         'body-background-color': '#FFFFFF',
         'border-color': '#DFE1E5',
-        'secondary-color': '#C4C9CC',
-        'link-color': '#238AE3', // windowBackgroundWhiteBlueText
+        'secondary-color': '#6c7175',
+        'link-color': '#156AB8', // windowBackgroundWhiteBlueText
         'input-search-background-color': '#FFFFFF'
     }
 };
@@ -400,9 +399,9 @@ export class ThemeController {
         return setting === 'system' ? this.systemTheme : setting;
     }
     getTheme(name = this.getResolvedThemeName()) {
-        var _a;
+        var _a, _b;
         const [appSettings] = useAppSettings();
-        return (_a = appSettings.themes.find((t) => t.name === name)) !== null && _a !== void 0 ? _a : SETTINGS_INIT.themes.find((t) => t.name === name);
+        return (_a = (_b = appSettings === null || appSettings === void 0 ? void 0 : appSettings.themes) === null || _b === void 0 ? void 0 : _b.find((t) => t.name === name)) !== null && _a !== void 0 ? _a : SETTINGS_INIT.themes.find((t) => t.name === name);
     }
     getThemeName(theme) {
         const appTheme = theme;
@@ -433,7 +432,10 @@ export class ThemeController {
             finalize: () => {
                 for (const name in appColorMap) {
                     if (!appliedColors.has(name)) {
-                        this.applyAppColor(Object.assign({ name: name, hex: colorMap[fallbackName][name], mixColor: defaultMixColor }, options));
+                        const fallbackHex = colorMap[fallbackName][name];
+                        if (!fallbackHex)
+                            continue;
+                        this.applyAppColor(Object.assign({ name: name, hex: fallbackHex, mixColor: defaultMixColor }, options));
                     }
                 }
             }
@@ -447,7 +449,7 @@ export class ThemeController {
         const resolvedName = themeName !== null && themeName !== void 0 ? themeName : (isNight ? 'night' : 'day');
         mixColor !== null && mixColor !== void 0 ? mixColor : (mixColor = hexToRgb(colorMap[resolvedName]['surface-color']));
         const lightenedRgb = mixColors(rgb, mixColor, lightenAlpha);
-        const darkenedHsla = Object.assign(Object.assign({}, hsla), { l: hsla.l - darkenAlpha * 100 });
+        const darkenedHsla = Object.assign(Object.assign({}, hsla), { l: Math.max(0, hsla.l - darkenAlpha * 100) });
         const properties = [
             [name, hex],
             appColor.rgb && [name + '-rgb', rgb.join(',')],
@@ -456,6 +458,35 @@ export class ThemeController {
             appColor.dark && ['dark-' + name, `hsl(${darkenedHsla.h}, ${darkenedHsla.s}%, ${darkenedHsla.l}%)`]
             // appColor.darkFilled && ['dark-' + name, `hsl(${darkenedHsla.h}, ${darkenedHsla.s}%, ${darkenedHsla.l}%)`]
         ];
+        if(name === 'primary-color') {
+            // 1. Adaptive ink for any element painting raw `var(--primary-color)` as a background.
+            const onPrimary = pickContrastingTextColor(hex);
+            const isOnPrimaryLight = onPrimary === '#ffffff';
+            // 2. Hue-preserving filled surface guaranteed >= 4.6:1 with `#ffffff` text for active
+            //    chat rows, primary CTA buttons, and filled badges (eliminates neon glare and low
+            //    contrast in dark themes when the accent is bright green/yellow/cyan/pastel).
+            const activeBgHex = ensureContrast(hex, '#ffffff', FILLED_ACCENT_MIN_CONTRAST, {prefer: 'darker'});
+            const activeBgRgb = hexToRgb(activeBgHex);
+            const activeBgHsla = rgbaToHsla(...activeBgRgb);
+            const darkActiveBgHex = rgbaToHexa(hslaToRgba(activeBgHsla.h, activeBgHsla.s, Math.max(0, activeBgHsla.l - 6), 1).slice(0, 3));
+            properties.push(
+                ['on-primary-color', onPrimary],
+                ['on-primary-muted-color', isOnPrimaryLight ? 'rgba(255, 255, 255, .86)' : 'rgba(17, 17, 17, .82)'],
+                ['on-primary-subtle-bg', isOnPrimaryLight ? 'rgba(0, 0, 0, .22)' : 'rgba(0, 0, 0, .12)'],
+                ['primary-active-bg', activeBgHex],
+                ['primary-active-bg-rgb', activeBgRgb.join(',')],
+                ['dark-primary-active-bg', darkActiveBgHex],
+                ['on-primary-active-color', '#ffffff'],
+                ['on-primary-active-muted-color', 'rgba(255, 255, 255, .86)'],
+                ['on-primary-active-subtle-bg', 'rgba(0, 0, 0, .22)']
+            );
+        } else if(name === 'danger-color') {
+            const dangerActiveBgHex = ensureContrast(hex, '#ffffff', FILLED_ACCENT_MIN_CONTRAST, {prefer: 'darker'});
+            properties.push(
+                ['danger-active-bg', dangerActiveBgHex],
+                ['on-danger-color', pickContrastingTextColor(hex)]
+            );
+        }
         saveToCache !== null && saveToCache !== void 0 ? saveToCache : (saveToCache = element === document.documentElement);
         properties.filter(Boolean).forEach(([name, value]) => {
             element.style.setProperty('--' + name, value);
@@ -648,11 +679,38 @@ export class ThemeController {
             mainSecondaryTextColor = withMul(0.956, 0.17, 1.0);
             tintedSurfaceRgb = hexToRgb(mainBackgroundColor);
         }
-        // For tinted use the iOS-style accent (raw, brightness-clamped) for --primary-color directly —
-        // bypasses tweb's `changeColorAccent` HSV adapter, which would shift e.g. cyan #00c2ed into
-        // #00b2da. iOS `customizePresentationTheme` for nightAccent uses the clamped accent verbatim.
-        const newAccentRgb = tintedAccentRgb !== null && tintedAccentRgb !== void 0 ? tintedAccentRgb : changeColorAccent(hsvTemp1, hsvTemp2, hexToRgb(baseColors['primary-color']), !isNight);
-        const newAccentHex = rgbaToHexa(newAccentRgb);
+        // For tinted use the iOS-style accent (raw, brightness-clamped) as the starting accent;
+        // for other themes run changeColorAccent with the actual dark-mode flag (`isNight`).
+        const newAccentRgb = tintedAccentRgb !== null && tintedAccentRgb !== void 0 ? tintedAccentRgb : changeColorAccent(hsvTemp1, hsvTemp2, hexToRgb(baseColors['primary-color']), isNight);
+        const rawAccentHex = rgbaToHexa(newAccentRgb);
+        const effectiveSurfaceHex = themeName === 'tinted' ? mainBackgroundColor : baseColors['surface-color'];
+        const effectiveBackgroundHex = themeName === 'tinted' ? additionalBackgroundColor : baseColors['background-color'];
+        const effectiveMessageBgHex = themeName === 'tinted' ? mainBackgroundColor : baseColors['message-background-color'];
+        const surfaceBackgrounds = [effectiveSurfaceHex, effectiveBackgroundHex, effectiveMessageBgHex];
+        const textPrefer = isNight ? 'lighter' : 'darker';
+        // Enforce WCAG 2.1 AA (>= 4.5:1) for all semantic foreground tokens against every
+        // surface/background in this theme variant (including dynamically derived tinted surfaces).
+        const newAccentHex = ensureContrastAgainstAll(rawAccentHex, surfaceBackgrounds, WCAG_AA_NORMAL, {prefer: textPrefer});
+        const validatedSecondaryTextHex = ensureContrastAgainstAll(
+            themeName === 'tinted' ? mainSecondaryTextColor : baseColors['secondary-text-color'],
+            surfaceBackgrounds,
+            WCAG_AA_NORMAL,
+            {prefer: textPrefer}
+        );
+        const validatedLinkHex = ensureContrastAgainstAll(
+            themeName === 'night' ? newAccentHex : baseColors['link-color'],
+            surfaceBackgrounds,
+            WCAG_AA_NORMAL,
+            {prefer: textPrefer}
+        );
+        const validatedDangerHex = ensureContrastAgainstAll(baseColors['danger-color'], surfaceBackgrounds, WCAG_AA_NORMAL, {prefer: textPrefer});
+        const validatedGreenHex = ensureContrastAgainstAll(baseColors['green-color'], surfaceBackgrounds, WCAG_AA_NORMAL, {prefer: textPrefer});
+        const validatedSecondaryColorHex = ensureContrast(
+            themeName === 'tinted' ? mainSecondaryColor : baseColors['secondary-color'],
+            '#ffffff',
+            WCAG_AA_NORMAL,
+            {prefer: 'darker'}
+        );
         // Default mixColor for every light-filled-* in this pass. For tinted use the iOS-derived
         // surface so panels, secondary text, primary buttons all share a consistent fill.
         const defaultMixColor = tintedSurfaceRgb;
@@ -668,6 +726,11 @@ export class ThemeController {
             lightenAlpha: 0.64,
             mixColor: [255, 255, 255]
         });
+        applyAppColor({ name: 'secondary-text-color', hex: validatedSecondaryTextHex });
+        applyAppColor({ name: 'secondary-color', hex: validatedSecondaryColorHex });
+        applyAppColor({ name: 'link-color', hex: validatedLinkHex });
+        applyAppColor({ name: 'danger-color', hex: validatedDangerHex });
+        applyAppColor({ name: 'green-color', hex: validatedGreenHex });
         if (themeName === 'tinted') {
             // iOS → tweb CSS var mapping. mainBackgroundColor is the chat-list/settings panel surface;
             // additionalBackgroundColor is the page/list backdrop; inputBackgroundColor is the search
@@ -679,10 +742,9 @@ export class ThemeController {
             applyAppColor({ name: 'message-background-color', hex: mainBackgroundColor });
             applyAppColor({ name: 'input-search-background-color', hex: inputBackgroundColor });
             applyAppColor({ name: 'border-color', hex: mainSeparatorColor });
-            applyAppColor({ name: 'secondary-color', hex: mainSecondaryColor });
-            applyAppColor({ name: 'secondary-text-color', hex: mainSecondaryTextColor });
         }
         if (!((_a = themeSettings.message_colors) === null || _a === void 0 ? void 0 : _a.length)) {
+            finalize();
             return;
         }
         const messageLightenAlpha = isNight ? 1 : 0.12;
@@ -717,15 +779,24 @@ export class ThemeController {
             messageOutBackgroundColorHsl.s = Math.min(messageOutBackgroundColorHsl.s + (isNight ? 8 : 63), 100);
             newMessageOutBackgroundColor = hslaToRgba(messageOutBackgroundColorHsl.h, messageOutBackgroundColorHsl.s, messageOutBackgroundColorHsl.l, messageOutBackgroundColorHsl.a).slice(0, 3);
         }
+        const rawMessageOutBgHex = rgbaToHexa(newMessageOutBackgroundColor);
+        const validatedMessageOutBgHex = isNight ?
+            ensureContrast(rawMessageOutBgHex, '#ffffff', WCAG_AA_NORMAL, {prefer: 'darker'}) :
+            ensureContrast(rawMessageOutBgHex, baseColors['primary-text-color'], WCAG_AA_NORMAL, {prefer: 'lighter'});
+        const validatedMessageOutBgRgb = hexToRgb(validatedMessageOutBgHex);
+        const rawMessageOutPrimaryHex = isNight ? '#ffffff' : rgbaToHexa(accentColor2 ? hsvToRgb(...accentColor2) : myMessagesAccent);
+        const validatedMessageOutPrimaryHex = isNight ?
+            '#ffffff' :
+            ensureContrast(rawMessageOutPrimaryHex, validatedMessageOutBgHex, WCAG_AA_NORMAL, {prefer: 'darker'});
         applyAppColor({
             name: 'message-out-background-color',
-            hex: rgbaToHexa(newMessageOutBackgroundColor),
+            hex: validatedMessageOutBgHex,
             lightenAlpha: messageLightenAlpha
         });
         applyAppColor({
             name: 'message-out-primary-color',
-            hex: isNight ? '#ffffff' : rgbaToHexa(accentColor2 ? hsvToRgb(...accentColor2) : myMessagesAccent),
-            mixColor: newMessageOutBackgroundColor
+            hex: validatedMessageOutPrimaryHex,
+            mixColor: validatedMessageOutBgRgb
         });
         // if(accentColor2) {
         //   console.log(rgbaToHexa(myMessagesAccent), rgbaToHexa(hsvToRgb(...accentColor2)));
@@ -735,8 +806,8 @@ export class ThemeController {
     getThemeParamsForWebView() {
         const themePropertiesMap = {
             bg_color: 'surface-color',
-            button_color: 'primary-color',
-            button_text_color: '#ffffff',
+            button_color: 'primary-active-bg',
+            button_text_color: 'on-primary-active-color',
             hint_color: 'secondary-text-color',
             link_color: 'link-color',
             secondary_bg_color: 'background-color',

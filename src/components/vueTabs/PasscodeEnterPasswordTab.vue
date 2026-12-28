@@ -18,6 +18,7 @@ const submitting = ref(false);
 const visible = ref(false);
 let disposed = false;
 let submission;
+let focusTimer;
 
 const canSubmit = () => !!value.value && value.value.length <= MAX_PASSCODE_LENGTH;
 const t = (key) => i18nAdapter.t(key);
@@ -46,11 +47,19 @@ function clearError() {
 
 onMounted(async() => {
   await nextTick();
-  window.setTimeout(() => input.value?.focus(), 400);
+  if(disposed) return;
+  focusTimer = window.setTimeout(() => {
+    focusTimer = undefined;
+    if(!disposed) input.value?.focus();
+  }, 400);
 });
 
 onBeforeUnmount(() => {
   disposed = true;
+  if(focusTimer !== undefined) {
+    window.clearTimeout(focusTimer);
+    focusTimer = undefined;
+  }
   value.value = '';
   if(input.value) input.value.value = '';
   props.tab.setConfirmationGuard?.(undefined);

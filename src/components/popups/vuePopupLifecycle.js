@@ -9,6 +9,7 @@ import {addFullScreenListener, getFullScreenElement} from '@helpers/dom/fullScre
 import EventListenerBase from '@helpers/eventListenerBase';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
+import liteMode from '@helpers/liteMode';
 import overlayCounter from '@helpers/overlayCounter';
 import rootScope from '@lib/rootScope';
 
@@ -79,6 +80,7 @@ export class VuePopupLifecycle extends EventListenerBase {
     };
     this.destroyed = false;
     this.shown = false;
+    this.animate = true;
     this.hideWithCallback = (callback) => {
       this.addEventListener('closeAfterTimeout', callback, {once: true});
       this.hide();
@@ -181,7 +183,9 @@ export class VuePopupLifecycle extends EventListenerBase {
 
   show(animate = true) {
     if(this.shown || this.destroyed) return this;
+    const effectiveAnimate = !!animate && liteMode.isAvailable('animations');
     this.shown = true;
+    this.animate = effectiveAnimate;
     this.restoreFocus = document.activeElement;
     this.host = document.createElement('div');
     this.host.className = 'vue-popup-host';
@@ -212,7 +216,7 @@ export class VuePopupLifecycle extends EventListenerBase {
       mode: this.snapshot.mode,
       component: NativePopup,
       target: this.host,
-      props: {controller: this, animate}
+      props: {controller: this, animate: effectiveAnimate}
     });
     return this;
   }
@@ -237,6 +241,7 @@ export class VuePopupLifecycle extends EventListenerBase {
     if(this.shown) overlayCounter.isOverlayActive = false;
     if(this.navigationItem) appNavigationController.removeItem(this.navigationItem);
     this.navigationItem = undefined;
+    const closeDelay = this.animate && liteMode.isAvailable('animations') ? CLOSE_TRANSITION_MS : 0;
     window.setTimeout(() => {
       this.mountHandle?.unmount();
       this.mountHandle = undefined;
@@ -252,7 +257,7 @@ export class VuePopupLifecycle extends EventListenerBase {
       this.dispatchEvent('closeAfterTimeout');
       this.cleanup();
       this.subscribers.clear();
-    }, CLOSE_TRANSITION_MS);
+    }, closeDelay);
   }
 }
 

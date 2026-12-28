@@ -135,6 +135,50 @@ import noop from '@helpers/noop';
 import LruCache from '@helpers/lruCache';
 import {setAppImManager} from '@lib/appImManagerInstance';
 export const MAX_CACHED_CHATS = 4;
+export const INACCESSIBLE_CHANNEL_ERROR_TYPES = new Set([
+    'CHANNEL_PRIVATE',
+    'CHANNEL_INVALID',
+    'USER_BANNED_IN_CHANNEL',
+    'CHAT_FORBIDDEN',
+    'CHANNEL_PUBLIC_GROUP_NA',
+    'ACCESS_DENIED'
+]);
+export const DISCUSSION_OPEN_ERROR_TYPES = new Set([
+    ...INACCESSIBLE_CHANNEL_ERROR_TYPES,
+    'MSG_ID_INVALID'
+]);
+export function isInaccessibleChatError(err, includeMsgIdInvalid = false) {
+    const type = err?.type;
+    if(!type) {
+        return false;
+    }
+    return (includeMsgIdInvalid ? DISCUSSION_OPEN_ERROR_TYPES : INACCESSIBLE_CHANNEL_ERROR_TYPES).has(type);
+}
+export function isPeerForbidden(peerId) {
+    if(!peerId) {
+        return false;
+    }
+    const isChat = typeof peerId.isAnyChat === 'function' ? peerId.isAnyChat() : peerId < 0;
+    if(!isChat) {
+        return false;
+    }
+    const chatId = typeof peerId.toChatId === 'function' ? peerId.toChatId() : Math.abs(peerId);
+    const chat = apiManagerProxy.getChat?.(chatId) || apiManagerProxy.getPeer?.(peerId);
+    return chat?._ === 'channelForbidden' || chat?._ === 'chatForbidden';
+}
+export function getInaccessibleChatLangKey(peerId, isDiscussion = false) {
+    if(!isDiscussion && peerId) {
+        const isChat = typeof peerId.isAnyChat === 'function' ? peerId.isAnyChat() : peerId < 0;
+        if(isChat) {
+            const chatId = typeof peerId.toChatId === 'function' ? peerId.toChatId() : Math.abs(peerId);
+            const chat = apiManagerProxy.getChat?.(chatId) || apiManagerProxy.getPeer?.(peerId);
+            if(chat?._ === 'channel' && chat.pFlags?.broadcast) {
+                return 'Community.ChannelNotAccessible';
+            }
+        }
+    }
+    return 'Community.GroupNotAccessible';
+}
 export var APP_TABS;
 (function (APP_TABS) {
     APP_TABS[APP_TABS["CHATLIST"] = 0] = "CHATLIST";
@@ -1898,32 +1942,69 @@ export class AppImManager extends EventListenerBase {
             }
         });
     }
+    isPeerForbidden(peerId) {
+        return isPeerForbidden(peerId);
+    }
+    getInaccessibleChatLangKey(peerId, isDiscussion = false) {
+        return getInaccessibleChatLangKey(peerId, isDiscussion);
+    }
+    handleDiscussionAccessError(err, peerId, includeMsgIdInvalid = true, isDiscussion = true) {
+        if(!isInaccessibleChatError(err, includeMsgIdInvalid)) {
+            return false;
+        }
+        toastNew({langPackKey: this.getInaccessibleChatLangKey(peerId, isDiscussion)});
+        return true;
+    }
     /**
      * Opens thread when peerId of discussion group is known
      */
     async openThread(options) {
-        if ((await this.managers.appChatsManager.isForum(options.peerId.toChatId())) || (await this.managers.appPeersManager.isBotforum(options.peerId))) {
-            await this.managers.dialogsStorage.getForumTopicOrReload(options.peerId, options.threadId);
-            return this.setInnerPeer(options);
+        if(this.isPeerForbidden(options.peerId)) {
+            toastNew({langPackKey: this.getInaccessibleChatLangKey(options.peerId, true)});
+            return;
         }
-        return this.managers.appMessagesManager.reloadMessage(options.peerId, options.threadId).then(async (message) => {
-            if (!message) {
+        try {
+            if((await this.managers.appChatsManager.isForum(options.peerId.toChatId())) || (await this.managers.appPeersManager.isBotforum(options.peerId))) {
+                await this.managers.dialogsStorage.getForumTopicOrReload(options.peerId, options.threadId);
+                return await this.setInnerPeer(options);
+            }
+            const message = await this.managers.appMessagesManager.reloadMessage(options.peerId, options.threadId);
+            if(this.isPeerForbidden(options.peerId)) {
+                toastNew({langPackKey: this.getInaccessibleChatLangKey(options.peerId, true)});
+                return;
+            }
+            if(!message) {
                 options.lastMsgId = undefined;
             }
-            return this.setInnerPeer(Object.assign(Object.assign({}, options), { type: ChatType.Discussion }));
-        });
+            return await this.setInnerPeer(Object.assign(Object.assign({}, options), {type: ChatType.Discussion}));
+        } catch(err) {
+            if(this.handleDiscussionAccessError(err, options.peerId, true, true)) {
+                return;
+            }
+            throw err;
+        }
     }
     /**
      * Opens comment directly from original channel
      */
-    openComment(options) {
-        return this.managers.appMessagesManager.getDiscussionMessage(options.peerId, options.msgId).then((message) => {
-            return this.openThread({
+    async openComment(options) {
+        try {
+            const message = await this.managers.appMessagesManager.getDiscussionMessage(options.peerId, options.msgId);
+            if(!message || this.isPeerForbidden(message.peerId)) {
+                toastNew({langPackKey: this.getInaccessibleChatLangKey(message?.peerId, true)});
+                return;
+            }
+            return await this.openThread({
                 peerId: message.peerId,
                 lastMsgId: options.commentId,
                 threadId: message.mid
             });
-        });
+        } catch(err) {
+            if(this.handleDiscussionAccessError(err, undefined, true, true)) {
+                return;
+            }
+            throw err;
+        }
     }
     async callUser(userId, type) {
         const call = callsController.getCallByUserId(userId);
@@ -2237,7 +2318,7 @@ export class AppImManager extends EventListenerBase {
         if (this.prevTab === tab) {
             return;
         }
-        if ((animate === false || isWarmSwap) && this.prevTab) { // * will be used for Safari iOS history swipe
+        if(animate === false || isWarmSwap) { // * will be used for Safari iOS history swipe
             disableTransition([tab, this.prevTab].filter(Boolean));
         }
         if (this.prevTab) {
@@ -2839,9 +2920,10 @@ export class AppImManager extends EventListenerBase {
         }
         if (peerId || mediaSizes.activeScreen !== ScreenSize.mobile) {
             let activated = false;
+            let setPeerFailed = false;
             let fallbackActivateTimer;
             const activateChatTab = () => {
-                if(activated) {
+                if(activated || setPeerFailed) {
                     return;
                 }
                 activated = true;
@@ -2860,6 +2942,38 @@ export class AppImManager extends EventListenerBase {
                 this.chatsSelectTab(this.chat, undefined);
                 this.selectTab(APP_TABS.CHAT, animate);
             };
+            const handleSetPeerError = (err) => {
+                if(!err || err.message === 'peer changed' || err.type === 'PEER_CHANGED') {
+                    return;
+                }
+                this.log?.error?.('chat.setPeer error', err);
+                if(!isInaccessibleChatError(err)) {
+                    return;
+                }
+                const isDiscussion = options.type === ChatType.Discussion || chat.type === ChatType.Discussion;
+                const idx = this.chats.indexOf(chat);
+                const isStackedInnerChat = idx > 0 && idx === this.chats.length - 1;
+                if(!isStackedInnerChat && !isDiscussion) {
+                    return;
+                }
+                const wasActivated = activated;
+                setPeerFailed = true;
+                activated = true;
+                if(fallbackActivateTimer !== undefined) {
+                    clearTimeout(fallbackActivateTimer);
+                    fallbackActivateTimer = undefined;
+                }
+                toastNew({langPackKey: this.getInaccessibleChatLangKey(peerId, isDiscussion)});
+                if(idx > 0) {
+                    if(wasActivated) {
+                        appNavigationController.removeByType('chat', true);
+                    }
+                    this.spliceChats(idx, true, animate);
+                }
+                else if(this.chat === chat) {
+                    void this.setPeer({}, animate);
+                }
+            };
             if(peerId) {
                 // Never let a slow worker/history/background promise make a chat click appear dead.
                 fallbackActivateTimer = setTimeout(activateChatTab, 120);
@@ -2868,12 +2982,22 @@ export class AppImManager extends EventListenerBase {
             try {
                 result = await chat.setPeer(options);
             } catch(err) {
-                this.log?.error?.('chat.setPeer error', err);
+                setPeerFailed = true;
+                handleSetPeerError(err);
             }
-            // * wait for cached render
-            const promise = result?.cached && result.promise ?
-                Promise.resolve(result.promise).catch(noop) :
-                Promise.resolve();
+            if(setPeerFailed) {
+                return;
+            }
+            // * wait for cached render, and always watch result.promise for rejections (e.g. CHANNEL_PRIVATE)
+            let waitPromise = Promise.resolve();
+            if(result?.promise) {
+                const trackedPromise = Promise.resolve(result.promise).catch((err) => {
+                    handleSetPeerError(err);
+                });
+                if(result.cached) {
+                    waitPromise = trackedPromise;
+                }
+            }
             if (peerId) {
                 const bgReady = this.appChatBackground?.getReadyPromise ?
                     Promise.race([
@@ -2882,7 +3006,7 @@ export class AppImManager extends EventListenerBase {
                     ]) :
                     Promise.resolve();
                 Promise.all([
-                    promise,
+                    waitPromise,
                     bgReady
                 ]).then(activateChatTab);
             }
@@ -2909,6 +3033,10 @@ export class AppImManager extends EventListenerBase {
                 }
             }
             (_a = options.type) !== null && _a !== void 0 ? _a : (options.type = ChatType.Chat);
+        }
+        if(options.type === ChatType.Discussion && this.isPeerForbidden(peerId)) {
+            toastNew({langPackKey: this.getInaccessibleChatLangKey(peerId, true)});
+            return;
         }
         // * reuse current chat
         const existingIndex = this.chats.findIndex((chat) => this.isSamePeer(chat, options) || (mediaSizes.activeScreen === ScreenSize.mobile && this.tabId === 0));

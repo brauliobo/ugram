@@ -2,6 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import I18n from '@lib/langPack';
 import anchorCallback from '@helpers/dom/anchorCallback';
+import liteMode from '@helpers/liteMode';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {getIconContent, default as Icon} from '@components/icon';
 import {hideToast, toastNew} from '@components/toast';
@@ -137,13 +138,23 @@ async function confirmClose() {
     return true;
 }
 function animateOpacity(element, from, to, duration) {
-    return element.animate({opacity: [from, to]}, {duration}).finished.then(() => { });
+    if(!liteMode.isAvailable('animations') || typeof element?.animate !== 'function')
+        return Promise.resolve();
+    return element.animate({opacity: [from, to]}, {duration}).finished.catch(() => { });
 }
 function onPaidEnter(element, done) {
-    element.animate({opacity: [0, 1]}, {duration: 120}).finished.then(() => done());
+    if(!liteMode.isAvailable('animations') || typeof element?.animate !== 'function') {
+        done();
+        return;
+    }
+    void animateOpacity(element, 0, 1, 120).finally(() => done());
 }
 function onPaidLeave(element, done) {
-    void animateOpacity(element, 1, 0, 120).then(() => done());
+    if(!liteMode.isAvailable('animations') || typeof element?.animate !== 'function') {
+        done();
+        return;
+    }
+    void animateOpacity(element, 1, 0, 120).finally(() => done());
 }
 i18nAdapter.subscribe(() => {
     languageVersion.value++;

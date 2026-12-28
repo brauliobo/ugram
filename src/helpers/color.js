@@ -198,7 +198,7 @@ export function changeColorAccent(baseHsv, accentHsv, color, isDarkTheme) {
     const newBrightness = computePerceivedBrightness(newColor);
     // We need to keep colors lighter in dark themes and darker in light themes
     const needRevertBrightness = isDarkTheme ? origBrightness > newBrightness : origBrightness < newBrightness;
-    if (needRevertBrightness) {
+    if (needRevertBrightness && newBrightness > 0) {
         const amountOfNew = 0.6;
         const fallbackAmount = (1 - amountOfNew) * origBrightness / newBrightness + amountOfNew;
         newColor = changeBrightness(newColor, fallbackAmount);
@@ -251,18 +251,180 @@ export function calculateLuminance(rgb) {
     const luminance = (0.2126 * r / 255 + 0.7152 * g / 255 + 0.0722 * b / 255);
     return luminance;
 }
+export const WCAG_AA_NORMAL = 4.5;
+export const WCAG_AA_LARGE = 3.0;
+
 /**
- * WCAG relative luminance — sRGB-gamma–linearized, unlike the cheaper non-linear
+ * WCAG 2.1 relative luminance — sRGB-gamma–linearized, unlike the cheaper non-linear
  * `calculateLuminance` / `computePerceivedBrightness`. Use this when you need
  * real contrast math (e.g. clamping a colour to a contrast ratio against white).
  * @param rgb r, g, b in [0, 255]
  */
 export function relativeLuminance(rgb) {
-    const lin = (c) => {
-        c /= 255;
-        return c <= 0.03928 ? c / 12.92 : Math.pow(((c + 0.055) / 1.055), 2.4);
-    };
-    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  const lin = (c) => {
+    c /= 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow(((c + 0.055) / 1.055), 2.4);
+  };
+  return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+}
+
+function normalizeColorToRgb(color) {
+  if(typeof color === 'string') {
+    return hexToRgb(color);
+  }
+  return color;
+}
+
+function isHexColor(value) {
+  return typeof value === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+}
+
+/**
+ * WCAG 2.1 contrast ratio between two colours (`#rgb`/`#rrggbb` or `[r, g, b]`).
+ * Returns a number in `[1, 21]`.
+ */
+export function getContrastRatio(color1, color2) {
+  const l1 = relativeLuminance(normalizeColorToRgb(color1));
+  const l2 = relativeLuminance(normalizeColorToRgb(color2));
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Picks a high-contrast foreground ink (`light` vs `dark` / `fallbackDark`) for `bgColor`.
+ * Prefers `light` (`#ffffff`) whenever it satisfies `minContrast`, otherwise switches to
+ * dark ink (guaranteeing >= 4.58:1 across the entire sRGB gamut with `#ffffff` / `#000000`).
+ */
+export function pickContrastingTextColor(bgColor, {
+  light = '#ffffff',
+  dark = '#111111',
+  fallbackDark = '#000000',
+  minContrast = WCAG_AA_NORMAL
+} = {}) {
+  const lightRatio = getContrastRatio(light, bgColor);
+  if(lightRatio >= minContrast) {
+    return light;
+  }
+
+  const darkRatio = getContrastRatio(dark, bgColor);
+  if(darkRatio >= minContrast) {
+    return dark;
+  }
+
+  const fallbackRatio = getContrastRatio(fallbackDark, bgColor);
+  if(fallbackRatio >= lightRatio && fallbackRatio >= darkRatio) {
+    return fallbackDark;
+  }
+  return darkRatio > lightRatio ? dark : light;
+}
+
+function adjustLightnessForContrast(hsl, bgRgb, minContrast, direction) {
+  const toHex = (l) => rgbaToHexa(hslaToRgba(hsl.h, hsl.s, clamp(l, 0, 100), 1).slice(0, 3));
+  const endpointL = direction === 'darker' ? 0 : 100;
+  const endpointHex = toHex(endpointL);
+  const endpointRatio = getContrastRatio(endpointHex, bgRgb);
+  if(endpointRatio < minContrast) {
+    return {hex: endpointHex, ratio: endpointRatio, met: false};
+  }
+
+  let lo = direction === 'darker' ? 0 : hsl.l;
+  let hi = direction === 'darker' ? hsl.l : 100;
+  for(let i = 0; i < 24; ++i) {
+    const mid = (lo + hi) / 2;
+    const ratio = getContrastRatio(toHex(mid), bgRgb);
+    if(direction === 'darker') {
+      if(ratio >= minContrast) lo = mid;
+      else hi = mid;
+    } else {
+      if(ratio >= minContrast) hi = mid;
+      else lo = mid;
+    }
+  }
+
+  let bestL = direction === 'darker' ? lo : hi;
+  let bestHex = toHex(bestL);
+  let bestRatio = getContrastRatio(bestHex, bgRgb);
+  // Nudge past 8-bit integer rounding boundary if needed
+  const step = direction === 'darker' ? -0.25 : 0.25;
+  while(bestRatio < minContrast && bestL > 0 && bestL < 100) {
+    bestL = clamp(bestL + step, 0, 100);
+    bestHex = toHex(bestL);
+    bestRatio = getContrastRatio(bestHex, bgRgb);
+  }
+
+  return {hex: bestHex, ratio: bestRatio, met: bestRatio >= minContrast};
+}
+
+/**
+ * Adjusts `fgHex` in HSL lightness (preserving hue and saturation) until its WCAG 2.1
+ * contrast ratio against `bgHex` reaches at least `minContrast`. Colors that already
+ * satisfy `minContrast` pass through unchanged.
+ */
+export function ensureContrast(fgHex, bgHex, minContrast = WCAG_AA_NORMAL, {prefer = 'auto'} = {}) {
+  if(!isHexColor(fgHex) || !isHexColor(bgHex)) {
+    return fgHex;
+  }
+
+  const fgRgb = hexToRgb(fgHex);
+  const bgRgb = hexToRgb(bgHex);
+  if(getContrastRatio(fgRgb, bgRgb) >= minContrast) {
+    return fgHex;
+  }
+
+  const hsl = rgbaToHsla(fgRgb[0], fgRgb[1], fgRgb[2], 1);
+  const bgLum = relativeLuminance(bgRgb);
+  const firstDir = prefer === 'auto' ? (bgLum < 0.5 ? 'lighter' : 'darker') : prefer;
+  const first = adjustLightnessForContrast(hsl, bgRgb, minContrast, firstDir);
+  if(first.met) {
+    return first.hex;
+  }
+
+  const secondDir = firstDir === 'lighter' ? 'darker' : 'lighter';
+  const second = adjustLightnessForContrast(hsl, bgRgb, minContrast, secondDir);
+  if(second.met || second.ratio > first.ratio) {
+    return second.hex;
+  }
+  return first.hex;
+}
+
+/**
+ * Adjusts `fgHex` until it achieves at least `minContrast` against EVERY background
+ * in `bgHexList`. Returns `fgHex` unchanged if it already passes against all of them.
+ */
+export function ensureContrastAgainstAll(fgHex, bgHexList, minContrast = WCAG_AA_NORMAL, {prefer = 'auto'} = {}) {
+  if(!isHexColor(fgHex) || !Array.isArray(bgHexList) || !bgHexList.length) {
+    return fgHex;
+  }
+
+  const validBgs = bgHexList.filter(isHexColor);
+  if(!validBgs.length) {
+    return fgHex;
+  }
+
+  const allPass = validBgs.every((bg) => getContrastRatio(fgHex, bg) >= minContrast);
+  if(allPass) {
+    return fgHex;
+  }
+
+  let resolvedPrefer = prefer;
+  if(resolvedPrefer === 'auto') {
+    const avgLum = validBgs.reduce((sum, bg) => sum + relativeLuminance(hexToRgb(bg)), 0) / validBgs.length;
+    resolvedPrefer = avgLum < 0.5 ? 'lighter' : 'darker';
+  }
+
+  // Sort backgrounds from hardest-to-contrast (closest luminance in target direction) to easiest
+  const sortedBgs = validBgs.slice().sort((a, b) => {
+    const la = relativeLuminance(hexToRgb(a));
+    const lb = relativeLuminance(hexToRgb(b));
+    return resolvedPrefer === 'lighter' ? lb - la : la - lb;
+  });
+
+  let current = fgHex;
+  for(const bg of sortedBgs) {
+    current = ensureContrast(current, bg, minContrast, {prefer: resolvedPrefer});
+  }
+  return current;
 }
 /**
  * Scales a `#rrggbb` colour toward black until its WCAG relative luminance is

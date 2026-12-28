@@ -29,16 +29,28 @@ const subtitle = computed(() => {
   return t(peer.pFlags?.broadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
 });
 
+let rejectTimer;
+
 function reject() {
   if(!root.value) return;
+  if(rejectTimer !== undefined) window.clearTimeout(rejectTimer);
   root.value.classList.add('is-rejected');
   shake(root.value);
-  window.setTimeout(() => root.value?.classList.remove('is-rejected'), 500);
+  rejectTimer = window.setTimeout(() => {
+    rejectTimer = undefined;
+    root.value?.classList.remove('is-rejected');
+  }, 500);
 }
 
 defineExpose({reject});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
-onBeforeUnmount(() => lifecycle.dispose());
+onBeforeUnmount(() => {
+  if(rejectTimer !== undefined) {
+    window.clearTimeout(rejectTimer);
+    rejectTimer = undefined;
+  }
+  lifecycle.dispose();
+});
 </script>
 
 <template lang="pug">
