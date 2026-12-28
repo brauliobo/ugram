@@ -68,15 +68,26 @@ export function createChatThemesPickerController(options) {
         }
         if(item.player.paused)
             item.player.stop(true);
-        item.player.el[0].style.transform = 'scale(2)';
+        item.player.el[0].style.transform = 'scale(1.25)';
+        let resetTimer;
         const onFrameNo = lastOnFrameNo = (frameNo) => {
             if(item.player.maxFrame === frameNo || frameNo === -1) {
+                if(resetTimer !== undefined) {
+                    window.clearTimeout(resetTimer);
+                    animationTimeouts.delete(resetTimer);
+                    resetTimer = undefined;
+                }
                 item.player.el[0].style.transform = '';
                 item.player.removeEventListener('enterFrame', onFrameNo);
                 if(lastOnFrameNo === onFrameNo)
                     lastOnFrameNo = undefined;
             }
         };
+        resetTimer = window.setTimeout(() => {
+            animationTimeouts.delete(resetTimer);
+            onFrameNo(-1);
+        }, 1600);
+        animationTimeouts.add(resetTimer);
         const timeout = window.setTimeout(() => {
             animationTimeouts.delete(timeout);
             if(disposed || lastOnFrameNo !== onFrameNo)
