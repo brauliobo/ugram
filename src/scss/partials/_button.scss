@@ -1029,7 +1029,7 @@ $btn-menu-z-index: 4;
 
 .floating-button-menu-container {
   position: fixed;
-  transition: all var(--motion-duration-standard) var(--motion-easing-standard);
+  transition: transform var(--motion-duration-standard) var(--motion-easing-standard), opacity var(--motion-duration-standard) var(--motion-easing-standard);
 
   z-index: 10;
 

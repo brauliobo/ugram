@@ -62,6 +62,7 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   user-select: none;
   box-sizing: border-box;
   font-size: 13px;
+  contain: layout style;
 }
 
 .ugram-multimodal-tabs {
@@ -254,6 +255,7 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   background: var(--background-color-true, var(--surface-color));
   color: var(--primary-text-color);
   overflow: auto;
+  contain: layout style;
 
   &[hidden] {
     display: none;
@@ -369,6 +371,7 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   box-shadow: -8px 0 28px rgba(0, 0, 0, .18);
   box-sizing: border-box;
   overflow: hidden;
+  contain: layout style paint;
 
   &[hidden] {
     display: none;
@@ -615,6 +618,7 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   border: 1px solid var(--border-color);
   background: var(--background-color-true, var(--surface-color));
   user-select: text;
+  contain: layout style;
 }
 
 .ugram-bridge-card__meta {
@@ -694,6 +698,7 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   font-weight: 500;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .24);
   pointer-events: none;
+  contain: layout style;
 
   &[hidden] {
     display: none;

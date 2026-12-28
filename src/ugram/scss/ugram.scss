@@ -398,6 +398,11 @@ html.is-ugram-ux-swift {
     border-radius: var(--ugram-shell-pane-radius);
     background: var(--ugram-shell-pane-background);
     box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, 1px) var(--ugram-shell-divider);
+    contain: layout style;
+  }
+
+  .chatlist-chat {
+    contain: layout style;
   }
 
   :is(.ugram-shell-list-pane, .ugram-shell-detail-pane, .ugram-shell-right-pane, .ugram-shell-folders-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
@@ -779,7 +784,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     display: none !important;
   }
 
-  #column-left > .sidebar-slider > .item-secondary.active {
+  #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) {
     position: absolute;
     inset: 0 0 0 var(--ugram-shell-settings-width);
     display: flex !important;
@@ -793,6 +798,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
+    inset-inline-end: auto;
     display: flex !important;
     width: var(--ugram-shell-settings-width);
     min-width: 0;

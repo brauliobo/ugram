@@ -385,4 +385,107 @@ describe('ugram multimodal shell & bridge', () => {
     expect(document.querySelectorAll('#ugram-bridge-drawer').length).toBe(1);
     expect(hotControllerMod.multimodalController.getState().bridgeHistory.length).toBe(1);
   });
+
+  it('guards unchanged external state, skips Bridge feed rebuild while closed, and coalesces ResizeObserver bounds via rAF', async() => {
+    let stateChangeCb = null;
+    const mmApi = {
+      getState: vi.fn().mockResolvedValue({
+        activeMode: 'telegram',
+        overlayVisible: false,
+        views: {
+          telegram: {url: 'https://web.telegram.org/k/', title: 'Telegram', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false},
+          x: {url: 'https://x.com/home', title: 'X', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false},
+          whatsapp: {url: 'https://web.whatsapp.com/', title: 'WhatsApp', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false},
+          reddit: {url: 'https://www.reddit.com/', title: 'Reddit', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false}
+        }
+      }),
+      switchMode: vi.fn(async(mode) => ({activeMode: mode})),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      onStateChange: vi.fn((cb) => {
+        stateChangeCb = cb;
+        return vi.fn();
+      })
+    };
+    window.electronHelpers = {multimodal: mmApi};
+
+    initMultiModalShell();
+    await multimodalController.init();
+
+    // 1. Shallow-equality guard on applyExternalState
+    const listener = vi.fn();
+    const unsub = multimodalController.subscribe(listener);
+    stateChangeCb({
+      activeMode: 'telegram',
+      overlayVisible: false,
+      views: {
+        telegram: {url: 'https://web.telegram.org/k/', title: 'Telegram', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false}
+      }
+    });
+    expect(listener).not.toHaveBeenCalled();
+    stateChangeCb({
+      views: {
+        x: {unreadCount: 4}
+      }
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsub();
+
+    // 2. Closed Bridge drawer does not rebuild feed DOM on state updates
+    const feedList = document.querySelector('#ugram-bridge-drawer .ugram-bridge-feed');
+    const replaceSpy = vi.spyOn(feedList, 'replaceChildren');
+    multimodalController.showToast('Quiet notification', 'info', 0);
+    expect(replaceSpy).not.toHaveBeenCalled();
+
+    // Opening drawer renders feed once; closing & reopening with unchanged history does not rebuild
+    multimodalController.openBridge();
+    expect(replaceSpy).toHaveBeenCalledTimes(1);
+    multimodalController.closeBridge();
+    multimodalController.openBridge();
+    expect(replaceSpy).toHaveBeenCalledTimes(1);
+    replaceSpy.mockRestore();
+
+    // 3. ResizeObserver callbacks within a single frame coalesce via requestAnimationFrame
+    await multimodalController.switchMode('x');
+    mmApi.setBounds.mockClear();
+    const rafQueue = [];
+    const origRaf = window.requestAnimationFrame;
+    const origCancelRaf = window.cancelAnimationFrame;
+    window.requestAnimationFrame = vi.fn((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    window.cancelAnimationFrame = vi.fn();
+
+    try {
+      const viewport = document.getElementById('ugram-service-viewport');
+      const lastRo = resizeObserverInstances[resizeObserverInstances.length - 1];
+      let width = 1000;
+      viewport.getBoundingClientRect = () => ({left: 0, top: 38, width, height: 700});
+
+      // Leading edge fires once
+      lastRo.callback();
+      expect(mmApi.setBounds).toHaveBeenCalledTimes(1);
+      expect(mmApi.setBounds).toHaveBeenLastCalledWith({x: 0, y: 38, width: 1000, height: 700});
+
+      // Rapid resize events inside the same frame are coalesced
+      width = 1010;
+      lastRo.callback();
+      width = 1020;
+      lastRo.callback();
+      width = 1050;
+      lastRo.callback();
+      expect(mmApi.setBounds).toHaveBeenCalledTimes(1);
+
+      // Trailing frame flushes latest dimensions once
+      while(rafQueue.length) {
+        rafQueue.shift()(16);
+      }
+      expect(mmApi.setBounds).toHaveBeenCalledTimes(2);
+      expect(mmApi.setBounds).toHaveBeenLastCalledWith({x: 0, y: 38, width: 1050, height: 700});
+    } finally {
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCancelRaf;
+    }
+  });
 });

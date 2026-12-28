@@ -73,22 +73,20 @@ export function createNativeMessageSpoilerOverlay(props) {
       container?.classList.remove('can-show-spoiler-text');
     }
   };
-  const updateCanvasSize = () => {
+  const updateCanvasSize = (rect = props.parentElement.getBoundingClientRect()) => {
     if(useWorker) return;
-    const rect = props.parentElement.getBoundingClientRect();
     offScreenCanvas.width = canvas.width = rect.width * dpr();
     offScreenCanvas.height = canvas.height = rect.height * dpr();
   };
-  const updateSpanRects = () => {
-    spanRects = getSpoilerSpanRects(props.messageElement, props.parentElement);
+  const updateSpanRects = (rect) => {
+    spanRects = getSpoilerSpanRects(props.messageElement, props.parentElement, rect);
   };
   const updateColors = () => {
     backgroundColor = getOverlayBackgroundColor(props.messageElement);
     particleColor = getParticleColor();
   };
-  const pushOverlayState = () => {
+  const pushOverlayState = (rect = props.parentElement.getBoundingClientRect()) => {
     if(!overlayHandle) return;
-    const rect = props.parentElement.getBoundingClientRect();
     canvas.style.setProperty('--dpr', '' + dpr());
     overlayHandle.update({
       ...getOverlaySize(rect, dpr()),
@@ -117,10 +115,11 @@ export function createNativeMessageSpoilerOverlay(props) {
   };
   const update = () => {
     if(disposed) return;
-    updateCanvasSize();
-    updateSpanRects();
+    const rect = props.parentElement.getBoundingClientRect();
+    updateSpanRects(rect);
     updateColors();
-    pushOverlayState();
+    updateCanvasSize(rect);
+    pushOverlayState(rect);
     updateCanvasVisibility();
     scheduleRetry();
   };

@@ -50,6 +50,7 @@ function createInitialState() {
     overlayVisible: false,
     bridgeOpen: false,
     bridgeHistory: [],
+    bridgeHistoryVersion: 0,
     lastToast: null,
     listeners: new Set(),
     incomingListeners: new Set(),
@@ -66,6 +67,9 @@ function createInitialState() {
 
 const state = globalThis[MULTIMODAL_STATE_KEY] || (globalThis[MULTIMODAL_STATE_KEY] = createInitialState());
 state.hmrRevision = (state.hmrRevision || 0) + 1;
+if(typeof state.bridgeHistoryVersion !== 'number') {
+  state.bridgeHistoryVersion = 0;
+}
 
 for(const modeId of MULTIMODAL_MODE_IDS) {
   if(!state.views[modeId]) {
@@ -91,6 +95,38 @@ function cloneViews(views) {
   }, {});
 }
 
+function shallowEqualObject(a, b) {
+  if(a === b) return true;
+  if(!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if(keysA.length !== keysB.length) return false;
+  for(const key of keysA) {
+    if(a[key] !== b[key]) return false;
+  }
+  return true;
+}
+
+function isSameHistory(a, b) {
+  if(a.length !== b.length) return false;
+  for(let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if(
+      x.id !== y.id ||
+      x.createdAt !== y.createdAt ||
+      x.source !== y.source ||
+      x.target !== y.target ||
+      x.text !== y.text ||
+      x.url !== y.url ||
+      (x.files?.length || 0) !== (y.files?.length || 0)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function getSnapshot() {
   return {
     activeMode: state.activeMode,
@@ -99,6 +135,7 @@ function getSnapshot() {
     overlayVisible: state.overlayVisible,
     bridgeOpen: state.bridgeOpen,
     bridgeHistory: state.bridgeHistory.slice(),
+    bridgeHistoryVersion: state.bridgeHistoryVersion,
     lastToast: state.lastToast ? {...state.lastToast} : null,
     modes: MULTIMODAL_MODES,
     hmrRevision: state.hmrRevision
@@ -126,27 +163,37 @@ function emitIncoming(item) {
   });
 }
 
-function applyExternalState(remoteState) {
+function applyExternalState(remoteState, {silent = false} = {}) {
   if(!remoteState || typeof remoteState !== 'object') {
-    return;
+    return false;
   }
-  if(isValidMode(remoteState.activeMode)) {
+  let changed = false;
+  if(isValidMode(remoteState.activeMode) && remoteState.activeMode !== state.activeMode) {
     state.activeMode = remoteState.activeMode;
+    changed = true;
   }
-  if(typeof remoteState.overlayVisible === 'boolean') {
+  if(typeof remoteState.overlayVisible === 'boolean' && remoteState.overlayVisible !== state.overlayVisible) {
     state.overlayVisible = remoteState.overlayVisible;
+    changed = true;
   }
   if(remoteState.views && typeof remoteState.views === 'object') {
     for(const modeId of MULTIMODAL_MODE_IDS) {
       if(remoteState.views[modeId] && typeof remoteState.views[modeId] === 'object') {
-        state.views[modeId] = {
+        const nextView = {
           ...state.views[modeId],
           ...remoteState.views[modeId]
         };
+        if(!shallowEqualObject(state.views[modeId], nextView)) {
+          state.views[modeId] = nextView;
+          changed = true;
+        }
       }
     }
   }
-  emitState();
+  if(changed && !silent) {
+    emitState();
+  }
+  return changed;
 }
 
 function upsertHistoryItem(item) {
@@ -159,6 +206,7 @@ function upsertHistoryItem(item) {
   if(state.bridgeHistory.length > MAX_BRIDGE_HISTORY) {
     state.bridgeHistory.length = MAX_BRIDGE_HISTORY;
   }
+  state.bridgeHistoryVersion += 1;
   return normalized;
 }
 
@@ -166,7 +214,12 @@ function replaceHistory(items) {
   if(!Array.isArray(items)) {
     return;
   }
-  state.bridgeHistory = items.slice(0, MAX_BRIDGE_HISTORY).map((entry) => normalizeSharePayload(entry));
+  const nextHistory = items.slice(0, MAX_BRIDGE_HISTORY).map((entry) => normalizeSharePayload(entry));
+  if(isSameHistory(state.bridgeHistory, nextHistory)) {
+    return;
+  }
+  state.bridgeHistory = nextHistory;
+  state.bridgeHistoryVersion += 1;
   emitState();
 }
 
@@ -220,8 +273,11 @@ function setupBroadcastChannel() {
           emitIncoming(normalized);
         }
       } else if(msg.type === 'clear') {
-        state.bridgeHistory = [];
-        emitState();
+        if(state.bridgeHistory.length) {
+          state.bridgeHistory = [];
+          state.bridgeHistoryVersion += 1;
+          emitState();
+        }
       }
     };
     state.broadcastChannel = channel;
@@ -315,14 +371,17 @@ async function initImpl() {
   return getSnapshot();
 }
 
-async function setOverlayVisibleImpl(visible) {
+async function setOverlayVisibleImpl(visible, {silent = false} = {}) {
   const next = Boolean(visible);
+  const changed = state.overlayVisible !== next;
   state.overlayVisible = next;
   const mmApi = getElectronMultimodalApi();
-  if(mmApi && typeof mmApi.setOverlayVisible === 'function') {
+  if(changed && mmApi && typeof mmApi.setOverlayVisible === 'function') {
     await mmApi.setOverlayVisible(next);
   }
-  emitState();
+  if(changed && !silent) {
+    emitState();
+  }
   return next;
 }
 
@@ -330,26 +389,40 @@ async function switchModeImpl(mode) {
   if(!isValidMode(mode)) {
     throw new Error(`Unsupported Ugram mode: ${String(mode)}`);
   }
+  let changed = state.activeMode !== mode;
   state.activeMode = mode;
   const mmApi = getElectronMultimodalApi();
   if(mmApi) {
-    state.isElectronMultimodal = true;
+    if(!state.isElectronMultimodal) {
+      state.isElectronMultimodal = true;
+      changed = true;
+    }
     const remoteState = await mmApi.switchMode(mode);
     if(remoteState && typeof remoteState === 'object') {
-      applyExternalState(remoteState);
+      if(applyExternalState(remoteState, {silent: true})) {
+        changed = true;
+      }
     }
-    if(mode !== 'telegram' && state.bridgeOpen) {
-      await setOverlayVisibleImpl(true);
+    if(mode !== 'telegram' && state.bridgeOpen && !state.overlayVisible) {
+      await setOverlayVisibleImpl(true, {silent: true});
+      changed = true;
     } else if(mode === 'telegram' && state.overlayVisible) {
-      await setOverlayVisibleImpl(false);
+      await setOverlayVisibleImpl(false, {silent: true});
+      changed = true;
     }
     if(mode !== 'telegram' && state.lastBounds && typeof mmApi.setBounds === 'function') {
       await mmApi.setBounds(state.lastBounds);
     }
   } else {
-    state.overlayVisible = mode !== 'telegram' && state.bridgeOpen;
+    const nextOverlay = mode !== 'telegram' && state.bridgeOpen;
+    if(state.overlayVisible !== nextOverlay) {
+      state.overlayVisible = nextOverlay;
+      changed = true;
+    }
   }
-  emitState();
+  if(changed) {
+    emitState();
+  }
   return getSnapshot();
 }
 
@@ -371,6 +444,9 @@ function setBoundsImpl(rect) {
 
 function toggleBridgeImpl(force) {
   const next = typeof force === 'boolean' ? force : !state.bridgeOpen;
+  if(next === state.bridgeOpen) {
+    return next;
+  }
   state.bridgeOpen = next;
   const shouldOverlay = state.activeMode !== 'telegram' ? next : false;
   if(state.overlayVisible !== shouldOverlay) {
@@ -550,8 +626,11 @@ async function clearHistoryImpl() {
       // Ignore broadcast errors
     }
   }
-  state.bridgeHistory = [];
-  emitState();
+  if(state.bridgeHistory.length) {
+    state.bridgeHistory = [];
+    state.bridgeHistoryVersion += 1;
+    emitState();
+  }
 }
 
 async function deliverImpl(id, target, opts = {}) {
@@ -632,6 +711,7 @@ function resetForTestsImpl() {
   state.overlayVisible = false;
   state.bridgeOpen = false;
   state.bridgeHistory = [];
+  state.bridgeHistoryVersion = 0;
   state.lastToast = null;
   state.listeners.clear();
   state.incomingListeners.clear();

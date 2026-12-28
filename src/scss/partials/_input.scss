@@ -41,7 +41,7 @@
     
     margin-top: -9px;
     transform: rotate(45deg);
-    transition: .2s all;
+    transition: .2s transform, .2s border-color;
   }
 
   label {

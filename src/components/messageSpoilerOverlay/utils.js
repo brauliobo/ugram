@@ -166,8 +166,7 @@ export function getOverlaySize(rect, dpr) {
   };
 }
 
-export function getSpoilerSpanRects(messageElement, parentElement) {
-  const parentRect = parentElement.getBoundingClientRect();
+export function getSpoilerSpanRects(messageElement, parentElement, parentRect = parentElement.getBoundingClientRect()) {
   const spoilers = Array.from(messageElement.querySelectorAll('.spoiler-text'));
   return adjustSpaceBetweenCloseRects(
     spoilers.flatMap((spoiler) => getCustomDOMRectsForSpoilerSpan(spoiler, parentRect))

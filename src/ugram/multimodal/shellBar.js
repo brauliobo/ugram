@@ -587,19 +587,65 @@ export function initMultiModalShell() {
     });
   }
 
+  let boundsRafId = 0;
+  let boundsDirty = false;
+
+  function scheduleSyncViewportBounds() {
+    if(boundsRafId) {
+      boundsDirty = true;
+      return;
+    }
+    syncViewportBounds();
+    if(typeof requestAnimationFrame === 'function') {
+      boundsRafId = requestAnimationFrame(() => {
+        boundsRafId = 0;
+        if(boundsDirty) {
+          boundsDirty = false;
+          syncViewportBounds();
+        }
+      });
+    }
+  }
+
+  shellState.cleanups.push(() => {
+    if(boundsRafId && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(boundsRafId);
+    }
+    boundsRafId = 0;
+    boundsDirty = false;
+  });
+
   if(typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {
-      syncViewportBounds();
+      scheduleSyncViewportBounds();
     });
     ro.observe(viewport);
     shellState.cleanups.push(() => ro.disconnect());
   }
-  const onWindowResize = () => syncViewportBounds();
+  const onWindowResize = () => scheduleSyncViewportBounds();
   window.addEventListener('resize', onWindowResize);
   shellState.cleanups.push(() => window.removeEventListener('resize', onWindowResize));
 
   // Renderers
   let lastRenderedViewportKey = '';
+  let lastRenderedFeedKey = '';
+  let lastRenderedCompanionFeedKey = '';
+  const prevTabState = new Map();
+  const prevUiState = {
+    isExternal: null,
+    backDisabled: null,
+    forwardDisabled: null,
+    urlText: null,
+    urlTitle: null,
+    bridgeOpen: null,
+    bridgeCountText: null,
+    bridgeBadgeHidden: null,
+    drawerCountText: null,
+    clearDisabled: null,
+    toastHidden: null,
+    toastText: null,
+    toastKind: null
+  };
 
   function renderFeedItems(container, history, compact = false) {
     container.replaceChildren();
@@ -879,66 +925,143 @@ export function initMultiModalShell() {
       workspace.appendChild(card);
       viewport.appendChild(workspace);
       lastRenderedViewportKey = viewportKey;
+      lastRenderedCompanionFeedKey = '';
     }
 
     const liveFeed = viewport.querySelector('.ugram-companion-live-feed');
     if(liveFeed) {
-      renderFeedItems(liveFeed, snap.bridgeHistory, true);
+      const hasActiveTelegramChat = Boolean(window.appImManager?.chat?.peerId);
+      const companionFeedKey = `${snap.bridgeHistoryVersion ?? snap.bridgeHistory.length}:${hasActiveTelegramChat ? 1 : 0}`;
+      if(lastRenderedCompanionFeedKey !== companionFeedKey) {
+        renderFeedItems(liveFeed, snap.bridgeHistory, true);
+        lastRenderedCompanionFeedKey = companionFeedKey;
+      }
     }
   }
 
   function renderState(snap) {
-    // Tabs
+    // Tabs (diff-only updates)
     for(const mode of MULTIMODAL_MODES) {
       const refs = tabButtons.get(mode.id);
       if(!refs) continue;
+      const prev = prevTabState.get(mode.id) || {};
       const isActive = snap.activeMode === mode.id;
-      refs.button.classList.toggle('is-active', isActive);
-      refs.button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      if(prev.isActive !== isActive) {
+        refs.button.classList.toggle('is-active', isActive);
+        refs.button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        prev.isActive = isActive;
+      }
 
       const unread = Number(snap.views[mode.id]?.unreadCount) || 0;
-      refs.badge.hidden = unread <= 0;
-      refs.badge.textContent = unread > 99 ? '99+' : String(unread);
+      const badgeHidden = unread <= 0;
+      const badgeText = unread > 99 ? '99+' : String(unread);
+      if(prev.badgeHidden !== badgeHidden) {
+        refs.badge.hidden = badgeHidden;
+        prev.badgeHidden = badgeHidden;
+      }
+      if(!badgeHidden && prev.badgeText !== badgeText) {
+        refs.badge.textContent = badgeText;
+        prev.badgeText = badgeText;
+      }
+      prevTabState.set(mode.id, prev);
     }
 
-    // Middle navigation bar
+    // Middle navigation bar (diff-only updates)
     const isExternal = snap.activeMode !== 'telegram';
-    navGroup.hidden = !isExternal;
+    if(prevUiState.isExternal !== isExternal) {
+      navGroup.hidden = !isExternal;
+      prevUiState.isExternal = isExternal;
+    }
     if(isExternal) {
       const viewInfo = snap.views[snap.activeMode] || {};
-      backBtn.disabled = snap.isElectronMultimodal ? !viewInfo.canGoBack : false;
-      forwardBtn.disabled = snap.isElectronMultimodal ? !viewInfo.canGoForward : false;
-      urlPill.textContent = viewInfo.loading ?
+      const backDisabled = snap.isElectronMultimodal ? !viewInfo.canGoBack : false;
+      const forwardDisabled = snap.isElectronMultimodal ? !viewInfo.canGoForward : false;
+      const urlText = viewInfo.loading ?
         `Loading ${getModeMeta(snap.activeMode).label}…` :
         (viewInfo.url || getModeMeta(snap.activeMode).url);
-      urlPill.title = viewInfo.url || getModeMeta(snap.activeMode).url;
+      const urlTitle = viewInfo.url || getModeMeta(snap.activeMode).url;
+      if(prevUiState.backDisabled !== backDisabled) {
+        backBtn.disabled = backDisabled;
+        prevUiState.backDisabled = backDisabled;
+      }
+      if(prevUiState.forwardDisabled !== forwardDisabled) {
+        forwardBtn.disabled = forwardDisabled;
+        prevUiState.forwardDisabled = forwardDisabled;
+      }
+      if(prevUiState.urlText !== urlText) {
+        urlPill.textContent = urlText;
+        prevUiState.urlText = urlText;
+      }
+      if(prevUiState.urlTitle !== urlTitle) {
+        urlPill.title = urlTitle;
+        prevUiState.urlTitle = urlTitle;
+      }
     }
 
-    // Bridge toggle button & drawer
+    // Bridge toggle button & drawer (diff-only; skip feed rebuild while closed or unchanged)
     const count = snap.bridgeHistory.length;
-    bridgeBtn.classList.toggle('is-active', snap.bridgeOpen);
-    bridgeBtn.setAttribute('aria-expanded', snap.bridgeOpen ? 'true' : 'false');
-    bridgeBtnBadge.hidden = count <= 0;
-    bridgeBtnBadge.textContent = count > 99 ? '99+' : String(count);
-
-    drawer.hidden = !snap.bridgeOpen;
-    drawerCount.textContent = String(count);
-    clearBtn.disabled = count === 0;
-    if(document.activeElement !== sourceSelect) {
-      sourceSelect.value = snap.activeMode;
+    const bridgeBadgeHidden = count <= 0;
+    const bridgeCountText = count > 99 ? '99+' : String(count);
+    if(prevUiState.bridgeOpen !== snap.bridgeOpen) {
+      bridgeBtn.classList.toggle('is-active', snap.bridgeOpen);
+      bridgeBtn.setAttribute('aria-expanded', snap.bridgeOpen ? 'true' : 'false');
+      drawer.hidden = !snap.bridgeOpen;
+      prevUiState.bridgeOpen = snap.bridgeOpen;
     }
-    renderFeedItems(feedList, snap.bridgeHistory, false);
+    if(prevUiState.bridgeBadgeHidden !== bridgeBadgeHidden) {
+      bridgeBtnBadge.hidden = bridgeBadgeHidden;
+      prevUiState.bridgeBadgeHidden = bridgeBadgeHidden;
+    }
+    if(!bridgeBadgeHidden && prevUiState.bridgeCountText !== bridgeCountText) {
+      bridgeBtnBadge.textContent = bridgeCountText;
+      prevUiState.bridgeCountText = bridgeCountText;
+    }
+
+    if(snap.bridgeOpen) {
+      const drawerCountText = String(count);
+      if(prevUiState.drawerCountText !== drawerCountText) {
+        drawerCount.textContent = drawerCountText;
+        prevUiState.drawerCountText = drawerCountText;
+      }
+      const clearDisabled = count === 0;
+      if(prevUiState.clearDisabled !== clearDisabled) {
+        clearBtn.disabled = clearDisabled;
+        prevUiState.clearDisabled = clearDisabled;
+      }
+      if(document.activeElement !== sourceSelect && sourceSelect.value !== snap.activeMode) {
+        sourceSelect.value = snap.activeMode;
+      }
+      const hasActiveTelegramChat = Boolean(window.appImManager?.chat?.peerId);
+      const feedKey = `${snap.bridgeHistoryVersion ?? count}:${hasActiveTelegramChat ? 1 : 0}`;
+      if(lastRenderedFeedKey !== feedKey) {
+        renderFeedItems(feedList, snap.bridgeHistory, false);
+        lastRenderedFeedKey = feedKey;
+      }
+    }
 
     // Viewport
     renderViewport(snap);
 
-    // Toast
-    if(snap.lastToast && snap.lastToast.message) {
-      toastEl.textContent = snap.lastToast.message;
-      toastEl.dataset.kind = snap.lastToast.kind || 'info';
-      toastEl.hidden = false;
-    } else {
+    // Toast (diff-only updates)
+    const hasToast = Boolean(snap.lastToast && snap.lastToast.message);
+    if(hasToast) {
+      const toastText = snap.lastToast.message;
+      const toastKind = snap.lastToast.kind || 'info';
+      if(prevUiState.toastText !== toastText) {
+        toastEl.textContent = toastText;
+        prevUiState.toastText = toastText;
+      }
+      if(prevUiState.toastKind !== toastKind) {
+        toastEl.dataset.kind = toastKind;
+        prevUiState.toastKind = toastKind;
+      }
+      if(prevUiState.toastHidden !== false) {
+        toastEl.hidden = false;
+        prevUiState.toastHidden = false;
+      }
+    } else if(prevUiState.toastHidden !== true) {
       toastEl.hidden = true;
+      prevUiState.toastHidden = true;
     }
   }
 
