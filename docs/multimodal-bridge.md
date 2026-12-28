@@ -1,0 +1,132 @@
+# Multi-Modal Electron Shell & Sharing Bridge
+
+Ugram's Electron desktop shell hosts three persistent workspaces in a single
+native window:
+
+| Mode | Backing View | Session Partition | Default URL |
+| --- | --- | --- | --- |
+| `telegram` | Primary `BrowserWindow.webContents` | Default session | Local Vite dev / `ugram://app/index.html` |
+| `x` | Lazy `WebContentsView` | `persist:ugram-x` | `https://x.com/home` |
+| `whatsapp` | Lazy `WebContentsView` | `persist:ugram-whatsapp` | `https://web.whatsapp.com/` |
+
+## View Lifecycle, Bounds & Overlays
+
+- **Lazy creation + persistent sessions**: External `WebContentsView`s are
+  created on first switch (or explicit `ensureView(mode)`). Switching back to
+  `telegram` or to another external service detaches the inactive
+  `WebContentsView` from `mainWindow.contentView` without destroying its
+  `webContents`, preserving logins, WebSockets, and active WebRTC calls.
+- **Overlay safety**: Calling `electronHelpers.multimodal.setOverlayVisible(true)`
+  temporarily detaches the active external `WebContentsView` from
+  `mainWindow.contentView` so renderer modals, drawers, and popups are never
+  occluded by native views. Calling `setOverlayVisible(false)` reattaches and
+  restores the saved bounds.
+- **Bounds**: `electronHelpers.multimodal.setBounds({x, y, width, height})`
+  clamps values to non-negative integers and applies them to the mounted
+  external view.
+
+## User-Agent, Navigation & WebRTC Calling
+
+- **Clean Chrome Desktop User-Agent**: `computeCleanUserAgent` strips
+  `Electron/<ver>` and `ugram/<ver>` tokens from the default Chromium UA so
+  WhatsApp Web and X do not block the embedded views.
+- **Navigation allowlist**:
+  - `x`: `x.com`, `twitter.com`, `accounts.google.com`, `appleid.apple.com`
+    (plus subdomains).
+  - `whatsapp`: `web.whatsapp.com`, `whatsapp.com` (plus subdomains).
+  - Unrelated external links are opened in the system browser via
+    `shell.openExternal`.
+- **WebRTC enabled by default**:
+  - `electron/main.js` sets `autoplay-policy=no-user-gesture-required` so
+    incoming ringtones and remote WebRTC audio/video tracks are never blocked.
+  - `electron/displayBackend.js` enables `WebRTCPipeWireCapturer` on Linux
+    Wayland for screen sharing.
+  - `persist:ugram-whatsapp` and `persist:ugram-x` grant `media`,
+    `mediaKeySystem`, `audioCapture`, `videoCapture`, `display-capture`,
+    `speaker-selection`, `notifications`, `clipboard-read`,
+    `clipboard-sanitized-write`, `clipboard-write`, `fullscreen`,
+    `pointerLock`, and `hid` for trusted origins via both
+    `setPermissionRequestHandler` and `setPermissionCheckHandler`.
+  - `setDisplayMediaRequestHandler` wires Electron's `desktopCapturer` so
+    WebRTC screen sharing works out of the box.
+  - External views run with `backgroundThrottling: false` and unmuted audio so
+    ongoing WhatsApp calls keep media and ICE alive when switching tabs.
+
+## Sandboxed Service Preload (`electron/servicePreload.js`)
+
+Runs inside X and WhatsApp `WebContentsView`s with `contextIsolation: true`,
+`sandbox: true`, `nodeIntegration: false`, exposing nothing onto `window`:
+
+- **Unread badge tracking**: Observes `document.title` for leading unread
+  counters (e.g. `(3) WhatsApp`, `(12) Home / X`) and notifies main via
+  `ugram-service-badge`.
+- **Quick share shortcut**: `Ctrl+Shift+S` / `Cmd+Shift+S` captures current
+  text selection and page/tweet permalink and sends `ugram-service-share` to
+  main.
+- **Share delivery**: Handles `ugram-service-receive-share` from main:
+  - **X**: Inserts text and/or attaches files via `paste`/`drop` into the active
+    composer, or falls back to `https://x.com/intent/post?text=...` for text
+    shares when no composer is open.
+  - **WhatsApp**: Focuses the active chat composer, attaches files via
+    `DataTransfer` `paste`/`drop`, inserts text, and returns a structured
+    `{delivered, method, reason}` status so the UI can notify the user if no
+    chat is selected.
+
+## Native Context Menu & Sharing Bridge (`electron/shareBridge.js`)
+
+Right-clicking inside X or WhatsApp presents standard edit actions plus:
+
+- `Share to Telegram`
+- `Share to WhatsApp` (on X) / `Share to X` (on WhatsApp)
+- `Save to Ugram Bridge`
+- `Inspect Element` (in dev mode)
+
+`electron/shareBridge.js` normalizes every share item to:
+
+```ts
+{
+  id: string;
+  source: string;
+  target: 'telegram' | 'x' | 'whatsapp' | 'bridge';
+  kind: 'text' | 'link' | 'media';
+  text: string;
+  url: string;
+  title: string;
+  author: string;
+  files: Array<{name: string; mime: string; dataUrl: string}>;
+  createdAt: number;
+  status: 'queued' | 'delivered' | 'clipboard' | 'saved' | 'failed';
+  delivery?: {delivered: boolean; method: string; reason: string | null; copiedToClipboard?: boolean};
+}
+```
+
+- Keeps a ring buffer of the last 50 share items in memory.
+- If `srcURL` is provided without `files`, fetches `http:`/`https:` images via
+  Electron `net.fetch` (capped at 10 MiB) and converts them into
+  `{name, mime, dataUrl}`.
+- Copies text/image to the Electron clipboard as a fallback whenever direct
+  delivery to X or WhatsApp is unavailable (e.g., no WhatsApp chat selected).
+
+## Preload API (`window.electronHelpers`)
+
+### `electronHelpers.multimodal`
+
+- `getState()` -> `ugram-multimodal-get-state`
+- `switchMode(mode)` -> `ugram-multimodal-switch-mode`
+- `setBounds(rect)` -> `ugram-multimodal-set-bounds`
+- `setOverlayVisible(visible)` -> `ugram-multimodal-set-overlay-visible`
+- `navigate(target, url)` -> `ugram-multimodal-navigate`
+- `reload(target, options)` -> `ugram-multimodal-reload`
+- `goBack(target)` -> `ugram-multimodal-go-back`
+- `goForward(target)` -> `ugram-multimodal-go-forward`
+- `openExternalView(target)` -> `ugram-multimodal-open-external-view`
+- `onStateChange(listener)` -> subscribes to `ugram-multimodal-state-changed` (returns unsubscribe fn)
+
+### `electronHelpers.bridge`
+
+- `share(payload)` -> `ugram-bridge-share`
+- `getHistory(options)` -> `ugram-bridge-get-history`
+- `clearHistory()` -> `ugram-bridge-clear-history`
+- `deliver(payload)` -> `ugram-bridge-deliver`
+- `onIncoming(listener)` -> subscribes to `ugram-bridge-incoming` (returns unsubscribe fn)
+- `onUpdate(listener)` -> subscribes to `ugram-bridge-updated` (returns unsubscribe fn)

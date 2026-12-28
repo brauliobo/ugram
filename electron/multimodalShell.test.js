@@ -1,0 +1,376 @@
+// @vitest-environment node
+
+import {EventEmitter} from 'node:events';
+import {describe, expect, it, vi} from 'vitest';
+
+const {
+  clampBounds,
+  computeCleanUserAgent,
+  createMultimodalShell,
+  isAllowedServiceUrl,
+  MAX_CONSOLE_ENTRIES,
+  MULTIMODAL_CHANNELS,
+  SERVICE_INTERNAL_CHANNELS
+} = require('./multimodalShell');
+
+function createMockWebContents(initialUrl = '') {
+  const emitter = new EventEmitter();
+  let currentUrl = initialUrl;
+  let currentTitle = 'Mock';
+  let destroyed = false;
+  let audioMuted = false;
+
+  const wc = Object.assign(emitter, {
+    loadURL:              vi.fn(async(url) => {
+      currentUrl = url;
+    }),
+    reload:               vi.fn(),
+    reloadIgnoringCache:  vi.fn(),
+    getURL:               vi.fn(() => currentUrl),
+    getTitle:             vi.fn(() => currentTitle),
+    isLoading:            vi.fn(() => false),
+    isDestroyed:          vi.fn(() => destroyed),
+    setUserAgent:         vi.fn(),
+    setAudioMuted:        vi.fn((muted) => {
+      audioMuted = !!muted;
+    }),
+    isAudioMuted:         () => audioMuted,
+    setWindowOpenHandler: vi.fn(),
+    executeJavaScript:    vi.fn(async(code) => `eval:${code}`),
+    openDevTools:         vi.fn(),
+    inspectElement:       vi.fn(),
+    send:                 vi.fn(),
+    close:                vi.fn(() => {
+      destroyed = true;
+    }),
+    navigationHistory: {
+      canGoBack:    vi.fn(() => true),
+      canGoForward: vi.fn(() => false),
+      goBack:       vi.fn(),
+      goForward:    vi.fn()
+    }
+  });
+
+  wc._setTitle = (title) => {
+    currentTitle = title;
+  };
+
+  return wc;
+}
+
+function createHarness(options = {}) {
+  const mainWebContents = createMockWebContents('http://localhost:18180/');
+  const childViews = [];
+  const mainWindow = {
+    isDestroyed:      vi.fn(() => false),
+    getContentBounds: vi.fn(() => ({x: 0, y: 0, width: 1280, height: 860})),
+    webContents:      mainWebContents,
+    contentView:      {
+      addChildView:    vi.fn((view) => childViews.push(view)),
+      removeChildView: vi.fn((view) => {
+        const idx = childViews.indexOf(view);
+        if(idx !== -1) childViews.splice(idx, 1);
+      })
+    }
+  };
+
+  const createdViews = [];
+  class MockWebContentsView {
+    constructor(opts) {
+      this.options = opts;
+      this.webContents = createMockWebContents();
+      this.bounds = {x: 0, y: 0, width: 0, height: 0};
+      this.visible = false;
+      this.setBounds = vi.fn((rect) => {
+        this.bounds = rect;
+      });
+      this.setVisible = vi.fn((vis) => {
+        this.visible = vis;
+      });
+      createdViews.push(this);
+    }
+  }
+
+  const partitionSessions = new Map();
+  const session = {
+    defaultSession: {
+      getUserAgent: () => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ugram/1.0.0 Chrome/136.0.0.0 Electron/42.5.0 Safari/537.36'
+    },
+    fromPartition: vi.fn((partition) => {
+      if(!partitionSessions.has(partition)) {
+        const ses = {
+          partition,
+          setUserAgent:                  vi.fn(),
+          setPermissionRequestHandler:   vi.fn(),
+          setPermissionCheckHandler:     vi.fn(),
+          setDisplayMediaRequestHandler: vi.fn()
+        };
+        partitionSessions.set(partition, ses);
+      }
+      return partitionSessions.get(partition);
+    })
+  };
+
+  const menuTemplates = [];
+  const Menu = {
+    buildFromTemplate: vi.fn((template) => {
+      menuTemplates.push(template);
+      return {popup: vi.fn()};
+    })
+  };
+
+  const ipcHandlers = new Map();
+  const ipcListeners = new Map();
+  const ipcMain = {
+    handle:         vi.fn((channel, fn) => ipcHandlers.set(channel, fn)),
+    removeHandler:  vi.fn((channel) => ipcHandlers.delete(channel)),
+    on:             vi.fn((channel, fn) => ipcListeners.set(channel, fn)),
+    removeListener: vi.fn((channel) => ipcListeners.delete(channel))
+  };
+
+  const desktopCapturer = {
+    getSources: vi.fn(async() => [{id: 'screen:0:0', name: 'Entire Screen'}])
+  };
+
+  const openExternal = vi.fn();
+  const onShareFromView = vi.fn(async() => ({delivered: true}));
+
+  const shell = createMultimodalShell({
+    mainWindow,
+    WebContentsView: MockWebContentsView,
+    session,
+    Menu,
+    ipcMain,
+    desktopCapturer,
+    openExternal,
+    isDev:           true,
+    onShareFromView,
+    ...options
+  });
+
+  return {
+    childViews,
+    createdViews,
+    desktopCapturer,
+    ipcHandlers,
+    ipcListeners,
+    mainWebContents,
+    mainWindow,
+    menuTemplates,
+    onShareFromView,
+    openExternal,
+    partitionSessions,
+    shell
+  };
+}
+
+describe('Electron multi-modal shell', () => {
+  it('strips Electron and Ugram tokens from the Chrome desktop User-Agent', () => {
+    const clean = computeCleanUserAgent(
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ugram/1.0.0 Chrome/136.0.0.0 Electron/42.5.0 Safari/537.36'
+    );
+
+    expect(clean).toBe(
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
+    );
+    expect(clean).not.toContain('Electron/');
+    expect(clean.toLowerCase()).not.toContain('ugram/');
+  });
+
+  it('validates allowed service URLs and clamps bounds to non-negative integers', () => {
+    expect(isAllowedServiceUrl('x', 'https://x.com/home')).toBe(true);
+    expect(isAllowedServiceUrl('x', 'https://accounts.google.com/o/oauth2/auth')).toBe(true);
+    expect(isAllowedServiceUrl('x', 'https://appleid.apple.com/auth/authorize')).toBe(true);
+    expect(isAllowedServiceUrl('x', 'https://evil.example.com/phish')).toBe(false);
+    expect(isAllowedServiceUrl('whatsapp', 'https://web.whatsapp.com/')).toBe(true);
+    expect(isAllowedServiceUrl('whatsapp', 'https://whatsapp.com/download')).toBe(true);
+    expect(isAllowedServiceUrl('whatsapp', 'https://example.org/')).toBe(false);
+
+    expect(clampBounds({x: -10, y: 40.6, width: 1200.4, height: '800'})).toEqual({
+      x:      0,
+      y:      41,
+      width:  1200,
+      height: 800
+    });
+  });
+
+  it('lazily creates external views, preserves them across mode switches, and hides them when overlays open', async() => {
+    const {childViews, createdViews, mainWindow, shell} = createHarness();
+
+    expect(createdViews).toHaveLength(0);
+    expect(shell.getState().activeMode).toBe('telegram');
+
+    shell.setBounds({x: 0, y: 42, width: 1280, height: 818});
+
+    await shell.switchMode('x');
+    expect(createdViews).toHaveLength(1);
+    expect(childViews).toHaveLength(1);
+    expect(createdViews[0].bounds).toEqual({x: 0, y: 42, width: 1280, height: 818});
+    expect(createdViews[0].visible).toBe(true);
+
+    // Opening a renderer overlay detaches the WebContentsView without destroying it
+    shell.setOverlayVisible(true);
+    expect(childViews).toHaveLength(0);
+    expect(createdViews[0].visible).toBe(false);
+    expect(createdViews[0].webContents.isDestroyed()).toBe(false);
+
+    // Closing overlay reattaches the same view with preserved bounds
+    shell.setOverlayVisible(false);
+    expect(childViews).toHaveLength(1);
+    expect(createdViews[0].visible).toBe(true);
+    expect(createdViews[0].bounds).toEqual({x: 0, y: 42, width: 1280, height: 818});
+
+    // Switching to Telegram detaches X while keeping its WebContents alive
+    await shell.switchMode('telegram');
+    expect(childViews).toHaveLength(0);
+    expect(createdViews[0].webContents.isDestroyed()).toBe(false);
+
+    // Switching back to X reuses the existing instance instead of creating a second view
+    await shell.switchMode('x');
+    expect(createdViews).toHaveLength(1);
+    expect(childViews).toHaveLength(1);
+    expect(mainWindow.webContents.send).toHaveBeenCalledWith(MULTIMODAL_CHANNELS.stateChanged, expect.any(Object));
+  });
+
+  it('fully enables WebRTC permissions, screen capture, backgroundThrottling=false, and unmuted audio for WhatsApp Web', async() => {
+    const {createdViews, desktopCapturer, partitionSessions, shell} = createHarness();
+
+    await shell.switchMode('whatsapp');
+    const waView = createdViews[0];
+    const waSession = partitionSessions.get('persist:ugram-whatsapp');
+
+    expect(waView.options.webPreferences).toMatchObject({
+      partition:            'persist:ugram-whatsapp',
+      contextIsolation:     true,
+      sandbox:              true,
+      nodeIntegration:      false,
+      backgroundThrottling: false
+    });
+    expect(waView.webContents.setAudioMuted).toHaveBeenCalledWith(false);
+    expect(waView.webContents.isAudioMuted()).toBe(false);
+
+    expect(waSession.setUserAgent).toHaveBeenCalledWith(shell.cleanUserAgent);
+    expect(waSession.setPermissionRequestHandler).toHaveBeenCalledOnce();
+    expect(waSession.setPermissionCheckHandler).toHaveBeenCalledOnce();
+    expect(waSession.setDisplayMediaRequestHandler).toHaveBeenCalledOnce();
+
+    const requestHandler = waSession.setPermissionRequestHandler.mock.calls[0][0];
+    const checkHandler = waSession.setPermissionCheckHandler.mock.calls[0][0];
+    const displayMediaHandler = waSession.setDisplayMediaRequestHandler.mock.calls[0][0];
+
+    const webrtcPermissions = [
+      'media',
+      'mediaKeySystem',
+      'audioCapture',
+      'videoCapture',
+      'display-capture',
+      'speaker-selection',
+      'notifications',
+      'clipboard-read',
+      'clipboard-sanitized-write',
+      'fullscreen',
+      'pointerLock',
+      'hid'
+    ];
+
+    for(const permission of webrtcPermissions) {
+      const cb = vi.fn();
+      requestHandler(waView.webContents, permission, cb, {requestingUrl: 'https://web.whatsapp.com/'});
+      expect(cb).toHaveBeenCalledWith(true);
+      expect(checkHandler(waView.webContents, permission, 'https://web.whatsapp.com')).toBe(true);
+    }
+
+    // Untrusted origin is rejected
+    const untrustedCb = vi.fn();
+    requestHandler(waView.webContents, 'media', untrustedCb, {requestingUrl: 'https://evil.example.com/'});
+    expect(untrustedCb).toHaveBeenCalledWith(false);
+    expect(checkHandler(waView.webContents, 'media', 'https://evil.example.com')).toBe(false);
+
+    // Display media handler resolves desktopCapturer sources for WebRTC screen sharing
+    const displayCb = vi.fn();
+    await displayMediaHandler({securityOrigin: 'https://web.whatsapp.com', audioRequested: true}, displayCb);
+    expect(desktopCapturer.getSources).toHaveBeenCalledWith({types: ['screen', 'window']});
+    expect(displayCb).toHaveBeenCalledWith({
+      video: {id: 'screen:0:0', name: 'Entire Screen'},
+      audio: 'loopback'
+    });
+
+    // Switching away to Telegram keeps WhatsApp WebContents alive and unmuted so calls do not drop
+    await shell.switchMode('telegram');
+    expect(waView.webContents.isDestroyed()).toBe(false);
+    expect(waView.webContents.isAudioMuted()).toBe(false);
+  });
+
+  it('builds native context menu bridge actions and forwards clicks to share handler', async() => {
+    const {createdViews, menuTemplates, onShareFromView, shell} = createHarness();
+
+    await shell.switchMode('x');
+    const xWc = createdViews[0].webContents;
+    xWc.emit('context-menu', {}, {
+      selectionText: 'Breaking news',
+      linkURL:       'https://x.com/user/status/123',
+      srcURL:        'https://pbs.twimg.com/media/photo.jpg',
+      pageURL:       'https://x.com/home',
+      mediaType:     'image',
+      isEditable:    false,
+      x:             10,
+      y:             20
+    });
+
+    const template = menuTemplates[0];
+    const labels = template.map((item) => item.label).filter(Boolean);
+    expect(labels).toContain('Share to Telegram');
+    expect(labels).toContain('Share to WhatsApp');
+    expect(labels).toContain('Save to Ugram Bridge');
+    expect(labels).toContain('Inspect Element');
+
+    const shareToTelegram = template.find((item) => item.label === 'Share to Telegram');
+    shareToTelegram.click();
+
+    expect(onShareFromView).toHaveBeenCalledWith(expect.objectContaining({
+      source: 'x',
+      target: 'telegram',
+      text:   'Breaking news',
+      url:    'https://x.com/user/status/123',
+      srcURL: 'https://pbs.twimg.com/media/photo.jpg',
+      kind:   'media'
+    }));
+  });
+
+  it('caps console ring buffers at 200 entries per target and supports service badge, share delivery, and hot script injection', async() => {
+    const {createdViews, ipcListeners, mainWebContents, shell} = createHarness();
+
+    for(let i = 0; i < MAX_CONSOLE_ENTRIES + 25; ++i) {
+      mainWebContents.emit('console-message', {level: 'info', message: `msg-${i}`, sourceId: 'app.js', lineNumber: i});
+    }
+
+    const logs = shell.getConsoleLogs('telegram');
+    expect(logs.entries).toHaveLength(MAX_CONSOLE_ENTRIES);
+    expect(logs.entries[0].message).toBe('msg-25');
+    expect(logs.entries.at(-1).message).toBe(`msg-${MAX_CONSOLE_ENTRIES + 24}`);
+
+    await shell.switchMode('whatsapp');
+    const waWc = createdViews[0].webContents;
+
+    // Unread badge update from servicePreload
+    ipcListeners.get(SERVICE_INTERNAL_CHANNELS.badge)({sender: waWc}, {unreadCount: 7, title: '(7) WhatsApp'});
+    expect(shell.getState().views.whatsapp.unreadCount).toBe(7);
+
+    // Hot script injection
+    await expect(shell.injectScript('whatsapp', '1 + 2')).resolves.toBe('eval:1 + 2');
+
+    // Share delivery round-trip
+    waWc.send.mockImplementationOnce((_channel, {requestId}) => {
+      ipcListeners.get(SERVICE_INTERNAL_CHANNELS.receiveShareResult)(
+        {sender: waWc},
+        {requestId, result: {delivered: true, method: 'composer', reason: null}}
+      );
+    });
+
+    const delivery = await shell.deliverShareToView('whatsapp', {text: 'hello'});
+    expect(delivery).toEqual({delivered: true, method: 'composer', reason: null});
+
+    shell.destroy();
+    expect(waWc.close).toHaveBeenCalledOnce();
+  });
+});

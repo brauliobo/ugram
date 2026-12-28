@@ -8,6 +8,8 @@ const preloadSource = readFileSync(path.join(process.cwd(), 'electron/preload.js
 function loadPreload(platform) {
   let exposedHelpers;
   const sentMessages = [];
+  const invokedMessages = [];
+  const listeners = new Map();
 
   runInNewContext(preloadSource, {
     process: {platform},
@@ -21,20 +23,43 @@ function loadPreload(platform) {
           }
         },
         ipcRenderer: {
-          send: (...message) => sentMessages.push(message)
+          send: (...message) => sentMessages.push(message),
+          invoke: (...message) => {
+            invokedMessages.push(message);
+            return Promise.resolve({ok: true});
+          },
+          on: (channel, fn) => {
+            if(!listeners.has(channel)) listeners.set(channel, new Set());
+            listeners.get(channel).add(fn);
+          },
+          removeListener: (channel, fn) => {
+            listeners.get(channel)?.delete(fn);
+          }
         }
       };
     }
   });
 
-  return {helpers: exposedHelpers, sentMessages};
+  const emit = (channel, payload) => {
+    for(const fn of listeners.get(channel) || []) {
+      fn({}, payload);
+    }
+  };
+
+  return {emit, helpers: exposedHelpers, invokedMessages, listeners, sentMessages};
 }
 
-describe('Electron preload window shell bridge', () => {
-  it('exposes only the shell actions and platform state required by the renderer', () => {
-    const {helpers, sentMessages} = loadPreload('linux');
+describe('Electron preload window shell, multimodal, and bridge APIs', () => {
+  it('exposes the shell, multimodal, and bridge APIs required by the renderer', async() => {
+    const {emit, helpers, invokedMessages, listeners, sentMessages} = loadPreload('linux');
 
-    expect(Object.keys(helpers)).toEqual(['openExternal', 'setContentProtection', 'windowControls']);
+    expect(Object.keys(helpers)).toEqual([
+      'openExternal',
+      'setContentProtection',
+      'windowControls',
+      'multimodal',
+      'bridge'
+    ]);
     expect(Object.keys(helpers.windowControls)).toEqual([
       'platform',
       'isCustomWindow',
@@ -42,8 +67,28 @@ describe('Electron preload window shell bridge', () => {
       'minimize',
       'toggleMaximize'
     ]);
+    expect(Object.keys(helpers.multimodal)).toEqual([
+      'getState',
+      'switchMode',
+      'setBounds',
+      'setOverlayVisible',
+      'navigate',
+      'reload',
+      'goBack',
+      'goForward',
+      'openExternalView',
+      'onStateChange'
+    ]);
+    expect(Object.keys(helpers.bridge)).toEqual([
+      'share',
+      'getHistory',
+      'clearHistory',
+      'deliver',
+      'onIncoming',
+      'onUpdate'
+    ]);
     expect(helpers.windowControls).toMatchObject({
-      platform:        'linux',
+      platform:       'linux',
       isCustomWindow: true
     });
 
@@ -60,13 +105,68 @@ describe('Electron preload window shell bridge', () => {
       ['ugram-window-minimize'],
       ['ugram-window-toggle-maximize']
     ]);
+
+    await helpers.multimodal.getState();
+    await helpers.multimodal.switchMode('x');
+    await helpers.multimodal.setBounds({x: 0, y: 40, width: 1200, height: 800});
+    await helpers.multimodal.setOverlayVisible(1);
+    await helpers.multimodal.navigate('x', 'https://x.com/explore');
+    await helpers.multimodal.reload('whatsapp', {ignoreCache: true});
+    await helpers.multimodal.goBack('x');
+    await helpers.multimodal.goForward('x');
+    await helpers.multimodal.openExternalView('whatsapp');
+
+    await helpers.bridge.share({source: 'telegram', target: 'x', text: 'hi'});
+    await helpers.bridge.getHistory({limit: 10});
+    await helpers.bridge.clearHistory();
+    await helpers.bridge.deliver({id: 'abc', target: 'whatsapp'});
+
+    expect(invokedMessages).toEqual([
+      ['ugram-multimodal-get-state'],
+      ['ugram-multimodal-switch-mode', 'x'],
+      ['ugram-multimodal-set-bounds', {x: 0, y: 40, width: 1200, height: 800}],
+      ['ugram-multimodal-set-overlay-visible', true],
+      ['ugram-multimodal-navigate', {target: 'x', url: 'https://x.com/explore'}],
+      ['ugram-multimodal-reload', {target: 'whatsapp', ignoreCache: true}],
+      ['ugram-multimodal-go-back', 'x'],
+      ['ugram-multimodal-go-forward', 'x'],
+      ['ugram-multimodal-open-external-view', 'whatsapp'],
+      ['ugram-bridge-share', {source: 'telegram', target: 'x', text: 'hi'}],
+      ['ugram-bridge-get-history', {limit: 10}],
+      ['ugram-bridge-clear-history'],
+      ['ugram-bridge-deliver', {id: 'abc', target: 'whatsapp'}]
+    ]);
+
+    const stateEvents = [];
+    const incomingEvents = [];
+    const updateEvents = [];
+
+    const unsubState = helpers.multimodal.onStateChange((payload) => stateEvents.push(payload));
+    const unsubIncoming = helpers.bridge.onIncoming((payload) => incomingEvents.push(payload));
+    const unsubUpdate = helpers.bridge.onUpdate((payload) => updateEvents.push(payload));
+
+    emit('ugram-multimodal-state-changed', {activeMode: 'x'});
+    emit('ugram-bridge-incoming', {id: '1'});
+    emit('ugram-bridge-updated', {history: []});
+
+    expect(stateEvents).toEqual([{activeMode: 'x'}]);
+    expect(incomingEvents).toEqual([{id: '1'}]);
+    expect(updateEvents).toEqual([{history: []}]);
+
+    unsubState();
+    unsubIncoming();
+    unsubUpdate();
+
+    expect(listeners.get('ugram-multimodal-state-changed').size).toBe(0);
+    expect(listeners.get('ugram-bridge-incoming').size).toBe(0);
+    expect(listeners.get('ugram-bridge-updated').size).toBe(0);
   });
 
   it('reports native macOS controls without enabling the custom shell', () => {
     const {helpers} = loadPreload('darwin');
 
     expect(helpers.windowControls).toMatchObject({
-      platform:        'darwin',
+      platform:       'darwin',
       isCustomWindow: false
     });
   });

@@ -30,25 +30,43 @@ describe('Electron Linux display backend', () => {
   });
 
   it('applies both Chromium ozone switches for Linux', () => {
-    const commandLine = {appendSwitch: vi.fn()};
+    const commandLine = {appendSwitch: vi.fn(), getSwitchValue: vi.fn(() => '')};
 
     configureDisplayBackend(commandLine, {
       platform: 'linux',
-      env: {DISPLAY: ':99'}
+      env:      {DISPLAY: ':99'}
     });
 
     expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform', 'x11');
     expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform-hint', 'x11');
+    expect(commandLine.appendSwitch).not.toHaveBeenCalledWith('enable-features', expect.anything());
+  });
+
+  it('enables WebRTCPipeWireCapturer on Linux Wayland without duplicating features', () => {
+    const commandLine = {appendSwitch: vi.fn(), getSwitchValue: vi.fn(() => 'UseOzonePlatform')};
+
+    configureDisplayBackend(commandLine, {
+      platform: 'linux',
+      env:      {WAYLAND_DISPLAY: 'wayland-0'}
+    });
+
+    expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform', 'wayland');
+    expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform-hint', 'wayland');
+    expect(commandLine.appendSwitch).toHaveBeenCalledWith('enable-features', 'UseOzonePlatform,WebRTCPipeWireCapturer');
   });
 
   it('prepends launch switches without changing Darwin arguments', () => {
     expect(getElectronLaunchArgs(['.'], {
       platform: 'linux',
-      env: {DISPLAY: ':99'}
+      env:      {DISPLAY: ':99'}
     })).toEqual(['--ozone-platform=x11', '--ozone-platform-hint=x11', '.']);
     expect(getElectronLaunchArgs(['.'], {
+      platform: 'linux',
+      env:      {WAYLAND_DISPLAY: 'wayland-0'}
+    })).toEqual(['--ozone-platform=wayland', '--ozone-platform-hint=wayland', '--enable-features=WebRTCPipeWireCapturer', '.']);
+    expect(getElectronLaunchArgs(['.'], {
       platform: 'darwin',
-      env: {DISPLAY: ':99'}
+      env:      {DISPLAY: ':99'}
     })).toEqual(['.']);
   });
 });

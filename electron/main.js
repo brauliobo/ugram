@@ -2,9 +2,24 @@ const fs              = require('node:fs/promises');
 const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
-const {app, BrowserWindow, ipcMain, net, protocol, session, shell} = require('electron');
+const {
+  app,
+  BrowserWindow,
+  clipboard,
+  desktopCapturer,
+  ipcMain,
+  Menu,
+  nativeImage,
+  net,
+  protocol,
+  session,
+  shell,
+  WebContentsView
+} = require('electron');
 const {startDevControl} = require('./devControl');
 const {configureDisplayBackend} = require('./displayBackend');
+const {createMultimodalShell} = require('./multimodalShell');
+const {createShareBridge} = require('./shareBridge');
 const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
@@ -20,6 +35,8 @@ const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADAT
   path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
 
 configureDisplayBackend(app.commandLine);
+// Keep WebRTC call ringtones and remote audio/video tracks unblocked across Telegram, WhatsApp, and X.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 protocol.registerSchemesAsPrivileged([{
   scheme:     APP_PROTOCOL,
@@ -32,6 +49,11 @@ protocol.registerSchemesAsPrivileged([{
 }]);
 
 const isDev = !app.isPackaged && !LOAD_FROM_DIST;
+
+let currentMainWindow = null;
+let currentMultimodal = null;
+let currentShareBridge = null;
+let devControl = null;
 
 function getDistPath() {
   return path.join(app.getAppPath(), 'dist');
@@ -126,6 +148,52 @@ function installMacOSTitlebarDragRegion(mainWindow) {
   });
 }
 
+function attachWindowServices(mainWindow) {
+  currentShareBridge?.destroy();
+  currentMultimodal?.destroy();
+
+  const multimodal = createMultimodalShell({
+    mainWindow,
+    WebContentsView,
+    session,
+    Menu,
+    ipcMain,
+    desktopCapturer,
+    openExternal,
+    isDev,
+    servicePreloadPath: path.join(__dirname, 'servicePreload.js')
+  });
+
+  const shareBridge = createShareBridge({
+    mainWindow,
+    multimodal,
+    ipcMain,
+    clipboard,
+    nativeImage,
+    fetchImpl: (url) => net.fetch(url)
+  });
+
+  multimodal.setShareHandler((payload) => shareBridge.share(payload));
+
+  currentMainWindow = mainWindow;
+  currentMultimodal = multimodal;
+  currentShareBridge = shareBridge;
+
+  mainWindow.once('closed', () => {
+    if(currentShareBridge === shareBridge) {
+      shareBridge.destroy();
+      currentShareBridge = null;
+    }
+    if(currentMultimodal === multimodal) {
+      multimodal.destroy();
+      currentMultimodal = null;
+    }
+    if(currentMainWindow === mainWindow) {
+      currentMainWindow = null;
+    }
+  });
+}
+
 async function createMainWindow() {
   const mainWindow = new BrowserWindow(getMainWindowOptions({
     platform:    process.platform,
@@ -134,6 +202,7 @@ async function createMainWindow() {
   }));
 
   installMacOSTitlebarDragRegion(mainWindow);
+  attachWindowServices(mainWindow);
 
   mainWindow.once('ready-to-show', () => showWindow(mainWindow));
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {
@@ -176,12 +245,10 @@ async function clearDevOriginStorage() {
   // A previous Vite session can leave a service worker intercepting current modules.
   // Keep auth and app state by clearing only this dev origin's worker/cache stores.
   await session.defaultSession.clearStorageData({
-    origin: new URL(DEV_SERVER_URL).origin,
+    origin:   new URL(DEV_SERVER_URL).origin,
     storages: ['serviceworkers', 'cachestorage']
   });
 }
-
-let devControl;
 
 app.whenReady().then(async() => {
   await clearDevOriginStorage();
@@ -196,14 +263,20 @@ app.whenReady().then(async() => {
   });
   registerWindowShellIpc(ipcMain, BrowserWindow);
 
-  const mainWindow = await createMainWindow();
+  await createMainWindow();
 
   devControl = await startDevControl({
     isPackaged:      app.isPackaged,
     loadFromDist:    LOAD_FROM_DIST,
     explicitEnabled: DEV_CONTROL_ENABLED,
     metadataPath:    DEV_CONTROL_METADATA_PATH,
-    getWindow:       () => mainWindow.isDestroyed() ? BrowserWindow.getAllWindows()[0] : mainWindow
+    rootDir:         path.resolve(__dirname, '..'),
+    getApp:          () => app,
+    getWindow:       () => (currentMainWindow && !currentMainWindow.isDestroyed())
+      ? currentMainWindow
+      : BrowserWindow.getAllWindows()[0],
+    getMultimodal:   () => currentMultimodal,
+    getBridge:       () => currentShareBridge
   });
 
   app.on('activate', () => {
