@@ -87,38 +87,37 @@ describe('folders store recovery', () => {
         for (const filter of [allChats, firstFolder, secondFolder]) {
             mocks.filters.set(filter.id, filter);
         }
-        const useFolders = (yield import('@helpers/solid/folders')).default;
-        const store = useFolders();
+        const {foldersSource: store} = yield import('@stores/folders');
         const selectFolder = vi.fn();
         store.setOnClick(() => selectFolder);
         yield store.hydrateFilters([allChats, firstFolder, secondFolder]);
-        expect(store.folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
+        expect(store.getSnapshot().folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
         yield mocks.emit('filter_delete', firstFolder);
         yield mocks.emit('filter_delete', secondFolder);
-        expect(store.folderItems.map(({ id }) => id)).toEqual([0]);
+        expect(store.getSnapshot().folderItems.map(({ id }) => id)).toEqual([0]);
         yield store.hydrateFilters([allChats, firstFolder, secondFolder]);
-        expect(store.folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
+        expect(store.getSnapshot().folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
         yield mocks.emit('filter_delete', firstFolder);
         yield mocks.emit('filter_delete', secondFolder);
         yield mocks.emit('filter_new', firstFolder);
         yield mocks.emit('filter_new', secondFolder);
-        expect(store.folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
+        expect(store.getSnapshot().folderItems.map(({ id }) => id)).toEqual([0, 2, 3]);
         expect(mocks.listeners.get('filter_new')).toHaveLength(1);
         expect(mocks.listeners.get('filter_delete')).toHaveLength(1);
     }));
     it('optimistically reorders by id, keeps selection attached, and reconciles omitted ids', () => __awaiter(void 0, void 0, void 0, function* () {
         const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
         filters.forEach((filter) => mocks.filters.set(filter.id, filter));
-        const store = (yield import('@helpers/solid/folders')).default();
+        const {foldersSource: store} = yield import('@stores/folders');
         yield store.hydrateFilters(filters);
         store.setSelectedFolderId(3);
         const promise = store.requestFolderOrder([0, 3, 2]);
-        expect(store.folderItems.map(({id}) => id)).toEqual([0, 3, 2, 4]);
-        expect(store.selectedFolderId()).toBe(3);
+        expect(store.getSnapshot().folderItems.map(({id}) => id)).toEqual([0, 3, 2, 4]);
+        expect(store.getSnapshot().selectedFolderId).toBe(3);
         yield promise;
         expect(mocks.rootScope.managers.filtersStorage.updateDialogFiltersOrder).toHaveBeenCalledWith([0, 3, 2, 4]);
         yield mocks.emit('filter_order', [0, 4, 3, 2]);
-        expect(store.folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
+        expect(store.getSnapshot().folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
     }));
     it('does not roll back a newer order when an older request fails', () => __awaiter(void 0, void 0, void 0, function* () {
         let rejectFirst;
@@ -128,14 +127,14 @@ describe('folders store recovery', () => {
             .mockResolvedValueOnce(undefined);
         const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3), makeFilter(4, 4)];
         filters.forEach((filter) => mocks.filters.set(filter.id, filter));
-        const store = (yield import('@helpers/solid/folders')).default();
+        const {foldersSource: store} = yield import('@stores/folders');
         yield store.hydrateFilters(filters);
         const older = store.requestFolderOrder([0, 3, 2, 4]);
         const newer = store.requestFolderOrder([0, 4, 3, 2]);
         yield newer;
         rejectFirst(new Error('stale'));
         yield older;
-        expect(store.folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
+        expect(store.getSnapshot().folderItems.map(({id}) => id)).toEqual([0, 4, 3, 2]);
     }));
     it('locks All Chats for standard accounts and lets Premium reorder it', () => __awaiter(void 0, void 0, void 0, function* () {
         const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3)];

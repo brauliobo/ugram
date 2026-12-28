@@ -120,33 +120,8 @@ describe('peers store', () => {
     expect(store.reconcilePeer(chatPeerId, undefined)).toBe(false);
   });
 
-  test('keeps dynamic legacy Solid accessors reactive through the single bridge', async() => {
-    const {createRoot, createSignal} = await import('solid-js');
-    const {usePeer} = await import('@helpers/solid/peers');
-    const {reconcilePeer} = await import('./peers');
-    const firstPeerId = 9_001;
-    const secondPeerId = 9_002;
-    reconcilePeer(firstPeerId, {_: 'user', first_name: 'First', id: firstPeerId});
-    reconcilePeer(secondPeerId, {_: 'user', first_name: 'Second', id: secondPeerId});
-
-    createRoot((dispose) => {
-      const [selectedPeerId, setSelectedPeerId] = createSignal(firstPeerId);
-      const peer = usePeer(selectedPeerId);
-      expect(peer().first_name).toBe('First');
-      reconcilePeer(firstPeerId, {_: 'user', first_name: 'Updated', id: firstPeerId});
-      expect(peer().first_name).toBe('Updated');
-      setSelectedPeerId(secondPeerId);
-      expect(peer().first_name).toBe('Second');
-      dispose();
-    });
-
-    reconcilePeer(firstPeerId, undefined);
-    reconcilePeer(secondPeerId, undefined);
-  });
-
-  test('keeps the source framework neutral and legacy reactivity behind one bridge', () => {
+  test('keeps the source framework neutral with zero Solid bridge dependencies', () => {
     const source = fs.readFileSync(path.resolve('src/stores/peers.js'), 'utf8');
-    const bridge = fs.readFileSync(path.resolve('src/helpers/solid/peers.js'), 'utf8');
     const vueAdapter = fs.readFileSync(path.resolve('src/vue/adapters/peers.js'), 'utf8');
     const vueComposable = fs.readFileSync(path.resolve('src/vue/composables/usePeers.js'), 'utf8');
     const vueProfile = fs.readFileSync(path.resolve('src/vue/settings/settingsOverviewProfileController.js'), 'utf8');
@@ -154,10 +129,9 @@ describe('peers store', () => {
       .filter(({path: file}) => !file.includes('.test.') && !excludedVueE2eSources.has(file));
     const vuePeerConsumers = vueProductionSources.filter(({source: file}) => file.includes("from '@stores/peers'"));
 
+    expect(fs.existsSync(path.resolve('src/helpers/solid/peers.js'))).toBe(false);
     expect(source).toContain('from \'@helpers/observableSnapshot\'');
     expect(source).not.toMatch(/solid-js|@helpers\/solid|rootScope|appPeersManager|Promise|async|await/);
-    expect(bridge).toContain('from \'@stores/peers\'');
-    expect(bridge).toContain('from \'solid-js/store\'');
     expect(vueAdapter).toContain('from \'@stores/peers\'');
     expect(vueProfile).toContain('from \'@stores/peers\'');
     expect(vueComposable).toContain('createPeersAdapter');

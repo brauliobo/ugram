@@ -5,12 +5,10 @@ import {getIconContent} from '@components/icon';
 const props = defineProps({
   items: {type: Array, required: true},
   initialSelectedId: {type: String, default: 'chats'},
-  moreLabel: {type: String, default: 'More'},
   desktop: {type: Boolean, default: true}
 });
 
 const root = ref();
-const moreButton = ref();
 const selectedId = ref(props.initialSelectedId);
 const isDesktop = ref(props.desktop);
 
@@ -36,8 +34,7 @@ function getElements() {
 
   return {
     bottomBar: root.value,
-    buttons,
-    moreButton: moreButton.value
+    buttons
   };
 }
 
@@ -67,12 +64,4 @@ nav.ugram-sidebar-bottom-bar(
     @click="onItemClick(item, $event)"
   )
     span.tgico.button-icon(aria-hidden="true") {{ getIconContent(item.icon) }}
-  button.btn-icon.ugram-sidebar-bottom-bar__button.sidebar-tools-button(
-    ref="moreButton"
-    type="button"
-    data-testid="desktop-sidebar-more"
-    :aria-label="props.moreLabel"
-    :title="props.moreLabel"
-  )
-    span.tgico.button-icon(aria-hidden="true") {{ getIconContent('more') }}
 </template>

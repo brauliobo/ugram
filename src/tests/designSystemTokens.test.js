@@ -119,4 +119,18 @@ describe('design system tokens & chatlist hygiene', () => {
     expect(chatlistCss).toMatch(/--row-subtitle-size:\s*var\(--ds-text-base\)/);
     expect(chatlistCss).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
+
+  it('prevents ugram.scss from overriding canonical --type-* tokens and preserves topbar/pinned-message layout guards', () => {
+    const ugramCss = stripScssComments(readRepoFile('src/ugram/scss/ugram.scss'));
+    expect(ugramCss).not.toMatch(/--type-(?:caption|secondary|body|row-title|composer|topbar)-size\s*:/);
+
+    const topbarCss = stripScssComments(readRepoFile('src/scss/partials/_chatTopbar.scss'));
+    expect(topbarCss).not.toMatch(/&-button\s*\{[^}]*\bpadding\s*:\s*0\s*;/);
+
+    const pinnedJs = readRepoFile('src/components/chat/pinnedMessage.js');
+    expect(pinnedJs).toContain("TopbarPlate.Body({modifier: 'message'");
+    expect(pinnedJs).toContain("TopbarPlate.Content({modifier: 'message'})");
+    expect(pinnedJs).toContain("TopbarPlate.Title({modifier: 'message'})");
+    expect(pinnedJs).toContain("TopbarPlate.Subtitle({modifier: 'message'})");
+  });
 });

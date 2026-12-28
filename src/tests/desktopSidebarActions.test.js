@@ -10,19 +10,16 @@ describe('desktop sidebar action consolidation', () => {
         expect(foldersSource).not.toContain('menuButton');
         expect(foldersMountSource).not.toContain('createToolsMenu(refs.menuButton');
     });
-    it('keeps the existing tools menu reachable from the desktop bottom bar', () => {
-        expect(sidebarSource).toContain('ButtonIcon(\'more\', { noRipple: true })');
-        expect(sidebarSource).toContain('moreButton.dataset.testid = \'desktop-sidebar-more\'');
-        expect(sidebarSource).toContain('this.createToolsMenu(moreButton, { top: 8, bottom: 8 }, \'top-right\')');
-        expect(sidebarSource).toContain('moreButton.append(this.totalNotificationsCount)');
+    it('omits the redundant 3-dots more button from the desktop bottom bar and keeps the header menu active', () => {
+        expect(sidebarSource).not.toContain("moreButton.dataset.testid = 'desktop-sidebar-more'");
+        expect(sidebarSource).toContain("this.toolsBtn.classList.add('sidebar-tools-button')");
     });
-    it('retains the four primary desktop destinations beside the menu affordance', () => {
+    it('retains the four primary desktop destinations', () => {
         expect(sidebarSource).toMatch(/addButton\('contacts', 'user', DESKTOP_BOTTOM_BAR_LABELS\[0\],[\s\S]*?addButton\('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?addButton\('chats', 'message', DESKTOP_BOTTOM_BAR_LABELS\[2\],[\s\S]*?addButton\('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS\[3\]/);
         expect(sidebarSource).toContain("button.dataset.navigationId = id");
         expect(sidebarSource).toContain("button.setAttribute('aria-current', 'page')");
     });
-    it('moves header-menu ownership across the shared desktop breakpoint', () => {
-        expect(sidebarSource).toContain("this.toolsBtn.classList.toggle('sidebar-tools-button', !desktop)");
+    it('updates desktop navigation presentation across breakpoints', () => {
         expect(sidebarSource).toContain('this.updateDesktopNavigationPresentation();');
     });
 });

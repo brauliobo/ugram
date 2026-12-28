@@ -93,7 +93,7 @@ describe('Wave 1D Vue 3.6 Vapor + Pug migration', () => {
     });
 
     try {
-      const {bottomBar, buttons, moreButton} = region.instance.getElements();
+      const {bottomBar, buttons} = region.instance.getElements();
       expect(bottomBar).toBeInstanceOf(HTMLElement);
       expect(bottomBar.tagName).toBe('NAV');
       expect(bottomBar.classList.contains('ugram-sidebar-bottom-bar')).toBe(true);
@@ -108,12 +108,7 @@ describe('Wave 1D Vue 3.6 Vapor + Pug migration', () => {
       expect(buttons.get('contacts').hasAttribute('aria-current')).toBe(false);
       expect(buttons.get('contacts').getAttribute('aria-label')).toBe('Contacts');
       expect(buttons.get('contacts').querySelector('.tgico.button-icon')).not.toBeNull();
-
-      expect(moreButton).toBeInstanceOf(HTMLElement);
-      expect(moreButton.dataset.testid).toBe('desktop-sidebar-more');
-      expect(moreButton.classList.contains('ugram-sidebar-bottom-bar__button')).toBe(true);
-      expect(moreButton.classList.contains('sidebar-tools-button')).toBe(true);
-      expect(moreButton.getAttribute('aria-label')).toBe('More');
+      expect(bottomBar.querySelector('[data-testid="desktop-sidebar-more"]')).toBeNull();
 
       buttons.get('contacts').click();
       buttons.get('calls').click();

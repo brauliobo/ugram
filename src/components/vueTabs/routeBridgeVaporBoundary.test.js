@@ -48,15 +48,12 @@ describe('route/runtime Vapor bridge', () => {
 
     it('keeps sidebar state subscriptions framework-neutral', () => {
         const source = readSource('components/sidebarLeft/index.js');
-        const helper = readSource('helpers/solid/foldersSidebar.js');
 
         expect(source).not.toMatch(/from ['"]solid-js['"]/);
         expect(source).not.toMatch(/\bcreateRoot\b|\bcreateEffect\b/);
         expect(source).toContain('from \'@stores/foldersSidebar\'');
         expect(source).toContain('from \'@stores/appSettings\'');
         expect(source).toContain('subscribeAccessor');
-        expect(helper).not.toContain('solid-js');
-        expect(helper).toContain('from \'@stores/foldersSidebar\'');
     });
 
     it('uses a neutral tab registry for route-to-route lookups', () => {

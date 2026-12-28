@@ -27,13 +27,13 @@ import {translatesMessage} from '@components/chat/chatType';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
     fragment.append(menu);
-    const body = TopbarPlate.Body({class: 'hover-primary-effect', onClick: onFollow});
+    const body = TopbarPlate.Body({modifier: 'message', class: 'hover-primary-effect', onClick: onFollow});
     body.append(border);
-    const content = TopbarPlate.Content({});
+    const content = TopbarPlate.Content({modifier: 'message'});
     content.append(mediaContainer);
-    const title = TopbarPlate.Title({});
+    const title = TopbarPlate.Title({modifier: 'message'});
     title.append(i18n('PinnedMessage'), document.createTextNode(' '), counterContainer);
-    const subtitle = TopbarPlate.Subtitle({});
+    const subtitle = TopbarPlate.Subtitle({modifier: 'message'});
     subtitle.append(subtitleContainer);
     content.append(title, subtitle);
     body.append(content);

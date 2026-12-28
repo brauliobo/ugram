@@ -12,9 +12,9 @@ const chatInputSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_
 const stateSource = readFileSync(resolve(process.cwd(), 'src/config/state.js'), 'utf8');
 describe('chat typography and forwarded-message layout', () => {
     it('defines a rem-based semantic scale for readable surfaces', () => {
-        expect(tokensSource).toContain('--ds-text-xs: .75rem;');
-        expect(tokensSource).toContain('--ds-text-lg: 1rem;');
-        expect(tokensSource).toContain('--ds-leading-message: 1.4375rem;');
+        expect(tokensSource).toContain('--ds-text-xs: .71875rem;');
+        expect(tokensSource).toContain('--ds-text-lg: .90625rem;');
+        expect(tokensSource).toContain('--ds-leading-message: 1.28125rem;');
         expect(typographySource).toContain('--type-caption-size: var(--ds-text-xs);');
         expect(typographySource).toContain('--type-message-size: var(--ds-text-lg);');
         expect(typographySource).toContain('--type-message-leading: var(--ds-leading-message);');
@@ -41,7 +41,7 @@ describe('chat typography and forwarded-message layout', () => {
         expect(bubbleSource).toContain('--max-width: min(calc(100% - var(--message-handhelds-margin)), var(--message-bubble-max-width)) !important');
         expect(baseSource).not.toContain('--messages-text-size:');
         expect(typographySource).toContain('--type-message-size: 1.0625rem;');
-        expect(stateSource).toContain('messagesTextSize: 16');
+        expect(stateSource).toContain('messagesTextSize: 14');
     });
     it('raises only chat message reading text and preserves document filename behavior', () => {
         expect(bubbleSource).toContain('font-size: var(--messages-text-size)');

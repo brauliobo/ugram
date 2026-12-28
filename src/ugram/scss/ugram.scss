@@ -26,39 +26,9 @@ html.is-ugram-ux-swift {
   --sidebar-item-selected-background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
   --sidebar-item-hover-background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
 
-  font-family: var(--ugram-ux-shell-font-family, -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", sans-serif);
+  font-family: var(--ds-font-sans);
 
-  // Keep the shared macOS surface legible without changing the user's
-  // message-size preference. Every role is derived from this single scale.
-  --type-caption-size: .9375rem;
-  --type-caption-leading: 1.25rem;
-  --type-secondary-size: 1rem;
-  --type-secondary-leading: 1.375rem;
-  --type-body-size: 1.0625rem;
-  --type-body-leading: 1.5rem;
-  --type-row-title-size: 1.125rem;
-  --type-row-title-leading: 1.5rem;
-  --type-composer-size: 1.0625rem;
-  --type-composer-leading: 1.5rem;
-    --type-topbar-size: 1.125rem;
-    --type-topbar-leading: 1.5rem;
-
-    @include respond-to(handhelds) {
-      --type-caption-size: .875rem;
-      --type-caption-leading: 1.1875rem;
-      --type-secondary-size: .9375rem;
-      --type-secondary-leading: 1.25rem;
-      --type-body-size: 1rem;
-      --type-body-leading: 1.375rem;
-      --type-row-title-size: 1.0625rem;
-      --type-row-title-leading: 1.4375rem;
-      --type-composer-size: 1rem;
-      --type-composer-leading: 1.375rem;
-      --type-topbar-size: 1.125rem;
-      --type-topbar-leading: 1.5rem;
-    }
-
-    .page-chats {
+  .page-chats {
     background-color: var(--ugram-shell-window-background);
   }
 
@@ -407,8 +377,8 @@ html.is-ugram-ux-swift {
 
   .settings-search-icon {
     flex: 0 0 auto;
-    margin-inline-end: .5rem;
-    font-size: 1rem;
+    margin-inline-end: var(--ds-space-2);
+    font-size: var(--ds-text-md);
   }
 
   .settings-search-input {
@@ -416,10 +386,10 @@ html.is-ugram-ux-swift {
     width: 100%;
     border: 0;
     outline: 0;
-    color: var(--primary-text-color);
+    color: var(--ds-text-primary);
     background: transparent;
-    font-size: .90625rem;
-    line-height: 1.25rem;
+    font-size: var(--ds-text-md);
+    line-height: var(--ds-leading-snug);
   }
 
   .settings-search-input::placeholder {

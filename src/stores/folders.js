@@ -62,6 +62,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
   let lastHydrationId = 0;
   let listenersInited = false;
   let orderRequestRevision = 0;
+  let pendingAllNotificationsTimer;
 
   const setSnapshot = (next) => observable.setSnapshot((current) => {
     const updated = typeof next === 'function' ? next(current) : next;
@@ -108,11 +109,17 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
   }
 
   function updateAllFolderNotifications() {
-    for(const folderItem of observable.getSnapshot().folderItems) {
-      if(folderItem.id) {
-        void updateFolderNotifications(folderItem.id);
-      }
+    if(pendingAllNotificationsTimer !== undefined) {
+      return;
     }
+    pendingAllNotificationsTimer = setTimeout(() => {
+      pendingAllNotificationsTimer = undefined;
+      for(const folderItem of observable.getSnapshot().folderItems) {
+        if(folderItem.id) {
+          void updateFolderNotifications(folderItem.id);
+        }
+      }
+    }, 150);
   }
 
   async function makeFolderItemPayload(filter) {

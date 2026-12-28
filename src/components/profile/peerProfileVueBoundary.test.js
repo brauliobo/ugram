@@ -99,14 +99,13 @@ describe('peer profile pure Vapor boundary', () => {
     expect(existsSync(resolve('src/components/peerProfileAvatars.js'))).toBe(false);
   });
 
-  it('removes only the profile callers while retaining shared Solid helpers', () => {
+  it('removes profile callers and retired Solid helpers', () => {
     const sharedMedia = read('src/components/sidebarRight/tabs/sharedMedia.js');
-    const helper = read('src/helpers/solid/wrapSolidComponent.js');
 
     expect(sharedMedia).toContain(`from '@components/profile/peerProfileMount'`);
     expect(sharedMedia).not.toContain('renderPeerProfile');
     expect(sharedMedia).not.toContain('HotReloadGuard,');
-    expect(helper).toContain('export function wrapSolidComponent');
+    expect(existsSync(resolve('src/helpers/solid/wrapSolidComponent.js'))).toBe(false);
   });
 
   it('keeps the transitive profile-owned graph free of legacy renderers', () => {

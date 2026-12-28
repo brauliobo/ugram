@@ -585,7 +585,7 @@ export class AppSidebarLeft extends SidebarSlider {
     updateDesktopNavigationPresentation() {
         var _a, _b;
         const desktop = this.isSwiftDesktopPresentation();
-        this.toolsBtn.classList.toggle('sidebar-tools-button', !desktop);
+        this.toolsBtn.classList.add('sidebar-tools-button');
         (_a = this.desktopBottomBarRegion) === null || _a === void 0 ? void 0 : _a.instance.setDesktop(desktop);
         (_b = this.desktopBottomBar) === null || _b === void 0 ? void 0 : _b.toggleAttribute('inert', !desktop);
         if(this.desktopBottomBar)
@@ -619,7 +619,6 @@ export class AppSidebarLeft extends SidebarSlider {
             props: {
                 items,
                 initialSelectedId: 'chats',
-                moreLabel: 'More',
                 desktop
             }
         });
@@ -630,13 +629,6 @@ export class AppSidebarLeft extends SidebarSlider {
             button.dataset.navigationId = id;
             this.desktopBottomBarButtons.set(id, button);
         });
-        const moreButton = elements.moreButton || ButtonIcon('more', { noRipple: true });
-        moreButton.dataset.testid = 'desktop-sidebar-more';
-        moreButton.append(this.totalNotificationsCount);
-        this.createToolsMenu(moreButton, { top: 8, bottom: 8 }, 'top-right');
-        // The desktop rail no longer owns the account/tools menu. Keep the
-        // existing header trigger for mobile and tablet layouts, but let the
-        // bottom-bar menu be the only desktop tools affordance.
         this.sidebarEl.append(bottomBar);
         this.setDesktopBottomBarSelection('chats');
         this.updateDesktopNavigationPresentation();
