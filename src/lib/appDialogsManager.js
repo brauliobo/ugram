@@ -1353,7 +1353,17 @@ export class AppDialogsManager {
             this.initedListeners = true;
         }
         haveFilters && this.showFiltersPromise && (await wrapPromiseWithMiddleware(this.showFiltersPromise));
-        this.managers.appNotificationsManager.getNotifyPeerTypeSettings();
+        this.managers.appNotificationsManager.getNotifyPeerTypeSettings().then((settings) => {
+            this.notifyPeerTypeSettings = settings;
+        }, noop);
+        rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
+            if(key && settings) {
+                this.notifyPeerTypeSettings = {
+                    ...(this.notifyPeerTypeSettings || {}),
+                    [key]: settings
+                };
+            }
+        });
         // await (await m(loadDialogsPromise)).renderPromise.catch(noop);
         this.managers.appMessagesManager.fillConversations();
         if (!this.suggestionContainer) {
@@ -2063,6 +2073,18 @@ export class AppDialogsManager {
                     this.lastActiveElements.add(elem);
                 }
             }
+            else if (elem) {
+                // Optimistically highlight the clicked chat row on mousedown (0ms visual feedback)
+                // instead of waiting for async setPeer -> peer_changed.
+                for (const prevEl of this.lastActiveElements) {
+                    if (prevEl !== elem) {
+                        this.setDialogActiveStatus(prevEl, false);
+                    }
+                }
+                this.lastActiveElements.clear();
+                this.setDialogActiveStatus(elem, true);
+                this.lastActiveElements.add(elem);
+            }
             if ((!threadId && !monoforumParentPeerId || lastMsgId) &&
                 this.xd.sortedList.list === list &&
                 this.xd !== this.xds[FOLDER_ID_ARCHIVE]) {
@@ -2414,7 +2436,19 @@ export class AppDialogsManager {
         const { peerId } = dialog;
         const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
         const notifySettings = dialog.notify_settings;
-        const hasExplicitMute = !isTopic && notifySettings && (notifySettings.mute_until !== undefined || notifySettings.silent !== undefined);
+        let localMuted;
+        if (!isTopic && notifySettings) {
+            if (notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
+                localMuted = isMuted(notifySettings);
+            }
+            else if (this.notifyPeerTypeSettings) {
+                const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
+                const typeSettings = this.notifyPeerTypeSettings[peerTypeKey];
+                if (typeSettings) {
+                    localMuted = isMuted(typeSettings);
+                }
+            }
+        }
         const localPinned = isTopic || isSaved || REAL_FOLDERS.has(this.filterId) ?
             !!dialog.pFlags?.pinned :
             (this.filtersRendered[this.filterId]?.filter?.pinnedPeerIds ?
@@ -2422,8 +2456,8 @@ export class AppDialogsManager {
                 undefined);
         const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
         const promises = Promise.all([
-            hasExplicitMute ?
-                isMuted(notifySettings) :
+            localMuted !== undefined ?
+                localMuted :
                 this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
             !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
             localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),

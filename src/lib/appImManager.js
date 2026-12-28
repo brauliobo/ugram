@@ -2857,18 +2857,8 @@ export class AppImManager extends EventListenerBase {
                     this.selectTab(APP_TABS.CHAT, animate);
                     return;
                 }
-                // window.requestAnimationFrame(() => {
-                setTimeout(() => {
-                    if(this.chat !== chat) {
-                        return;
-                    }
-                    setTimeout(() => {
-                        if(this.chat === chat) {
-                            this.chatsSelectTab(this.chat, undefined);
-                        }
-                    }, 0);
-                    this.selectTab(APP_TABS.CHAT, animate);
-                }, 0);
+                this.chatsSelectTab(this.chat, undefined);
+                this.selectTab(APP_TABS.CHAT, animate);
             };
             if(peerId) {
                 // Never let a slow worker/history/background promise make a chat click appear dead.

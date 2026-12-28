@@ -9823,32 +9823,27 @@ export default class ChatBubbles {
         const peerId = this.peerId;
         const isBroadcast = this.chat.isBroadcast;
         // console.time('appImManager call getHistory');
+        const isInitialOpen = this.getRenderedHistory(undefined, true).length === 0;
         const pageCount = Math.min(40, windowSize.height / 40 /*  * 1.25 */ | 0);
-        // const loadCount = Object.keys(this.bubbles).length > 0 ? 50 : pageCount;
-        const realLoadCount = isBroadcast ? 20 : (this.getRenderedHistory(undefined, true).length > 0 ? Math.max(35, pageCount) : pageCount);
-        // const realLoadCount = pageCount;//const realLoadCount = 50;
+        // Render only a tight viewport-filling slice on initial chat open (few messages
+        // before & after) so opening a chat is instant; remaining history streams on scroll.
+        const initialCount = Math.max(8, Math.min(12, Math.ceil(windowSize.height / 110) + 2));
+        const realLoadCount = isInitialOpen ?
+            initialCount :
+            (isBroadcast ? 20 : Math.max(30, pageCount));
         let loadCount = realLoadCount;
-        /* if(TEST_SCROLL) {
-          //loadCount = 1;
-          if(Object.keys(this.bubbles).length > 0)
-          return {cached: false, promise: Promise.resolve(true)};
-        } */
-        // if(TEST_SCROLL !== undefined) {
-        //   if(TEST_SCROLL) {
-        //     if(Object.keys(this.bubbles).length > 0) {
-        //       --TEST_SCROLL;
-        //     }
-        //   } else {
-        //     return {cached: false, promise: Promise.resolve(), waitPromise: Promise.resolve()};
-        //   }
-        // }
-        // //console.time('render history total');
         let backLimit = 0;
         if (isBackLimit) {
-            backLimit = loadCount;
-            if (!reverse) { // if not jump
-                loadCount = 0;
-                // maxId = this.appMessagesManager.incrementMessageId(maxId, 1);
+            if (isInitialOpen && reverse) {
+                const half = Math.max(4, Math.ceil(initialCount / 2));
+                backLimit = half;
+                loadCount = half;
+            }
+            else {
+                backLimit = loadCount;
+                if (!reverse) { // if not jump
+                    loadCount = 0;
+                }
             }
         }
         let additionalFullMids;

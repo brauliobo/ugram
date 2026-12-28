@@ -37,6 +37,10 @@ export function markBubbleUgramDeleted(bubble) {
 }
 export function decorateUgramHistoryBadge(options) {
     const {managers, bubble, message, timeSpan, middleware} = options;
+    const historySettings = appSettings.ugram?.history;
+    if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
+        return;
+    }
     managers.appUgramManager.getMessageHistorySummary(message.peerId, message.mid).then((summary) => {
         if(!middleware() || !(summary.edits || summary.deletions)) {
             return;

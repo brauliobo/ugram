@@ -63,6 +63,8 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
   let listenersInited = false;
   let orderRequestRevision = 0;
   let pendingAllNotificationsTimer;
+  const pendingFolderUnreadIds = new Set();
+  let pendingFolderUnreadTimer;
 
   const setSnapshot = (next) => observable.setSnapshot((current) => {
     const updated = typeof next === 'function' ? next(current) : next;
@@ -108,12 +110,29 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     });
   }
 
+  function scheduleFolderNotifications(folderId) {
+    if(pendingFolderUnreadTimer === undefined) {
+      void updateFolderNotifications(folderId);
+      pendingFolderUnreadTimer = setTimeout(() => {
+        pendingFolderUnreadTimer = undefined;
+        const ids = Array.from(pendingFolderUnreadIds);
+        pendingFolderUnreadIds.clear();
+        for(const id of ids) {
+          void updateFolderNotifications(id);
+        }
+      }, 120);
+      return;
+    }
+    pendingFolderUnreadIds.add(folderId);
+  }
+
   function updateAllFolderNotifications() {
     if(pendingAllNotificationsTimer !== undefined) {
       return;
     }
     pendingAllNotificationsTimer = setTimeout(() => {
       pendingAllNotificationsTimer = undefined;
+      pendingFolderUnreadIds.clear();
       for(const folderItem of observable.getSnapshot().folderItems) {
         if(folderItem.id) {
           void updateFolderNotifications(folderItem.id);
@@ -197,7 +216,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     });
     scope.addEventListener('folder_unread', (filter) => {
       if(filter.id >= 0) {
-        void updateFolderNotifications(filter.id);
+        scheduleFolderNotifications(filter.id);
       }
     });
     const onFilterUpsert = (filter) => {
