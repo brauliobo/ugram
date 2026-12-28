@@ -1,45 +1,71 @@
-import replaceContent from '@helpers/dom/replaceContent';
+import {mountVueRegion} from '@/vue';
 import OverlayClickHandler from '@helpers/overlayClickHandler';
-import { getOverlayRoot } from '@helpers/appWindow';
-import { i18n } from '@lib/langPack';
+import {getOverlayRoot} from '@helpers/appWindow';
+import {i18n} from '@lib/langPack';
+import ToastBanner from '@/vue/components/ToastBanner.vue';
+
 const toastsContainer = document.createElement('div');
 toastsContainer.classList.add('toasts-container');
-const toastEl = document.createElement('div');
-toastEl.classList.add('toast');
+toastsContainer.dataset.vueMountOwner = 'toast';
+
+let mountHandle;
 let timeout;
-const x = new OverlayClickHandler('toast');
-x.addEventListener('toggle', (open) => {
-    if (!open) {
-        hideToast();
-    }
+
+const overlayClickHandler = new OverlayClickHandler('toast');
+overlayClickHandler.addEventListener('toggle', (open) => {
+  if(!open) {
+    hideToast();
+  }
 });
+
+function unmountToast() {
+  if(!mountHandle) return;
+  mountHandle.unmount();
+  mountHandle = undefined;
+}
+
+function ensureMounted() {
+  const overlayRoot = getOverlayRoot();
+  if(!toastsContainer.parentNode || toastsContainer.parentNode !== overlayRoot) {
+    overlayRoot.append(toastsContainer);
+  }
+  if(!mountHandle) {
+    toastsContainer.textContent = '';
+    mountHandle = mountVueRegion({
+      component: ToastBanner,
+      target: toastsContainer
+    });
+  }
+  return mountHandle.instance;
+}
+
 export function hideToast() {
-    x.close();
-    toastEl.classList.remove('is-visible');
-    timeout && clearTimeout(+timeout);
-    timeout = window.setTimeout(() => {
-        toastEl.remove();
-        timeout = undefined;
-    }, 200);
+  overlayClickHandler.close();
+  mountHandle?.instance.hide();
+  if(timeout) {
+    clearTimeout(+timeout);
+  }
+  timeout = window.setTimeout(() => {
+    unmountToast();
+    timeout = undefined;
+  }, 200);
 }
+
 export function toast(content, onClose, duration = 3000) {
-    x.close();
-    replaceContent(toastEl, content);
-    if (!toastEl.parentElement) {
-        if (!toastsContainer.parentNode) {
-            getOverlayRoot().append(toastsContainer);
-        }
-        toastsContainer.append(toastEl);
-        void toastEl.offsetLeft; // reflow
-    }
-    toastEl.classList.add('is-visible');
-    timeout && clearTimeout(+timeout);
-    x.open(toastEl);
-    timeout = window.setTimeout(hideToast, duration);
-    if (onClose) {
-        x.addEventListener('toggle', onClose, { once: true });
-    }
+  overlayClickHandler.close();
+  const instance = ensureMounted();
+  instance.show(content);
+  if(timeout) {
+    clearTimeout(+timeout);
+  }
+  const toastEl = instance.getElement();
+  overlayClickHandler.open(toastEl);
+  timeout = window.setTimeout(hideToast, duration);
+  if(onClose) {
+    overlayClickHandler.addEventListener('toggle', onClose, {once: true});
+  }
 }
+
 export function toastNew(options) {
-    toast(i18n(options.langPackKey, options.langPackArguments), options.onClose, options.duration);
+  toast(i18n(options.langPackKey, options.langPackArguments), options.onClose, options.duration);
 }

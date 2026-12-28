@@ -9,8 +9,11 @@ import GroupCallInstance from '@lib/calls/groupCallInstance';
 import {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
 import rootScope from '@lib/rootScope';
 import {getMiddleware} from '@helpers/middleware';
-import TopbarCallPlate from '@/vue/call/TopbarCallPlate.vue';
+import TopbarCallBanner from '@/vue/call/TopbarCallBanner.vue';
 import {createCallTopbarController} from '@components/call/topbarController';
+
+const CALL_STATES = ['unmuted', 'muted', 'muted-by-admin', 'connecting'];
+const CALL_KINDS = ['private', 'group', 'rtmp'];
 
 export default function createTopbarCall(managers) {
   const middlewareHelper = getMiddleware();
@@ -26,21 +29,19 @@ export default function createTopbarCall(managers) {
     const instance = controller.getInstance();
     if(instance instanceof RtmpCallInstance) {
       AppMediaViewerRtmp.closeActivePip();
-    }
-    else if(instance instanceof GroupCallInstance) {
+    } else if(instance instanceof GroupCallInstance) {
       if(!PopupElement.getPopups(PopupGroupCall).length) PopupElement.createPopup(PopupGroupCall).show();
-    }
-    else if(instance instanceof CallInstance) {
+    } else if(instance instanceof CallInstance) {
       const popups = PopupElement.getPopups(PopupCall);
       if(!popups.find((popup) => popup.getCallInstance() === instance)) PopupElement.createPopup(PopupCall, instance).show();
     }
   };
 
   const handleSnapshot = (snapshot) => {
-    for(const state of ['unmuted', 'muted', 'muted-by-admin', 'connecting']) {
+    for(const state of CALL_STATES) {
       container.classList.toggle(`is-${state}`, snapshot.state === state);
     }
-    for(const kind of ['private', 'group', 'rtmp']) {
+    for(const kind of CALL_KINDS) {
       container.classList.toggle(`is-${kind}`, snapshot.kind === kind);
     }
     if(visible === snapshot.visible) return;
@@ -57,18 +58,21 @@ export default function createTopbarCall(managers) {
       }
     });
   };
-  const unsubscribe = controller.subscribe(handleSnapshot);
-  handleSnapshot(controller.getSnapshot());
+
   const mountHandle = mountVueRegion({
-    component: TopbarCallPlate,
-    props: {controller, middleware: middlewareHelper.get(), onOpen: open},
+    component: TopbarCallBanner,
+    props: {
+      controller,
+      middleware: middlewareHelper.get(),
+      onOpen: open,
+      onSnapshot: handleSnapshot
+    },
     target: host
   });
 
   return {
     container,
     destroy() {
-      unsubscribe();
       controller.dispose();
       mountHandle.unmount();
       middlewareHelper.destroy();
