@@ -9,16 +9,22 @@ import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
+import {SETTINGS_INIT} from '@config/state';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   GENERAL_AUTO_NIGHT_OPTIONS,
   GENERAL_DISTANCE_UNITS,
   GENERAL_FONT_FAMILIES,
+  GENERAL_FORWARD_OPTIONS,
   GENERAL_TEXT_SIZE_MAX,
   GENERAL_TEXT_SIZE_MIN,
   GENERAL_THEME_CARDS,
   GENERAL_TIME_FORMATS,
+  GENERAL_TRANSLATION_OPTIONS,
+  GENERAL_UX_DENSITY_OPTIONS,
+  GENERAL_UX_MOTION_OPTIONS,
+  GENERAL_UX_PRESET_OPTIONS,
   formatTimePreview,
   getAccentCircleStyle,
   getAccentPickerState,
@@ -31,11 +37,13 @@ import {
 const props = defineProps({
   tab: {type: Object, required: true},
   openChatBackground: {type: Function, required: true},
-  openPowerSaving: {type: Function, required: true}
+  openPowerSaving: {type: Function, required: true},
+  settingsAdapter: {type: Object, default: undefined},
+  i18nAdapter: {type: Object, default: undefined}
 });
 
-const settingsAdapter = createAppSettingsAdapter();
-const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
@@ -92,6 +100,23 @@ const liteModeStatus = computed(() => {
   languageVersion.value;
   return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
 });
+const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+
+function setUgramSetting(path, value) {
+  setSetting(['ugram', ...path], value);
+}
+
+function setAppearance(key, value) {
+  setUgramSetting(['appearance', key], value);
+}
+
+function setMessageTool(key, value) {
+  setUgramSetting(['messageTools', key], value);
+}
+
+function setUx(key, value) {
+  setUgramSetting(['ux', key], value);
+}
 
 function t(key) {
   languageVersion.value;
@@ -365,6 +390,122 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
                     .checkbox-toggle-circle
             .row-subtitle-row.row-row
               .row-subtitle {{ t('GeneralSettings.ShowPeerIdsInfo') }}
+
+  .sidebar-left-section-container(data-testid="ugram-settings-message-tools")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.MessageTools.Section') }}
+          .row.no-subtitle
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.MessageTools.Forward') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_FORWARD_OPTIONS" :key="option.value" :data-testid="option.testId")
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-forward-mode"
+                  :value="option.value"
+                  :checked="ugram.messageTools.forwardMode === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setMessageTool('forwardMode', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
+          .row.no-subtitle
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.MessageTools.Translation') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_TRANSLATION_OPTIONS" :key="option.value" :data-testid="option.testId")
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-translation"
+                  :value="option.value"
+                  :checked="ugram.messageTools.translationProvider === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setMessageTool('translationProvider', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
+
+  .sidebar-left-section-container(data-testid="ugram-settings-appearance")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.Appearance.Section') }}
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Appearance.EnhancedVisuals') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-appearance-local-extras"
+                    :checked="ugram.appearance.localVisualExtras"
+                    :aria-label="t('Ugram.Appearance.EnhancedVisuals')"
+                    @change="setAppearance('localVisualExtras', $event.currentTarget.checked)"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+
+  .sidebar-left-section-container(data-testid="ugram-settings-ux-preset")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Section') }}
+          .row
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.UX.Preset') }}
+            .row-subtitle-row.row-row
+              .row-subtitle {{ t('Ugram.UX.Preset.Description') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_PRESET_OPTIONS" :key="option.value" :data-testid="option.testId")
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-ux-preset"
+                  :value="option.value"
+                  :checked="ugram.ux.preset === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setUx('preset', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
+      .sidebar-left-section-caption {{ t('Ugram.UX.Caption') }}
+
+  .sidebar-left-section-container(data-testid="ugram-settings-ux-density")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Density') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_DENSITY_OPTIONS" :key="option.value" :data-testid="option.testId")
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-ux-density"
+                  :value="option.value"
+                  :checked="ugram.ux.density === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setUx('density', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
+
+  .sidebar-left-section-container(data-testid="ugram-settings-ux-motion")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Motion') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_MOTION_OPTIONS" :key="option.value" :data-testid="option.testId")
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-ux-motion"
+                  :value="option.value"
+                  :checked="ugram.ux.motion === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setUx('motion', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
 </template>
 
 <style scoped>

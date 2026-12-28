@@ -20,7 +20,6 @@ const AUDITED_SETTINGS_TABS = [
   'QuickReactionTab.vue',
   'StickersAndEmojiTab.vue',
   'SpeakersAndCameraTab.vue',
-  'UgramSettingsTab.vue',
   'KeyboardShortcutsTab.vue',
   'EditProfileTab.vue',
   'SettingsOverviewTab.vue'

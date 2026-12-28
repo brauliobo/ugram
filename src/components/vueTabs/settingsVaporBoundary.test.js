@@ -27,7 +27,6 @@ const routeNames = [
   'AppLanguageTab',
   'AppSpeakersAndCameraTab',
   'AppSettingsTab',
-  'AppUgramSettingsTab',
   'AppQuickReactionTab',
   'AppStickersAndEmojiTab',
   'AppChatFoldersTab',

@@ -1,14 +1,21 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import {toastNew} from '@components/toast';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, isAutomaticMediaDownloadEnabled, setAutomaticMediaDownloadEnabled} from '@components/vueTabs/dataStorageModel';
 import {SETTINGS_INIT} from '@config/state';
+const RETENTION_OPTIONS = [
+    {value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7'},
+    {value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30'},
+    {value: 90, langKey: 'Ugram.History.Retention.90', testId: 'ugram-history-retention-90'}
+];
 const props = defineProps({
     tab: {type: Object, required: true},
     openAutoDownload: {type: Function, required: true},
     settingsAdapter: {type: Object, default: undefined},
     i18nAdapter: {type: Object, default: undefined},
+    ugramManager: {type: Object, default: undefined},
     storageQuotaController: {type: Object, default: undefined},
     confirmReset: {type: Function, default: undefined},
     confirmClear: {type: Function, default: undefined},
@@ -16,6 +23,7 @@ const props = defineProps({
 });
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
+const managerAccess = createManagerAccess();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
@@ -34,6 +42,17 @@ const isRTL = computed(() => {
 });
 const automaticMediaDownloadEnabled = computed(() => isAutomaticMediaDownloadEnabled(settings.value));
 const autoDownloadResetDisabled = computed(() => !hasAutoDownloadChanges(settings.value));
+const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+function setHistory(key, value) {
+    void settingsAdapter.setPath(['ugram', 'history', key], value);
+    settings.value = settingsAdapter.getSnapshot();
+}
+function clearHistory() {
+    const manager = props.ugramManager || managerAccess.get('appUgramManager');
+    void manager.clearRecords().then(() => {
+        toastNew({langPackKey: 'Ugram.History.Cleared'});
+    });
+}
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -134,6 +153,70 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
     :i18n-adapter="i18nAdapter"
     :settings-adapter="settingsAdapter"
   )
+
+  .sidebar-left-section-container(data-testid="ugram-settings-history")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.History.Section') }}
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.History.KeepDeleted') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-history-keep-deleted"
+                    :checked="ugram.history.keepDeletedMessages"
+                    :aria-label="t('Ugram.History.KeepDeleted')"
+                    @change="setHistory('keepDeletedMessages', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.History.KeepEdits') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-history-keep-edits"
+                    :checked="ugram.history.keepEditHistory"
+                    :aria-label="t('Ugram.History.KeepEdits')"
+                    @change="setHistory('keepEditHistory', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          .row.no-subtitle
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.History.Retention') }}
+          form
+            label.row.no-subtitle.row-clickable.hover-effect(
+              v-for="option in RETENTION_OPTIONS"
+              :key="option.value"
+              :data-testid="option.testId"
+              @click="setHistory('retentionDays', option.value)"
+            )
+              label.radio-field
+                input(
+                  type="radio"
+                  name="ugram-retention"
+                  :value="option.value"
+                  :checked="ugram.history.retentionDays === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setHistory('retentionDays', option.value)"
+                )
+                .radio-field-main {{ t(option.langKey) }}
+          .row.no-subtitle.row-clickable.hover-effect(
+            data-testid="ugram-history-clear"
+            role="button"
+            tabindex="0"
+            @click="clearHistory"
+            @keydown.enter.prevent="clearHistory"
+            @keydown.space.prevent="clearHistory"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.History.Clear') }}
 
   .sidebar-left-section-container(data-testid="data-storage-export-section")
     .sidebar-left

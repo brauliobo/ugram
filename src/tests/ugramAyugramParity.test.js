@@ -103,9 +103,9 @@ describe('ugram AyuGram parity — settings propagation', () => {
     expect(perAccountRootScope).not.toBe(globalRootScope);
   });
 
-  test('UgramSettingsTab shadow-hide rule toggle renders as a checkbox input', () => {
+  test('PrivacyAndSecurityTab shadow-hide rule toggle renders as a checkbox input', () => {
     const source = readFileSync(
-      resolve(process.cwd(), 'src/components/vueTabs/UgramSettingsTab.vue'),
+      resolve(process.cwd(), 'src/components/vueTabs/PrivacyAndSecurityTab.vue'),
       'utf8'
     );
     expect(source).toContain('input.checkbox-field-input(type="checkbox" :data-testid="\'ugram-filter-rule-toggle-\' + rule.id"');

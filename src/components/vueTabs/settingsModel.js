@@ -5,7 +5,6 @@ export const SETTINGS_NAVIGATION_ROWS = [
   {id: 'data', icon: 'data', label: 'DataSettings', testId: 'settings-row-data'},
   {id: 'privacy', icon: 'lock', label: 'AccountSettings.PrivacyAndSecurity', testId: 'settings-row-privacy'},
   {id: 'general', icon: 'settings', label: 'Telegram.GeneralSettingsViewController', testId: 'settings-row-general'},
-  {id: 'ugram', icon: 'settings', label: 'Ugram.Settings.Title', testId: 'settings-row-ugram'},
   {id: 'powerSaving', icon: 'animations', label: 'LiteMode.Title', testId: 'settings-row-power-saving'},
   {id: 'archive', icon: 'archive', label: 'ArchiveSettings', testId: 'settings-row-archive'},
   {id: 'quickReaction', icon: 'stickers_face', label: 'DoubleTapSetting', testId: 'settings-row-quick-reaction'},
@@ -28,7 +27,6 @@ export const SETTINGS_MAIN_ROWS = [
 ];
 
 export const SETTINGS_DESKTOP_ROWS = [
-  {id: 'ugram', icon: 'settings', label: 'Ugram.Settings.Title', testId: 'settings-row-ugram'},
   {id: 'speakers', icon: 'videocamera', label: 'AccountSettings.SpeakersAndCamera', testId: 'settings-row-speakers'},
   {id: 'stickers', icon: 'stickers_face', label: 'StickersName', testId: 'settings-row-stickers'},
   {id: 'quickReaction', icon: 'stickers_face', label: 'DoubleTapSetting', testId: 'settings-row-quick-reaction'},

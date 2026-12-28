@@ -1,8 +1,10 @@
 <script setup vapor>var _a;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
+import {SETTINGS_INIT} from '@config/state';
+import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
@@ -19,10 +21,15 @@ const props = defineProps({
     navigation: {type: Object, required: true},
     actions: {type: Object, required: true},
     premium: {type: Boolean, required: false},
-    eventSource: {type: Object, required: false}
+    eventSource: {type: Object, required: false},
+    settingsAdapter: {type: Object, default: undefined},
+    i18nAdapter: {type: Object, default: undefined}
 });
 const lifecycle = createAdapterLifecycle();
-const i18nAdapter = createI18nAdapter();
+const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const i18nAdapter = props.i18nAdapter || createI18nAdapter();
+const settings = shallowRef(settingsAdapter.getSnapshot());
+const draftRule = ref('');
 const languageVersion = ref(0);
 const isPremium = ref((_a = props.premium) !== null && _a !== void 0 ? _a : rootScope.getPremium());
 const controller = createPrivacyAndSecurityController({
@@ -58,6 +65,61 @@ const passkeysVisible = computed(() => {
     const appConfig = snapshot.value.appConfig;
     return !!passkeysSnapshot.value.passkeys.length || !!(appConfig === null || appConfig === void 0 ? void 0 : appConfig.settings_display_passkeys) && IS_WEB_AUTHN_SUPPORTED;
 });
+const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+function setUgramSetting(path, value) {
+    void settingsAdapter.setPath(['ugram', ...path], value);
+    settings.value = settingsAdapter.getSnapshot();
+}
+function setGhostMode(key, value) {
+    setUgramSetting(['ghostMode', key], value);
+}
+function setAppearance(key, value) {
+    setUgramSetting(['appearance', key], value);
+}
+function setFiltersEnabled(value) {
+    setUgramSetting(['filters', 'enabled'], value);
+}
+function setFilterRules(rules) {
+    setUgramSetting(['filters', 'rules'], rules.map((rule) => Object.assign({}, rule)));
+}
+function addShadowHideRule() {
+    const rule = createShadowHideRule(draftRule.value.trim());
+    if(!rule) {
+        toastNew({langPackKey: 'Ugram.Filters.InvalidRule'});
+        return;
+    }
+    setFilterRules([...ugram.value.filters.rules, rule]);
+    draftRule.value = '';
+}
+function setRuleEnabled(rule, enabled) {
+    setFilterRules(ugram.value.filters.rules.map((item) => item.id === rule.id ? Object.assign({}, item, {enabled}) : item));
+}
+function deleteShadowHideRule(rule) {
+    setFilterRules(ugram.value.filters.rules.filter((item) => item.id !== rule.id));
+}
+function exportRules() {
+    const rules = ugram.value.filters.rules.map((rule) => Object.assign({}, rule));
+    const blob = new Blob([exportShadowHideRules(rules)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'ugram-shadow-hide.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+}
+function importRules() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = async() => {
+        const text = await input.files?.[0]?.text();
+        if(!text) {
+            return;
+        }
+        setFilterRules(importShadowHideRules(text));
+    };
+    input.click();
+}
 function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
@@ -240,6 +302,9 @@ watch(() => snapshot.value.autoDeletePeriod, () => {
 });
 onMounted(() => {
     props.tab.container.classList.add('dont-u-dare-block-me', 'privacy-and-security-container');
+    settingsAdapter.subscribe(({settings: nextSettings}) => {
+        settings.value = nextSettings;
+    }, lifecycle);
     i18nAdapter.subscribe(() => {
         languageVersion.value++;
     }, lifecycle);
@@ -481,4 +546,181 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
           )
             span.tgico.button-icon {{ getIconContent('delete') }}
             | {{ t('PrivacyDeleteCloudDrafts') }}
+
+  .sidebar-left-section-container(data-testid="ugram-settings-ghost")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.Ghost.Section') }}
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Ghost.HideReadReceipts') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-ghost-hide-read-receipts"
+                    :checked="ugram.ghostMode.hideReadReceipts"
+                    :aria-label="t('Ugram.Ghost.HideReadReceipts')"
+                    @change="setGhostMode('hideReadReceipts', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Ghost.HideTyping') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-ghost-hide-typing"
+                    :checked="ugram.ghostMode.hideTyping"
+                    :aria-label="t('Ugram.Ghost.HideTyping')"
+                    @change="setGhostMode('hideTyping', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Ghost.HideOnline') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-ghost-hide-online"
+                    :checked="ugram.ghostMode.hideOnline"
+                    :aria-label="t('Ugram.Ghost.HideOnline')"
+                    @change="setGhostMode('hideOnline', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Ghost.HideStories') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-ghost-hide-stories"
+                    :checked="ugram.ghostMode.hideStories"
+                    :aria-label="t('Ugram.Ghost.HideStories')"
+                    @change="setGhostMode('hideStories', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+
+  .sidebar-left-section-container(data-testid="ugram-settings-streamer-mode")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.StreamerMode.Enabled') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-appearance-streamer-mode"
+                    :checked="ugram.appearance.streamerMode"
+                    :aria-label="t('Ugram.StreamerMode.Enabled')"
+                    @change="setAppearance('streamerMode', getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+
+  .sidebar-left-section-container(data-testid="ugram-settings-filters")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.Filters.Section') }}
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Filters.Enabled') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-filters-enabled"
+                    :checked="ugram.filters.enabled"
+                    :aria-label="t('Ugram.Filters.Enabled')"
+                    @change="setFiltersEnabled(getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          .row.no-subtitle
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Filters.ShadowHide') }}
+          .row.no-subtitle
+            input.input-field-input(
+              data-testid="ugram-filter-rule-input"
+              v-model="draftRule"
+              :placeholder="t('Ugram.Filters.RulePlaceholder')"
+              type="text"
+              @keydown.enter.prevent="addShadowHideRule"
+            )
+          .row.no-subtitle.row-clickable.hover-effect(
+            data-testid="ugram-filter-add"
+            role="button"
+            tabindex="0"
+            @click="addShadowHideRule"
+            @keydown.enter.prevent="addShadowHideRule"
+            @keydown.space.prevent="addShadowHideRule"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Filters.AddRule') }}
+          .row.no-subtitle.hover-effect(
+            v-for="rule in ugram.filters.rules"
+            :key="rule.id"
+            :data-testid="'ugram-filter-rule-' + rule.id"
+          )
+            .row-title-row.row-row
+              .row-title {{ rule.pattern }}
+              .row-title.row-title-right.privacy-filter-rule-actions
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" :data-testid="'ugram-filter-rule-toggle-' + rule.id" :checked="rule.enabled" :aria-label="rule.pattern" @change="setRuleEnabled(rule, getChecked($event))")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+                button.btn-icon.privacy-filter-delete(
+                  type="button"
+                  :data-testid="'ugram-filter-rule-delete-' + rule.id"
+                  :aria-label="t('Delete')"
+                  @click.stop="deleteShadowHideRule(rule)"
+                )
+                  span.tgico {{ getIconContent('delete') }}
+          .row.no-subtitle.row-clickable.hover-effect(
+            data-testid="ugram-filter-export"
+            role="button"
+            tabindex="0"
+            @click="exportRules"
+            @keydown.enter.prevent="exportRules"
+            @keydown.space.prevent="exportRules"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Filters.Export') }}
+          .row.no-subtitle.row-clickable.hover-effect(
+            data-testid="ugram-filter-import"
+            role="button"
+            tabindex="0"
+            @click="importRules"
+            @keydown.enter.prevent="importRules"
+            @keydown.space.prevent="importRules"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Filters.Import') }}
 </template>
+
+<style scoped>
+.privacy-filter-rule-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.privacy-filter-delete {
+  color: var(--ds-text-secondary);
+}
+
+.privacy-filter-delete:hover {
+  color: var(--ds-danger);
+}
+</style>

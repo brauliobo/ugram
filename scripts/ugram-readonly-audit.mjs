@@ -259,7 +259,6 @@ export async function runReadOnlyAudit({metadataPath = DEFAULT_METADATA_PATH} = 
       'settings-row-folders',
       'settings-row-data',
       'settings-row-power-saving',
-      'settings-row-ugram',
       'settings-row-stickers',
       'settings-row-downloads'
     ];

@@ -10,7 +10,6 @@ describe('settings model', () => {
             'data',
             'privacy',
             'general',
-            'ugram',
             'powerSaving',
             'archive',
             'quickReaction',

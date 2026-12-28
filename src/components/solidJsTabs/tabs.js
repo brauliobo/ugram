@@ -469,7 +469,6 @@ function createSettingsNavigation(fromTab) {
         data: createSettingsTabOpener(fromTab, AppDataAndStorageTab),
         privacy: createSettingsTabOpener(fromTab, AppPrivacyAndSecurityTab),
         general: createSettingsTabOpener(fromTab, AppGeneralSettingsTab),
-        ugram: createSettingsTabOpener(fromTab, AppUgramSettingsTab),
         powerSaving: createSettingsTabOpener(fromTab, AppPowerSavingTab),
         archive: createSettingsTabOpener(fromTab, AppArchiveSettingsTab),
         quickReaction: createSettingsTabOpener(fromTab, AppQuickReactionTab),
@@ -507,11 +506,6 @@ export const AppSettingsTab = scaffoldVueTab({
         };
         return { tab };
     }
-});
-export const AppUgramSettingsTab = scaffoldVueTab({
-    title: 'Ugram.Settings.Title',
-    vapor: true,
-    getComponentModule: () => import('../vueTabs/UgramSettingsTab.vue')
 });
 export const AppQuickReactionTab = scaffoldVueTab({
     title: 'DoubleTapSetting',

@@ -122,4 +122,37 @@ describe('Data and Storage Vapor runtime', () => {
     mounted.length = 0;
     target.remove();
   });
+
+  it('persists local message history toggles, retention days, and clears preserved history', async() => {
+    const settingsAdapter = createSettingsAdapter();
+    const ugramManager = {clearRecords: vi.fn(async() => {})};
+    const target = mount(DataStorageTab, {
+      tab: {},
+      openAutoDownload: vi.fn(),
+      settingsAdapter,
+      i18nAdapter: createI18nAdapter(),
+      ugramManager,
+      storageQuotaController: createQuotaController()
+    });
+    await nextTick();
+
+    const keepDeleted = target.querySelector('[data-testid="ugram-history-keep-deleted"]');
+    const keepEdits = target.querySelector('[data-testid="ugram-history-keep-edits"]');
+    expect(keepDeleted.checked).toBe(false);
+    expect(keepEdits.checked).toBe(false);
+
+    keepDeleted.click();
+    keepEdits.click();
+    await nextTick();
+    expect(settingsAdapter.getSnapshot().ugram.history.keepDeletedMessages).toBe(true);
+    expect(settingsAdapter.getSnapshot().ugram.history.keepEditHistory).toBe(true);
+
+    target.querySelector('[data-testid="ugram-history-retention-90"]').click();
+    await nextTick();
+    expect(settingsAdapter.getSnapshot().ugram.history.retentionDays).toBe(90);
+
+    target.querySelector('[data-testid="ugram-history-clear"]').click();
+    await nextTick();
+    expect(ugramManager.clearRecords).toHaveBeenCalledOnce();
+  });
 });

@@ -126,7 +126,6 @@ describe('tdesktop Settings parity & default typography', () => {
       'language'
     ]);
     expect(SETTINGS_DESKTOP_ROWS.map((row) => row.id)).toEqual([
-      'ugram',
       'speakers',
       'stickers',
       'quickReaction',
@@ -155,7 +154,9 @@ describe('tdesktop Settings parity & default typography', () => {
     const files = [
       'src/components/vueTabs/InterfaceScaleControl.vue',
       'src/components/vueTabs/SettingsOverviewTab.vue',
-      'src/components/vueTabs/GeneralSettingsTab.vue'
+      'src/components/vueTabs/GeneralSettingsTab.vue',
+      'src/components/vueTabs/PrivacyAndSecurityTab.vue',
+      'src/components/vueTabs/DataStorageTab.vue'
     ];
 
     for(const relPath of files) {

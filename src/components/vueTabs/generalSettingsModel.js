@@ -44,6 +44,37 @@ export const GENERAL_TIME_FORMATS = [
   {value: 'h23', langKey: 'General.TimeFormat.h23', testId: 'general-time-h23'}
 ];
 
+export const GENERAL_FORWARD_OPTIONS = [
+  {value: 'default', langKey: 'Ugram.MessageTools.Forward.Default', testId: 'ugram-forward-default'},
+  {value: 'hideSender', langKey: 'Ugram.MessageTools.Forward.HideSender', testId: 'ugram-forward-hide-sender'},
+  {value: 'dropCaptions', langKey: 'Ugram.MessageTools.Forward.DropCaptions', testId: 'ugram-forward-drop-captions'}
+];
+
+export const GENERAL_TRANSLATION_OPTIONS = [
+  {value: 'telegram', langKey: 'Ugram.MessageTools.Translation.Telegram', testId: 'ugram-translation-telegram'},
+  {value: 'local', langKey: 'Ugram.MessageTools.Translation.Local', testId: 'ugram-translation-local'}
+];
+
+export const GENERAL_UX_PRESET_OPTIONS = [
+  {value: 'swift', langKey: 'Ugram.UX.Preset.Swift', testId: 'ugram-ux-preset-swift'},
+  {value: 'tdesktop', langKey: 'Ugram.UX.Preset.TDesktop', testId: 'ugram-ux-preset-tdesktop'},
+  {value: 'compact', langKey: 'Ugram.UX.Preset.Compact', testId: 'ugram-ux-preset-compact'},
+  {value: 'touch', langKey: 'Ugram.UX.Preset.Touch', testId: 'ugram-ux-preset-touch'},
+  {value: 'webk', langKey: 'Ugram.UX.Preset.WebK', testId: 'ugram-ux-preset-webk'}
+];
+
+export const GENERAL_UX_DENSITY_OPTIONS = [
+  {value: 'balanced', langKey: 'Ugram.UX.Density.Balanced', testId: 'ugram-ux-density-balanced'},
+  {value: 'compact', langKey: 'Ugram.UX.Density.Compact', testId: 'ugram-ux-density-compact'},
+  {value: 'comfortable', langKey: 'Ugram.UX.Density.Comfortable', testId: 'ugram-ux-density-comfortable'}
+];
+
+export const GENERAL_UX_MOTION_OPTIONS = [
+  {value: 'expressive', langKey: 'Ugram.UX.Motion.Expressive', testId: 'ugram-ux-motion-expressive'},
+  {value: 'balanced', langKey: 'Ugram.UX.Motion.Balanced', testId: 'ugram-ux-motion-balanced'},
+  {value: 'reduced', langKey: 'Ugram.UX.Motion.Reduced', testId: 'ugram-ux-motion-reduced'}
+];
+
 export function getAutoNightMode(themeSetting) {
   if(themeSetting === 'system') {
     return 'system';
