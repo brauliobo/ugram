@@ -408,6 +408,14 @@ function requireBridge(bridge) {
   return bridge;
 }
 
+function requireTray(tray) {
+  if(!tray) {
+    throw new Error('System tray manager is not available');
+  }
+
+  return tray;
+}
+
 async function runViewCommand(window, multimodal, method, params, rootDir) {
   if(method === 'view.screenshot') {
     return await captureViewScreenshot(window, multimodal, params, rootDir);
@@ -578,6 +586,24 @@ async function runBridgeCommand(bridge, method, params) {
   throw new Error('Unsupported control method');
 }
 
+function runTrayCommand(tray, method, params) {
+  const activeTray = requireTray(tray);
+
+  if(method === 'tray.getState') {
+    return activeTray.getState();
+  }
+
+  if(method === 'tray.setCloseToTray') {
+    assertPlainObject(params, 'tray.setCloseToTray requires a parameters object');
+    if(typeof params.enabled !== 'boolean') {
+      throw new Error('enabled must be a boolean');
+    }
+    return activeTray.setCloseToTray(params.enabled);
+  }
+
+  throw new Error('Unsupported control method');
+}
+
 function toSerializableValue(value) {
   if(value === undefined) {
     return null;
@@ -605,14 +631,15 @@ async function evaluateMain(context, window, params) {
     mainWindow:     window,
     multimodal:     context.getMultimodal?.() ?? null,
     bridge:         context.getBridge?.() ?? null,
+    tray:           context.getTray?.() ?? null,
     reloadHandlers: context.reloadHandlers
   };
 
   let fn;
   try {
-    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, reloadHandlers} = __ctx;\nreturn (${expression});`);
+    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, tray, reloadHandlers} = __ctx;\nreturn (${expression});`);
   } catch(syntaxError) {
-    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, reloadHandlers} = __ctx;\n${expression}`);
+    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, tray, reloadHandlers} = __ctx;\n${expression}`);
   }
 
   const rawValue = await fn(evalScope);
@@ -649,6 +676,7 @@ async function dispatchControlMessage(message, context) {
   const window = getUsableWindow(context.getWindow);
   const multimodal = context.getMultimodal?.() ?? null;
   const bridge = context.getBridge?.() ?? null;
+  const tray = context.getTray?.() ?? null;
   const rootDir = context.rootDir || path.resolve(__dirname, '..');
 
   if(method === 'renderer.evaluate') {
@@ -673,6 +701,10 @@ async function dispatchControlMessage(message, context) {
 
   if(method.startsWith('bridge.')) {
     return await runBridgeCommand(bridge, method, message.params);
+  }
+
+  if(method.startsWith('tray.')) {
+    return runTrayCommand(tray, method, message.params);
   }
 
   return runWindowCommand(window, method, message.params);

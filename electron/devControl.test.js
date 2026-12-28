@@ -157,6 +157,37 @@ function createBridgeMock() {
   };
 }
 
+function createTrayMock() {
+  let closeToTray = true;
+  return {
+    getState:       vi.fn(() => ({
+      available:     true,
+      closeToTray,
+      isQuitting:    false,
+      iconPath:      '/app/dist/assets/img/favicon-32x32.png',
+      tooltip:       'Ugram',
+      activeMode:    'telegram',
+      unreadCounts:  {telegram: 0, x: 0, whatsapp: 0, reddit: 0},
+      totalUnread:   0,
+      windowVisible: true
+    })),
+    setCloseToTray: vi.fn((enabled) => {
+      closeToTray = Boolean(enabled);
+      return {
+        available:     true,
+        closeToTray,
+        isQuitting:    false,
+        iconPath:      '/app/dist/assets/img/favicon-32x32.png',
+        tooltip:       'Ugram',
+        activeMode:    'telegram',
+        unreadCounts:  {telegram: 0, x: 0, whatsapp: 0, reddit: 0},
+        totalUnread:   0,
+        windowVisible: true
+      };
+    })
+  };
+}
+
 function connect(control, options = {}) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(`ws://${control.host}:${control.port}${options.path || CONTROL_PATH}`, {
@@ -203,6 +234,7 @@ async function createControl(extra = {}) {
   const {debuggerApi, pngBuffer, window} = createWindow();
   const {multimodal, xDebugger} = createMultimodalMock();
   const bridge = createBridgeMock();
+  const tray = createTrayMock();
   const appMock = {getVersion: () => '1.0.0'};
 
   const control = await startDevControl({
@@ -215,10 +247,11 @@ async function createControl(extra = {}) {
     getWindow:       () => window,
     getMultimodal:   () => (extra.withoutMultimodal ? null : multimodal),
     getBridge:       () => (extra.withoutBridge ? null : bridge),
+    getTray:         () => (extra.withoutTray ? null : tray),
     getApp:          () => appMock
   });
 
-  return {bridge, control, debuggerApi, directory, metadataPath, multimodal, pngBuffer, window, xDebugger};
+  return {bridge, control, debuggerApi, directory, metadataPath, multimodal, pngBuffer, tray, window, xDebugger};
 }
 
 describe('Electron development control', () => {
@@ -454,6 +487,19 @@ describe('Electron development control', () => {
 
       await send(socket, {id: 35, method: 'renderer.evaluate', params: {target: 'x', accountId: 'acc-2', expression: '1+1'}});
       expect(multimodal.getWebContents).toHaveBeenCalledWith('x', {createIfMissing: true, accountId: 'acc-2'});
+
+      // System tray commands
+      const trayStateRes = await send(socket, {id: 36, method: 'tray.getState'});
+      expect(trayStateRes.result).toMatchObject({available: true, closeToTray: true, tooltip: 'Ugram'});
+
+      const setTrayOffRes = await send(socket, {id: 37, method: 'tray.setCloseToTray', params: {enabled: false}});
+      expect(setTrayOffRes.result.closeToTray).toBe(false);
+
+      const invalidTrayRes = await send(socket, {id: 38, method: 'tray.setCloseToTray', params: {enabled: 'yes'}});
+      expect(invalidTrayRes).toMatchObject({
+        id:    38,
+        error: {code: 'CONTROL_REQUEST_REJECTED', message: 'enabled must be a boolean'}
+      });
     } finally {
       socket.close();
       await control.close();

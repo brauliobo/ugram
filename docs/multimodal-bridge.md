@@ -183,3 +183,28 @@ Right-clicking inside X, WhatsApp, or Reddit presents standard edit actions plus
 - `deliver(payload)` -> `ugram-bridge-deliver`
 - `onIncoming(listener)` -> subscribes to `ugram-bridge-incoming` (returns unsubscribe fn)
 - `onUpdate(listener)` -> subscribes to `ugram-bridge-updated` (returns unsubscribe fn)
+
+## System Tray & Close-to-Tray (`electron/trayManager.js`)
+
+Ugram runs a native desktop system tray icon so Telegram, X, WhatsApp, and
+Reddit stay connected in the background when the window is closed:
+
+- **Icon resolution**: Resolves `dist/assets/img/favicon-32x32.png` (with
+  `android-chrome-192x192.png` and `public/assets/img/*` fallbacks), resized to
+  `22×22` (`16×16` on macOS). On Linux, `createMainWindow()` also sets the
+  window icon so taskbars and Alt+Tab show Ugram's logo. Gracefully no-ops in
+  headless environments where `Tray` or icon files are unavailable.
+- **Left-click toggle**: Clicking the tray icon hides the window when visible
+  and focused, or restores, shows, and focuses it otherwise.
+- **Dynamic context menu & tooltip**:
+  - `Show Ugram` / `Hide Ugram`
+  - Platform quick-switch radio items (`Telegram`, `X`, `WhatsApp`, `Reddit`)
+    with live unread counts (e.g. `WhatsApp (13)`) that reveal the window and
+    switch workspaces
+  - `Close to Tray` checkbox persisted atomically (`0o600`) to
+    `<userData>/ugram-desktop-prefs.json` (defaults to `{closeToTray: true}`)
+  - `Quit Ugram` (`markQuitting()` + `app.quit()`)
+  - Tooltip displays `Ugram` when 0 unread, or
+    `Ugram — N unread (Telegram: X, WhatsApp: Y)` when unread > 0.
+- **Dev Control RPC**: `tray.getState` and `tray.setCloseToTray`
+  (`{enabled: boolean}`).

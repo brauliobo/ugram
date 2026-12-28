@@ -14,6 +14,7 @@ const {
   net,
   protocol,
   session,
+  Tray,
   WebContentsView
 } = require('electron');
 const {openExternal} = require('./serviceNavigation');
@@ -22,6 +23,7 @@ const {isPathInside, isWindowUsable} = require('./multimodalConstants');
 const {createMultimodalShell} = require('./multimodalShell');
 const {createShareBridge} = require('./shareBridge');
 const {startDistServer} = require('./distServer');
+const {createTrayManager, resolveIconPath} = require('./trayManager');
 const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
@@ -71,6 +73,7 @@ const isDev = !app.isPackaged && !LOAD_FROM_DIST;
 let currentMainWindow = null;
 let currentMultimodal = null;
 let currentShareBridge = null;
+let currentTray = null;
 let devControl = null;
 let distServer = null;
 
@@ -166,7 +169,8 @@ function attachWindowServices(mainWindow, {telegramUrl} = {}) {
     telegramPreloadPath:         path.join(__dirname, 'preload.js'),
     isAllowedTelegramNavigation: isAllowedAppNavigation,
     servicePreloadPath:          path.join(__dirname, 'servicePreload.js'),
-    accountsStorePath:           path.join(app.getPath('userData'), 'ugram-multimodal-accounts.json')
+    accountsStorePath:           path.join(app.getPath('userData'), 'ugram-multimodal-accounts.json'),
+    onStateChange:               (state) => currentTray?.updateFromMultimodalState(state)
   });
 
   const shareBridge = createShareBridge({
@@ -210,11 +214,26 @@ async function createMainWindow() {
     await waitForDevServer(shellUrl);
   }
 
-  const mainWindow = new BrowserWindow(getMainWindowOptions({
+  const windowOptions = getMainWindowOptions({
     platform:    process.platform,
     preloadPath: path.join(__dirname, 'preload.js'),
     devTools:    isDev
-  }));
+  });
+
+  if(process.platform === 'linux') {
+    const appPath = app.getAppPath();
+    const windowIconPath = resolveIconPath([
+      path.join(appPath, 'dist/assets/img/android-chrome-192x192.png'),
+      path.join(appPath, 'dist/assets/img/favicon-32x32.png'),
+      path.join(appPath, 'public/assets/img/android-chrome-192x192.png'),
+      path.join(appPath, 'public/assets/img/favicon-32x32.png')
+    ]);
+    if(windowIconPath) {
+      windowOptions.icon = windowIconPath;
+    }
+  }
+
+  const mainWindow = new BrowserWindow(windowOptions);
 
   installMacOSTitlebarDragRegion(mainWindow);
   attachWindowServices(mainWindow, {telegramUrl});
@@ -295,7 +314,19 @@ app.whenReady().then(async() => {
   });
   registerWindowShellIpc(ipcMain, BrowserWindow);
 
-  await createMainWindow();
+  const mainWindow = await createMainWindow();
+
+  currentTray?.destroy();
+  currentTray = createTrayManager({
+    app,
+    Tray,
+    Menu,
+    nativeImage,
+    mainWindow,
+    multimodal: currentMultimodal,
+    prefsPath:  path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
+    onQuit:     () => app.quit()
+  });
 
   if(isDev && DEV_CONTROL_ENABLED) {
     const {startDevControl} = require('./devControl');
@@ -310,11 +341,22 @@ app.whenReady().then(async() => {
         ? currentMainWindow
         : BrowserWindow.getAllWindows()[0],
       getMultimodal:   () => currentMultimodal,
-      getBridge:       () => currentShareBridge
+      getBridge:       () => currentShareBridge,
+      getTray:         () => currentTray
     });
   }
 
   app.on('activate', () => {
+    if(isWindowUsable(currentMainWindow)) {
+      if(currentMainWindow.isMinimized()) {
+        currentMainWindow.restore();
+      }
+      if(!currentMainWindow.isVisible()) {
+        currentMainWindow.show();
+      }
+      currentMainWindow.focus();
+      return;
+    }
     if(BrowserWindow.getAllWindows().length === 0) {
       createMainWindow();
     }
@@ -323,6 +365,9 @@ app.whenReady().then(async() => {
 }
 
 app.on('before-quit', () => {
+  currentTray?.markQuitting();
+  currentTray?.destroy();
+  currentTray = null;
   devControl?.close().catch((error) => console.warn('Failed to stop development control:', error));
   distServer?.close().catch((error) => console.warn('Failed to stop dist server:', error));
 });

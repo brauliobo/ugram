@@ -269,7 +269,8 @@ function createMultimodalShell({
   isAllowedTelegramNavigation = null,
   servicePreloadPath = path.join(__dirname, 'servicePreload.js'),
   accountsStorePath = null,
-  onShareFromView
+  onShareFromView,
+  onStateChange = null
 }) {
   const hasIsolatedTelegramView = typeof telegramUrl === 'string' && telegramUrl.trim().length > 0;
   const cleanUserAgent = computeCleanUserAgent(session?.defaultSession?.getUserAgent?.() || '');
@@ -518,7 +519,15 @@ function createMultimodalShell({
       return;
     }
 
-    mainWindow.webContents?.send?.(MULTIMODAL_CHANNELS.stateChanged, getState());
+    const state = getState();
+    mainWindow.webContents?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
+    if(typeof onStateChange === 'function') {
+      try {
+        onStateChange(state);
+      } catch(error) {
+        console.warn('Failed to run multimodal onStateChange callback:', error);
+      }
+    }
   }
 
   function syncViewLayout() {
