@@ -1,4 +1,5 @@
-import { MUTE_UNTIL } from '@appManagers/constants';
+import {MUTE_UNTIL} from '@appManagers/constants';
+import {soundToKey} from '@components/vueTabs/ringtonesModel';
 export const NOTIFICATION_SECTIONS = [
     {
         inputKey: 'inputNotifyUsers',
@@ -37,6 +38,20 @@ export function applyNotificationDraft(settings, draft) {
     next._ = 'inputPeerNotifySettings';
     next.mute_until = draft.enabled ? 0 : MUTE_UNTIL;
     next.show_previews = draft.showPreviews;
+    return next;
+}
+export function getNotificationSound(settings) {
+    return settings?.other_sound || settings?.sound || {_: 'notificationSoundDefault'};
+}
+export function isSameNotificationSound(left, right) {
+    return soundToKey(left) === soundToKey(right);
+}
+export function applyNotificationSound(settings, sound) {
+    const next = structuredClone(settings || {});
+    next._ = 'inputPeerNotifySettings';
+    const nextSound = sound || {_: 'notificationSoundDefault'};
+    next.sound = nextSound;
+    next.other_sound = nextSound;
     return next;
 }
 export function createStoriesDraft(settings) {

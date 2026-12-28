@@ -1,4 +1,4 @@
-import { applyNotificationDraft, applyReactionsDraft, applyStoriesDraft, createNotificationDraft, createStoriesDraft, hasNotificationDraftChanged, reactionNotificationsFromValue } from '@components/vueTabs/notificationsSettingsModel';
+import { applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isSameNotificationSound, reactionNotificationsFromValue } from '@components/vueTabs/notificationsSettingsModel';
 describe('notificationsSettingsModel', () => {
     it('preserves notification mute, story, and reaction settings', () => {
         const notifySettings = {
@@ -39,5 +39,26 @@ describe('notificationsSettingsModel', () => {
         expect(nextReactions.poll_votes_notify_from).toEqual({ _: 'reactionNotificationsFromAll' });
         expect(nextReactions.sound).toEqual({ _: 'notificationSoundDefault' });
         expect(nextReactions.show_previews).toBe(true);
+    });
+
+    it('reads, compares, and applies notification sounds on peerNotifySettings', () => {
+        const base = {
+            _: 'peerNotifySettings',
+            show_previews: true,
+            other_sound: {_: 'notificationSoundDefault'}
+        };
+        expect(getNotificationSound(base)).toEqual({_: 'notificationSoundDefault'});
+        expect(getNotificationSound({_: 'peerNotifySettings'})).toEqual({_: 'notificationSoundDefault'});
+
+        const ringtone = {_: 'notificationSoundRingtone', id: '4242'};
+        expect(isSameNotificationSound(getNotificationSound(base), ringtone)).toBe(false);
+        const updated = applyNotificationSound(base, ringtone);
+        expect(updated).toMatchObject({
+            _: 'inputPeerNotifySettings',
+            show_previews: true,
+            sound: ringtone,
+            other_sound: ringtone
+        });
+        expect(isSameNotificationSound(getNotificationSound(updated), ringtone)).toBe(true);
     });
 });

@@ -1,7 +1,8 @@
 import copy from '@helpers/object/copy';
 import deepEqual from '@helpers/object/deepEqual';
 import trimRichText from '@lib/richTextProcessor/trimRichText';
-import { createEmptyFolder } from '@components/vueTabs/chatFoldersModel';
+import {createEmptyFolder} from '@components/vueTabs/chatFoldersModel';
+import {normalizeFolderEmoticon} from '@components/sidebarLeft/foldersSidebarContent/utils';
 const INCLUDE_CATEGORIES = ['contacts', 'non_contacts', 'groups', 'broadcasts', 'bots'];
 const EXCLUDE_CATEGORIES = ['exclude_muted', 'exclude_archived', 'exclude_read'];
 function getDialogFilter(filter) {
@@ -16,8 +17,17 @@ function getPeerCount(filter) {
     const dialogFilter = getDialogFilter(filter);
     return (((_a = dialogFilter.includePeerIds) === null || _a === void 0 ? void 0 : _a.length) || ((_b = dialogFilter.include_peers) === null || _b === void 0 ? void 0 : _b.length) || 0);
 }
+function normalizeFilterForCompare(filter) {
+    const normalized = Object.assign(Object.assign({}, filter), {updatedTime: 0, localId: 0});
+    const emoticon = normalizeFolderEmoticon(normalized.emoticon);
+    if(emoticon)
+        normalized.emoticon = emoticon;
+    else
+        delete normalized.emoticon;
+    return normalized;
+}
 function sameFilter(left, right) {
-    return deepEqual(Object.assign(Object.assign({}, left), { updatedTime: 0, localId: 0 }), Object.assign(Object.assign({}, right), { updatedTime: 0, localId: 0 }));
+    return deepEqual(normalizeFilterForCompare(left), normalizeFilterForCompare(right));
 }
 export function createEditFolderController(options) {
     const listeners = new Set();
@@ -57,6 +67,7 @@ export function createEditFolderController(options) {
     const getSnapshot = () => ({
         filter,
         originalFilter,
+        emoticon: normalizeFolderEmoticon(filter?.emoticon),
         isReady,
         isNew,
         isDirty: !sameFilter(originalFilter, filter),
@@ -135,6 +146,16 @@ export function createEditFolderController(options) {
         },
         setTitleValue(title) {
             filter.title = Object.assign(Object.assign({}, copy(title)), trimRichText(title.text || '', title.entities || []));
+            validationError = undefined;
+            emit();
+        },
+        setEmoticon(emoticon) {
+            const normalized = normalizeFolderEmoticon(emoticon);
+            if(normalized) {
+                filter.emoticon = normalized;
+            } else {
+                delete filter.emoticon;
+            }
             validationError = undefined;
             emit();
         },

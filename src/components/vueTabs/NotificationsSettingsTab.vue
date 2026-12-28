@@ -6,7 +6,8 @@ import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {applyNotificationDraft, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, hasNotificationDraftChanged, isNotificationInputKey, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
+import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
+import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
@@ -94,6 +95,18 @@ function setVolume(event) {
 }
 function testSound() {
     uiNotificationsManager.testSound(settings.value.notifications.volume);
+}
+function handleSelectNotifySound({inputKey, sound}) {
+    if(!isNotificationInputKey(inputKey))
+        return;
+    const currentSettings = notifySettings.value[inputKey] || {_: 'peerNotifySettings'};
+    if(isSameNotificationSound(getNotificationSound(currentSettings), sound))
+        return;
+    const nextSettings = applyNotificationSound(currentSettings, sound);
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {
+        [inputKey]: Object.assign(Object.assign({}, nextSettings), {_: 'peerNotifySettings'})
+    });
+    void notificationsManager.updateNotifySettings(createInputNotifyPeer(inputKey), nextSettings);
 }
 function handleNotificationRowClick(event) {
     if(notificationsGranted.value)
@@ -308,6 +321,12 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
               .progress-line__filled(:style="{width: settings.notifications.volume * 100 + '%'}")
               input.progress-line__seek(type="range" min="0" max="1" step="0.01" data-testid="notifications-volume-input" :value="settings.notifications.volume" :aria-label="t('Notifications.Sound.Volume')" @input="setVolume($event)" @mouseup="testSound" @touchend="testSound")
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('Notifications.Sound.Caption') }}
+
+  NotificationRingtonesSection(
+    :notify-settings="notifySettings"
+    :volume="settings.notifications.volume"
+    @select-sound="handleSelectNotifySound"
+  )
 
   .sidebar-left-section-container(data-testid="notifications-sound-effects")
     .sidebar-left

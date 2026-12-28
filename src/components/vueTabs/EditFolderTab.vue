@@ -3,6 +3,8 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import {copyTextToClipboard} from '@helpers/clipboard';
+import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
+import FolderIconPicker from '@components/vueTabs/FolderIconPicker.vue';
 import {createEditFolderController} from '@components/vueTabs/editFolderModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
@@ -41,6 +43,7 @@ const snapshot = ref({
         excludePeerIds: []
     },
     originalFilter: props.payload.initFilter || {},
+    emoticon: ((_a = props.payload.initFilter) === null || _a === void 0 ? void 0 : _a.emoticon) || '',
     isReady: false,
     isNew: !((_a = props.payload.initFilter) === null || _a === void 0 ? void 0 : _a.id),
     isDirty: false,
@@ -85,6 +88,9 @@ async function showChatlistLimit() {
 function updateTitleFromInput() {
     if(nameInput)
         controller.setTitleValue(nameInput.richValue);
+}
+function setEmoticon(emoticon) {
+    controller.setEmoticon(emoticon);
 }
 function toggleCategory(key) {
     controller.toggleCategory(key);
@@ -198,6 +204,7 @@ onBeforeUnmount(() => {
     controller === null || controller === void 0 ? void 0 : controller.dispose();
 });
 const includePeerCount = computed(() => { var _a, _b; return ((_a = snapshot.value.filter.includePeerIds) === null || _a === void 0 ? void 0 : _a.length) || ((_b = snapshot.value.filter.include_peers) === null || _b === void 0 ? void 0 : _b.length) || 0; });
+const fallbackFolderIcon = computed(() => getIconForFilter(Object.assign(Object.assign({}, snapshot.value.filter), {emoticon: ''})));
 </script>
 
 <template lang="pug">
@@ -229,7 +236,14 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
       .sidebar-left
         .sidebar-left-section
           .sidebar-left-section-content
-            div(ref="nameInputHost")
+            .folder-name-row
+              FolderIconPicker(
+                :model-value="snapshot.emoticon"
+                :fallback-icon="fallbackFolderIcon"
+                :disabled="snapshot.isSaving"
+                @update:model-value="setEmoticon"
+              )
+              .folder-name-host(ref="nameInputHost")
 
     section.sidebar-left-section-container.folder-list.folder-list-included(data-testid="edit-folder-included")
       .sidebar-left
@@ -316,3 +330,16 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 span.btn-icon.danger(@click.stop.prevent="deleteInvite(invite)")
                   span.tgico.tgico-delete {{ getIconContent('delete') }}
 </template>
+
+<style scoped>
+.folder-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.folder-name-host {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+</style>

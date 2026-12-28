@@ -78,4 +78,42 @@ describe('editFolderModel', () => {
         expect(folderManagers.filtersStorage.deleteExportedInvite).toHaveBeenCalledWith(7, 'https://t.me/+folder');
         controller.dispose();
     }));
+    it('tracks emoticon selection, normalization, clearing, and save payload', () => __awaiter(void 0, void 0, void 0, function* () {
+        const saved = [];
+        const initial = createEmptyFolder();
+        initial.id = 9;
+        initial.title.text = 'Music';
+        initial.pFlags = {groups: true};
+        const folderManagers = managers(saved);
+        const controller = createEditFolderController({
+            payload: {initFilter: initial},
+            managers: folderManagers,
+            deleteFolder: vi.fn(() => __awaiter(void 0, void 0, void 0, function* () { return undefined; }))
+        });
+        yield controller.load();
+        expect(controller.getSnapshot().emoticon).toBe('');
+        expect(controller.getSnapshot().isDirty).toBe(false);
+
+        controller.setEmoticon('❤');
+        expect(controller.getSnapshot().emoticon).toBe('❤️');
+        expect(controller.getSnapshot().filter.emoticon).toBe('❤️');
+        expect(controller.getSnapshot().isDirty).toBe(true);
+
+        controller.setEmoticon('');
+        expect(controller.getSnapshot().emoticon).toBe('');
+        expect(controller.getSnapshot().filter.emoticon).toBeUndefined();
+        expect(controller.getSnapshot().isDirty).toBe(false);
+
+        controller.setEmoticon('🎵');
+        expect(controller.getSnapshot().isDirty).toBe(true);
+        yield expect(controller.save()).resolves.toMatchObject({emoticon: '🎵'});
+        expect(saved[0].emoticon).toBe('🎵');
+        expect(controller.getSnapshot().isDirty).toBe(false);
+
+        controller.setEmoticon('   ');
+        expect(controller.getSnapshot().isDirty).toBe(true);
+        yield expect(controller.save()).resolves.toBeDefined();
+        expect(saved[1].emoticon).toBeUndefined();
+        controller.dispose();
+    }));
 });

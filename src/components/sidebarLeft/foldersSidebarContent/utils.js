@@ -3,42 +3,70 @@ import assumeType from '@helpers/assumeType';
 import extractEmojiFromFilterTitle from '@components/sidebarLeft/foldersSidebarContent/extractEmojiFromFilterTitle';
 import I18n from '@lib/langPack';
 
-const EMOTICON_TO_ICON = {
-    '🤖': 'bot_filled',
-    '👥': 'group_filled',
-    '👤': 'person',
-    '📢': 'channel_filled',
-    '💬': 'round_chats_filled',
-    '✅': 'messageunread',
-    '⭐': 'star_filled',
-    '🌟': 'star_filled',
-    '👑': 'crown',
-    '🔒': 'lock',
-    '🎵': 'music',
-    '🔔': 'mute'
+export const EMOTICON_TO_ICON = {
+  '🤖': 'bot_filled',
+  '👥': 'group_filled',
+  '👤': 'person',
+  '📢': 'channel_filled',
+  '💬': 'round_chats_filled',
+  '✅': 'messageunread',
+  '⭐': 'star_filled',
+  '🌟': 'star_filled',
+  '👑': 'crown',
+  '🔒': 'lock',
+  '🎵': 'music',
+  '🔔': 'mute'
 };
 
-function normalizeFolderEmoticon(emoticon) {
-    if(typeof emoticon !== 'string') {
-        return '';
-    }
-    const trimmed = emoticon.trim();
-    if(!trimmed) {
-        return '';
-    }
-    // Upgrade monochrome text heart/similar to color emoji presentation
-    if(trimmed === '❤') {
-        return '❤️';
-    }
-    return trimmed;
+export const FOLDER_EMOTICON_PRESETS = [
+  {emoticon: '💬', icon: EMOTICON_TO_ICON['💬'], label: 'All Chats'},
+  {emoticon: '👤', icon: EMOTICON_TO_ICON['👤'], label: 'Private'},
+  {emoticon: '👥', icon: EMOTICON_TO_ICON['👥'], label: 'Groups'},
+  {emoticon: '📢', icon: EMOTICON_TO_ICON['📢'], label: 'Channels'},
+  {emoticon: '🤖', icon: EMOTICON_TO_ICON['🤖'], label: 'Bots'},
+  {emoticon: '✅', icon: EMOTICON_TO_ICON['✅'], label: 'Unread'},
+  {emoticon: '⭐', icon: EMOTICON_TO_ICON['⭐'], label: 'Favorites'},
+  {emoticon: '👑', icon: EMOTICON_TO_ICON['👑'], label: 'Crown'},
+  {emoticon: '🔒', icon: EMOTICON_TO_ICON['🔒'], label: 'Lock'},
+  {emoticon: '🎵', icon: EMOTICON_TO_ICON['🎵'], label: 'Music'},
+  {emoticon: '🔔', icon: EMOTICON_TO_ICON['🔔'], label: 'Notifications'},
+  {emoticon: '🐱', label: 'Cat'},
+  {emoticon: '📕', label: 'Book'},
+  {emoticon: '💰', label: 'Money'},
+  {emoticon: '🎮', label: 'Game'},
+  {emoticon: '💡', label: 'Idea'},
+  {emoticon: '👌', label: 'Like'},
+  {emoticon: '🎨', label: 'Art'},
+  {emoticon: '✈️', label: 'Travel'},
+  {emoticon: '⚽️', label: 'Sport'},
+  {emoticon: '🎓', label: 'Study'},
+  {emoticon: '❤️', label: 'Love'},
+  {emoticon: '🏠', label: 'Home'},
+  {emoticon: '📁', label: 'Folder'}
+];
+
+export function normalizeFolderEmoticon(emoticon) {
+  if(typeof emoticon !== 'string') {
+    return '';
+  }
+  const trimmed = emoticon.trim();
+  if(!trimmed) {
+    return '';
+  }
+  // Upgrade monochrome text heart/similar to color emoji presentation
+  if(trimmed === '❤') {
+    return '❤️';
+  }
+  return trimmed;
 }
 
-function getEmoticonIconName(emoticon) {
-    if(!emoticon) {
-        return undefined;
-    }
-    const stripped = emoticon.replace(/\uFE0F/g, '');
-    return EMOTICON_TO_ICON[emoticon] || EMOTICON_TO_ICON[stripped];
+export function getEmoticonIconName(emoticon) {
+  if(!emoticon) {
+    return undefined;
+  }
+  const normalized = normalizeFolderEmoticon(emoticon);
+  const stripped = normalized.replace(/\uFE0F/g, '');
+  return EMOTICON_TO_ICON[normalized] || EMOTICON_TO_ICON[stripped];
 }
 
 export function getFolderTitle(filter) {
