@@ -1,14 +1,12 @@
-import PopupElement from '.';
-import {i18n} from '@lib/langPack';
-import wrapPeerTitle from '@components/wrappers/peerTitle';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import {DelimiterWithText} from '@components/chat/giveawayNative';
+import {mountVueRegion} from '@/vue';
+import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
-import wrapLocalSticker from '@components/wrappers/localSticker';
-import liteMode from '@helpers/liteMode';
+import ToggleReadDatePopup from '@components/popups/ToggleReadDatePopup.vue';
 import {toastNew} from '@components/toast';
-import toggleDisability from '@helpers/dom/toggleDisability';
-import {attachClickEvent} from '@helpers/dom/clickEvent';
+import wrapLocalSticker from '@components/wrappers/localSticker';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import liteMode from '@helpers/liteMode';
+import apiManagerProxy from '@lib/apiManagerProxy';
 
 export default class PopupToggleReadDate extends PopupElement {
   constructor(peerId, type) {
@@ -20,54 +18,6 @@ export default class PopupToggleReadDate extends PopupElement {
     this.peerId = peerId;
     this.type = type;
     void this.construct();
-  }
-
-  createPart({title, text, buttonText, onClick, isPremium}) {
-    const fragment = document.createDocumentFragment();
-    const titleElement = document.createElement('div');
-    titleElement.className = 'popup-toggle-read-date-title';
-    titleElement.append(title);
-    const subtitleElement = document.createElement('div');
-    subtitleElement.className = 'popup-toggle-read-date-subtitle';
-    subtitleElement.append(text);
-    const button = document.createElement('button');
-    button.className = 'btn-primary btn-color-primary popup-toggle-read-date-button' + (isPremium ? ' popup-gift-premium-confirm shimmer' : '');
-    button.append(i18n(buttonText));
-    attachClickEvent(button, () => {
-      const result = onClick();
-      if(result instanceof Promise) {
-        const restore = toggleDisability(button, true);
-        result.finally(restore);
-      }
-    }, {listenerSetter: this.listenerSetter});
-    fragment.append(titleElement, subtitleElement, button);
-    return fragment;
-  }
-
-  createContent(details) {
-    const content = document.createDocumentFragment();
-    const sticker = document.createElement('div');
-    sticker.className = 'popup-toggle-read-date-sticker';
-    sticker.append(this.stickerContainer);
-    content.append(sticker, this.createPart({
-      title: i18n(details.title1),
-      text: i18n(this.isPremiumPurchaseBlocked ? details.lockedText : details.text1, [this.titles[0]]),
-      buttonText: details.buttonText1,
-      onClick: details.onClick
-    }));
-    if(!this.isPremiumPurchaseBlocked) {
-      content.append(DelimiterWithText({langKey: 'PremiumOr'}), this.createPart({
-        title: i18n(details.title2),
-        text: i18n(details.text2, [this.titles[1]]),
-        buttonText: details.buttonText2,
-        isPremium: true,
-        onClick: () => {
-          this.hide();
-          PopupPremium.show();
-        }
-      }));
-    }
-    return content;
   }
 
   async construct() {
@@ -105,6 +55,7 @@ export default class PopupToggleReadDate extends PopupElement {
         buttonText2: 'PremiumReadButton2'
       }
     };
+
     const details = map[this.type];
     const [titles, isPremiumPurchaseBlocked, stickerContainer] = await Promise.all([
       Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({peerId: this.peerId, onlyFirstName: true}))),
@@ -121,11 +72,36 @@ export default class PopupToggleReadDate extends PopupElement {
         return container;
       })
     ]);
+
     if(this.destroyed) return;
     this.titles = titles;
     this.isPremiumPurchaseBlocked = isPremiumPurchaseBlocked;
     this.stickerContainer = stickerContainer;
-    this.body.append(this.createContent(details));
+
+    const host = document.createElement('div');
+    host.style.display = 'contents';
+    this.body.append(host);
+
+    const mounted = mountVueRegion({
+      component: ToggleReadDatePopup,
+      target: host,
+      props: {
+        details,
+        titles,
+        isPremiumPurchaseBlocked,
+        stickerContainer,
+        onPrimaryAction: details.onClick,
+        onPremiumAction: () => {
+          this.hide();
+          PopupPremium.show();
+        }
+      }
+    });
+
+    this.addEventListener('closeAfterTimeout', () => {
+      mounted.unmount();
+    });
+
     this.show();
   }
 }

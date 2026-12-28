@@ -34,15 +34,15 @@ describe('sidebar-left compatibility Vapor boundary', () => {
     });
   });
 
-  it('removes retired suggestion JSX owners and keeps remaining legacy files outside the live bridge', () => {
+  it('removes retired suggestion and authorization JSX owners', () => {
     [
       'sidebarLeft/frozenSuggestion.jsx',
       'sidebarLeft/notificationsSuggestion.jsx',
       'sidebarLeft/passkeySetupSuggestion.jsx',
       'sidebarLeft/pendingSuggestion.jsx',
       'sidebarLeft/pendingSuggestionItem.jsx',
-      'sidebarLeft/accountsLimitPopupContent.jsx'
+      'sidebarLeft/accountsLimitPopupContent.jsx',
+      'sidebarLeft/newAuthorization.jsx'
     ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(false));
-    expect(read('sidebarLeft/newAuthorization.jsx')).toMatch(/solid-js|createEffect|render\s*\(/);
   });
 });

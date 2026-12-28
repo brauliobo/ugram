@@ -20,13 +20,11 @@ describe('miscellaneous popup migration boundary', () => {
   });
 
   it('keeps native popup owners free of Solid append points', () => {
-    for(const name of ['communityPrivateChat.js', 'floatingStarsBalance.js', 'makePaid.jsx', 'toggleReadDate.jsx']) {
+    for(const name of ['communityPrivateChat.js', 'floatingStarsBalance.js', 'makePaid.js', 'toggleReadDate.js']) {
       const source = read(name);
       expect(source).not.toContain('solid-js');
       expect(source).not.toContain('appendSolid');
     }
-    expect(read('communityPrivateChat.jsx')).toContain("./communityPrivateChat.js");
-    expect(read('floatingStarsBalance.jsx')).toContain("./floatingStarsBalance.js");
   });
 
   it('moves limit-line geometry into a neutral DOM owner', () => {
