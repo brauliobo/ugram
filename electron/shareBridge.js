@@ -3,6 +3,7 @@ const path = require('node:path');
 const {
   BRIDGE_CHANNELS,
   formatShareText,
+  isExternalMode,
   isWindowUsable,
   parseHttpUrl,
   VALID_SHARE_TARGETS
@@ -217,7 +218,7 @@ function createShareBridge({
       return {item, ...item.delivery};
     }
 
-    if(target === 'x' || target === 'whatsapp') {
+    if(isExternalMode(target)) {
       if(options?.switchTab !== false && multimodal?.switchMode) {
         await multimodal.switchMode(target);
       }

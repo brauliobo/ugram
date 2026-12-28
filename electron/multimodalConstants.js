@@ -1,6 +1,6 @@
 const path = require('node:path');
 
-const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp'];
+const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
 const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
 
@@ -18,6 +18,23 @@ const EXTERNAL_SERVICE_CONFIG = {
     url:          'https://web.whatsapp.com/',
     partition:    'persist:ugram-whatsapp',
     allowedHosts: ['web.whatsapp.com', 'whatsapp.com']
+  },
+  reddit: {
+    mode:         'reddit',
+    title:        'Reddit',
+    url:          'https://www.reddit.com/',
+    partition:    'persist:ugram-reddit',
+    allowedHosts: [
+      'reddit.com',
+      'www.reddit.com',
+      'old.reddit.com',
+      'sh.reddit.com',
+      'redd.it',
+      'i.redd.it',
+      'v.redd.it',
+      'accounts.google.com',
+      'appleid.apple.com'
+    ]
   }
 };
 

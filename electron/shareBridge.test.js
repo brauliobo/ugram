@@ -74,6 +74,15 @@ describe('Electron main-process sharing bridge', () => {
 
     const linkItem = normalizeShareInput({source: 'whatsapp', target: 'x', url: 'https://example.com'});
     expect(linkItem.kind).toBe('link');
+
+    const redditItem = normalizeShareInput({source: 'telegram', target: 'reddit', url: 'https://ugram.dev', title: 'Ugram'});
+    expect(redditItem).toMatchObject({
+      source: 'telegram',
+      target: 'reddit',
+      kind:   'link',
+      url:    'https://ugram.dev',
+      title:  'Ugram'
+    });
   });
 
   it('routes shares to Telegram, switches tab by default, and emits incoming + updated events', async() => {
@@ -161,6 +170,39 @@ describe('Electron main-process sharing bridge', () => {
     expect(result.item.status).toBe('clipboard');
     expect(clipboard.writeText).toHaveBeenCalledWith('Meeting at 5pm');
     expect(clipboard.writeImage).toHaveBeenCalledOnce();
+  });
+
+  it('delivers shares to Reddit and falls back to clipboard when unavailable', async() => {
+    const {bridge, clipboard, multimodal} = createHarness();
+
+    const okResult = await bridge.share({
+      source: 'telegram',
+      target: 'reddit',
+      title:  'Check this out',
+      url:    'https://ugram.dev'
+    });
+    expect(multimodal.switchMode).toHaveBeenCalledWith('reddit');
+    expect(multimodal.deliverShareToView).toHaveBeenCalledWith('reddit', expect.objectContaining({
+      target: 'reddit',
+      url:    'https://ugram.dev'
+    }));
+    expect(okResult.delivered).toBe(true);
+    expect(okResult.item.status).toBe('delivered');
+
+    multimodal.deliverShareToView.mockResolvedValueOnce({
+      delivered: false,
+      method:    'clipboard-fallback',
+      reason:    'No Reddit composer is visible'
+    });
+    const fallbackResult = await bridge.share({
+      source: 'x',
+      target: 'reddit',
+      text:   'Reddit fallback text'
+    });
+    expect(fallbackResult.delivered).toBe(false);
+    expect(fallbackResult.copiedToClipboard).toBe(true);
+    expect(fallbackResult.item.status).toBe('clipboard');
+    expect(clipboard.writeText).toHaveBeenCalledWith('Reddit fallback text');
   });
 
   it('maintains a 50-item ring buffer and cleans up IPC handlers on destroy', async() => {

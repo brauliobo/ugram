@@ -1393,6 +1393,11 @@ export default class ChatContextMenu {
                 onClick: () => this.onShareToBridgeTargetClick('whatsapp'),
                 verify: () => !this.noForwards && !!this.message
             }, {
+                icon: 'forward',
+                text: 'Ugram.Bridge.ShareToReddit',
+                onClick: () => this.onShareToBridgeTargetClick('reddit'),
+                verify: () => !this.noForwards && !!this.message
+            }, {
                 icon: 'copy',
                 text: 'Chat.CopySelectedText',
                 onClick: this.onCopyClick,

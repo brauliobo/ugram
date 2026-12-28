@@ -3,6 +3,7 @@ const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {
   isPathInside,
+  isValidMode,
   isWindowUsable,
   normalizeTargetMode
 } = require('./multimodalConstants');
@@ -207,6 +208,10 @@ function normalizeRendererInput(params) {
 
 function resolveTargetWebContents(window, multimodal, target = 'telegram') {
   const normalizedTarget = normalizeTargetMode(target);
+
+  if(!isValidMode(normalizedTarget)) {
+    throw new Error(`Unsupported target view: ${target}`);
+  }
 
   if(normalizedTarget === 'telegram') {
     return {target: 'telegram', webContents: window.webContents};

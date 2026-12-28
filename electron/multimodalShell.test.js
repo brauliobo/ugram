@@ -185,6 +185,15 @@ describe('Electron multi-modal shell', () => {
     expect(isAllowedServiceUrl('whatsapp', 'https://web.whatsapp.com/')).toBe(true);
     expect(isAllowedServiceUrl('whatsapp', 'https://whatsapp.com/download')).toBe(true);
     expect(isAllowedServiceUrl('whatsapp', 'https://example.org/')).toBe(false);
+    expect(isAllowedServiceUrl('reddit', 'https://www.reddit.com/r/programming')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://old.reddit.com/r/javascript')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://sh.reddit.com/')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://redd.it/abc123')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://i.redd.it/image.png')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://v.redd.it/video')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://accounts.google.com/o/oauth2/auth')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://appleid.apple.com/auth/authorize')).toBe(true);
+    expect(isAllowedServiceUrl('reddit', 'https://evil.example.com/phish')).toBe(false);
 
     expect(clampBounds({x: -10, y: 40.6, width: 1200.4, height: '800'})).toEqual({
       x:      0,
@@ -321,6 +330,7 @@ describe('Electron multi-modal shell', () => {
     const labels = template.map((item) => item.label).filter(Boolean);
     expect(labels).toContain('Share to Telegram');
     expect(labels).toContain('Share to WhatsApp');
+    expect(labels).toContain('Share to Reddit');
     expect(labels).toContain('Save to Ugram Bridge');
     expect(labels).toContain('Inspect Element');
 
@@ -335,6 +345,24 @@ describe('Electron multi-modal shell', () => {
       srcURL: 'https://pbs.twimg.com/media/photo.jpg',
       kind:   'media'
     }));
+
+    await shell.switchMode('reddit');
+    const redditView = createdViews[1];
+    expect(redditView.options.webPreferences.partition).toBe('persist:ugram-reddit');
+    expect(redditView.webContents.loadURL).toHaveBeenCalledWith('https://www.reddit.com/', expect.any(Object));
+    expect(shell.listViews().map((v) => v.mode)).toEqual(['telegram', 'x', 'whatsapp', 'reddit']);
+
+    redditView.webContents.emit('context-menu', {}, {
+      selectionText: 'Interesting thread',
+      pageURL:       'https://www.reddit.com/r/programming/comments/abc/test/',
+      isEditable:    false
+    });
+    const redditLabels = menuTemplates[1].map((item) => item.label).filter(Boolean);
+    expect(redditLabels).toContain('Share to Telegram');
+    expect(redditLabels).toContain('Share to X');
+    expect(redditLabels).toContain('Share to WhatsApp');
+    expect(redditLabels).not.toContain('Share to Reddit');
+    expect(redditLabels).toContain('Save to Ugram Bridge');
   });
 
   it('caps console ring buffers at 200 entries per target and supports service badge, share delivery, and hot script injection', async() => {

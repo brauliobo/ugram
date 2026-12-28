@@ -4795,6 +4795,7 @@
 "ReplaceFile" = "Replace file";
 "Ugram.Bridge.ShareToX" = "Share to X";
 "Ugram.Bridge.ShareToWhatsApp" = "Share to WhatsApp";
+"Ugram.Bridge.ShareToReddit" = "Share to Reddit";
 "Login.Title" = "Sign in to Telegram";
 "Login.PhoneLabel" = "Phone Number";
 "Login.PhoneLabelInvalid" = "Phone Number Invalid";

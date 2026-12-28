@@ -67,16 +67,28 @@ function createInitialState() {
 const state = globalThis[MULTIMODAL_STATE_KEY] || (globalThis[MULTIMODAL_STATE_KEY] = createInitialState());
 state.hmrRevision = (state.hmrRevision || 0) + 1;
 
+for(const modeId of MULTIMODAL_MODE_IDS) {
+  if(!state.views[modeId]) {
+    state.views[modeId] = {
+      url: MODE_MAP[modeId].url,
+      title: MODE_MAP[modeId].label,
+      unreadCount: 0,
+      loading: false,
+      canGoBack: false,
+      canGoForward: false
+    };
+  }
+}
+
 export function normalizeSharePayload(payload = {}) {
   return normalizeSharePayloadBase(payload, state.activeMode || 'telegram');
 }
 
 function cloneViews(views) {
-  return {
-    telegram: {...views.telegram},
-    x: {...views.x},
-    whatsapp: {...views.whatsapp}
-  };
+  return MULTIMODAL_MODE_IDS.reduce((acc, modeId) => {
+    acc[modeId] = {...views[modeId]};
+    return acc;
+  }, {});
 }
 
 function getSnapshot() {
@@ -227,20 +239,11 @@ function bindKeyboardShortcuts() {
     if(event.defaultPrevented || !event.ctrlKey || event.altKey || event.metaKey) {
       return;
     }
-    if(!event.shiftKey) {
-      if(event.key === '1') {
+    if(!event.shiftKey && typeof event.key === 'string' && /^[1-9]$/.test(event.key)) {
+      const modeId = MULTIMODAL_MODE_IDS[Number(event.key) - 1];
+      if(modeId) {
         event.preventDefault();
-        void switchModeImpl('telegram');
-        return;
-      }
-      if(event.key === '2') {
-        event.preventDefault();
-        void switchModeImpl('x');
-        return;
-      }
-      if(event.key === '3') {
-        event.preventDefault();
-        void switchModeImpl('whatsapp');
+        void switchModeImpl(modeId);
         return;
       }
     }

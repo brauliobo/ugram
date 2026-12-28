@@ -62,6 +62,14 @@ function createPlatformIcon(modeId) {
       }
     ], '0 0 24 24', 'ugram-multimodal-icon ugram-multimodal-icon--x');
   }
+  if(modeId === 'reddit') {
+    return createSvgIcon([
+      {
+        d: 'M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm5.8 11.33c.04.22.06.45.06.67 0 2.58-2.63 4.67-5.86 4.67s-5.86-2.09-5.86-4.67c0-.22.02-.45.06-.67a1.48 1.48 0 0 1-.66-1.23 1.5 1.5 0 0 1 2.52-1.1 7.12 7.12 0 0 1 3.63-1.15l.69-3.24a.36.36 0 0 1 .43-.28l2.29.49a1.08 1.08 0 1 1-.14.68l-2.02-.43-.59 2.78a7.08 7.08 0 0 1 3.59 1.15 1.5 1.5 0 1 1 1.86 2.33zM9.67 12.67a1.08 1.08 0 1 0 0 2.16 1.08 1.08 0 0 0 0-2.16zm4.66 0a1.08 1.08 0 1 0 0 2.16 1.08 1.08 0 0 0 0-2.16zm-4.53 3.43a.36.36 0 0 0 .02.51c.64.59 1.54.84 2.18.84s1.54-.25 2.18-.84a.36.36 0 1 0-.49-.53c-.48.44-1.17.65-1.69.65s-1.21-.21-1.69-.65a.36.36 0 0 0-.51.02z',
+        fill: 'currentColor'
+      }
+    ], '0 0 24 24', 'ugram-multimodal-icon ugram-multimodal-icon--reddit');
+  }
   return createSvgIcon([
     {
       d: 'M12.031 2C6.508 2 2.016 6.492 2.016 12.015c0 1.765.462 3.489 1.339 5.008L2 22l5.106-1.339a9.975 9.975 0 0 0 4.925 1.298h.004c5.522 0 10.015-4.492 10.015-10.015A9.953 9.953 0 0 0 19.12 4.93 9.95 9.95 0 0 0 12.031 2zm5.812 14.139c-.245.69-1.428 1.318-1.976 1.402-.505.076-1.143.108-1.844-.115-.425-.135-.97-.316-1.668-.618-2.936-1.268-4.853-4.225-5-4.42-.147-.195-1.193-1.588-1.193-3.03 0-1.442.755-2.15 1.023-2.443.268-.293.585-.366.78-.366.195 0 .39.002.561.01.18.009.422-.068.66.504.244.586.83 2.028.903 2.174.073.147.122.318.024.513-.097.195-.146.318-.293.489-.146.17-.308.381-.439.512-.147.147-.3.306-.129.6.171.293.76 1.253 1.632 2.03 1.121.999 2.066 1.309 2.359 1.456.293.146.464.122.635-.073.17-.196.732-.855.928-1.148.195-.293.39-.244.659-.146.268.097 1.708.806 2 .952.293.147.488.22.561.342.074.122.074.708-.171 1.398z',
@@ -229,7 +237,7 @@ export function initMultiModalShell() {
   for(const mode of MULTIMODAL_MODES) {
     const tabBtn = document.createElement('button');
     tabBtn.type = 'button';
-    tabBtn.className = 'ugram-multimodal-tab';
+    tabBtn.className = `ugram-multimodal-tab ugram-multimodal-tab--${mode.id}`;
     tabBtn.dataset.ugramMode = mode.id;
     tabBtn.setAttribute('role', 'tab');
     tabBtn.setAttribute('aria-selected', 'false');
@@ -338,7 +346,7 @@ export function initMultiModalShell() {
   rightWrap.append(bridgeBtn, windowControlsSlot);
   bar.append(tabsNav, middleWrap, rightWrap);
 
-  // 2. External Service Viewport (X / WhatsApp)
+  // 2. External Service Viewport (X / WhatsApp / Reddit)
   const viewport = document.createElement('section');
   viewport.id = 'ugram-service-viewport';
   viewport.className = 'ugram-service-viewport';
@@ -406,7 +414,7 @@ export function initMultiModalShell() {
   textArea.className = 'ugram-bridge-composer__textarea';
   textArea.dataset.bridgeField = 'text';
   textArea.rows = 3;
-  textArea.placeholder = 'Write or paste text/images to bridge across Telegram, X, and WhatsApp…';
+  textArea.placeholder = 'Write or paste text/images to bridge across Telegram, X, WhatsApp, and Reddit…';
 
   const urlInput = document.createElement('input');
   urlInput.type = 'url';
@@ -691,23 +699,18 @@ export function initMultiModalShell() {
         actionsRow.appendChild(toActiveBtn);
       }
 
-      const toXBtn = createButton({
-        className: 'ugram-bridge-btn ugram-bridge-btn--mini',
-        label: '→ X',
-        attrs: {'data-bridge-deliver': 'x'}
-      });
-      toXBtn.addEventListener('click', () => {
-        void multimodalController.deliver(item.id, 'x');
-      });
-
-      const toWaBtn = createButton({
-        className: 'ugram-bridge-btn ugram-bridge-btn--mini',
-        label: '→ WhatsApp',
-        attrs: {'data-bridge-deliver': 'whatsapp'}
-      });
-      toWaBtn.addEventListener('click', () => {
-        void multimodalController.deliver(item.id, 'whatsapp');
-      });
+      for(const mode of MULTIMODAL_MODES) {
+        if(mode.id === 'telegram') continue;
+        const toModeBtn = createButton({
+          className: `ugram-bridge-btn ugram-bridge-btn--mini ugram-bridge-btn--${mode.id}`,
+          label: `→ ${mode.label}`,
+          attrs: {'data-bridge-deliver': mode.id}
+        });
+        toModeBtn.addEventListener('click', () => {
+          void multimodalController.deliver(item.id, mode.id);
+        });
+        actionsRow.appendChild(toModeBtn);
+      }
 
       const copyBtn = createButton({
         className: 'ugram-bridge-btn ugram-bridge-btn--mini ugram-bridge-btn--ghost',
@@ -721,7 +724,7 @@ export function initMultiModalShell() {
         });
       });
 
-      actionsRow.append(toXBtn, toWaBtn, copyBtn);
+      actionsRow.appendChild(copyBtn);
       card.appendChild(actionsRow);
       container.appendChild(card);
     }

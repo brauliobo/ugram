@@ -1,6 +1,6 @@
 const {ipcRenderer} = require('electron');
 
-// Sandboxed service preload for external WebContentsView services (X, WhatsApp).
+// Sandboxed service preload for external WebContentsView services (X, WhatsApp, Reddit).
 // Exposes nothing to page scripts; communicates with Electron main only over internal IPC.
 const SERVICE_INTERNAL_CHANNELS = {
   badge:              'ugram-service-badge',
@@ -31,6 +31,9 @@ function detectServiceMode(href) {
     }
     if(host === 'web.whatsapp.com' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) {
       return 'whatsapp';
+    }
+    if(host === 'reddit.com' || host.endsWith('.reddit.com') || host === 'redd.it' || host.endsWith('.redd.it')) {
+      return 'reddit';
     }
   } catch(error) {}
 
@@ -99,15 +102,58 @@ function findFocusedTweetInfo() {
   return {url, author};
 }
 
+function findFocusedRedditInfo() {
+  const selection = window.getSelection();
+  const anchorNode = selection?.anchorNode || document.activeElement;
+  const anchorEl = anchorNode && anchorNode.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
+  const post = anchorEl?.closest?.('shreddit-post, article, [data-testid="post-container"], .thing.link') ||
+    document.querySelector('shreddit-post');
+
+  if(!post) {
+    return {url: window.location.href, title: document.title || '', author: ''};
+  }
+
+  const rawPermalink = post.getAttribute?.('permalink') ||
+    post.querySelector?.('a[slot="full-post-link"], a[data-click-id="body"], a[href*="/comments/"]')?.getAttribute?.('href') ||
+    '';
+  let url = window.location.href;
+  if(rawPermalink) {
+    try {
+      url = new URL(rawPermalink, window.location.origin).toString();
+    } catch(error) {}
+  }
+
+  const postTitle = (
+    post.getAttribute?.('post-title') ||
+    post.querySelector?.('[slot="title"], h1, a[data-click-id="body"], a.title')?.textContent ||
+    document.title ||
+    ''
+  ).trim();
+
+  const rawAuthor = post.getAttribute?.('author') ||
+    post.querySelector?.('a[href*="/user/"], a[href*="/u/"]')?.textContent ||
+    '';
+  const cleanAuthor = rawAuthor.trim().replace(/^\/?u\//i, '');
+  const author = cleanAuthor ? `u/${cleanAuthor}` : '';
+
+  return {url, title: postTitle, author};
+}
+
 function captureCurrentSelectionPayload() {
   const mode = detectServiceMode(window.location.href);
   const text = window.getSelection()?.toString()?.trim() || '';
   let url = window.location.href;
+  let title = document.title || '';
   let author = '';
 
   if(mode === 'x') {
     const info = findFocusedTweetInfo();
     url = info.url;
+    author = info.author;
+  } else if(mode === 'reddit') {
+    const info = findFocusedRedditInfo();
+    url = info.url;
+    title = info.title || title;
     author = info.author;
   }
 
@@ -116,7 +162,7 @@ function captureCurrentSelectionPayload() {
     target: 'telegram',
     text,
     url,
-    title:  document.title || '',
+    title,
     author
   };
 }
@@ -286,6 +332,60 @@ function deliverToWhatsApp(item) {
   return deliverToComposer(composer, composeText, files);
 }
 
+function buildRedditSubmitUrl(item) {
+  const cleanTitle = typeof item?.title === 'string' ? item.title.trim() : '';
+  const cleanText = typeof item?.text === 'string' ? item.text.trim() : '';
+  const cleanUrl = typeof item?.url === 'string' ? item.url.trim() : '';
+  const params = new URLSearchParams();
+
+  if(cleanUrl) {
+    params.set('url', cleanUrl);
+    const titleVal = cleanTitle || cleanText;
+    if(titleVal) {
+      params.set('title', titleVal);
+    }
+  } else {
+    if(cleanTitle) {
+      params.set('title', cleanTitle);
+    }
+    if(cleanText) {
+      params.set('text', cleanText);
+    }
+  }
+
+  const qs = params.toString();
+  return qs ? `https://www.reddit.com/submit?${qs}` : 'https://www.reddit.com/submit';
+}
+
+function deliverToReddit(item) {
+  const composeText = buildShareText(item);
+  const files = Array.isArray(item?.files) ? item.files : [];
+  const composer = document.querySelector(
+    'shreddit-composer [contenteditable="true"], [data-testid="comment-submission-form-richtext"] [contenteditable="true"], div[contenteditable="true"][role="textbox"], textarea[name="body"], textarea[name="text"]'
+  );
+
+  if(composer) {
+    return deliverToComposer(composer, composeText, files);
+  }
+
+  if(files.length > 0) {
+    return {
+      delivered: false,
+      method:    'clipboard-fallback',
+      reason:    'No Reddit composer is visible. Open a post or comment box and paste from clipboard.'
+    };
+  }
+
+  const intentUrl = buildRedditSubmitUrl(item);
+  window.location.assign(intentUrl);
+
+  return {
+    delivered: true,
+    method:    'intent-url',
+    reason:    null
+  };
+}
+
 function handleIncomingShare({mode, item}) {
   const resolvedMode = mode || detectServiceMode(window.location.href);
 
@@ -295,6 +395,10 @@ function handleIncomingShare({mode, item}) {
 
   if(resolvedMode === 'whatsapp') {
     return deliverToWhatsApp(item);
+  }
+
+  if(resolvedMode === 'reddit') {
+    return deliverToReddit(item);
   }
 
   return {

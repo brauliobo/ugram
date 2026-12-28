@@ -71,6 +71,14 @@ function createMultimodalMock() {
     openDevTools:      vi.fn()
   };
 
+  const redditDebugger = createDebuggerMock(77);
+  const redditWebContents = {
+    debugger:          redditDebugger,
+    capturePage:       vi.fn(async() => ({toPNG: () => xPng, getSize: () => ({width: 1000, height: 700})})),
+    executeJavaScript: vi.fn(async(code) => `reddit:${code}`),
+    openDevTools:      vi.fn()
+  };
+
   const state = {
     activeMode:     'telegram',
     overlayVisible: false,
@@ -82,7 +90,8 @@ function createMultimodalMock() {
     listViews:      vi.fn(() => [
       {target: 'telegram', mode: 'telegram', active: state.activeMode === 'telegram', mounted: true, created: true, unreadCount: 0},
       {target: 'x', mode: 'x', active: state.activeMode === 'x', mounted: state.activeMode === 'x', created: true, unreadCount: 2},
-      {target: 'whatsapp', mode: 'whatsapp', active: state.activeMode === 'whatsapp', mounted: false, created: false, unreadCount: 0}
+      {target: 'whatsapp', mode: 'whatsapp', active: state.activeMode === 'whatsapp', mounted: false, created: false, unreadCount: 0},
+      {target: 'reddit', mode: 'reddit', active: state.activeMode === 'reddit', mounted: state.activeMode === 'reddit', created: true, unreadCount: 3}
     ]),
     switchMode:     vi.fn(async(mode) => {
       state.activeMode = mode;
@@ -95,10 +104,14 @@ function createMultimodalMock() {
     getConsoleLogs: vi.fn((target, opts) => ({target: target || 'telegram', entries: [{level: 'info', message: 'hi'}], clear: !!opts?.clear})),
     injectScript:   vi.fn(async(target, code) => `injected:${target}:${code}`),
     openDevTools:   vi.fn((target, opts) => ({target, opened: true, mode: opts?.mode || 'detach'})),
-    getWebContents: vi.fn((target) => target === 'x' ? xWebContents : null)
+    getWebContents: vi.fn((target) => {
+      if(target === 'x') return xWebContents;
+      if(target === 'reddit') return redditWebContents;
+      return null;
+    })
   };
 
-  return {multimodal, xDebugger, xWebContents};
+  return {multimodal, redditDebugger, xDebugger, xWebContents};
 }
 
 function createBridgeMock() {
@@ -309,10 +322,22 @@ describe('Electron development control', () => {
     try {
       const viewsRes = await send(socket, {id: 1, method: 'view.list'});
       expect(viewsRes.result.activeMode).toBe('telegram');
-      expect(viewsRes.result.views).toHaveLength(3);
+      expect(viewsRes.result.views).toHaveLength(4);
 
       const switchRes = await send(socket, {id: 2, method: 'view.switch', params: {mode: 'x'}});
       expect(switchRes.result.activeMode).toBe('x');
+
+      const switchRedditRes = await send(socket, {id: 21, method: 'view.switch', params: {mode: 'reddit'}});
+      expect(switchRedditRes.result.activeMode).toBe('reddit');
+
+      const evalReddit = await send(socket, {id: 22, method: 'renderer.evaluate', params: {target: 'reddit', expression: '1+1'}});
+      expect(evalReddit).toEqual({id: 22, result: {type: 'number', value: 77}});
+
+      const invalidTargetRes = await send(socket, {id: 23, method: 'renderer.evaluate', params: {target: 'unknown', expression: '1'}});
+      expect(invalidTargetRes).toMatchObject({
+        id:    23,
+        error: {code: 'CONTROL_REQUEST_REJECTED', message: 'Unsupported target view: unknown'}
+      });
 
       const evalX = await send(socket, {id: 3, method: 'renderer.evaluate', params: {target: 'x', expression: '1+1'}});
       expect(evalX).toEqual({id: 3, result: {type: 'number', value: 99}});

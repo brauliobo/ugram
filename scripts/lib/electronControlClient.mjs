@@ -9,7 +9,7 @@ export const DEFAULT_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_META
   path.join(ROOT, 'tmp', 'electron-dev-control.json');
 export const DEFAULT_TIMEOUT_MS = 15000;
 
-export const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp'];
+export const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
 export const CONTROL_TARGETS = [...MULTIMODAL_MODES, 'main'];
 export const BRIDGE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 export const INPUT_EVENT_TYPES = [

@@ -1,6 +1,6 @@
 # Multi-Modal Electron Shell & Sharing Bridge
 
-Ugram's Electron desktop shell hosts three persistent workspaces in a single
+Ugram's Electron desktop shell hosts four persistent workspaces in a single
 native window:
 
 | Mode | Backing View | Session Partition | Default URL |
@@ -8,6 +8,7 @@ native window:
 | `telegram` | Primary `BrowserWindow.webContents` | Default session | Local Vite dev / `ugram://app/index.html` |
 | `x` | Lazy `WebContentsView` | `persist:ugram-x` | `https://x.com/home` |
 | `whatsapp` | Lazy `WebContentsView` | `persist:ugram-whatsapp` | `https://web.whatsapp.com/` |
+| `reddit` | Lazy `WebContentsView` | `persist:ugram-reddit` | `https://www.reddit.com/` |
 
 ## View Lifecycle, Bounds & Overlays
 
@@ -34,6 +35,9 @@ native window:
   - `x`: `x.com`, `twitter.com`, `accounts.google.com`, `appleid.apple.com`
     (plus subdomains).
   - `whatsapp`: `web.whatsapp.com`, `whatsapp.com` (plus subdomains).
+  - `reddit`: `reddit.com`, `www.reddit.com`, `old.reddit.com`, `sh.reddit.com`,
+    `redd.it`, `i.redd.it`, `v.redd.it`, `accounts.google.com`,
+    `appleid.apple.com` (plus subdomains).
   - Unrelated external links are opened in the system browser via
     `shell.openExternal`.
 - **WebRTC enabled by default**:
@@ -41,7 +45,7 @@ native window:
     incoming ringtones and remote WebRTC audio/video tracks are never blocked.
   - `electron/displayBackend.js` enables `WebRTCPipeWireCapturer` on Linux
     Wayland for screen sharing.
-  - `persist:ugram-whatsapp` and `persist:ugram-x` grant `media`,
+  - `persist:ugram-whatsapp`, `persist:ugram-x`, and `persist:ugram-reddit` grant `media`,
     `mediaKeySystem`, `audioCapture`, `videoCapture`, `display-capture`,
     `speaker-selection`, `notifications`, `clipboard-read`,
     `clipboard-sanitized-write`, `clipboard-write`, `fullscreen`,
@@ -54,14 +58,14 @@ native window:
 
 ## Sandboxed Service Preload (`electron/servicePreload.js`)
 
-Runs inside X and WhatsApp `WebContentsView`s with `contextIsolation: true`,
+Runs inside X, WhatsApp, and Reddit `WebContentsView`s with `contextIsolation: true`,
 `sandbox: true`, `nodeIntegration: false`, exposing nothing onto `window`:
 
 - **Unread badge tracking**: Observes `document.title` for leading unread
-  counters (e.g. `(3) WhatsApp`, `(12) Home / X`) and notifies main via
+  counters (e.g. `(3) WhatsApp`, `(12) Home / X`, `(3) Reddit`) and notifies main via
   `ugram-service-badge`.
 - **Quick share shortcut**: `Ctrl+Shift+S` / `Cmd+Shift+S` captures current
-  text selection and page/tweet permalink and sends `ugram-service-share` to
+  text selection and page/post/tweet permalink and sends `ugram-service-share` to
   main.
 - **Share delivery**: Handles `ugram-service-receive-share` from main:
   - **X**: Inserts text and/or attaches files via `paste`/`drop` into the active
@@ -71,13 +75,17 @@ Runs inside X and WhatsApp `WebContentsView`s with `contextIsolation: true`,
     `DataTransfer` `paste`/`drop`, inserts text, and returns a structured
     `{delivered, method, reason}` status so the UI can notify the user if no
     chat is selected.
+  - **Reddit**: Inserts text and/or attaches files into an active Reddit post or
+    comment composer, or navigates to `https://www.reddit.com/submit?url=...&title=...`
+    / `?text=...` for link/text shares (with clipboard fallback for files when no
+    composer is open).
 
 ## Native Context Menu & Sharing Bridge (`electron/shareBridge.js`)
 
-Right-clicking inside X or WhatsApp presents standard edit actions plus:
+Right-clicking inside X, WhatsApp, or Reddit presents standard edit actions plus:
 
 - `Share to Telegram`
-- `Share to WhatsApp` (on X) / `Share to X` (on WhatsApp)
+- `Share to <Other Service>` for each sibling external workspace (e.g. X, WhatsApp, Reddit)
 - `Save to Ugram Bridge`
 - `Inspect Element` (in dev mode)
 
@@ -87,7 +95,7 @@ Right-clicking inside X or WhatsApp presents standard edit actions plus:
 {
   id: string;
   source: string;
-  target: 'telegram' | 'x' | 'whatsapp' | 'bridge';
+  target: 'telegram' | 'x' | 'whatsapp' | 'reddit' | 'bridge';
   kind: 'text' | 'link' | 'media';
   text: string;
   url: string;

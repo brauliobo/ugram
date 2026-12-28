@@ -160,34 +160,21 @@ function createMultimodalShell({
   const mountedViews = new Set();
   const configuredPartitions = new Set();
   const pendingDeliveries = new Map();
-  const consoleBuffers = {
-    telegram: [],
-    x:        [],
-    whatsapp: []
-  };
-  const viewMeta = {
-    telegram: {
-      mode:        'telegram',
-      title:       'Telegram',
-      url:         '',
+  const consoleBuffers = MULTIMODAL_MODES.reduce((acc, mode) => {
+    acc[mode] = [];
+    return acc;
+  }, {});
+  const viewMeta = MULTIMODAL_MODES.reduce((acc, mode) => {
+    const config = EXTERNAL_SERVICE_CONFIG[mode];
+    acc[mode] = {
+      mode,
+      title:       config ? config.title : 'Telegram',
+      url:         config ? config.url : '',
       unreadCount: 0,
       loading:     false
-    },
-    x: {
-      mode:        'x',
-      title:       EXTERNAL_SERVICE_CONFIG.x.title,
-      url:         EXTERNAL_SERVICE_CONFIG.x.url,
-      unreadCount: 0,
-      loading:     false
-    },
-    whatsapp: {
-      mode:        'whatsapp',
-      title:       EXTERNAL_SERVICE_CONFIG.whatsapp.title,
-      url:         EXTERNAL_SERVICE_CONFIG.whatsapp.url,
-      unreadCount: 0,
-      loading:     false
-    }
-  };
+    };
+    return acc;
+  }, {});
 
   let activeMode = 'telegram';
   let overlayVisible = false;
@@ -272,15 +259,16 @@ function createMultimodalShell({
   }
 
   function getState() {
+    const viewSummaries = {};
+    for(const mode of MULTIMODAL_MODES) {
+      viewSummaries[mode] = buildViewSummary(mode);
+    }
+
     return {
       activeMode,
       overlayVisible,
       bounds: getEffectiveBounds(),
-      views:  {
-        telegram: buildViewSummary('telegram'),
-        x:        buildViewSummary('x'),
-        whatsapp: buildViewSummary('whatsapp')
-      }
+      views:  viewSummaries
     };
   }
 
@@ -386,15 +374,13 @@ function createMultimodalShell({
       click: () => emitBridgeShare('telegram')
     });
 
-    if(mode === 'x') {
+    for(const service of Object.values(EXTERNAL_SERVICE_CONFIG)) {
+      if(service.mode === mode) {
+        continue;
+      }
       template.push({
-        label: 'Share to WhatsApp',
-        click: () => emitBridgeShare('whatsapp')
-      });
-    } else if(mode === 'whatsapp') {
-      template.push({
-        label: 'Share to X',
-        click: () => emitBridgeShare('x')
+        label: `Share to ${service.title}`,
+        click: () => emitBridgeShare(service.mode)
       });
     }
 

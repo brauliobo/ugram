@@ -5401,6 +5401,7 @@ const lang = {
     'PeerInfo.DataCenter': 'DC %d',
     'ReplaceFile': 'Replace file',
     'Ugram.Bridge.ShareToX': 'Share to X',
-    'Ugram.Bridge.ShareToWhatsApp': 'Share to WhatsApp'
+    'Ugram.Bridge.ShareToWhatsApp': 'Share to WhatsApp',
+    'Ugram.Bridge.ShareToReddit': 'Share to Reddit'
 };
 export default lang;

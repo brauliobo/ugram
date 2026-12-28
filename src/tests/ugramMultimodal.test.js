@@ -106,6 +106,10 @@ describe('ugram multimodal shell & bridge', () => {
       .toBe('https://x.com/intent/post?text=Hi&url=https%3A%2F%2Fugram.dev');
     expect(buildShareIntentUrl('whatsapp', {text: 'Hi', url: 'https://ugram.dev'}))
       .toBe('https://wa.me/?text=Hi%0Ahttps%3A%2F%2Fugram.dev');
+    expect(buildShareIntentUrl('reddit', {title: 'Ugram Release', url: 'https://ugram.dev'}))
+      .toBe('https://www.reddit.com/submit?url=https%3A%2F%2Fugram.dev&title=Ugram+Release');
+    expect(buildShareIntentUrl('reddit', {text: 'Discussion body'}))
+      .toBe('https://www.reddit.com/submit?text=Discussion+body');
   });
 
   it('switches modes in Web mode, responds to keyboard shortcuts, and toggles Bridge drawer', async() => {
@@ -134,6 +138,12 @@ describe('ugram multimodal shell & bridge', () => {
     expect(multimodalController.getState().activeMode).toBe('whatsapp');
     expect(viewport.textContent).toContain('WhatsApp Companion Workspace');
 
+    // Ctrl+4 switches to Reddit
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: '4', ctrlKey: true, bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    expect(multimodalController.getState().activeMode).toBe('reddit');
+    expect(viewport.textContent).toContain('Reddit Companion Workspace');
+
     // Ctrl+Shift+B toggles Bridge drawer
     window.dispatchEvent(new KeyboardEvent('keydown', {key: 'B', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true}));
     await Promise.resolve();
@@ -158,7 +168,8 @@ describe('ugram multimodal shell & bridge', () => {
         views: {
           telegram: {url: 'https://web.telegram.org/k/', title: 'Telegram', unreadCount: 2, loading: false, canGoBack: false, canGoForward: false},
           x: {url: 'https://x.com/home', title: 'X', unreadCount: 5, loading: false, canGoBack: true, canGoForward: false},
-          whatsapp: {url: 'https://web.whatsapp.com/', title: 'WhatsApp', unreadCount: 1, loading: false, canGoBack: false, canGoForward: false}
+          whatsapp: {url: 'https://web.whatsapp.com/', title: 'WhatsApp', unreadCount: 1, loading: false, canGoBack: false, canGoForward: false},
+          reddit: {url: 'https://www.reddit.com/', title: 'Reddit', unreadCount: 3, loading: false, canGoBack: false, canGoForward: false}
         }
       }),
       switchMode: vi.fn(async(mode) => ({activeMode: mode})),
@@ -211,6 +222,10 @@ describe('ugram multimodal shell & bridge', () => {
     const xTabBadge = document.querySelector('[data-ugram-mode="x"] .ugram-multimodal-tab__badge');
     expect(xTabBadge.hidden).toBe(false);
     expect(xTabBadge.textContent).toBe('5');
+
+    const redditTabBadge = document.querySelector('[data-ugram-mode="reddit"] .ugram-multimodal-tab__badge');
+    expect(redditTabBadge.hidden).toBe(false);
+    expect(redditTabBadge.textContent).toBe('3');
 
     // Switch to X -> overlay toggles when Bridge drawer opens/closes
     await multimodalController.switchMode('x');
@@ -288,7 +303,7 @@ describe('ugram multimodal shell & bridge', () => {
     expect(extracted.author).toBe('Alice Dev');
     expect(extracted.files).toEqual([]);
 
-    // Share from Telegram to X
+    // Share from Telegram to X and Reddit
     const shared = await shareTelegramMessageTo('x', {
       peerId: 99,
       selectedText: 'Selected quote',
@@ -297,6 +312,15 @@ describe('ugram multimodal shell & bridge', () => {
     expect(shared.source).toBe('telegram');
     expect(shared.target).toBe('x');
     expect(shared.text).toBe('Selected quote');
+
+    const sharedReddit = await shareTelegramMessageTo('reddit', {
+      peerId: 99,
+      selectedText: 'Reddit thread quote',
+      linkUrl: 'https://t.me/ugram/2'
+    });
+    expect(sharedReddit.source).toBe('telegram');
+    expect(sharedReddit.target).toBe('reddit');
+    expect(sharedReddit.text).toBe('Reddit thread quote');
 
     // Deliver into active Telegram chat
     const activeRes = await receiveShareInTelegram({text: 'From X', url: 'https://x.com/post/1'}, {delivery: 'active-chat'});
@@ -341,12 +365,15 @@ describe('ugram multimodal shell & bridge', () => {
     textarea.value = 'Cross-platform note';
     urlInput.value = 'https://example.org';
 
+    expect(drawer.querySelector('[data-bridge-send="reddit"]')).toBeTruthy();
+
     drawer.querySelector('[data-bridge-send="whatsapp"]').click();
     await Promise.resolve();
     await Promise.resolve();
 
     expect(multimodalController.getState().bridgeHistory.length).toBe(1);
     expect(drawer.querySelectorAll('.ugram-bridge-card').length).toBe(1);
+    expect(drawer.querySelector('[data-bridge-deliver="reddit"]')?.textContent).toBe('→ Reddit');
     expect(window.open).toHaveBeenCalled();
 
     // Re-init (simulating HMR) must not duplicate DOM or lose bridgeHistory

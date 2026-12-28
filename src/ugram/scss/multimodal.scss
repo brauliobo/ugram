@@ -100,6 +100,11 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   }
 }
 
+.ugram-multimodal-tab--reddit.is-active {
+  color: #ff4500;
+  background: rgba(255, 69, 0, .14);
+}
+
 .ugram-multimodal-icon {
   display: block;
   width: 15px;
@@ -531,6 +536,16 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
 
 .ugram-bridge-btn--primary {
   background: var(--primary-color);
+  color: #fff;
+}
+
+.ugram-bridge-btn--reddit {
+  background: rgba(255, 69, 0, .14);
+  color: #ff4500;
+}
+
+.ugram-bridge-btn--primary.ugram-bridge-btn--reddit {
+  background: #ff4500;
   color: #fff;
 }
 

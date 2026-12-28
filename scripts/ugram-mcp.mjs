@@ -50,7 +50,7 @@ const WINDOW_ACTIONS = new Set([
 const TOOLS = [
   {
     name:        'ugram_get_state',
-    description: 'Return combined Ugram window state, multi-modal view list (Telegram, X, WhatsApp), share bridge history, and renderer __ugram state.',
+    description: 'Return combined Ugram window state, multi-modal view list (Telegram, X, WhatsApp, Reddit), share bridge history, and renderer __ugram state.',
     inputSchema: {
       type:       'object',
       properties: {}
@@ -58,7 +58,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_switch_mode',
-    description: 'Switch active Ugram multi-modal shell mode between telegram, x, and whatsapp.',
+    description: 'Switch active Ugram multi-modal shell mode between telegram, x, whatsapp, and reddit.',
     inputSchema: {
       type:       'object',
       required:   ['mode'],
@@ -85,7 +85,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_eval_js',
-    description: 'Evaluate JavaScript in a renderer target (telegram, x, whatsapp) via CDP or in the Electron main process (target="main").',
+    description: 'Evaluate JavaScript in a renderer target (telegram, x, whatsapp, reddit) via CDP or in the Electron main process (target="main").',
     inputSchema: {
       type:       'object',
       required:   ['expression'],
@@ -97,7 +97,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_input',
-    description: 'Dispatch validated mouse or keyboard CDP input event to telegram, x, or whatsapp.',
+    description: 'Dispatch validated mouse or keyboard CDP input event to telegram, x, whatsapp, or reddit.',
     inputSchema: {
       type:       'object',
       required:   ['type'],
@@ -127,7 +127,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_screenshot',
-    description: 'Capture a PNG screenshot of telegram, x, or whatsapp view; returns metadata and optional inline MCP image block.',
+    description: 'Capture a PNG screenshot of telegram, x, whatsapp, or reddit view; returns metadata and optional inline MCP image block.',
     inputSchema: {
       type:       'object',
       properties: {
@@ -139,7 +139,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_bridge_share',
-    description: 'Share text, links, or media across Telegram, X, and WhatsApp through the Ugram main-process sharing bridge.',
+    description: 'Share text, links, or media across Telegram, X, WhatsApp, and Reddit through the Ugram main-process sharing bridge.',
     inputSchema: {
       type:       'object',
       required:   ['source', 'target'],
@@ -182,7 +182,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_console_logs',
-    description: 'Read buffered console log entries from telegram, x, or whatsapp views.',
+    description: 'Read buffered console log entries from telegram, x, whatsapp, or reddit views.',
     inputSchema: {
       type:       'object',
       properties: {
@@ -238,7 +238,7 @@ const RESOURCES = [
   {
     uri:         'ugram://views',
     name:        'Ugram Multi-Modal Views',
-    description: 'Status and bounds of Telegram, X, and WhatsApp views',
+    description: 'Status and bounds of Telegram, X, WhatsApp, and Reddit views',
     mimeType:    'application/json'
   },
   {

@@ -17,10 +17,10 @@ dispatch lives in `electron/devControlHandlers.js`.
 
 Calling `control.reloadModules` clears `require.cache` for
 `electron/devControlHandlers.js` and reloads it in-place **without** closing the
-WebSocket, restarting Electron, or losing logged-in Telegram, X, or WhatsApp
-sessions.
+WebSocket, restarting Electron, or losing logged-in Telegram, X, WhatsApp, or
+Reddit sessions.
 
-For live iteration on external X / WhatsApp DOM adapters without restarting
+For live iteration on external X / WhatsApp / Reddit DOM adapters without restarting
 Electron, use `view.injectScript` (or MCP `ugram_hot_reload` with
 `scope: "inject-service"`).
 
@@ -32,9 +32,9 @@ pnpm electron:control:send window.getState
 pnpm electron:control:send window.setBounds '{"x":100,"y":80,"width":1400,"height":900}'
 pnpm electron:control:send window.focus
 
-# Multi-modal views (telegram | x | whatsapp)
+# Multi-modal views (telegram | x | whatsapp | reddit)
 pnpm electron:control:send view.list
-pnpm electron:control:send view.switch x
+pnpm electron:control:send view.switch reddit
 pnpm electron:control:send view.navigate --target x https://x.com/explore
 pnpm electron:control:send view.reload --target whatsapp --ignore-cache
 pnpm electron:control:send view.goBack --target x
@@ -65,7 +65,7 @@ pnpm electron:control:send control.reloadModules
 `keyDown`, `keyUp`, `rawKeyDown`). It validates coordinates, deltas, modifiers,
 buttons, key fields, and text lengths before issuing the corresponding CDP
 `Input.dispatchMouseEvent` or `Input.dispatchKeyEvent` command on the selected
-target (`telegram`, `x`, or `whatsapp`).
+target (`telegram`, `x`, `whatsapp`, or `reddit`).
 
 Run `pnpm electron:control:send --help` for the complete command syntax.
 
@@ -94,15 +94,15 @@ never holds a stale port or bearer token across Electron restarts.
 | Tool | Purpose |
 | --- | --- |
 | `ugram_get_state` | Combined window, view list, bridge history, and `window.__ugram?.state?.()` |
-| `ugram_switch_mode` | Switch active shell mode (`telegram` \| `x` \| `whatsapp`) |
+| `ugram_switch_mode` | Switch active shell mode (`telegram` \| `x` \| `whatsapp` \| `reddit`) |
 | `ugram_view_action` | `list`, `navigate`, `reload`, `goBack`, `goForward`, `openDevTools`, `injectScript` |
-| `ugram_eval_js` | Evaluate JS in `telegram`, `x`, `whatsapp`, or `main` |
+| `ugram_eval_js` | Evaluate JS in `telegram`, `x`, `whatsapp`, `reddit`, or `main` |
 | `ugram_input` | Dispatch validated CDP mouse/keyboard input to a view |
 | `ugram_screenshot` | Capture PNG screenshot (returns metadata + optional MCP image block) |
-| `ugram_bridge_share` | Share text/links/media between Telegram, X, and WhatsApp |
+| `ugram_bridge_share` | Share text/links/media between Telegram, X, WhatsApp, and Reddit |
 | `ugram_bridge_history` | List or clear bridge history |
 | `ugram_telegram_action` | Invoke `window.__ugram.telegram.<action>(params)` |
-| `ugram_console_logs` | Read buffered console logs for `telegram`, `x`, or `whatsapp` |
+| `ugram_console_logs` | Read buffered console logs for `telegram`, `x`, `whatsapp`, or `reddit` |
 | `ugram_hot_reload` | `main-handlers`, `view`, `telegram-hmr`, or `inject-service` |
 | `ugram_window` | Inspect or manipulate the native `BrowserWindow` |
 

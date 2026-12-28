@@ -74,6 +74,13 @@ describe('Ugram stdio MCP server', () => {
       'ugram_window'
     ]);
 
+    const switchModeTool = toolsList.result.tools.find((t) => t.name === 'ugram_switch_mode');
+    expect(switchModeTool.inputSchema.properties.mode.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit']);
+    const evalTool = toolsList.result.tools.find((t) => t.name === 'ugram_eval_js');
+    expect(evalTool.inputSchema.properties.target.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit', 'main']);
+    const shareTool = toolsList.result.tools.find((t) => t.name === 'ugram_bridge_share');
+    expect(shareTool.inputSchema.properties.target.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit', 'bridge']);
+
     const resourcesList = await server.handleMessage({jsonrpc: '2.0', id: 4, method: 'resources/list'});
     expect(resourcesList.result.resources.map((r) => r.uri)).toEqual([
       'ugram://state',
@@ -186,6 +193,14 @@ describe('Ugram stdio MCP server', () => {
     const parsed = JSON.parse(line);
     expect(parsed.id).toBe(20);
     expect(JSON.parse(parsed.result.content[0].text)).toEqual({activeMode: 'x'});
+
+    const redditSwitch = await server.handleMessage({
+      jsonrpc: '2.0',
+      id:      21,
+      method:  'tools/call',
+      params:  {name: 'ugram_switch_mode', arguments: {mode: 'reddit'}}
+    });
+    expect(JSON.parse(redditSwitch.result.content[0].text)).toEqual({activeMode: 'reddit'});
   });
 
   it('dynamically reads tmp/electron-dev-control.json and connects to a live devControl WebSocket server', async() => {

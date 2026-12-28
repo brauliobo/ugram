@@ -124,6 +124,10 @@ describe('ugram dev control channel (window.__ugram)', () => {
     expect(api.state().auth).toEqual({isSignedIn: true, page: 'chats'});
 
     // Mode RPC
+    const modes = await api.dispatch('mode.list');
+    expect(modes.map((m) => m.id)).toEqual(['telegram', 'x', 'whatsapp', 'reddit']);
+    await api.dispatch('mode.switch', {mode: 'reddit'});
+    expect(await api.dispatch('mode.get')).toBe('reddit');
     await api.dispatch('mode.switch', {mode: 'x'});
     expect(await api.dispatch('mode.get')).toBe('x');
     await api.dispatch('mode.openBridge');
@@ -132,8 +136,9 @@ describe('ugram dev control channel (window.__ugram)', () => {
     expect(api.state().multimodal.bridgeOpen).toBe(false);
 
     // Bridge RPC
-    const shared = await api.dispatch('bridge.share', {source: 'x', target: 'whatsapp', text: 'Bridge RPC'});
+    const shared = await api.dispatch('bridge.share', {source: 'x', target: 'reddit', text: 'Bridge RPC'});
     expect(shared.text).toBe('Bridge RPC');
+    expect(shared.target).toBe('reddit');
     const hist = await api.dispatch('bridge.history', {limit: 5});
     expect(hist.length).toBe(1);
 

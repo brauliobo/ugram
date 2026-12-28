@@ -19,6 +19,12 @@ export const MULTIMODAL_MODES = Object.freeze([
     label: 'WhatsApp',
     url: 'https://web.whatsapp.com/',
     shortcut: 'Ctrl+3'
+  }),
+  Object.freeze({
+    id: 'reddit',
+    label: 'Reddit',
+    url: 'https://www.reddit.com/',
+    shortcut: 'Ctrl+4'
   })
 ]);
 
@@ -131,6 +137,26 @@ export function buildShareIntentUrl(target, payload) {
     }
     const qs = params.toString();
     return qs ? `https://wa.me/?${qs}` : 'https://web.whatsapp.com/';
+  }
+  if(target === 'reddit') {
+    const cleanTitle = typeof payload?.title === 'string' ? payload.title.trim() : '';
+    const params = new URLSearchParams();
+    if(cleanUrl) {
+      params.set('url', cleanUrl);
+      const titleVal = cleanTitle || cleanText;
+      if(titleVal) {
+        params.set('title', titleVal);
+      }
+    } else {
+      if(cleanTitle) {
+        params.set('title', cleanTitle);
+      }
+      if(cleanText) {
+        params.set('text', cleanText);
+      }
+    }
+    const qs = params.toString();
+    return qs ? `https://www.reddit.com/submit?${qs}` : 'https://www.reddit.com/submit';
   }
   return null;
 }

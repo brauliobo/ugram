@@ -46,17 +46,17 @@ const VALID_TARGETS = CONTROL_TARGETS;
 function usage() {
   return `Usage:
   pnpm electron:control:send <${WINDOW_METHODS.join('|')}> [JSON]
-  pnpm electron:control:send <${VIEW_METHODS.join('|')}> [--target telegram|x|whatsapp] [args|JSON]
+  pnpm electron:control:send <${VIEW_METHODS.join('|')}> [--target telegram|x|whatsapp|reddit] [args|JSON]
   pnpm electron:control:send <${BRIDGE_METHODS.join('|')}> [JSON]
-  pnpm electron:control:send renderer.evaluate [--target telegram|x|whatsapp] <expression>
-  pnpm electron:control:send renderer.input [--target telegram|x|whatsapp] <${INPUT_EVENT_TYPES.join('|')}> [JSON parameters]
+  pnpm electron:control:send renderer.evaluate [--target telegram|x|whatsapp|reddit] <expression>
+  pnpm electron:control:send renderer.input [--target telegram|x|whatsapp|reddit] <${INPUT_EVENT_TYPES.join('|')}> [JSON parameters]
   pnpm electron:control:send main.evaluate <expression>
   pnpm electron:control:send control.reloadModules
 
 Examples:
   pnpm electron:control:send window.getState
   pnpm electron:control:send view.list
-  pnpm electron:control:send view.switch x
+  pnpm electron:control:send view.switch reddit
   pnpm electron:control:send view.screenshot --target whatsapp --save whatsapp.png --no-base64
   pnpm electron:control:send renderer.evaluate --target x "document.title"
   pnpm electron:control:send renderer.input --target telegram mousePressed '{"x":120,"y":240,"button":"left"}'
@@ -203,7 +203,7 @@ export function createRequest(method, argumentsList) {
 
   if(method === 'view.switch') {
     if(!positional.length) {
-      throw new Error('view.switch requires a mode (telegram, x, whatsapp)');
+      throw new Error('view.switch requires a mode (telegram, x, whatsapp, reddit)');
     }
     const first = positional[0];
     const params = first.startsWith('{') ? parseJsonObject(first, 'view.switch parameters') : {mode: first};
