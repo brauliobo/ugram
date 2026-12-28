@@ -1,5 +1,7 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup vapor>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
+import InterfaceScaleControl from '@components/vueTabs/InterfaceScaleControl.vue';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import eachMinute from '@helpers/eachMinute';
@@ -9,12 +11,29 @@ import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {GENERAL_DISTANCE_UNITS, GENERAL_TEXT_SIZE_MAX, GENERAL_TEXT_SIZE_MIN, GENERAL_THEME_VARIANTS, GENERAL_TIME_FORMATS, formatTimePreview, getAccentCircleStyle, getAccentPickerState, getLiteModeStatusKey, getTextSizeProgress} from '@components/vueTabs/generalSettingsModel';
+import {
+  GENERAL_AUTO_NIGHT_OPTIONS,
+  GENERAL_DISTANCE_UNITS,
+  GENERAL_FONT_FAMILIES,
+  GENERAL_TEXT_SIZE_MAX,
+  GENERAL_TEXT_SIZE_MIN,
+  GENERAL_THEME_CARDS,
+  GENERAL_TIME_FORMATS,
+  formatTimePreview,
+  getAccentCircleStyle,
+  getAccentPickerState,
+  getAutoNightMode,
+  getLiteModeStatusKey,
+  getTextSizeProgress,
+  resolveThemeForAutoNightMode
+} from '@components/vueTabs/generalSettingsModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    openChatBackground: {type: Function, required: true},
-    openPowerSaving: {type: Function, required: true}
+  tab: {type: Object, required: true},
+  openChatBackground: {type: Function, required: true},
+  openPowerSaving: {type: Function, required: true}
 });
+
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
@@ -24,106 +43,265 @@ const themeVersion = ref(0);
 const now = ref(new Date());
 const accentPickerHost = ref();
 let cancelTimeUpdates;
+
 function readThemeState() {
-    var _a;
-    const theme = themeController.getTheme();
-    return {
-        id: String((_a = theme.id) !== null && _a !== void 0 ? _a : ''),
-        name: theme.name,
-        baseTheme: themeController.getBaseThemeForName(theme.name)
-    };
+  const theme = themeController.getTheme();
+  return {
+    id: String(theme.id ?? ''),
+    name: theme.name,
+    baseTheme: themeController.getBaseThemeForName(theme.name)
+  };
 }
+
 settingsAdapter.subscribe(({settings: nextSettings}) => {
-    settings.value = nextSettings;
+  settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
-    languageVersion.value += 1;
+  languageVersion.value += 1;
 }, lifecycle);
 subscribeToRootScopeEvent('theme_changed', () => {
-    themeVersion.value += 1;
-    queueMicrotask(centerAccentSelection);
+  themeVersion.value += 1;
+  queueMicrotask(centerAccentSelection);
 }, lifecycle);
+
 onBeforeUnmount(() => {
-    lifecycle.dispose();
-    cancelTimeUpdates === null || cancelTimeUpdates === void 0 ? void 0 : cancelTimeUpdates();
+  lifecycle.dispose();
+  cancelTimeUpdates?.();
 });
+
 const isRTL = computed(() => {
-    languageVersion.value;
-    return i18nAdapter.getSnapshot().isRTL;
+  languageVersion.value;
+  return i18nAdapter.getSnapshot().isRTL;
 });
+
 const currentThemeState = computed(() => {
-    themeVersion.value;
-    return readThemeState();
+  themeVersion.value;
+  return readThemeState();
 });
+
+const resolvedThemeName = computed(() => {
+  themeVersion.value;
+  return themeController.getResolvedThemeName();
+});
+
 const accentState = computed(() => getAccentPickerState({id: currentThemeState.value.id}, currentThemeState.value.baseTheme));
-const isTinted = computed(() => {
-    themeVersion.value;
-    return themeController.getResolvedThemeName() === 'tinted';
-});
+const autoNightMode = computed(() => getAutoNightMode(settings.value?.theme));
+const currentFontFamily = computed(() => settings.value?.fontFamily || 'default');
 const textSizeProgress = computed(() => getTextSizeProgress(settings.value.messagesTextSize));
 const liteModeStatus = computed(() => {
-    languageVersion.value;
-    return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
+  languageVersion.value;
+  return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
 });
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18nAdapter.t(key);
 }
+
 function setSetting(path, value) {
-    void settingsAdapter.setPath(path, value);
-    settings.value = settingsAdapter.getSnapshot();
+  void settingsAdapter.setPath(path, value);
+  settings.value = settingsAdapter.getSnapshot();
 }
+
 function setTextSizeFromEvent(event) {
-    const input = event.currentTarget;
-    setSetting(['messagesTextSize'], input.valueAsNumber);
+  const input = event.currentTarget;
+  setSetting(['messagesTextSize'], input.valueAsNumber);
 }
+
 async function setThemeVariant(value) {
-    const persistence = settingsAdapter.setPath(['theme'], value);
-    settings.value = settingsAdapter.getSnapshot();
-    await persistence;
-    rootScope.dispatchEvent('theme_change');
+  const persistence = settingsAdapter.setPath(['theme'], value);
+  settings.value = settingsAdapter.getSnapshot();
+  await persistence;
+  rootScope.dispatchEvent('theme_change');
 }
+
+function setAutoNightMode(mode) {
+  const nextTheme = resolveThemeForAutoNightMode(mode, settings.value?.lastThemeNames);
+  void setThemeVariant(nextTheme);
+}
+
+function isThemeCardSelected(cardValue) {
+  if(settings.value?.theme === 'system') {
+    return resolvedThemeName.value === cardValue;
+  }
+  return settings.value?.theme === cardValue;
+}
+
+function onFontFamilyChange(event) {
+  setSetting(['fontFamily'], event.currentTarget.value);
+}
+
 function timePreview(format) {
-    return formatTimePreview(now.value, format);
+  return formatTimePreview(now.value, format);
 }
+
 function openChatBackground() {
-    props.openChatBackground();
+  props.openChatBackground();
 }
+
 function openPowerSaving() {
-    props.openPowerSaving();
+  props.openPowerSaving();
 }
+
 function applyAccentPreset(preset) {
-    void themeController.applyAccentPreset(preset);
+  void themeController.applyAccentPreset(preset);
 }
+
 function resetAccentPreset() {
-    void themeController.resetActiveTheme();
+  void themeController.resetActiveTheme();
 }
+
 function applyTheme(theme) {
-    void themeController.applyNewTheme(theme);
+  void themeController.applyNewTheme(theme);
 }
+
 function centerAccentSelection() {
-    const container = accentPickerHost.value;
-    const active = container === null || container === void 0 ? void 0 : container.querySelector('.accent-circle--active');
-    if(!container || !active) {
-        return;
-    }
-    fastSmoothScroll({
-        element: active,
-        container,
-        axis: 'x',
-        position: 'center'
-    });
+  const container = accentPickerHost.value;
+  const active = container?.querySelector('.accent-circle--active');
+  if(!container || !active) {
+    return;
+  }
+  fastSmoothScroll({
+    element: active,
+    container,
+    axis: 'x',
+    position: 'center'
+  });
 }
+
 onMounted(() => {
-    cancelTimeUpdates = eachMinute(() => {
-        now.value = new Date();
-    });
-    void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
+  cancelTimeUpdates = eachMinute(() => {
+    now.value = new Date();
+  });
+  void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
 });
 </script>
 
 <template lang="pug">
 div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'")
+  .sidebar-left-section-container(data-testid="general-settings-theme")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.Themes') }}
+          form.general-theme-cards(role="radiogroup" :aria-label="t('Settings.Themes')")
+            label.theme-card(
+              v-for="card in GENERAL_THEME_CARDS"
+              :key="card.value"
+              :class="[card.previewClass, {'theme-card--selected': isThemeCardSelected(card.value)}]"
+              :data-testid="card.testId"
+            )
+              input.theme-card__input(
+                type="radio"
+                name="general-theme"
+                :value="card.value"
+                :checked="isThemeCardSelected(card.value)"
+                :aria-label="t(card.langKey)"
+                @change="setThemeVariant(card.value)"
+              )
+              .theme-card__preview
+                .theme-card__bubble.theme-card__bubble--in
+                .theme-card__bubble.theme-card__bubble--out
+                .theme-card__radio
+                  .theme-card__radio-dot
+              .theme-card__label {{ t(card.langKey) }}
+
+          .accent-picker-frame(v-if="accentState.presets.length")
+            .scrollable.scrollable-x.accent-picker(data-testid="general-accent-picker" ref="accentPickerHost")
+              div.accent-circle.accent-circle--default(
+                v-if="accentState.showDefault"
+                :class="{'accent-circle--active': accentState.activeId === ''}"
+                role="button"
+                tabindex="0"
+                data-testid="general-accent-default"
+                :aria-label="t('Ugram.MessageTools.Forward.Default')"
+                @click="resetAccentPreset"
+                @keydown.enter.prevent="resetAccentPreset"
+                @keydown.space.prevent="resetAccentPreset"
+              )
+                .accent-circle__inner
+              div.accent-circle(
+                v-for="preset in accentState.presets"
+                :key="preset.id"
+                :class="{'accent-circle--active': accentState.activeId === 'preset:' + preset.id}"
+                :style="getAccentCircleStyle(preset)"
+                role="button"
+                tabindex="0"
+                :data-testid="'general-accent-' + preset.id"
+                :aria-label="'Accent ' + preset.id"
+                @click="applyAccentPreset(preset)"
+                @keydown.enter.prevent="applyAccentPreset(preset)"
+                @keydown.space.prevent="applyAccentPreset(preset)"
+              )
+                .accent-circle__inner
+
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Settings.SystemAccentColor') }}
+              .row-title.row-title-right
+                .checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="general-system-accent-color"
+                    :checked="!!settings?.systemAccentColor"
+                    :aria-label="t('Settings.SystemAccentColor')"
+                    @change="setSetting(['systemAccentColor'], $event.currentTarget.checked)"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+
+          .general-cloud-themes
+            .general-subsection-label {{ t('Settings.CloudThemes') }}
+            ChatThemesPicker(
+              data-testid="general-theme-picker"
+              :selected-id="currentThemeState.id"
+              :base-theme="currentThemeState.baseTheme"
+              :recenter-on-base-change="true"
+              @select="applyTheme"
+            )
+
+  .sidebar-left-section-container(data-testid="general-settings-theme-options")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.ThemeSettings') }}
+          .general-control-row(data-testid="general-auto-night-mode")
+            .general-control-label {{ t('Settings.AutoNightMode') }}
+            .general-segmented(role="radiogroup" :aria-label="t('Settings.AutoNightMode')")
+              label.general-segmented__option(
+                v-for="option in GENERAL_AUTO_NIGHT_OPTIONS"
+                :key="option.value"
+                :class="{'general-segmented__option--active': autoNightMode === option.value}"
+                :data-testid="option.testId"
+              )
+                input.general-segmented__input(
+                  type="radio"
+                  name="general-auto-night"
+                  :value="option.value"
+                  :checked="autoNightMode === option.value"
+                  :aria-label="t(option.langKey)"
+                  @change="setAutoNightMode(option.value)"
+                )
+                span {{ t(option.langKey) }}
+
+          .general-control-row
+            label.general-control-label(for="general-font-family-select") {{ t('Settings.FontFamily') }}
+            select#general-font-family-select.general-select(
+              data-testid="general-font-family"
+              :value="currentFontFamily"
+              :aria-label="t('Settings.FontFamily')"
+              @change="onFontFamilyChange"
+            )
+              option(v-for="option in GENERAL_FONT_FAMILIES" :key="option.value" :value="option.value") {{ t(option.langKey) }}
+
+          InterfaceScaleControl(
+            :settings="settings"
+            :set-setting="setSetting"
+            :t="t"
+            toggle-test-id="general-default-interface-scale"
+            slider-test-id="general-interface-scale-slider"
+          )
+
   .sidebar-left-section-container(data-testid="general-settings-display")
     .sidebar-left
       .sidebar-left-section
@@ -144,26 +322,6 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               .row-title {{ t('LiteMode.EnableText') }}
               .row-title.row-title-right.row-title-right-secondary {{ liteModeStatus }}
             span.row-icon.tgico.animations {{ getIconContent('animations') }}
-
-  .sidebar-left-section-container(data-testid="general-settings-theme")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('ColorTheme') }}
-          ChatThemesPicker(data-testid="general-theme-picker" :selected-id="currentThemeState.id" :base-theme="currentThemeState.baseTheme" :recenter-on-base-change="true" @select="applyTheme")
-          form.general-theme-variants(style="margin-top: .5rem")
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_THEME_VARIANTS" :key="option.value" :data-testid="option.testId")
-              .row-title-row.row-row
-                .row-title
-                  label.radio-field
-                    input(type="radio" name="general-theme" :value="option.value" :checked="settings.theme === option.value" :aria-label="t(option.langKey)" @change="setThemeVariant(option.value)")
-                    .radio-field-main {{ t(option.langKey) }}
-          .accent-picker-frame(v-if="isTinted")
-            .scrollable.scrollable-x.accent-picker(data-testid="general-accent-picker" ref="accentPickerHost")
-              div.accent-circle.accent-circle--default(v-if="accentState.showDefault" :class="{'accent-circle--active': accentState.activeId === ''}" role="button" tabindex="0" data-testid="general-accent-default" :aria-label="t('Ugram.MessageTools.Forward.Default')" @click="resetAccentPreset" @keydown.enter.prevent="resetAccentPreset" @keydown.space.prevent="resetAccentPreset")
-                .accent-circle__inner
-              div.accent-circle(v-for="preset in accentState.presets" :key="preset.id" :class="{'accent-circle--active': accentState.activeId === 'preset:' + preset.id}" :style="getAccentCircleStyle(preset)" role="button" tabindex="0" :data-testid="'general-accent-' + preset.id" :aria-label="'Accent ' + preset.id" @click="applyAccentPreset(preset)" @keydown.enter.prevent="applyAccentPreset(preset)" @keydown.space.prevent="applyAccentPreset(preset)")
-                .accent-circle__inner
 
   .sidebar-left-section-container(v-if="IS_GEOLOCATION_SUPPORTED" data-testid="general-settings-distance")
     .sidebar-left
@@ -208,3 +366,210 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             .row-subtitle-row.row-row
               .row-subtitle {{ t('GeneralSettings.ShowPeerIdsInfo') }}
 </template>
+
+<style scoped>
+.general-theme-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-1);
+}
+
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  cursor: pointer;
+  user-select: none;
+}
+
+.theme-card__input {
+  position: absolute;
+  opacity: 0;
+  width: var(--ds-space-px);
+  height: var(--ds-space-px);
+  pointer-events: none;
+}
+
+.theme-card__preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--ds-radius-lg);
+  padding: var(--ds-space-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--ds-space-1-5);
+  background: var(--theme-card-bg);
+  border: 2px solid var(--ds-border-subtle);
+  box-sizing: border-box;
+  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard), box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.theme-card--selected .theme-card__preview {
+  border-color: var(--theme-card-accent, var(--ds-accent-telegram));
+  box-shadow: var(--ds-ring-accent);
+}
+
+.theme-card--classic {
+  --theme-card-bg: var(--ds-theme-preview-classic-bg);
+  --theme-card-in: var(--ds-theme-preview-classic-in);
+  --theme-card-out: var(--ds-theme-preview-classic-out);
+  --theme-card-accent: var(--ds-theme-preview-classic-accent);
+}
+
+.theme-card--day {
+  --theme-card-bg: var(--ds-theme-preview-day-bg);
+  --theme-card-in: var(--ds-theme-preview-day-in);
+  --theme-card-out: var(--ds-theme-preview-day-out);
+  --theme-card-accent: var(--ds-theme-preview-day-accent);
+}
+
+.theme-card--tinted {
+  --theme-card-bg: var(--ds-theme-preview-tinted-bg);
+  --theme-card-in: var(--ds-theme-preview-tinted-in);
+  --theme-card-out: var(--ds-theme-preview-tinted-out);
+  --theme-card-accent: var(--ds-theme-preview-tinted-accent);
+}
+
+.theme-card--night {
+  --theme-card-bg: var(--ds-theme-preview-night-bg);
+  --theme-card-in: var(--ds-theme-preview-night-in);
+  --theme-card-out: var(--ds-theme-preview-night-out);
+  --theme-card-accent: var(--ds-theme-preview-night-accent);
+}
+
+.theme-card__bubble {
+  height: var(--ds-space-3);
+  border-radius: var(--ds-radius-pill);
+}
+
+.theme-card__bubble--in {
+  width: 68%;
+  align-self: flex-start;
+  background: var(--theme-card-in);
+}
+
+.theme-card__bubble--out {
+  width: 62%;
+  align-self: flex-end;
+  background: var(--theme-card-out);
+}
+
+.theme-card__radio {
+  margin-top: auto;
+  align-self: center;
+  width: var(--ds-space-4);
+  height: var(--ds-space-4);
+  border-radius: var(--ds-radius-pill);
+  border: 2px solid var(--ds-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-surface-subtle);
+}
+
+.theme-card--selected .theme-card__radio {
+  background: var(--theme-card-accent, var(--ds-accent-telegram));
+  border-color: var(--ds-on-accent);
+}
+
+.theme-card__radio-dot {
+  width: var(--ds-space-1-5);
+  height: var(--ds-space-1-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-on-accent);
+  opacity: 0;
+  transition: opacity var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.theme-card--selected .theme-card__radio-dot {
+  opacity: 1;
+}
+
+.theme-card__label {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-primary);
+  text-align: center;
+}
+
+.general-cloud-themes {
+  padding-top: var(--ds-space-2);
+}
+
+.general-subsection-label {
+  padding: var(--ds-space-1) var(--ds-space-4) var(--ds-space-1-5);
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-secondary);
+}
+
+.general-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2-5) var(--ds-space-4);
+}
+
+.general-control-label {
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-snug);
+  color: var(--ds-text-primary);
+}
+
+.general-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--ds-space-0-5);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border-subtle);
+  gap: var(--ds-space-0-5);
+}
+
+.general-segmented__option {
+  position: relative;
+  padding: var(--ds-space-1) var(--ds-space-2-5);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.general-segmented__option--active {
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
+}
+
+.general-segmented__input {
+  position: absolute;
+  opacity: 0;
+  width: var(--ds-space-px);
+  height: var(--ds-space-px);
+  pointer-events: none;
+}
+
+.general-select {
+  min-width: var(--ds-select-min-width);
+  height: var(--ds-control-xl);
+  padding-inline: var(--ds-space-2-5);
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--ds-border-subtle);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  cursor: pointer;
+}
+</style>

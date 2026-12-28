@@ -16,5 +16,9 @@
     if(schemeMeta) schemeMeta.setAttribute('content', isNight ? 'dark' : 'light');
     var themeMeta = document.querySelector('meta[name="theme-color"]');
     if(themeMeta) themeMeta.setAttribute('content', surface);
+    if(hint && hint.defaultInterfaceScale === false && typeof hint.interfaceScale === 'number') {
+      var scale = Math.max(75, Math.min(150, Math.round(hint.interfaceScale / 5) * 5));
+      root.style.fontSize = (16 * (scale / 100)) + 'px';
+    }
   } catch(_e) {}
 })();

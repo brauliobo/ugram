@@ -165,7 +165,11 @@ const makeDefaultAppTheme = (name) => {
         }) });
 };
 export const SETTINGS_INIT = {
-    messagesTextSize: 16,
+    messagesTextSize: 14,
+    defaultInterfaceScale: true,
+    interfaceScale: 100,
+    fontFamily: 'default',
+    systemAccentColor: false,
     distanceUnit: 'kilometers',
     sendShortcut: 'enter',
     autoDownload: {

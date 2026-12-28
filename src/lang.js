@@ -5402,6 +5402,26 @@ const lang = {
     'ReplaceFile': 'Replace file',
     'Ugram.Bridge.ShareToX': 'Share to X',
     'Ugram.Bridge.ShareToWhatsApp': 'Share to WhatsApp',
-    'Ugram.Bridge.ShareToReddit': 'Share to Reddit'
+    'Ugram.Bridge.ShareToReddit': 'Share to Reddit',
+    'Settings.Section.Main': 'Settings',
+    'Settings.Section.Services': 'Telegram Services',
+    'Settings.Section.Desktop': 'Desktop & Customization',
+    'Settings.DefaultInterfaceScale': 'Default interface scale',
+    'Settings.InterfaceScale': 'Interface scale',
+    'Settings.Themes': 'Themes',
+    'Settings.CloudThemes': 'Cloud themes',
+    'Settings.ThemeSettings': 'Theme settings',
+    'Settings.AutoNightMode': 'Auto-night mode',
+    'Settings.AutoNight.System': 'System',
+    'Settings.AutoNight.Off': 'Off',
+    'Settings.AutoNight.On': 'On',
+    'Settings.FontFamily': 'Font family',
+    'Settings.FontFamily.Default': 'Default',
+    'Settings.FontFamily.System': 'System',
+    'Settings.FontFamily.Roboto': 'Roboto',
+    'Settings.FontFamily.Inter': 'Inter',
+    'Settings.FontFamily.Mono': 'Monospace',
+    'Settings.SystemAccentColor': 'System accent color',
+    'Downloads': 'Downloads'
 };
 export default lang;

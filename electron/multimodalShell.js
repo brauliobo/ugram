@@ -729,6 +729,34 @@ function createMultimodalShell({
       wc.setAudioMuted(false);
     }
 
+    // Lock Chromium page zoom to 1.0 on Telegram view so Ctrl+/-/0 uses Ugram's
+    // persistent Interface Scale setting instead of breaking split-view layout.
+    const lockTelegramZoom = () => {
+      wc.setZoomLevel?.(0);
+      wc.setZoomFactor?.(1);
+      wc.setVisualZoomLevelLimits?.(1, 1)?.catch?.(() => {});
+    };
+    lockTelegramZoom();
+    wc.on?.('did-finish-load', lockTelegramZoom);
+    wc.on?.('before-input-event', (event, input) => {
+      if(input.type !== 'keyDown' || (!input.control && !input.meta) || input.alt) {
+        return;
+      }
+      let delta = null;
+      if(input.key === '+' || input.key === '=' || input.code === 'Equal' || input.code === 'NumpadAdd') {
+        delta = 5;
+      } else if(input.key === '-' || input.key === '_' || input.code === 'Minus' || input.code === 'NumpadSubtract') {
+        delta = -5;
+      } else if(input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
+        delta = 0;
+      }
+      if(delta === null) {
+        return;
+      }
+      event.preventDefault();
+      wc.executeJavaScript?.(`window.__ugramApplyScaleShortcut?.(${delta})`, true)?.catch?.(() => {});
+    });
+
     attachConsoleCapture('telegram', wc);
 
     wc.setWindowOpenHandler?.(({url}) => {

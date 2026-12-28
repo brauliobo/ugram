@@ -60,6 +60,7 @@ import appNavigationController from '@components/appNavigationController';
 import { preventCrossTabDynamicImportDeadlock } from '@helpers/preventDeadlock';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import { applyUgramUx } from '@/ugram/ux';
+import { applyInterfaceAppearance, applyInterfaceAppearanceFromHint, installInterfaceScaleShortcuts } from '@helpers/interfaceAppearance';
 import { installUgramE2E } from '@/ugram/e2eApi';
 import {initMultiModalShell} from '@/ugram/multimodal';
 import { initUgramDevChannel } from '@/ugram/devChannel';
@@ -304,8 +305,17 @@ function setRootClasses() {
 }
 function setUgramUxRoot() {
     applyUgramUx(appSettingsSource.get().ugram);
+    applyInterfaceAppearanceFromHint();
     appSettingsSource.subscribe(({settings}) => {
         applyUgramUx(settings.ugram);
+        applyInterfaceAppearance(settings);
+    });
+    installInterfaceScaleShortcuts({
+        getSettings: () => appSettingsSource.get(),
+        setScale: ({defaultInterfaceScale, interfaceScale}) => {
+            void appSettingsSource.set('defaultInterfaceScale', defaultInterfaceScale);
+            void appSettingsSource.set('interfaceScale', interfaceScale);
+        }
     });
 }
 function onInstanceDeactivated(reason) {

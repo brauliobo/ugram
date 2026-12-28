@@ -48,7 +48,7 @@
   // Runtime message settings overwrite --messages-text-size. Its semantic
   // default keeps first paint and fixtures at the same readable scale.
   --messages-text-size: var(--type-message-size);
-  --messages-line-height: calc(var(--messages-text-size) + .4375rem);
+  --messages-line-height: calc(var(--messages-text-size) + .375rem);
   --messages-secondary-text-size: var(--type-secondary-size);
   --messages-secondary-line-height: var(--type-secondary-leading);
   --messages-forwarded-text-size: var(--type-caption-size);

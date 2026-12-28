@@ -35,7 +35,9 @@ export function readThemeHint() {
 export function saveThemeHint({isNight, backgroundColor, surfaceColor}) {
   const palette = THEME_HINT_PALETTES[isNight ? 'night' : 'day'];
   try {
+    const existing = readThemeHint() || {};
     localStorage.setItem(THEME_HINT_KEY, JSON.stringify({
+      ...existing,
       isNight: Boolean(isNight),
       surfaceColor: surfaceColor || palette.surfaceColor,
       backgroundColor: backgroundColor || palette.backgroundColor

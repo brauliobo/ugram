@@ -2,7 +2,20 @@ import {readFile} from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import WebSocket from 'ws';
+
+let cachedWebSocket;
+async function loadOptionalWebSocket() {
+  if(cachedWebSocket !== undefined) {
+    return cachedWebSocket;
+  }
+  try {
+    const mod = await import('ws');
+    cachedWebSocket = mod.default || mod.WebSocket || null;
+  } catch(_error) {
+    cachedWebSocket = null;
+  }
+  return cachedWebSocket;
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -104,11 +117,15 @@ function sendHttpControlRequest(metadata, request, timeoutMs) {
 export async function sendRawControlRequest(request, options = {}) {
   const metadataPath = options.metadataPath || DEFAULT_METADATA_PATH;
   const timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
-  const WebSocketImpl = options.WebSocket || WebSocket;
   const metadata = await readControlMetadata(metadataPath);
   const method = request?.method || 'unknown';
 
-  if(options.transport === 'http' || metadata.transport === 'http' || !WebSocketImpl) {
+  if(options.transport === 'http' || metadata.transport === 'http') {
+    return sendHttpControlRequest(metadata, request, timeoutMs);
+  }
+
+  const WebSocketImpl = options.WebSocket || await loadOptionalWebSocket();
+  if(!WebSocketImpl) {
     return sendHttpControlRequest(metadata, request, timeoutMs);
   }
 
