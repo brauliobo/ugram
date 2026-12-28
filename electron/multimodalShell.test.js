@@ -12,6 +12,7 @@ const {
   MULTIMODAL_CHANNELS,
   SERVICE_INTERNAL_CHANNELS
 } = require('./multimodalShell');
+const {VALID_SHARE_TARGETS} = require('./multimodalConstants');
 
 function createMockWebContents(initialUrl = '') {
   const emitter = new EventEmitter();
@@ -431,5 +432,72 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
     expect(waWc.close).toHaveBeenCalledOnce();
+  });
+
+  it('hot-reloads multimodal service configuration via refreshConfig() without restarting', async() => {
+    const {createdViews, mainWindow, shell} = createHarness();
+
+    try {
+      const refreshed = shell.refreshConfig({
+        MULTIMODAL_MODES:        ['telegram', 'x', 'whatsapp', 'reddit', 'bluesky'],
+        SHARE_TARGETS:           ['telegram', 'x', 'whatsapp', 'reddit', 'bluesky', 'bridge'],
+        EXTERNAL_SERVICE_CONFIG: {
+          x: {
+            mode:         'x',
+            title:        'X',
+            url:          'https://x.com/home',
+            partition:    'persist:ugram-x',
+            allowedHosts: ['x.com', 'twitter.com']
+          },
+          whatsapp: {
+            mode:         'whatsapp',
+            title:        'WhatsApp',
+            url:          'https://web.whatsapp.com/',
+            partition:    'persist:ugram-whatsapp',
+            allowedHosts: ['web.whatsapp.com', 'whatsapp.com']
+          },
+          reddit: {
+            mode:         'reddit',
+            title:        'Reddit',
+            url:          'https://www.reddit.com/',
+            partition:    'persist:ugram-reddit',
+            allowedHosts: ['reddit.com', 'www.reddit.com']
+          },
+          bluesky: {
+            mode:         'bluesky',
+            title:        'Bluesky',
+            url:          'https://bsky.app/',
+            partition:    'persist:ugram-bluesky',
+            allowedHosts: ['bsky.app']
+          }
+        }
+      });
+
+      expect(refreshed.addedModes).toEqual(['bluesky']);
+      expect(refreshed.modes).toContain('bluesky');
+      expect(refreshed.shareTargets).toContain('bluesky');
+      expect(VALID_SHARE_TARGETS.has('bluesky')).toBe(true);
+      expect(isAllowedServiceUrl('bluesky', 'https://bsky.app/profile/test')).toBe(true);
+      expect(isAllowedServiceUrl('bluesky', 'https://evil.example.com/')).toBe(false);
+      expect(shell.getConsoleLogs('bluesky')).toEqual({target: 'bluesky', entries: []});
+      expect(shell.listViews().map((v) => v.mode)).toContain('bluesky');
+      expect(mainWindow.webContents.send).toHaveBeenCalledWith(
+        MULTIMODAL_CHANNELS.stateChanged,
+        expect.objectContaining({
+          views: expect.objectContaining({
+            bluesky: expect.objectContaining({mode: 'bluesky', title: 'Bluesky'})
+          })
+        })
+      );
+
+      await shell.switchMode('bluesky');
+      expect(createdViews).toHaveLength(1);
+      expect(createdViews[0].options.webPreferences.partition).toBe('persist:ugram-bluesky');
+      expect(createdViews[0].webContents.loadURL).toHaveBeenCalledWith('https://bsky.app/', expect.any(Object));
+    } finally {
+      // Restore on-disk multimodalConstants for subsequent tests
+      shell.refreshConfig();
+      shell.destroy();
+    }
   });
 });

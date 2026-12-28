@@ -16,7 +16,11 @@ authentication, metadata file, and attached CDP debugger registry. All command
 dispatch lives in `electron/devControlHandlers.js`.
 
 Calling `control.reloadModules` clears `require.cache` for
-`electron/devControlHandlers.js` and reloads it in-place **without** closing the
+`electron/multimodalConstants.js` and `electron/devControlHandlers.js`, reloads
+the handlers in-place, and automatically invokes `multimodal.refreshConfig()` to
+register any newly added multimodal services (updating `consoleBuffers`,
+`viewMeta`, allowed hosts, `shareBridge` targets, and emitting
+`ugram-multimodal-state-changed` to the renderer) **without** closing the
 WebSocket, restarting Electron, or losing logged-in Telegram, X, WhatsApp, or
 Reddit sessions.
 
@@ -58,6 +62,11 @@ pnpm electron:control:send bridge.clear
 # Zero-restart dev eval & handler hot reload
 pnpm electron:control:send main.evaluate "multimodal.getState().activeMode"
 pnpm electron:control:send control.reloadModules
+
+# Zero-restart live QA & visual-layout audit suite
+pnpm audit:live
+pnpm audit:live -- --json
+pnpm audit:live -- --saved-messages-e2e
 ```
 
 `renderer.input` accepts only the documented mouse events (`mouseMoved`,

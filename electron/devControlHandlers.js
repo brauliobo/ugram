@@ -589,7 +589,16 @@ async function dispatchControlMessage(message, context) {
     if(typeof context.reloadHandlers !== 'function') {
       throw new Error('Handler hot reload is not available');
     }
-    return context.reloadHandlers();
+    const result = context.reloadHandlers();
+    const multimodal = context.getMultimodal?.() ?? null;
+    if(typeof multimodal?.refreshConfig === 'function') {
+      const multimodalConfig = multimodal.refreshConfig();
+      return {
+        ...result,
+        multimodal: multimodalConfig
+      };
+    }
+    return result;
   }
 
   const window = getUsableWindow(context.getWindow);

@@ -34,6 +34,7 @@
     "electron:control": "node scripts/electron-dev.mjs --control",
     "electron:control:send": "node scripts/electron-control.mjs",
     "mcp": "node scripts/ugram-mcp.mjs",
+    "audit:live": "node scripts/ugram-live-audit.mjs",
     "electron:prod": "pnpm run build && ELECTRON_LOAD_DIST=1 electron ."
   },
   "author": "",

@@ -11,6 +11,7 @@ const MAX_CONTROL_PAYLOAD = 8 * 1024 * 1024;
 const WEB_SOCKET_OPEN     = 1;
 
 const HOT_RELOADABLE_MODULES = [
+  './multimodalConstants',
   './devControlHandlers'
 ];
 

@@ -104,6 +104,12 @@ function createMultimodalMock() {
     getConsoleLogs: vi.fn((target, opts) => ({target: target || 'telegram', entries: [{level: 'info', message: 'hi'}], clear: !!opts?.clear})),
     injectScript:   vi.fn(async(target, code) => `injected:${target}:${code}`),
     openDevTools:   vi.fn((target, opts) => ({target, opened: true, mode: opts?.mode || 'detach'})),
+    refreshConfig:  vi.fn(() => ({
+      modes:        ['telegram', 'x', 'whatsapp', 'reddit'],
+      addedModes:   ['reddit'],
+      shareTargets: ['telegram', 'x', 'whatsapp', 'reddit', 'bridge'],
+      refreshedAt:  12345
+    })),
     getWebContents: vi.fn((target) => {
       if(target === 'x') return xWebContents;
       if(target === 'reddit') return redditWebContents;
@@ -392,8 +398,16 @@ describe('Electron development control', () => {
       expect(multimodal.getConsoleLogs).toHaveBeenCalledWith('telegram', {limit: 10, clear: false});
 
       const reloadRes = await send(socket, {id: 11, method: 'control.reloadModules'});
+      expect(reloadRes.result.reloaded).toContain('multimodalConstants.js');
       expect(reloadRes.result.reloaded).toContain('devControlHandlers.js');
       expect(typeof reloadRes.result.reloadedAt).toBe('number');
+      expect(multimodal.refreshConfig).toHaveBeenCalledOnce();
+      expect(reloadRes.result.multimodal).toEqual({
+        modes:        ['telegram', 'x', 'whatsapp', 'reddit'],
+        addedModes:   ['reddit'],
+        shareTargets: ['telegram', 'x', 'whatsapp', 'reddit', 'bridge'],
+        refreshedAt:  12345
+      });
 
       // Verify socket remains open and functional right after hot reload
       const postReloadState = await send(socket, {id: 12, method: 'window.getState'});

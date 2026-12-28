@@ -10,7 +10,9 @@ const {
   MULTIMODAL_MODES,
   normalizeTargetMode,
   parseHttpUrl,
-  SERVICE_INTERNAL_CHANNELS
+  SERVICE_INTERNAL_CHANNELS,
+  SHARE_TARGETS,
+  VALID_SHARE_TARGETS
 } = require('./multimodalConstants');
 
 const MAX_CONSOLE_ENTRIES = 200;
@@ -776,6 +778,87 @@ function createMultimodalShell({
     };
   }
 
+  function refreshConfig(overrideConstants) {
+    if(destroyed) {
+      return {
+        modes:        [...MULTIMODAL_MODES],
+        addedModes:   [],
+        shareTargets: [...SHARE_TARGETS],
+        refreshedAt:  Date.now()
+      };
+    }
+
+    let fresh = overrideConstants;
+    if(!fresh) {
+      const resolvedPath = require.resolve('./multimodalConstants');
+      delete require.cache[resolvedPath];
+      fresh = require('./multimodalConstants');
+    }
+
+    if(!Array.isArray(fresh?.MULTIMODAL_MODES) || !fresh?.EXTERNAL_SERVICE_CONFIG || typeof fresh.EXTERNAL_SERVICE_CONFIG !== 'object') {
+      throw new Error('Invalid multimodalConstants module during refreshConfig');
+    }
+
+    const previousModes = new Set(MULTIMODAL_MODES);
+    const addedModes = [];
+
+    // Mutate the original exported collections in place so already-loaded
+    // consumers (such as shareBridge and existing session permission handlers)
+    // immediately observe new modes, share targets, and allowed hosts.
+    MULTIMODAL_MODES.splice(0, MULTIMODAL_MODES.length, ...fresh.MULTIMODAL_MODES);
+
+    for(const existingMode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+      if(!Object.prototype.hasOwnProperty.call(fresh.EXTERNAL_SERVICE_CONFIG, existingMode)) {
+        delete EXTERNAL_SERVICE_CONFIG[existingMode];
+      }
+    }
+    for(const [mode, config] of Object.entries(fresh.EXTERNAL_SERVICE_CONFIG)) {
+      EXTERNAL_SERVICE_CONFIG[mode] = config;
+    }
+
+    const nextShareTargets = Array.isArray(fresh.SHARE_TARGETS)
+      ? fresh.SHARE_TARGETS
+      : [...fresh.MULTIMODAL_MODES, 'bridge'];
+    SHARE_TARGETS.splice(0, SHARE_TARGETS.length, ...nextShareTargets);
+    VALID_SHARE_TARGETS.clear();
+    for(const target of nextShareTargets) {
+      VALID_SHARE_TARGETS.add(target);
+    }
+
+    for(const mode of MULTIMODAL_MODES) {
+      if(!previousModes.has(mode)) {
+        addedModes.push(mode);
+      }
+
+      if(!consoleBuffers[mode]) {
+        consoleBuffers[mode] = [];
+      }
+
+      const config = EXTERNAL_SERVICE_CONFIG[mode];
+      if(!viewMeta[mode]) {
+        viewMeta[mode] = {
+          mode,
+          title:       config ? config.title : 'Telegram',
+          url:         config ? config.url : '',
+          unreadCount: 0,
+          loading:     false
+        };
+      } else if(config && !views.has(mode)) {
+        viewMeta[mode].title = config.title;
+        viewMeta[mode].url = config.url;
+      }
+    }
+
+    emitStateChange();
+
+    return {
+      modes:        [...MULTIMODAL_MODES],
+      addedModes,
+      shareTargets: [...SHARE_TARGETS],
+      refreshedAt:  Date.now()
+    };
+  }
+
   // Attach console capture to primary Telegram webContents
   if(mainWindow?.webContents) {
     attachConsoleCapture('telegram', mainWindow.webContents);
@@ -908,6 +991,7 @@ function createMultimodalShell({
     navigate,
     openDevTools,
     openExternalView,
+    refreshConfig,
     reload,
     setBounds,
     setOverlayVisible,
