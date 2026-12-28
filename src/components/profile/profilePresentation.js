@@ -1,3 +1,6 @@
+import {getHexColorFromTelegramColor} from '@helpers/color';
+import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
+
 export function asProfileText(value) {
   if(value === undefined || value === null) return '';
   if(typeof value === 'string') return value;
@@ -20,6 +23,59 @@ export function getProfilePeerName(peer) {
 
 export function getProfileInitials(name) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+}
+
+export function isAnonymousPhoneNumber(phone, prefixes = ['888']) {
+  if(!phone) return false;
+  const digits = String(phone).replace(/\D/g, '');
+  return prefixes.some((prefix) => digits.startsWith(String(prefix)));
+}
+
+/**
+ * Radial glow emanating from behind the avatar for collectible emoji statuses,
+ * matching official Telegram clients (center_color inside -> edge_color outside).
+ */
+export function getProfileHeaderStyle(peer) {
+  const emojiStatus = peer?.emoji_status;
+  if(emojiStatus?._ !== 'emojiStatusCollectible') return;
+  if(emojiStatus.center_color === undefined || emojiStatus.edge_color === undefined) return;
+  const center = getHexColorFromTelegramColor(emojiStatus.center_color);
+  const edge = getHexColorFromTelegramColor(emojiStatus.edge_color);
+  return {
+    background: `radial-gradient(farthest-side at 50% var(--profile-avatar-center-y, 92px), ${center}, ${edge})`
+  };
+}
+
+/**
+ * Formats the peer ID and optional data center ID shown in profiles when
+ * `settings.showPeerIds` is enabled.
+ */
+export function getProfilePeerIdDetails(peerId, peer, fullPeer, {showPeerIds, isTopic} = {}) {
+  if(!showPeerIds || isTopic || peerId === undefined || peerId === null) return;
+  let numericId;
+  if(typeof peerId === 'number') {
+    numericId = Math.abs(peerId);
+  } else if(typeof peerId?.toUserId === 'function' && peerId?.isUser?.()) {
+    numericId = Math.abs(peerId.toUserId());
+  } else if(typeof peerId?.toChatId === 'function') {
+    numericId = Math.abs(peerId.toChatId());
+  } else if(peer?.id !== undefined) {
+    numericId = Math.abs(Number(peer.id));
+  } else {
+    const parsed = Number(String(peerId).replace(/[^\d-]/g, ''));
+    if(!Number.isNaN(parsed)) numericId = Math.abs(parsed);
+  }
+  if(!numericId) return;
+
+  const photo = peer ? getPeerPhoto(peer) : undefined;
+  const dcId = photo?._ === 'userProfilePhoto' && photo.pFlags?.personal ?
+    fullPeer?.profile_photo?.dc_id :
+    photo?.dc_id;
+
+  return {
+    id: String(numericId),
+    dcId
+  };
 }
 
 export function getProfileStatus(peer) {

@@ -246,6 +246,12 @@ $row-border-radius: $border-radius-medium;
       top: 50%;
       transform: translateY(-50%);
 
+      &-text {
+        font-size: .875rem;
+        font-weight: var(--font-weight-bold);
+        letter-spacing: .02em;
+      }
+
       &-premium-color {
         color: var(--primary-color);
       }

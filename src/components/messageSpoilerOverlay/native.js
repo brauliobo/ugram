@@ -8,6 +8,7 @@ import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRenderer from '@components/dotRenderer';
 import {observeResize} from '@components/resizeObserver';
 import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
+import drawGlyphMask from '@components/messageSpoilerOverlay/glyphMask';
 import {
   adjustSpaceBetweenCloseRects,
   computeMaxDistToMargin,
@@ -15,12 +16,17 @@ import {
   getParticleColor,
   getTimeForDist,
   isMouseCloseToAnySpoilerElement,
-  UnwrapEasing,
-  waitResizeToBePainted
+  UnwrapEasing
 } from '@components/messageSpoilerOverlay/utils';
 
 const UNWRAPPED_TIMEOUT_MS = 10e3;
+const OVERLAY_HEIGHT_STEP = 256;
 const log = logger('spoiler-overlay');
+const overlayControls = new WeakMap();
+
+export function updateNativeMessageSpoilerOverlays(root) {
+  root.querySelectorAll('.message-spoiler-overlay').forEach((element) => overlayControls.get(element)?.update());
+}
 
 export function createNativeMessageSpoilerOverlay(props) {
   const element = document.createElement('div');
@@ -39,6 +45,8 @@ export function createNativeMessageSpoilerOverlay(props) {
   let maxDist;
   let rendererInitResult;
   let overlayHandle;
+  let glyphsKey;
+  let resizing = false;
   let unwrapTimeout;
   let cancelAnimation;
   let failTimeout;
@@ -46,25 +54,29 @@ export function createNativeMessageSpoilerOverlay(props) {
   let disposed = false;
 
   element.className = 'message-spoiler-overlay';
-  canvas.className = 'message-spoiler-overlay__canvas message-spoiler-overlay__canvas--hidden';
+  canvas.className = 'message-spoiler-overlay__canvas message-spoiler-overlay__canvas--hidden' +
+    (useWorker ? ' message-spoiler-overlay__canvas--committed-size' : '');
   element.append(canvas);
 
   const dpr = () => rendererInitResult?.dpr || window.devicePixelRatio;
   const canShowSpoilers = () => !!rendererInitResult && !!spanRects.length;
+  const getOverlaySize = (rect) => ({
+    width: Math.round(rect.width * dpr()),
+    height: Math.round(Math.ceil(rect.height / OVERLAY_HEIGHT_STEP) * OVERLAY_HEIGHT_STEP * dpr())
+  });
   const updateCanvasVisibility = () => {
     canvas.classList.toggle('message-spoiler-overlay__canvas--hidden', unwrapProgress === 1 || !canShowSpoilers());
     const container = props.parentElement.closest('.spoilers-container');
-    if(canShowSpoilers()) {
+    if(canShowSpoilers() && !resizing) {
       window.clearTimeout(showTimeout);
       showTimeout = window.setTimeout(() => container?.classList.add('can-show-spoiler-text'), 400);
-    }
-    else if(unwrapProgress === 0) {
+    } else if((!spanRects.length || resizing) && unwrapProgress === 0) {
+      window.clearTimeout(showTimeout);
       container?.classList.remove('can-show-spoiler-text');
     }
   };
   const updateCanvasSize = () => {
-    if(useWorker)
-      return;
+    if(useWorker) return;
     const rect = props.parentElement.getBoundingClientRect();
     offScreenCanvas.width = canvas.width = rect.width * dpr();
     offScreenCanvas.height = canvas.height = rect.height * dpr();
@@ -82,31 +94,38 @@ export function createNativeMessageSpoilerOverlay(props) {
     particleColor = getParticleColor();
   };
   const pushOverlayState = () => {
-    if(!overlayHandle)
-      return;
+    if(!overlayHandle) return;
     const rect = props.parentElement.getBoundingClientRect();
-    canvas.style.width = rect.width + 'px';
-    canvas.style.height = rect.height + 'px';
+    canvas.style.setProperty('--dpr', '' + dpr());
     overlayHandle.update({
+      ...getOverlaySize(rect),
       backgroundColor,
-      height: Math.round(rect.height * dpr()),
       particleColor,
-      rects: spanRects,
-      width: Math.round(rect.width * dpr())
+      rects: spanRects
     });
   };
+  const pushGlyphs = () => {
+    if(!overlayHandle || !spanRects.length) return;
+    const rect = props.parentElement.getBoundingClientRect();
+    const {width, height} = getOverlaySize(rect);
+    const text = Array.from(props.messageElement.querySelectorAll('.spoiler-text'), (span) => span.textContent).join('\n');
+    const key = width + 'x' + height + ':' + text + ':' +
+      spanRects.map((spanRect) => Math.round(spanRect.left) + ',' + Math.round(spanRect.top) + ',' + Math.round(spanRect.width)).join(';');
+    if(key === glyphsKey) return;
+
+    glyphsKey = key;
+    const bitmap = drawGlyphMask(props.messageElement, rect, width, height, dpr());
+    if(bitmap) overlayHandle.glyphs(bitmap);
+  };
   const scheduleRetry = () => {
-    if(spanRects.length || failTimeout)
-      return;
+    if(spanRects.length || failTimeout) return;
     failTimeout = window.setTimeout(() => {
       failTimeout = undefined;
-      if(!spanRects.length)
-        update();
+      if(!spanRects.length) update();
     }, 3000);
   };
   const update = () => {
-    if(disposed)
-      return;
+    if(disposed) return;
     updateCanvasSize();
     updateSpanRects();
     updateColors();
@@ -115,23 +134,21 @@ export function createNativeMessageSpoilerOverlay(props) {
     scheduleRetry();
   };
   const resetBeforeResize = () => {
-    if(useWorker)
-      overlayHandle?.clear();
-    else
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if(useWorker) overlayHandle?.clear();
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
     spanRects = [];
     updateCanvasVisibility();
   };
-  const resizeObserverCallback = async(entry) => {
-    if(!entry)
-      return;
-    resetBeforeResize();
-    await waitResizeToBePainted(entry);
-    if(disposed)
-      return;
+  const settleResize = debounce(() => {
+    resizing = false;
+    updateCanvasVisibility();
+  }, 200, false, true);
+  const onResize = () => {
+    if(disposed) return;
+    resizing = true;
+    settleResize();
     update();
-    if(!useWorker)
-      draw();
+    if(!useWorker) draw();
   };
   const timesDpr = (...values) => values.map((value) => value * dpr());
   const drawSpoilerRects = () => {
@@ -143,13 +160,11 @@ export function createNativeMessageSpoilerOverlay(props) {
       const dh = rect.height;
       ctx.fillStyle = rect.color || backgroundColor;
       ctx.fillRect(...timesDpr(x, y, dw, dh));
-      if(!sourceCanvas)
-        continue;
+      if(!sourceCanvas) continue;
       offScreenCtx.clearRect(...timesDpr(x, y, dw, dh));
       if(!clickCoordinates) {
         drawImageFromSource(offScreenCtx, sourceCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
-      }
-      else {
+      } else {
         const scaledProgress = Math.pow(unwrapProgress, 2) * 0.4;
         drawImageFromSource(
           offScreenCtx,
@@ -174,8 +189,7 @@ export function createNativeMessageSpoilerOverlay(props) {
     }
   };
   const drawClippingCircle = () => {
-    if(!clickCoordinates || !maxDist)
-      return;
+    if(!clickCoordinates || !maxDist) return;
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = 'white';
@@ -207,20 +221,17 @@ export function createNativeMessageSpoilerOverlay(props) {
           maxDist = undefined;
         }
       });
-    }
-    else {
+    } else {
       overlayHandle?.reset();
       unwrapProgress = 0;
       clickCoordinates = undefined;
       maxDist = undefined;
       updateCanvasVisibility();
-      if(!useWorker && rendererInitResult?.animation.paused)
-        animate(draw);
+      if(!useWorker && rendererInitResult?.animation.paused) animate(draw);
     }
   };
   const onMessageClick = (event) => {
-    if(!isMouseCloseToAnySpoilerElement(event, props.parentElement, spanRects) || unwrapProgress)
-      return;
+    if(!isMouseCloseToAnySpoilerElement(event, props.parentElement, spanRects) || unwrapProgress) return;
     event.stopImmediatePropagation();
     event.stopPropagation();
     event.preventDefault();
@@ -228,8 +239,10 @@ export function createNativeMessageSpoilerOverlay(props) {
     clickCoordinates = [event.clientX - rect.left, event.clientY - rect.top];
     maxDist = computeMaxDistToMargin(event, rect, spanRects) + 20;
     props.messageElement.classList.remove('is-hovering-spoiler');
-    overlayHandle?.unwrap(clickCoordinates, maxDist, getTimeForDist(maxDist));
-    cancelAnimation = animateValue(0, 1, getTimeForDist(maxDist), setUnwrapProgress, {
+    pushGlyphs();
+    const duration = getTimeForDist(maxDist, useWorker);
+    overlayHandle?.unwrap(clickCoordinates, maxDist, duration);
+    cancelAnimation = animateValue(0, 1, duration, setUnwrapProgress, {
       easing: UnwrapEasing,
       onEnd: () => {
         unwrapTimeout = window.setTimeout(returnToInitial, UNWRAPPED_TIMEOUT_MS);
@@ -237,8 +250,7 @@ export function createNativeMessageSpoilerOverlay(props) {
     });
   };
   const onMessageHover = (event) => {
-    if(unwrapProgress)
-      return;
+    if(unwrapProgress) return;
     props.messageElement.classList.toggle(
       'is-hovering-spoiler',
       isMouseCloseToAnySpoilerElement(event, props.parentElement, spanRects)
@@ -249,8 +261,7 @@ export function createNativeMessageSpoilerOverlay(props) {
     resetBeforeResize();
     window.setTimeout(() => {
       update();
-      if(!useWorker)
-        draw();
+      if(!useWorker) draw();
     }, 200);
   };
   const attachRenderer = async() => {
@@ -262,8 +273,7 @@ export function createNativeMessageSpoilerOverlay(props) {
       });
       overlayHandle = initResult.overlay;
       await initResult.readyResult;
-      if(disposed)
-        return;
+      if(disposed) return;
       rendererInitResult = initResult;
       update();
       return;
@@ -275,14 +285,21 @@ export function createNativeMessageSpoilerOverlay(props) {
       middleware: rendererMiddleware.get()
     });
     await initResult.readyResult;
-    if(disposed)
-      return;
+    if(disposed) return;
     rendererInitResult = initResult;
     updateCanvasSize();
     updateCanvasVisibility();
   };
 
-  const unobserve = observeResize(props.parentElement, debounce(resizeObserverCallback, 100));
+  const controls = {
+    update() {
+      update();
+      if(!useWorker) draw();
+    }
+  };
+  overlayControls.set(element, controls);
+
+  const unobserve = observeResize(props.parentElement, onResize);
   listenerSetter.add(props.messageElement)('click', onMessageClick, true);
   listenerSetter.add(props.messageElement)('mousemove', onMessageHover);
   listenerSetter.add(props.messageElement)('mouseout', onMessageOut);
@@ -292,17 +309,18 @@ export function createNativeMessageSpoilerOverlay(props) {
   void attachRenderer();
 
   const dispose = () => {
-    if(disposed)
-      return;
+    if(disposed) return;
     disposed = true;
+    overlayControls.delete(element);
     cancelAnimation?.();
     window.clearTimeout(unwrapTimeout);
     window.clearTimeout(failTimeout);
     window.clearTimeout(showTimeout);
+    settleResize.clearTimeout();
     listenerSetter.removeAll();
     unobserve();
     rendererMiddleware.destroy();
     log('cleaning-up', props.mid);
   };
-  return {controls: {update}, dispose, element};
+  return {controls, dispose, element};
 }

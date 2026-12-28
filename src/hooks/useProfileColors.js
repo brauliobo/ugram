@@ -15,8 +15,9 @@ export function usePeerProfileAppearance(peerId) {
         const emojiStatus = _peer === null || _peer === void 0 ? void 0 : _peer.emoji_status;
         if ((emojiStatus === null || emojiStatus === void 0 ? void 0 : emojiStatus._) === 'emojiStatusCollectible') {
             return {
-                bgColors: [emojiStatus.edge_color, emojiStatus.center_color],
-                backgroundEmojiId: emojiStatus.pattern_document_id
+                bgColors: [emojiStatus.center_color, emojiStatus.edge_color],
+                backgroundEmojiId: emojiStatus.pattern_document_id,
+                radial: true
             };
         }
         const profileColor = _peer === null || _peer === void 0 ? void 0 : _peer.profile_color;

@@ -25,6 +25,7 @@ import wrapSentTime from '@components/wrappers/sentTime';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import appDownloadManager from '@lib/appDownloadManager';
 import wrapPhoto from '@components/wrappers/photo';
+import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
 import { doubleRaf } from '@helpers/schedulers';
 import safePlay from '@helpers/dom/safePlay';
 import { _tgico } from '@helpers/tgico';
@@ -509,7 +510,15 @@ export default class AudioElement extends HTMLElement {
                 });
                 this.addAudioListener('play', onPlay);
             };
-            if ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length) {
+            if(this.cover) {
+                const img = new Image();
+                img.alt = '';
+                img.classList.add('media-photo', 'audio-thumb');
+                toggle.classList.add('media-container');
+                await renderMediaWithFadeIn({container: toggle, media: img, url: this.cover, needFadeIn: false});
+                this.classList.add('audio-with-thumb');
+            }
+            else if ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length) {
                 const imgs = [];
                 const wrapped = await wrapPhoto({
                     photo: doc,

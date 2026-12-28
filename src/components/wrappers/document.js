@@ -35,7 +35,7 @@ rootScope.addEventListener('document_downloading', (docId) => {
         }
     });
 });
-export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers = rootScope.managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot }) {
+export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers = rootScope.managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
         var _b, _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
         sizeType !== null && sizeType !== void 0 ? sizeType : (sizeType = '');
@@ -69,6 +69,8 @@ export default async function wrapDocument({ message, middleware, withTime, font
             if (canTranscribeVoice && doc.type === 'voice')
                 audioElement.transcriptionState = 0;
             audioElement.getSize = getSize;
+            if(cover)
+                audioElement.cover = cover;
             if (voiceAsMusic)
                 audioElement.voiceAsMusic = voiceAsMusic;
             if (searchContext)

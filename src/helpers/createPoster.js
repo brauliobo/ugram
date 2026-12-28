@@ -7,13 +7,12 @@ import setCurrentTime from '@helpers/dom/setCurrentTime';
 // frame size as-is; 720 matches the media editor's thumbnail cap and stays
 // sharp on retina bubbles (the old 320x240 box crippled portrait videos)
 const POSTER_MAX_SIZE = 720;
-export function createPosterFromMedia(media) {
+export function createPosterFromMedia(media, mimeType, maxSize = POSTER_MAX_SIZE) {
     let width, height;
-    if (media instanceof HTMLVideoElement) {
+    if(media instanceof HTMLVideoElement) {
         width = media.videoWidth;
         height = media.videoHeight;
-    }
-    else {
+    } else {
         width = media.naturalWidth;
         height = media.naturalHeight;
     }
@@ -21,7 +20,8 @@ export function createPosterFromMedia(media) {
         media,
         mediaSize: makeMediaSize(width, height),
         // clamp the box to the source so a smaller video is never upscaled
-        boxSize: makeMediaSize(Math.min(width, POSTER_MAX_SIZE), Math.min(height, POSTER_MAX_SIZE)),
+        boxSize: makeMediaSize(Math.min(width, maxSize), Math.min(height, maxSize)),
+        mimeType,
         quality: .9
     });
 }

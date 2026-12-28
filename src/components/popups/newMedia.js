@@ -23,6 +23,7 @@ import createVideo from '@helpers/dom/createVideo';
 import prepareAlbum from '@components/prepareAlbum';
 import { makeMediaSize } from '@helpers/mediaSize';
 import onMediaLoad from '@helpers/onMediaLoad';
+import readAudioTags from '@helpers/files/readAudioTags';
 import { SEND_WHEN_ONLINE_TIMESTAMP, SERVER_IMAGE_MIME_TYPES, STARS_CURRENCY, THUMB_TYPE_FULL } from '@appManagers/constants';
 import wrapDocument from '@components/wrappers/document';
 import wrapVideo from '@components/wrappers/video';
@@ -1434,7 +1435,7 @@ export default class PopupNewMedia extends PopupElement {
                 params.objectURL || (params.objectURL = params.objectURLs.create(file));
             }
             const attributes = [];
-            let img;
+            let img, coverUrl;
             if (isPhoto && params.objectURL) {
                 img = new Image();
                 await renderImageFromUrlPromise(img, params.objectURL);
@@ -1444,6 +1445,8 @@ export default class PopupNewMedia extends PopupElement {
                 }
             }
             if (isAudio && params.objectURL) {
+                const tagsPromise = readAudioTags(file);
+                let duration;
                 try {
                     // * get audio duration
                     const audio = new Audio();
@@ -1451,15 +1454,26 @@ export default class PopupNewMedia extends PopupElement {
                     audio.muted = true;
                     audio.autoplay = true;
                     await onMediaLoad(audio);
-                    params.duration = audio.duration;
-                    attributes.push({
-                        _: 'documentAttributeAudio',
-                        duration: params.duration,
-                        pFlags: {}
-                    });
+                    duration = params.duration = audio.duration;
                 }
                 catch (err) {
                     console.error('audio loading error', err);
+                }
+                const {title, performer, cover} = await tagsPromise;
+                params.audioTitle = title;
+                params.audioPerformer = performer;
+                if(cover) {
+                    params.thumb = cover;
+                    coverUrl = params.objectURLs.create(cover.blob);
+                }
+                if(duration !== undefined || title || performer) {
+                    attributes.push({
+                        _: 'documentAttributeAudio',
+                        duration: duration ?? 0,
+                        title,
+                        performer,
+                        pFlags: {}
+                    });
                 }
             }
             const doc = {
@@ -1499,7 +1513,8 @@ export default class PopupNewMedia extends PopupElement {
                     }
                 },
                 middleware: params.middlewareHelper.get(),
-                cacheContext
+                cacheContext,
+                cover: coverUrl
             });
             if (isPhoto) {
                 params.width = img.naturalWidth;
@@ -1577,49 +1592,55 @@ export default class PopupNewMedia extends PopupElement {
     setStarsAmount(starsAmount) {
         this.starsState.set({ starsAmount });
     }
-    setTitle() {
-        const { willAttach, title, files } = this;
-        let key;
-        const args = [];
+    getTitleSubject() {
+        const { willAttach, files } = this;
         if (this.gifDocument) {
-            key = 'PreviewSender.SendGif';
-            args.push(1);
+            return ['gif', 1];
         }
-        else if (willAttach.type === 'document') {
-            key = 'PreviewSender.SendFile';
-            args.push(files.length);
+        if (willAttach.type === 'document') {
+            return ['file', files.length];
         }
-        else {
-            let foundPhotos = 0, foundVideos = 0, foundFiles = 0;
-            files.forEach((file) => {
-                const mimeType = getFileMimeType(file);
-                if (mimeType === 'image/gif')
-                    ++foundVideos; // gifs are sent converted to videos
-                else if (mimeType.startsWith('image/'))
-                    ++foundPhotos;
-                else if (mimeType.startsWith('video/'))
-                    ++foundVideos;
-                else
-                    ++foundFiles;
-            });
-            if ([foundPhotos, foundVideos, foundFiles].filter((n) => n > 0).length > 1) {
-                key = 'PreviewSender.SendFile';
-                args.push(files.length);
-            }
-            else if (foundPhotos) {
-                key = 'PreviewSender.SendPhoto';
-                args.push(foundPhotos);
-            }
-            else if (foundVideos) {
-                key = 'PreviewSender.SendVideo';
-                args.push(foundVideos);
-            }
-            else {
-                key = 'PreviewSender.SendFile';
-                args.push(foundFiles);
-            }
+        let foundPhotos = 0, foundVideos = 0, foundFiles = 0;
+        files.forEach((file) => {
+            const mimeType = getFileMimeType(file);
+            if (mimeType === 'image/gif')
+                ++foundVideos; // gifs are sent converted to videos
+            else if (mimeType.startsWith('image/'))
+                ++foundPhotos;
+            else if (mimeType.startsWith('video/'))
+                ++foundVideos;
+            else
+                ++foundFiles;
+        });
+        if ([foundPhotos, foundVideos, foundFiles].filter((n) => n > 0).length > 1) {
+            return ['file', files.length];
         }
-        replaceContent(title, i18n(key, args));
+        if (foundPhotos)
+            return ['photo', foundPhotos];
+        if (foundVideos)
+            return ['video', foundVideos];
+        return ['file', foundFiles];
+    }
+    setTitle() {
+        const { title } = this;
+        const [kind, count] = this.getTitleSubject();
+        if (this.isEditing()) {
+            const replaceKeys = {
+                gif: 'ReplaceGIF',
+                photo: 'ReplacePhoto',
+                video: 'ReplaceVideo',
+                file: 'ReplaceFile'
+            };
+            replaceContent(title, i18n(replaceKeys[kind]));
+            return;
+        }
+        const sendKeys = {
+            gif: 'PreviewSender.SendGif',
+            photo: 'PreviewSender.SendPhoto',
+            video: 'PreviewSender.SendVideo',
+            file: 'PreviewSender.SendFile'
+        };
+        replaceContent(title, i18n(sendKeys[kind], [count]));
     }
     appendMediaToContainer(params) {
         if (this.shouldCompress(params.file)) {
@@ -1679,6 +1700,9 @@ export default class PopupNewMedia extends PopupElement {
     }
     attachFiles() {
         const { files, willAttach, mediaContainer } = this;
+        if (!this.canHaveMultipleFiles() && files.length > 1) {
+            files.splice(1);
+        }
         const oldSendFileDetails = willAttach.sendFileDetails.splice(0, willAttach.sendFileDetails.length);
         const getPendingEditResult = (file) => {
             const pendingEditResult = this.pendingEditResults.get(file);

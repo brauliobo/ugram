@@ -29,8 +29,12 @@ export function computeMaxDistToMargin(e, parentRect, rects) {
     return Math.max(...actualRects.map((rect) => Math.max(Math.hypot(e.clientX - rect.left, e.clientY - rect.top), Math.hypot(e.clientX - rect.left, e.clientY - (rect.top + rect.height)), Math.hypot(e.clientX - (rect.left + rect.width), e.clientY - rect.top), Math.hypot(e.clientX - (rect.left + rect.width), e.clientY - (rect.top + rect.height)))));
     ;
 }
-export function getTimeForDist(dist) {
-    return Math.max(600, Math.sqrt((dist / 160)) * 350);
+// * the worker's dust (`dust`) gathers into the letters on the way, which takes longer than the classic reveal of the
+// * legacy path
+const DUST_SLOWDOWN = 1.7;
+
+export function getTimeForDist(dist, dust) {
+  return Math.max(600, Math.sqrt((dist / 160)) * 350) * (dust ? DUST_SLOWDOWN : 1);
 }
 export function toDOMRectArray(list) {
     const result = [];

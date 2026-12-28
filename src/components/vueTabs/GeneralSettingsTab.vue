@@ -192,4 +192,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
                     .radio-field-main {{ t(option.langKey) }}
                 .row-subtitle-row.row-row
                   .row-subtitle {{ timePreview(option.value) }}
+
+  .sidebar-left-section-container(data-testid="general-settings-peer-ids")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          label.row.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('GeneralSettings.ShowPeerIds') }}
+              .row-title.row-title-right
+                .checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" data-testid="general-show-peer-ids" :checked="!!settings?.showPeerIds" :aria-label="t('GeneralSettings.ShowPeerIds')" @change="setSetting(['showPeerIds'], $event.currentTarget.checked)")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+            .row-subtitle-row.row-row
+              .row-subtitle {{ t('GeneralSettings.ShowPeerIdsInfo') }}
 </template>

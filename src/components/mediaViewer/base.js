@@ -27,7 +27,7 @@ import { doubleRaf, fastRaf } from '@helpers/schedulers';
 import RangeSelector from '@components/rangeSelector';
 import windowSize from '@helpers/windowSize';
 import EventListenerBase from '@helpers/eventListenerBase';
-import { NULL_PEER_ID } from '@appManagers/constants';
+import { NULL_PEER_ID, THUMB_TYPE_FULL } from '@appManagers/constants';
 import { isFullScreen } from '@helpers/dom/fullScreen';
 import { attachClickEvent, hasMouseMovedSinceDown } from '@helpers/dom/clickEvent';
 import createVideo from '@helpers/dom/createVideo';
@@ -37,6 +37,7 @@ import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import LazyLoadQueueBase from '@components/lazyLoadQueueBase';
 import overlayCounter from '@helpers/overlayCounter';
 import appDownloadManager from '@lib/appDownloadManager';
+import noop from '@helpers/noop';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { toastNew } from '@components/toast';
 import clamp from '@helpers/number/clamp';
@@ -604,6 +605,7 @@ class AppMediaViewerBase extends EventListenerBase {
                     findUpAsChild(e.target, this.zoomElements.container) ||
                     findUpClassName(e.target, 'ckin__controls') ||
                     findUpClassName(e.target, 'media-viewer-caption') ||
+                    findUpClassName(e.target, 'media-viewer-album-thumbs') ||
                     (findUpClassName(e.target, 'media-viewer-topbar') && e.type !== 'wheel')) {
                     return false;
                 }
@@ -1462,11 +1464,13 @@ class AppMediaViewerBase extends EventListenerBase {
         return new Promise((resolve) => {
             let settled = false;
             let timeout = 0;
+            let running = false;
             const finish = (completed) => {
                 if (settled)
                     return;
                 settled = true;
                 clearTimeout(timeout);
+                mover.removeEventListener('transitionrun', onTransitionRun);
                 mover.removeEventListener('transitionend', onTransitionEnd);
                 mover.removeEventListener('transitioncancel', onTransitionCancel);
                 if (this.moverTransitionCancels.get(mover) === cancel) {
@@ -1475,17 +1479,23 @@ class AppMediaViewerBase extends EventListenerBase {
                 resolve(completed);
             };
             const cancel = () => finish(false);
+            const isMoverProperty = (event) => event.target === mover && event.propertyName === propertyName;
+            const onTransitionRun = (event) => {
+                if (isMoverProperty(event))
+                    running = true;
+            };
             const onTransitionEnd = (event) => {
-                if (event.target === mover && event.propertyName === propertyName) {
+                if (isMoverProperty(event)) {
                     finish(true);
                 }
             };
             const onTransitionCancel = (event) => {
-                if (event.target === mover && event.propertyName === propertyName) {
+                if (running && isMoverProperty(event)) {
                     finish(false);
                 }
             };
             this.moverTransitionCancels.set(mover, cancel);
+            mover.addEventListener('transitionrun', onTransitionRun);
             mover.addEventListener('transitionend', onTransitionEnd);
             mover.addEventListener('transitioncancel', onTransitionCancel);
             // A transition may legitimately not be created when start/end values are
@@ -1587,9 +1597,7 @@ class AppMediaViewerBase extends EventListenerBase {
         const delay = liteMode.isAvailable('animations') ? MOVE_TRANSITION_TIME : 0;
         const transitionPromise = this.waitForMoverTransition(mover, delay, 'transform');
         mover.style.transform = newTransform;
-        void transitionPromise.then((completed) => {
-            if (!completed)
-                return;
+        void transitionPromise.then(() => {
             mover.middlewareHelper.destroy();
             // Remove the wrapper too so it doesn't leak.
             (mover.parentElement || mover).remove();
@@ -1735,11 +1743,32 @@ class AppMediaViewerBase extends EventListenerBase {
         }
         return radii;
     }
+    setDateExtra(content) {
+        const dateEl = this.author?.date;
+        if(!dateEl) return;
+
+        dateEl.querySelector('.media-viewer-date-extra')?.remove();
+        dateEl.querySelector('.media-viewer-date-dot')?.remove();
+
+        if(!content) return;
+
+        const extra = document.createElement('span');
+        extra.classList.add('media-viewer-date-extra');
+        extra.append(content);
+
+        const dot = document.createElement('span');
+        dot.classList.add('media-viewer-date-dot');
+
+        dateEl.prepend(extra, dot);
+    }
+    getBottomChromeHeight() {
+        return 0;
+    }
     getLayoutReserves() {
         if (mediaSizes.isMobile) {
             return { top: RESERVE_TOP_MOBILE, bottom: RESERVE_BOTTOM_MOBILE };
         }
-        return { top: RESERVE_TOP_DESKTOP, bottom: RESERVE_BOTTOM_DESKTOP };
+        return { top: RESERVE_TOP_DESKTOP, bottom: RESERVE_BOTTOM_DESKTOP + this.getBottomChromeHeight() };
     }
     hideFloatings(target) {
         if (!target)
@@ -1899,10 +1928,6 @@ class AppMediaViewerBase extends EventListenerBase {
             this.live = isLiveStream;
             const setAuthorPromise = noAuthor ? Promise.resolve() : this.setAuthorInfo(fromId, timestamp);
             void setAuthorPromise.catch(() => { });
-            // Open-path: only update padding so mediaBoxSize reads the right reserves.
-            // The current mover (if any) is about to be replaced via setNewMover (or is
-            // hidden post-close); skip the refit + recenter that the resize handler does.
-            this.applyLayoutPadding();
             if (this.isFirstOpen) {
                 // this.targetContainer = targetContainer;
                 // this.needLoadMore = needLoadMore;
@@ -1975,6 +2000,7 @@ class AppMediaViewerBase extends EventListenerBase {
                 }
                 this.toggleWholeActive(true);
             }
+            this.applyLayoutPadding();
             const mover = this.content.mover;
             const mediaBoxSize = this.mediaBoxSize;
             const mediaSize = isLiveStream ? new MediaSize(1080, 608) : undefined;
@@ -2014,8 +2040,9 @@ class AppMediaViewerBase extends EventListenerBase {
             }
             if (useContainerAsTarget && !isLiveStream) {
                 const cacheContext = await this.managers.thumbsStorage.getCacheContext(media, size === null || size === void 0 ? void 0 : size.type);
+                const isPicture = !isVideo || cacheContext.type !== THUMB_TYPE_FULL;
                 let img;
-                if (cacheContext.downloaded) {
+                if (cacheContext.downloaded && isPicture) {
                     img = new Image();
                     // Await decode: setMoverToTarget draws this thumbnail onto a canvas via
                     // drawImage, which yields a BLANK canvas for a not-yet-decoded image —
@@ -2028,7 +2055,7 @@ class AppMediaViewerBase extends EventListenerBase {
                         photo: media,
                         cacheContext,
                         useBlur: true,
-                        onlyStripped: true
+                        onlyStripped: isPicture
                     });
                     if (gotThumb) {
                         thumbPromise = gotThumb.loadPromise;
@@ -2414,12 +2441,35 @@ class AppMediaViewerBase extends EventListenerBase {
                             else {
                                 const div = mover.firstElementChild && mover.firstElementChild.classList.contains('media-viewer-aspecter') ? mover.firstElementChild : mover;
                                 const haveImage = ['CANVAS', 'IMG'].includes((_a = div.firstElementChild) === null || _a === void 0 ? void 0 : _a.tagName) ? div.firstElementChild : null;
+                                const renderPicture = (image, picUrl, thumb, onLoad, retried) => {
+                                    renderImageFromUrl(image, picUrl, () => {
+                                        if(image.naturalWidth) {
+                                            onLoad(picUrl);
+                                            return;
+                                        }
+                                        this.log.warn('the picture loaded nothing', picUrl, thumb?.type, retried ? 'again' : '');
+                                        if(retried || this.tempId !== tempId) {
+                                            return;
+                                        }
+                                        this.managers.thumbsStorage.deleteCacheContext(media, thumb?.type)
+                                            .then(() => appDownloadManager.downloadMediaURL({media, thumb}))
+                                            .then((nextUrl) => {
+                                                if(this.tempId === tempId) {
+                                                    renderPicture(image, nextUrl, thumb, onLoad, true);
+                                                }
+                                            }, noop);
+                                    }, false);
+                                };
                                 if ((haveImage === null || haveImage === void 0 ? void 0 : haveImage.src) !== url) {
                                     const image = new Image();
                                     image.classList.add('thumbnail');
-                                    renderImageFromUrl(image, url, () => {
+                                    const fullImage = cancellableFullPromise && new Image();
+                                    renderPicture(image, url, isDocument ? undefined : size, (loadedUrl) => {
                                         fastRaf(() => {
-                                            this.updateMediaSource(target, url, 'img');
+                                            if(fullImage?.isConnected) {
+                                                return;
+                                            }
+                                            this.updateMediaSource(target, loadedUrl, 'img');
                                             if (haveImage) {
                                                 fastRaf(() => {
                                                     haveImage.remove();
@@ -2427,15 +2477,16 @@ class AppMediaViewerBase extends EventListenerBase {
                                             }
                                             div.append(image);
                                         });
-                                    }, false);
-                                    cancellableFullPromise && cancellableFullPromise.then((url) => {
-                                        const fullImage = new Image();
+                                    });
+                                    cancellableFullPromise && cancellableFullPromise.then((fullUrl) => {
                                         fullImage.classList.add('thumbnail');
-                                        renderImageFromUrl(fullImage, url, () => {
+                                        renderPicture(fullImage, fullUrl, fullPhotoSize, () => {
                                             fastRaf(() => {
-                                                image.replaceWith(fullImage);
+                                                const shown = image.isConnected ? image : haveImage;
+                                                if(shown?.isConnected) shown.replaceWith(fullImage);
+                                                else div.append(fullImage);
                                             });
-                                        }, false);
+                                        });
                                     });
                                 }
                             }

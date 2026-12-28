@@ -23,7 +23,7 @@ import { ChatType } from '@components/chat/chatType';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import TranslatableMessage from '@components/translatableMessage';
 import { MAX_FILE_SAVE_SIZE } from '@appManagers/constants';
-import { i18n } from '@lib/langPack';
+import I18n, { i18n } from '@lib/langPack';
 import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
 import wrapWebPageDescription from '@components/wrappers/webPageDescription';
 import Button from '@components/button';
@@ -31,6 +31,13 @@ import onQuoteClick from '@helpers/dom/onQuoteClick';
 import { canCopyMediaToClipboard } from '@helpers/copyMediaToClipboard';
 import { setButtonLoader } from '@components/putPreloader';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
+import { canEditMessageMediaWithEditor, getEditMediaLangKey } from '@components/chat/editMessageMedia';
+import AlbumThumbs, { ALBUM_THUMBS_CLASSNAME, getAlbumThumbsHeight } from '@components/mediaViewer/albumThumbs';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import { batch, createSignal } from 'solid-js';
+import { render } from 'solid-js/web';
+
+const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
     const a = findUpTag(e.target, 'A');
     const spoiler = findUpClassName(e.target, 'spoiler');
@@ -72,9 +79,13 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 }
                 return { element: null, mid, peerId };
             }
-        }), ['delete', 'forward', 'copy'], sponsored ? 60 : 0);
+        }), ['edit', 'delete', 'forward', 'copy'], sponsored ? 60 : 0);
         this.local = local;
         this.deleteAsChatPhoto = false;
+        this.btnMenuEditText = new I18n.IntlElement({key: 'EditThisPhoto'});
+        this.albumThumbItems = createSignal([]);
+        this.albumThumbIndex = createSignal(0);
+        this.albumThumbCache = new Map();
         this.onPrevClick = async(target) => {
             this.openMedia({
                 message: this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid),
@@ -116,6 +127,35 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 this.target = { element: this.content.media };
                 this.close();
             });
+        };
+        this.onEditClick = async() => {
+            const {peerId, mid} = this.target;
+            const chat = appImManager.chat;
+            if(chat?.peerId !== peerId) {
+                return;
+            }
+            try {
+                await this.close();
+            } catch{
+                return;
+            }
+            chat.input.initMessageMediaEditing(mid);
+        };
+        this.onAlbumThumbSelect = (index) => {
+            if(this.setMoverPromise) {
+                return;
+            }
+            const key = this.albumThumbItems[0]()[index]?.key;
+            const {previous, next} = this.listLoader;
+            const previousIndex = previous.findIndex((target) => this.getTargetKey(target) === key);
+            if(previousIndex !== -1) {
+                this.listLoader.go(previousIndex - previous.length);
+                return;
+            }
+            const nextIndex = next.findIndex((target) => this.getTargetKey(target) === key);
+            if(nextIndex !== -1) {
+                this.listLoader.go(nextIndex + 1);
+            }
         };
         this.onForwardClick = () => {
             const target = this.target;
@@ -203,11 +243,33 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         });
         const captionScrollable = new Scrollable(this.content.caption);
         captionScrollable.onAdditionalScroll = setCaptionTimeout;
+        const albumThumbs = document.createElement('div');
+        albumThumbs.classList.add(ALBUM_THUMBS_CLASSNAME, MEDIA_VIEWER_CLASSNAME + '-appear');
+        const disposeAlbumThumbs = render(() => AlbumThumbs({
+            items: this.albumThumbItems[0],
+            current: this.albumThumbIndex[0],
+            onSelect: this.onAlbumThumbSelect
+        }), albumThumbs);
+        this.middlewareHelper.get().onDestroy(disposeAlbumThumbs);
         // this.content.main.append(this.content.caption);
-        this.wholeDiv.append(this.content.caption);
+        this.wholeDiv.append(albumThumbs, this.content.caption);
+        const onLoadedMore = this.listLoader.onLoadedMore;
+        this.listLoader.onLoadedMore = () => {
+            onLoadedMore?.();
+            const {message, index} = this.target || {};
+            if(message) {
+                this.setAlbumThumbs(message, index, this.listLoader.previous, this.listLoader.next, true);
+            }
+        };
         attachClickEvent(this.buttons.delete, this.onDeleteClick);
         attachClickEvent(this.buttons.copy, this.onCopyMediaClick);
-        const buttons = [this.btnMenuForward = {
+        attachClickEvent(this.buttons.edit, this.onEditClick);
+        const buttons = [this.btnMenuEdit = {
+                icon: 'brush',
+                textElement: this.btnMenuEditText.element,
+                onClick: this.onEditClick,
+                verify: () => false
+            }, this.btnMenuForward = {
                 icon: 'forward',
                 text: 'Forward',
                 onClick: this.onForwardClick
@@ -336,8 +398,99 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.listLoader.setSearchContext(context);
         return this;
     }
+    getBottomChromeHeight() {
+        return this.albumThumbItems[0]().length > 1 ? getAlbumThumbsHeight() : 0;
+    }
+    getTargetMessage(target) {
+        if(target.message) {
+            return target.message;
+        }
+        return this.searchContext?.isScheduled ?
+            apiManagerProxy.getMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
+            apiManagerProxy.getMessageByPeer(target.peerId, target.mid);
+    }
+    getAlbumKey(target) {
+        const groupedId = this.getTargetMessage(target)?.grouped_id;
+        if(groupedId) {
+            return `${target.peerId}_${groupedId}`;
+        }
+        if(isItemIndex(target.index)) {
+            return `${target.peerId}_${target.mid}_items`;
+        }
+    }
+    getTargetKey(target) {
+        return `${target.peerId}_${target.mid}_${isItemIndex(target.index) ? target.index : ''}`;
+    }
+    setAlbumThumbs(message, index, previous, next, relayout) {
+        const current = {element: undefined, peerId: message.peerId, mid: message.mid, message, index};
+        const key = this.getAlbumKey(current);
+        const run = [current];
+        if(key) {
+            for(let i = previous.length - 1; i >= 0 && this.getAlbumKey(previous[i]) === key; --i) {
+                run.unshift(previous[i]);
+            }
+            for(let i = 0; i < next.length && this.getAlbumKey(next[i]) === key; ++i) {
+                run.push(next[i]);
+            }
+        }
+        const cache = this.albumThumbCache;
+        const items = [];
+        for(const target of run) {
+            const thumbKey = this.getTargetKey(target);
+            let item = cache.get(thumbKey);
+            if(!item) {
+                const targetMessage = this.getTargetMessage(target);
+                const media = targetMessage && getMediaFromMessage(targetMessage, true, target.index);
+                if(!media) {
+                    break;
+                }
+                item = {key: thumbKey, media, message: targetMessage};
+            }
+            items.push(item);
+        }
+        const heightBefore = this.getBottomChromeHeight();
+        cache.clear();
+        items.forEach((item) => cache.set(item.key, item));
+        batch(() => {
+            this.albumThumbIndex[1](Math.max(0, items.indexOf(cache.get(this.getTargetKey(current)))));
+            this.albumThumbItems[1](items.length > 1 ? items : []);
+        });
+        if(relayout && heightBefore !== this.getBottomChromeHeight()) {
+            this.applyLayoutVariables();
+        }
+    }
+    applyLayoutPadding() {
+        super.applyLayoutPadding();
+        this.wholeDiv.style.setProperty('--media-viewer-album-height', this.getBottomChromeHeight() + 'px');
+    }
+    setPositionCounter() {
+        const target = this.target;
+        const renderPosition = ({position, count}) => {
+            this.setDateExtra(count > 1 ? i18n('Of', [position, count]) : undefined);
+        };
+        if(this.local || this.searchContext?.useSearch === false) {
+            const {previous, next} = this.listLoader;
+            renderPosition({position: previous.length + 1, count: previous.length + 1 + next.length});
+            return;
+        }
+        const position = this.listLoader.getPosition(target);
+        if(position) {
+            renderPosition(position);
+            return;
+        }
+        this.listLoader.loadPosition(target).then((result) => {
+            if(result && this.target === target) {
+                renderPosition(result);
+            }
+        });
+    }
     setMessageActionVisibility(options) {
+        if(options.editLangKey) {
+            this.btnMenuEditText.compareAndUpdate({key: options.editLangKey});
+            this.buttons.edit.setAttribute('aria-label', I18n.format(options.editLangKey, true));
+        }
         const actions = [
+            [[this.buttons.edit, this.btnMenuEdit], options.cantEdit],
             [[this.buttons.forward, this.btnMenuForward], options.cantForward],
             [[this.buttons.copy, this.btnMenuCopy], options.cantCopy],
             [[this.buttons.download, this.btnMenuDownload], options.cantDownload],
@@ -369,20 +522,32 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         const isChatPhotoEdit = !!action &&
             (action._ === 'messageActionChannelEditPhoto' || action._ === 'messageActionChatEditPhoto') &&
             message.peerId.isAnyChat();
+        const canOpenEditor = !this.local &&
+            !isSponsored &&
+            canEditMessageMediaWithEditor(message) &&
+            appImManager.chat?.peerId === message.peerId &&
+            !!appImManager.chat.input?.messageInput;
         // Start with a conservative state, but do not put worker-proxy permission checks
         // in front of the first animation frame. The controls reconcile as soon as all
-        // three independent checks settle.
+        // independent checks settle.
         this.deleteAsChatPhoto = false;
-        this.setMessageActionVisibility({ cantForward: true, cantCopy: true, cantDownload: true, cantDelete: true });
+        this.setMessageActionVisibility({ cantForward: true, cantCopy: true, cantDownload: true, cantDelete: true, cantEdit: true });
         const permissionsPromise = Promise.all([
             this.managers.appPeersManager.noForwards(message.peerId),
             isServiceMessage || noAuthor ? Promise.resolve(false) : this.managers.appMessagesManager.canForward(message),
             isChatPhotoEdit ?
                 this.managers.appChatsManager.hasRights(message.peerId.toChatId(), 'change_info') :
-                this.managers.appMessagesManager.canDeleteMessage(message)
+                this.managers.appMessagesManager.canDeleteMessage(message),
+            canOpenEditor ? this.managers.appMessagesManager.canEditMessage(message, 'text') : Promise.resolve(false)
         ]);
         this.removeTimestamps();
         this.setCaption(message);
+        this.setAlbumThumbs(
+            message,
+            index,
+            this.isFirstOpen ? prevTargets : this.listLoader.previous,
+            this.isFirstOpen ? nextTargets : this.listLoader.next
+        );
         const promise = super._openMedia({
             media: media,
             timestamp: message.date,
@@ -401,7 +566,10 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.target.peerId = message.peerId;
         this.target.message = message;
         this.target.index = index;
-        void permissionsPromise.then(([noForwards, canForward, canDelete]) => {
+        if(!noAuthor) {
+            this.setPositionCounter();
+        }
+        void permissionsPromise.then(([noForwards, canForward, canDelete, canEdit]) => {
             var _a;
             if (((_a = this.target) === null || _a === void 0 ? void 0 : _a.message) !== message)
                 return;
@@ -410,7 +578,14 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             const cantCopy = cantDownload || !canCopyMediaToClipboard(media);
             const cantDelete = !canDelete;
             this.deleteAsChatPhoto = isChatPhotoEdit && !cantDelete;
-            this.setMessageActionVisibility({ cantForward, cantCopy, cantDownload, cantDelete });
+            this.setMessageActionVisibility({
+                cantForward,
+                cantCopy,
+                cantDownload,
+                cantDelete,
+                cantEdit: !canEdit,
+                editLangKey: getEditMediaLangKey(message)
+            });
         }).catch((error) => {
             this.log.warn('failed to resolve media viewer actions', error);
         });

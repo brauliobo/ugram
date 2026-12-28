@@ -9,11 +9,11 @@ export function getDefaultParticlesCount(width, height) {
 export function buildDotRendererConfig(width, height, dpr, config = {}) {
     return Object.assign({ particlesCount: getDefaultParticlesCount(width, height), radius: dpr * 1.6, seed: Math.random() * 10, noiseScale: 6, noiseSpeed: .6, forceMult: .6, velocityMult: 1., dampingMult: .9999, maxVelocity: 6., longevity: 1.4, noiseMovement: 4, timeScale: .65, color: 0xffffff }, config);
 }
-export function drawClippingCircle(ctx, progress, coords, maxDist, dpr) {
+export function drawClippingCircle(ctx, progress, coords, maxDist, dpr, featherDivisor = 3.5) {
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = 'white';
-    ctx.shadowBlur = maxDist / 3.5 * dpr * progress;
+    ctx.shadowBlur = maxDist / featherDivisor * dpr * progress;
     ctx.shadowColor = 'white';
     ctx.beginPath();
     ctx.arc(coords.x, coords.y, maxDist * progress, 0, 2 * Math.PI);

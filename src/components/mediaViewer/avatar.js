@@ -142,25 +142,9 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             this.applyDateExtra();
         });
     }
-    // The date line reads "<X of Y / Public Photo> • <date>". The base sets the
-    // date text; this prepends the avatar-specific prefix + a large-dot separator.
+    // The date line reads "<X of Y / Public Photo> • <date>"; re-applied on navigation and once the count loads.
     applyDateExtra() {
-        var _a, _b, _c;
-        const dateEl = (_a = this.author) === null || _a === void 0 ? void 0 : _a.date;
-        if (!dateEl)
-            return;
-        // Re-applied on navigation and once the count loads — drop the old prefix.
-        (_b = dateEl.querySelector('.media-viewer-date-extra')) === null || _b === void 0 ? void 0 : _b.remove();
-        (_c = dateEl.querySelector('.media-viewer-date-dot')) === null || _c === void 0 ? void 0 : _c.remove();
-        const content = this.getDateExtraContent();
-        if (!content)
-            return;
-        const extra = document.createElement('span');
-        extra.classList.add('media-viewer-date-extra');
-        extra.append(content);
-        const dot = document.createElement('span');
-        dot.classList.add('media-viewer-date-dot');
-        dateEl.prepend(extra, dot);
+        this.setDateExtra(this.getDateExtraContent());
     }
     getDateExtraContent() {
         var _a;

@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   :class="rootClasses"
   :aria-busy="snapshot.loading"
 )
-  header.profile-header(data-testid="peer-profile-header")
+  header.profile-header(data-testid="peer-profile-header" :style="snapshot.headerStyle")
     button.profile-avatar-button(
       type="button"
       aria-label="Open profile photo"
@@ -165,8 +165,8 @@ onBeforeUnmount(() => {
             span {{ t(item.label) }}
 
   .profile-sections(v-if="!snapshot.loading")
-    section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.birthday || snapshot.contactNote")
-      button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('copy', snapshot.phone)")
+    section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.peerIdDisplay || snapshot.birthday || snapshot.contactNote")
+      button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('openPhone')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
         span.profile-row-copy
           strong {{ snapshot.phone }}
@@ -175,8 +175,8 @@ onBeforeUnmount(() => {
         v-if="snapshot.username"
         role="button"
         tabindex="0"
-        @click="runAction('copy', snapshot.username)"
-        @keydown="activateRow($event, 'copy', snapshot.username)"
+        @click="runAction('openUsername', snapshot.username)"
+        @keydown="activateRow($event, 'openUsername', snapshot.username)"
       )
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('username') }}
         span.profile-row-copy
@@ -194,6 +194,13 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.about }}
           small {{ t('About') }}
+      button.profile-row(v-if="snapshot.peerIdDisplay" type="button" data-testid="peer-profile-id" @click="runAction('copyPeerId', snapshot.peerIdDisplay.id)")
+        span.profile-row-icon.profile-row-icon-text(aria-hidden="true") ID
+        span.profile-row-copy
+          strong(dir="ltr") {{ snapshot.peerIdDisplay.id }}
+          small.profile-row-subtitle-split
+            span {{ t('PeerInfo.Id') }}
+            span(v-if="snapshot.peerIdDisplay.dcId") {{ t('PeerInfo.DataCenter', [snapshot.peerIdDisplay.dcId]) }}
       button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
         span.profile-row-copy
@@ -207,7 +214,7 @@ onBeforeUnmount(() => {
           small {{ t('Note') }}
 
     section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length")
-      button.profile-row(v-if="snapshot.link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
+      button.profile-row(v-if="snapshot.link" type="button" @click="runAction('openLink')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('link') }}
         span.profile-row-copy
           strong {{ snapshot.link }}
@@ -317,6 +324,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 24px 12px 18px;
   border-radius: 0 0 18px 18px;
+  --profile-avatar-center-y: 92px;
   background: linear-gradient(160deg, var(--surface-color, #1d2b38), var(--background-color));
 }
 
@@ -495,6 +503,18 @@ onBeforeUnmount(() => {
   flex: 0 0 25px;
   color: var(--secondary-text-color);
   font-size: 21px;
+}
+
+.profile-row-icon-text {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.profile-row-subtitle-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .profile-row-copy {

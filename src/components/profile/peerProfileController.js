@@ -1,7 +1,10 @@
 import {copyTextToClipboard} from '@helpers/clipboard';
+import {copyPeerId, copyPhoneNumber, copyTmeLink, copyUsername} from '@helpers/copyContact';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
+import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {communitiesStore} from '@stores/communities';
@@ -11,12 +14,15 @@ import showMyQrCodePopup from '@components/popups/myQrCode';
 import {
   asProfileText,
   getProfileBirthdayDetails,
+  getProfileHeaderStyle,
   getProfileInitials,
   getProfileMusicDetails,
+  getProfilePeerIdDetails,
   getProfilePeerName,
   getProfilePinnedGifts,
   getProfileStatus,
   getProfileStoryItems,
+  isAnonymousPhoneNumber,
   isProfileSelf
 } from './profilePresentation';
 
@@ -46,9 +52,12 @@ function createEmptySnapshot(peerId) {
     contactNote: '',
     fullPeer: undefined,
     hasSavedMusic: false,
+    headerStyle: undefined,
+    isAnonymousPhone: false,
     isMe: false,
     isTopic: false,
     link: undefined,
+    linkUsername: undefined,
     linkedCommunity: undefined,
     loading: true,
     location: '',
@@ -57,7 +66,9 @@ function createEmptySnapshot(peerId) {
     name: '',
     peer: undefined,
     peerId,
+    peerIdDisplay: undefined,
     phone: '',
+    rawPhone: '',
     personalChannel: undefined,
     pinnedGifts: [],
     postsCount: 0,
@@ -84,6 +95,39 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
       );
     },
     copy: (value) => copyTextToClipboard(value),
+    copyPeerId: (id) => copyPeerId(id),
+    openPhone: (_value, profile) => {
+      const formatted = profile?.phone;
+      if(!formatted) return;
+      const fallback = () => copyPhoneNumber(formatted);
+      if(profile?.isAnonymousPhone && profile?.rawPhone) {
+        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
+          showCollectibleInfoPopup({peerId: profile.peerId || peerId, phone: profile.rawPhone, onFail: fallback})
+        );
+      }
+      fallback();
+    },
+    openUsername: (value, profile) => {
+      const username = String(value || '').replace(/^@/, '');
+      if(!username) return;
+      const fallback = () => copyUsername(username);
+      if(isCollectibleUsername(profile?.peer, username)) {
+        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
+          showCollectibleInfoPopup({peerId: profile.peerId || peerId, username, onFail: fallback})
+        );
+      }
+      fallback();
+    },
+    openLink: (_value, profile) => {
+      if(!profile?.link) return;
+      const fallback = () => copyTmeLink(profile.link.replace(/^t\.me\//, ''));
+      if(!profile.isTopic && profile.linkUsername && isCollectibleUsername(profile.peer, profile.linkUsername)) {
+        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
+          showCollectibleInfoPopup({peerId: profile.peerId || peerId, username: profile.linkUsername, onFail: fallback})
+        );
+      }
+      fallback();
+    },
     qr: () => showMyQrCodePopup(peerId),
     toggleMute: (mute) => managers.appMessagesManager.togglePeerMute({peerId, threadId, mute}),
     block: () => managers.appUsersManager.toggleBlock(peerId, true),
@@ -155,6 +199,10 @@ export function createPeerProfileController(options, dependencies = {}) {
     const isBot = !!peer?.pFlags?.bot;
     const blocked = !!fullPeer?.pFlags?.blocked;
     const canCall = user && !isBot && !!fullPeer?.pFlags?.phone_calls_available && !fullPeer?.pFlags?.phone_calls_private;
+    const isTopic = !!(threadId && (peer?.pFlags?.forum || peer?.pFlags?.bot_forum_view));
+    const rawPhone = user && !self && peer?.phone ? String(peer.phone) : '';
+    const isAnonymousPhone = isAnonymousPhoneNumber(rawPhone);
+    const linkUsername = !user && usernames.length ? usernames[0] : undefined;
     return {
       about: asProfileText(fullPeer?.about),
       birthday,
@@ -175,9 +223,12 @@ export function createPeerProfileController(options, dependencies = {}) {
       contactNote: asProfileText(fullPeer?.note),
       fullPeer,
       hasSavedMusic: !!fullPeer?.saved_music,
+      headerStyle: getProfileHeaderStyle(peer),
+      isAnonymousPhone,
       isMe: self,
-      isTopic: !!(threadId && (peer?.pFlags?.forum || peer?.pFlags?.bot_forum_view)),
+      isTopic,
       link: getLink(),
+      linkUsername,
       linkedCommunity: getLinkedCommunity(),
       loading,
       location: asProfileText(fullPeer?.business_location?.address || fullPeer?.location?.address),
@@ -186,7 +237,12 @@ export function createPeerProfileController(options, dependencies = {}) {
       name: getProfilePeerName(peer) || getProfileInitials('User'),
       peer,
       peerId,
-      phone: user && !self && peer.phone ? formatUserPhone(peer.phone) : '',
+      peerIdDisplay: getProfilePeerIdDetails(peerId, peer, fullPeer, {
+        showPeerIds: !!appSettings?.showPeerIds,
+        isTopic
+      }),
+      phone: rawPhone ? formatUserPhone(rawPhone) : '',
+      rawPhone,
       personalChannel: fullPeer?.personal_channel_id ? {
         peerId: fullPeer.personal_channel_id.toPeerId(true),
         title: getProfilePeerName(getPeer(fullPeer.personal_channel_id.toPeerId(true)))
@@ -279,6 +335,9 @@ export function createPeerProfileController(options, dependencies = {}) {
     updateSnapshot(false);
     void loadExtras(requestVersion);
   });
+  const unsubscribeSettings = appSettingsSource.subscribe(() => {
+    updateSnapshot(snapshot.loading);
+  });
   if(options.setCollapsedOn) options.setCollapsedOn.classList.add('profile-container');
 
   function dispose() {
@@ -287,6 +346,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     requestVersion++;
     unsubscribePeer?.();
     unsubscribeFullPeer?.();
+    unsubscribeSettings?.();
     rootListeners.forEach(([name, callback]) => eventSource.removeEventListener(name, callback));
     rootListeners.length = 0;
     listeners.clear();

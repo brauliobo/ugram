@@ -1,235 +1,406 @@
-import { isMessageSensitive } from '@appManagers/utils/messages/isMessageRestricted';
+import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import forEachReverse from '@helpers/array/forEachReverse';
 import filterChatPhotosMessages from '@helpers/filterChatPhotosMessages';
 import ListLoader from '@helpers/listLoader';
+
+// * the filters whose every result the media viewer shows: a document search also has files it skips
+const POSITIONED_FILTERS = new Set([
+  'inputMessagesFilterPhotoVideo',
+  'inputMessagesFilterPhotos',
+  'inputMessagesFilterVideo'
+]);
+const GIVEN_RANGE_PAGE = 100;
+const GIVEN_RANGE_PAGES = 20;
+
 export default class SearchListLoader extends ListLoader {
-    constructor(options = {}) {
-        var _a;
-        super(Object.assign(Object.assign({}, options), { loadMore: async (anchor, older, loadCount) => {
-                var _a;
-                const backLimit = older ? 0 : loadCount;
-                let offsetId = (_a = anchor === null || anchor === void 0 ? void 0 : anchor.mid) !== null && _a !== void 0 ? _a : this.searchContext.maxId;
-                if (!older)
-                    offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(offsetId, 1);
-                const peerId = this.searchContext.peerId || (anchor === null || anchor === void 0 ? void 0 : anchor.peerId);
-                return this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.searchContext), { peerId,
-                    offsetId, offsetPeerId: !peerId ? anchor === null || anchor === void 0 ? void 0 : anchor.peerId : undefined, limit: backLimit ? 0 : loadCount, backLimit })).then((value) => {
-                    /* if(DEBUG) {
-                      this.log('loaded more media by maxId:', maxId, value, older, this.reverse);
-                    } */
-                    // * a cached (non-global) search returns only mids, resolve them before filtering
-                    if (!value.messages) {
-                        value.messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(peerId, mid));
-                    }
-                    if (this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
-                        filterChatPhotosMessages(value);
-                    }
-                    if (value.nextRate) {
-                        this.searchContext.nextRate = value.nextRate;
-                    }
-                    return { count: value.count, items: value.messages };
-                });
-            }, processItem: async (message) => {
-                const filtered = await this.filterMids([message.mid]);
-                if (!filtered.length) {
-                    return;
-                }
-                return options.processItem(message);
-            } }));
-        this.onHistoryDelete = ({ peerId, msgs }) => {
-            const shouldBeDeleted = (item) => item.peerId === peerId && msgs.has(item.mid);
-            const filter = (item, idx, arr) => {
-                if (shouldBeDeleted(item)) {
-                    arr.splice(idx, 1);
-                }
-            };
-            forEachReverse(this.previous, filter);
-            forEachReverse(this.next, filter);
-            if (this.current && shouldBeDeleted(this.current)) {
-                this.current = undefined;
-                /* if(this.go(1)) {
-                  this.previous.splice(this.previous.length - 1, 1);
-                } else if(this.go(-1)) {
-                  this.next.splice(0, 1);
-                } else  */ if (this.onEmptied) {
-                    this.onEmptied();
-                }
-            }
-        };
-        this.onHistoryMultiappend = async (message) => {
-            const { searchContext } = this;
-            if (searchContext.folderId !== undefined) {
-                return;
-            }
-            // because it's reversed
-            if (!this.loadedAllUp || this.loadPromiseUp) {
-                return;
-            }
-            if (message.peerId !== searchContext.peerId) {
-                return;
-            }
-            const filtered = await this.filterMids([message.mid]);
-            if (this.searchContext !== searchContext)
-                return;
-            const targets = (await Promise.all(filtered.map((message) => this.processItem(message)))).filter(Boolean);
-            if (this.searchContext !== searchContext)
-                return;
-            if (!targets.length) {
-                return;
-            }
-            // * it can be already added because of `message_sent`
-            const allTargets = this.previous.concat(this.next, this.current ? [this.current] : []);
-            if (allTargets.some((item) => (item === null || item === void 0 ? void 0 : item.mid) === message.mid)) {
-                return;
-            }
-            if (!this.current) {
-                this.previous.push(...targets);
-            }
-            else {
-                this.next.push(...targets);
-            }
-        };
-        this.onMessageSent = ({ message }) => {
-            this.onHistoryMultiappend(message);
-        };
-        (_a = this.managers) !== null && _a !== void 0 ? _a : (this.managers = rootScope.managers);
-        rootScope.addEventListener('history_delete', this.onHistoryDelete);
-        rootScope.addEventListener('history_multiappend', this.onHistoryMultiappend);
-        rootScope.addEventListener('message_sent', this.onMessageSent);
-        if (!options.isInner) {
-            this.otherSideLoader = new SearchListLoader(Object.assign(Object.assign({}, options), { isInner: true }));
-            // this.otherSideLoader.onLoadedMore = () => {
-            // };
+  constructor(options = {}) {
+    super({
+      ...options,
+      loadMore: async(anchor, older, loadCount) => {
+        const backLimit = older ? 0 : loadCount;
+        let offsetId = anchor?.mid ?? this.searchContext.maxId;
+        if(!older) offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(offsetId, 1);
+
+        const peerId = this.searchContext.peerId || anchor?.peerId;
+        return this.managers.appMessagesManager.getHistory({
+          ...this.searchContext,
+          peerId,
+          offsetId,
+          offsetPeerId: !peerId ? anchor?.peerId : undefined,
+          limit: backLimit ? 0 : loadCount,
+          backLimit
+        }).then((value) => {
+          if(!value.messages) {
+            value.messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(peerId, mid));
+          }
+
+          if(this.searchContext.peerId) {
+            value.messages.forEach((message) => message && this.searchMids.add(message.mid));
+          }
+
+          if(this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
+            filterChatPhotosMessages(value);
+          }
+
+          if(value.nextRate) {
+            this.searchContext.nextRate = value.nextRate;
+          }
+
+          return {count: value.count, items: value.messages};
+        });
+      },
+      processItem: async(message) => {
+        const filtered = await this.filterMids([message.mid]);
+        if(!filtered.length) {
+          return;
         }
+
+        return options.processItem(message);
+      }
+    });
+
+    this.searchMids = new Set();
+    this.givenMids = [];
+    this.positionAnchor = undefined;
+    this.positionAnchorPromise = undefined;
+    this.positionGeneration = 0;
+
+    this.onHistoryDelete = ({peerId, msgs}) => {
+      if(peerId === this.searchContext?.peerId) {
+        msgs.forEach((mid) => this.searchMids.delete(mid));
+        this.resetPositions();
+      }
+
+      const shouldBeDeleted = (item) => item.peerId === peerId && msgs.has(item.mid);
+      const filter = (item, idx, arr) => {
+        if(shouldBeDeleted(item)) {
+          arr.splice(idx, 1);
+        }
+      };
+
+      const length = this.previous.length + this.next.length;
+      forEachReverse(this.previous, filter);
+      forEachReverse(this.next, filter);
+
+      if(this.current && shouldBeDeleted(this.current)) {
+        this.current = undefined;
+        if(this.onEmptied) {
+          this.onEmptied();
+        }
+      } else if(this.previous.length + this.next.length !== length) {
+        this.onLoadedMore?.();
+      }
+    };
+
+    this.onHistoryMultiappend = async(message) => {
+      const {searchContext} = this;
+      if(!searchContext || searchContext.folderId !== undefined) {
+        return;
+      }
+
+      if(!this.loadedAllUp || this.loadPromiseUp) {
+        return;
+      }
+
+      if(message.peerId !== searchContext.peerId) {
+        return;
+      }
+
+      const filtered = await this.filterMids([message.mid]);
+      if(this.searchContext !== searchContext) return;
+      const targets = (await Promise.all(filtered.map((msg) => this.processItem(msg)))).filter(Boolean);
+      if(this.searchContext !== searchContext) return;
+      if(!targets.length) {
+        return;
+      }
+
+      const allTargets = this.previous.concat(this.next, this.current ? [this.current] : []);
+      if(allTargets.some((item) => item?.mid === message.mid)) {
+        return;
+      }
+
+      if(!this.current) {
+        this.previous.push(...targets);
+      } else {
+        this.next.push(...targets);
+      }
+
+      filtered.forEach(({mid}) => this.searchMids.add(mid));
+      this.resetPositions();
+      this.onLoadedMore?.();
+    };
+
+    this.onMessageSent = ({message}) => {
+      this.onHistoryMultiappend(message);
+    };
+
+    this.managers ??= rootScope.managers;
+    rootScope.addEventListener('history_delete', this.onHistoryDelete);
+    rootScope.addEventListener('history_multiappend', this.onHistoryMultiappend);
+    rootScope.addEventListener('message_sent', this.onMessageSent);
+
+    if(!options.isInner) {
+      this.otherSideLoader = new SearchListLoader({...options, isInner: true});
     }
-    async filterMids(mids) {
-        const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
-        let filtered = (await this.managers.appMessagesManager.filterMessagesByInputFilterFromStorage(this.searchContext.inputFilter._, mids, storageKey, mids.length));
-        if (this.searchContext.skipSensitive) {
-            filtered = filtered.filter((message) => !isMessageSensitive(message));
-        }
-        return filtered;
+  }
+
+  async filterMids(mids) {
+    const storageKey = `${this.searchContext.peerId}_${this.searchContext.isScheduled ? 'scheduled' : 'history'}`;
+    let filtered = await this.managers.appMessagesManager.filterMessagesByInputFilterFromStorage(
+      this.searchContext.inputFilter._,
+      mids,
+      storageKey,
+      mids.length
+    );
+
+    if(this.searchContext.skipSensitive) {
+      filtered = filtered.filter((message) => !isMessageSensitive(message));
     }
-    setSearchContext(context) {
-        this.searchContext = context;
-        if (this.searchContext.folderId !== undefined) {
-            this.loadedAllUp = true;
-            if (this.searchContext.nextRate === undefined) {
-                this.loadedAllDown = true;
-            }
-        }
-        if (this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
-            this.loadedAllUp = true;
-        }
-        if (this.searchContext.useSearch === false) {
-            this.loadedAllDown = this.loadedAllUp = true;
-        }
-        if (this.otherSideLoader) {
-            this.otherSideLoader.setSearchContext(context);
-        }
+
+    return filtered;
+  }
+
+  setSearchContext(context) {
+    this.searchContext = context;
+    if(this.searchContext.folderId !== undefined) {
+      this.loadedAllUp = true;
+      if(this.searchContext.nextRate === undefined) {
+        this.loadedAllDown = true;
+      }
     }
-    reset() {
-        super.reset();
-        this.searchContext = undefined;
-        if (this.otherSideLoader) {
-            this.otherSideLoader.reset();
+
+    if(this.searchContext.inputFilter._ === 'inputMessagesFilterChatPhotos') {
+      this.loadedAllUp = true;
+    }
+
+    if(this.searchContext.useSearch === false) {
+      this.loadedAllDown = this.loadedAllUp = true;
+    }
+
+    if(this.otherSideLoader) {
+      this.otherSideLoader.setSearchContext(context);
+    }
+  }
+
+  getPosition(item) {
+    const anchor = this.positionAnchor;
+    if(!anchor || !this.searchMids.has(item.mid)) {
+      return;
+    }
+
+    if(item.mid === anchor.mid) {
+      return {position: anchor.position, count: anchor.count};
+    }
+
+    const low = Math.min(item.mid, anchor.mid), high = Math.max(item.mid, anchor.mid);
+    let distance = 1;
+    this.searchMids.forEach((mid) => {
+      if(mid > low && mid < high) ++distance;
+    });
+
+    return {
+      position: anchor.position + ((item.mid > anchor.mid) === this.reverse ? distance : -distance),
+      count: anchor.count
+    };
+  }
+
+  loadPosition(item) {
+    const {searchContext} = this;
+    if(
+      !searchContext?.peerId ||
+      searchContext.useSearch === false ||
+      searchContext.isScheduled ||
+      !POSITIONED_FILTERS.has(searchContext.inputFilter._)
+    ) {
+      return Promise.resolve(undefined);
+    }
+
+    this.positionAnchorPromise ??= this.loadPositionAnchor(item);
+    return this.positionAnchorPromise.then(() => this.getPosition(item));
+  }
+
+  async loadPositionAnchor(item) {
+    const {searchContext, reverse} = this;
+    const generation = this.positionGeneration;
+    const [result, rangeRead] = await Promise.all([
+      this.managers.appMessagesManager.getHistory({
+        ...searchContext,
+        offsetId: item.mid,
+        limit: 1,
+        backLimit: 1,
+        needRealOffsetIdOffset: true
+      }).catch(() => undefined),
+      this.readGivenRange(item).catch(() => undefined)
+    ]);
+
+    if(generation !== this.positionGeneration || this.searchContext !== searchContext) {
+      return;
+    }
+
+    const {count, offsetIdOffset} = result || {};
+    if(!rangeRead || result?.history?.[0] !== item.mid || !count || !offsetIdOffset) {
+      if(result && result.history?.[0] !== item.mid) {
+        this.positionAnchorPromise = undefined;
+      }
+
+      return;
+    }
+
+    this.searchMids.add(item.mid);
+    this.positionAnchor = {
+      mid: item.mid,
+      position: reverse ? count - offsetIdOffset + 1 : offsetIdOffset,
+      count
+    };
+  }
+
+  async readGivenRange(item) {
+    const mids = this.givenMids.concat(item.mid);
+    if(mids.length < 2) {
+      return true;
+    }
+
+    const oldest = Math.min(...mids);
+    let offsetId = await this.managers.appMessagesIdsManager.incrementMessageId(Math.max(...mids), 1);
+    for(let pages = 0; pages < GIVEN_RANGE_PAGES; ++pages) {
+      const page = await this.managers.appMessagesManager.getHistory({
+        ...this.searchContext,
+        offsetId,
+        limit: GIVEN_RANGE_PAGE
+      });
+
+      const history = page.history;
+      history.forEach((mid) => this.searchMids.add(mid));
+      const last = history[history.length - 1];
+      if(history.length < GIVEN_RANGE_PAGE || last <= oldest) {
+        return true;
+      }
+
+      offsetId = last;
+    }
+
+    return false;
+  }
+
+  resetPositions() {
+    ++this.positionGeneration;
+    this.positionAnchor = this.positionAnchorPromise = undefined;
+  }
+
+  setTargets(previous, next, reverse) {
+    super.setTargets(previous, next, reverse);
+    this.givenMids = previous.concat(next).map(({mid}) => mid);
+  }
+
+  reset() {
+    super.reset();
+    this.searchContext = undefined;
+    this.searchMids.clear();
+    this.givenMids = [];
+    this.resetPositions();
+
+    if(this.otherSideLoader) {
+      this.otherSideLoader.reset();
+    }
+  }
+
+  getPrevious(withOtherSide) {
+    let previous = this.previous;
+    if(this.otherSideLoader && withOtherSide) {
+      previous = previous.concat(this.otherSideLoader.previous);
+    }
+    return previous;
+  }
+
+  getNext(withOtherSide) {
+    let next = this.next;
+    if(this.otherSideLoader && withOtherSide) {
+      next = next.concat(this.otherSideLoader.next);
+    }
+    return next;
+  }
+
+  getCurrent() {
+    return this.current || this.otherSideLoader?.current;
+  }
+
+  goToOtherEnd(length) {
+    if(length > 0) return this.go(-this.previous.length);
+    else return this.go(this.next.length);
+  }
+
+  goRound(length, dispatchJump) {
+    let ret;
+    if(this.otherSideLoader?.current) {
+      ret = this.otherSideLoader.goUnsafe(length, dispatchJump);
+      if(ret.item) {
+        return ret.item;
+      }
+      length = ret.leftLength;
+      if(!(length > 0 ? this.otherSideLoader.next : this.otherSideLoader.previous).length) {
+        const loaded = length > 0 ? this.otherSideLoader.loadedAllUp : this.otherSideLoader.loadedAllDown;
+        if(!loaded) {
+          return;
         }
-    }
-    getPrevious(withOtherSide) {
-        let previous = this.previous;
-        if (this.otherSideLoader && withOtherSide) {
-            previous = previous.concat(this.otherSideLoader.previous);
+        if((length > 0 && (this.otherSideLoader.searchContext.maxId === 1 || this.otherSideLoader.loadedAllDown)) ||
+          (length < 0 && (this.otherSideLoader.searchContext.maxId === 0 || this.otherSideLoader.loadedAllUp))) {
+          return this.otherSideLoader.goToOtherEnd(length);
         }
-        return previous;
+        this.otherSideLoader.unsetCurrent(length > 0);
+      }
     }
-    getNext(withOtherSide) {
-        let next = this.next;
-        if (this.otherSideLoader && withOtherSide) {
-            next = next.concat(this.otherSideLoader.next);
+
+    ret = this.goUnsafe(length, dispatchJump);
+    if(!ret.item) {
+      if(this.loadedAllUp && this.loadedAllDown) {
+        return this.goToOtherEnd(length);
+      } else if(this.otherSideLoader) {
+        length = ret.leftLength;
+        ret = this.otherSideLoader.goUnsafe(length, dispatchJump);
+        if(ret.item) {
+          this.unsetCurrent(length > 0);
         }
-        return next;
+      }
     }
-    getCurrent() {
-        var _a;
-        return this.current || ((_a = this.otherSideLoader) === null || _a === void 0 ? void 0 : _a.current);
+
+    return ret?.item;
+  }
+
+  setCurrent(item) {
+    this.current = item;
+  }
+
+  setLoaded(down, value) {
+    const changed = super.setLoaded(down, value);
+    if(
+      changed &&
+      this.otherSideLoader &&
+      value &&
+      this.searchContext?.useSearch !== false
+    ) {
+      const reverse = this.loadedAllUp;
+      this.otherSideLoader.setSearchContext({
+        ...this.searchContext,
+        maxId: reverse ? 1 : 0
+      });
+      this.otherSideLoader.reverse = this.reverse;
+      this.otherSideLoader.setLoaded(reverse, true);
+      this.otherSideLoader.load(!reverse);
     }
-    goToOtherEnd(length) {
-        if (length > 0)
-            return this.go(-this.previous.length);
-        else
-            return this.go(this.next.length);
+    return changed;
+  }
+
+  cleanup() {
+    this.reset();
+    rootScope.removeEventListener('history_delete', this.onHistoryDelete);
+    rootScope.removeEventListener('history_multiappend', this.onHistoryMultiappend);
+    rootScope.removeEventListener('message_sent', this.onMessageSent);
+    this.onEmptied = undefined;
+    if(this.otherSideLoader) {
+      this.otherSideLoader.cleanup();
+      this.otherSideLoader = undefined;
     }
-    goRound(length, dispatchJump) {
-        var _a;
-        let ret;
-        if ((_a = this.otherSideLoader) === null || _a === void 0 ? void 0 : _a.current) {
-            ret = this.otherSideLoader.goUnsafe(length, dispatchJump);
-            if (ret.item) {
-                return ret.item;
-            }
-            length = ret.leftLength;
-            if (!(length > 0 ? this.otherSideLoader.next : this.otherSideLoader.previous).length) {
-                const loaded = length > 0 ? this.otherSideLoader.loadedAllUp : this.otherSideLoader.loadedAllDown;
-                if (!loaded) { // do not reset anything until it's loaded
-                    return;
-                }
-                // if other side is loaded too will start from its begin
-                if ((length > 0 && (this.otherSideLoader.searchContext.maxId === 1 || this.otherSideLoader.loadedAllDown)) ||
-                    (length < 0 && (this.otherSideLoader.searchContext.maxId === 0 || this.otherSideLoader.loadedAllUp))) {
-                    return this.otherSideLoader.goToOtherEnd(length);
-                }
-                this.otherSideLoader.unsetCurrent(length > 0);
-            }
-        }
-        ret = this.goUnsafe(length, dispatchJump);
-        if (!ret.item) {
-            if (this.loadedAllUp && this.loadedAllDown) { // just use the same loader if the list is too short
-                return this.goToOtherEnd(length);
-            }
-            else if (this.otherSideLoader) {
-                length = ret.leftLength;
-                ret = this.otherSideLoader.goUnsafe(length, dispatchJump);
-                if (ret.item) {
-                    this.unsetCurrent(length > 0);
-                }
-            }
-        }
-        return ret === null || ret === void 0 ? void 0 : ret.item;
-    }
-    // public setTargets(previous: Item[], next: Item[], reverse: boolean) {
-    //   super.setTargets(previous, next, reverse);
-    // }
-    setCurrent(item) {
-        this.current = item;
-    }
-    setLoaded(down, value) {
-        var _a;
-        const changed = super.setLoaded(down, value);
-        if (changed &&
-            this.otherSideLoader &&
-            value &&
-            ((_a = this.searchContext) === null || _a === void 0 ? void 0 : _a.useSearch) !== false /*  &&
-        (this.reverse ? this.loadedAllUp : this.loadedAllDown) */) {
-            const reverse = this.loadedAllUp;
-            this.otherSideLoader.setSearchContext(Object.assign(Object.assign({}, this.searchContext), { maxId: reverse ? 1 : 0 }));
-            // these 'reverse' are different, not a mistake here.
-            this.otherSideLoader.reverse = this.reverse;
-            this.otherSideLoader.setLoaded(reverse, true);
-            this.otherSideLoader.load(!reverse);
-        }
-        return changed;
-    }
-    cleanup() {
-        this.reset();
-        rootScope.removeEventListener('history_delete', this.onHistoryDelete);
-        rootScope.removeEventListener('history_multiappend', this.onHistoryMultiappend);
-        rootScope.removeEventListener('message_sent', this.onMessageSent);
-        this.onEmptied = undefined;
-        if (this.otherSideLoader) {
-            this.otherSideLoader.cleanup();
-            this.otherSideLoader = undefined;
-        }
-    }
+  }
 }

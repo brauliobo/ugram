@@ -178,6 +178,7 @@ export class AppMessagesManager extends AppManager {
         this.pendingByMessageId = {};
         this.pendingAfterMsgs = {};
         this.pendingTopMsgs = {};
+        this.fillConversationsPromises = {};
         this.tempFinalizeCallbacks = {};
         this.pendingNewBotforumTopics = {};
         this.sendSmthLazyLoadQueue = new LazyLoadQueueBase(10);
@@ -219,6 +220,7 @@ export class AppMessagesManager extends AppManager {
                 this.middleware = getMiddleware();
                 this.uploadFilePromises = {};
             }
+            this.fillConversationsPromises = {};
             this.messagesStorageByPeerId = {};
             this.groupedMessagesStorage = {};
             this.scheduledMessagesStorage = {};
@@ -2483,7 +2485,9 @@ export class AppMessagesManager extends AppManager {
             'objectURLBlob',
             'duration',
             'thumb',
-            'isAnimated'
+            'isAnimated',
+            'audioTitle',
+            'audioPerformer'
         ])));
         const { deferred: sentDeferred, uploadingFileName } = this.makeMediaUploadDeferred({ file });
         const media = isDocument ? undefined : {
@@ -2582,7 +2586,7 @@ export class AppMessagesManager extends AppManager {
         const uploadPromise = this.apiFileManager.upload({ file, fileName: uploadingFileName });
         onUploadDeferred === null || onUploadDeferred === void 0 ? void 0 : onUploadDeferred(uploadPromise);
         let thumbUploadPromise;
-        if (attachType === 'video' && (thumb === null || thumb === void 0 ? void 0 : thumb.blob)) {
+        if (this.canUploadThumb(attachType) && (thumb === null || thumb === void 0 ? void 0 : thumb.blob)) {
             thumbUploadPromise = this.uploadThumbAndCover({
                 blob: thumb.blob,
                 isCover: !!thumb.isCover,
@@ -3049,7 +3053,9 @@ export class AppMessagesManager extends AppManager {
             'isRoundMessage',
             'noSound',
             'thumb',
-            'isAnimated'
+            'isAnimated',
+            'audioTitle',
+            'audioPerformer'
         ])));
         const { document, apiFileName, actionName, photo, fileType, mediaUnread, attributes } = documentAndMeta;
         const { attachType } = documentAndMeta;
@@ -3141,7 +3147,7 @@ export class AppMessagesManager extends AppManager {
                         sentDeferred.notifyAll({ done: 0, total: file.size });
                     }
                     let thumbUploadPromise;
-                    if (attachType === 'video' && ((_a = options.thumb) === null || _a === void 0 ? void 0 : _a.blob)) {
+                    if (this.canUploadThumb(attachType) && ((_a = options.thumb) === null || _a === void 0 ? void 0 : _a.blob)) {
                         thumbUploadPromise = this.uploadThumbAndCover({
                             blob: options.thumb.blob,
                             isCover: !!options.thumb.isCover,
@@ -3385,6 +3391,10 @@ export class AppMessagesManager extends AppManager {
                 waveform: args.waveform,
                 duration: args.duration || undefined
             };
+            if(!args.isVoiceMessage) {
+                attribute.title = args.audioTitle;
+                attribute.performer = args.audioPerformer;
+            }
             attributes.push(attribute);
         }
         else if (!args.isMedia) {
@@ -3478,7 +3488,7 @@ export class AppMessagesManager extends AppManager {
                     size: file.size
                 };
             }
-            else if (attachType === 'video') {
+            else if (this.canUploadThumb(attachType)) {
                 if (args.thumb) {
                     thumb = {
                         _: 'photoSize',
@@ -3514,6 +3524,9 @@ export class AppMessagesManager extends AppManager {
             mediaUnread,
             attributes
         };
+    }
+    canUploadThumb(attachType) {
+        return attachType === 'video' || attachType === 'audio';
     }
     async uploadThumbAndCover({ blob, isCover, peer, onUploadPromise }) {
         const promise = this.apiFileManager.upload({ file: blob });
@@ -4863,14 +4876,23 @@ export class AppMessagesManager extends AppManager {
             delete this.pendingTopMsgs[peerId];
         }
     }
-    async fillConversations(folderId = GLOBAL_FOLDER_ID) {
-        const middleware = this.middleware.get();
-        while (!this.dialogsStorage.isDialogsLoaded(folderId)) {
-            const result = await this.getTopMessages({ limit: 100, folderId });
-            if (!middleware() || !result || result.isEnd) {
-                break;
+    // * a second caller waits for the loading that is already going on instead of paging alongside it.
+    // * One cut short by a state reset (`clear`) is not waited for: the reset starts the map anew, and
+    // * the old loading lets go of its own map only
+    fillConversations(folderId = GLOBAL_FOLDER_ID) {
+        const key = '' + folderId;
+        const promises = this.fillConversationsPromises;
+        return promises[key] ??= (async() => {
+            const middleware = this.middleware.get();
+            while(!this.dialogsStorage.isDialogsLoaded(folderId)) {
+                const result = await this.getTopMessages({limit: 100, folderId});
+                if(!middleware() || !result || result.isEnd) {
+                    break;
+                }
             }
-        }
+        })().finally(() => {
+            delete promises[key];
+        });
     }
     /* public async getConversationsAll(query = '', folderId = 0) {
       const limit = 200, outDialogs: Dialog[] = [];
@@ -6040,24 +6062,22 @@ export class AppMessagesManager extends AppManager {
             });
             const historyResult = await promise;
             const channelId = peerId.toChatId();
-            const maxId = historyResult.history.find((mid) => (!this.isEphemeralMessage(this.getMessageByPeer(peerId, mid)))) || ((_b = this.getDialogOnly(peerId)) === null || _b === void 0 ? void 0 : _b.top_message) || this.getHistoryStorage(peerId).maxId || 0;
+            const maxId = Math.max(...[
+                historyResult.history[0],
+                this.getDialogOnly(peerId)?.top_message,
+                this.getHistoryStorage(peerId).maxId
+            ].map((mid) => (mid && getServerMessageId(mid)) || 0));
             return this.apiManager.invokeApiSingle('channels.deleteHistory', {
                 channel: this.appChatsManager.getChannelInput(channelId),
-                max_id: getServerMessageId(maxId)
-            }).then((bool) => {
-                var _a;
-                if (bool) {
-                    this.apiUpdatesManager.processLocalUpdate({
-                        _: 'updateChannelAvailableMessages',
-                        channel_id: channelId,
-                        available_min_id: maxId
-                    });
-                    const ephemeralIds = [...(((_a = this.ephemeralMidsByPeerId.get(peerId)) === null || _a === void 0 ? void 0 : _a.keys()) || [])];
-                    if (ephemeralIds.length) {
-                        this.removeEphemeralMessages(peerId, ephemeralIds);
-                    }
+                for_everyone: revoke,
+                max_id: maxId
+            }).then((updates) => {
+                this.apiUpdatesManager.processUpdateMessage(updates);
+                const ephemeralIds = [...(this.ephemeralMidsByPeerId.get(peerId)?.keys() || [])];
+                if(ephemeralIds.length) {
+                    this.removeEphemeralMessages(peerId, ephemeralIds);
                 }
-                return bool;
+                return true;
             });
         }
         const partly = minDate !== undefined || maxDate !== undefined;
@@ -7378,17 +7398,9 @@ export class AppMessagesManager extends AppManager {
         }
         if (options.isCacheableSearch) { // * don't update messages list if it's a global search
         }
-        else if (!searchStorage.originalInsertSlice) {
-            searchStorage.originalInsertSlice = searchStorage.history.insertSlice.bind(searchStorage.history);
-            searchStorage.history.insertSlice = (...args) => {
-                const slice = searchStorage.originalInsertSlice(...args);
-                if (slice) {
-                    args[0].forEach((mid) => {
-                        searchStorage.onMidInsertion(mid);
-                    });
-                }
-                return slice;
-            };
+        else if (!searchStorage.onMidInsertion) {
+            // * the slices a request brings are marked in mergeHistoryResult: overriding history.insertSlice
+            // * does nothing, the mirroring proxy around history keeps the method it first handed out
             searchStorage.filterMessages = (messages) => {
                 return filterMessagesByInputFilter({
                     inputFilter: options.inputFilter._,
@@ -9444,6 +9456,9 @@ export class AppMessagesManager extends AppManager {
             slice = slicedArray.insertSlice(mids);
             hadSlice = !!slice;
             slice || (slice = slicedArray.slice);
+            if(hadSlice && historyStorage?.onMidInsertion) {
+                mids.forEach(historyStorage.onMidInsertion);
+            }
         }
         if (hadSlice) {
             if (isEnd.isTopEnd) {

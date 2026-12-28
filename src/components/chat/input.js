@@ -128,6 +128,7 @@ import { wrapAsyncClickHandler } from '@helpers/wrapAsyncClickHandler';
 import { setPeerColorToElement } from '@components/peerColors';
 import getMainGroupedMessage from '@lib/appManagers/utils/messages/getMainGroupedMessage';
 import appDownloadManager from '@lib/appDownloadManager';
+import {canEditMessageMediaWithEditor, getEditMediaLangKey, getOpenMediaPayload, getSourceSize} from './editMessageMedia';
 import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
 import mountChatComposerControls from './composerControlsVue';
 import pause from '@helpers/schedulers/pause';
@@ -1189,13 +1190,10 @@ class ChatInput {
             }, {
                 icon: 'brush',
                 get text() {
-                    var _a, _b;
-                    return ((_b = (_a = inputThis.editMessage) === null || _a === void 0 ? void 0 : _a.media) === null || _b === void 0 ? void 0 : _b._) === 'messageMediaPhoto' ?
-                        'EditThisPhoto' :
-                        'EditThisVideo';
+                    return getEditMediaLangKey(inputThis.editMessage);
                 },
                 onClick: () => this.editMediaWithEditor(),
-                verify: () => { var _a; return this.editMessage && getMediaTypeForMessage(this.editMessage) === 'media' && canEditMediaWithEditor((_a = this.editMessage) === null || _a === void 0 ? void 0 : _a.media); }
+                verify: () => canEditMessageMediaWithEditor(this.editMessage)
             }, {
                 icon: 'gift',
                 text: 'GiftPremium',
@@ -3759,7 +3757,23 @@ class ChatInput {
             input = undefined;
             this.restoreInputLock = restoreInputLock;
         };
-        f();
+        return f();
+    }
+    async initMessageMediaEditing(mid) {
+        if(!this.chat.getMessage(mid)) {
+            return;
+        }
+        await this.initMessageEditing(mid);
+        if(this.editMsgId !== mid) {
+            return;
+        }
+        await this.editMediaWithEditor({
+            onAbort: () => {
+                if(this.editMsgId === mid) {
+                    this.onHelperCancel(undefined, true);
+                }
+            }
+        });
     }
     initSuggestPostChange(mid) {
         var _a, _b, _c, _d, _e;
@@ -4259,14 +4273,18 @@ class ChatInput {
                 return;
             return mediaElement;
     }
-    async editMediaWithEditor() {
-            if (!this.editMessage)
+    async editMediaWithEditor({onAbort} = {}) {
+            if (!this.editMessage) {
+                onAbort?.();
                 return;
+            }
             const media = this.editMessage.media;
             const mediaElement = await this.tryGetEditMediaElementFromChat();
             const payload = getOpenMediaPayload(media);
-            if (!payload)
+            if (!payload) {
+                onAbort?.();
                 return;
+            }
             const middlewareHelper = this.getMiddleware().create();
             const middleware = middlewareHelper.get();
             const objectURLs = new ObjectURLScope();
@@ -4274,7 +4292,7 @@ class ChatInput {
             let watched;
             try {
                 watched = await this.watchDownloadProgress({
-                    getDownloadPromise: () => (downloadPromise = payload.downloadMediaBlob()),
+                    getDownloadPromise: () => (downloadPromise = appDownloadManager.downloadMedia(payload.downloadOptions)),
                     getResult: async() => {
                         const mediaBlob = await downloadPromise;
                         const mediaUrl = objectURLs.create(mediaBlob);
@@ -4291,16 +4309,19 @@ class ChatInput {
             }
             catch (error) {
                 objectURLs.dispose();
+                onAbort?.();
                 throw error;
             }
             const { result, waitBeforeCleanup } = watched;
             if (!result || !middleware()) {
                 objectURLs.dispose();
+                onAbort?.();
                 return;
             }
             const { mediaBlob, mediaUrl, createdMediaElement } = result;
             if (!mediaElement && !createdMediaElement) {
                 objectURLs.dispose();
+                onAbort?.();
                 return;
             }
             let mediaEditor;
@@ -4309,10 +4330,12 @@ class ChatInput {
             }
             catch (error) {
                 objectURLs.dispose();
+                onAbort?.();
                 throw error;
             }
             if (!middleware()) {
                 objectURLs.dispose();
+                onAbort?.();
                 return;
             }
             const openEditor = mediaElement ?
@@ -4322,6 +4345,7 @@ class ChatInput {
             waitBeforeCleanup().then(() => {
                 middlewareHelper.destroy();
             });
+            let finished = false;
             openEditor({
                 managers: this.managers,
                 mediaSrc: mediaUrl,
@@ -4330,8 +4354,12 @@ class ChatInput {
                 rect: usedMediaElement.getBoundingClientRect(),
                 animatedCanvasSize: getSourceSize(usedMediaElement),
                 source: usedMediaElement,
-                onClose: () => objectURLs.dispose(),
+                onClose: () => {
+                    objectURLs.dispose();
+                    if(!finished) onAbort?.();
+                },
                 onEditFinish: async(result) => {
+                    finished = true;
                     const popup = new PopupNewMedia(this.chat, [
                         {
                             file: new File([mediaBlob], payload.fileName, { type: mediaBlob.type }),
@@ -4409,76 +4437,3 @@ ChatInput.MESSAGE_INPUT_MAX_HEIGHT_MIN = 36;
 ChatInput.SHORT_VIEWPORT_HEIGHT = 480; // 30rem
 ChatInput.SHORT_VIEWPORT_RESERVED = 160; // 10rem reserved for chrome
 export default ChatInput;
-function getOpenMediaPayload(media) {
-    var _a, _b;
-    if (!media)
-        return;
-    if (media._ === 'messageMediaPhoto' && ((_a = media.photo) === null || _a === void 0 ? void 0 : _a._) === 'photo')
-        return getOpenMediaPhotoPayload(media.photo);
-    if (media._ === 'messageMediaDocument' && ((_b = media.document) === null || _b === void 0 ? void 0 : _b._) === 'document')
-        return getOpenMediaVideoPayload(media.document);
-}
-function canEditMediaWithEditor(media) {
-    return !!getOpenMediaPayload(media);
-}
-function getOpenMediaPhotoPayload(photo) {
-    const photoSizes = photo.sizes.slice().filter((size) => size.w);
-    photoSizes.sort((a, b) => b.size - a.size);
-    const fullPhotoSize = photoSizes === null || photoSizes === void 0 ? void 0 : photoSizes[0];
-    if (!(fullPhotoSize === null || fullPhotoSize === void 0 ? void 0 : fullPhotoSize.w) || !(fullPhotoSize === null || fullPhotoSize === void 0 ? void 0 : fullPhotoSize.h))
-        return;
-    return {
-        fileName: tryGetFileName(() => getFileNameByLocation(getPhotoDownloadOptions(photo, fullPhotoSize).location)),
-        mediaType: 'image',
-        createCanvasSource: createImageSource,
-        downloadMediaBlob: () => appDownloadManager.downloadMedia({
-            media: photo,
-            thumb: fullPhotoSize
-        })
-    };
-}
-function getOpenMediaVideoPayload(document) {
-    if (!document.size || document.size > MAX_EDITABLE_VIDEO_SIZE)
-        return;
-    return {
-        fileName: tryGetFileName(() => document.file_name || getFileNameByLocation(getDocumentDownloadOptions(document).location)),
-        mediaType: 'video',
-        createCanvasSource: createVideoSource,
-        downloadMediaBlob: () => appDownloadManager.downloadMedia({
-            media: document,
-            thumb: undefined
-        })
-    };
-}
-async function createImageSource(url) {
-        const img = new Image();
-        await renderImageFromUrlPromise(img, url);
-        return img;
-}
-async function createVideoSource(url, middleware) {
-        const video = createVideo({ middleware });
-        video.playsInline = true;
-        video.src = url;
-        video.controls = false;
-        video.muted = true;
-        video.preload = 'auto';
-        const deferred = deferredPromise();
-        video.requestVideoFrameCallback(() => {
-            deferred.resolve();
-        });
-        await onMediaLoad(video);
-        await deferred;
-        return video;
-}
-function getSourceSize(source) {
-    return source instanceof HTMLVideoElement ? [source.videoWidth, source.videoHeight] : [source.naturalWidth, source.naturalHeight];
-}
-function tryGetFileName(fn) {
-    const defaultFileName = 'edited-media';
-    try {
-        return fn() || defaultFileName;
-    }
-    catch (_a) {
-        return 'edited-media';
-    }
-}
