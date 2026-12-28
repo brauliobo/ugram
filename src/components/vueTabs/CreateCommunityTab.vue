@@ -128,26 +128,32 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
       .sidebar-left-section-name {{ t('Community.WhoCanAddChats') }}
       .sidebar-left-section-content.community-create-options(role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
         label.row.row-clickable.hover-effect.row-with-padding(data-testid="community-create-mode-all-row")
-          input.community-create-radio(
-            type="radio"
-            :name="modeRadioName"
-            value="all"
-            v-model="mode"
-            data-testid="community-create-mode-all"
-          )
           .row-title-row.row-row
-            .row-title {{ t('Community.AllMembers') }}
+            .row-title
+              .radio-field
+                input.community-create-radio(
+                  type="radio"
+                  :name="modeRadioName"
+                  value="all"
+                  v-model="mode"
+                  data-testid="community-create-mode-all"
+                )
+                .radio-field-main {{ t('Community.AllMembers') }}
+          .row-subtitle-row.row-row
             .row-subtitle {{ t('Community.AllMembersInfo') }}
         label.row.row-clickable.hover-effect.row-with-padding(data-testid="community-create-mode-admins-row")
-          input.community-create-radio(
-            type="radio"
-            :name="modeRadioName"
-            value="admins"
-            v-model="mode"
-            data-testid="community-create-mode-admins"
-          )
           .row-title-row.row-row
-            .row-title {{ t('Community.OnlyAdmins') }}
+            .row-title
+              .radio-field
+                input.community-create-radio(
+                  type="radio"
+                  :name="modeRadioName"
+                  value="admins"
+                  v-model="mode"
+                  data-testid="community-create-mode-admins"
+                )
+                .radio-field-main {{ t('Community.OnlyAdmins') }}
+          .row-subtitle-row.row-row
             .row-subtitle {{ t('Community.OnlyAdminsInfo') }}
   section.sidebar-left-section-container
     .sidebar-left-section

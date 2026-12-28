@@ -354,20 +354,25 @@ button.row {
   }
 
   &.row-with-padding {
+    .row-title:has(.radio-field:not(.radio-field-right)),
+    .row-title:has(.checkbox-field:not(.checkbox-field-toggle)) {
+      position: static;
+    }
+
     .radio-field-main,
-    .checkbox-field {
+    .checkbox-field:not(.checkbox-field-toggle) {
       padding-inline-start: calc(var(--size) + var(--spacing-3));
       margin-inline-start: calc((var(--size) + var(--spacing-3)) * -1);
     }
 
     .radio-field,
     .radio-field:not(.radio-field-right) .radio-field-main,
-    .checkbox-field {
+    .checkbox-field:not(.checkbox-field-toggle) {
       position: unset;
     }
 
     .radio-field,
-    .checkbox-field,
+    .checkbox-field:not(.checkbox-field-toggle),
     .offset-left {
       --offset-left: var(--spacing-4);
     }
@@ -409,6 +414,8 @@ button.row {
     }
 
     &-toggle {
+      flex: 0 0 auto;
+      height: auto;
       margin-inline: .125rem .125rem;
       padding: 0;
     }

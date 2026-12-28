@@ -3,6 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import PrivateSearchMessageRow from '@components/vueTabs/PrivateSearchMessageRow.vue';
 import {createPrivateSearchActions} from '@components/vueTabs/privateSearchActions';
 import {
@@ -65,9 +66,9 @@ const activeDescendant = computed(() => {
   return row ? getPrivateSearchResultId(row) : undefined;
 });
 
-function setQuery(event) {
+function setQuery(value) {
   selectedIndex.value = -1;
-  controller.setQuery(event.target.value);
+  controller.setQuery(typeof value === 'string' ? value : value.target.value);
 }
 
 function openResult(row) {
@@ -163,30 +164,21 @@ onBeforeUnmount(() => {
 .private-search-tab(data-testid="private-search-tab")
   Teleport(:to="props.tab.title")
     .private-search-header-field
-      span.tgico.private-search-icon(aria-hidden="true") {{ getIconContent('search') }}
-      input.private-search-input(
+      StandardSearchInput(
         ref="input"
-        type="search"
-        autocomplete="off"
+        :model-value="snapshot.query"
         enterkeyhint="search"
-        data-testid="private-search-input"
-        :value="snapshot.query"
+        input-test-id="private-search-input"
+        clear-test-id="private-search-clear"
         :placeholder="t('Search')"
         :aria-label="t('Search')"
+        :clear-label="t('Clear')"
         :aria-activedescendant="activeDescendant"
         aria-controls="private-search-results"
         aria-autocomplete="list"
-        @input="setQuery"
+        @update:model-value="setQuery"
         @keydown="onSearchKeydown"
       )
-      button.private-search-clear(
-        v-if="snapshot.query"
-        type="button"
-        data-testid="private-search-clear"
-        :aria-label="t('Clear')"
-        @click="controller.setQuery('')"
-      )
-        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
   Teleport(:to="props.tab.header")
     button.sidebar-header-right.private-search-date(
       v-if="payload.onDatePick"

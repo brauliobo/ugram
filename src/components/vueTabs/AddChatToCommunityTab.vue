@@ -1,6 +1,7 @@
 <script setup vapor>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
 import styles from '@components/communities/addChatToCommunity.module.scss';
@@ -47,10 +48,10 @@ function createChannel() {
   });
 }
 
-function search(event) {
-  const value = event?.target?.value ?? query.value;
-  query.value = value;
-  controller?.search(value);
+function search(value) {
+  const nextValue = typeof value === 'string' ? value : (value?.target?.value ?? query.value);
+  query.value = nextValue;
+  controller?.search(nextValue);
 }
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);
@@ -70,18 +71,17 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.community-add-chat-tab(:class="styles.root" data-testid="community-add-chat-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")
   .input-wrapper(:class="styles.search")
-    .input-field
-      input.input-field-input(
-        v-model="query"
-        type="search"
-        data-testid="community-add-chat-search"
-        :placeholder="t('SearchPlaceholder')"
-        @input="search"
-      )
+    StandardSearchInput(
+      :model-value="query"
+      input-test-id="community-add-chat-search"
+      :placeholder="t('SearchPlaceholder')"
+      :aria-label="t('SearchPlaceholder')"
+      @update:model-value="search"
+    )
   section.sidebar-left-section-container(data-testid="community-add-chat-actions")
     .sidebar-left-section
       .sidebar-left-section-content
-        button.row.row-clickable.hover-effect.row-with-padding(
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
           type="button"
           data-testid="community-add-chat-new-group"
           @click="createGroup"
@@ -89,7 +89,7 @@ div.community-add-chat-tab(:class="styles.root" data-testid="community-add-chat-
           span.row-icon.tgico.tgico-newgroup(aria-hidden="true")
           .row-title-row.row-row
             .row-title {{ t('NewGroup') }}
-        button.row.row-clickable.hover-effect.row-with-padding(
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
           type="button"
           data-testid="community-add-chat-new-channel"
           @click="createChannel"

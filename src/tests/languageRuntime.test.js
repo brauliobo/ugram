@@ -126,6 +126,6 @@ describe('framework-neutral language runtime', () => {
         expect(registry).toContain("import('../vueTabs/LanguageSettingsTab.vue')");
         expect(component).toContain('<template lang="pug">');
         expect(component).toContain('data-testid="language-settings"');
-        expect(component).toContain('data-testid="language-search"');
+        expect(component).toContain('input-test-id="language-search"');
     });
 });

@@ -270,7 +270,10 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         label.row.row-with-padding.row-with-toggle(v-if="snapshot.showTopics")
           .row-title-row.row-row
             .row-title {{ t('Topics') }}
-          input(type="checkbox" data-testid="edit-chat-topics" :checked="snapshot.topics" @change="toggleTopics($event.target.checked)")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-topics" :checked="snapshot.topics" @change="toggleTopics($event.target.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
   .sidebar-left-section-container(v-if="snapshot.isChannel && snapshot.canInviteUsers && snapshot.isAdmin")
     .sidebar-left-section
       .sidebar-left-section-content
@@ -289,22 +292,34 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelAutotranslation') }}
-          input(type="checkbox" data-testid="edit-chat-autotranslation" :checked="snapshot.autotranslation" @change="toggleAutotranslation($event.target.checked)")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-autotranslation" :checked="snapshot.autotranslation" @change="toggleAutotranslation($event.target.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessages') }}
-          input(type="checkbox" data-testid="edit-chat-signatures" :checked="snapshot.signatures" @change="toggleSignatures($event.target.checked)")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-signatures" :checked="snapshot.signatures" @change="toggleSignatures($event.target.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
         label.row.row-with-padding.row-with-toggle(v-if="snapshot.signatures")
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessagesWithProfile') }}
-          input(type="checkbox" data-testid="edit-chat-signature-profiles" :checked="snapshot.signatureProfiles" @change="toggleProfiles($event.target.checked)")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-signature-profiles" :checked="snapshot.signatureProfiles" @change="toggleProfiles($event.target.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
   .sidebar-left-section-container(v-if="!snapshot.isBroadcast && snapshot.canChangeType")
     .sidebar-left-section
       .sidebar-left-section-content
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChatHistory') }}
-          input(type="checkbox" data-testid="edit-chat-history" :checked="snapshot.chatHistory" @change="toggleHistory($event.target.checked)")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-history" :checked="snapshot.chatHistory" @change="toggleHistory($event.target.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
   .sidebar-left-section-container(v-if="snapshot.canDeleteChat")
     .sidebar-left-section
       .sidebar-left-section-content

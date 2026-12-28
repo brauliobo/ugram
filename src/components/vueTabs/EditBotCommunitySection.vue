@@ -45,7 +45,7 @@ section.sidebar-left-section-container.edit-bot-community(
 )
   .sidebar-left-section
     .sidebar-left-section-content
-      button.row.row-clickable.hover-effect.row-with-padding(
+      button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
         v-if="!snapshot.linkedCommunityId"
         type="button"
         data-testid="edit-bot-community-add"

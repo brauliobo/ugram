@@ -4,6 +4,7 @@ import {pickLanguage} from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -151,14 +152,18 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .input-search.language-search
-            span.tgico.input-search-icon.search(aria-hidden="true")
-            input.input-search-input(type="search" data-testid="language-search" :placeholder="t('Search')" :aria-label="t('Search')" v-model="searchQuery")
+          .language-search
+            StandardSearchInput(
+              v-model="searchQuery"
+              input-test-id="language-search"
+              :placeholder="t('Search')"
+              :aria-label="t('Search')"
+            )
           form.language-list(data-testid="language-list")
             label.row.row-with-padding.row-clickable.hover-effect(v-for="option in filteredLanguageOptions" :key="option.code" :data-testid="'language-option-' + option.code")
               .row-title-row.row-row
                 .row-title
-                  label.radio-field
+                  .radio-field
                     input(type="radio" name="language" :value="option.code" :checked="isLanguageCodeSelected(option.code, selectedLanguageCode)" :disabled="!!loadingLanguageCode" :aria-label="option.name" @change="selectLanguage(option.code)")
                     .radio-field-main {{ option.name }}
               .row-subtitle-row.row-row

@@ -198,11 +198,17 @@ div.chat-automation-tab(data-testid="chat-automation-tab")
       .sidebar-left-section
         .sidebar-left-section-content(role="radiogroup" :aria-label="t('ChatAutomation.AccessibleChats')")
           label.row.row-clickable.hover-effect.row-with-padding
-            input(type="radio" name="chat-automation-access" :checked="snapshot.excludeSelected" @change="controller.setRecipientMode(true)")
-            .row-title {{ t('ChatAutomation.AllExcept') }}
+            .row-title-row.row-row
+              .row-title
+                .radio-field
+                  input(type="radio" name="chat-automation-access" :checked="snapshot.excludeSelected" @change="controller.setRecipientMode(true)")
+                  .radio-field-main {{ t('ChatAutomation.AllExcept') }}
           label.row.row-clickable.hover-effect.row-with-padding
-            input(type="radio" name="chat-automation-access" :checked="!snapshot.excludeSelected" @change="controller.setRecipientMode(false)")
-            .row-title {{ t('ChatAutomation.OnlySelected') }}
+            .row-title-row.row-row
+              .row-title
+                .radio-field
+                  input(type="radio" name="chat-automation-access" :checked="!snapshot.excludeSelected" @change="controller.setRecipientMode(false)")
+                  .radio-field-main {{ t('ChatAutomation.OnlySelected') }}
   template(v-for="kind in recipientSectionKinds()" :key="kind")
     .sidebar-left-section-container(:data-chat-automation-section="kind + '-chats'" :data-testid="'chat-automation-' + kind + '-chats'")
       .sidebar-left
@@ -228,15 +234,27 @@ div.chat-automation-tab(data-testid="chat-automation-tab")
           .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAutomation.Permissions') }}
           .sidebar-left-section-caption {{ t('ChatAutomation.PermissionsDescription') }}
           .chat-automation-permission-group(v-for="group in CHAT_AUTOMATION_RIGHT_GROUPS" :key="group.id")
-            label.row.row-clickable.hover-effect.row-with-padding(:data-testid="'chat-automation-permission-group-' + group.id")
-              input(type="checkbox" :checked="isGroupChecked(group)" :disabled="snapshot.confirmingPermissions" @change="toggleGroup(group)")
-              .row-title {{ t(group.title) }}
-            label.row.row-with-padding(v-for="fixedRight in (group.fixedRights || [])" :key="fixedRight")
-              input(type="checkbox" checked disabled)
-              .row-title {{ t(fixedRight) }}
-            label.row.row-with-padding(v-for="right in group.rights" :key="right.key" :data-testid="'chat-automation-permission-' + right.key")
-              input(type="checkbox" :checked="snapshot.rights[right.key]" :disabled="snapshot.confirmingPermissions" @change="toggleRight(right.key, $event)")
-              .row-title {{ t(right.title) }}
+            label.row.no-subtitle.row-clickable.hover-effect.row-with-toggle(:data-testid="'chat-automation-permission-group-' + group.id")
+              .row-title-row.row-row
+                .row-title {{ t(group.title) }}
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" :checked="isGroupChecked(group)" :disabled="snapshot.confirmingPermissions" @change="toggleGroup(group)")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+            label.row.no-subtitle.row-with-toggle(v-for="fixedRight in (group.fixedRights || [])" :key="fixedRight")
+              .row-title-row.row-row
+                .row-title {{ t(fixedRight) }}
+                label.checkbox-field.checkbox-field-toggle.checkbox-disabled
+                  input.checkbox-field-input(type="checkbox" checked disabled)
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+            label.row.no-subtitle.row-with-toggle(v-for="right in group.rights" :key="right.key" :data-testid="'chat-automation-permission-' + right.key")
+              .row-title-row.row-row
+                .row-title {{ t(right.title) }}
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" :checked="snapshot.rights[right.key]" :disabled="snapshot.confirmingPermissions" @change="toggleRight(right.key, $event)")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
   .sidebar-left-section-container(v-if="snapshot.botId" data-testid="chat-automation-remove")
     .sidebar-left
       .sidebar-left-section

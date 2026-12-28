@@ -6,6 +6,7 @@ import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -48,8 +49,8 @@ function closeOrBack() {
   else props.controller.requestClose();
 }
 
-function onSearch(event) {
-  picker.setQuery(event.currentTarget.value);
+function onSearch(value) {
+  picker.setQuery(typeof value === 'string' ? value : value.currentTarget.value);
 }
 
 function onScroll(event) {
@@ -163,18 +164,15 @@ onBeforeUnmount(() => {
       span.tgico(aria-hidden="true") {{ getIconContent(snapshot.mode === 'topics' ? 'arrow_prev' : 'close') }}
     h2.popup-title {{ title }}
   .popup-body(v-if="picker")
-    label.popup-forward-search
-      span.tgico.tgico-search(aria-hidden="true") {{ getIconContent('search') }}
-      input(
-        v-if="snapshot.mode === 'recipients'"
+    .popup-forward-search(v-if="snapshot.mode === 'recipients'")
+      StandardSearchInput(
         ref="search"
-        type="search"
-        :value="snapshot.query"
+        autofocus
+        :model-value="snapshot.query"
         :placeholder="t(popupProps.placeholder || 'Search')"
         :aria-label="t(popupProps.placeholder || 'Search')"
-        data-testid="forward-share-search"
-        autofocus
-        @input="onSearch"
+        input-test-id="forward-share-search"
+        @update:model-value="onSearch"
       )
     .popup-forward-grid(
       v-if="snapshot.mode === 'recipients'"

@@ -1,5 +1,6 @@
 <script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -40,8 +41,10 @@ const controller = createChatInviteLinksController({
 });
 const activeRows = computed(() => controller.getVisibleRows(snapshot.value.active));
 const revokedRows = computed(() => controller.getVisibleRows(snapshot.value.revoked));
-function updateFilter(event) {
-    controller.setFilter(event.currentTarget.value);
+function updateFilter(value) {
+    const nextValue = typeof value === 'string' ? value : value.currentTarget.value;
+    filter.value = nextValue;
+    controller.setFilter(nextValue);
 }
 function rowStatus(row) {
     if(row.revoked)
@@ -109,14 +112,13 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snapshot.isLoading")
   .input-wrapper.chat-invite-links-filter
-    .input-field
-      input.input-field-input(
-        type="search"
-        data-testid="chat-invite-links-filter"
-        :placeholder="t('SearchPlaceholder')"
-        v-model="filter"
-        @input="updateFilter"
-      )
+    StandardSearchInput(
+      :model-value="filter"
+      input-test-id="chat-invite-links-filter"
+      :placeholder="t('SearchPlaceholder')"
+      :aria-label="t('SearchPlaceholder')"
+      @update:model-value="updateFilter"
+    )
   .sidebar-left-section-container(v-if="snapshot.primaryInvite")
     .sidebar-left-section
       .sidebar-left-section-content

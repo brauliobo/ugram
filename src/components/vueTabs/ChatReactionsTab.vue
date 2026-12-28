@@ -126,22 +126,31 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
         .sidebar-left-section-content
           .sidebar-left-section-name(v-if="!isBroadcast") {{ t('AvailableReactions') }}
           .sidebar-left-section-caption {{ t(toggleCaption) }}
-          label.row.row-clickable.hover-effect.row-with-padding(v-if="isBroadcast" data-testid="chat-reactions-enabled")
-            input(type="checkbox" :checked="mode === 'chatReactionsSome'" @change="onBroadcastChange")
+          label.row.no-subtitle.row-clickable.hover-effect.row-with-toggle(v-if="isBroadcast" data-testid="chat-reactions-enabled")
             .row-title-row.row-row
               .row-title {{ t('EnableReactions') }}
+              label.checkbox-field.checkbox-field-toggle
+                input.checkbox-field-input(type="checkbox" :checked="mode === 'chatReactionsSome'" @change="onBroadcastChange")
+                .checkbox-toggle
+                  .checkbox-toggle-circle
           template(v-else)
             label.row.row-clickable.hover-effect.row-with-padding(v-for="option in modeOptions" :key="option.value" :data-testid="`chat-reactions-mode-${option.value.replace('chatReactions', '').toLowerCase()}`")
-              input(type="radio" name="chat-reactions-mode" :value="option.value" :checked="mode === option.value" @change="onModeChange(option.value)")
               .row-title-row.row-row
-                .row-title {{ t(option.key) }}
+                .row-title
+                  .radio-field
+                    input(type="radio" name="chat-reactions-mode" :value="option.value" :checked="mode === option.value" @change="onModeChange(option.value)")
+                    .radio-field-main {{ t(option.key) }}
     .sidebar-left-section-container(:class="{hide: mode !== 'chatReactionsSome'}")
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-section-name {{ t('OnlyAllowThisReactions') }}
-          label.row.row-clickable.hover-effect.row-with-padding(v-for="available in availableReactions" :key="available.reaction" :data-testid="`chat-reaction-${available.reaction}`")
-            input(type="checkbox" :checked="isSelected(available.reaction)" @change="onEmoticonChange(available.reaction, $event)")
+          label.row.row-clickable.hover-effect.row-with-toggle(v-for="available in availableReactions" :key="available.reaction" :data-testid="`chat-reaction-${available.reaction}`")
             .row-title-row.row-row
               .row-title {{ available.title || available.reaction }}
+              label.checkbox-field.checkbox-field-toggle
+                input.checkbox-field-input(type="checkbox" :checked="isSelected(available.reaction)" @change="onEmoticonChange(available.reaction, $event)")
+                .checkbox-toggle
+                  .checkbox-toggle-circle
+            .row-subtitle-row.row-row
               .row-subtitle {{ available.reaction }}
 </template>

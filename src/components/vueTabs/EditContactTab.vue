@@ -298,11 +298,15 @@ onBeforeUnmount(() => {
               )
               .input-field-border
               label(for="edit-contact-note") {{ t('ContactNoteRow') }}
-          label.row.row-clickable.hover-effect.row-with-padding(v-if="!isNew" data-testid="edit-contact-notifications")
-            input(type="checkbox" :checked="notificationsEnabled" @change="onNotificationsChange")
+          label.row.no-subtitle.row-clickable.hover-effect(v-if="!isNew" data-testid="edit-contact-notifications")
             .row-title-row.row-row
               .row-title {{ t('Notifications') }}
-          button.row.row-clickable.hover-effect.row-with-padding.edit-contact-row-button(
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" :checked="notificationsEnabled" @change="onNotificationsChange")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.edit-contact-row-button(
             v-if="!isNew && !data.fullUser?.birthday"
             type="button"
             data-testid="edit-contact-birthday"
@@ -311,7 +315,7 @@ onBeforeUnmount(() => {
             span.row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row
               .row-title {{ t('SuggestBirthdayRow') }}
-          .row.row-with-padding(v-if="isNew" data-testid="edit-contact-phone")
+          .row.row-with-padding.row-with-icon(v-if="isNew" data-testid="edit-contact-phone")
             span.row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
             .row-title-row.row-row
               .row-title {{ phoneTitle }}

@@ -121,28 +121,32 @@ div.community-chat-settings-tab(data-testid="community-chat-settings-tab" :aria-
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('Community.VisibilityImmutable') }}
       .sidebar-left-section-content(role="radiogroup" :aria-label="t('Community.ChatVisibility')")
         label.row.row-clickable.hover-effect.row-with-padding
-          input(
-            type="radio"
-            :name="visibilityRadioName"
-            value="visible"
-            v-model="visibility"
-            data-testid="community-chat-settings-visible"
-            @change="visibility = 'visible'"
-          )
           .row-title-row.row-row
-            .row-title {{ t('Community.Visible') }}
+            .row-title
+              .radio-field
+                input(
+                  type="radio"
+                  :name="visibilityRadioName"
+                  value="visible"
+                  v-model="visibility"
+                  data-testid="community-chat-settings-visible"
+                  @change="visibility = 'visible'"
+                )
+                .radio-field-main {{ t('Community.Visible') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('Community.VisibleInfo') }}
         label.row.row-clickable.hover-effect.row-with-padding
-          input(
-            type="radio"
-            :name="visibilityRadioName"
-            value="hidden"
-            v-model="visibility"
-            data-testid="community-chat-settings-hidden"
-            @change="visibility = 'hidden'"
-          )
           .row-title-row.row-row
-            .row-title {{ t('Community.Hidden') }}
+            .row-title
+              .radio-field
+                input(
+                  type="radio"
+                  :name="visibilityRadioName"
+                  value="hidden"
+                  v-model="visibility"
+                  data-testid="community-chat-settings-hidden"
+                  @change="visibility = 'hidden'"
+                )
+                .radio-field-main {{ t('Community.Hidden') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('Community.HiddenInfo') }}
   .community-chat-settings-actions
     button.btn-primary(type="button" :disabled="!canSave" data-testid="community-chat-settings-save" @click="save")

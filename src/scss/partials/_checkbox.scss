@@ -296,7 +296,12 @@
   }
 
   &.radio-field-right {
+    width: 100%;
+
     .radio-field-main {
+      width: 100%;
+      padding-inline-end: calc(var(--size) + var(--spacing-3));
+
       &:before {
         inset-inline: auto 0;
       }

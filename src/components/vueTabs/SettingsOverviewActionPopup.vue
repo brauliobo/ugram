@@ -5,6 +5,7 @@ import {getIconContent} from '@components/icon';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -13,6 +14,7 @@ const props = defineProps({
   t: {type: Function, required: true}
 });
 const state = ref(props.controller.getSnapshot());
+const recipientQuery = ref('');
 const dialog = ref();
 const overlayRoot = getOverlayRoot();
 let restoreFocus;
@@ -183,12 +185,12 @@ Teleport(:to="overlayRoot")
           ) {{ t('ShowMore') }}
 
         .settings-overview-recipients(v-if="state.view === 'gift-recipients'")
-          input.input-field-input(
-            type="search"
-            data-testid="settings-gift-recipient-search"
+          StandardSearchInput(
+            :model-value="recipientQuery"
+            input-test-id="settings-gift-recipient-search"
             :aria-label="t('Search')"
             :placeholder="t('Search')"
-            @input="controller.searchRecipients($event.target.value)"
+            @update:model-value="(value) => { recipientQuery = value; controller.searchRecipients(value); }"
           )
           button.settings-overview-option(
             v-for="recipient in state.recipients"

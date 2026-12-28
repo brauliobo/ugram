@@ -77,7 +77,7 @@ div.community-add-group-tab(data-testid="community-add-group-tab" :data-ready="s
   section.sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content
-        button.row.row-clickable.hover-effect.row-with-padding(
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
           type="button"
           data-testid="community-add-group-create"
           @click="openCreate"

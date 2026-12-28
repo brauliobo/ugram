@@ -6,6 +6,7 @@ import getPollCountryName from '@helpers/getPollCountryName';
 import I18n from '@lib/langPack';
 import {getCountryEmoji} from '@vendor/emoji';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   excludeVirtual: {type: Boolean, default: false},
@@ -87,16 +88,15 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <template lang="pug">
 .pick-country-content
-  label.pick-country-search
-    span.sr-only {{ t('Search') }}
-    input(
+  .pick-country-search
+    StandardSearchInput(
       autofocus
-      type="search"
+      :model-value="query"
       aria-controls="pick-country-results"
       :aria-activedescendant="activeIndex >= 0 ? `pick-country-${activeIndex}` : undefined"
       :placeholder="t('Search')"
-      :value="query"
-      @input="query = $event.target.value"
+      :aria-label="t('Search')"
+      @update:model-value="query = $event"
       @keydown="handleNavigation"
     )
   ul.pick-country-results#pick-country-results(ref="list" role="listbox" aria-multiselectable="true")

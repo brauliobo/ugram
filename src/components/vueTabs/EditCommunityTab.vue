@@ -138,26 +138,30 @@ div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 
         .sidebar-left-section-name {{ t('Community.WhoCanAddChats') }}
         .sidebar-left-section-content(role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
           label.row.row-clickable.hover-effect.row-with-padding
-            input(type="radio" :name="modeRadioName" value="all" v-model="mode" data-testid="community-edit-mode-all")
             .row-title-row.row-row
-              .row-title {{ t('Community.AllMembers') }}
+              .row-title
+                .radio-field
+                  input(type="radio" :name="modeRadioName" value="all" v-model="mode" data-testid="community-edit-mode-all")
+                  .radio-field-main {{ t('Community.AllMembers') }}
           label.row.row-clickable.hover-effect.row-with-padding
-            input(type="radio" :name="modeRadioName" value="admins" v-model="mode" data-testid="community-edit-mode-admins")
             .row-title-row.row-row
-              .row-title {{ t('Community.OnlyAdmins') }}
+              .row-title
+                .radio-field
+                  input(type="radio" :name="modeRadioName" value="admins" v-model="mode" data-testid="community-edit-mode-admins")
+                  .radio-field-main {{ t('Community.OnlyAdmins') }}
     section.sidebar-left-section-container
       .sidebar-left-section
-        button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="community-edit-administrators" @click="navigation.openAdministrators?.(payload.communityId)")
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(type="button" data-testid="community-edit-administrators" @click="navigation.openAdministrators?.(payload.communityId)")
           span.row-icon.tgico.tgico-admin(aria-hidden="true")
           .row-title-row.row-row
             .row-title {{ t('PeerInfo.Administrators') }}
             .row-title-right {{ snapshot.full.admins_count || 0 }}
-        button.row.row-clickable.hover-effect.row-with-padding(v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending" type="button" data-testid="community-edit-pending" @click="navigation.openPendingRequests?.(payload.communityId)")
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending" type="button" data-testid="community-edit-pending" @click="navigation.openPendingRequests?.(payload.communityId)")
           span.row-icon.tgico.tgico-adduser(aria-hidden="true")
           .row-title-row.row-row
             .row-title {{ t('Community.PendingRequests') }}
             .row-title-right {{ snapshot.full.peer_link_requests_pending }}
-        button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="community-edit-removed" @click="navigation.openRemovedUsers?.(payload.communityId)")
+        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(type="button" data-testid="community-edit-removed" @click="navigation.openRemovedUsers?.(payload.communityId)")
           span.row-icon.tgico.tgico-deleteuser(aria-hidden="true")
           .row-title-row.row-row
             .row-title {{ t('ChannelBlockedUsers') }}
@@ -166,7 +170,7 @@ div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 
       .sidebar-left-section
         .sidebar-left-section-name {{ t('Community.ChatsCount', [linkedPeers.length]) }}
         .sidebar-left-section-content
-          button.row.row-clickable.hover-effect.row-with-padding(v-if="permissions.canManageChats" type="button" data-testid="community-edit-add-chat" @click="navigation.openAddChatToCommunity?.(payload.communityId)")
+          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(v-if="permissions.canManageChats" type="button" data-testid="community-edit-add-chat" @click="navigation.openAddChatToCommunity?.(payload.communityId)")
             span.row-icon.tgico.tgico-add(aria-hidden="true")
             .row-title-row.row-row
               .row-title {{ t('Community.AddChat') }}

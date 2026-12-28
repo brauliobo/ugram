@@ -42,7 +42,7 @@ describe('tdesktop-style share and forward surface', () => {
   it('keeps recipient and topic controls keyboard-operable and named', () => {
     expect(pickerSource).toContain('@keydown.capture="handleKeydown"');
     expect(pickerSource).toContain('role="option"');
-    expect(pickerSource).toContain('data-testid="forward-share-search"');
+    expect(pickerSource).toContain('input-test-id="forward-share-search"');
     expect(pickerSource).toContain('data-testid="forward-topic-list"');
     expect(pickerSource).toContain('aria-label="t(popupProps.placeholder || \'Search\')"');
   });

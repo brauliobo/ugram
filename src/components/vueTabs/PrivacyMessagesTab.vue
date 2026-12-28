@@ -204,7 +204,7 @@ div.privacy-tab-content.privacy-messages-content(
         .sidebar-left-section
           .sidebar-left-section-content
             .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyMessagesTitle') }}
-            .row.no-subtitle.row-clickable.hover-effect(
+            .row.row-with-padding.no-subtitle.row-clickable.hover-effect(
               data-testid="privacy-messages-option-everybody"
               role="radio"
               :aria-checked="snapshot.draft.option === MessagesPrivacyOption.Everybody"
@@ -215,7 +215,7 @@ div.privacy-tab-content.privacy-messages-content(
               .row-title-row.row-row
                 .row-title {{ t('PrivacySettingsController.Everbody') }}
 
-            .row.no-subtitle.row-clickable.hover-effect(
+            .row.row-with-padding.no-subtitle.row-clickable.hover-effect(
               :class="{'row-with-icon': !isPremium}"
               data-testid="privacy-messages-option-contacts-premium"
               role="radio"
@@ -228,7 +228,7 @@ div.privacy-tab-content.privacy-messages-content(
               .row-title-row.row-row
                 .row-title {{ t('Privacy.ContactsAndPremium') }}
 
-            .row.no-subtitle.row-clickable.hover-effect(
+            .row.row-with-padding.no-subtitle.row-clickable.hover-effect(
               :class="{'row-with-icon': !isPremium}"
               data-testid="privacy-messages-option-paid"
               role="radio"

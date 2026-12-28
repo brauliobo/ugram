@@ -207,14 +207,18 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'f
     .sidebar-left-section
       .sidebar-left-section-content
         label.row.row-clickable.hover-effect.row-with-padding
-          input.chat-type-visibility(type="radio" name="chat-type-visibility" value="private" v-model="visibility" data-testid="chat-type-private")
           .row-title-row.row-row
-            .row-title {{ t(isBroadcast ? 'ChannelPrivate' : 'MegaPrivate') }}
+            .row-title
+              .radio-field
+                input.chat-type-visibility(type="radio" name="chat-type-visibility" value="private" v-model="visibility" data-testid="chat-type-private")
+                .radio-field-main {{ t(isBroadcast ? 'ChannelPrivate' : 'MegaPrivate') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'ChannelPrivateInfo' : 'MegaPrivateInfo') }}
         label.row.row-clickable.hover-effect.row-with-padding
-          input.chat-type-visibility(type="radio" name="chat-type-visibility" value="public" v-model="visibility" data-testid="chat-type-public")
           .row-title-row.row-row
-            .row-title {{ t(isBroadcast ? 'ChannelPublic' : 'MegaPublic') }}
+            .row-title
+              .radio-field
+                input.chat-type-visibility(type="radio" name="chat-type-visibility" value="public" v-model="visibility" data-testid="chat-type-public")
+                .radio-field-main {{ t(isBroadcast ? 'ChannelPublic' : 'MegaPublic') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'ChannelPublicInfo' : 'MegaPublicInfo') }}
   .sidebar-left-section-container(v-if="visibility === 'private' && privateLink")
     .sidebar-left-section
@@ -246,17 +250,17 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'f
         label.row.row-with-padding.row-with-toggle(v-if="joinToSendVisible")
           .row-title-row.row-row
             .row-title {{ t('ChannelSettingsJoinToSend') }}
-          label.checkbox-field.checkbox-field-toggle
-            input.checkbox-field-input(type="checkbox" v-model="joinToSend" data-testid="chat-type-join-to-send")
-            .checkbox-toggle
-              .checkbox-toggle-circle
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" v-model="joinToSend" data-testid="chat-type-join-to-send")
+              .checkbox-toggle
+                .checkbox-toggle-circle
         label.row.row-with-padding.row-with-toggle(v-show="joinRequestVisible")
           .row-title-row.row-row
             .row-title {{ t(isBroadcast ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest') }}
-          label.checkbox-field.checkbox-field-toggle
-            input.checkbox-field-input(type="checkbox" v-model="joinRequest" data-testid="chat-type-join-request")
-            .checkbox-toggle
-              .checkbox-toggle-circle
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" v-model="joinRequest" data-testid="chat-type-join-request")
+              .checkbox-toggle
+                .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content(v-if="joinRequestVisible") {{ t(linkedChatId && !isBroadcast ? 'ChannelSettingsJoinToSendInfo' : 'ChannelSettingsJoinRequestInfo') }}
   .sidebar-left-section-container
     .sidebar-left-section
@@ -264,10 +268,10 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'f
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('RestrictSavingContent') }}
-          label.checkbox-field.checkbox-field-toggle(:class="{'checkbox-disabled': noForwardsBusy}")
-            input.checkbox-field-input(type="checkbox" v-model="noForwards" :disabled="noForwardsBusy" data-testid="chat-type-no-forwards" @change="toggleNoForwards($event.currentTarget.checked)")
-            .checkbox-toggle
-              .checkbox-toggle-circle
+            label.checkbox-field.checkbox-field-toggle(:class="{'checkbox-disabled': noForwardsBusy}")
+              input.checkbox-field-input(type="checkbox" v-model="noForwards" :disabled="noForwardsBusy" data-testid="chat-type-no-forwards" @change="toggleNoForwards($event.currentTarget.checked)")
+              .checkbox-toggle
+                .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}
   button.btn-circle.btn-corner.z-depth-1.chat-type-apply(
     type="button"

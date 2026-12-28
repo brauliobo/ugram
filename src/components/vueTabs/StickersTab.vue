@@ -5,6 +5,7 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersController} from '@components/vueTabs/stickersController';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -48,7 +49,10 @@ function buttonLabel(set) {
   return t(snapshot.value.installed[setKey(set)] ? 'Stickers.SearchAdded' : 'Stickers.SearchAdd');
 }
 
-function search() {
+function search(value) {
+  if(typeof value === 'string') {
+    query.value = value;
+  }
   void controller.load(query.value);
 }
 
@@ -91,18 +95,15 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-busy="snapshot.status === 'loading'")
   .input-wrapper.stickers-search
-    .input-field
-      input.input-field-input(
-        id="stickers-search"
-        ref="searchInput"
-        v-model="query"
-        type="search"
-        data-testid="stickers-search"
-        :aria-label="t('Search')"
-        @input="search"
-      )
-      .input-field-border
-      label(for="stickers-search") {{ t('Search') }}
+    StandardSearchInput(
+      ref="searchInput"
+      input-id="stickers-search"
+      input-test-id="stickers-search"
+      :model-value="query"
+      :placeholder="t('Search')"
+      :aria-label="t('Search')"
+      @update:model-value="search"
+    )
   .stickers-tab-status(v-if="snapshot.status === 'loading'" role="status" data-testid="stickers-loading") {{ t('Loading') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-error") {{ t('Error.AnError') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-empty") {{ t('GroupStickers.NotFound') }}

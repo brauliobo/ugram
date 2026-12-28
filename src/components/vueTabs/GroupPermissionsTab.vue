@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-          button.row.row-clickable.row-with-padding.group-permissions-add-exception(
+          button.row.row-clickable.row-with-padding.row-with-icon.group-permissions-add-exception(
             type="button"
             data-testid="group-permissions-exception-add-button"
             @click="pickException"

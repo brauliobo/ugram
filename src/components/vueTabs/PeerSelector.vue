@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {getIconContent} from '@components/icon';
 import PeerSelectorRow from '@components/vueTabs/PeerSelectorRow.vue';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
@@ -75,15 +76,13 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .peer-selector(data-testid="peer-selector")
-  label.peer-selector-search
-    span.tgico.tgico-search(aria-hidden="true")
-    input(
-      type="search"
+  .peer-selector-search
+    StandardSearchInput(
+      :model-value="snapshot.query"
       :aria-label="t(placeholder)"
       :placeholder="t(placeholder)"
-      :value="snapshot.query"
-      data-testid="peer-selector-search"
-      @input="controller.setQuery($event.currentTarget.value)"
+      input-test-id="peer-selector-search"
+      @update:model-value="controller.setQuery($event)"
     )
   .peer-selector-extras(v-if="extraItems.length")
     h3.peer-selector-extras-title(v-if="extraSectionKey") {{ t(extraSectionKey) }}

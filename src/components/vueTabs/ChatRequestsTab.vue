@@ -3,6 +3,7 @@ import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {appImManager} from '@lib/appImManagerInstance';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -47,8 +48,8 @@ function openPeer(peerId) {
 function toggleRequest(peerId, approved) {
     void controller.toggleRequest(peerId, approved);
 }
-function onSearchInput(event) {
-    search.value = event.currentTarget.value;
+function onSearchInput(value) {
+    search.value = typeof value === 'string' ? value : value.currentTarget.value;
     void controller.load(search.value);
 }
 const controller = createChatRequestsController({
@@ -87,14 +88,13 @@ const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGr
 <template lang="pug">
 div.chat-requests-tab(data-testid="chat-requests-tab")
   .input-wrapper.chat-requests-search
-    .input-field
-      input.input-field-input(
-        v-model="search"
-        type="search"
-        data-testid="chat-requests-search"
-        :placeholder="t('SearchPlaceholder')"
-        @input="onSearchInput"
-      )
+    StandardSearchInput(
+      :model-value="search"
+      input-test-id="chat-requests-search"
+      :placeholder="t('SearchPlaceholder')"
+      :aria-label="t('SearchPlaceholder')"
+      @update:model-value="onSearchInput"
+    )
   .chatlist-container(data-testid="chat-requests-list-container")
     ul.chatlist
       li.chatlist-chat.row.row-clickable.hover-effect.row-with-padding.no-wrap(

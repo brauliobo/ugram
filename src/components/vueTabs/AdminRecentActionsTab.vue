@@ -1,6 +1,7 @@
 <script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLogEntry.vue';
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
@@ -96,8 +97,8 @@ function onToggleAll() {
 function onFilterGroupToggle(key) {
     expandedFilterGroups[key] = !expandedFilterGroups[key];
 }
-function onSearchInput(event) {
-    controller.setSearch(event.target.value);
+function onSearchInput(value) {
+    controller.setSearch(typeof value === 'string' ? value : value.target.value);
 }
 function onApplyFilters() {
     void controller.applyFilters();
@@ -200,13 +201,12 @@ div.admin-recent-actions-tab(
         div(:class="filterStyles.ContainerBackdropExtension")
       div(:class="filterStyles.Card" data-testid="admin-recent-actions-filters")
         form(:class="filterStyles.Search" @submit.prevent="onApplyFilters")
-          input.input-field-input(
-            type="search"
-            :value="snapshot.draft.search"
+          StandardSearchInput(
+            :model-value="snapshot.draft.search"
             :placeholder="t('Search')"
             :aria-label="t('Search')"
-            data-testid="admin-recent-actions-search"
-            @input="onSearchInput"
+            input-test-id="admin-recent-actions-search"
+            @update:model-value="onSearchInput"
           )
         .admin-recent-actions-filter-scroll(:class="filterStyles.Scrollable")
           div(:class="filterStyles.SectionTitle") {{ t('AdminRecentActionsFilters.ByType') }}

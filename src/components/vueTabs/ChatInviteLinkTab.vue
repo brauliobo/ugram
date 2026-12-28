@@ -1,6 +1,7 @@
 <script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -65,7 +66,10 @@ function deleteLink() {
 function loadMore() {
     void controller.loadMore();
 }
-function search() {
+function search(value) {
+    if(typeof value === 'string') {
+        query.value = value;
+    }
     void controller.load(query.value);
 }
 function toggleRequest(peerId, approved) {
@@ -114,14 +118,13 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
             .row-title {{ t('LinkCreatedeBy') }}
             .row-subtitle {{ payload.chatInvite.date }}
   .input-wrapper(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    .input-field
-      input.input-field-input(
-        type="search"
-        data-testid="chat-invite-link-search"
-        :placeholder="t('SearchPlaceholder')"
-        v-model="query"
-        @input="search"
-      )
+    StandardSearchInput(
+      :model-value="query"
+      input-test-id="chat-invite-link-search"
+      :placeholder="t('SearchPlaceholder')"
+      :aria-label="t('SearchPlaceholder')"
+      @update:model-value="search"
+    )
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
     .sidebar-left-section-name.sidebar-left-section-content {{ t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0]) }}
     .sidebar-left-section-content

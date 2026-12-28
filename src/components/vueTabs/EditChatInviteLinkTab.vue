@@ -166,11 +166,17 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ApproveNewMembers') }}
-          input(type="checkbox" data-testid="edit-chat-invite-link-request-needed" v-model="requestNeeded")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-invite-link-request-needed" v-model="requestNeeded")
+              .checkbox-toggle
+                .checkbox-toggle-circle
         label.row.row-with-padding.row-with-toggle(v-if="!payload.invite")
           .row-title-row.row-row
             .row-title {{ t('InviteLink.Subscription.Title') }}
-          input(type="checkbox" data-testid="edit-chat-invite-link-paid" v-model="paid")
+            label.checkbox-field.checkbox-field-toggle
+              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-invite-link-paid" v-model="paid")
+              .checkbox-toggle
+                .checkbox-toggle-circle
         .input-wrapper(v-if="paid && !payload.invite")
           .input-field
             input.input-field-input(

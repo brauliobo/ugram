@@ -9,6 +9,7 @@ import {
   getDownloadProgressPercent
 } from '@components/vueTabs/downloadsModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   tab: {type: Object, default: () => ({})},
@@ -51,7 +52,6 @@ const FILTER_TABS = [
   {id: DOWNLOAD_FILTERS.FAILED, label: 'Failed'}
 ];
 
-const searchIcon = getIconContent('search');
 const documentIcon = getIconContent('document');
 const cancelIcon = getIconContent('close');
 const retryIcon = getIconContent('rotate_left');
@@ -63,8 +63,8 @@ function getFilterCount(filterId) {
   return snapshot.value.counts[filterId] || 0;
 }
 
-function onSearchInput(event) {
-  model.setQuery(event.currentTarget.value);
+function onSearchInput(value) {
+  model.setQuery(typeof value === 'string' ? value : value.currentTarget.value);
 }
 
 function selectFilter(filterId) {
@@ -104,14 +104,12 @@ function isFailed(item) {
 div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   .downloads-toolbar
     .downloads-search
-      span.tgico.downloads-search-icon(aria-hidden="true") {{ searchIcon }}
-      input.downloads-search-input(
-        type="search"
-        :value="snapshot.query"
+      StandardSearchInput(
+        :model-value="snapshot.query"
         placeholder="Filter downloads…"
         aria-label="Filter downloads"
-        data-testid="downloads-search-input"
-        @input="onSearchInput"
+        input-test-id="downloads-search-input"
+        @update:model-value="onSearchInput"
       )
     .downloads-filters(role="tablist" aria-label="Download status filter")
       button.downloads-filter-chip(
