@@ -21,6 +21,7 @@ const {configureDisplayBackend} = require('./displayBackend');
 const {isPathInside, isWindowUsable} = require('./multimodalConstants');
 const {createMultimodalShell} = require('./multimodalShell');
 const {createShareBridge} = require('./shareBridge');
+const {startDistServer} = require('./distServer');
 const {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
@@ -61,20 +62,24 @@ let currentMainWindow = null;
 let currentMultimodal = null;
 let currentShareBridge = null;
 let devControl = null;
+let distServer = null;
 
 function getDistPath() {
   return path.join(app.getAppPath(), 'dist');
 }
 
+function getAppOrigin() {
+  if(isDev) {
+    return new URL(DEV_SERVER_URL).origin;
+  }
+
+  return distServer?.origin || `${APP_PROTOCOL}://app`;
+}
+
 function isAllowedAppNavigation(urlString) {
   try {
     const url = new URL(urlString);
-
-    if(isDev) {
-      return url.origin === new URL(DEV_SERVER_URL).origin;
-    }
-
-    return url.protocol === `${APP_PROTOCOL}:`;
+    return url.origin === getAppOrigin();
   } catch(error) {
     return false;
   }
@@ -185,10 +190,11 @@ function attachWindowServices(mainWindow, {telegramUrl} = {}) {
 }
 
 async function createMainWindow() {
-  const telegramUrl = isDev ? DEV_SERVER_URL : `${APP_PROTOCOL}://app/index.html`;
+  const origin = getAppOrigin();
+  const telegramUrl = isDev ? DEV_SERVER_URL : `${origin}/index.html`;
   const shellUrl = isDev
     ? new URL('/shell.html', DEV_SERVER_URL).toString()
-    : `${APP_PROTOCOL}://app/shell.html`;
+    : `${origin}/shell.html`;
 
   if(isDev) {
     await waitForDevServer(shellUrl);
@@ -247,6 +253,7 @@ app.whenReady().then(async() => {
   await clearDevOriginStorage();
 
   if(!isDev) {
+    distServer = await startDistServer({distPath: getDistPath()});
     protocol.handle(APP_PROTOCOL, handleAppProtocol);
   }
 
@@ -284,6 +291,7 @@ app.whenReady().then(async() => {
 
 app.on('before-quit', () => {
   devControl?.close().catch((error) => console.warn('Failed to stop development control:', error));
+  distServer?.close().catch((error) => console.warn('Failed to stop dist server:', error));
 });
 
 app.on('window-all-closed', () => {
