@@ -75,6 +75,8 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import { renderFoldersSidebarContent } from '@components/sidebarLeft/foldersSidebarContent';
 import { AppChatFoldersTab } from '@components/solidJsTabs/tabs';
 import { DESKTOP_BOTTOM_BAR_LABELS } from '@components/vueTabs/settingsModel';
+import { mountVueRegion, VueRegionMode } from '@/vue';
+import DesktopBottomBar from '@/vue/sidebar/DesktopBottomBar.vue';
 import SettingsSliderPopup from '@components/sidebarLeft/settingsSliderPopup';
 import { AppEditFolderTab } from '@components/solidJsTabs/tabs';
 import { addShortcutListener } from '@helpers/shortcutListener';
@@ -569,8 +571,9 @@ export class AppSidebarLeft extends SidebarSlider {
         return document.documentElement.classList.contains('is-ugram-ux-swift') && !mediaSizes.isLessThanFloatingLeftSidebar;
     }
     setDesktopBottomBarSelection(selectedId) {
-        var _a;
-        (_a = this.desktopBottomBarButtons) === null || _a === void 0 ? void 0 : _a.forEach((button, id) => {
+        var _a, _b;
+        (_a = this.desktopBottomBarRegion) === null || _a === void 0 ? void 0 : _a.instance.setSelectedId(selectedId);
+        (_b = this.desktopBottomBarButtons) === null || _b === void 0 ? void 0 : _b.forEach((button, id) => {
             const selected = id === selectedId;
             button.classList.toggle('is-selected', selected);
             if(selected)
@@ -580,27 +583,18 @@ export class AppSidebarLeft extends SidebarSlider {
         });
     }
     updateDesktopNavigationPresentation() {
-        var _a;
+        var _a, _b;
         const desktop = this.isSwiftDesktopPresentation();
         this.toolsBtn.classList.toggle('sidebar-tools-button', !desktop);
-        (_a = this.desktopBottomBar) === null || _a === void 0 ? void 0 : _a.toggleAttribute('inert', !desktop);
+        (_a = this.desktopBottomBarRegion) === null || _a === void 0 ? void 0 : _a.instance.setDesktop(desktop);
+        (_b = this.desktopBottomBar) === null || _b === void 0 ? void 0 : _b.toggleAttribute('inert', !desktop);
         if(this.desktopBottomBar)
             this.desktopBottomBar.setAttribute('aria-hidden', '' + !desktop);
     }
     createDesktopBottomBar() {
-        const bottomBar = this.desktopBottomBar = document.createElement('nav');
-        this.desktopBottomBarButtons = new Map();
-        bottomBar.className = 'ugram-sidebar-bottom-bar';
-        bottomBar.setAttribute('aria-label', 'Main navigation');
+        const items = [];
         const addButton = (id, icon, label, onClick) => {
-            const button = ButtonIcon(icon, { noRipple: true });
-            button.classList.add('ugram-sidebar-bottom-bar__button');
-            button.dataset.navigationId = id;
-            button.setAttribute('aria-label', label);
-            button.title = label;
-            attachClickEvent(button, onClick);
-            bottomBar.append(button);
-            this.desktopBottomBarButtons.set(id, button);
+            items.push({ id, icon, label, onClick });
         };
         addButton('contacts', 'user', DESKTOP_BOTTOM_BAR_LABELS[0], () => {
             this.openDesktopNavigationTab(AppContactsTab);
@@ -616,13 +610,29 @@ export class AppSidebarLeft extends SidebarSlider {
         addButton('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
             this.openDesktopNavigationTab(AppSettingsTab);
         });
-        const moreButton = ButtonIcon('more', { noRipple: true });
-        moreButton.classList.add('ugram-sidebar-bottom-bar__button', 'sidebar-tools-button');
+        const host = document.createElement('div');
+        const desktop = this.isSwiftDesktopPresentation();
+        this.desktopBottomBarRegion = mountVueRegion({
+            component: DesktopBottomBar,
+            mode: VueRegionMode.PURE_VAPOR,
+            target: host,
+            props: {
+                items,
+                initialSelectedId: 'chats',
+                moreLabel: 'More',
+                desktop
+            }
+        });
+        const elements = this.desktopBottomBarRegion.instance.getElements();
+        const bottomBar = this.desktopBottomBar = elements.bottomBar;
+        this.desktopBottomBarButtons = new Map();
+        elements.buttons.forEach((button, id) => {
+            button.dataset.navigationId = id;
+            this.desktopBottomBarButtons.set(id, button);
+        });
+        const moreButton = elements.moreButton || ButtonIcon('more', { noRipple: true });
         moreButton.dataset.testid = 'desktop-sidebar-more';
-        moreButton.setAttribute('aria-label', 'More');
-        moreButton.title = 'More';
         moreButton.append(this.totalNotificationsCount);
-        bottomBar.append(moreButton);
         this.createToolsMenu(moreButton, { top: 8, bottom: 8 }, 'top-right');
         // The desktop rail no longer owns the account/tools menu. Keep the
         // existing header trigger for mobile and tablet layouts, but let the

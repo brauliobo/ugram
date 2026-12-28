@@ -1,5 +1,6 @@
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
-import DivAndCaption from '@components/divAndCaption';
+import { mountVueRegion, VueRegionMode } from '@/vue';
+import ReplyPreview from '@/vue/chat/ReplyPreview.vue';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapSticker from '@components/wrappers/sticker';
@@ -191,26 +192,55 @@ export async function wrapReplyDivAndCaption(options) {
     });
     return setMedia;
 }
-export default class ReplyContainer extends DivAndCaption {
+export default class ReplyContainer {
     constructor(className) {
-        super(className, async(options) => {
-            if (!this.mediaEl) {
-                this.mediaEl = document.createElement('div');
-                this.mediaEl.classList.add(this.className + '-media');
-            }
-            const isMediaSet = await wrapReplyDivAndCaption(Object.assign(Object.assign({}, options), { isSensitive: options.isChatSensitive || (options.message && isMessageSensitive(options.message)), titleEl: this.title, subtitleEl: this.subtitle, mediaEl: this.mediaEl }));
-            if (options.isStoryExpired) {
-                // this.mediaEl.classList.add('is-expired-story', 'tgico-clock');
-                this.container.classList.add('is-expired-story');
-            }
-            this.container.classList.toggle('is-media', isMediaSet);
-            if (isMediaSet) {
-                this.content.prepend(this.mediaEl);
-            }
-            else {
-                this.mediaEl.remove();
-            }
-        });
         this.className = className;
+        this.host = document.createElement('div');
+        this.region = mountVueRegion({
+            component: ReplyPreview,
+            mode: VueRegionMode.PURE_VAPOR,
+            target: this.host,
+            props: { className }
+        });
+        const elements = this.region.instance.getElements();
+        this.container = elements.container;
+        this.border = elements.border;
+        this.content = elements.content;
+        this.mediaEl = elements.mediaEl;
+        this.title = elements.title;
+        this.subtitle = elements.subtitle;
+        this.mediaEl.remove();
+        this.fill = async(options) => {
+            const isMediaSet = await wrapReplyDivAndCaption(Object.assign(Object.assign({}, options), {
+                isSensitive: options.isChatSensitive || (options.message && isMessageSensitive(options.message)),
+                titleEl: this.title,
+                subtitleEl: this.subtitle,
+                mediaEl: this.mediaEl
+            }));
+            if (options.isStoryExpired) {
+                this.region.instance.setStoryExpired(true);
+            }
+            this.region.instance.setMediaVisible(isMediaSet);
+        };
+    }
+    destroy() {
+        if (!this.region) {
+            return;
+        }
+        if (this.border && this.border.parentNode === null) {
+            this.container.prepend(this.border);
+        }
+        if (this.mediaEl && this.mediaEl.parentNode === null) {
+            this.content.prepend(this.mediaEl);
+        }
+        if (this.subtitle && this.subtitle.parentNode === null) {
+            this.content.append(this.subtitle);
+        }
+        if (this.container && this.container.parentNode !== this.host) {
+            this.host.append(this.container);
+        }
+        this.region.unmount();
+        this.host.remove();
+        this.region = undefined;
     }
 }
