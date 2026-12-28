@@ -40,11 +40,15 @@ describe('residual route and custom-element compatibility graph', () => {
     expect(adapter).toContain('withPromiseCollectorContext');
   });
 
-  it('documents the only retained custom-element factory route', () => {
+  it('migrates custom-element routes off defineSolidElement to Pure Vapor', () => {
     const factory = read('lib/solidjs/defineSolidElement.jsx');
     expect(factory).toContain('customElements.define');
-    expect(read('components/addToFolderDropdownMenu/index.jsx')).toContain('defineSolidElement');
-    expect(read('components/sidebarLeft/tabs/editFolderInput/index.jsx')).toContain('defineSolidElement');
+    expect(existsSync(`${root}/src/components/addToFolderDropdownMenu/index.jsx`)).toBe(false);
+    expect(existsSync(`${root}/src/components/sidebarLeft/tabs/editFolderInput/index.jsx`)).toBe(false);
+    expect(read('components/addToFolderDropdownMenu/index.js')).not.toContain('defineSolidElement');
+    expect(read('components/addToFolderDropdownMenu/index.js')).toContain('mountVueRegion');
+    expect(read('components/sidebarLeft/tabs/editFolderInput/index.js')).not.toContain('defineSolidElement');
+    expect(read('components/sidebarLeft/tabs/editFolderInput/index.js')).toContain('mountVueRegion');
     expect(read('components/chatTypeMenu/index.js')).not.toContain('defineSolidElement');
     expect(read('components/emptySearchPlaceholder/index.js')).not.toContain('defineSolidElement');
   });

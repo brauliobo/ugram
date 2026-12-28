@@ -46,6 +46,7 @@ export function moveAppBack() {
   if(!state) return;
   const {moved, placeholderScreen, disposeStyles, cleanup} = state;
   cleanup();
+  placeholderScreen.dispose?.();
   placeholderScreen.remove();
   setAppWindow(window);
   moved.forEach(({node, placeholder}) => placeholder.replaceWith(node));
