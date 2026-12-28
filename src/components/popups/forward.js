@@ -81,6 +81,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
 
   const {message_length_max: MAX_MESSAGE_LENGTH} = await rootScope.managers.apiManager.getConfig();
   const sendMenuMiddleware = getMiddleware();
+  let handle;
   let sendMenu;
   let sendMenuElement;
   let silent = false;
@@ -284,7 +285,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     headerLangPackKey: 'Forward'
   } : undefined;
 
-  const handle = showNativeSharingPickerPopup({
+  handle = showNativeSharingPickerPopup({
     peerType: ['dialogs', 'contacts'],
     containerProps: {ref: (el) => popupContainerEl = el},
     onSelect,

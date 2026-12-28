@@ -1,5 +1,5 @@
 <script setup vapor>
-import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import {getIconContent} from '@components/icon';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
@@ -12,7 +12,7 @@ const props = defineProps({
 const i18n = createI18nAdapter();
 const inputs = ref();
 const sendButton = ref();
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 let inputField;
 let unsubscribe;
 

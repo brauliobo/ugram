@@ -1,5 +1,5 @@
 <script setup vapor>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
@@ -14,7 +14,7 @@ const props = defineProps({
 const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const picker = props.popupProps.pickerController;
-const snapshot = ref(picker ? picker.getSnapshot() : {
+const snapshot = shallowRef(picker ? picker.getSnapshot() : {
   mode: 'legacy',
   query: '',
   rows: [],
