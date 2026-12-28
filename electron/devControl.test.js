@@ -18,30 +18,103 @@ const {
   startDevControl
 } = require('./devControl');
 
-function createWindow() {
-  const debuggerApi = {
+function createDebuggerMock(defaultValue = 42) {
+  return {
     attach:      vi.fn(),
     detach:      vi.fn(),
     isAttached:  vi.fn(() => false),
-    sendCommand: vi.fn(async() => ({result: {type: 'number', value: 42}}))
+    sendCommand: vi.fn(async() => ({result: {type: 'number', value: defaultValue}}))
   };
+}
+
+function createWindow() {
+  const debuggerApi = createDebuggerMock(42);
+  let bounds = {x: 1, y: 2, width: 800, height: 600};
+  const pngBuffer = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
   const window = {
-    close:         vi.fn(),
-    focus:         vi.fn(),
-    getBounds:     vi.fn(() => ({x: 1, y: 2, width: 800, height: 600})),
-    isDestroyed:   vi.fn(() => false),
-    isFocused:     vi.fn(() => true),
-    isMaximized:   vi.fn(() => false),
-    isMinimized:   vi.fn(() => false),
-    isVisible:     vi.fn(() => true),
-    maximize:      vi.fn(),
-    minimize:      vi.fn(),
-    restore:       vi.fn(),
-    unmaximize:    vi.fn(),
-    webContents:   {debugger: debuggerApi}
+    close:       vi.fn(),
+    focus:       vi.fn(),
+    getBounds:   vi.fn(() => ({...bounds})),
+    setBounds:   vi.fn((next) => {
+      bounds = {...next};
+    }),
+    isDestroyed: vi.fn(() => false),
+    isFocused:   vi.fn(() => true),
+    isMaximized: vi.fn(() => false),
+    isMinimized: vi.fn(() => false),
+    isVisible:   vi.fn(() => true),
+    maximize:    vi.fn(),
+    minimize:    vi.fn(),
+    restore:     vi.fn(),
+    unmaximize:  vi.fn(),
+    webContents: {
+      debugger:          debuggerApi,
+      capturePage:       vi.fn(async() => ({toPNG: () => pngBuffer, getSize: () => ({width: 800, height: 600})})),
+      executeJavaScript: vi.fn(async(code) => `ran:${code}`),
+      getTitle:          vi.fn(() => 'Ugram'),
+      getURL:            vi.fn(() => 'http://localhost:18180/'),
+      openDevTools:      vi.fn()
+    }
   };
 
-  return {debuggerApi, window};
+  return {debuggerApi, pngBuffer, window};
+}
+
+function createMultimodalMock() {
+  const xDebugger = createDebuggerMock(99);
+  const xPng = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  const xWebContents = {
+    debugger:          xDebugger,
+    capturePage:       vi.fn(async() => ({toPNG: () => xPng, getSize: () => ({width: 1000, height: 700})})),
+    executeJavaScript: vi.fn(async(code) => `x:${code}`),
+    openDevTools:      vi.fn()
+  };
+
+  const state = {
+    activeMode:     'telegram',
+    overlayVisible: false,
+    bounds:         {x: 0, y: 40, width: 800, height: 560}
+  };
+
+  const multimodal = {
+    getState:       vi.fn(() => ({...state})),
+    listViews:      vi.fn(() => [
+      {target: 'telegram', mode: 'telegram', active: state.activeMode === 'telegram', mounted: true, created: true, unreadCount: 0},
+      {target: 'x', mode: 'x', active: state.activeMode === 'x', mounted: state.activeMode === 'x', created: true, unreadCount: 2},
+      {target: 'whatsapp', mode: 'whatsapp', active: state.activeMode === 'whatsapp', mounted: false, created: false, unreadCount: 0}
+    ]),
+    switchMode:     vi.fn(async(mode) => {
+      state.activeMode = mode;
+      return {...state};
+    }),
+    navigate:       vi.fn(async(target, url) => ({target, url})),
+    reload:         vi.fn((target, options) => ({target, reloaded: true, ignoreCache: !!options?.ignoreCache})),
+    goBack:         vi.fn((target) => ({target, moved: 'back'})),
+    goForward:      vi.fn((target) => ({target, moved: 'forward'})),
+    getConsoleLogs: vi.fn((target, opts) => ({target: target || 'telegram', entries: [{level: 'info', message: 'hi'}], clear: !!opts?.clear})),
+    injectScript:   vi.fn(async(target, code) => `injected:${target}:${code}`),
+    openDevTools:   vi.fn((target, opts) => ({target, opened: true, mode: opts?.mode || 'detach'})),
+    getWebContents: vi.fn((target) => target === 'x' ? xWebContents : null)
+  };
+
+  return {multimodal, xDebugger, xWebContents};
+}
+
+function createBridgeMock() {
+  const history = [];
+  return {
+    share:        vi.fn(async(payload) => {
+      const item = {id: 'share-1', ...payload, status: 'delivered'};
+      history.unshift(item);
+      return {item, delivered: true, method: 'ipc-telegram'};
+    }),
+    getHistory:   vi.fn(({limit} = {}) => history.slice(0, limit || 50)),
+    clearHistory: vi.fn(() => {
+      history.length = 0;
+      return {cleared: true, count: 0};
+    })
+  };
 }
 
 function connect(control, options = {}) {
@@ -84,20 +157,28 @@ function expectRejected(control, options) {
   });
 }
 
-async function createControl() {
+async function createControl(extra = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-control-'));
   const metadataPath = path.join(directory, 'control.json');
-  const {debuggerApi, window} = createWindow();
+  const {debuggerApi, pngBuffer, window} = createWindow();
+  const {multimodal, xDebugger} = createMultimodalMock();
+  const bridge = createBridgeMock();
+  const appMock = {getVersion: () => '1.0.0'};
+
   const control = await startDevControl({
     isPackaged:      false,
     loadFromDist:    false,
     explicitEnabled: true,
     metadataPath,
+    rootDir:         directory,
     WebSocketServer,
-    getWindow:       () => window
+    getWindow:       () => window,
+    getMultimodal:   () => (extra.withoutMultimodal ? null : multimodal),
+    getBridge:       () => (extra.withoutBridge ? null : bridge),
+    getApp:          () => appMock
   });
 
-  return {control, debuggerApi, metadataPath, window};
+  return {bridge, control, debuggerApi, directory, metadataPath, multimodal, pngBuffer, window, xDebugger};
 }
 
 describe('Electron development control', () => {
@@ -107,6 +188,7 @@ describe('Electron development control', () => {
     expect(isDevControlEnabled({isPackaged: false, loadFromDist: false, explicitEnabled: '1'})).toBe(false);
     expect(isDevControlEnabled({isPackaged: false, loadFromDist: true, explicitEnabled: true})).toBe(false);
     expect(isDevControlEnabled({isPackaged: true, loadFromDist: false, explicitEnabled: true})).toBe(false);
+    expect(MAX_CONTROL_PAYLOAD).toBe(8 * 1024 * 1024);
   });
 
   it('binds to loopback with a private random token and removes metadata on teardown', async() => {
@@ -146,13 +228,13 @@ describe('Electron development control', () => {
     }
   });
 
-  it('permits only renderer CDP and the fixed native-window allowlist', async() => {
+  it('permits window, renderer CDP, main.evaluate, and rejects unknown methods or oversized responses', async() => {
     const {control, debuggerApi, window} = await createControl();
     const socket = await connect(control);
 
     try {
       await expect(send(socket, {id: 1, method: 'window.getState'})).resolves.toEqual({
-        id: 1,
+        id:     1,
         result: {
           bounds:    {x: 1, y: 2, width: 800, height: 600},
           focused:   true,
@@ -161,14 +243,25 @@ describe('Electron development control', () => {
           visible:   true
         }
       });
-      await expect(send(socket, {id: 2, method: 'window.minimize'})).resolves.toEqual({id: 2, result: null});
+
+      await expect(send(socket, {
+        id:     2,
+        method: 'window.setBounds',
+        params: {width: 1200, height: 900}
+      })).resolves.toMatchObject({
+        id:     2,
+        result: {bounds: {x: 1, y: 2, width: 1200, height: 900}}
+      });
+      expect(window.setBounds).toHaveBeenCalledWith({x: 1, y: 2, width: 1200, height: 900});
+
+      await expect(send(socket, {id: 3, method: 'window.minimize'})).resolves.toEqual({id: 3, result: null});
       expect(window.minimize).toHaveBeenCalledOnce();
 
       await expect(send(socket, {
-        id: 3,
+        id:     4,
         method: 'renderer.evaluate',
         params: {expression: 'document.title.length'}
-      })).resolves.toEqual({id: 3, result: {type: 'number', value: 42}});
+      })).resolves.toEqual({id: 4, result: {type: 'number', value: 42}});
       expect(debuggerApi.attach).toHaveBeenCalledWith('1.3');
       expect(debuggerApi.sendCommand).toHaveBeenCalledWith('Runtime.evaluate', {
         expression:    'document.title.length',
@@ -177,9 +270,15 @@ describe('Electron development control', () => {
         userGesture:   false
       });
 
-      const rejected = await send(socket, {id: 4, method: 'main.evaluate'});
+      await expect(send(socket, {
+        id:     5,
+        method: 'main.evaluate',
+        params: {expression: 'app.getVersion()'}
+      })).resolves.toEqual({id: 5, result: {type: 'string', value: '1.0.0'}});
+
+      const rejected = await send(socket, {id: 6, method: 'unknown.method'});
       expect(rejected).toMatchObject({
-        id: 4,
+        id:    6,
         error: {code: 'CONTROL_REQUEST_REJECTED', message: 'Unsupported control method'}
       });
 
@@ -187,16 +286,93 @@ describe('Electron development control', () => {
         result: {type: 'string', value: 'x'.repeat(MAX_CONTROL_PAYLOAD)}
       });
       await expect(send(socket, {
-        id: 5,
+        id:     7,
         method: 'renderer.evaluate',
         params: {expression: 'document.body.innerText'}
       })).resolves.toEqual({
-        id: 5,
+        id:    7,
         error: {
-          code: 'CONTROL_RESPONSE_TOO_LARGE',
+          code:    'CONTROL_RESPONSE_TOO_LARGE',
           message: 'Control response exceeds the payload limit'
         }
       });
+    } finally {
+      socket.close();
+      await control.close();
+    }
+  });
+
+  it('supports view commands, target-scoped CDP, bridge commands, screenshots, and hot module reload', async() => {
+    const {bridge, control, directory, multimodal, xDebugger} = await createControl();
+    const socket = await connect(control);
+
+    try {
+      const viewsRes = await send(socket, {id: 1, method: 'view.list'});
+      expect(viewsRes.result.activeMode).toBe('telegram');
+      expect(viewsRes.result.views).toHaveLength(3);
+
+      const switchRes = await send(socket, {id: 2, method: 'view.switch', params: {mode: 'x'}});
+      expect(switchRes.result.activeMode).toBe('x');
+
+      const evalX = await send(socket, {id: 3, method: 'renderer.evaluate', params: {target: 'x', expression: '1+1'}});
+      expect(evalX).toEqual({id: 3, result: {type: 'number', value: 99}});
+      expect(xDebugger.attach).toHaveBeenCalledWith('1.3');
+
+      const inputX = await send(socket, {
+        id:     4,
+        method: 'renderer.input',
+        params: {target: 'x', type: 'char', text: 'ok'}
+      });
+      expect(inputX).toEqual({id: 4, result: {command: 'Input.dispatchKeyEvent', type: 'char'}});
+      expect(xDebugger.sendCommand).toHaveBeenCalledWith('Input.dispatchKeyEvent', {type: 'char', text: 'ok'});
+
+      const shotRes = await send(socket, {
+        id:     5,
+        method: 'view.screenshot',
+        params: {target: 'telegram', savePath: 'snap.png', includeBase64: true}
+      });
+      expect(shotRes.result).toMatchObject({
+        target: 'telegram',
+        path:   path.join(directory, 'tmp', 'screenshots', 'snap.png'),
+        width:  800,
+        height: 600
+      });
+      expect(shotRes.result.dataUrl).toMatch(/^data:image\/png;base64,/);
+      const savedBytes = await readFile(shotRes.result.path);
+      expect(savedBytes.length).toBe(shotRes.result.bytes);
+
+      const injectRes = await send(socket, {
+        id:     6,
+        method: 'view.injectScript',
+        params: {target: 'x', code: 'window.__patched = true'}
+      });
+      expect(injectRes.result).toEqual({target: 'x', value: 'injected:x:window.__patched = true'});
+
+      const shareRes = await send(socket, {
+        id:     7,
+        method: 'bridge.share',
+        params: {source: 'x', target: 'telegram', text: 'hello'}
+      });
+      expect(shareRes.result.delivered).toBe(true);
+      expect(bridge.share).toHaveBeenCalledOnce();
+
+      const listRes = await send(socket, {id: 8, method: 'bridge.list', params: {limit: 5}});
+      expect(listRes.result.items).toHaveLength(1);
+
+      const clearRes = await send(socket, {id: 9, method: 'bridge.clear'});
+      expect(clearRes.result).toEqual({cleared: true, count: 0});
+
+      const consoleRes = await send(socket, {id: 10, method: 'view.console', params: {target: 'telegram', limit: 10}});
+      expect(consoleRes.result.entries).toHaveLength(1);
+      expect(multimodal.getConsoleLogs).toHaveBeenCalledWith('telegram', {limit: 10, clear: false});
+
+      const reloadRes = await send(socket, {id: 11, method: 'control.reloadModules'});
+      expect(reloadRes.result.reloaded).toContain('devControlHandlers.js');
+      expect(typeof reloadRes.result.reloadedAt).toBe('number');
+
+      // Verify socket remains open and functional right after hot reload
+      const postReloadState = await send(socket, {id: 12, method: 'window.getState'});
+      expect(postReloadState.result.visible).toBe(true);
     } finally {
       socket.close();
       await control.close();
