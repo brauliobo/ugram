@@ -46,10 +46,12 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{
   scheme:     APP_PROTOCOL,
   privileges: {
-    standard:        true,
-    secure:          true,
-    supportFetchAPI: true,
-    corsEnabled:     true
+    standard:            true,
+    secure:              true,
+    supportFetchAPI:     true,
+    corsEnabled:         true,
+    allowServiceWorkers: true,
+    stream:              true
   }
 }]);
 

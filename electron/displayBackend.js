@@ -26,10 +26,11 @@ function getDisplayBackend({platform = process.platform, env = process.env} = {}
 }
 
 const WAYLAND_WEBRTC_FEATURE = 'WebRTCPipeWireCapturer';
+const WAYLAND_DISABLE_VULKAN_FEATURE = 'Vulkan';
 
-function appendEnableFeature(commandLine, feature) {
+function appendFeatureSwitch(commandLine, switchName, feature) {
   const existing = typeof commandLine.getSwitchValue === 'function'
-    ? (commandLine.getSwitchValue('enable-features') || '')
+    ? (commandLine.getSwitchValue(switchName) || '')
     : '';
   const features = existing
     .split(',')
@@ -41,7 +42,7 @@ function appendEnableFeature(commandLine, feature) {
   }
 
   features.push(feature);
-  commandLine.appendSwitch('enable-features', features.join(','));
+  commandLine.appendSwitch(switchName, features.join(','));
 }
 
 function configureDisplayBackend(commandLine, options) {
@@ -55,7 +56,8 @@ function configureDisplayBackend(commandLine, options) {
   commandLine.appendSwitch('ozone-platform-hint', backend);
 
   if(backend === 'wayland') {
-    appendEnableFeature(commandLine, WAYLAND_WEBRTC_FEATURE);
+    appendFeatureSwitch(commandLine, 'enable-features', WAYLAND_WEBRTC_FEATURE);
+    appendFeatureSwitch(commandLine, 'disable-features', WAYLAND_DISABLE_VULKAN_FEATURE);
   }
 }
 
@@ -69,6 +71,7 @@ function getElectronLaunchArgs(args = [], options) {
   const switches = [`--ozone-platform=${backend}`, `--ozone-platform-hint=${backend}`];
   if(backend === 'wayland') {
     switches.push(`--enable-features=${WAYLAND_WEBRTC_FEATURE}`);
+    switches.push(`--disable-features=${WAYLAND_DISABLE_VULKAN_FEATURE}`);
   }
 
   return [...switches, ...args];

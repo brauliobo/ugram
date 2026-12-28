@@ -49,8 +49,11 @@ describe('Electron Linux display backend', () => {
     expect(commandLine.appendSwitch).not.toHaveBeenCalledWith('enable-features', expect.anything());
   });
 
-  it('enables WebRTCPipeWireCapturer on Linux Wayland without duplicating features', () => {
-    const commandLine = {appendSwitch: vi.fn(), getSwitchValue: vi.fn(() => 'UseOzonePlatform')};
+  it('enables WebRTCPipeWireCapturer and disables Vulkan on Linux Wayland without duplicating features', () => {
+    const commandLine = {
+      appendSwitch:   vi.fn(),
+      getSwitchValue: vi.fn((name) => name === 'enable-features' ? 'UseOzonePlatform' : '')
+    };
 
     configureDisplayBackend(commandLine, {
       platform: 'linux',
@@ -60,6 +63,7 @@ describe('Electron Linux display backend', () => {
     expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform', 'wayland');
     expect(commandLine.appendSwitch).toHaveBeenCalledWith('ozone-platform-hint', 'wayland');
     expect(commandLine.appendSwitch).toHaveBeenCalledWith('enable-features', 'UseOzonePlatform,WebRTCPipeWireCapturer');
+    expect(commandLine.appendSwitch).toHaveBeenCalledWith('disable-features', 'Vulkan');
   });
 
   it('prepends launch switches without changing Darwin arguments', () => {
@@ -70,7 +74,13 @@ describe('Electron Linux display backend', () => {
     expect(getElectronLaunchArgs(['.'], {
       platform: 'linux',
       env:      {WAYLAND_DISPLAY: 'wayland-0'}
-    })).toEqual(['--ozone-platform=wayland', '--ozone-platform-hint=wayland', '--enable-features=WebRTCPipeWireCapturer', '.']);
+    })).toEqual([
+      '--ozone-platform=wayland',
+      '--ozone-platform-hint=wayland',
+      '--enable-features=WebRTCPipeWireCapturer',
+      '--disable-features=Vulkan',
+      '.'
+    ]);
     expect(getElectronLaunchArgs(['.'], {
       platform: 'darwin',
       env:      {DISPLAY: ':99'}
