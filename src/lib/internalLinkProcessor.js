@@ -31,7 +31,6 @@ import appSidebarRight from '@components/sidebarRight';
 import pause from '@helpers/schedulers/pause';
 import namedPromises from '@helpers/namedPromises';
 import { openInstantViewInAppBrowser } from '@components/browser';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import appSidebarLeft from '@components/sidebarLeft';
 import { AppContactsTab } from '@components/solidJsTabs/tabs';
@@ -499,8 +498,7 @@ export class InternalLinkProcessor {
         };
         this.processInstantViewLink = (link) => {
             openInstantViewInAppBrowser({
-                cachedPage: link.url,
-                HotReloadGuardProvider: SolidJSHotReloadGuardProvider
+                cachedPage: link.url
             });
         };
     }

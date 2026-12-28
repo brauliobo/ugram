@@ -10,8 +10,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 const mocks = vi.hoisted(() => ({
     confirmationPopup: vi.fn()
 }));
-vi.mock('@lib/solidjs/hotReloadGuard', () => ({
-    useHotReloadGuard: () => ({ confirmationPopup: mocks.confirmationPopup })
+vi.mock('@components/confirmationPopup', () => ({
+  default: mocks.confirmationPopup
 }));
 import useIsConfirmationNeededOnClose from '@hooks/useIsConfirmationNeededOnClose';
 describe('useIsConfirmationNeededOnClose', () => {

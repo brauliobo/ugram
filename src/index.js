@@ -55,7 +55,7 @@ import commonStateStorage from '@lib/commonStateStorage';
 import {appSettingsSource, setAppSettingsSilent} from '@stores/appSettings';
 import { isUserCollapsedLeft } from '@helpers/updateColumnWidths';
 import { useMediaSizes } from '@helpers/mediaSizes';
-import useHasFoldersSidebar, { useIsSidebarCollapsed } from '@helpers/solid/foldersSidebar';
+import useHasFoldersSidebar, {useIsSidebarCollapsed} from '@stores/foldersSidebar';
 import appNavigationController from '@components/appNavigationController';
 import { preventCrossTabDynamicImportDeadlock } from '@helpers/preventDeadlock';
 import appChatBackground from '@components/chat/bubbles/chatBackground';

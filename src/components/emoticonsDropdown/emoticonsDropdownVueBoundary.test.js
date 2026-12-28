@@ -160,8 +160,7 @@ describe('emoticons dropdown Vue boundary', () => {
 
   it('retires the Solid search owner after removing its HMR consumer', () => {
     expect(existsSync(resolve(root, 'src/components/emoticonsDropdown/search.jsx'))).toBe(false);
-    expect(readFileSync(resolve(root, 'src/lib/solidjs/hotReloadGuardProvider.jsx'), 'utf8'))
-      .not.toContain('@components/emoticonsDropdown/search');
+    expect(existsSync(resolve(root, 'src/lib/solidjs/hotReloadGuardProvider.jsx'))).toBe(false);
   });
 
   it('keeps the live dropdown integration free of legacy mount and Solid cleanup owners', () => {

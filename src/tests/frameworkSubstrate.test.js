@@ -1,8 +1,7 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import mediaSizes, {useMediaSizes} from '@helpers/mediaSizes';
 import scrollbarWidth from '@helpers/dom/scrollbarWidth';
-import createUnifiedSignal from '@helpers/solid/createUnifiedSignal';
 
 const source = (relativePath) => readFileSync(resolve(process.cwd(), relativePath), 'utf8');
 
@@ -24,30 +23,18 @@ const neutralSubstrateFiles = [
   'src/environment/overlayScrollSupport.js',
   'src/helpers/dom/scrollbarWidth.js',
   'src/helpers/mediaSizes.js',
-  'src/helpers/solid/createUnifiedSignal.js',
-  'src/helpers/solid/requestRAF.js',
-  'src/helpers/solid/untrackActions.js',
   'src/index.js',
   'src/lib/apiManagerProxy.js',
+  'src/lib/appDialogsManager.js',
   'src/lib/appImManager.js',
   'src/lib/appManagers/utils/useLockScreenShortcut.js',
   'src/lib/mainWorker/useAutoLock.js',
   'src/lib/richTextProcessor/wrapEmojiText.js',
   'src/lib/richTextProcessor/wrapRichText.js',
-  'src/lib/solidjs/hotReloadGuard.js',
   'src/lib/uiNotificationsManager.js'
 ];
 
 describe('framework-neutral substrate', () => {
-  it('uses an imperative getter/setter contract without losing updater semantics', () => {
-    const signal = createUnifiedSignal(1);
-
-    expect(signal()).toBe(1);
-    expect(signal(2)).toBe(2);
-    expect(signal((value) => value + 3)).toBe(5);
-    expect(signal()).toBe(5);
-  });
-
   it('exposes one live media-size owner to legacy and Vue callers', () => {
     expect(useMediaSizes()).toBe(mediaSizes);
     expect(typeof mediaSizes.addEventListener).toBe('function');
@@ -72,14 +59,10 @@ describe('framework-neutral substrate', () => {
     }
   });
 
-  it('records the remaining intentional compatibility boundaries', () => {
-    expect(source('src/helpers/solid/appSettings.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/helpers/solid/folders.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/helpers/solid/peers.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/hooks/useProfileColors.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/lib/solidjs/compatibilityBoundary.js')).toMatch(/from 'solid-js'/);
-    expect(source('src/lib/appDialogsManager.js')).toMatch(/from 'solid-js\/web'/);
-    expect(source('src/lib/appDialogsManager.js')).not.toMatch(/from 'solid-js\/store'/);
+  it('confirms legacy Solid compatibility boundaries have been removed', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/helpers/solid'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/lib/solidjs'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/hooks/useProfileColors.js'))).toBe(false);
     expect(source('src/lib/uiNotificationsManager.js')).toMatch(/joinDeepPath\('settings', 'notifications'\)/);
   });
 });

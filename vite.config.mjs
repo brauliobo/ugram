@@ -1,10 +1,8 @@
 import {defineConfig} from 'vite';
 import vuePlugin from '@vitejs/plugin-vue';
 import * as vueCompilerSfc from '@vue/compiler-sfc';
-import solidPlugin from 'vite-plugin-solid';
 import handlebars from 'vite-plugin-handlebars';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-// import devtools from 'solid-devtools/vite'
 import path, {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {copyFileSync, existsSync, readFileSync} from 'node:fs';
@@ -88,12 +86,6 @@ const serverOptions = {
   } : undefined
 };
 
-const SOLID_SRC_PATH = 'src/solid/packages/solid';
-const SOLID_BUILT_PATH = 'src/vendor/solid';
-const USE_SOLID_SRC = false;
-const SOLID_PATH = USE_SOLID_SRC ? SOLID_SRC_PATH : SOLID_BUILT_PATH;
-const USE_OWN_SOLID = existsSync(resolve(rootDir, SOLID_PATH));
-
 const NO_MINIFY = false;
 const USE_SOURCEMAP = process.env.NO_SOURCEMAP !== '1';
 const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
@@ -102,7 +94,6 @@ const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
 } : undefined;
 
 const ADDITIONAL_ALIASES = {
-  'solid-transition-group': resolve(rootDir, 'src/vendor/solid-transition-group'),
   '@components': resolve(rootDir, 'src/components'),
   '@helpers': resolve(rootDir, 'src/helpers'),
   '@hooks': resolve(rootDir, 'src/hooks'),
@@ -123,18 +114,8 @@ const VUE_VAPOR_RUNTIME = resolve(
     : 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.prod.js'
 );
 
-if(USE_OWN_SOLID) {
-  console.log('using own solid', SOLID_PATH, 'built', !USE_SOLID_SRC);
-} else {
-  console.log('using original solid');
-}
-
 export default defineConfig({
   plugins: [
-    // devtools({
-    //   /* features options - all disabled by default */
-    //   autoname: true // e.g. enable autoname
-    // }),
     process.env.VITEST || process.env.TWEB_PREVIEW ? undefined : devChecks(rootDir),
     fontAssetsPlugin(),
     vuePlugin({
@@ -143,7 +124,6 @@ export default defineConfig({
         vapor: true
       }
     }),
-    solidPlugin(),
     handlebarsPlugin,
     USE_SELF_SIGNED_CERTS ? basicSsl(BASIC_SSL_CONFIG) : undefined,
     // Only emit the bundle treemap (stats.html) when explicitly analyzing (ANALYZE=1):
@@ -229,21 +209,9 @@ export default defineConfig({
     }
   },
   resolve: {
-    // conditions: ['development', 'browser'],
     alias: [
       {find: /^vue$/, replacement: VUE_VAPOR_RUNTIME},
-      ...Object.entries(USE_OWN_SOLID ? {
-      'rxcore': resolve(rootDir, SOLID_PATH, 'web/core'),
-      // Vite 8 no longer sniffs aliased package formats. Point directly at the
-      // browser builds so Solid's `module` field cannot select server.js.
-      'solid-js/jsx-runtime': resolve(rootDir, SOLID_PATH, 'dist', isDEV ? 'dev.js' : 'solid.js'),
-      'solid-js/html': resolve(rootDir, SOLID_PATH, 'html/dist/html.js'),
-      'solid-js/h': resolve(rootDir, SOLID_PATH, 'h/dist/h.js'),
-      'solid-js/web': resolve(rootDir, SOLID_PATH, 'web/dist', isDEV ? 'dev.js' : 'web.js'),
-      'solid-js/store': resolve(rootDir, SOLID_PATH, 'store/dist', isDEV ? 'dev.js' : 'store.js'),
-      'solid-js': resolve(rootDir, SOLID_PATH, 'dist', isDEV ? 'dev.js' : 'solid.js'),
-      ...ADDITIONAL_ALIASES
-      } : ADDITIONAL_ALIASES).map(([find, replacement]) => ({find, replacement}))
+      ...Object.entries(ADDITIONAL_ALIASES).map(([find, replacement]) => ({find, replacement}))
     ]
   }
 });

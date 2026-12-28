@@ -10,7 +10,6 @@ import {communitiesStore} from '@stores/communities';
 import {mountCommunityAvatar} from '@components/communities/communityAvatar';
 import styles from '@components/communities/communityPeerDialogList.module.scss';
 import sharedStyles from '@components/communities/communityShared.module.scss';
-import {observeSolidCompatibility, registerSolidCompatibilityCleanup} from '@lib/solidjs/compatibilityBoundary';
 import {i18n} from '@lib/langPack';
 
 function getClassTokens(value) {
@@ -264,7 +263,6 @@ function createDialogRecord(props, list, peerId, initialItem, rightActionRows, g
 }
 
 export default function CommunityPeerDialogList(initialProps = {}) {
-  const sourceProps = initialProps;
   let props = initialProps;
   const list = appDialogsManager.createChatList();
   const records = new Map();
@@ -335,25 +333,14 @@ export default function CommunityPeerDialogList(initialProps = {}) {
   list.dispose = () => {
     if(disposed) return;
     disposed = true;
-    observerDispose?.();
     list.removeEventListener('click', onListClick, {capture: true});
     records.forEach((record) => record.dispose());
     records.clear();
     rightResizeObserver?.disconnect();
     rightActionRows.clear();
   };
-  registerSolidCompatibilityCleanup(list.dispose);
+  props.middleware?.onClean?.(list.dispose);
   applyProps(props);
-  let observingInitialState = true;
-  const observerDispose = observeSolidCompatibility(
-    () => sourceProps.items,
-    (nextItems) => {
-      if(observingInitialState) return;
-      applyProps({items: nextItems});
-    },
-    sourceProps.middleware?.onClean
-  );
-  observingInitialState = false;
   return list;
 }
 

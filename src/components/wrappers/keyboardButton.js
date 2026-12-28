@@ -15,7 +15,6 @@ import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
 import classNames from '@helpers/string/classNames';
 import showCreateBotPopup from '@components/popups/createBot';
 import confirmationPopup from '@components/confirmationPopup';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { wrapFormattedDuration } from './wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
@@ -219,8 +218,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                             catch (_b) {
                                 return false;
                             }
-                        },
-                        HotReloadGuard: SolidJSHotReloadGuardProvider
+                        }
                     });
                     return;
                 }

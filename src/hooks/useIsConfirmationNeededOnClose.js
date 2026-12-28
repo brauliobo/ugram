@@ -1,7 +1,6 @@
-import { useHotReloadGuard } from '@lib/solidjs/hotReloadGuard';
-const useIsConfirmationNeededOnClose = ({ descriptionLangKey, hasChanges, saveAllSettings, waitForSave }) => {
-    const { confirmationPopup } = useHotReloadGuard();
-    return async () => {
+import confirmationPopup from '@components/confirmationPopup';
+const useIsConfirmationNeededOnClose = ({descriptionLangKey, hasChanges, saveAllSettings, waitForSave}) => {
+    return async() => {
         if (!hasChanges())
             return;
         const saveButton = {

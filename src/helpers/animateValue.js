@@ -1,7 +1,30 @@
 import { defaultEasing } from '@helpers/easings';
 import { lerp } from '@helpers/lerp';
-import { requestRAF } from '@helpers/solid/requestRAF';
-export { simpleEasing } from '@helpers/easings';
+import {fastRaf} from '@helpers/schedulers';
+export {simpleEasing} from '@helpers/easings';
+
+let rafCallbacks = [];
+let isRAFing = false;
+function requestRAF(callback) {
+  rafCallbacks.push(callback);
+  const cleanup = () => {
+    const index = rafCallbacks.indexOf(callback);
+    if(index !== -1) {
+      rafCallbacks.splice(index, 1);
+    }
+  };
+  if(isRAFing) {
+    return cleanup;
+  }
+  isRAFing = true;
+  fastRaf(() => {
+    const savedCallbacks = rafCallbacks;
+    rafCallbacks = [];
+    isRAFing = false;
+    savedCallbacks.forEach((cb) => void cb());
+  });
+  return cleanup;
+}
 export function animateValue(start, end, duration, callback, { easing = defaultEasing, onEnd = () => { } } = {}) {
     let startTime;
     let canceled = false;

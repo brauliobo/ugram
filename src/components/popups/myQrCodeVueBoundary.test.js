@@ -168,11 +168,10 @@ describe('my QR code Vue boundary', () => {
     expect(owner).toContain('export default async function showMyQrCodePopup(peerId = rootScope.myId, options)');
     const consumers = [
       '../../vue/settings/settingsOverviewProfileActions.js',
-      '../../lib/solidjs/hotReloadGuardProvider.jsx',
       '../profile/userProfileDialogProduction.js',
       '../profile/PeerProfile.vue'
     ].map(read).join('\n');
     expect(consumers).not.toContain('@components/popups/myQrCode.jsx');
-    expect(consumers.match(/@components\/popups\/myQrCode/g)).toHaveLength(3);
+    expect(consumers.match(/@components\/popups\/myQrCode/g)).toHaveLength(2);
   });
 });

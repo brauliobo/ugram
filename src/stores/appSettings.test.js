@@ -1,8 +1,6 @@
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {createRoot, createEffect} from 'solid-js';
-import {createAppSettingsSource, setAppSettingsSilent} from '@stores/appSettings';
-import {appSettings as solidAppSettings} from '@helpers/solid/appSettings';
+import {createAppSettingsSource} from '@stores/appSettings';
 
 function readSources(directory) {
   return readdirSync(directory, {withFileTypes: true}).flatMap((entry) => {
@@ -91,30 +89,15 @@ describe('framework-neutral app settings source', () => {
     expect(persist).toHaveBeenCalledWith('settings', root);
   });
 
-  it('keeps the legacy Solid bridge reactive while neutral state remains authoritative', () => {
-    const observed = [];
-    const dispose = createRoot((dispose) => {
-      createEffect(() => observed.push(solidAppSettings.__appSettingsTest?.value));
-      return dispose;
-    });
-
-    setAppSettingsSilent('__appSettingsTest', 'value', 1);
-    setAppSettingsSilent('__appSettingsTest', 'value', 2);
-    dispose();
-
-    expect(observed).toEqual([undefined, 1, 2]);
-  });
-
   it('keeps the neutral source free of framework ownership and the Vue boundary free of Solid', () => {
     const storeSource = readFileSync(resolve('src/stores/appSettings.js'), 'utf8');
-    const bridgeSource = readFileSync(resolve('src/helpers/solid/appSettings.js'), 'utf8');
     const vueSources = readSources(resolve('src/vue'))
       .filter(({path}) => !path.includes('.test.') && !excludedVueE2eSources.has(path));
     const vueComponents = readSources(resolve('src/components'))
       .filter(({path}) => path.endsWith('.vue'));
 
     expect(storeSource).not.toMatch(/solid-js|createStore|createSignal|createRoot|unwrap\s*\(/);
-    expect(bridgeSource).toMatch(/solid-js\/store/);
+    expect(existsSync(resolve('src/helpers/solid/appSettings.js'))).toBe(false);
     expect(vueSources.filter(({source}) => /solid-js|@helpers\/solid\/appSettings/.test(source))).toEqual([]);
     expect(vueComponents.filter(({source}) => /solid-js|@helpers\/solid\/appSettings/.test(source))).toEqual([]);
   });

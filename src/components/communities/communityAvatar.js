@@ -3,15 +3,12 @@ import CommunityAvatarSurface from '@components/vueTabs/CommunityAvatar.vue';
 import CommunityAvatarEditorSurface from '@components/vueTabs/CommunityAvatarEditor.vue';
 import {getMiddleware} from '@helpers/middleware';
 import {i18n} from '@lib/langPack';
-import {observeSolidCompatibility, registerSolidCompatibilityCleanup, unwrapSolidCompatibility} from '@lib/solidjs/compatibilityBoundary';
 
 export function getCommunityAvatarStyle(size) {
   return {'--community-avatar-size': `${size}px`};
 }
 
 function cloneCommunityValue(value, seen = new Map()) {
-  const unwrapped = unwrapSolidCompatibility(value);
-  if(unwrapped !== value) return cloneCommunityValue(unwrapped, seen);
   if(value === null || typeof value !== 'object') return value;
   if(seen.has(value)) return seen.get(value);
   if(Array.isArray(value)) {
@@ -70,29 +67,18 @@ export function mountCommunityAvatar(target, props = {}) {
   let disposed = false;
   const middleware = props.middleware || middlewareHelper.get();
   handle.update = (nextProps = {}) => {
-      if(disposed) return;
-      mount.unmount();
-      target.replaceChildren();
-      mountSurface({...props, ...nextProps});
-    };
-  let observingInitialState = true;
-  const observerDispose = observeSolidCompatibility(
-    () => [props.community, props.peerId, props.title, props.size, props.decorated],
-    () => {
-      if(observingInitialState) return;
-      handle.update();
-    },
-    middleware?.onClean
-  );
-  observingInitialState = false;
+    if(disposed) return;
+    mount.unmount();
+    target.replaceChildren();
+    mountSurface({...props, ...nextProps});
+  };
   handle.dispose = () => {
-      if(disposed) return;
-      disposed = true;
-      observerDispose();
-      mount.unmount();
-      if(!props.middleware && !props.middlewareHelper) middlewareHelper.destroy();
-    };
-  registerSolidCompatibilityCleanup(handle.dispose);
+    if(disposed) return;
+    disposed = true;
+    mount.unmount();
+    if(!props.middleware && !props.middlewareHelper) middlewareHelper.destroy();
+  };
+  middleware?.onClean?.(handle.dispose);
   return handle;
 }
 

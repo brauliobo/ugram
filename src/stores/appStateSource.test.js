@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it, vi} from 'vitest';
 import {createAppStateSource} from '@stores/appStateSource';
 
@@ -44,16 +44,15 @@ describe('app state source', () => {
     expect(persist).toHaveBeenCalledWith('feature', source.getSnapshot().feature);
   });
 
-  it('keeps neutral ownership and a single explicit Solid compatibility boundary', () => {
+  it('keeps neutral ownership free of Solid compatibility bridges', () => {
     const source = readFileSync('src/stores/appStateSource.js', 'utf8');
     const facade = readFileSync('src/stores/appState.js', 'utf8');
-    const adapter = readFileSync('src/helpers/solid/useAppState.js', 'utf8');
 
     expect(source).not.toContain("from 'solid-js'");
     expect(source).not.toContain("from 'solid-js/store'");
     expect(source).toContain("from '@helpers/observableSnapshot'");
     expect(facade).not.toContain("from 'solid-js'");
-    expect(adapter).toContain("from 'solid-js'");
-    expect(adapter).toContain("from 'solid-js/store'");
+    expect(facade).not.toContain('@helpers/solid/useAppState');
+    expect(existsSync('src/helpers/solid/useAppState.js')).toBe(false);
   });
 });

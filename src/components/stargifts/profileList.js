@@ -190,6 +190,7 @@ export function StarGiftsProfileTab(props) {
     render,
     store: model.store,
     actions: model.actions,
+    subscribe: model.subscribe,
     setCollection: (collectionId) => model.actions.setFilters({chosenCollection: collectionId})
   };
 }

@@ -5,7 +5,7 @@ import noop from '@helpers/noop';
 import { FOLDER_ID_ARCHIVE } from '@lib/appManagers/constants';
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@helpers/solid/appSettings';
+import {useAppSettings} from '@stores/appSettings';
 import { archiveDialogTagName } from './archiveDialog';
 import confirmationPopup from './confirmationPopup';
 import createFeatureDetailsIconSticker from './featureDetailsIconSticker';

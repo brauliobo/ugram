@@ -1,5 +1,5 @@
 import {MOUNT_CLASS_TO} from '@config/debug';
-import {useAppSettings} from '@helpers/solid/appSettings';
+import {useAppSettings} from '@stores/appSettings';
 export class LiteMode {
     isEnabled() {
         var _a;

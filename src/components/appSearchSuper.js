@@ -84,7 +84,6 @@ import {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricte
 import {StarGiftsProfileTab} from '@components/stargifts/profileList';
 import wrapSticker from '@components/wrappers/sticker';
 import {getAppState} from '@stores/appStateSource';
-import {createSolidCompatibilityRoot, getFirstElement, observeSolidCompatibility, unwrapSolidCompatibility} from '@lib/solidjs/compatibilityBoundary';
 import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedDialogs';
 import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
@@ -1608,37 +1607,35 @@ export default class AppSearchSuper {
         }
         const middleware = this.middleware.get();
         const promise = deferredPromise();
-        createSolidCompatibilityRoot((dispose) => {
-            middleware.onClean(() => {
-                this.storiesActions = undefined;
-                this.storiesSetAlbum = undefined;
-                dispose();
-                promise.reject();
-            });
-            const {render: storiesList, actions, setAlbum} = StoriesProfileList({
-                peerId: this.searchContext.peerId,
-                pinned: !this.storiesArchive,
-                archive: this.storiesArchive,
-                scrollable: this.scrollable,
-                listenerSetter: this.listenerSetter,
-                withSelection: true,
-                selectionMount: this.navScrollableContainer,
-                onReady: () => {
-                    promise.resolve();
-                    mediaTab.contentTab.append(getFirstElement(storiesList));
-                    this.afterPerforming(1, mediaTab);
-                },
-                onLoad: (loaded) => {
-                    this.loaded[mediaTab.type] = loaded;
-                },
-                onCountChange: (length) => {
-                    this.setCounter(mediaTab.type, length);
-                }
-            });
-            this.storiesActions = actions;
-            this.storiesSetAlbum = setAlbum;
-            this.storiesActions.load();
+        const {render: storiesList, actions, setAlbum} = StoriesProfileList({
+            peerId: this.searchContext.peerId,
+            pinned: !this.storiesArchive,
+            archive: this.storiesArchive,
+            scrollable: this.scrollable,
+            listenerSetter: this.listenerSetter,
+            withSelection: true,
+            selectionMount: this.navScrollableContainer,
+            onReady: () => {
+                promise.resolve();
+                mediaTab.contentTab.append(storiesList);
+                this.afterPerforming(1, mediaTab);
+            },
+            onLoad: (loaded) => {
+                this.loaded[mediaTab.type] = loaded;
+            },
+            onCountChange: (length) => {
+                this.setCounter(mediaTab.type, length);
+            }
         });
+        middleware.onClean(() => {
+            this.storiesActions = undefined;
+            this.storiesSetAlbum = undefined;
+            storiesList.destroy?.();
+            promise.reject();
+        });
+        this.storiesActions = actions;
+        this.storiesSetAlbum = setAlbum;
+        this.storiesActions.load();
         return promise;
     }
     loadSimilarChannels(_a) {
@@ -1919,38 +1916,44 @@ export default class AppSearchSuper {
         if(!mediaTab)
             return Promise.resolve();
         if(!this.stargiftsStore) {
+            var _a, _b;
             const middleware = this.middleware.get();
-            createSolidCompatibilityRoot((dispose) => {
-                var _a, _b;
-                middleware.onClean(() => dispose());
-                const scrollTarget = this.scrollable.container;
-                const {render: giftsList, store, actions, setCollection} = StarGiftsProfileTab({
-                    peerId: this.searchContext.peerId,
-                    scrollParent: scrollTarget,
-                    onCountChange: (count) => {
-                        this.setCounter('gifts', count);
-                        mediaTab.menuTab.classList.toggle('hide', count === 0);
-                        let needChangeActive = false;
-                        if(count === 0) {
-                            needChangeActive = mediaTab.menuTab.classList.contains('active');
-                            mediaTab.menuTab.classList.remove('active');
-                        }
-                        this.updateContainerHidden(needChangeActive);
+            const scrollTarget = this.scrollable.container;
+            const {render: giftsList, store, actions, setCollection, subscribe} = StarGiftsProfileTab({
+                peerId: this.searchContext.peerId,
+                scrollParent: scrollTarget,
+                onCountChange: (count) => {
+                    this.setCounter('gifts', count);
+                    mediaTab.menuTab.classList.toggle('hide', count === 0);
+                    let needChangeActive = false;
+                    if(count === 0) {
+                        needChangeActive = mediaTab.menuTab.classList.contains('active');
+                        mediaTab.menuTab.classList.remove('active');
                     }
-                });
-                observeSolidCompatibility(() => store.items, (items) => {
-                    if(items.length > 0 && store.chosenCollection === ALL_COLLECTIONS_ID) {
-                        this.setPinnedGifts(unwrapSolidCompatibility(items));
-                    }
-                }, middleware.onClean);
-                this.stargiftsStore = store;
-                this.stargiftsActions = actions;
-                this.stargiftsSetCollection = setCollection;
-                mediaTab.itemsTab.append(getFirstElement(giftsList));
-                if(((_a = this.mediaTab) === null || _a === void 0 ? void 0 : _a.type) === 'gifts') {
-                    (_b = this.onChangeTab) === null || _b === void 0 ? void 0 : _b.call(this, this.mediaTab);
+                    this.updateContainerHidden(needChangeActive);
                 }
             });
+            let lastItems = store.items;
+            const unsubscribe = subscribe(() => {
+                const items = store.items;
+                if(items !== lastItems) {
+                    lastItems = items;
+                    if(items.length > 0 && store.chosenCollection === ALL_COLLECTIONS_ID) {
+                        this.setPinnedGifts(items.slice());
+                    }
+                }
+            });
+            middleware.onClean(() => {
+                unsubscribe();
+                giftsList.destroy?.();
+            });
+            this.stargiftsStore = store;
+            this.stargiftsActions = actions;
+            this.stargiftsSetCollection = setCollection;
+            mediaTab.itemsTab.append(giftsList);
+            if(((_a = this.mediaTab) === null || _a === void 0 ? void 0 : _a.type) === 'gifts') {
+                (_b = this.onChangeTab) === null || _b === void 0 ? void 0 : _b.call(this, this.mediaTab);
+            }
             return Promise.resolve();
         }
         if(this.stargiftsStore.loading || this.stargiftsStore.loaded) {

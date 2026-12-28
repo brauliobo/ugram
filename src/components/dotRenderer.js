@@ -9,7 +9,6 @@ import customProperties from '@helpers/dom/customProperties';
 import getUnsafeRandomInt from '@helpers/number/getUnsafeRandomInt';
 import {doubleRaf} from '@helpers/schedulers';
 import withTimeout from '@helpers/schedulers/withTimeout';
-import readValue from '@helpers/solid/readValue';
 import {applyColorOnContext} from '@lib/lottie/lottiePlayer';
 import rootScope from '@lib/rootScope';
 import animationIntersector from '@components/animationIntersector';
@@ -748,7 +747,8 @@ export default class DotRenderer {
   }
 
   static getInlineSpoilerParticleColor(element) {
-    const property = readValue(this.inlineSpoilerTextColors.get(element));
+    const rawProperty = this.inlineSpoilerTextColors.get(element);
+    const property = typeof rawProperty === 'function' ? rawProperty() : rawProperty;
     const paletteColor = property && document.documentElement.style.getPropertyValue('--' + property);
     if(paletteColor?.startsWith('#')) return paletteColor;
     return property ? customProperties.getPropertyAsColor(property) : getComputedStyle(element).color;

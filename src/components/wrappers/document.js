@@ -25,7 +25,6 @@ import wrapPhoto from '@components/wrappers/photo';
 import wrapSenderToPeer from '@components/wrappers/senderToPeer';
 import wrapSentTime from '@components/wrappers/sentTime';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
-import SolidJSHotReloadGuardProvider from '@lib/solidjs/hotReloadGuardProvider';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
 rootScope.addEventListener('document_downloading', (docId) => {
     const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
@@ -258,8 +257,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 download = appDownloadManager.downloadMedia({ media: doc, queueId });
                 download.then(readBlobAsText).then((raw) => {
                     openMarkdownInstantView({
-                        raw,
-                        HotReloadGuardProvider: SolidJSHotReloadGuardProvider
+                        raw
                     });
                 }).catch(noop);
             }

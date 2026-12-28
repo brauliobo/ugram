@@ -56,13 +56,6 @@ vi.mock('@lib/rootScope', () => ({
         dispatchEvent: vi.fn()
     }
 }));
-vi.mock('@lib/solidjs/hotReloadGuardProvider', () => ({
-    default: class {
-    }
-}));
-vi.mock('@lib/solidjs/runWithHotReloadGuard', () => ({
-    runWithHotReloadGuard: (callback) => callback()
-}));
 vi.mock('@stores/communities', () => ({
     useCommunities: () => ({}),
     useCommunityDialogs: () => ({})

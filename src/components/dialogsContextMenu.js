@@ -1,6 +1,6 @@
 import appDialogsManager, { findDialogListElement } from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
-import { useAppSettings } from '@helpers/solid/appSettings';
+import {useAppSettings} from '@stores/appSettings';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import { i18n } from '@lib/langPack';
 import { toastNew } from '@components/toast';
