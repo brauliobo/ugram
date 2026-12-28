@@ -65,6 +65,8 @@ var I18n;
     I18n.countriesList = [];
     let pluralRules;
     let cacheLangPackPromise;
+    let localFallbackStringsPromise;
+    let localFallbackStrings;
     let lastRequestedLangCode;
     let lastRequestedNormalizedLangCode;
     let lastAppliedLangCode;
@@ -110,8 +112,27 @@ var I18n;
         ]).then(([langPack]) => langPack);
     }
     I18n.getCacheLangPack = getCacheLangPack;
+    function loadLocalFallbackStrings() {
+        if(localFallbackStrings) {
+            return Promise.resolve(localFallbackStrings);
+        }
+        return localFallbackStringsPromise || (localFallbackStringsPromise = Promise.all([
+            import('../lang'),
+            import('../langSign')
+        ]).then(([lang, langSign]) => {
+            const strings = [];
+            formatLocalStrings(lang.default, strings);
+            formatLocalStrings(langSign.default, strings);
+            localFallbackStrings = strings;
+            return strings;
+        }));
+    }
+    I18n.loadLocalFallbackStrings = loadLocalFallbackStrings;
     function getCacheLangPackAndApply() {
-        return cacheLangPackPromise || (cacheLangPackPromise = getCacheLangPack(true).then(async(langPack) => {
+        return cacheLangPackPromise || (cacheLangPackPromise = Promise.all([
+            getCacheLangPack(true),
+            loadLocalFallbackStrings()
+        ]).then(async([langPack]) => {
             if (!langPack) {
                 langPack = await loadLocalLangPack();
                 langPack = await saveLangPack(langPack, false);
@@ -161,18 +182,14 @@ var I18n;
     function loadLocalLangPack() {
         const defaultCode = App.langPackCode;
         return Promise.all([
-            import('../lang'),
-            import('../langSign'),
+            loadLocalFallbackStrings(),
             import('../countries')
-        ]).then(([lang, langSign, countries]) => {
-            const strings = [];
-            formatLocalStrings(lang.default, strings);
-            formatLocalStrings(langSign.default, strings);
+        ]).then(([strings, countries]) => {
             const langPack = {
                 _: 'langPackDifference',
                 from_version: 0,
                 lang_code: defaultCode,
-                strings,
+                strings: strings.slice(),
                 version: App.langPackVersion,
                 countries: countries.default,
                 localVersion: App.langPackLocalVersion
@@ -275,6 +292,11 @@ var I18n;
             pluralRules = new Intl.PluralRules(langPack.lang_code.split('-', 1)[0]);
         }
         I18n.strings.clear();
+        if (localFallbackStrings) {
+            for (const string of localFallbackStrings) {
+                I18n.strings.set(string.key, string);
+            }
+        }
         for (const string of langPack.strings) {
             I18n.strings.set(string.key, string);
         }

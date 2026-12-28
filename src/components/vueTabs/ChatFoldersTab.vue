@@ -1,5 +1,6 @@
 <script setup vapor>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
+import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
 import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import {createChatFoldersController} from '@components/vueTabs/chatFoldersModel';
@@ -52,14 +53,7 @@ function hasCustomTitle(item) {
     return item.filter.id !== 0 && !!(item.filter.title?.text || item.filter.title?.entities?.length);
 }
 function folderIconName(filter) {
-    if(filter.id === 0) return 'all_chats';
-    const flags = filter.pFlags || {};
-    if(flags.bots && !flags.contacts && !flags.non_contacts && !flags.groups && !flags.broadcasts) return 'bots';
-    if(flags.broadcasts && !flags.contacts && !flags.non_contacts && !flags.groups && !flags.bots) return 'channel';
-    if(flags.groups && !flags.contacts && !flags.non_contacts && !flags.broadcasts && !flags.bots) return 'group';
-    if((flags.contacts || flags.non_contacts) && !flags.groups && !flags.broadcasts && !flags.bots) return 'user';
-    if(flags.exclude_read) return 'unread';
-    return 'folder';
+    return getIconForFilter(filter);
 }
 function summaryText(summary) {
     return t(summary.key, summary.args);

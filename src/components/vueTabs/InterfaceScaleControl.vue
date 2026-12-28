@@ -77,6 +77,10 @@ function onScaleInput(event) {
 </template>
 
 <style scoped>
+.interface-scale-control .row.row-with-padding.row-with-icon {
+  padding-inline-start: 4.5rem;
+}
+
 .interface-scale-slider-wrap {
   padding-inline: var(--ds-space-4);
   padding-block: var(--ds-space-2) var(--ds-space-3);
