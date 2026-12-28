@@ -111,16 +111,16 @@ describe('chat automation review store', () => {
     expect(harness.getCurrent).toHaveBeenCalledOnce();
   });
 
-  it('keeps the store neutral and routes its only legacy consumer through one bridge', () => {
+  it('keeps the store neutral and consumed by the neutral sidebar controller', () => {
     const storeSource = fs.readFileSync(path.join(process.cwd(), 'src/stores/chatAutomation.js'), 'utf8');
     const bridgeSource = fs.readFileSync(path.join(process.cwd(), 'src/helpers/solid/useBotConnectionReviews.js'), 'utf8');
-    const consumerSource = fs.readFileSync(path.join(process.cwd(), 'src/components/sidebarLeft/pendingSuggestion.jsx'), 'utf8');
+    const controllerSource = fs.readFileSync(path.join(process.cwd(), 'src/components/sidebarLeft/pendingSuggestionController.js'), 'utf8');
 
     expect(storeSource).toContain('from \'@helpers/observableSnapshot\'');
     expect(storeSource).not.toMatch(/solid-js|createSignal|createRoot|from 'vue'/);
     expect(storeSource).not.toMatch(/finishPeerChange|setPeer|invokeApi|getState\s*\(/);
     expect(bridgeSource).toContain('from \'@helpers/solid/useObservableSnapshot\'');
-    expect(consumerSource).toContain('from \'@helpers/solid/useBotConnectionReviews\'');
-    expect(consumerSource).not.toContain('from \'@stores/chatAutomation\'');
+    expect(controllerSource).toContain('from \'@stores/chatAutomation\'');
+    expect(controllerSource).not.toContain('from \'solid-js\'');
   });
 });

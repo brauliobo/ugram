@@ -15,10 +15,14 @@ describe('sidebar-left compatibility Vapor boundary', () => {
     expect(owners).not.toMatch(/solid-js|solid-js\/web|createApp|createVaporApp|vaporInteropPlugin/);
   });
 
-  it('keeps all migrated sidebar surfaces on Vue 3 Vapor and Pug', () => {
+  it('keeps migrated sidebar surfaces on Vue 3 Vapor and Pug and removes retired JSX owners', () => {
     [
       'sidebarLeft/PendingSuggestion.vue',
       'sidebarLeft/PendingSuggestionHost.vue',
+      'sidebarLeft/FrozenSuggestion.vue',
+      'sidebarLeft/NotificationsSuggestion.vue',
+      'sidebarLeft/PasskeySetupSuggestion.vue',
+      'sidebarLeft/AccountsLimitPopupContent.vue',
       'sidebarLeft/NewAuthorization.vue',
       'sidebarLeft/AuthorizationPreventedPopup.vue',
       'vueTabs/BotConnectionReviewSuggestion.vue'
@@ -30,14 +34,15 @@ describe('sidebar-left compatibility Vapor boundary', () => {
     });
   });
 
-  it('keeps static-dead legacy rendering owners outside the live bridge', () => {
+  it('removes retired suggestion JSX owners and keeps remaining legacy files outside the live bridge', () => {
     [
       'sidebarLeft/frozenSuggestion.jsx',
       'sidebarLeft/notificationsSuggestion.jsx',
       'sidebarLeft/passkeySetupSuggestion.jsx',
-      'sidebarLeft/pendingSuggestionItem.jsx'
-    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(true));
-    expect(read('sidebarLeft/pendingSuggestion.jsx')).toMatch(/solid-js|createEffect|render\s*\(/);
+      'sidebarLeft/pendingSuggestion.jsx',
+      'sidebarLeft/pendingSuggestionItem.jsx',
+      'sidebarLeft/accountsLimitPopupContent.jsx'
+    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(false));
     expect(read('sidebarLeft/newAuthorization.jsx')).toMatch(/solid-js|createEffect|render\s*\(/);
   });
 });

@@ -110,7 +110,7 @@ describe('promo store', () => {
   it('keeps the store framework neutral across legacy and native callers', () => {
     const storeSource = fs.readFileSync(path.join(process.cwd(), 'src/stores/promo.js'), 'utf8');
     const callerPaths = [
-      'src/components/sidebarLeft/passkeySetupSuggestion.jsx',
+      'src/components/sidebarLeft/passkeySetupSuggestion.js',
       'src/components/sidebarLeft/emailSetupSuggestion.js',
       'src/components/sidebarLeft/birthdaySuggestionsController.js'
     ];

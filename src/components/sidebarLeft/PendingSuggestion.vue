@@ -1,8 +1,7 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
-import styles from '@components/sidebarLeft/pendingSuggestion.module.scss';
+import SidebarSuggestionBanner from '@/vue/sidebar/SidebarSuggestionBanner.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -22,6 +21,7 @@ const config = computed(() => {
   const value = values[props.kind] || values.notifications;
   return {
     closable: props.kind !== 'frozen',
+    closeLabel: i18n.t('Close'),
     emoji: value.emoji,
     subtitle: i18n.t(value.subtitle),
     title: i18n.t(value.title, [value.emoji])
@@ -32,8 +32,7 @@ function activate() {
   void props.controller.activate(props.kind);
 }
 
-function dismiss(event) {
-  event.stopPropagation();
+function dismiss() {
   props.controller.dismiss(props.kind);
 }
 
@@ -46,36 +45,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-template(v-if="snapshot.collapsed")
-  button(
-    type="button"
-    :class="[styles.collapsed, 'hover-effect']"
-    :aria-label="config.title"
-    data-testid="pending-suggestion-collapsed"
-    @click="activate"
-  )
-    span.emoji(aria-hidden="true") {{ config.emoji }}
-.row.row-with-padding.row-clickable.hover-effect(
-  v-else
-  :class="[styles.suggestion, styles.secondary]"
-  role="button"
-  tabindex="0"
-  :aria-label="config.title"
-  data-testid="pending-suggestion"
-  @click="activate"
-  @keydown.enter.prevent="activate"
-  @keydown.space.prevent="activate"
+SidebarSuggestionBanner(
+  :closable="config.closable"
+  :close-label="config.closeLabel"
+  :collapsed="snapshot.collapsed"
+  :emoji="config.emoji"
+  :subtitle="config.subtitle"
+  :title="config.title"
+  @activate="activate"
+  @close="dismiss"
 )
-  .row-title
-    span.text-bold(:class="styles.suggestionTitle") {{ config.title }}
-  .row-subtitle
-    span(:class="styles.suggestionSubtitle") {{ config.subtitle }}
-  button.btn-icon(
-    v-if="config.closable"
-    type="button"
-    :class="styles.close"
-    :aria-label="i18n.t('Close')"
-    @click="dismiss"
-  )
-    span.tgico(aria-hidden="true") {{ getIconContent('close') }}
 </template>
