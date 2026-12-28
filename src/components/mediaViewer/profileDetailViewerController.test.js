@@ -79,13 +79,18 @@ describe('profile detail viewer controller', () => {
 
   it('ignores late avatar results after disposal', async() => {
     let resolveUrl;
+    let markDownloadStarted;
+    const downloadStarted = new Promise((resolve) => markDownloadStarted = resolve);
     const dependencies = createDependencies();
-    dependencies.downloadManager.downloadMediaURL = () => new Promise((resolve) => resolveUrl = resolve);
+    dependencies.downloadManager.downloadMediaURL = () => new Promise((resolve) => {
+      resolveUrl = resolve;
+      markDownloadStarted();
+    });
     const controller = createProfileDetailViewerController({kind: 'avatar', peerId: 42, photo: createPhoto('photo-1')}, dependencies);
     const listener = vi.fn();
     controller.subscribe(listener);
     const refresh = controller.refresh();
-    await Promise.resolve();
+    await downloadStarted;
     controller.dispose();
     resolveUrl('late-url');
     await refresh;

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const TYPOGRAPHY_FILE = path.join(ROOT, 'src/scss/components/_typography.scss');
+const TOKENS_FILE = path.join(ROOT, 'src/scss/components/_tokens.scss');
 const CORE_FILES = [
   'src/scss/partials/_foldersSidebar.scss',
   'src/scss/partials/_row.scss',
@@ -29,17 +30,36 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 describe('centralized typography contract', () => {
   it('defines the complete desktop and responsive semantic role scale', () => {
     const source = fs.readFileSync(TYPOGRAPHY_FILE, 'utf8');
+    const tokens = fs.readFileSync(TOKENS_FILE, 'utf8');
+    const expectedTokens = {
+      'text-xs': '.75rem',
+      'text-base': '.875rem',
+      'text-md': '.9375rem',
+      'text-lg': '1rem',
+      'text-xl': '1.125rem',
+      'text-2xl': '1.375rem',
+      'leading-tight': '1rem',
+      'leading-snug': '1.25rem',
+      'leading-normal': '1.3125rem',
+      'leading-relaxed': '1.375rem',
+      'leading-message': '1.4375rem',
+      'leading-heading': '1.5rem',
+      'leading-display': '1.75rem'
+    };
+    for(const [name, value] of Object.entries(expectedTokens)) {
+      expect(tokens).toContain(`--ds-${name}: ${value};`);
+    }
     const expected = {
-      caption: ['.875rem', '1.1875rem'],
-      secondary: ['.9375rem', '1.25rem'],
-      body: ['1rem', '1.375rem'],
-      'row-title': ['1.0625rem', '1.4375rem'],
-      composer: ['1.0625rem', '1.5rem'],
-      message: ['1.125rem', '1.5625rem'],
-      topbar: ['1.125rem', '1.5rem'],
-      heading: ['1.25rem', '1.625rem'],
-      'profile-name': ['1.375rem', '1.75rem'],
-      display: ['1.5rem', '1.875rem']
+      caption: ['var(--ds-text-xs)', 'var(--ds-leading-tight)'],
+      secondary: ['var(--ds-text-base)', 'var(--ds-leading-snug)'],
+      body: ['var(--ds-text-md)', 'var(--ds-leading-normal)'],
+      'row-title': ['var(--ds-text-md)', 'var(--ds-leading-snug)'],
+      composer: ['var(--ds-text-md)', 'var(--ds-leading-relaxed)'],
+      message: ['var(--ds-text-lg)', 'var(--ds-leading-message)'],
+      topbar: ['var(--ds-text-lg)', 'var(--ds-leading-relaxed)'],
+      heading: ['var(--ds-text-xl)', 'var(--ds-leading-heading)'],
+      'profile-name': ['var(--ds-text-xl)', 'var(--ds-leading-heading)'],
+      display: ['var(--ds-text-2xl)', 'var(--ds-leading-display)']
     };
     for(const [role, [size, leading]] of Object.entries(expected)) {
       expect(source).toContain(`--type-${role}-size: ${size}`);

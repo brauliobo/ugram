@@ -4,6 +4,7 @@ const chatSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chat.
 const bubbleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chatBubble.scss'), 'utf8');
 const baseSource = readFileSync(resolve(process.cwd(), 'src/scss/base.scss'), 'utf8');
 const typographySource = readFileSync(resolve(process.cwd(), 'src/scss/components/_typography.scss'), 'utf8');
+const tokensSource = readFileSync(resolve(process.cwd(), 'src/scss/components/_tokens.scss'), 'utf8');
 const foldersSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_foldersSidebar.scss'), 'utf8');
 const rowSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_row.scss'), 'utf8');
 const sectionSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_section.scss'), 'utf8');
@@ -11,9 +12,12 @@ const chatInputSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_
 const stateSource = readFileSync(resolve(process.cwd(), 'src/config/state.js'), 'utf8');
 describe('chat typography and forwarded-message layout', () => {
     it('defines a rem-based semantic scale for readable surfaces', () => {
-        expect(typographySource).toContain('--type-caption-size: .875rem;');
-        expect(typographySource).toContain('--type-message-size: 1.125rem;');
-        expect(typographySource).toContain('--type-message-leading: 1.5625rem;');
+        expect(tokensSource).toContain('--ds-text-xs: .75rem;');
+        expect(tokensSource).toContain('--ds-text-lg: 1rem;');
+        expect(tokensSource).toContain('--ds-leading-message: 1.4375rem;');
+        expect(typographySource).toContain('--type-caption-size: var(--ds-text-xs);');
+        expect(typographySource).toContain('--type-message-size: var(--ds-text-lg);');
+        expect(typographySource).toContain('--type-message-leading: var(--ds-leading-message);');
         expect(typographySource).toContain('--messages-text-size: var(--type-message-size);');
         expect(typographySource).toContain('--messages-time-text-size: var(--type-caption-size);');
         expect(typographySource).not.toContain('font-size: 10px');

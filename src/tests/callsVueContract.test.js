@@ -24,7 +24,8 @@ describe('Calls Vue surface contracts', () => {
         expect(rowSource).not.toContain('v-html="getIconContent');
     });
     it('keeps the desktop toolbar routed to the dedicated Calls tab', () => {
-        expect(sidebarSource).toMatch(/addButton\('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.createTab\(AppCallsTab\)\.open\(\)/);
+        expect(sidebarSource).toMatch(/addButton\('calls', 'phone', DESKTOP_BOTTOM_BAR_LABELS\[1\],[\s\S]*?this\.openDesktopNavigationTab\(AppCallsTab\)/);
+        expect(sidebarSource).toMatch(/openDesktopNavigationTab\(ctor\)\s*\{[\s\S]*?this\.createTab\(ctor\)\.open\(\)/);
         expect(callsSource).toContain(':on-create="createCall"');
         expect(callsSource).toContain(':on-redial="controller.redial"');
         expect(callsSource).toContain('createCallsController');

@@ -9,7 +9,6 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import {untrack} from 'solid-js';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
@@ -31,8 +30,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
-import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
-const [unreadOnly] = useChatListUnreadOnly();
+import {getChatListUnreadOnly} from '@stores/chatListUnreadOnly';
 // A hidden peer that only moves between folders shifts a real folder's count:
 // it leaves the count of the folder it came from and joins the one it went to.
 // Peers that appear or disappear from the projection are already accounted for
@@ -249,7 +247,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
     // * read untracked: the list changes by being built again (`appDialogsManager.setUnreadOnly`),
     // * not by an effect that happened to read it - the archive row's would put it back at once
     get isUnreadOnly() {
-        return this.filterId !== FOLDER_ID_ARCHIVE && untrack(unreadOnly);
+        return this.filterId !== FOLDER_ID_ARCHIVE && getChatListUnreadOnly();
     }
     // * the chats the list lets in while it shows only some of the folder's, for stepping between them
     getShownPeerIds() {

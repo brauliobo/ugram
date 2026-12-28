@@ -42,7 +42,8 @@ describe('settings overview surface', () => {
         expect(actionGraph).not.toMatch(/solid-js|@components\/popups|showPickUserPopup|PopupElement|\brender\(|invokeApi/);
     });
     it('opens Contacts from the desktop person toolbar button', () => {
-        expect(sidebarSource).toMatch(/addButton\(\s*'contacts',\s*'user',\s*DESKTOP_BOTTOM_BAR_LABELS\[0\],\s*\(\) => \{\s*this\.closeTabsBefore\(\(\) => \{\s*this\.createTab\(AppContactsTab\)\.open\(\);\s*\}\);\s*\}\);/);
+        expect(sidebarSource).toMatch(/addButton\(\s*'contacts',\s*'user',\s*DESKTOP_BOTTOM_BAR_LABELS\[0\],\s*\(\) => \{\s*this\.openDesktopNavigationTab\(AppContactsTab\);\s*\}\);/);
+        expect(sidebarSource).toMatch(/openDesktopNavigationTab\(ctor\)\s*\{[\s\S]*?this\.closeTabsBefore\(\(\) => \{\s*this\.createTab\(ctor\)\.open\(\);\s*\}\);/);
     });
     it('fills the settings viewport behind short overview content', () => {
         expect(shellSource).toMatch(/#column-left > \.sidebar-slider > \.settings-container \.sidebar-content\s*\{\s*background: var\(--ugram-shell-sidebar-background\);\s*\}/);

@@ -113,7 +113,7 @@ describe('native Vue folders sidebar', () => {
     await settle();
 
     expect(sortableState.instances).toHaveLength(1);
-    expect(sortableState.instances[0].options.handleSelector).toBe('.folder-reorder-handle');
+    expect(sortableState.instances[0].options.handleSelector).toBeUndefined();
     expect(sortableState.instances[0].options.keyAttribute).toBe('filterId');
     expect(onMounted).toHaveBeenCalledOnce();
 

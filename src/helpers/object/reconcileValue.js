@@ -15,11 +15,9 @@ export default function reconcileValue(current, next) {
   }
 
   if(Array.isArray(current)) {
-    current.length = next.length;
-    for(let index = 0; index < next.length; ++index) {
-      current[index] = reconcileValue(current[index], next[index]);
-    }
-    return current;
+    return next.map((item, index) => (
+      index < current.length && deepEqual(current[index], item) ? current[index] : cloneValue(item)
+    ));
   }
 
   for(const key of Object.keys(current)) {

@@ -372,7 +372,7 @@ export default class DialogsStorage extends AppManager {
         if(!isDialog(dialog)) {
             return;
         }
-        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             key: '' + dialog.peerId,
             name: 'dialogs',
@@ -380,7 +380,7 @@ export default class DialogsStorage extends AppManager {
         });
     }
     mirrorDialogList(kind, key, value) {
-        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             key: `${kind}:${key}`,
             name: 'dialogLists',
@@ -388,7 +388,11 @@ export default class DialogsStorage extends AppManager {
         });
     }
     mirrorAllDialogs(port) {
-        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+        const messagePort = MTProtoMessagePort.getInstance();
+        if(!messagePort) {
+            return;
+        }
+        messagePort.invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             name: 'dialogs',
             value: this.dialogs
@@ -399,14 +403,14 @@ export default class DialogsStorage extends AppManager {
                 topics[`${peerId}_${id}`] = topic;
             }
         }
-        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+        messagePort.invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             name: 'dialogLists',
             value: {saved: this.savedDialogs, topics}
         }, port);
     }
     mirrorDroppedDialog(peerId) {
-        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
             accountNumber: this.getAccountNumber(),
             key: '' + peerId,
             name: 'dialogs',
