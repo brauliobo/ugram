@@ -140,6 +140,8 @@ import getPhotoDownloadOptions from '@lib/appManagers/utils/photos/getPhotoDownl
 import { getFileNameByLocation } from '@helpers/fileName';
 import { getMiddleware } from '@helpers/middleware';
 import { createAutoDeleteIcon } from '@components/autoDeleteIcon';
+import { wrapFormattedDuration } from '@components/wrappers/wrapDuration';
+import formatDuration from '@helpers/formatDuration';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import createChatInputState from './inputState';
 import openComposerAiEditor from './composerAiEditor';
@@ -1372,7 +1374,17 @@ class ChatInput {
         }));
         this.btnAutoDeletePeriod = ButtonIcon('auto_delete_circle_clock hide');
         attachClickEvent(this.btnAutoDeletePeriod, wrapAsyncClickHandler(async() => {
-            await this.chat.openAutoDeleteMessagesCustomTimePopup();
+            if (await this.chat.canManageAutoDelete()) {
+                await this.chat.openAutoDeleteMessagesCustomTimePopup();
+                return;
+            }
+            const period = await this.managers.appMessagesManager.getAutoDeletePeriod(this.chat.peerId);
+            if (period) {
+                toastNew({
+                    langPackKey: 'AutoDeleteAfter',
+                    langPackArguments: [wrapFormattedDuration(formatDuration(period, 1))]
+                });
+            }
         }));
         this.fileInput = document.createElement('input');
         this.fileInput.type = 'file';
@@ -2343,12 +2355,13 @@ class ChatInput {
                 }
                 if (this.chat) {
                     callbackify(autoDeletePeriod.result, (period) => {
-                        const visiblePeriod = canManageAutoDelete && period ? period : 0;
+                        const visiblePeriod = period || 0;
                         if (visiblePeriod && visiblePeriod !== lastAutoDeletePeriod) {
                             this.btnAutoDeletePeriod.replaceChildren(createAutoDeleteIcon(visiblePeriod));
                         }
                         lastAutoDeletePeriod = visiblePeriod;
                         this.btnAutoDeletePeriod.classList.toggle('hide', !visiblePeriod);
+                        this.btnAutoDeletePeriod.classList.toggle('is-readonly', !!visiblePeriod && !canManageAutoDelete);
                     });
                 }
                 if (this.btnSendGift) {

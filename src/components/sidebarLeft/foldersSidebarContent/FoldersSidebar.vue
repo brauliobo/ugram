@@ -95,7 +95,7 @@ function applyOrder(order) {
 }
 
 function focusHandle(id) {
-  scrollable.value?.querySelector(`[data-filter-id="${id}"] .folder-reorder-handle`)?.focus();
+  scrollable.value?.querySelector(`[data-filter-id="${id}"] .folders-sidebar__folder-activation`)?.focus();
 }
 
 function createReorderController() {
@@ -137,7 +137,6 @@ function setupSortable() {
     list: element,
     middleware: sortableMiddleware.get(),
     scrollable: scrollableAdapter,
-    handleSelector: '.folder-reorder-handle',
     keyAttribute: 'filterId',
     onOrder: (order) => emit('folder-order-commit', order)
   });

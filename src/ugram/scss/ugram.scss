@@ -142,6 +142,21 @@ html.is-ugram-ux-swift {
     }
   }
 
+  .chat-input:not(.is-recording) .btn-send.record:not(.send):not(.edit):not(.schedule):not(.disabled) {
+    background-color: transparent !important;
+    color: var(--secondary-text-color) !important;
+    box-shadow: none !important;
+    min-width: 2.5rem;
+    border-radius: 50% !important;
+    transition: color 140ms ease, background-color 140ms ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--light-secondary-text-color) !important;
+      color: var(--primary-text-color) !important;
+    }
+  }
+
   .chat-input-main-container {
     max-width: none;
   }

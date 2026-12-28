@@ -172,15 +172,14 @@ describe('native Vue folder item', () => {
 
     const item = mounted.host.querySelector('[data-testid="folder-item-4"]');
     const activation = item.querySelector('.folders-sidebar__folder-activation');
-    const handle = item.querySelector('.folder-reorder-handle');
+    expect(item.querySelector('.folder-reorder-handle')).toBeNull();
     expect(item.classList.contains('folders-sidebar__folder-item--selected')).toBe(true);
     expect(activation.getAttribute('aria-label')).toBe('Work');
     expect(activation.getAttribute('aria-current')).toBe('page');
+    expect(activation.getAttribute('aria-pressed')).toBe('true');
     expect(item.querySelector('.folders-sidebar__folder-item-icon')?.textContent).toBe('glyph:folder');
     expect(item.querySelector('.folders-sidebar__folder-item-badge')?.classList.contains('badge-gray')).toBe(true);
     expect(item.querySelector('.identity-glyph')?.textContent).toBe('12');
-    expect(handle.getAttribute('aria-label')).toBe('Move Work');
-    expect(handle.getAttribute('aria-pressed')).toBe('true');
     mounted.app.unmount();
   });
 

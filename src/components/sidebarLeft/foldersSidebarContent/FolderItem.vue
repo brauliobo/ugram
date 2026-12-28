@@ -3,7 +3,6 @@ import {computed, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import {getFolderItemState} from '@components/sidebarLeft/foldersSidebarContent/folderItemModel';
-import FolderReorderHandle from '@components/FolderReorderHandle.vue';
 import FolderTitle from '@components/sidebarLeft/foldersSidebarContent/FolderTitle.vue';
 
 const props = defineProps({
@@ -29,7 +28,6 @@ const hasCustomIcon = computed(() => !!(props.item?.iconDocId || props.item?.emo
 const showCustomIcon = computed(() => hasCustomIcon.value && !iconFailed.value);
 const folderName = computed(() => props.item?.name || props.item?.title?.text || '');
 const folderLabel = computed(() => props.label || folderName.value);
-const reorderLabel = computed(() => `Move ${folderName.value}`);
 const iconContent = computed(() => getIconContent(icon.value));
 
 watch(() => [props.item?.iconDocId, props.item?.emojiIcon], () => iconFailed.value = false);
@@ -46,8 +44,10 @@ div.folders-sidebar__folder-item(
     type="button"
     :aria-label="folderLabel"
     :aria-current="itemState.selected ? 'page' : undefined"
+    :aria-pressed="canReorder && reorderActive ? 'true' : undefined"
     :title="title"
     @click="emit('click')"
+    @keydown="canReorder && emit('reorder-keydown', $event)"
   )
     FolderAnimatedIcon(
       v-if="showCustomIcon"
@@ -73,10 +73,4 @@ div.folders-sidebar__folder-item(
       aria-hidden="true"
     )
       span.identity-glyph {{ notifications.count }}
-  FolderReorderHandle(
-    v-if="item && canReorder"
-    :label="reorderLabel"
-    :active="reorderActive"
-    @keydown="emit('reorder-keydown', $event)"
-  )
 </template>
