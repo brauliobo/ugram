@@ -503,14 +503,16 @@ export default function wrapRichText(text, options = {}) {
                 }
                 break;
             }
+            case 'messageEntityCashtag':
             case 'messageEntityHashtag': {
                 const contextUrl = !options.noLinks && SITE_HASHTAGS[contextSite];
-                if (contextUrl) {
-                    const hashtag = fullEntityText.slice(1);
+                if(contextUrl) {
+                    const tag = fullEntityText.slice(1);
+                    const linkTag = entity._ === 'messageEntityCashtag' ? '$' + tag : tag;
                     element = document.createElement('a');
                     element.className = 'anchor-hashtag';
-                    element.href = contextUrl.replace('{1}', encodeURIComponent(hashtag));
-                    if (contextExternal) {
+                    element.href = contextUrl.replace('{1}', encodeURIComponent(linkTag));
+                    if(contextExternal) {
                         setBlankToAnchor(element);
                     }
                     else {

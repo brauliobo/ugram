@@ -12,7 +12,7 @@ import {availableEffectsStore, getCachedAvailableEffect, getCachedStory, request
 import Icon from '@components/icon';
 import PeerTitle from '@components/peerTitle';
 import wrapReply from '@components/wrappers/reply';
-import { ChatType } from './chatType';
+import {ChatType, translatesMessage} from './chatType';
 import RepliesElement from '@components/chat/replies';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -465,7 +465,8 @@ export var MessageRender;
             replyHeader: replyTo,
             useHighlightingColor: isStandaloneMedia,
             colorAsOut: isOut,
-            canTranslate: originalMessage && !isReplyFromAnotherPeer ? !originalMessage.pFlags.out : undefined
+            canTranslate: !!originalMessage && !isReplyFromAnotherPeer &&
+                translatesMessage(chat.type, originalMessage)
         });
         await fillPromise;
         if (currentReplyDiv) {

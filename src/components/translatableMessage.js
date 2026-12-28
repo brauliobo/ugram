@@ -6,6 +6,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
 import {processMessageForTranslation} from '@stores/peerLanguage';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
+import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
 
 export function TranslatableMessageTsx(props) {
     var _a, _b;
@@ -77,7 +78,11 @@ export function TranslatableMessageTsx(props) {
     const refresh = async() => {
         const revision = ++requestRevision;
         const summarizing = !!props.summarizing?.();
-        if(!summarizing && ((!translation.enabled() && !props.enabled))) {
+        if(
+            (!summarizing && ((!translation.enabled() && !props.enabled))) ||
+            // * a message on its way has no id on the server yet: its temporary one names the message before it
+            (props.message && isLocalMessage(props.message))
+        ) {
             setOriginalText(false, revision);
             return;
         }

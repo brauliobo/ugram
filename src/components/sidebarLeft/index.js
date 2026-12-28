@@ -32,6 +32,7 @@ import { replaceButtonIcon } from '@components/button';
 import noop from '@helpers/noop';
 import ripple from '@components/ripple';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
+import lastItem from '@helpers/array/lastItem';
 import ListenerSetter from '@helpers/listenerSetter';
 import formatNumber from '@helpers/number/formatNumber';
 import themeController from '@helpers/themeController';
@@ -89,8 +90,12 @@ import useHasFoldersSidebar, { useIsSidebarCollapsed, useHasOpenLeftTabs, useIsL
 import isObject from '@helpers/object/isObject';
 import { useAppSettings } from '@stores/appSettings';
 import { useCollapsedCommunityDialogsKey } from '@stores/communities';
+import isCommunity from '@appManagers/utils/communities/isCommunity';
 import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker';
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
+// * the key of the search chip that keeps the search inside the archive
+const ARCHIVE_SEARCH_KEY = 'archive';
+let pickedTitleUid = 0;
 
 function subscribeAccessor(accessor, listener) {
     const update = () => listener(accessor());
@@ -461,8 +466,13 @@ export class AppSidebarLeft extends SidebarSlider {
             this.onSomethingOpenInsideChange();
         };
         addShortcutListener(['ctrl+f', 'alt+f', 'meta+f'], () => {
-            if (appNavigationController.findItemByType('popup'))
+            if(appNavigationController.findItemByType('popup'))
                 return;
+            // * from inside the archive the search stays in it
+            if(lastItem(this.getHistory()) instanceof AppArchivedTab) {
+                this.openArchiveSearch();
+                return;
+            }
             this.initSearch().open();
         });
         addShortcutListener(['ctrl+0', 'meta+0'], () => {
@@ -1153,7 +1163,27 @@ export class AppSidebarLeft extends SidebarSlider {
         let selectedCommunityId;
         let selectedMinDate = 0;
         let selectedMaxDate = 0;
+        let selectedArchive = false;
+        let describingIds = [];
+        const describePicked = () => {
+            const input = this.inputSearch.input;
+            const ids = pickedElements.map((element) => {
+                const title = element.querySelector('.selector-user-title');
+                if(title) title.id ||= `search-chip-title-${++pickedTitleUid}`;
+                return title?.id;
+            }).filter(Boolean);
+            const describedBy = (input.getAttribute('aria-describedby') || '')
+                .split(/\s+/)
+                .filter((id) => id && !describingIds.includes(id))
+                .concat(describingIds = ids);
+            if(describedBy.length) {
+                input.setAttribute('aria-describedby', describedBy.join(' '));
+            } else {
+                input.removeAttribute('aria-describedby');
+            }
+        };
         const updatePicked = () => {
+            describePicked();
             // (this.inputSearch.input as HTMLInputElement).placeholder = pickedElements.length ? 'Search' : 'Telegram Search';
             this.inputSearch.container.classList.toggle('is-picked-twice', pickedElements.length === 2);
             this.inputSearch.container.classList.toggle('is-picked', !!pickedElements.length);
@@ -1161,14 +1191,35 @@ export class AppSidebarLeft extends SidebarSlider {
                 element.classList.remove('is-first', 'is-last');
                 element.classList.add(idx === 0 ? 'is-first' : 'is-last');
             });
-            if (pickedElements.length) {
+            // * a search inside the archive can still be narrowed by chat type
+            if(pickedElements.some((element) => element.dataset.key !== ARCHIVE_SEARCH_KEY)) {
                 pause(0).then(() => chatTypeMenu.props.hidden = true);
-                this.inputSearch.input.style.setProperty('--paddingLeft', (pickedElements[pickedElements.length - 1].getBoundingClientRect().right - this.inputSearch.input.getBoundingClientRect().left) + 'px');
-            }
-            else {
+            } else {
                 chatTypeMenu.props.hidden = false;
+            }
+            if(pickedElements.length) {
+                const pickedRect = pickedElements[pickedElements.length - 1].getBoundingClientRect();
+                const inputRect = this.inputSearch.input.getBoundingClientRect();
+                this.inputSearch.input.style.setProperty(
+                    '--paddingLeft',
+                    (I18n.getIsRTL() ? inputRect.right - pickedRect.left : pickedRect.right - inputRect.left) + 'px'
+                );
+            } else {
                 this.inputSearch.input.style.removeProperty('--paddingLeft');
             }
+        };
+        const pickEntity = (element) => {
+            element.setAttribute('role', 'button');
+            const removeLabel = document.createElement('span');
+            removeLabel.classList.add('sr-only');
+            removeLabel.append(i18n('Search.RemoveFilter'), ' ');
+            element.querySelector('.selector-user-title')?.before(removeLabel);
+            attachClickEvent(element, () => {
+                unselectEntity(element);
+            });
+            // * before the field, where it is drawn, for the focus order
+            this.inputSearch.input.before(element);
+            pickedElements.push(element);
         };
         const helperMiddlewareHelper = this.middlewareHelper.get().create();
         const helper = document.createElement('div');
@@ -1189,51 +1240,54 @@ export class AppSidebarLeft extends SidebarSlider {
                 selectedPeerId = key.toPeerId();
                 selectedCommunityId = undefined;
             }
-            target.addEventListener('click', () => {
-                unselectEntity(target);
-            });
-            this.inputSearch.container.append(target);
+            pickEntity(target);
             this.inputSearch.onChange(this.inputSearch.value = '');
-            pickedElements.push(target);
             updatePicked();
         });
         searchSuper.nav.parentElement.append(helper);
+        // * only a community: a forum or a monoforum is searched as the chat it is
         const getCommunityByPeerId = (peerId) => {
-            return peerId.isAnyChat() ?
-                apiManagerProxy.getChat(peerId.toChatId()) :
-                undefined;
+            const chat = peerId.isAnyChat() ? apiManagerProxy.getChat(peerId.toChatId()) : undefined;
+            return isCommunity(chat) ? chat : undefined;
         };
         const renderEntity = (key, title) => {
             const peerId = key.isPeerId() ? key.toPeerId() : undefined;
             const community = peerId && getCommunityByPeerId(peerId);
+            const isArchive = key === ARCHIVE_SEARCH_KEY;
             const rendered = AppSelectPeers.renderEntity({
                 key,
-                title: title !== null && title !== void 0 ? title : community === null || community === void 0 ? void 0 : community.title,
+                title: title ?? (isArchive ? i18n('ArchiveSearchFilter') : community?.title),
                 middleware: helperMiddlewareHelper.get(),
                 avatarSize: 30,
                 fallbackIcon: 'calendarfilter',
                 primary: true
             });
-            if (community) {
+            if(community) {
                 void rendered.avatar.render({
                     peerId,
                     peer: community
                 });
+            } else if(isArchive) {
+                // * the archive row's own picture
+                rendered.avatar.set({icon: 'archive_filled', color: 'blue'});
             }
             return rendered.element;
         };
         const unselectEntity = (target) => {
             const key = target.dataset.key;
-            if (key.indexOf('date_') === 0) {
+            if(key.indexOf('date_') === 0) {
                 selectedMinDate = selectedMaxDate = 0;
-            }
-            else {
+            } else if(key === ARCHIVE_SEARCH_KEY) {
+                selectedArchive = false;
+            } else {
                 selectedPeerId = ''.toPeerId();
                 selectedCommunityId = undefined;
             }
+            const hadFocus = target.contains(document.activeElement);
             target.middlewareHelper.destroy();
             target.remove();
             indexOfAndSplice(pickedElements, target);
+            if(hadFocus) this.inputSearch.input.focus({preventScroll: true});
             setTimeout(() => {
                 updatePicked();
                 this.inputSearch.onChange(this.inputSearch.value);
@@ -1280,16 +1334,17 @@ export class AppSidebarLeft extends SidebarSlider {
                 'apps',
                 'posts'
             ];
-            for (const type of globalOnlyTabs) {
-                (_a = searchSuper.mediaTabsMap
-                    .get(type)) === null || _a === void 0 ? void 0 : _a.menuTab.classList.toggle('hide', !!selectedCommunityId);
+            const hideGlobalOnlyTabs = !!selectedCommunityId || selectedArchive;
+            for(const type of globalOnlyTabs) {
+                searchSuper.mediaTabsMap
+                    .get(type)?.menuTab.classList.toggle('hide', hideGlobalOnlyTabs);
             }
-            if (selectedCommunityId &&
+            if(hideGlobalOnlyTabs &&
                 globalOnlyTabs.includes(searchSuper.mediaTab.type)) {
                 searchSuper.selectTab(searchSuper.mediaTabs.indexOf(searchSuper.mediaTabsMap.get('chats')), false);
             }
-            if (searchSuper.mediaTab.type === 'posts') {
-                (_b = searchSuper.globalPostsSearch) === null || _b === void 0 ? void 0 : _b.setQuery(value);
+            if(searchSuper.mediaTab.type === 'posts') {
+                searchSuper.globalPostsSearch?.setQuery(value);
                 return;
             }
             // spot input
@@ -1297,7 +1352,7 @@ export class AppSidebarLeft extends SidebarSlider {
             searchSuper.setQuery({
                 peerId: selectedPeerId,
                 communityId: selectedCommunityId,
-                folderId: selectedPeerId || selectedCommunityId ? undefined : 0,
+                folderId: selectedPeerId || selectedCommunityId ? undefined : (selectedArchive ? FOLDER_ID_ARCHIVE : 0),
                 query: value,
                 chatType,
                 minDate: selectedMinDate,
@@ -1307,7 +1362,7 @@ export class AppSidebarLeft extends SidebarSlider {
             helperMiddlewareHelper.clean();
             onHelperLength(true);
             const promises = [];
-            if (!selectedMinDate && value.trim()) {
+            if(!selectedMinDate && value.trim()) {
                 const dates = [];
                 fillTipDates(value, dates);
                 const elements = dates.map((dateData) => {
@@ -1315,7 +1370,8 @@ export class AppSidebarLeft extends SidebarSlider {
                 });
                 promises.push(elements);
             }
-            if (!selectedPeerId && !selectedCommunityId && value.trim()) {
+            // * no chat chips next to the archive one: a chat would leave it nothing to narrow
+            if(!selectedPeerId && !selectedCommunityId && !selectedArchive && value.trim()) {
                 const middleware = searchSuper.middleware.get();
                 const promise = Promise.all([
                     this.managers.dialogsStorage.getDialogs({ query: value }).then(({ dialogs }) => dialogs.map((d) => d.peerId)),
@@ -1355,6 +1411,7 @@ export class AppSidebarLeft extends SidebarSlider {
                 el.remove();
             });
             pickedElements.length = 0;
+            describePicked();
             this.inputSearch.value = '';
             this.inputSearch.container.classList.remove('is-picked', 'is-picked-twice');
             this.inputSearch.input.style.removeProperty('--paddingLeft');
@@ -1455,31 +1512,35 @@ export class AppSidebarLeft extends SidebarSlider {
         const focusInput = () => {
             this.inputSearch.input.focus({ preventScroll: true });
         };
+        const openWithEntity = (key) => {
+            onFocus();
+            focusInput();
+            this.inputSearch.onChange(this.inputSearch.value = '');
+            pickEntity(renderEntity(key));
+            // * the chip is measured a frame later, but must not be painted over the placeholder before that
+            this.inputSearch.container.classList.add('is-picked');
+            fastRaf(() => {
+                updatePicked();
+            });
+        };
         return this.searchInitResult = {
             open: (focus = true) => {
                 onFocus();
-                if (focus)
+                if(focus)
                     focusInput();
             },
             openWithPeerId: (peerId) => {
-                onFocus();
-                focusInput();
                 selectedCommunityId = getCommunityByPeerId(peerId) ?
                     peerId.toChatId() :
                     undefined;
                 selectedPeerId = selectedCommunityId ?
                     ''.toPeerId() :
                     peerId;
-                this.inputSearch.onChange(this.inputSearch.value = '');
-                const element = renderEntity(peerId);
-                this.inputSearch.container.append(element);
-                element.addEventListener('click', () => {
-                    unselectEntity(element);
-                });
-                pickedElements.push(element);
-                fastRaf(() => {
-                    updatePicked();
-                });
+                openWithEntity(peerId);
+            },
+            openWithArchive: () => {
+                selectedArchive = true;
+                openWithEntity(ARCHIVE_SEARCH_KEY);
             },
             close: () => {
                 close();
@@ -1503,7 +1564,8 @@ export class AppSidebarLeft extends SidebarSlider {
                 if (!this.searchSuper)
                     return;
                 const channelsTab = this.searchSuper.mediaTabs.find((tab) => tab.type === 'channels');
-                (_a = channelsTab.menuTab) === null || _a === void 0 ? void 0 : _a.classList.toggle('hide', !hasChannels || !!this.searchSuper.searchContext.communityId);
+                const {communityId, folderId} = this.searchSuper.searchContext;
+                channelsTab?.menuTab?.classList.toggle('hide', !hasChannels || !!communityId || folderId === FOLDER_ID_ARCHIVE);
             };
             checkChannelsVisiblity();
             listenerSetter.add(rootScope)('channel_update', () => {
@@ -1549,6 +1611,13 @@ export class AppSidebarLeft extends SidebarSlider {
     openArchiveTab() {
         this.closeTabsBefore(() => {
             this.createTab(AppArchivedTab).open({});
+        });
+    }
+    // * the search lives on the chat list, so the archive gives way to it
+    async openArchiveSearch() {
+        await pause(0);
+        this.closeTabsBefore(() => {
+            this.initSearch().openWithArchive();
         });
     }
     openActiveSessions(authorizations) {

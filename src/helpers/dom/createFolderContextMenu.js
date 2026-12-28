@@ -1,7 +1,8 @@
-import { FOLDER_ID_ALL, REAL_FOLDERS } from '@appManagers/constants';
+import {FOLDER_ID_ALL, REAL_FOLDERS} from '@appManagers/constants';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import findUpClassName from '@helpers/dom/findUpClassName';
-export default function createFolderContextMenu({ appSidebarLeft, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, managers, className, listenTo }) {
+import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
+export default function createFolderContextMenu({appSidebarLeft, appDialogsManager, AppChatFoldersTab: _AppChatFoldersTab, AppEditFolderTab: _AppEditFolderTab, managers, className, listenTo}) {
     async function openSettingsForFilter(filterId) {
         if (REAL_FOLDERS.has(filterId))
             return;
@@ -10,6 +11,9 @@ export default function createFolderContextMenu({ appSidebarLeft, AppChatFolders
             appSidebarLeft.createTab(_AppEditFolderTab).open(Object.assign(Object.assign({}, _AppEditFolderTab.getInitArgs()), { initFilter: filter }));
         });
     }
+    const [unreadOnly] = useChatListUnreadOnly();
+    // * the folder is on screen with its unread chats only - any other one opens with them
+    const showsUnreadOnly = () => unreadOnly() && clickFilterId === appDialogsManager.filterId;
     let clickFilterId;
     const { destroy } = createContextMenu({
         buttons: [{
@@ -28,6 +32,20 @@ export default function createFolderContextMenu({ appSidebarLeft, AppChatFolders
                     });
                 },
                 verify: () => clickFilterId === FOLDER_ID_ALL
+            }, {
+                icon: 'unread',
+                text: 'ChatList.ShowUnreadOnly',
+                onClick: () => {
+                    appDialogsManager.setUnreadOnly(true, clickFilterId);
+                },
+                verify: () => !showsUnreadOnly()
+            }, {
+                icon: 'unread',
+                text: 'ChatList.ShowAllChats',
+                onClick: () => {
+                    appDialogsManager.setUnreadOnly(false);
+                },
+                verify: showsUnreadOnly
             }, {
                 icon: 'readchats',
                 text: 'MarkAllAsRead',

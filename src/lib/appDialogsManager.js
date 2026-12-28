@@ -24,7 +24,9 @@ import replaceContent from '@helpers/dom/replaceContent';
 import highlightText from '@helpers/dom/textHighlight';
 import ConnectionStatusComponent from '@components/connectionStatus';
 import { renderImageFromUrlPromise } from '@helpers/dom/renderImageFromUrl';
-import { fastRafPromise } from '@helpers/schedulers';
+import { doubleRaf, fastRafPromise } from '@helpers/schedulers';
+import liteMode from '@helpers/liteMode';
+import Modes from '@config/modes';
 import SortedUserList from '@components/sortedUserList';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import handleTabSwipe from '@helpers/dom/handleTabSwipe';
@@ -75,6 +77,7 @@ import showChatPreviewPopup, { chatPreviewAnchorFromDialogRow } from '@component
 import showLimitPopup from '@components/popups/limit';
 import StoriesList from '@components/stories/list';
 import { render } from 'solid-js/web';
+import { createSignal, createUniqueId } from 'solid-js';
 import { avatarNew } from '@components/avatarNew';
 import Icon from '@components/icon';
 import { isDialog, isForumTopic, isMonoforumDialog, isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
@@ -86,6 +89,8 @@ import { useAppSettings } from '@stores/appSettings';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import { renderPendingSuggestion } from '@components/sidebarLeft/pendingSuggestion';
 import { renderNewAuthorization } from '@components/sidebarLeft/newAuthorization';
+import { renderUnreadOnlyBar } from '@components/sidebarLeft/unreadOnlyBar';
+import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
 import { useHasFolders } from '@helpers/solid/foldersSidebar';
 import { useAppState } from '@stores/appState';
 import { BADGE_TRANSITION_TIME } from '@components/autonomousDialogList/constants';
@@ -378,38 +383,82 @@ export class DialogElement extends Row {
         badge.append(Icon('poll'));
         this.dom.subtitleEl.append(badge);
     }
+    createBotAppButton() {
+        if(this.dom.botAppButton) return;
+        const button = this.dom.botAppButton = Button(
+            `dialog-subtitle-badge badge badge-${BADGE_SIZE} btn-color-primary dialog-subtitle-badge-bot-app`,
+            {text: 'Open', noRipple: true, asDiv: !Modes.a11y}
+        );
+        // * every such button says "Open" - it is the bot's name that tells them apart
+        const {titleSpan} = this.dom;
+        titleSpan.id ||= createUniqueId();
+        button.setAttribute('aria-describedby', titleSpan.id);
+        // * the list opens the chat on a press anywhere in the row (setListClickListener), but not on this
+        button.dataset.dialogListAction = 'true';
+        button.addEventListener('click', (e) => {
+            cancelEvent(e); // * the row is a link
+            const peerId = this.dom.listEl.dataset.peerId.toPeerId();
+            // * turning the confirmation down rejects, and leaves nothing to do
+            appImManager.openWebApp({botId: peerId.toUserId(), main: true, peerId}).catch(noop);
+        });
+        this.dom.subtitleEl.append(button);
+    }
     setBadgeState(options) {
         const transitionDuration = options.transitionDuration || 0;
         this.setMuted(options.muted, transitionDuration);
         const previous = this.lastBadgeState;
+        const botApp = !!options.botApp;
+        // * the bot's button takes the pin's place instead of covering it, as the unread badge does
+        const pinned = options.pinned && !botApp;
         const mounted = {
             pinnedBadge: !!this.dom.pinnedBadge,
             unreadBadge: !!this.dom.unreadBadge,
             unreadAvatarBadge: !!this.dom.unreadAvatarBadge,
             mentionsBadge: !!this.dom.mentionsBadge,
             reactionsBadge: !!this.dom.reactionsBadge,
-            pollVotesBadge: !!this.dom.pollVotesBadge
+            pollVotesBadge: !!this.dom.pollVotesBadge,
+            botAppButton: !!this.dom.botAppButton
         };
-        if (options.pinned)
+        const states = [
+            ['pinnedBadge', pinned],
+            ['unreadBadge', options.unread],
+            ['unreadAvatarBadge', options.unreadAvatar],
+            ['mentionsBadge', options.mentions],
+            ['reactionsBadge', options.reactions],
+            ['pollVotesBadge', options.pollVotes],
+            ['botAppButton', botApp]
+        ];
+        // * the bot's button and the badges of the subtitle take turns in one place, so whatever
+        // * leaves it to the other leaves from where it stands - measured before the newcomer is
+        // * appended and pushes it aside
+        if(transitionDuration && previous && previous.botAppButton !== botApp) {
+            this.holdBadgesInPlace(states
+                .filter(([key, visible]) => key !== 'unreadAvatarBadge' && !visible && previous[key] && this.dom[key])
+                .map(([key]) => this.dom[key]));
+        }
+        if(pinned)
             this.createPinnedBadge();
-        if (options.unread)
+        if(options.unread)
             this.createUnreadBadge();
-        if (options.unreadAvatar)
+        if(options.unreadAvatar)
             this.createUnreadAvatarBadge();
-        if (options.mentions)
+        if(options.mentions)
             this.createMentionsBadge();
-        if (options.reactions)
+        if(options.reactions)
             this.createReactionsBadge();
-        if (options.pollVotes)
+        if(options.pollVotes)
             this.createPollVotesBadge();
+        if(botApp)
+            this.createBotAppButton();
         const subtitleBadgesLength = [
-            options.pinned,
+            pinned,
             options.unread,
             options.mentions,
             options.reactions,
-            options.pollVotes
+            options.pollVotes,
+            botApp
         ].filter(Boolean).length;
-        const hasOnlyPinnedBadge = options.pinned && subtitleBadgesLength === 1;
+        const hasOnlyPinnedBadge = pinned && subtitleBadgesLength === 1;
         // * `SetTransition` keeps `animating` on the element for the whole duration,
         // * and `.has-only-pinned-badge:not(.animating)` drops the subtitle's trailing
         // * margin while it is there. Replaying it for an unchanged state makes the
@@ -422,14 +471,6 @@ export class DialogElement extends Row {
                 duration: transitionDuration
             });
         }
-        const states = [
-            ['pinnedBadge', options.pinned],
-            ['unreadBadge', options.unread],
-            ['unreadAvatarBadge', options.unreadAvatar],
-            ['mentionsBadge', options.mentions],
-            ['reactionsBadge', options.reactions],
-            ['pollVotesBadge', options.pollVotes]
-        ];
         for (const [key, visible] of states) {
             if (!this.dom[key]) {
                 continue;
@@ -455,18 +496,45 @@ export class DialogElement extends Row {
             this.dom.unreadAvatarBadge.classList.toggle('mention', !!options.unreadMention);
         }
         this.lastBadgeState = {
-            pinnedBadge: options.pinned,
+            pinnedBadge: pinned,
             unreadBadge: options.unread,
             unreadAvatarBadge: options.unreadAvatar,
             mentionsBadge: options.mentions,
             reactionsBadge: options.reactions,
             pollVotesBadge: options.pollVotes,
+            botAppButton: botApp,
             hasOnlyPinnedBadge,
             unreadText: options.unreadText,
             unreadAvatarText: options.unreadAvatarText
         };
     }
+    holdBadgesInPlace(badges) {
+        const row = this.subtitleRow;
+        if(!badges.length || !row.isConnected) {
+            return;
+        }
+        // * all measured before any is lifted, as lifting one moves the rest
+        const isRTL = I18n.getIsRTL();
+        const width = row.clientWidth;
+        const places = badges.map((badge) => ({
+            badge,
+            top: badge.offsetTop,
+            inlineEnd: isRTL ? badge.offsetLeft : width - badge.offsetLeft - badge.offsetWidth
+        }));
+        for(const {badge, top, inlineEnd} of places) {
+            badge.style.setProperty('--held-top', top + 'px');
+            badge.style.setProperty('--held-inline-end', inlineEnd + 'px');
+            badge.classList.add('is-held-in-place');
+        }
+    }
     toggleBadgeByKey(key, hasBadge, justCreated, batch) {
+        if(this.lastBadgeState && key in this.lastBadgeState) {
+            this.lastBadgeState[key] = hasBadge;
+        }
+        // * called back before it was gone
+        if(hasBadge) {
+            this.dom[key].classList.remove('is-held-in-place');
+        }
         SetTransition({
             element: this.dom[key],
             className: 'is-visible',
@@ -504,11 +572,16 @@ export class AppDialogsManager {
         this.initedListeners = false;
         this.forumTabByPeerIdPromises = new Map();
         this.xds = {};
+        this.listRefillAnimations = [];
+        this.listRefillGeneration = 0;
+        this.unreadOnlyBarShown = createSignal(false);
         this.onTabChange = () => {
             var _a;
             const { filterId } = this;
             this.xd = this.xds[filterId];
             this.xd.reset();
+            // * held where it was while it left under a bar that came (`setUnreadOnly`)
+            this.xd.scrollable.container.style.paddingTop = '';
             (_a = this.cancelChatlistUpdatesFetching) === null || _a === void 0 ? void 0 : _a.call(this);
             this.cancelChatlistUpdatesFetching = undefined;
             this.fetchChatlistUpdates = undefined;
@@ -588,7 +661,7 @@ export class AppDialogsManager {
             const parts = chatList.parentElement.parentElement;
             const bottom = chatList.parentElement.nextElementSibling;
             const hasContacts = !!bottom.childElementCount;
-            if (count >= 10) {
+            if (count >= 10 || useChatListUnreadOnly()[0]()) {
                 if (hasContacts) {
                     this.removeContactsPlaceholder();
                 }
@@ -680,6 +753,8 @@ export class AppDialogsManager {
         this.foldersOverlay = document.createElement('div');
         this.foldersOverlay.classList.add('chatlist-overlay');
         bottomPart.prepend(this.foldersOverlay);
+        this.listCover = document.createElement('div');
+        this.listCover.classList.add('chatlist-cover');
         // Surface the overlay's live height to the parent so the chatlist below can leave matching
         // top padding — .folders-scrollable reads var(--chatlist-overlay-height) for its padding-top.
         new ResizeObserver((entries) => {
@@ -711,6 +786,7 @@ export class AppDialogsManager {
             key: 'FilterAllChatsShort'
         });
         rootScope.addEventListener('state_cleared', () => {
+            this.setUnreadOnly(false);
             const clearCurrent = REAL_FOLDERS.has(this.filterId);
             this.xd.loadedDialogsAtLeastOnce = false;
             this.isFirstDialogsLoad = true;
@@ -750,6 +826,13 @@ export class AppDialogsManager {
             }
         });
         this.foldersOverlay.append(element);
+        // * under the folder tabs, the last thing over the list
+        const unreadOnlyBarContainer = this.unreadOnlyBarContainer = document.createElement('div');
+        this.foldersOverlay.append(unreadOnlyBarContainer);
+        renderUnreadOnlyBar(unreadOnlyBarContainer, {
+            shown: this.unreadOnlyBarShown[0],
+            onShowAll: () => this.showAllChatsFrom(unreadOnlyBarContainer)
+        });
         const [appState] = useAppState();
         const [appSettings, setAppSettings] = useAppSettings();
         // * it should've had a better place :(
@@ -793,24 +876,11 @@ export class AppDialogsManager {
         });
         const {setSelectedFolderId, setOnClick} = foldersSource;
         const selectFolderByIndex = async(index) => {
-            var _a, _b, _c;
+            var _a, _b;
             const {folderItems} = foldersSource.getSnapshot();
             const id = (_b = (_a = folderItems[index]) === null || _a === void 0 ? void 0 : _a.filter.id) !== null && _b !== void 0 ? _b : FOLDER_ID_ALL;
             const wasFilterId = this.filterId;
-            const available = wasFilterId === -1 ||
-                REAL_FOLDERS.has(id) ||
-                ((_c = await rootScope.managers.filtersStorage.isFilterIdAvailable(id)) !== null && _c !== void 0 ? _c : true);
-            if (!available) {
-                showLimitPopup('folders');
-                return false;
-            }
-            // Switching folders clears whatever is open in the left sidebar — an open
-            // global search and any stacked tabs — mirroring how opening a left-sidebar
-            // tab does it (closeEverythingInside). Both folder UIs (horizontal tabs and
-            // the vertical folders sidebar) funnel through here. Tabs are closed the
-            // natural way (as if via the back arrow), so a tab that needs confirmation
-            // still asks; if the user declines, cancel the folder switch entirely.
-            if (!(await appSidebarLeft.closeEverythingInsideNaturally())) {
+            if(!(await this.canOpenFolder(id))) {
                 return false;
             }
             if (!IS_MOBILE_SAFARI) {
@@ -863,12 +933,145 @@ export class AppDialogsManager {
         setOnClick(() => selectTab);
         createFolderContextMenu({
             appSidebarLeft,
+            appDialogsManager: this,
             AppChatFoldersTab,
             AppEditFolderTab,
             managers: this.managers,
             className: 'menu-horizontal-div-item',
             listenTo: this.folders.menu
         });
+    }
+    /**
+     * Shows only unread chats, or every chat again - of the open folder, or of `filterId`, which is
+     * then opened. A chat read while only unread ones are shown stays until the list is built again
+     */
+    async setUnreadOnly(value, filterId = this.filterId) {
+        const [unreadOnly, setUnreadOnly] = useChatListUnreadOnly();
+        if(unreadOnly() === value && filterId === this.filterId) {
+            return;
+        }
+        if(filterId !== this.filterId && !(await this.canOpenFolder(filterId))) {
+            return;
+        }
+        const opensFolder = filterId !== this.filterId;
+        if(unreadOnly() === value && !opensFolder) {
+            return;
+        }
+        const generation = ++this.listRefillGeneration;
+        setUnreadOnly(value);
+        this.selection?.cancelSelection();
+        // * a list that is not on screen is built again when it is opened. The archive is never filtered
+        for(const id in this.xds) {
+            if(+id !== FOLDER_ID_ARCHIVE && this.xds[id] !== this.xd) {
+                this.xds[id].clear();
+            }
+        }
+        if(!opensFolder && this.filterId !== FOLDER_ID_ARCHIVE) {
+            void this.refillListFaded(this.xd, value, generation);
+            return;
+        }
+        if(opensFolder) {
+            const leaving = this.xd.scrollable.container;
+            leaving.style.paddingTop = getComputedStyle(leaving).paddingTop;
+            const {folderItems, onClick} = foldersSource.getSnapshot();
+            onClick?.(folderItems.findIndex((item) => item.filter.id === filterId));
+        }
+        const [isBarShown, setBarShown] = this.unreadOnlyBarShown;
+        const barComes = value && !isBarShown() && liteMode.isAvailable('animations');
+        setBarShown(value);
+        this.endListRefill();
+        if(barComes) {
+            this.fadeForRefill([[this.unreadOnlyBarContainer, 1]], 200);
+        }
+    }
+    async canOpenFolder(filterId) {
+        const available = this.filterId === -1 ||
+            REAL_FOLDERS.has(filterId) ||
+            ((await rootScope.managers.filtersStorage.isFilterIdAvailable(filterId)) ?? true);
+        if(!available) {
+            showLimitPopup('folders');
+            return false;
+        }
+        return appSidebarLeft.closeEverythingInsideNaturally();
+    }
+    async refillListFaded(xd, unreadOnly, generation) {
+        const [isBarShown, setBarShown] = this.unreadOnlyBarShown;
+        const bar = this.unreadOnlyBarContainer;
+        const cover = this.listCover;
+        if(!liteMode.isAvailable('animations')) {
+            this.endListRefill();
+            setBarShown(unreadOnly);
+            await this.rebuildList(xd, generation);
+            return;
+        }
+        if(!cover.isConnected) {
+            this.bottomPart.append(cover);
+        }
+        const fadingOut = this.fadeForRefill(isBarShown() ? [[cover, 1], [bar, unreadOnly ? 1 : 0]] : [[cover, 1]], 150);
+        try {
+            await Promise.all(fadingOut.map((animation) => animation.finished));
+        } catch{
+            return;
+        }
+        if(unreadOnly && !isBarShown()) {
+            this.fadeForRefill([[cover, 1], [bar, 0]], 0);
+        }
+        setBarShown(unreadOnly);
+        if(this.xd !== xd) {
+            this.endListRefill();
+            return;
+        }
+        await this.rebuildList(xd, generation);
+        if(generation !== this.listRefillGeneration) {
+            return;
+        }
+        await doubleRaf();
+        if(generation !== this.listRefillGeneration) {
+            return;
+        }
+        const fadingIn = this.fadeForRefill(unreadOnly ? [[cover, 0], [bar, 1]] : [[cover, 0]], 200);
+        try {
+            await Promise.all(fadingIn.map((animation) => animation.finished));
+        } catch{
+            return;
+        }
+        if(generation === this.listRefillGeneration) {
+            this.endListRefill();
+        }
+    }
+    async rebuildList(xd, generation) {
+        let isLoaded = false;
+        const loading = xd.fullReset()?.then(() => isLoaded = true, () => isLoaded = true);
+        const isSlow = await Promise.race([
+            loading?.then(() => false),
+            pause(200).then(() => true)
+        ]);
+        if(isSlow && !isLoaded && generation === this.listRefillGeneration) {
+            xd.loadedDialogsAtLeastOnce = false;
+            xd.checkForDialogsPlaceholder();
+        }
+    }
+    endListRefill() {
+        this.listCover.remove();
+        this.fadeForRefill([], 0);
+    }
+    fadeForRefill(targets, duration) {
+        const fading = new Set(this.listRefillAnimations.map((animation) => animation.effect.target));
+        const from = targets.map(([element, to]) => fading.has(element) ? +getComputedStyle(element).opacity : 1 - to);
+        this.listRefillAnimations.forEach((animation) => animation.cancel());
+        return this.listRefillAnimations = targets.map(([element, to], idx) => element.animate(
+            [{opacity: from[idx]}, {opacity: to}],
+            {duration, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: to ? 'none' : 'forwards'}
+        ));
+    }
+    showAllChatsFrom(control) {
+        const hadFocus = Modes.a11y && control.contains(document.activeElement);
+        this.setUnreadOnly(false);
+        if(!hadFocus) {
+            return;
+        }
+        const folders = document.querySelectorAll('#folders-tabs .menu-horizontal-div-item.active, .folders-sidebar__folder-item--selected');
+        (Array.from(folders).find((element) => element.offsetParent) || this.xd.scrollable.container).focus();
     }
     _renderStories() {
         this.chatsContainer.parentElement.parentElement.firstElementChild.after(this.storiesListContainer);
@@ -1244,21 +1447,23 @@ export class AppDialogsManager {
         // const needPlaceholder = this.xd.scrollable.loadedAll.bottom && !chatList.childElementCount || true;
         const needPlaceholder = !this.xd.sortedList.itemsLength();
         // chatList.style.display = 'none';
-        if (needPlaceholder && placeholderContainer) {
+        const type = useChatListUnreadOnly()[0]() ?
+            'unread' :
+            this.filterId ? 'folder' : 'dialogs';
+        // * the list may have switched between every chat and unread ones under its placeholder
+        if(placeholderContainer && (!needPlaceholder || part.dataset.placeholderType !== type)) {
+            part.classList.remove('with-placeholder');
+            placeholderContainer.remove();
+            placeholderContainer = undefined;
+        }
+        if(!needPlaceholder || placeholderContainer) {
             return;
         }
-        else if (!needPlaceholder) {
-            if (placeholderContainer) {
-                part.classList.remove('with-placeholder');
-                placeholderContainer.remove();
-            }
-            return;
-        }
-        let placeholder, type;
-        if (!this.filterId) {
+        let placeholder;
+        if(type === 'dialogs') {
             placeholder = this.generateEmptyPlaceholder({
                 title: 'ChatList.Main.EmptyPlaceholder.Title',
-                classNameType: type = 'dialogs'
+                classNameType: type
             });
             placeholderContainer = placeholder.container;
             const img = document.createElement('img');
@@ -1277,10 +1482,11 @@ export class AppDialogsManager {
             placeholderContainer.prepend(img);
         }
         else {
+            const isUnread = type === 'unread';
             placeholder = this.generateEmptyPlaceholder({
-                title: 'FilterNoChatsToDisplay',
-                subtitle: 'FilterNoChatsToDisplayInfo',
-                classNameType: type = 'folder'
+                title: isUnread ? 'ChatList.UnreadOnly.Empty' : 'FilterNoChatsToDisplay',
+                subtitle: isUnread ? 'ChatList.UnreadOnly.EmptyInfo' : 'FilterNoChatsToDisplayInfo',
+                classNameType: 'folder'
             });
             placeholderContainer = placeholder.container;
             const div = document.createElement('div');
@@ -1293,11 +1499,13 @@ export class AppDialogsManager {
                 height: size
             });
             placeholderContainer.prepend(div);
-            const button = Button('btn-primary btn-color-primary btn-control', {
+            const button = Button('btn-primary btn-color-primary btn-control', isUnread ? {
+                text: 'ChatList.ShowAllChats'
+            } : {
                 text: 'FilterHeaderEdit',
                 icon: 'settings'
             });
-            attachClickEvent(button, async() => {
+            attachClickEvent(button, isUnread ? () => this.showAllChatsFrom(button) : async() => {
                 const filter = await this.managers.filtersStorage.getFilter(this.filterId);
                 appSidebarLeft.createTab(AppEditFolderTab).open(Object.assign(Object.assign({}, AppEditFolderTab.getInitArgs()), { initFilter: filter }));
             });
@@ -2117,6 +2325,15 @@ export class AppDialogsManager {
         });
         const hasReactionsBadge = isSaved ? false : !!dialog.unread_reactions_count;
         const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
+        // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
+        // * where the row has nothing unread to show in its place
+        dialogElement.hasBotMainApp = peerId.isUser() && !!apiManagerProxy.getUser(peerId.toUserId())?.pFlags?.bot_has_main_app;
+        const hasBotAppButton = !!dialogElement.isMainList &&
+            dialogElement.hasBotMainApp &&
+            !hasUnreadBadge &&
+            !hasMentionsBadge &&
+            !hasReactionsBadge &&
+            !hasPollVotesBadge;
         let unreadBadgeText;
         if (hasUnreadBadge) {
             // dom.unreadMessagesSpan.innerText = '' + (unreadCount ? formatNumber(unreadCount, 1) : ' ');
@@ -2133,6 +2350,7 @@ export class AppDialogsManager {
             mentions: hasMentionsBadge,
             reactions: hasReactionsBadge,
             pollVotes: hasPollVotesBadge,
+            botApp: hasBotAppButton,
             transitionDuration
         });
         if (isTopic && dom.unreadBadge) {

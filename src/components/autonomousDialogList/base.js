@@ -306,7 +306,8 @@ export class AutonomousDialogListBase {
     fullReset() {
         this.reset();
         this.clear();
-        return this.onChatsScroll();
+        this.onChatsScroll();
+        return this.loadDialogsDeferred;
     }
     destroy() {
         var _a;

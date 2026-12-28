@@ -2,6 +2,7 @@ import createFolderContextMenu from '@helpers/dom/createFolderContextMenu';
 import pause from '@helpers/schedulers/pause';
 import {logger, LogTypes} from '@lib/logger';
 import rootScope from '@lib/rootScope';
+import appDialogsManager from '@lib/appDialogsManager';
 import appSidebarLeft from '@components/sidebarLeft';
 import {AppChatFoldersTab, AppEditFolderTab} from '@components/solidJsTabs/tabs';
 import {foldersSource} from '@stores/folders';
@@ -27,6 +28,7 @@ export function renderFoldersSidebarContent(parentEl, middleware) {
     teardownMountedSubtree();
     contextMenu = createFolderContextMenu({
       appSidebarLeft,
+      appDialogsManager,
       AppChatFoldersTab,
       AppEditFolderTab,
       managers: rootScope.managers,

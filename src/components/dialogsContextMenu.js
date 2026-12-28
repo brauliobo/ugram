@@ -21,6 +21,8 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import canRemoveCommunityPeer from '@appManagers/utils/communities/canRemovePeer';
 import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
 import leaveCommunityWithConfirmation, { canLeaveCommunity } from '@components/communities/leaveCommunity';
+import clearHistoryWithConfirmation from '@components/clearHistory';
+import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import removeChatFromCommunityWithConfirmation from '@components/communities/removeChatFromCommunity';
 import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
 export default class DialogsContextMenu {
@@ -204,6 +206,12 @@ export default class DialogsContextMenu {
         this.onLeaveCommunityClick = () => {
             void leaveCommunityWithConfirmation({
                 communityId: this.communityId,
+                managers: this.managers
+            });
+        };
+        this.onClearHistoryClick = () => {
+            void clearHistoryWithConfirmation({
+                peerId: this.peerId,
                 managers: this.managers
             });
         };
@@ -527,6 +535,14 @@ export default class DialogsContextMenu {
                 communityChat: 'only',
                 onClick: this.onRemoveFromCommunityClick,
                 verify: () => this.canRemoveFromCommunity
+            }, {
+                icon: 'message_crossed',
+                text: 'ClearHistory',
+                onClick: this.onClearHistoryClick,
+                verify: () => !!this.dialog &&
+                    !this.threadId &&
+                    !this.monoforumParentPeerId &&
+                    canClearHistory(apiManagerProxy.getPeer(this.peerId))
             }, {
                 icon: 'delete',
                 className: 'danger',

@@ -23,6 +23,7 @@ import getTextWidth from '@helpers/canvas/getTextWidth';
 import {FontFullBold} from '@config/font';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
+import {translatesMessage} from '@components/chat/chatType';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
     fragment.append(menu);
@@ -417,7 +418,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 animationGroup: chat.animationGroup,
                 isSensitive: chat.isSensitive || isMessageSensitive(message),
                 textColor: 'primary-text-color',
-                canTranslate: !message.pFlags.out,
+                canTranslate: translatesMessage(chat.type, message),
                 middleware: animatedSubtitle.getRow(pinnedIndex).middlewareHelper.get()
             });
             await Promise.all(loadPromises);

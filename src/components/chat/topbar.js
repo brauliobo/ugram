@@ -31,6 +31,8 @@ import {bindChatChrome, readChatChromeSnapshot} from '@components/chat/chatChrom
 import {getMonoforumDialogs} from '@stores/dialogs';
 import callbackify from '@helpers/callbackify';
 import confirmationPopup from '@components/confirmationPopup';
+import clearHistoryWithConfirmation from '@components/clearHistory';
+import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
 import { avatarNew, findUpAvatar } from '@components/avatarNew';
 import { getMiddleware } from '@helpers/middleware';
@@ -156,6 +158,18 @@ export default class ChatTopbar {
                 return canReportBot(this.peerId, peer);
             }
             return !!peer && (peer._ === 'chat' || peer._ === 'channel') && !peer.pFlags.creator;
+        };
+        this.verifyIfCanClearHistory = async() => {
+            if(
+                this.chat.type !== ChatType.Chat ||
+                this.chat.threadId ||
+                this.chat.monoforumThreadId ||
+                this.chat.isMonoforum
+            ) {
+                return false;
+            }
+            return canClearHistory(this.chat.peer) &&
+                !!(await this.managers.appMessagesManager.getDialogOnly(this.peerId));
         };
         this.verifyIfCanDeleteChat = async() => {
             var _a, _b;
@@ -777,6 +791,13 @@ export default class ChatTopbar {
                     showPeerReport(this.peerId);
                 },
                 verify: this.verifyIfCanReportChat
+            }, {
+                icon: 'message_crossed',
+                text: 'ClearHistory',
+                onClick: () => {
+                    clearHistoryWithConfirmation({peerId: this.peerId, managers: this.managers});
+                },
+                verify: this.verifyIfCanClearHistory
             }, {
                 icon: 'delete',
                 danger: true,

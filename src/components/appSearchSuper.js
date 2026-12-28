@@ -61,7 +61,7 @@ import filterAsync from '@helpers/array/filterAsync';
 import ChatContextMenu, {getSponsoredMessageButtons} from '@components/chat/contextMenu';
 import PopupElement from '@components/popups';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
-import {NULL_PEER_ID} from '@appManagers/constants';
+import {FOLDER_ID_ARCHIVE, NULL_PEER_ID} from '@appManagers/constants';
 import createParticipantContextMenu from '@helpers/dom/createParticipantContextMenu';
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
 import deferredPromise from '@helpers/cancellablePromise';
@@ -1202,6 +1202,7 @@ export default class AppSearchSuper {
             this.tabs.inputMessagesFilterEmpty.append(group.container);
         }
         const query = this.searchContext.query;
+        const isArchive = this.searchContext.folderId === FOLDER_ID_ARCHIVE;
         if(query && !this.searchContext.peerId && !this.searchContext.communityId) {
             const addDialogSubtitle = (dom, peerId) => (async() => {
                 const peer = await this.managers.appPeersManager.getPeer(peerId);
@@ -1259,6 +1260,16 @@ export default class AppSearchSuper {
                 // this.loadedContacts = true;
                 return arg;
             };
+            // * inside the archive only its own chats are found: no contacts, global or sponsored results
+            if(isArchive) {
+                return this.managers.dialogsStorage.searchFolderDialogs(query, FOLDER_ID_ARCHIVE)
+                    .then(onLoad)
+                    .then((peerIds) => {
+                        if(peerIds) {
+                            setResults(peerIds, this.searchGroups.contacts, true);
+                        }
+                    });
+            }
             return Promise.all([
                 this.managers.appUsersManager.getContactsPeerIds(query, true, undefined, 10)
                     .then(onLoad)
@@ -1332,7 +1343,7 @@ export default class AppSearchSuper {
                 })
             ]);
         }
-        else if(!this.searchContext.peerId && !this.searchContext.communityId && !this.searchContext.minDate) {
+        else if(!this.searchContext.peerId && !this.searchContext.communityId && !this.searchContext.minDate && !isArchive) {
             const appState = getAppState();
             const renderRecentSearch = (setActive = true) => {
                 if(!middleware()) {
@@ -2000,7 +2011,8 @@ export default class AppSearchSuper {
             if(!this.searchContext.query.trim() &&
                 !this.searchContext.peerId &&
                 !this.searchContext.communityId &&
-                !this.searchContext.minDate) {
+                !this.searchContext.minDate &&
+                this.searchContext.folderId !== FOLDER_ID_ARCHIVE) {
                 this.loaded[type] = true;
                 return Promise.resolve();
             }

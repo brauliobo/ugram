@@ -76,6 +76,7 @@ vi.mock('@components/communities/leaveCommunity', () => ({
     default: vi.fn(),
     canLeaveCommunity: () => true
 }));
+vi.mock('@components/clearHistory', () => ({default: vi.fn()}));
 import DialogsContextMenu from '@components/dialogsContextMenu';
 const communityId = 10;
 const communityPeerId = communityId.toPeerId(true);
@@ -180,6 +181,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
             'MarkAsRead',
             'ChatList.Context.Unmute',
             'Community.RemoveChat',
+            'ClearHistory',
             'Delete'
         ]);
     }));
@@ -209,6 +211,7 @@ describe('DialogsContextMenu on a Community chat row', () => {
             'ChatList.Context.Unmute',
             'Archive',
             'Community.RemoveChat',
+            'ClearHistory',
             'Delete'
         ]);
     }));

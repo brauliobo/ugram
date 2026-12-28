@@ -149,7 +149,7 @@ import shouldDisplayGiftCodeAsGift from '@helpers/shouldDisplayGiftCodeAsGift';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import { createSimilarChannels } from '@components/chat/similarChannelsNative';
 import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
-import { ChatType } from './chatType';
+import {ChatType, translatesOwnMessage} from './chatType';
 import { shouldRenderForwardButton } from './forwardButton';
 import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
@@ -6344,7 +6344,11 @@ export default class ChatBubbles {
             textColor: 'primary-text-color',
             passMaskedLinks: !!message.sponsoredMessage
         });
-        const canTranslate = !bigEmojis && (!our || (isMessage && message.summary_from_language)) && this.chat.type !== ChatType.Search;
+        // * one's own messages too, once the server has them (the body asks by the message's id)
+        const canTranslate = !bigEmojis &&
+            this.chat.type !== ChatType.Search &&
+            (!our || !!(isMessage && (translatesOwnMessage(this.chat.type, message) || message.summary_from_language)));
+        context.canTranslate = canTranslate;
         const summaryController = createBooleanController();
         const summarizing = summaryController.accessor;
         const setSummarizing = summaryController.set;

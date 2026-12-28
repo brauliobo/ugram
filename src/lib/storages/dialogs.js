@@ -5,6 +5,7 @@
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
 import tsNow from '@helpers/tsNow';
+import noop from '@helpers/noop';
 import SearchIndex from '@lib/searchIndex';
 import {SliceEnd} from '@helpers/slicedArray';
 import {CAN_HIDE_TOPIC, FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS, TEST_NO_SAVED} from '@appManagers/constants';
@@ -590,8 +591,12 @@ export default class DialogsStorage extends AppManager {
         }
         return skipMigrated ? folder.dialogs.filter((dialog) => dialog.migratedTo === undefined) : folder.dialogs;
     }
-    getNextDialog(currentPeerId, next, filterId) {
-        const folder = this.getFolderDialogs(filterId, true);
+    getNextDialog(currentPeerId, next, filterId, shownPeerIds) {
+        let folder = this.getFolderDialogs(filterId, true);
+        if(shownPeerIds) {
+            const shown = new Set(shownPeerIds);
+            folder = folder.filter(({peerId}) => peerId === currentPeerId || shown.has(peerId));
+        }
         let dialog;
         if(!currentPeerId) {
             if(next) {
@@ -1637,26 +1642,42 @@ export default class DialogsStorage extends AppManager {
             this.rootScope.dispatchEvent('peer_title_edit', {peerId, threadId});
         }
     }
+    prepareFolderForFilter(filterId) {
+        if(this.isVirtualFilter(filterId) || REAL_FOLDERS.has(filterId)) {
+            return;
+        }
+        const promises = [];
+        const fillContactsResult = this.appUsersManager.fillContacts();
+        if(!fillContactsResult.cached) {
+            promises.push(fillContactsResult.promise);
+        }
+        const reloadMissingDialogsPromise = this.filtersStorage.reloadMissingPeerIds(filterId);
+        if(reloadMissingDialogsPromise) {
+            promises.push(reloadMissingDialogsPromise);
+        }
+        return promises.length ? Promise.all(promises) : undefined;
+    }
+    getOffsetByIndex(dialogs, offsetIndex, indexKey) {
+        let offset = 0;
+        if(offsetIndex > 0) {
+            for(const length = dialogs.length; offset < length; ++offset) {
+                if(offsetIndex > this.getDialogIndex(dialogs[offset], indexKey)) {
+                    break;
+                }
+            }
+        }
+        return offset;
+    }
     getDialogs(options) {
         const {query = '', offsetIndex, limit = 20, filterId = FOLDER_ID_ALL, filterType = this.getFilterType(filterId), skipMigrated = filterType === FilterType.Forum, forceLocal, recursion} = options;
         const isForum = this.isFilterIdForForum(filterId);
         const isBotforum = this.appPeersManager.isBotforum(filterId);
         const isVirtualFilter = this.isVirtualFilter(filterId);
-        if(!isVirtualFilter && !REAL_FOLDERS.has(filterId)) {
-            const promises = [];
-            const fillContactsResult = this.appUsersManager.fillContacts();
-            if(!fillContactsResult.cached) {
-                promises.push(fillContactsResult.promise);
-            }
-            const reloadMissingDialogsPromise = this.filtersStorage.reloadMissingPeerIds(filterId);
-            if(reloadMissingDialogsPromise) {
-                promises.push(reloadMissingDialogsPromise);
-            }
-            if(promises.length) {
-                return Promise.all(promises).then(() => {
-                    return this.getDialogs(options);
-                });
-            }
+        const preparePromise = this.prepareFolderForFilter(filterId);
+        if(preparePromise) {
+            return preparePromise.then(() => {
+                return this.getDialogs(options);
+            });
         }
         // let's load only first pages by certain folderId. next pages will load without folder filtering
         const realFolderId /* : REAL_FOLDER_ID */ = (!REAL_FOLDERS.has(filterId) || this.getOffsetDate(filterId)) && !isVirtualFilter ?
@@ -1699,14 +1720,7 @@ export default class DialogsStorage extends AppManager {
         else {
             this.cachedResults.query = '';
         }
-        let offset = 0;
-        if(offsetIndex > 0) {
-            for(const length = curDialogStorage.length; offset < length; ++offset) {
-                if(offsetIndex > this.getDialogIndex(curDialogStorage[offset], indexKey)) {
-                    break;
-                }
-            }
-        }
+        let offset = this.getOffsetByIndex(curDialogStorage, offsetIndex, indexKey);
         const loadedAll = this.isDialogsLoaded(realFolderId);
         const isEnoughDialogs = curDialogStorage.length >= (offset + limit);
         if((isServerSearchSupported ? false : query) || loadedAll || isEnoughDialogs || forceLocal) {
@@ -1734,14 +1748,7 @@ export default class DialogsStorage extends AppManager {
             if(skipMigrated) {
                 curDialogStorage = this.getFolderDialogs(filterId, skipMigrated);
             }
-            offset = 0;
-            if(offsetIndex > 0) {
-                for(const length = curDialogStorage.length; offset < length; ++offset) {
-                    if(offsetIndex > this.getDialogIndex(curDialogStorage[offset], indexKey)) {
-                        break;
-                    }
-                }
-            }
+            offset = this.getOffsetByIndex(curDialogStorage, offsetIndex, indexKey);
             // this.log.warn(offset, offset + limit, curDialogStorage.dialogs.length, this.dialogs.length);
             const dialogs = curDialogStorage.slice(offset, offset + limit);
             return {
@@ -1752,6 +1759,52 @@ export default class DialogsStorage extends AppManager {
                 isEnd: result.isEnd && curDialogStorage[curDialogStorage.length - 1] === dialogs[dialogs.length - 1]
             };
         });
+    }
+    async searchFolderDialogs(query, folderId, limit = 20) {
+        const loadedAll = this.isDialogsLoaded(folderId);
+        const [{dialogs}, serverPeerIds] = await Promise.all([
+            this.getDialogs({query, filterId: folderId, limit}),
+            loadedAll ? [] : this.appUsersManager.searchContacts(query, limit).then(
+                ({my_results}) => my_results,
+                () => []
+            )
+        ]);
+        const peerIds = new Set(dialogs.map((dialog) => dialog.peerId));
+        // * a dialog older than the loaded part of its folder is not kept, so its folder is read off the answer
+        const serverDialogs = await Promise.all(serverPeerIds.map((peerId) => {
+            return this.getDialogOnly(peerId) ?? this.appMessagesManager.reloadConversation(peerId).catch(noop);
+        }));
+        for(const dialog of serverDialogs) {
+            if(dialog && (dialog.folder_id ?? FOLDER_ID_ALL) === folderId) {
+                peerIds.add(dialog.peerId);
+            }
+        }
+        return [...peerIds].slice(0, limit);
+    }
+    async getUnreadDialogs({
+        filterId,
+        offsetIndex,
+        limit = 20,
+        skipMigrated = true,
+        keepPeerIds
+    }) {
+        await Promise.all([
+            this.prepareFolderForFilter(filterId),
+            this.appMessagesManager.fillConversations()
+        ]);
+        const {unreadPeerIds} = this.getFolder(filterId);
+        const kept = new Set(keepPeerIds);
+        const unreadDialogs = this.getFolderDialogs(filterId, skipMigrated).filter((dialog) => {
+            const key = getDialogKey(dialog);
+            return unreadPeerIds.has(key) || kept.has(key);
+        });
+        const offset = this.getOffsetByIndex(unreadDialogs, offsetIndex, this.getDialogIndexKeyByFilterId(filterId));
+        return {
+            dialogs: unreadDialogs.slice(offset, offset + limit),
+            count: unreadDialogs.length,
+            isEnd: offset + limit >= unreadDialogs.length,
+            unreadPeerIds: [...unreadPeerIds]
+        };
     }
     async markFolderAsRead(folderId, excludeCollapsedCommunityPeers = false) {
         const folder = this.getFolder(folderId);

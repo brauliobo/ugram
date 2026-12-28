@@ -3,6 +3,7 @@ import detectLanguage from '@lib/tinyld/detect';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
+import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 
 // https://core.telegram.org/api/translation
 export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
@@ -26,6 +27,7 @@ function createDefaultSources() {
     getBrowserLanguage: () => navigator.language.split('-')[0],
     getLanguageSnapshot: I18n.getSnapshot,
     getMessage: (peerId, mid) => apiManagerProxy.getMessageByPeer(peerId, mid),
+    getMyId: () => rootScope.myId,
     getSettings: appSettings.getSnapshot,
     subscribeLanguage: (listener) => I18n.subscribe(({snapshot}) => listener(snapshot)),
     subscribeSettings(listener) {
@@ -101,12 +103,22 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
       start();
       return getSnapshot(peerId, onlyIfForeign);
     },
-    async processMessage(peerId, mid) {
+    async processMessage(peerId, mid, message) {
       const current = ensureState(peerId);
       if(current.messages.has(mid)) {
         return;
       }
-      const text = sources.getMessage(peerId, mid)?.message;
+      const targetMessage = message ?? sources.getMessage(peerId, mid);
+      if(!targetMessage) {
+        return;
+      }
+      // * a chat is in the language the others write in: one's own messages, translated as theirs are, say nothing of it
+      // * (a channel's posts are the channel's, whoever wrote them)
+      const myId = sources.getMyId ? sources.getMyId() : rootScope.myId;
+      if(isOwnMessage(targetMessage, myId) && !targetMessage.pFlags?.post) {
+        return;
+      }
+      const text = targetMessage.message;
       if(!text) {
         return;
       }
@@ -170,6 +182,6 @@ export function setPeerLanguageLoaded(peerId) {
   getController().setLoaded(peerId);
 }
 
-export function processMessageForTranslation(peerId, mid) {
-  return getController().processMessage(peerId, mid);
+export function processMessageForTranslation(peerId, mid, message) {
+  return getController().processMessage(peerId, mid, message);
 }

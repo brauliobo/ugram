@@ -126,7 +126,6 @@ import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import { useAppSettings } from '@stores/appSettings';
 import { canUploadAsWhenEditing } from '@components/chat/utils';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { getPeer } from '@stores/peers';
 import { ButtonMenuSync } from '@components/buttonMenu';
 import contextMenuController from '@helpers/contextMenuController';
 import positionMenu from '@helpers/positionMenu';
@@ -1641,7 +1640,12 @@ export class AppImManager extends EventListenerBase {
             }
             else if (e.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
                 cancelEvent(e);
-                this.managers.dialogsStorage.getNextDialog(this.chat.peerId, key === 'ArrowDown', appDialogsManager.filterId).then((dialog) => {
+                this.managers.dialogsStorage.getNextDialog(
+                    this.chat.peerId,
+                    key === 'ArrowDown',
+                    appDialogsManager.filterId,
+                    appDialogsManager.xd?.getShownPeerIds()
+                ).then((dialog) => {
                     if (dialog) {
                         this.setPeer({ peerId: dialog.peerId });
                     }

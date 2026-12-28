@@ -23,6 +23,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { flattenRichMessageSummary } from '@lib/richMessage';
 export default async function wrapMessageForReply(options) {
         var _a, _b, _c, _d;
+        let textMessage = options.text === undefined ? options.message : undefined;
         (_a = options.text) !== null && _a !== void 0 ? _a : (options.text = options.message.message);
         const { message, usingMids, plain, withoutMediaType } = options;
         const parts = [];
@@ -80,6 +81,7 @@ export default async function wrapMessageForReply(options) {
                 }
                 if (usingFullGrouped) {
                     const groupedText = await appMessagesManager.getGroupedText(message.grouped_id);
+                    textMessage = groupedText;
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
                     if (!withoutMediaType) {
@@ -114,6 +116,7 @@ export default async function wrapMessageForReply(options) {
                         break;
                     case 'messageMediaVenue': {
                         options.text = media.title;
+                        textMessage = undefined;
                         addPart('AttachLocation');
                         break;
                     }
@@ -297,6 +300,7 @@ export default async function wrapMessageForReply(options) {
         }
         if (isRestricted) {
             options.text = getRestrictionReason(message.restriction_reason).text;
+            textMessage = undefined;
             entities = [];
         }
         if (options.text) {
@@ -327,7 +331,15 @@ export default async function wrapMessageForReply(options) {
                 if (options.canTranslate) {
                     what = TranslatableMessage({
                         peerId: message.peerId,
-                        message: message,
+                        ...(!textMessage || textMessage.rich_message ? {
+                            textWithEntities: {
+                                _: 'textWithEntities',
+                                text: options.text,
+                                entities
+                            }
+                        } : {
+                            message: textMessage
+                        }),
                         richTextOptions: someRichTextOptions,
                         middleware: options.middleware,
                         onTextWithEntities: (textWithEntities) => {
