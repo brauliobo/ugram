@@ -10,6 +10,7 @@ import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
 import {SETTINGS_INIT} from '@config/state';
+import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
@@ -50,7 +51,44 @@ const languageVersion = ref(0);
 const themeVersion = ref(0);
 const now = ref(new Date());
 const accentPickerHost = ref();
+const nameColorExpanded = ref(false);
+const autoNightExpanded = ref(false);
+const fontFamilyExpanded = ref(false);
+const PEER_NAME_COLOR_IDS = [0, 1, 2, 3, 4, 5, 6];
 let cancelTimeUpdates;
+
+function readSelfProfile() {
+  const peer = rootScope.myId ? apiManagerProxy.getUser?.(rootScope.myId) : null;
+  const name = [peer?.first_name, peer?.last_name].filter(Boolean).join(' ') || peer?.username || 'You';
+  const colorId = peer?.color?.color ?? (rootScope.myId ? Math.abs(Number(rootScope.myId)) % 7 : 0);
+  return {name, colorId};
+}
+
+const selfProfile = shallowRef(readSelfProfile());
+const selectedNameColorId = ref(selfProfile.value.colorId);
+
+function peerColorClass(colorId) {
+  return `peer-color-${((Number(colorId) % 7) + 7) % 7}`;
+}
+
+const currentAutoNightLabel = computed(() => {
+  const opt = GENERAL_AUTO_NIGHT_OPTIONS.find((item) => item.value === autoNightMode.value);
+  return opt ? t(opt.langKey) : '';
+});
+
+const currentFontFamilyLabel = computed(() => {
+  const opt = GENERAL_FONT_FAMILIES.find((item) => item.value === currentFontFamily.value);
+  return opt ? t(opt.langKey) : '';
+});
+
+async function selectNameColor(colorId) {
+  selectedNameColorId.value = colorId;
+  try {
+    await rootScope.managers?.appAccountManager?.updateColor?.({forProfile: false, color: colorId});
+  } catch(_error) {
+    // Non-premium accounts may reject account.updateColor; keep UI responsive without throwing
+  }
+}
 
 function readThemeState() {
   const theme = themeController.getTheme();
@@ -260,11 +298,10 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               )
                 .accent-circle__inner
 
-          label.row.no-subtitle.row-clickable.hover-effect
+          label.row.row-with-padding.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
-              .row-title {{ t('Settings.SystemAccentColor') }}
-              .row-title.row-title-right
-                .checkbox-field.checkbox-field-toggle
+              .row-title
+                .checkbox-field
                   input.checkbox-field-input(
                     type="checkbox"
                     data-testid="general-system-accent-color"
@@ -272,26 +309,55 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
                     :aria-label="t('Settings.SystemAccentColor')"
                     @change="setSetting(['systemAccentColor'], $event.currentTarget.checked)"
                   )
-                  .checkbox-toggle
-                    .checkbox-toggle-circle
-
-          .general-cloud-themes
-            .general-subsection-label {{ t('Settings.CloudThemes') }}
-            ChatThemesPicker(
-              data-testid="general-theme-picker"
-              :selected-id="currentThemeState.id"
-              :base-theme="currentThemeState.baseTheme"
-              :recenter-on-base-change="true"
-              @select="applyTheme"
-            )
+                  .checkbox-box
+                    .checkbox-box-background
+                    .checkbox-box-border
+                    .checkbox-box-check
+                      svg.checkbox-box-check-svg(viewBox="0 0 24 24")
+                        use(href="#check")
+                  span.checkbox-caption {{ t('Settings.SystemAccentColor') }}
 
   .sidebar-left-section-container(data-testid="general-settings-theme-options")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.ThemeSettings') }}
-          .general-control-row(data-testid="general-auto-night-mode")
-            .general-control-label {{ t('Settings.AutoNightMode') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            data-testid="general-your-name-color"
+            role="button"
+            tabindex="0"
+            @click="nameColorExpanded = !nameColorExpanded"
+            @keydown.enter.prevent="nameColorExpanded = !nameColorExpanded"
+            @keydown.space.prevent="nameColorExpanded = !nameColorExpanded"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Settings.YourNameColor') }}
+              .row-title.row-title-right
+                span.general-name-color-pill(:class="peerColorClass(selectedNameColorId)") {{ selfProfile.name }}
+            span.row-icon.tgico.brush {{ getIconContent('brush') }}
+          .general-inline-panel(v-if="nameColorExpanded" data-testid="general-name-color-picker")
+            button.general-name-color-swatch(
+              v-for="colorId in PEER_NAME_COLOR_IDS"
+              :key="colorId"
+              type="button"
+              :class="[peerColorClass(colorId), {'is-active': selectedNameColorId === colorId}]"
+              :aria-label="`Color ${colorId + 1}`"
+              @click="selectNameColor(colorId)"
+            )
+
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            data-testid="general-auto-night-mode"
+            role="button"
+            tabindex="0"
+            @click="autoNightExpanded = !autoNightExpanded"
+            @keydown.enter.prevent="autoNightExpanded = !autoNightExpanded"
+            @keydown.space.prevent="autoNightExpanded = !autoNightExpanded"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Settings.AutoNightMode') }}
+              .row-title.row-title-right.general-row-value {{ currentAutoNightLabel }}
+            span.row-icon.tgico.darkmode {{ getIconContent('darkmode') }}
+          .general-inline-panel(v-if="autoNightExpanded")
             .general-segmented(role="radiogroup" :aria-label="t('Settings.AutoNightMode')")
               label.general-segmented__option(
                 v-for="option in GENERAL_AUTO_NIGHT_OPTIONS"
@@ -309,8 +375,18 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
                 )
                 span {{ t(option.langKey) }}
 
-          .general-control-row
-            label.general-control-label(for="general-font-family-select") {{ t('Settings.FontFamily') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            role="button"
+            tabindex="0"
+            @click="fontFamilyExpanded = !fontFamilyExpanded"
+            @keydown.enter.prevent="fontFamilyExpanded = !fontFamilyExpanded"
+            @keydown.space.prevent="fontFamilyExpanded = !fontFamilyExpanded"
+          )
+            .row-title-row.row-row
+              .row-title {{ t('Settings.FontFamily') }}
+              .row-title.row-title-right.general-row-value {{ currentFontFamilyLabel }}
+            span.row-icon.tgico.fontframe {{ getIconContent('fontframe') }}
+          .general-inline-panel(v-show="fontFamilyExpanded")
             select#general-font-family-select.general-select(
               data-testid="general-font-family"
               :value="currentFontFamily"
@@ -319,13 +395,29 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             )
               option(v-for="option in GENERAL_FONT_FAMILIES" :key="option.value" :value="option.value") {{ t(option.langKey) }}
 
-          InterfaceScaleControl(
-            :settings="settings"
-            :set-setting="setSetting"
-            :t="t"
-            toggle-test-id="general-default-interface-scale"
-            slider-test-id="general-interface-scale-slider"
-          )
+  .sidebar-left-section-container(data-testid="general-settings-wallpaper")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.ChatWallpaper') }}
+          .general-wallpaper-row
+            .general-wallpaper-preview(aria-hidden="true")
+              .general-wallpaper-preview__bubble.general-wallpaper-preview__bubble--in
+              .general-wallpaper-preview__bubble.general-wallpaper-preview__bubble--out
+            button.general-wallpaper-action(
+              type="button"
+              data-testid="general-chat-background"
+              @click="openChatBackground"
+            ) {{ t('Settings.ChooseFromGallery') }}
+          .general-cloud-themes
+            .general-subsection-label {{ t('Settings.CloudThemes') }}
+            ChatThemesPicker(
+              data-testid="general-theme-picker"
+              :selected-id="currentThemeState.id"
+              :base-theme="currentThemeState.baseTheme"
+              :recenter-on-base-change="true"
+              @select="applyTheme"
+            )
 
   .sidebar-left-section-container(data-testid="general-settings-display")
     .sidebar-left
@@ -339,9 +431,13 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             .progress-line
               .progress-line__filled(:style="{width: textSizeProgress + '%'}")
               input.progress-line__seek(type="range" :min="GENERAL_TEXT_SIZE_MIN" :max="GENERAL_TEXT_SIZE_MAX" step="1" :value="settings.messagesTextSize" data-testid="general-text-size-input" :aria-label="t('TextSize')" @input="setTextSizeFromEvent")
-          button.btn-primary.btn-transparent(type="button" data-testid="general-chat-background" @click="openChatBackground")
-            span.tgico.button-icon.image {{ getIconContent('image') }}
-            | {{ t('ChatBackground') }}
+          InterfaceScaleControl(
+            :settings="settings"
+            :set-setting="setSetting"
+            :t="t"
+            toggle-test-id="general-default-interface-scale"
+            slider-test-id="general-interface-scale-slider"
+          )
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="general-power-saving" @click="openPowerSaving")
             .row-title-row.row-row
               .row-title {{ t('LiteMode.EnableText') }}
@@ -354,10 +450,10 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('DistanceUnitsTitle') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_DISTANCE_UNITS" :key="option.value" :data-testid="option.testId")
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_DISTANCE_UNITS" :key="option.value" :data-testid="option.testId")
               .row-title-row.row-row
                 .row-title
-                  label.radio-field
+                  .radio-field
                     input(type="radio" name="general-distance-unit" :value="option.value" :checked="settings.distanceUnit === option.value" :aria-label="t(option.langKey)" @change="setSetting(['distanceUnit'], option.value)")
                     .radio-field-main {{ t(option.langKey) }}
 
@@ -370,7 +466,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             label.row.row-with-padding.row-clickable.hover-effect(v-for="option in GENERAL_TIME_FORMATS" :key="option.value" :data-testid="option.testId")
               .row-title-row.row-row
                 .row-title
-                  label.radio-field
+                  .radio-field
                     input(type="radio" name="general-time-format" :value="option.value" :checked="settings.timeFormat === option.value" :aria-label="t(option.langKey)" @change="setSetting(['timeFormat'], option.value)")
                     .radio-field-main {{ t(option.langKey) }}
               .row-subtitle-row.row-row
@@ -400,32 +496,36 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             .row-title-row.row-row
               .row-title {{ t('Ugram.MessageTools.Forward') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_FORWARD_OPTIONS" :key="option.value" :data-testid="option.testId")
-              label.radio-field
-                input(
-                  type="radio"
-                  name="ugram-forward-mode"
-                  :value="option.value"
-                  :checked="ugram.messageTools.forwardMode === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setMessageTool('forwardMode', option.value)"
-                )
-                .radio-field-main {{ t(option.langKey) }}
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_FORWARD_OPTIONS" :key="option.value" :data-testid="option.testId")
+              .row-title-row.row-row
+                .row-title
+                  .radio-field
+                    input(
+                      type="radio"
+                      name="ugram-forward-mode"
+                      :value="option.value"
+                      :checked="ugram.messageTools.forwardMode === option.value"
+                      :aria-label="t(option.langKey)"
+                      @change="setMessageTool('forwardMode', option.value)"
+                    )
+                    .radio-field-main {{ t(option.langKey) }}
           .row.no-subtitle
             .row-title-row.row-row
               .row-title {{ t('Ugram.MessageTools.Translation') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_TRANSLATION_OPTIONS" :key="option.value" :data-testid="option.testId")
-              label.radio-field
-                input(
-                  type="radio"
-                  name="ugram-translation"
-                  :value="option.value"
-                  :checked="ugram.messageTools.translationProvider === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setMessageTool('translationProvider', option.value)"
-                )
-                .radio-field-main {{ t(option.langKey) }}
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_TRANSLATION_OPTIONS" :key="option.value" :data-testid="option.testId")
+              .row-title-row.row-row
+                .row-title
+                  .radio-field
+                    input(
+                      type="radio"
+                      name="ugram-translation"
+                      :value="option.value"
+                      :checked="ugram.messageTools.translationProvider === option.value"
+                      :aria-label="t(option.langKey)"
+                      @change="setMessageTool('translationProvider', option.value)"
+                    )
+                    .radio-field-main {{ t(option.langKey) }}
 
   .sidebar-left-section-container(data-testid="ugram-settings-appearance")
     .sidebar-left
@@ -436,7 +536,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             .row-title-row.row-row
               .row-title {{ t('Ugram.Appearance.EnhancedVisuals') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
+                .checkbox-field.checkbox-field-toggle
                   input.checkbox-field-input(
                     type="checkbox"
                     data-testid="ugram-appearance-local-extras"
@@ -458,17 +558,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             .row-subtitle-row.row-row
               .row-subtitle {{ t('Ugram.UX.Preset.Description') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_PRESET_OPTIONS" :key="option.value" :data-testid="option.testId")
-              label.radio-field
-                input(
-                  type="radio"
-                  name="ugram-ux-preset"
-                  :value="option.value"
-                  :checked="ugram.ux.preset === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setUx('preset', option.value)"
-                )
-                .radio-field-main {{ t(option.langKey) }}
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_PRESET_OPTIONS" :key="option.value" :data-testid="option.testId")
+              .row-title-row.row-row
+                .row-title
+                  .radio-field
+                    input(
+                      type="radio"
+                      name="ugram-ux-preset"
+                      :value="option.value"
+                      :checked="ugram.ux.preset === option.value"
+                      :aria-label="t(option.langKey)"
+                      @change="setUx('preset', option.value)"
+                    )
+                    .radio-field-main {{ t(option.langKey) }}
       .sidebar-left-section-caption {{ t('Ugram.UX.Caption') }}
 
   .sidebar-left-section-container(data-testid="ugram-settings-ux-density")
@@ -477,17 +579,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Density') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_DENSITY_OPTIONS" :key="option.value" :data-testid="option.testId")
-              label.radio-field
-                input(
-                  type="radio"
-                  name="ugram-ux-density"
-                  :value="option.value"
-                  :checked="ugram.ux.density === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setUx('density', option.value)"
-                )
-                .radio-field-main {{ t(option.langKey) }}
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_DENSITY_OPTIONS" :key="option.value" :data-testid="option.testId")
+              .row-title-row.row-row
+                .row-title
+                  .radio-field
+                    input(
+                      type="radio"
+                      name="ugram-ux-density"
+                      :value="option.value"
+                      :checked="ugram.ux.density === option.value"
+                      :aria-label="t(option.langKey)"
+                      @change="setUx('density', option.value)"
+                    )
+                    .radio-field-main {{ t(option.langKey) }}
 
   .sidebar-left-section-container(data-testid="ugram-settings-ux-motion")
     .sidebar-left
@@ -495,17 +599,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Motion') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_MOTION_OPTIONS" :key="option.value" :data-testid="option.testId")
-              label.radio-field
-                input(
-                  type="radio"
-                  name="ugram-ux-motion"
-                  :value="option.value"
-                  :checked="ugram.ux.motion === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setUx('motion', option.value)"
-                )
-                .radio-field-main {{ t(option.langKey) }}
+            label.row.row-with-padding.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_UX_MOTION_OPTIONS" :key="option.value" :data-testid="option.testId")
+              .row-title-row.row-row
+                .row-title
+                  .radio-field
+                    input(
+                      type="radio"
+                      name="ugram-ux-motion"
+                      :value="option.value"
+                      :checked="ugram.ux.motion === option.value"
+                      :aria-label="t(option.langKey)"
+                      @change="setUx('motion', option.value)"
+                    )
+                    .radio-field-main {{ t(option.langKey) }}
 </template>
 
 <style scoped>
@@ -635,8 +741,110 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   font-size: var(--ds-text-xs);
   line-height: var(--ds-leading-tight);
   font-weight: var(--ds-weight-medium);
-  color: var(--ds-text-primary);
+  color: var(--ds-text-secondary);
   text-align: center;
+}
+
+.theme-card--selected .theme-card__label {
+  color: var(--ds-accent-telegram);
+}
+
+.general-row-value {
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-snug);
+}
+
+.general-name-color-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: var(--ds-label-max-width);
+  padding: var(--ds-space-0-5) var(--ds-space-2-5);
+  border-radius: var(--ds-radius-pill);
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--peer-color-color, var(--ds-accent-telegram));
+  background: var(--peer-color-bg, var(--ds-surface-accent-subtle));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.general-inline-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-1) var(--ds-space-4) var(--ds-space-3) var(--ds-space-16);
+}
+
+.general-name-color-swatch {
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  border-radius: var(--ds-radius-pill);
+  border: 2px solid transparent;
+  background: var(--peer-color-color, var(--ds-accent-telegram));
+  cursor: pointer;
+}
+
+.general-name-color-swatch.is-active {
+  border-color: var(--ds-on-accent);
+  box-shadow: var(--ds-ring-accent);
+}
+
+.general-wallpaper-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3-5);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-3);
+}
+
+.general-wallpaper-preview {
+  width: var(--ds-space-14);
+  height: var(--ds-space-16);
+  flex: 0 0 auto;
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-1-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border-subtle);
+  box-sizing: border-box;
+}
+
+.general-wallpaper-preview__bubble {
+  height: var(--ds-space-2);
+  border-radius: var(--ds-radius-pill);
+}
+
+.general-wallpaper-preview__bubble--in {
+  width: 66%;
+  background: var(--message-background-color, var(--ds-surface-elevated));
+}
+
+.general-wallpaper-preview__bubble--out {
+  width: 60%;
+  align-self: flex-end;
+  background: var(--light-filled-message-out-primary-color, var(--ds-accent-telegram));
+}
+
+.general-wallpaper-action {
+  border: 0;
+  background: transparent;
+  padding: var(--ds-space-1) 0;
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-snug);
+  font-weight: var(--ds-weight-medium);
+  cursor: pointer;
+}
+
+.general-wallpaper-action:hover,
+.general-wallpaper-action:focus-visible {
+  text-decoration: underline;
 }
 
 .general-cloud-themes {
