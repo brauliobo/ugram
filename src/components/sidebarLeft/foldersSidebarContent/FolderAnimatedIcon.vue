@@ -65,3 +65,22 @@ onBeforeUnmount(() => requestId++);
     @error="handleMediaError"
   )
 </template>
+
+<style scoped>
+.folders-sidebar__folder-item-animated-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  line-height: 1;
+}
+
+.folders-sidebar__folder-item-native-emoji {
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>
