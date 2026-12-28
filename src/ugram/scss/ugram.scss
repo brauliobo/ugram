@@ -465,6 +465,11 @@ html.is-ugram-ux-swift {
     margin: 0;
   }
 
+  :is(.ugram-shell-detail-pane, #column-center) .chat-input-main-container {
+    width: 100%;
+    max-width: 100%;
+  }
+
   :is(.ugram-shell-detail-pane, #column-center) .chat-input-wrapper {
     min-height: var(--ugram-shell-composer-height);
   }

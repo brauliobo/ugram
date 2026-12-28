@@ -1,6 +1,7 @@
 import {HIDDEN_PEER_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import {getPeerAvatarColorByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
+import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -36,13 +37,26 @@ function initialSnapshot(options) {
   };
 }
 
+function createChildMiddlewareHelper(middleware) {
+  if(typeof middleware?.create === 'function') {
+    return middleware.create();
+  }
+  if(typeof middleware?.get === 'function') {
+    const resolved = middleware.get();
+    if(typeof resolved?.create === 'function') {
+      return resolved.create();
+    }
+  }
+  return getMiddleware();
+}
+
 export function createSessionAvatarController(options, dependencies = {}) {
   const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
   const eventSource = dependencies.eventSource || rootScope;
   const managers = dependencies.managers || rootScope.managers;
   const myId = dependencies.myId ?? rootScope.myId;
   const pin = dependencies.pinObjectURL || pinObjectURL;
-  const middlewareHelper = options.middleware.create();
+  const middlewareHelper = createChildMiddlewareHelper(options.middleware);
   const listeners = new Set();
   const rootListeners = [];
   let disposed = false;
