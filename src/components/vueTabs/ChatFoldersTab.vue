@@ -43,6 +43,24 @@ function t(key, args) {
 function folderTitle(item) {
     return item.filter.title;
 }
+function folderFallbackLabel(item) {
+    if(item.filter.id === 0)
+        return t('FilterAllChats');
+    return item.filter.title?.text || t('Filter');
+}
+function hasCustomTitle(item) {
+    return item.filter.id !== 0 && !!(item.filter.title?.text || item.filter.title?.entities?.length);
+}
+function folderIconName(filter) {
+    if(filter.id === 0) return 'all_chats';
+    const flags = filter.pFlags || {};
+    if(flags.bots && !flags.contacts && !flags.non_contacts && !flags.groups && !flags.broadcasts) return 'bots';
+    if(flags.broadcasts && !flags.contacts && !flags.non_contacts && !flags.groups && !flags.bots) return 'channel';
+    if(flags.groups && !flags.contacts && !flags.non_contacts && !flags.broadcasts && !flags.bots) return 'group';
+    if((flags.contacts || flags.non_contacts) && !flags.groups && !flags.broadcasts && !flags.bots) return 'user';
+    if(flags.exclude_read) return 'unread';
+    return 'folder';
+}
 function summaryText(summary) {
     return t(summary.key, summary.args);
 }
@@ -198,18 +216,25 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
               :data-filter-id="item.filter.id"
               :data-testid="'chat-folder-' + item.filter.id"
             )
-              button.folder-category-button.btn.btn-primary.btn-transparent(
+              button.folder-category-button.hover-effect(
                 type="button"
-                :class="{'primary': item.filter.id === 0}"
+                :class="{'is-all-chats': item.filter.id === 0}"
                 @click="openFolder(item.filter)"
               )
-                FolderTitle(:title="folderTitle(item)" :middleware="props.tab.middleware")
-                span.folder-category-summary(v-if="item.summary.length")
-                  template(v-for="(summary, index) in item.summary" :key="summary.key")
-                    span(v-if="index") ,&nbsp;
-                    span {{ summaryText(summary) }}
+                span.folder-category-icon(aria-hidden="true")
+                  span.folder-category-emoji(v-if="item.filter.emoticon") {{ item.filter.emoticon }}
+                  span.tgico(v-else="") {{ getIconContent(folderIconName(item.filter)) }}
+                span.folder-category-copy
+                  span.folder-category-title
+                    FolderTitle(v-if="hasCustomTitle(item)" :title="folderTitle(item)" :middleware="props.tab.middleware")
+                    span(v-else="") {{ folderFallbackLabel(item) }}
+                  span.folder-category-summary(v-if="item.summary.length")
+                    template(v-for="(summary, index) in item.summary" :key="summary.key")
+                      span(v-if="index") ,&nbsp;
+                      span {{ summaryText(summary) }}
+                  span.folder-category-summary(v-else-if="item.filter.id === 0") {{ t('FilterAllChatsSubtitle') }}
               FolderReorderHandle(
-                :label="`Move ${item.filter.title.text}`"
+                :label="`Move ${folderFallbackLabel(item)}`"
                 :locked="!isPremium && item.filter.id === 0"
                 :active="activeReorderId === item.filter.id"
                 @keydown="reorderController.handleKeydown($event, item.filter.id)"
@@ -225,25 +250,31 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('FilterRecommended') }}
           .folder-categories
-            .folder-category-row(
+            .folder-category-row.folder-category-row--suggested(
               v-for="item in snapshot.suggested"
               :key="item.filter.id"
               :data-testid="'chat-folder-suggested-' + item.filter.id"
             )
-              .folder-category-button.btn.btn-primary.btn-transparent
-                FolderTitle(:title="folderTitle(item)" :middleware="props.tab.middleware")
-                span.folder-category-summary(v-if="item.summary.length")
-                  template(v-for="(summary, index) in item.summary" :key="summary.key")
-                    span(v-if="index") ,&nbsp;
-                    span {{ summaryText(summary) }}
-                button.btn-icon.blue(
-                  type="button"
-                  data-testid="chat-folder-add-suggested"
-                  :disabled="item.isAdding || snapshot.isAdding"
-                  :aria-label="t('Add')"
-                  @click="addSuggested(item)"
-                )
-                  span.tgico.tgico-add {{ getIconContent('add') }}
+              .folder-category-button
+                span.folder-category-icon(aria-hidden="true")
+                  span.folder-category-emoji(v-if="item.filter.emoticon") {{ item.filter.emoticon }}
+                  span.tgico(v-else="") {{ getIconContent(folderIconName(item.filter)) }}
+                span.folder-category-copy
+                  span.folder-category-title
+                    FolderTitle(v-if="hasCustomTitle(item)" :title="folderTitle(item)" :middleware="props.tab.middleware")
+                    span(v-else="") {{ folderFallbackLabel(item) }}
+                  span.folder-category-summary(v-if="item.summary.length")
+                    template(v-for="(summary, index) in item.summary" :key="summary.key")
+                      span(v-if="index") ,&nbsp;
+                      span {{ summaryText(summary) }}
+              button.folder-category-add.btn-icon.blue(
+                type="button"
+                data-testid="chat-folder-add-suggested"
+                :disabled="item.isAdding || snapshot.isAdding"
+                :aria-label="t('Add')"
+                @click="addSuggested(item)"
+              )
+                span.tgico.tgico-add {{ getIconContent('add') }}
 
   section.sidebar-left-section-container(data-testid="chat-folders-view")
     .sidebar-left
