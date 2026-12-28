@@ -1,0 +1,361 @@
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import multimodalController, {
+  buildShareIntentUrl,
+  composeShareText,
+  normalizeSharePayload
+} from '@/ugram/multimodal/controller';
+import {
+  dataUrlToFile,
+  extractTelegramMessageShare,
+  receiveShareInTelegram,
+  setTelegramBridgeServices,
+  shareTelegramMessageTo
+} from '@/ugram/multimodal/telegramBridge';
+import {
+  destroyMultiModalShell,
+  initMultiModalShell
+} from '@/ugram/multimodal/shellBar';
+import {resizeObserverInstances} from './mocks/resizeObserver';
+
+class MockBroadcastChannel {
+  static instances = [];
+
+  constructor(name) {
+    this.name = name;
+    this.onmessage = null;
+    this.closed = false;
+    MockBroadcastChannel.instances.push(this);
+  }
+
+  postMessage(data) {
+    for(const peer of MockBroadcastChannel.instances) {
+      if(peer !== this && !peer.closed && peer.name === this.name && typeof peer.onmessage === 'function') {
+        peer.onmessage({data});
+      }
+    }
+  }
+
+  close() {
+    this.closed = true;
+    const idx = MockBroadcastChannel.instances.indexOf(this);
+    if(idx !== -1) MockBroadcastChannel.instances.splice(idx, 1);
+  }
+}
+
+describe('ugram multimodal shell & bridge', () => {
+  const originalOpen = window.open;
+  const originalBroadcastChannel = globalThis.BroadcastChannel;
+
+  beforeEach(() => {
+    MockBroadcastChannel.instances = [];
+    resizeObserverInstances.length = 0;
+    vi.stubGlobal('BroadcastChannel', MockBroadcastChannel);
+    window.open = vi.fn(() => ({focus: vi.fn()}));
+    delete window.electronHelpers;
+    delete window.appImManager;
+    delete window.rootScope;
+
+    document.documentElement.className = '';
+    document.body.innerHTML = `
+      <div class="whole page-chats" id="page-chats">
+        <div id="column-left">
+          <div class="main-search-sidebar-header">
+            <div id="ugram-window-controls" class="ugram-window-controls" hidden>
+              <button data-ugram-window-action="minimize"></button>
+              <button data-ugram-window-action="maximize"></button>
+              <button data-ugram-window-action="close"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    destroyMultiModalShell();
+    multimodalController.resetForTests();
+    setTelegramBridgeServices(null);
+  });
+
+  afterEach(() => {
+    destroyMultiModalShell();
+    multimodalController.resetForTests();
+    setTelegramBridgeServices(null);
+    window.open = originalOpen;
+    if(originalBroadcastChannel) {
+      vi.stubGlobal('BroadcastChannel', originalBroadcastChannel);
+    } else {
+      delete globalThis.BroadcastChannel;
+    }
+    delete window.electronHelpers;
+  });
+
+  it('normalizes share payloads and builds intent URLs cleanly', () => {
+    expect(composeShareText('Hello', 'https://example.com')).toBe('Hello\nhttps://example.com');
+    expect(composeShareText('See https://example.com now', 'https://example.com')).toBe('See https://example.com now');
+
+    const normalized = normalizeSharePayload({
+      source: 'telegram',
+      target: 'x',
+      text: '  Launch day!  ',
+      url: ' https://ugram.dev '
+    });
+    expect(normalized.id).toMatch(/^share_/);
+    expect(normalized.kind).toBe('text');
+    expect(normalized.text).toBe('Launch day!');
+    expect(normalized.url).toBe('https://ugram.dev');
+
+    expect(buildShareIntentUrl('x', {text: 'Hi', url: 'https://ugram.dev'}))
+      .toBe('https://x.com/intent/post?text=Hi&url=https%3A%2F%2Fugram.dev');
+    expect(buildShareIntentUrl('whatsapp', {text: 'Hi', url: 'https://ugram.dev'}))
+      .toBe('https://wa.me/?text=Hi%0Ahttps%3A%2F%2Fugram.dev');
+  });
+
+  it('switches modes in Web mode, responds to keyboard shortcuts, and toggles Bridge drawer', async() => {
+    initMultiModalShell();
+    await multimodalController.init();
+
+    expect(document.documentElement.classList.contains('is-ugram-multimodal')).toBe(true);
+    const bar = document.getElementById('ugram-multimodal-bar');
+    const pageChats = document.getElementById('page-chats');
+    expect(bar).toBeTruthy();
+    expect(document.body.firstElementChild).toBe(bar);
+
+    // Ctrl+2 switches to X
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: '2', ctrlKey: true, bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    expect(multimodalController.getState().activeMode).toBe('x');
+    expect(document.documentElement.classList.contains('ugram-mode-external-active')).toBe(true);
+    expect(pageChats.getAttribute('aria-hidden')).toBe('true');
+    const viewport = document.getElementById('ugram-service-viewport');
+    expect(viewport.hidden).toBe(false);
+    expect(viewport.textContent).toContain('X Companion Workspace');
+
+    // Ctrl+3 switches to WhatsApp
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: '3', ctrlKey: true, bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    expect(multimodalController.getState().activeMode).toBe('whatsapp');
+    expect(viewport.textContent).toContain('WhatsApp Companion Workspace');
+
+    // Ctrl+Shift+B toggles Bridge drawer
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'B', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    expect(multimodalController.getState().bridgeOpen).toBe(true);
+    expect(document.getElementById('ugram-bridge-drawer').hidden).toBe(false);
+
+    // Ctrl+1 returns to Telegram and preserves #page-chats
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: '1', ctrlKey: true, bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    expect(multimodalController.getState().activeMode).toBe('telegram');
+    expect(viewport.hidden).toBe(true);
+    expect(pageChats.hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('syncs with Electron multimodal & bridge APIs, forwards ResizeObserver bounds, and toggles overlay', async() => {
+    let stateChangeCb = null;
+    let incomingCb = null;
+    const mmApi = {
+      getState: vi.fn().mockResolvedValue({
+        activeMode: 'telegram',
+        overlayVisible: false,
+        views: {
+          telegram: {url: 'https://web.telegram.org/k/', title: 'Telegram', unreadCount: 2, loading: false, canGoBack: false, canGoForward: false},
+          x: {url: 'https://x.com/home', title: 'X', unreadCount: 5, loading: false, canGoBack: true, canGoForward: false},
+          whatsapp: {url: 'https://web.whatsapp.com/', title: 'WhatsApp', unreadCount: 1, loading: false, canGoBack: false, canGoForward: false}
+        }
+      }),
+      switchMode: vi.fn(async(mode) => ({activeMode: mode})),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      navigate: vi.fn(),
+      reload: vi.fn(),
+      goBack: vi.fn(),
+      goForward: vi.fn(),
+      openExternalView: vi.fn(),
+      onStateChange: vi.fn((cb) => {
+        stateChangeCb = cb;
+        return vi.fn();
+      })
+    };
+    const bridgeApi = {
+      share: vi.fn(async(payload) => payload),
+      getHistory: vi.fn().mockResolvedValue([]),
+      clearHistory: vi.fn(),
+      deliver: vi.fn().mockResolvedValue({ok: true}),
+      onIncoming: vi.fn((cb) => {
+        incomingCb = cb;
+        return vi.fn();
+      }),
+      onUpdate: vi.fn(() => vi.fn())
+    };
+    window.electronHelpers = {
+      openExternal: vi.fn(),
+      windowControls: {
+        platform: 'linux',
+        isCustomWindow: true,
+        close: vi.fn(),
+        minimize: vi.fn(),
+        toggleMaximize: vi.fn()
+      },
+      multimodal: mmApi,
+      bridge: bridgeApi
+    };
+
+    document.documentElement.classList.add('is-ugram-electron-custom-shell');
+    initMultiModalShell();
+    await multimodalController.init();
+
+    // Adopted custom window controls into shell bar slot
+    const slot = document.getElementById('ugram-multimodal-window-controls-slot');
+    const controls = document.getElementById('ugram-window-controls');
+    expect(controls.parentElement).toBe(slot);
+
+    // Unread badges reflect remote state
+    const xTabBadge = document.querySelector('[data-ugram-mode="x"] .ugram-multimodal-tab__badge');
+    expect(xTabBadge.hidden).toBe(false);
+    expect(xTabBadge.textContent).toBe('5');
+
+    // Switch to X -> overlay toggles when Bridge drawer opens/closes
+    await multimodalController.switchMode('x');
+    expect(mmApi.switchMode).toHaveBeenCalledWith('x');
+
+    // Trigger ResizeObserver -> forwards rounded rect to setBounds
+    const viewport = document.getElementById('ugram-service-viewport');
+    viewport.getBoundingClientRect = () => ({left: 0, top: 38.4, width: 1200.2, height: 761.8});
+    const lastRo = resizeObserverInstances[resizeObserverInstances.length - 1];
+    lastRo.callback();
+    expect(mmApi.setBounds).toHaveBeenCalledWith({x: 0, y: 38, width: 1200, height: 762});
+
+    multimodalController.openBridge();
+    expect(mmApi.setOverlayVisible).toHaveBeenCalledWith(true);
+
+    multimodalController.closeBridge();
+    expect(mmApi.setOverlayVisible).toHaveBeenCalledWith(false);
+
+    // Remote state updates propagate
+    stateChangeCb({activeMode: 'whatsapp'});
+    expect(multimodalController.getState().activeMode).toBe('whatsapp');
+    expect(incomingCb).toBeTypeOf('function');
+  });
+
+  it('extracts Telegram messages (including media fallback) and delivers shares back to Telegram', async() => {
+    const setInputValue = vi.fn();
+    const setInnerPeer = vi.fn().mockResolvedValue(undefined);
+    const sendText = vi.fn().mockResolvedValue(undefined);
+    const createPopup = vi.fn();
+    const showSharingPicker2Popup = vi.fn().mockResolvedValue({peerId: 4242, threadId: 7});
+
+    setTelegramBridgeServices({
+      getSharingPicker: async() => showSharingPicker2Popup,
+      getAppImManager: async() => ({
+        chat: {
+          peerId: 1001,
+          input: {setInputValue}
+        },
+        setInnerPeer
+      }),
+      getPopupDeps: async() => ({
+        PopupElement: {createPopup},
+        PopupNewMedia: class MockPopupNewMedia {},
+        MEDIA_MIME_TYPES_SUPPORTED: new Set(['image/png']),
+        getFileMimeType: (f) => f.type,
+        isConvertibleMov: () => false
+      }),
+      getAppDownloadManager: async() => ({
+        downloadMedia: vi.fn().mockRejectedValue(new Error('not cached'))
+      }),
+      getChoosePhotoSize: async() => () => ({type: 'x'}),
+      getRootScope: async() => ({
+        managers: {
+          appPeersManager: {
+            getPeer: vi.fn().mockResolvedValue({first_name: 'Alice', last_name: 'Dev'})
+          },
+          appMessagesManager: {
+            sendText
+          }
+        }
+      })
+    });
+
+    const extracted = await extractTelegramMessageShare({
+      peerId: 99,
+      message: {
+        id: 123,
+        message: 'Check out ugram.dev',
+        entities: [{_: 'messageEntityUrl', offset: 10, length: 9}],
+        media: {_: 'messageMediaPhoto', photo: {id: 55, sizes: [{type: 'x'}]}}
+      }
+    });
+    expect(extracted.text).toBe('Check out ugram.dev');
+    expect(extracted.url).toBe('https://ugram.dev');
+    expect(extracted.author).toBe('Alice Dev');
+    expect(extracted.files).toEqual([]);
+
+    // Share from Telegram to X
+    const shared = await shareTelegramMessageTo('x', {
+      peerId: 99,
+      selectedText: 'Selected quote',
+      linkUrl: 'https://t.me/ugram/1'
+    });
+    expect(shared.source).toBe('telegram');
+    expect(shared.target).toBe('x');
+    expect(shared.text).toBe('Selected quote');
+
+    // Deliver into active Telegram chat
+    const activeRes = await receiveShareInTelegram({text: 'From X', url: 'https://x.com/post/1'}, {delivery: 'active-chat'});
+    expect(activeRes.delivered).toBe(true);
+    expect(setInputValue).toHaveBeenCalledWith('From X\nhttps://x.com/post/1', false, true);
+
+    // Deliver with files through peer picker -> opens PopupNewMedia
+    const pngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=';
+    const fileObj = dataUrlToFile({name: 'pixel.png', mime: 'image/png', dataUrl: pngDataUrl});
+    expect(fileObj).toBeInstanceOf(File);
+    expect(fileObj.name).toBe('pixel.png');
+
+    const pickerRes = await receiveShareInTelegram({
+      text: 'Shared photo',
+      files: [{name: 'pixel.png', mime: 'image/png', dataUrl: pngDataUrl}]
+    });
+    expect(pickerRes.delivered).toBe(true);
+    expect(pickerRes.mode).toBe('media-popup');
+    expect(showSharingPicker2Popup).toHaveBeenCalledOnce();
+    expect(setInnerPeer).toHaveBeenCalledWith({
+      peerId: 4242,
+      threadId: 7,
+      monoforumThreadId: undefined,
+      text: 'Shared photo'
+    });
+    expect(createPopup).toHaveBeenCalledOnce();
+
+    // Programmatic peerId with autoSend
+    const sentRes = await receiveShareInTelegram({text: 'Auto hello'}, {peerId: 777, autoSend: true});
+    expect(sentRes.mode).toBe('sent');
+    expect(sendText).toHaveBeenCalledWith({peerId: 777, text: 'Auto hello', threadId: undefined});
+  });
+
+  it('renders Bridge drawer actions, composer, and remains HMR-idempotent across module copies', async() => {
+    initMultiModalShell();
+    await multimodalController.init();
+    multimodalController.openBridge();
+
+    const drawer = document.getElementById('ugram-bridge-drawer');
+    const textarea = drawer.querySelector('[data-bridge-field="text"]');
+    const urlInput = drawer.querySelector('[data-bridge-field="url"]');
+    textarea.value = 'Cross-platform note';
+    urlInput.value = 'https://example.org';
+
+    drawer.querySelector('[data-bridge-send="whatsapp"]').click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(multimodalController.getState().bridgeHistory.length).toBe(1);
+    expect(drawer.querySelectorAll('.ugram-bridge-card').length).toBe(1);
+    expect(window.open).toHaveBeenCalled();
+
+    // Re-init (simulating HMR) must not duplicate DOM or lose bridgeHistory
+    const hotControllerMod = await import('@/ugram/multimodal/controller?hmr=1');
+    const hotShellMod = await import('@/ugram/multimodal/shellBar?hmr=1');
+    hotShellMod.initMultiModalShell();
+
+    expect(document.querySelectorAll('#ugram-multimodal-bar').length).toBe(1);
+    expect(document.querySelectorAll('#ugram-bridge-drawer').length).toBe(1);
+    expect(hotControllerMod.multimodalController.getState().bridgeHistory.length).toBe(1);
+  });
+});

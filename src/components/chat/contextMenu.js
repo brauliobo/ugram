@@ -68,6 +68,8 @@ import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import noop from '@helpers/noop';
 import { isSensitive } from '@helpers/restrictions';
 import { hasSensitiveSpoiler } from '@components/wrappers/mediaSpoiler';
+import { canEditMessageMediaWithEditor, getEditMediaLangKey } from './editMessageMedia';
+import { shareTelegramMessageTo } from '@/ugram/multimodal/telegramBridge';
 import { useIsFrozen } from '@stores/appState';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import {ContextMenuDeleteOptionText} from '@components/chat/contextMenuDeleteOptionText';
@@ -528,6 +530,9 @@ export default class ChatContextMenu {
             }
             this.chat.input.initMessageEditing(this.isTargetAGroupedItem ? this.mid : message.mid);
         };
+        this.onEditMediaClick = () => {
+            this.chat.input.initMessageMediaEditing(this.message.mid);
+        };
         this.onEditFactCheckClick = async() => {
             const { mainMessage: message } = this;
             const factCheck = message.factcheck;
@@ -698,6 +703,19 @@ export default class ChatContextMenu {
             catch (error) {
                 toastNew({ langPackKey: 'Ugram.MessageShot.Failed' });
                 return false;
+            }
+        };
+        this.onShareToBridgeTargetClick = async(target) => {
+            try {
+                await shareTelegramMessageTo(target, {
+                    message: this.message,
+                    peerId: this.messagePeerId,
+                    selectedText: this.isTextSelected ? (window.getSelection?.()?.toString?.() || '') : '',
+                    linkUrl: this.isAnchorTarget ? this.target?.href : undefined
+                });
+            }
+            catch (error) {
+                console.warn('Failed to share Telegram message via bridge:', error);
             }
         };
         this.onSelectClick = () => {
@@ -1322,6 +1340,13 @@ export default class ChatContextMenu {
                         (this.message._ === 'message' && ((_a = this.message.pFlags) === null || _a === void 0 ? void 0 : _a.out) && this.message.suggested_post && !((_b = this.message.suggested_post.pFlags) === null || _b === void 0 ? void 0 : _b.accepted) && !((_c = this.message.suggested_post.pFlags) === null || _c === void 0 ? void 0 : _c.rejected));
                 }
             }, {
+                icon: 'brush',
+                text: getEditMediaLangKey(this.message),
+                onClick: this.onEditMediaClick,
+                verify: async() => canEditMessageMediaWithEditor(this.message) &&
+                    !!this.chat.input.messageInput &&
+                    await this.managers.appMessagesManager.canEditMessage(this.message, 'text')
+            }, {
                 icon: 'plusround',
                 text: 'ChecklistAddTasks',
                 onClick: this.onAddTaskClick,
@@ -1357,6 +1382,16 @@ export default class ChatContextMenu {
                 text: 'Ugram.MessageShot.Save',
                 onClick: this.onSaveMessageShotClick,
                 verify: () => !this.noForwards && !!this.bubble && !this.isTextSelected
+            }, {
+                icon: 'forward',
+                text: 'Ugram.Bridge.ShareToX',
+                onClick: () => this.onShareToBridgeTargetClick('x'),
+                verify: () => !this.noForwards && !!this.message
+            }, {
+                icon: 'forward',
+                text: 'Ugram.Bridge.ShareToWhatsApp',
+                onClick: () => this.onShareToBridgeTargetClick('whatsapp'),
+                verify: () => !this.noForwards && !!this.message
             }, {
                 icon: 'copy',
                 text: 'Chat.CopySelectedText',

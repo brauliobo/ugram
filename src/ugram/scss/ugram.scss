@@ -1,4 +1,5 @@
 @use "../../scss/shared" as *;
+@use "./multimodal";
 
 html.is-ugram-ux-swift {
   --ugram-shell-divider: var(--ugram-ux-shell-divider, var(--border-color));
