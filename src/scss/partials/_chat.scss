@@ -1358,6 +1358,8 @@
   }
 
 	&.is-broadcast {
+		--message-media-max-height: min(540px, 65vh);
+
 		.bubble {
 			--max-width: 100%;
 

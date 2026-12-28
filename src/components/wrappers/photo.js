@@ -91,9 +91,12 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
             cacheContext = apiManagerProxy.getCacheContext(photo, size.type);
             if (!isFit && !isWebDoc) {
                 aspecter = document.createElement('div');
-                aspecter.classList.add('media-container-aspecter');
+                aspecter.classList.add('media-container-aspecter', 'has-aspect-ratio');
                 aspecter.style.width = set.size.width + 'px';
                 aspecter.style.height = set.size.height + 'px';
+                if (set.size.width > 0 && set.size.height > 0) {
+                    aspecter.style.setProperty('--media-aspecter-ratio', `${set.size.width} / ${set.size.height}`);
+                }
                 const gotThumb = getMediaThumbIfNeeded({
                     photo,
                     cacheContext,

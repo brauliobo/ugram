@@ -944,15 +944,24 @@
     }
   }
 
-  // Inline dimensions come from the media renderer. When the message lane is
-  // narrower than that preferred size, preserve the same intrinsic ratio while
-  // CSS reduces the inline size instead of retaining a stale fixed height.
+  // Inline dimensions come from the media renderer as preferred intrinsic size.
+  // Adapt smoothly to wider (captioned/broadcast) and narrower (sidebar/mobile)
+  // bubble widths while preserving aspect ratio and capping tall portrait height.
   &.photo:not(.story):not(.is-album),
   &.video:not(.round):not(.is-album) {
     .attachment {
+      min-width: 100%;
+      max-width: 100%;
       aspect-ratio: var(--message-attachment-aspect-ratio);
       height: auto !important;
+      max-height: var(--message-media-max-height, #{$media-max-width});
       min-height: 0;
+    }
+
+    // Keep uncropped proportions centered when max-height caps tall/square media
+    // inside a wider bubble, while preserving blurred cover backdrops on fitted containers.
+    .attachment:not(.media-container-fitted) > :is(.media-photo, .media-video) {
+      object-fit: contain;
     }
   }
 
@@ -966,6 +975,13 @@
       position: relative;
       margin: 0 auto;
       z-index: 1;
+
+      &.has-aspect-ratio {
+        height: 100% !important;
+        width: auto !important;
+        max-width: 100%;
+        aspect-ratio: var(--media-aspecter-ratio);
+      }
     }
 
     &-fitted {
@@ -1007,8 +1023,12 @@
 
   &.is-album {
     .attachment {
-      max-width: string.unquote('min(#{$media-max-width}, 100%)');
+      min-width: 100%;
+      max-width: 100%;
+      aspect-ratio: var(--message-attachment-aspect-ratio);
+      height: auto !important;
       max-height: none;
+      min-height: 0;
       //overflow: hidden;
     }
   }
@@ -2966,6 +2986,19 @@
       .media-video {
         border-radius: 50%;
       }
+    }
+  }
+
+  &:not(.has-square-photo) &-preview:not(&-preview-with-document):not(.is-round) {
+    min-width: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--message-attachment-aspect-ratio);
+    height: auto !important;
+    max-height: var(--message-media-max-height, #{$media-max-width});
+    min-height: 0;
+
+    &:not(.media-container-fitted) > :is(.media-photo, .media-video) {
+      object-fit: contain;
     }
   }
 

@@ -1,4 +1,5 @@
 import { Layouter, RectPart } from '@components/groupedLayout';
+import { setAttachmentAspectRatio } from '@helpers/setAttachmentSize';
 export default function prepareAlbum(options) {
     const layouter = new Layouter(options.items, options.maxWidth, options.minWidth, options.spacing, options.maxHeight);
     const layout = layouter.layout();
@@ -9,6 +10,7 @@ export default function prepareAlbum(options) {
     const container = options.container;
     container.style.width = width + 'px';
     container.style.height = height + 'px';
+    setAttachmentAspectRatio(container, width, height);
     const children = container.children;
     const items = layout.map(({ geometry, sides }, idx) => {
         let div;

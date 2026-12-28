@@ -24,6 +24,11 @@ export function setStoryAttachmentSize(element, storySize, withReplies = false) 
         noMinSize: true
     });
 }
+export function setAttachmentAspectRatio(element, width, height) {
+    if (width > 0 && height > 0) {
+        element.style.setProperty('--message-attachment-aspect-ratio', `${width} / ${height}`);
+    }
+}
 export function setAttachmentLayoutWidth(parent, attachment) {
     const width = attachment.style.width;
     if (width) {
@@ -82,7 +87,7 @@ export default function setAttachmentSize({ photo, element, boxWidth, boxHeight,
     // } else {
     element.style.width = boxSize.width + 'px';
     element.style.height = boxSize.height + 'px';
-    element.style.setProperty('--message-attachment-aspect-ratio', `${boxSize.width} / ${boxSize.height}`);
+    setAttachmentAspectRatio(element, boxSize.width, boxSize.height);
     // }
     return { photoSize, size, isFit };
 }
