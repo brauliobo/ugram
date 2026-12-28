@@ -207,11 +207,11 @@ div.passcode-lock-settings(data-testid="passcode-lock-settings" :aria-busy="stat
             .passcode-caption {{ t('PasscodeLock.Notice') }}
             PasscodeLottie(name="UtyanPasscode")
             .passcode-space(style="height: 1.125rem")
-            button.row.row-clickable.hover-effect(type="button" data-testid="passcode-lock-turn-off" :disabled="!!busyAction" @click="disablePasscode")
+            button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="passcode-lock-turn-off" :disabled="!!busyAction" @click="disablePasscode")
               .row-icon.tgico.lockoff
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.TurnOff.Title') }}
-            button.row.row-clickable.hover-effect(type="button" data-testid="passcode-lock-change" :disabled="!!busyAction" @click="openChangePasscode")
+            button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="passcode-lock-change" :disabled="!!busyAction" @click="openChangePasscode")
               .row-icon.tgico.key
               .row-title-row.row-row
                 .row-title {{ t('PasscodeLock.ChangePasscode') }}

@@ -89,7 +89,7 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
             PasscodeLottie(name="key" :size="100")
             .passkeys-subtitle {{ t('Passkey.Subtitle') }}
           .passkeys-items
-            button.row.row-with-icon.row-clickable.hover-effect(
+            button.row.row-with-padding.row-with-icon.row-clickable.hover-effect(
               v-for="passkey in snapshot.passkeys"
               :key="passkey.id"
               type="button"
@@ -101,6 +101,7 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
               .row-icon.tgico(v-if="!passkey.software_emoji_id") {{ '🔑' }}
               .row-title-row.row-row
                 .row-title.text-bold {{ passkey.name }}
+              .row-subtitle-row.row-row
                 .row-subtitle {{ subtitle(passkey) }}
             button.btn-primary.primary.btn-transparent(
               v-if="IS_WEB_AUTHN_SUPPORTED && snapshot.passkeys.length < snapshot.maxPasskeys"

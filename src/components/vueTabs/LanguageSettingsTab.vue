@@ -155,12 +155,12 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
             span.tgico.input-search-icon.search(aria-hidden="true")
             input.input-search-input(type="search" data-testid="language-search" :placeholder="t('Search')" :aria-label="t('Search')" v-model="searchQuery")
           form.language-list(data-testid="language-list")
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in filteredLanguageOptions" :key="option.code" :data-testid="'language-option-' + option.code")
+            label.row.row-with-padding.row-clickable.hover-effect(v-for="option in filteredLanguageOptions" :key="option.code" :data-testid="'language-option-' + option.code")
               .row-title-row.row-row
                 .row-title
                   label.radio-field
                     input(type="radio" name="language" :value="option.code" :checked="isLanguageCodeSelected(option.code, selectedLanguageCode)" :disabled="!!loadingLanguageCode" :aria-label="option.name" @change="selectLanguage(option.code)")
                     .radio-field-main {{ option.name }}
-                .row-subtitle-row.row-row
-                  .row-subtitle {{ option.nativeName }}
+              .row-subtitle-row.row-row
+                .row-subtitle {{ option.nativeName }}
 </template>

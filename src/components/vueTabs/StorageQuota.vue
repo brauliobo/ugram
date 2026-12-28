@@ -157,22 +157,22 @@ div.storage-quota-settings(data-testid="data-storage-storage-quota" :dir="isRTL 
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, quotaState.cachedFilesSizes.value?.totalSize) }}
             .row-right
               button(:class="storageQuotaButtonClass + ' primary btn'" type="button" data-testid="storage-quota-clear-files" :disabled="pending.cachedFiles" @click="clearCachedFiles") {{ t('StorageQuota.Clear') }}
-          .row.row-with-icon.row-with-padding.no-subtitle(data-testid="storage-quota-images")
+          .row.row-with-icon.row-with-padding(data-testid="storage-quota-images")
             .row-title-row.row-row
               .row-title {{ t('StorageQuota.Images') }}
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('images')) }}
             span.row-icon.tgico.image(aria-hidden="true") {{ getIconContent('image') }}
-          .row.row-with-icon.row-with-padding.no-subtitle(data-testid="storage-quota-videos")
+          .row.row-with-icon.row-with-padding(data-testid="storage-quota-videos")
             .row-title-row.row-row
               .row-title {{ t('StorageQuota.VideoFiles') }}
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('videos')) }}
             span.row-icon.tgico.play(aria-hidden="true") {{ getIconContent('play') }}
-          .row.row-with-icon.row-with-padding.no-subtitle(data-testid="storage-quota-stickers")
+          .row.row-with-icon.row-with-padding(data-testid="storage-quota-stickers")
             .row-title-row.row-row
               .row-title {{ t('StorageQuota.StickersEmoji') }}
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('stickers')) }}
             span.row-icon.tgico.stickers_face(aria-hidden="true") {{ getIconContent('stickers_face') }}
-          .row.row-with-icon.row-with-padding.no-subtitle(data-testid="storage-quota-other")
+          .row.row-with-icon.row-with-padding(data-testid="storage-quota-other")
             .row-title-row.row-row
               .row-title {{ t('StorageQuota.Other') }}
             .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('other')) }}

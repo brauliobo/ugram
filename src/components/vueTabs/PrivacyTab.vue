@@ -239,7 +239,7 @@ div.privacy-tab-content(
         .sidebar-left-section
           .sidebar-left-section-content
             .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-            .row.row-with-icon.row-clickable.hover-effect(
+            .row.row-with-padding.row-with-icon.row-clickable.hover-effect(
               v-for="key in exceptionKeys"
               v-show="view.state.exceptions[key].visible"
               :key="key"

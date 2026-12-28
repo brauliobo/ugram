@@ -68,7 +68,7 @@ div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-          .row.row-with-icon.row-clickable.hover-effect(
+          .row.row-with-padding.row-with-icon.row-clickable.hover-effect(
             v-for="key in exceptionKeys"
             v-show="props.state.exceptions[key].visible"
             :key="key"

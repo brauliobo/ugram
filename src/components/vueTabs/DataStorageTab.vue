@@ -102,15 +102,15 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
                   input.checkbox-field-input(type="checkbox" data-testid="data-storage-auto-download-toggle" :checked="automaticMediaDownloadEnabled" :aria-label="t('AutoDownloadMedia')" @change="setAutomaticMediaDownload")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-          button.row.row-clickable.hover-effect(type="button" data-testid="data-storage-photos" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('photo')")
+          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-photos" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('photo')")
             .row-title-row.row-row
               .row-title {{ t('AutoDownloadPhotos') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('photo') }}
-          button.row.row-clickable.hover-effect(type="button" data-testid="data-storage-videos" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('video')")
+          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-videos" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('video')")
             .row-title-row.row-row
               .row-title {{ t('AutoDownloadVideos') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('video') }}
-          button.row.row-clickable.hover-effect(type="button" data-testid="data-storage-files" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('file')")
+          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-files" :class="{'is-disabled': !automaticMediaDownloadEnabled}" :aria-disabled="!automaticMediaDownloadEnabled" @click="openAutoDownloadTab('file')")
             .row-title-row.row-row
               .row-title {{ t('AutoDownloadFiles') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('file') }}

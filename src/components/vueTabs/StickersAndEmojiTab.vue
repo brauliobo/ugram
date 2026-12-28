@@ -1,5 +1,6 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {getIconContent} from '@components/icon';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import Sortable from '@helpers/dom/sortable';
 import {getMiddleware} from '@helpers/middleware';
@@ -131,13 +132,13 @@ div.stickers-emoji-settings(
               .row-title {{ t('DoubleTapSetting') }}
             .row-media.row-media-small(data-testid="stickers-quick-reaction-media")
               StickerMedia(v-if="snapshot.quickReactionDocument" :document="snapshot.quickReactionDocument" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="32" group="none")
-            span.row-icon.tgico.stickers_face(aria-hidden="true")
-          button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="stickers-suggestion" ref="suggestionRow")
+            span.row-icon.tgico.stickers_face(aria-hidden="true") {{ getIconContent('stickers_face') }}
+          button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="stickers-suggestion" ref="suggestionRow")
             .row-title-row.row-row
               .row-title {{ t('Stickers.SuggestStickers') }}
               .row-title.row-title-right.row-title-right-secondary {{ suggestionLabel }}
-            span.row-icon.tgico.lamp(aria-hidden="true")
-          label.row.row-with-icon.no-subtitle.row-clickable.hover-effect
+            span.row-icon.tgico.lamp(aria-hidden="true") {{ getIconContent('lamp') }}
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('InstalledStickers.LoopAnimated') }}
               .row-title.row-title-right
@@ -145,7 +146,7 @@ div.stickers-emoji-settings(
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-loop" :checked="settings.stickers.loop" :aria-label="t('InstalledStickers.LoopAnimated')" @change="setBooleanSetting(['stickers', 'loop'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-            span.row-icon.tgico.flip(aria-hidden="true")
+            span.row-icon.tgico.flip(aria-hidden="true") {{ getIconContent('flip') }}
     .sidebar-left-section-caption {{ t('LoopAnimatedStickersInfo') }}
 
   .sidebar-left-section-container(data-testid="stickers-emoji-section")
@@ -153,7 +154,7 @@ div.stickers-emoji-settings(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Emoji') }}
-          label.row.row-with-icon.no-subtitle.row-clickable.hover-effect
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('GeneralSettings.EmojiPrediction') }}
               .row-title.row-title-right
@@ -161,8 +162,8 @@ div.stickers-emoji-settings(
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-emoji-prediction" :checked="settings.emoji.suggest" :aria-label="t('GeneralSettings.EmojiPrediction')" @change="setBooleanSetting(['emoji', 'suggest'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-            span.row-icon.tgico.lamp(aria-hidden="true")
-          label.row.row-with-icon.no-subtitle.row-clickable.hover-effect
+            span.row-icon.tgico.lamp(aria-hidden="true") {{ getIconContent('lamp') }}
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('GeneralSettings.BigEmoji') }}
               .row-title.row-title-right
@@ -170,14 +171,14 @@ div.stickers-emoji-settings(
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-big-emoji" :checked="settings.emoji.big" :aria-label="t('GeneralSettings.BigEmoji')" @change="setBooleanSetting(['emoji', 'big'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-            span.row-icon.tgico.smile(aria-hidden="true")
+            span.row-icon.tgico.smile(aria-hidden="true") {{ getIconContent('smile') }}
 
   .sidebar-left-section-container(data-testid="stickers-dynamic-order-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('DynamicPackOrder') }}
-          label.row.row-with-icon.no-subtitle.row-clickable.hover-effect
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('DynamicPackOrder') }}
               .row-title.row-title-right
@@ -185,7 +186,7 @@ div.stickers-emoji-settings(
                   input.checkbox-field-input(type="checkbox" data-testid="stickers-dynamic-pack-order" :checked="settings.stickers.dynamicPackOrder" :aria-label="t('DynamicPackOrder')" @change="setBooleanSetting(['stickers', 'dynamicPackOrder'], $event)")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-            span.row-icon.tgico.replace(aria-hidden="true")
+            span.row-icon.tgico.replace(aria-hidden="true") {{ getIconContent('replace') }}
     .sidebar-left-section-caption {{ t('DynamicPackOrderInfo') }}
 
   .sidebar-left-section-container(data-testid="stickers-installed-section")
@@ -197,7 +198,7 @@ div.stickers-emoji-settings(
           .stickers-settings-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-installed-error") {{ t('Error.AnError') }}
           .stickers-settings-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-installed-empty") {{ t('GroupStickers.NotFound') }}
           .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
-            button.row.row-with-padding.no-subtitle.row-clickable.hover-effect(
+            button.row.row-with-padding.row-clickable.hover-effect(
               v-for="stickerSet in snapshot.stickerSets"
               :key="String(stickerSet.id)"
               type="button"
@@ -218,7 +219,7 @@ div.stickers-emoji-settings(
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
           .stickers-settings-status(v-if="snapshot.myStickersError" role="alert" data-testid="stickers-owned-error") {{ t('Error.AnError') }}
-          button.row.row-with-padding.no-subtitle.row-clickable.hover-effect(
+          button.row.row-with-padding.row-clickable.hover-effect(
             v-for="stickerSet in snapshot.myStickerSets"
             :key="'owned-' + String(stickerSet.id)"
             type="button"

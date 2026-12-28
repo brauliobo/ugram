@@ -385,7 +385,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
               textarea#edit-profile-bio.input-field-input(ref="bioInput" autocomplete="off" rows="2" :maxlength="data.bioMaxLength" data-testid="edit-profile-bio" v-model="bio")
               .input-field-border
               label(for="edit-profile-bio") {{ t('EditProfile.BioLabel') }}
-          button.row.row-clickable.hover-effect.row-with-padding(v-if="!hasBirthday" type="button" data-testid="edit-profile-birthday" @click="addBirthday")
+          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(v-if="!hasBirthday" type="button" data-testid="edit-profile-birthday" @click="addBirthday")
             span.tgico.row-icon.gift(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row
               .row-title {{ t('EditProfile.AddBirthdayRow') }}
@@ -405,12 +405,12 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
       .sidebar-left-section
         .sidebar-left-h2.sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
         .sidebar-left-section-content.edit-profile-usernames(role="list")
-          .row.row-with-padding.edit-profile-username-row(v-for="(item, index) in usernamesSnapshot.usernames" :key="item.username" role="listitem" :data-active="item.pFlags.active ? 'true' : 'false'" :draggable="item.pFlags.active && !item.pFlags.editable" @dragstart="startUsernameDrag(item)" @dragover.prevent @drop="dropUsername(item)")
+          .row.row-with-padding.row-with-icon.edit-profile-username-row(v-for="(item, index) in usernamesSnapshot.usernames" :key="item.username" role="listitem" :data-active="item.pFlags.active ? 'true' : 'false'" :draggable="item.pFlags.active && !item.pFlags.editable" @dragstart="startUsernameDrag(item)" @dragover.prevent @drop="dropUsername(item)")
             button.edit-profile-username-main.row-clickable.hover-effect(type="button" :disabled="usernamesSnapshot.busyUsername === item.username" :data-testid="`edit-profile-username-${item.username}`" @click="activateUsername(item)")
               span.tgico.row-icon.limit_link(aria-hidden="true") {{ getIconContent('limit_link') }}
               .row-title-row.row-row
                 .row-title @{{ item.username }}
-                .row-subtitle {{ t(item.pFlags.editable ? 'UsernameLinkEditable' : item.pFlags.active ? 'UsernameLinkActive' : 'UsernameLinkInactive') }}
+                .row-title.row-title-right.row-title-right-secondary {{ t(item.pFlags.editable ? 'UsernameLinkEditable' : item.pFlags.active ? 'UsernameLinkActive' : 'UsernameLinkInactive') }}
             .edit-profile-username-order(v-if="item.pFlags.active && !item.pFlags.editable")
               button.btn-icon(type="button" :disabled="index === 0 || !!usernamesSnapshot.busyUsername" :aria-label="`↑ @${item.username}`" :data-testid="`edit-profile-username-up-${item.username}`" @click="reorderUsername(item, -1)") ↑
               button.btn-icon(type="button" :disabled="index === usernamesSnapshot.usernames.length - 1 || !!usernamesSnapshot.busyUsername" :aria-label="`↓ @${item.username}`" :data-testid="`edit-profile-username-down-${item.username}`" @click="reorderUsername(item, 1)") ↓
@@ -420,7 +420,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('EditProfile.PersonalChannel.Title') }}
           .sidebar-left-section-caption {{ t('EditProfile.PersonalChannel.Description') }}
-          button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="edit-profile-personal-channel" @click="openPersonalChannelPicker")
+          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(type="button" data-testid="edit-profile-personal-channel" @click="openPersonalChannelPicker")
             span.tgico.row-icon.newchannel(aria-hidden="true") {{ getIconContent('newchannel') }}
             .row-title-row.row-row
               .row-title(v-if="personalChannelId")
@@ -433,14 +433,14 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAutomation.Title') }}
           .sidebar-left-section-caption {{ t('ChatAutomation.ProfileDescription') }}
-          button.row.row-clickable.hover-effect.row-with-padding(type="button" :disabled="!connectedBotSnapshot.loaded && !connectedBotSnapshot.failed" data-testid="edit-profile-chat-automation" @click="openChatAutomation")
+          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(type="button" :disabled="!connectedBotSnapshot.loaded && !connectedBotSnapshot.failed" data-testid="edit-profile-chat-automation" @click="openChatAutomation")
             span.tgico.row-icon.bots(aria-hidden="true") {{ getIconContent('bots') }}
             .row-title-row.row-row
               .row-title(v-if="connectedBotSnapshot.bot")
                 span(v-if="actions?.peerTitle") {{ injectedPeerTitle(connectedBotSnapshot.bot.bot_id.toPeerId(false)) }}
                 SessionPeerTitle(v-else :peer-id="connectedBotSnapshot.bot.bot_id.toPeerId(false)")
               .row-title(v-else) {{ t('ChatAutomation.ProfileLabel') }}
-              span.primary(v-if="!connectedBotSnapshot.bot") {{ connectedBotSnapshot.failed ? t('ChatAutomation.LoadFailed') : connectedBotSnapshot.loaded ? t('ChatAutomation.Off') : t('Loading') }}
+              span.row-title.row-title-right.primary(v-if="!connectedBotSnapshot.bot") {{ connectedBotSnapshot.failed ? t('ChatAutomation.LoadFailed') : connectedBotSnapshot.loaded ? t('ChatAutomation.Off') : t('Loading') }}
   .sidebar-left-section-caption.sidebar-left-section-content(v-else) {{ t('Loading') }}
   Teleport(:to="props.tab.content")
     button.btn-circle.btn-corner.z-depth-1.edit-profile-save.is-visible(v-if="canSave" type="button" data-testid="edit-profile-save" :disabled="isSaving" :aria-label="t('Save')" @click="save")

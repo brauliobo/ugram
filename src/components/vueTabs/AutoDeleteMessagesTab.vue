@@ -148,7 +148,7 @@ div.auto-delete-messages-settings(data-testid="auto-delete-messages-settings")
             span(:class="[radioStyles.Radio, radioStyles.floating, 'offset-left', period === option.value ? radioStyles.checked : '']")
             .row-title-row.row-row
               .row-title {{ option.label }}
-          div.row.row-with-icon.no-subtitle.row-clickable.hover-effect.auto-delete-messages-custom-option(
+          div.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect.auto-delete-messages-custom-option(
             data-testid="auto-delete-custom-option"
             role="button"
             tabindex="0"

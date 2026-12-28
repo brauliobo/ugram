@@ -191,7 +191,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content.profile-buttons
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="settings-row-active-sessions"
             role="button"
             tabindex="0"
@@ -201,8 +201,8 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
             .row-title-row.row-row
               .row-title {{ t('Devices') }}
               .row-title.row-title-right.row-title-right-secondary {{ activeSessionsCount }}
-            span.row-icon.tgico.activesessions
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            span.row-icon.tgico.activesessions {{ getIconContent('activesessions') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-for="row in filteredNavigationRows"
             :key="row.id"
             :data-testid="row.testId"
@@ -214,31 +214,31 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
             .row-title-row.row-row
               .row-title {{ t(row.label) }}
               .row-title.row-title-right.row-title-right-secondary(v-if="row.titleRight") {{ t(row.titleRight) }}
-            span.row-icon.tgico(:class="row.icon")
+            span.row-icon.tgico(:class="row.icon") {{ getIconContent(row.icon) }}
 
   .sidebar-left-section-container(v-if="!premiumBlocked" data-testid="settings-premium-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-premium" role="button" tabindex="0" @click="settingsOverviewActions.premium" @keydown="handleRowKeydown($event, settingsOverviewActions.premium)")
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-premium" role="button" tabindex="0" @click="settingsOverviewActions.premium" @keydown="handleRowKeydown($event, settingsOverviewActions.premium)")
             .row-title-row.row-row
               .row-title {{ t('Premium.Boarding.Title') }}
               .row-title.row-title-right.row-title-right-secondary(v-if="premium") {{ t('TelegramPremiumSubscribedTitle') }}
-            span.row-icon.tgico.star.row-icon-premium-color
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="starsBalance" data-testid="settings-row-stars" role="button" tabindex="0" @click="settingsOverviewActions.stars" @keydown="handleRowKeydown($event, settingsOverviewActions.stars)")
+            span.row-icon.tgico.star.row-icon-premium-color {{ getIconContent('star') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="starsBalance" data-testid="settings-row-stars" role="button" tabindex="0" @click="settingsOverviewActions.stars" @keydown="handleRowKeydown($event, settingsOverviewActions.stars)")
             .row-title-row.row-row
               .row-title {{ t('MenuTelegramStars') }}
               .row-title.row-title-right.row-title-right-secondary {{ starsBalance }}
-            span.row-icon.tgico.star.row-icon-stars-color
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showTonStars" data-testid="settings-row-stars-ton" role="button" tabindex="0" @click="settingsOverviewActions.ton" @keydown="handleRowKeydown($event, settingsOverviewActions.ton)")
+            span.row-icon.tgico.star.row-icon-stars-color {{ getIconContent('star') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showTonStars" data-testid="settings-row-stars-ton" role="button" tabindex="0" @click="settingsOverviewActions.ton" @keydown="handleRowKeydown($event, settingsOverviewActions.ton)")
             .row-title-row.row-row
               .row-title {{ t('MenuTelegramStarsTon') }}
               .row-title.row-title-right.row-title-right-secondary {{ formatNanoton(tonBalance || '0') }}
-            span.row-icon.tgico.ton
-          .row.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-send-gift" role="button" tabindex="0" @click="settingsOverviewActions.sendGift" @keydown="handleRowKeydown($event, settingsOverviewActions.sendGift)")
+            span.row-icon.tgico.ton {{ getIconContent('ton') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(data-testid="settings-row-send-gift" role="button" tabindex="0" @click="settingsOverviewActions.sendGift" @keydown="handleRowKeydown($event, settingsOverviewActions.sendGift)")
             .row-title-row.row-row
               .row-title {{ t('Chat.Menu.SendGift') }}
-            span.row-icon.tgico.gift
+            span.row-icon.tgico.gift {{ getIconContent('gift') }}
   SettingsOverviewActionPopup(
     :controller="settingsOverviewController"
     :open-external="(url) => appImManager.openUrl(url)"
@@ -246,3 +246,9 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     :t="t"
   )
 </template>
+
+<style scoped>
+.settings-overview .sidebar-left-section-content .row.row-with-padding.row-with-icon {
+  padding-inline-start: 4.5rem;
+}
+</style>

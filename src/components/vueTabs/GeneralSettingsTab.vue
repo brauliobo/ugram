@@ -184,14 +184,14 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('General.TimeFormat') }}
           form
-            label.row.no-subtitle.row-clickable.hover-effect(v-for="option in GENERAL_TIME_FORMATS" :key="option.value" :data-testid="option.testId")
+            label.row.row-with-padding.row-clickable.hover-effect(v-for="option in GENERAL_TIME_FORMATS" :key="option.value" :data-testid="option.testId")
               .row-title-row.row-row
                 .row-title
                   label.radio-field
                     input(type="radio" name="general-time-format" :value="option.value" :checked="settings.timeFormat === option.value" :aria-label="t(option.langKey)" @change="setSetting(['timeFormat'], option.value)")
                     .radio-field-main {{ t(option.langKey) }}
-                .row-subtitle-row.row-row
-                  .row-subtitle {{ timePreview(option.value) }}
+              .row-subtitle-row.row-row
+                .row-subtitle {{ timePreview(option.value) }}
 
   .sidebar-left-section-container(data-testid="general-settings-peer-ids")
     .sidebar-left

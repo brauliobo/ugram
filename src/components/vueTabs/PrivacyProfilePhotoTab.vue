@@ -174,7 +174,7 @@ div.privacy-profile-photo-tab(
           .privacy-public-photo-error(v-if="snapshot.error" data-testid="privacy-public-photo-error" role="alert")
             span {{ t('Error.AnError') }}
             button.btn-primary.btn-color-primary(type="button" data-testid="privacy-public-photo-retry" @click="controller.refresh") {{ t('Retry') }}
-          button.row.row-with-icon.row-clickable.hover-effect(
+          button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             type="button"
             data-testid="privacy-public-photo-set"
             :disabled="snapshot.isLoading || snapshot.isRemoving || snapshot.isUploading"
@@ -183,7 +183,7 @@ div.privacy-profile-photo-tab(
             .row-icon.tgico.cameraadd(aria-hidden="true")
             .row-title-row.row-row
               .row-title {{ t(snapshot.fallback ? 'PrivacySettingsController.UpdatePublicPhoto' : 'PrivacySettingsController.SetPublicPhoto') }}
-          button.row.row-with-icon.row-clickable.hover-effect.danger.privacy-public-photo-remove(
+          button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect.danger.privacy-public-photo-remove(
             v-if="snapshot.fallback || snapshot.isUploading"
             type="button"
             data-testid="privacy-public-photo-remove"

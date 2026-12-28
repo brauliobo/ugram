@@ -279,9 +279,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('SessionsInfo') }}
-
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="privacy-row-blocked-users"
             :class="{'is-disabled': !snapshot.loaded}"
             :aria-disabled="!snapshot.loaded"
@@ -294,9 +292,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-deleteuser {{ getIconContent('deleteuser') }}
             .row-title-row.row-row
               .row-title {{ t('BlockedUsers') }}
-              .row-subtitle {{ snapshot.loaded ? t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) : t('Loading') }}
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="snapshot.webAuthorizations.length"
             data-testid="privacy-row-web-sessions"
             role="button"
@@ -308,9 +306,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-mention {{ getIconContent('mention') }}
             .row-title-row.row-row
               .row-title {{ t('OtherWebSessions') }}
-              .row-subtitle {{ t('Privacy.Websites', [snapshot.webAuthorizations.length]) }}
+              .row-title.row-title-right.row-title-right-secondary {{ t('Privacy.Websites', [snapshot.webAuthorizations.length]) }}
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="privacy-row-auto-delete"
             :class="{'is-disabled': snapshot.autoDeletePeriod === undefined}"
             :aria-disabled="snapshot.autoDeletePeriod === undefined"
@@ -323,9 +321,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-auto_delete_circle_clock {{ getIconContent('auto_delete_circle_clock') }}
             .row-title-row.row-row
               .row-title {{ t('AutoDeleteMessages') }}
-              .row-subtitle(ref="autoDeleteHost") {{ autoDeleteText() }}
+              .row-title.row-title-right.row-title-right-secondary(ref="autoDeleteHost") {{ autoDeleteText() }}
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="privacy-row-passcode"
             :class="{'is-disabled': !snapshot.loaded}"
             :aria-disabled="!snapshot.loaded"
@@ -338,9 +336,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-key {{ getIconContent('key') }}
             .row-title-row.row-row
               .row-title {{ t('PasscodeLock.Item.Title') }}
-              .row-subtitle {{ snapshot.loaded ? t(snapshot.passcodeEnabled ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.passcodeEnabled ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="privacy-row-two-factor"
             :class="{'is-disabled': !snapshot.passwordState}"
             :aria-disabled="!snapshot.passwordState"
@@ -353,9 +351,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-lock {{ getIconContent('lock') }}
             .row-title-row.row-row
               .row-title {{ t('TwoStepVerification') }}
-              .row-subtitle {{ snapshot.passwordState ? t(snapshot.passwordState.pFlags.has_password ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
+              .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(snapshot.passwordState.pFlags.has_password ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="snapshot.passwordState?.login_email_pattern"
             data-testid="privacy-row-login-email"
             role="button"
@@ -367,9 +365,9 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-email {{ getIconContent('email') }}
             .row-title-row.row-row
               .row-title {{ t('LoginEmail') }}
-              .row-subtitle(ref="loginEmailHost")
+              .row-title.row-title-right.row-title-right-secondary(ref="loginEmailHost")
 
-          label.row.row-with-icon.row-clickable.hover-effect(
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="passkeysVisible"
             data-testid="privacy-row-passkeys"
             :class="{'is-disabled': !snapshot.loaded}"
@@ -383,8 +381,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             span.row-icon.tgico.tgico-faceid {{ getIconContent('faceid') }}
             .row-title-row.row-row
               .row-title {{ t('Privacy.Passkeys') }}
-              .row-subtitle {{ passkeysSnapshot.loaded ? t('Passkeys', [passkeysSnapshot.passkeys.length]) : t('Loading') }}
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('ClearOtherSessionsHelp') }}
+              .row-title.row-title-right.row-title-right-secondary {{ passkeysSnapshot.loaded ? t('Passkeys', [passkeysSnapshot.passkeys.length]) : t('Loading') }}
 
   .sidebar-left-section-container(data-testid="privacy-navigation-section")
     .sidebar-left
@@ -392,7 +389,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
         .sidebar-left-section-content.privacy-navigation-container
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyTitle') }}
           template(v-for="row in privacyRows" :key="row.key")
-            label.row.row-with-icon.row-clickable.hover-effect(
+            label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
               :data-testid="'privacy-row-' + privacyRowTestId(row.key)"
               role="button"
               tabindex="0"
@@ -405,7 +402,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
                 .row-title
                   | {{ t(row.title) }}
                   span.privacy-premium-icon.tgico.tgico-star(:class="{hide: !isPremium}" v-if="row.premiumOnly") {{ getIconContent('star') }}
-                .row-subtitle {{ privacyText(row.key) }}
+                .row-title.row-title-right.row-title-right-secondary {{ privacyText(row.key) }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.privacyCaption || 'Loading') }}
 
   .sidebar-left-section-container(

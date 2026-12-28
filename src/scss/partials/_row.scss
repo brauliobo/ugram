@@ -3,6 +3,15 @@
 
 $row-border-radius: $border-radius-medium;
 
+button.row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .row {
   min-height: 3.5rem;
   position: relative;
@@ -137,6 +146,8 @@ $row-border-radius: $border-radius-medium;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    width: 100%;
+    min-width: 0;
 
     .row-title,
     .row-subtitle {
@@ -226,7 +237,8 @@ $row-border-radius: $border-radius-medium;
     order: 1;
   }
 
-  &-with-padding {
+  &-with-padding,
+  &-with-icon {
     padding-inline-start: 4.5rem;
 
     @include respond-to(handhelds) {
@@ -265,13 +277,13 @@ $row-border-radius: $border-radius-medium;
       }
     }
 
-    &:not(.row-with-icon) .row-icon {
-      display: none;
-    }
-
     // .row-subtitle:not(:empty):not(.hide) + .row-title.tgico:before {
     //   margin-top: .25rem;
     // }
+  }
+
+  &-with-padding:not(.row-with-icon) .row-icon {
+    display: none;
   }
 
   &-clickable {

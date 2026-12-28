@@ -252,10 +252,14 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
           .sidebar-left-h2.sidebar-left-section-name {{ t('FiltersView') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
-              .row-title {{ t('FiltersOnLeft') }}
-              input(type="radio" name="folders-view" :checked="snapshot.tabsInSidebar" @change="updateTabsInSidebar(true)")
+              .row-title
+                label.radio-field
+                  input(type="radio" name="folders-view" :checked="snapshot.tabsInSidebar" :aria-label="t('FiltersOnLeft')" @change="updateTabsInSidebar(true)")
+                  .radio-field-main {{ t('FiltersOnLeft') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
-              .row-title {{ t('FiltersOnTop') }}
-              input(type="radio" name="folders-view" :checked="!snapshot.tabsInSidebar" @change="updateTabsInSidebar(false)")
+              .row-title
+                label.radio-field
+                  input(type="radio" name="folders-view" :checked="!snapshot.tabsInSidebar" :aria-label="t('FiltersOnTop')" @change="updateTabsInSidebar(false)")
+                  .radio-field-main {{ t('FiltersOnTop') }}
 </template>

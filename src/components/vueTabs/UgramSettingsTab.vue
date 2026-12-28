@@ -298,11 +298,11 @@ div.ugram-settings(data-testid="ugram-settings" :data-language="languageCode" :d
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.UX.Section') }}
-          .row.no-subtitle
+          .row
             .row-title-row.row-row
               .row-title {{ t('Ugram.UX.Preset') }}
-              .row-subtitle-row.row-row
-                .row-subtitle {{ t('Ugram.UX.Preset.Description') }}
+            .row-subtitle-row.row-row
+              .row-subtitle {{ t('Ugram.UX.Preset.Description') }}
           form
             label.row.no-subtitle.row-clickable.hover-effect(v-for="option in UX_PRESET_OPTIONS" :key="option.value" :data-testid="option.testId")
               label.radio-field
