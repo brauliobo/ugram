@@ -46,7 +46,7 @@ describe('popup batch 2 Vue boundary', () => {
       './PasswordPopup.vue',
       './PickCountryPopup.vue',
       './CreateContactPopup.vue',
-      './transferStarGift.jsx'
+      './transferStarGift.js'
     ].map(read).join('\n');
     expect(sources).not.toMatch(/apiManager\.invokeApi/);
   });

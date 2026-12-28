@@ -51,7 +51,7 @@ describe('pick user Vue boundary', () => {
   });
 
   it('uses a framework-neutral footer data and action contract at the only first-party caller', () => {
-    const caller = read('./forward.jsx');
+    const caller = read('./forward.js');
     expect(caller).toContain('createForwardFooterController');
     expect(caller).toContain("type: 'forward-message'");
     expect(caller).not.toMatch(/footer:\s*\(\)|InputFieldMessage|PopupElement\.FooterButton/);

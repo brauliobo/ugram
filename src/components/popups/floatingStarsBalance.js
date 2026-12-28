@@ -1,55 +1,97 @@
-import {attachClickEvent} from '@helpers/dom/clickEvent';
-import paymentsWrapCurrencyAmount, {formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
-import useStars from '@stores/stars';
-import PopupStars from '@components/popups/stars';
-import PopupElement from '@components/popups';
-import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
-import Icon from '@components/icon';
-import styles from '@components/popups/floatingStarsBalance.module.scss';
+import bigInt from 'big-integer';
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import FloatingStarsBalanceComponent from '@components/popups/FloatingStarsBalance.vue';
+import paymentsWrapCurrencyAmount, {
+  formatNanoton,
+  parseNanotonFromDecimal
+} from '@helpers/paymentsWrapCurrencyAmount';
 
-function appendTranslatedBalance(element, ton, value, converted) {
-  element.replaceChildren();
-  const amount = document.createElement('b');
-  amount.textContent = ton ? formatNanoton(value) : String(value ?? 0);
-  const label = i18n('StarsBalanceLong', [
-    ton ? Icon('ton') : Icon('star', 'stars-star-icon'),
-    amount
-  ]);
-  element.append(label);
-  element.append(label);
-  if(ton && converted) {
-    const usd = document.createElement('div');
-    usd.className = styles.tonUsd;
-    usd.textContent = `~${converted}`;
-    element.append(usd);
-  }
-}
+export {FloatingStarsBalanceComponent};
 
 export function FloatingStarsBalance(props = {}) {
-  const element = document.createElement('div');
-  element.className = [styles.container, props.class].filter(Boolean).join(' ');
-  const balance = useStars(!!props.ton);
-  let rate;
-  let current;
-  const render = () => {
-    current = balance();
-    const converted = props.ton && rate && current !== undefined ? paymentsWrapCurrencyAmount(nanotonToJsNumber(current) * rate * 100, 'USD') : props.ton ? '...' : undefined;
-    appendTranslatedBalance(element, !!props.ton, current, converted);
-    if(!props.ton) {
-      const more = document.createElement('a');
-      more.className = styles.getMore;
-      more.textContent = i18n('GetMoreStars').textContent;
-      attachClickEvent(more, () => PopupElement.createPopup(PopupStars));
-      element.append(more);
+  const host = document.createElement('div');
+  host.style.display = 'contents';
+  const mounted = mountVueRegion({
+    mode: VueRegionMode.PURE_VAPOR,
+    component: FloatingStarsBalanceComponent,
+    target: host,
+    props: {
+      ton: !!props.ton,
+      extraClass: props.class || ''
     }
+  });
+  props.middleware?.onClean?.(() => mounted.unmount());
+  host.unmount = () => mounted.unmount();
+  return host;
+}
+
+export function sanitizeStarGiftPriceInput(value, ton) {
+  let clean = String(value ?? '').replace(/,/g, '.');
+  const parts = clean.split('.');
+  if(parts.length > 2) {
+    clean = `${parts[0]}.${parts.slice(1).join('')}`;
+  }
+  clean = clean.replace(/[^0-9.]/g, '');
+  if(!ton) {
+    clean = clean.replace(/\./g, '');
+  }
+  return clean;
+}
+
+export function formatStarGiftApproxUsd(valueStr, ton, appConfig) {
+  if(!appConfig) return '≈$0.00';
+  if(ton) {
+    const float = Number(valueStr) || 0;
+    const usd = (appConfig.ton_usd_rate || 0) * float;
+    return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
+  }
+  const value = Number(valueStr) || 0;
+  const usd = (appConfig.stars_usd_sell_rate_x1000 || 0) / 1000 * value / 100;
+  return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
+}
+
+export function validateStarGiftPrice(valueStr, ton, limits) {
+  if(!valueStr) return undefined;
+  if(ton) {
+    const nanoton = parseNanotonFromDecimal(valueStr);
+    if(nanoton.lt(limits.minTon)) {
+      return ['StarGiftMinSellAmountTon', [formatNanoton(limits.minTon)]];
+    }
+    if(nanoton.gt(limits.maxTon)) {
+      return ['StarGiftMaxSellAmountTon', [formatNanoton(limits.maxTon)]];
+    }
+    return undefined;
+  }
+  const value = +valueStr;
+  if(value < limits.minStars) {
+    return ['StarGiftMinSellAmountStars', [limits.minStars]];
+  }
+  if(value > limits.maxStars) {
+    return ['StarGiftMaxSellAmountStars', [limits.maxStars]];
+  }
+  return undefined;
+}
+
+export function buildStarsOrTonAmount(valueStr, ton) {
+  if(ton) {
+    return {
+      _: 'starsTonAmount',
+      amount: parseNanotonFromDecimal(valueStr).toString()
+    };
+  }
+  return {
+    _: 'starsAmount',
+    amount: +valueStr,
+    nanos: 0
   };
-  render();
-  const unsubscribe = balance.subscribe?.(render);
-  rootScope.managers.apiManager.getAppConfig().then((config) => {
-    rate = config.latest?.ton_usd_rate;
-    render();
-  }).catch(() => {});
-  props.middleware?.onClean?.(() => unsubscribe?.());
-  return element;
+}
+
+export function computeAfterCommission(rawAmount, ton, appConfig) {
+  if(ton) {
+    const nanoton = bigInt(String(rawAmount || '0'));
+    const commission = appConfig.ton_stargift_resale_commission_permille;
+    return formatNanoton(nanoton.multiply(commission).divide(1000).toString(), 2);
+  }
+  const commission = appConfig.stars_stargift_resale_commission_permille;
+  return Math.floor(Number(rawAmount || 0) * (commission / 1000));
 }

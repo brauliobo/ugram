@@ -5,7 +5,7 @@ const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const pickerSource = read('src/components/popups/PickUserPopup.vue');
 const controllerSource = read('src/components/popups/forwardPickerController.js');
 const nativePickerSource = read('src/components/popups/nativeSharePicker.js');
-const forwardSource = read('src/components/popups/forward.jsx');
+const forwardSource = read('src/components/popups/forward.js');
 const footerSource = read('src/components/popups/PickUserForwardFooter.vue');
 
 describe('tdesktop-style share and forward surface', () => {
