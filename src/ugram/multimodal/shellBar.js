@@ -98,6 +98,25 @@ function createActionIcon(name) {
     ],
     close: [
       {d: 'M18 6L6 18M6 6l12 12', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round'}
+    ],
+    user: [
+      {d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'},
+      {tag: 'circle', cx: '12', cy: '7', r: '4', fill: 'none', stroke: 'currentColor', 'stroke-width': '2'}
+    ],
+    chevron: [
+      {d: 'M6 9l6 6 6-6', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}
+    ],
+    plus: [
+      {d: 'M12 5v14M5 12h14', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round'}
+    ],
+    edit: [
+      {d: 'M12 20h9', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round'},
+      {d: 'M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}
+    ],
+    trash: [
+      {d: 'M3 6h18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round'},
+      {d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'},
+      {d: 'M10 11v6M14 11v6', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round'}
     ]
   };
   return createSvgIcon(icons[name] || icons.bridge, '0 0 24 24', `ugram-multimodal-icon ugram-multimodal-icon--${name}`);
@@ -198,6 +217,7 @@ export function destroyMultiModalShell() {
   const ids = [
     'ugram-multimodal-bar',
     'ugram-service-viewport',
+    'ugram-account-menu',
     'ugram-bridge-drawer',
     'ugram-multimodal-toast'
   ];
@@ -302,7 +322,35 @@ export function initMultiModalShell() {
   reloadBtn.addEventListener('click', () => void multimodalController.reload());
   externalBtn.addEventListener('click', () => void multimodalController.openExternalView());
 
-  navGroup.append(backBtn, forwardBtn, reloadBtn, externalBtn, urlPill);
+  // Account Switcher button (shown on X, WhatsApp, Reddit)
+  const accountBtn = document.createElement('button');
+  accountBtn.type = 'button';
+  accountBtn.id = 'ugram-account-switcher-btn';
+  accountBtn.className = 'ugram-multimodal-account-btn';
+  accountBtn.title = 'Switch or manage accounts';
+  accountBtn.setAttribute('data-ugram-account-switcher', '');
+  accountBtn.setAttribute('aria-haspopup', 'menu');
+  accountBtn.setAttribute('aria-expanded', 'false');
+  accountBtn.appendChild(createActionIcon('user'));
+
+  const accountBtnLabel = document.createElement('span');
+  accountBtnLabel.className = 'ugram-multimodal-account-btn__label';
+  accountBtnLabel.textContent = 'Account 1';
+  accountBtn.appendChild(accountBtnLabel);
+
+  const accountBtnCount = document.createElement('span');
+  accountBtnCount.className = 'ugram-multimodal-account-btn__count';
+  accountBtnCount.hidden = true;
+  accountBtn.appendChild(accountBtnCount);
+
+  accountBtn.appendChild(createActionIcon('chevron'));
+
+  accountBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    multimodalController.toggleAccountMenu();
+  });
+
+  navGroup.append(backBtn, forwardBtn, reloadBtn, externalBtn, accountBtn, urlPill);
 
   const dragSpacer = document.createElement('div');
   dragSpacer.className = 'ugram-multimodal-drag-spacer';
@@ -351,6 +399,83 @@ export function initMultiModalShell() {
   viewport.id = 'ugram-service-viewport';
   viewport.className = 'ugram-service-viewport';
   viewport.hidden = true;
+
+  // 2.5. Account Switcher Popover Menu
+  const accountMenu = document.createElement('div');
+  accountMenu.id = 'ugram-account-menu';
+  accountMenu.className = 'ugram-account-menu';
+  accountMenu.setAttribute('role', 'menu');
+  accountMenu.setAttribute('aria-label', 'Platform Accounts');
+  accountMenu.hidden = true;
+
+  const accountMenuHeader = document.createElement('div');
+  accountMenuHeader.className = 'ugram-account-menu__header';
+  const accountMenuTitle = document.createElement('span');
+  accountMenuTitle.className = 'ugram-account-menu__title';
+  accountMenuTitle.textContent = 'Accounts';
+  const accountMenuCloseBtn = createButton({
+    className: 'ugram-bridge-btn ugram-bridge-btn--icon',
+    title: 'Close Accounts Menu',
+    attrs: {'data-account-action': 'close', 'aria-label': 'Close Accounts Menu'},
+    icon: createActionIcon('close')
+  });
+  accountMenuCloseBtn.addEventListener('click', () => multimodalController.closeAccountMenu());
+  accountMenuHeader.append(accountMenuTitle, accountMenuCloseBtn);
+
+  const accountMenuList = document.createElement('div');
+  accountMenuList.className = 'ugram-account-menu__list';
+
+  const accountMenuFooter = document.createElement('div');
+  accountMenuFooter.className = 'ugram-account-menu__footer';
+  const addAccountBtn = createButton({
+    className: 'ugram-account-menu__add',
+    label: 'Add Account',
+    attrs: {'data-account-action': 'add'},
+    icon: createActionIcon('plus')
+  });
+  accountMenuFooter.appendChild(addAccountBtn);
+  accountMenu.append(accountMenuHeader, accountMenuList, accountMenuFooter);
+
+  let editingAccountId = null;
+
+  addAccountBtn.addEventListener('click', async() => {
+    const snap = multimodalController.getState();
+    if(snap.activeMode === 'telegram') return;
+    editingAccountId = null;
+    try {
+      const added = await multimodalController.addAccount(snap.activeMode);
+      multimodalController.closeAccountMenu();
+      multimodalController.showToast(`Added ${added?.label || 'new account'} on ${getModeMeta(snap.activeMode).label}`);
+    } catch(err) {
+      multimodalController.showToast(err?.message || 'Failed to add account', 'warn');
+    }
+  });
+
+  const onDocumentClick = (event) => {
+    if(accountMenu.hidden) return;
+    const target = event.target;
+    if(target instanceof Node && (accountMenu.contains(target) || accountBtn.contains(target))) {
+      return;
+    }
+    editingAccountId = null;
+    multimodalController.closeAccountMenu();
+  };
+  const onDocumentKeyDown = (event) => {
+    if(event.key === 'Escape' && !accountMenu.hidden) {
+      if(editingAccountId) {
+        editingAccountId = null;
+        renderAccountMenu(multimodalController.getState(), true);
+        return;
+      }
+      multimodalController.closeAccountMenu();
+    }
+  };
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('keydown', onDocumentKeyDown);
+  shellState.cleanups.push(() => {
+    document.removeEventListener('click', onDocumentClick);
+    document.removeEventListener('keydown', onDocumentKeyDown);
+  });
 
   // 3. Bridge Drawer
   const drawer = document.createElement('aside');
@@ -559,6 +684,7 @@ export function initMultiModalShell() {
   } else {
     document.body.appendChild(viewport);
   }
+  document.body.appendChild(accountMenu);
   document.body.appendChild(drawer);
   document.body.appendChild(toastEl);
 
@@ -630,6 +756,7 @@ export function initMultiModalShell() {
   let lastRenderedViewportKey = '';
   let lastRenderedFeedKey = '';
   let lastRenderedCompanionFeedKey = '';
+  let lastRenderedAccountMenuKey = '';
   const prevTabState = new Map();
   const prevUiState = {
     isExternal: null,
@@ -637,6 +764,10 @@ export function initMultiModalShell() {
     forwardDisabled: null,
     urlText: null,
     urlTitle: null,
+    accountLabel: null,
+    accountCountHidden: null,
+    accountCountText: null,
+    accountMenuOpen: null,
     bridgeOpen: null,
     bridgeCountText: null,
     bridgeBadgeHidden: null,
@@ -646,6 +777,174 @@ export function initMultiModalShell() {
     toastText: null,
     toastKind: null
   };
+
+  function positionAccountMenu() {
+    const rect = accountBtn.getBoundingClientRect?.();
+    if(rect && rect.width > 0) {
+      const maxLeft = Math.max(8, (window.innerWidth || 1024) - 296);
+      accountMenu.style.left = `${Math.max(8, Math.min(Math.round(rect.left), maxLeft))}px`;
+    }
+  }
+
+  function renderAccountMenu(snap, force = false) {
+    const mode = snap.activeMode;
+    if(mode === 'telegram' || !snap.accountMenuOpen) {
+      return;
+    }
+
+    const viewInfo = snap.views[mode] || {};
+    const accounts = Array.isArray(viewInfo.accounts) ? viewInfo.accounts : [];
+    const activeAccountId = viewInfo.activeAccountId || 'default';
+    const menuKey = `${mode}:${activeAccountId}:${editingAccountId || ''}:${accounts.map((a) => `${a.id}|${a.label}|${a.unreadCount || 0}|${a.active ? 1 : 0}`).join(';')}`;
+
+    if(!force && lastRenderedAccountMenuKey === menuKey) {
+      return;
+    }
+    lastRenderedAccountMenuKey = menuKey;
+
+    accountMenuTitle.textContent = `${getModeMeta(mode).label} Accounts`;
+    accountMenuList.replaceChildren();
+
+    for(const acc of accounts) {
+      const row = document.createElement('div');
+      row.className = 'ugram-account-item';
+      row.dataset.accountId = acc.id;
+      const isActive = acc.id === activeAccountId;
+      if(isActive) {
+        row.classList.add('is-active');
+      }
+
+      if(editingAccountId === acc.id) {
+        const form = document.createElement('form');
+        form.className = 'ugram-account-item__rename-form';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 40;
+        input.value = acc.label;
+        input.className = 'ugram-account-item__input';
+        input.setAttribute('data-account-rename-input', acc.id);
+        input.setAttribute('aria-label', 'Account name');
+
+        const saveBtn = createButton({
+          className: 'ugram-bridge-btn ugram-bridge-btn--mini ugram-bridge-btn--primary',
+          label: 'Save',
+          attrs: {'data-account-action': 'rename-save', 'data-account-id': acc.id}
+        });
+        saveBtn.type = 'submit';
+
+        const cancelBtn = createButton({
+          className: 'ugram-bridge-btn ugram-bridge-btn--mini ugram-bridge-btn--ghost',
+          label: 'Cancel',
+          attrs: {'data-account-action': 'rename-cancel', 'data-account-id': acc.id}
+        });
+        cancelBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          editingAccountId = null;
+          renderAccountMenu(multimodalController.getState(), true);
+        });
+
+        form.addEventListener('submit', async(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const nextLabel = input.value.trim();
+          if(!nextLabel) {
+            multimodalController.showToast('Account name cannot be empty', 'warn');
+            return;
+          }
+          try {
+            await multimodalController.renameAccount(mode, acc.id, nextLabel);
+            editingAccountId = null;
+            renderAccountMenu(multimodalController.getState(), true);
+          } catch(err) {
+            multimodalController.showToast(err?.message || 'Failed to rename account', 'warn');
+          }
+        });
+
+        form.append(input, saveBtn, cancelBtn);
+        row.appendChild(form);
+        accountMenuList.appendChild(row);
+        queueMicrotask(() => {
+          input.focus();
+          input.select?.();
+        });
+        continue;
+      }
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'ugram-account-item__select';
+      selectBtn.setAttribute('role', 'menuitemradio');
+      selectBtn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      selectBtn.setAttribute('data-account-action', 'switch');
+      selectBtn.setAttribute('data-account-id', acc.id);
+
+      const dot = document.createElement('span');
+      dot.className = 'ugram-account-item__dot';
+      selectBtn.appendChild(dot);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'ugram-account-item__label';
+      labelSpan.textContent = acc.label;
+      selectBtn.appendChild(labelSpan);
+
+      const unread = Number(acc.unreadCount) || 0;
+      if(unread > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'ugram-account-item__badge';
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        selectBtn.appendChild(badge);
+      }
+
+      selectBtn.addEventListener('click', async(event) => {
+        event.stopPropagation();
+        editingAccountId = null;
+        try {
+          await multimodalController.switchAccount(mode, acc.id);
+          multimodalController.closeAccountMenu();
+        } catch(err) {
+          multimodalController.showToast(err?.message || 'Failed to switch account', 'warn');
+        }
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'ugram-account-item__actions';
+
+      const renameBtn = createButton({
+        className: 'ugram-account-item__action',
+        title: `Rename ${acc.label}`,
+        attrs: {'data-account-action': 'rename', 'data-account-id': acc.id, 'aria-label': `Rename ${acc.label}`},
+        icon: createActionIcon('edit')
+      });
+      renameBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        editingAccountId = acc.id;
+        renderAccountMenu(multimodalController.getState(), true);
+      });
+      actions.appendChild(renameBtn);
+
+      if(acc.id !== 'default') {
+        const removeBtn = createButton({
+          className: 'ugram-account-item__action ugram-account-item__action--danger',
+          title: `Remove ${acc.label}`,
+          attrs: {'data-account-action': 'remove', 'data-account-id': acc.id, 'aria-label': `Remove ${acc.label}`},
+          icon: createActionIcon('trash')
+        });
+        removeBtn.addEventListener('click', async(event) => {
+          event.stopPropagation();
+          try {
+            await multimodalController.removeAccount(mode, acc.id);
+            multimodalController.showToast(`Removed ${acc.label}`);
+          } catch(err) {
+            multimodalController.showToast(err?.message || 'Failed to remove account', 'warn');
+          }
+        });
+        actions.appendChild(removeBtn);
+      }
+
+      row.append(selectBtn, actions);
+      accountMenuList.appendChild(row);
+    }
+  }
 
   function renderFeedItems(container, history, compact = false) {
     container.replaceChildren();
@@ -996,6 +1295,41 @@ export function initMultiModalShell() {
         urlPill.title = urlTitle;
         prevUiState.urlTitle = urlTitle;
       }
+
+      const accounts = Array.isArray(viewInfo.accounts) ? viewInfo.accounts : [];
+      const activeAcc = accounts.find((a) => a.id === viewInfo.activeAccountId) || accounts[0];
+      const accountLabel = activeAcc?.label || 'Account 1';
+      const accountCountHidden = accounts.length <= 1;
+      const accountCountText = String(accounts.length);
+      if(prevUiState.accountLabel !== accountLabel) {
+        accountBtnLabel.textContent = accountLabel;
+        prevUiState.accountLabel = accountLabel;
+      }
+      if(prevUiState.accountCountHidden !== accountCountHidden) {
+        accountBtnCount.hidden = accountCountHidden;
+        prevUiState.accountCountHidden = accountCountHidden;
+      }
+      if(!accountCountHidden && prevUiState.accountCountText !== accountCountText) {
+        accountBtnCount.textContent = accountCountText;
+        prevUiState.accountCountText = accountCountText;
+      }
+    }
+
+    // Account Switcher popover (diff-only; skip rebuild while closed or unchanged)
+    const shouldShowAccountMenu = isExternal && Boolean(snap.accountMenuOpen);
+    if(prevUiState.accountMenuOpen !== shouldShowAccountMenu) {
+      accountBtn.classList.toggle('is-active', shouldShowAccountMenu);
+      accountBtn.setAttribute('aria-expanded', shouldShowAccountMenu ? 'true' : 'false');
+      accountMenu.hidden = !shouldShowAccountMenu;
+      if(shouldShowAccountMenu) {
+        positionAccountMenu();
+      } else {
+        editingAccountId = null;
+      }
+      prevUiState.accountMenuOpen = shouldShowAccountMenu;
+    }
+    if(shouldShowAccountMenu) {
+      renderAccountMenu(snap);
     }
 
     // Bridge toggle button & drawer (diff-only; skip feed rebuild while closed or unchanged)
@@ -1082,6 +1416,7 @@ export function initMultiModalShell() {
   return {
     bar,
     viewport,
+    accountMenu,
     drawer,
     toast: toastEl,
     destroy: destroyMultiModalShell

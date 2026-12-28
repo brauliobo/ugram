@@ -71,7 +71,8 @@ describe('Ugram stdio MCP server', () => {
       'ugram_telegram_action',
       'ugram_console_logs',
       'ugram_hot_reload',
-      'ugram_window'
+      'ugram_window',
+      'ugram_account_action'
     ]);
 
     const switchModeTool = toolsList.result.tools.find((t) => t.name === 'ugram_switch_mode');
@@ -201,6 +202,18 @@ describe('Ugram stdio MCP server', () => {
       params:  {name: 'ugram_switch_mode', arguments: {mode: 'reddit'}}
     });
     expect(JSON.parse(redditSwitch.result.content[0].text)).toEqual({activeMode: 'reddit'});
+
+    const accAdd = await server.handleMessage({
+      jsonrpc: '2.0',
+      id:      22,
+      method:  'tools/call',
+      params:  {name: 'ugram_account_action', arguments: {action: 'add', mode: 'whatsapp', label: 'Work'}}
+    });
+    expect(JSON.parse(accAdd.result.content[0].text)).toEqual({
+      ok:     true,
+      method: 'account.add',
+      params: {mode: 'whatsapp', label: 'Work'}
+    });
   });
 
   it('dynamically reads tmp/electron-dev-control.json and connects to a live devControl WebSocket server', async() => {

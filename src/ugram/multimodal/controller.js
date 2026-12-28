@@ -27,17 +27,42 @@ export {
 };
 
 const MULTIMODAL_STATE_KEY = Symbol.for('ugram.multimodal.state');
+const DEFAULT_ACCOUNT_ID = 'default';
+const DEFAULT_ACCOUNT_LABEL = 'Account 1';
+const MAX_ACCOUNT_LABEL_LENGTH = 40;
+
+function createDefaultAccount(modeId) {
+  return {
+    id: DEFAULT_ACCOUNT_ID,
+    label: DEFAULT_ACCOUNT_LABEL,
+    partition: `persist:ugram-${modeId}`,
+    unreadCount: 0,
+    created: false,
+    active: true,
+    title: MODE_MAP[modeId].label,
+    url: MODE_MAP[modeId].url
+  };
+}
+
+function createDefaultView(modeId) {
+  const base = {
+    url: MODE_MAP[modeId].url,
+    title: MODE_MAP[modeId].label,
+    unreadCount: 0,
+    loading: false,
+    canGoBack: false,
+    canGoForward: false
+  };
+  if(modeId !== 'telegram') {
+    base.activeAccountId = DEFAULT_ACCOUNT_ID;
+    base.accounts = [createDefaultAccount(modeId)];
+  }
+  return base;
+}
 
 function createDefaultViews() {
   return MULTIMODAL_MODE_IDS.reduce((acc, modeId) => {
-    acc[modeId] = {
-      url: MODE_MAP[modeId].url,
-      title: MODE_MAP[modeId].label,
-      unreadCount: 0,
-      loading: false,
-      canGoBack: false,
-      canGoForward: false
-    };
+    acc[modeId] = createDefaultView(modeId);
     return acc;
   }, {});
 }
@@ -49,6 +74,7 @@ function createInitialState() {
     views: createDefaultViews(),
     overlayVisible: false,
     bridgeOpen: false,
+    accountMenuOpen: false,
     bridgeHistory: [],
     bridgeHistoryVersion: 0,
     lastToast: null,
@@ -70,17 +96,20 @@ state.hmrRevision = (state.hmrRevision || 0) + 1;
 if(typeof state.bridgeHistoryVersion !== 'number') {
   state.bridgeHistoryVersion = 0;
 }
+if(typeof state.accountMenuOpen !== 'boolean') {
+  state.accountMenuOpen = false;
+}
 
 for(const modeId of MULTIMODAL_MODE_IDS) {
   if(!state.views[modeId]) {
-    state.views[modeId] = {
-      url: MODE_MAP[modeId].url,
-      title: MODE_MAP[modeId].label,
-      unreadCount: 0,
-      loading: false,
-      canGoBack: false,
-      canGoForward: false
-    };
+    state.views[modeId] = createDefaultView(modeId);
+  } else if(modeId !== 'telegram') {
+    if(!state.views[modeId].activeAccountId) {
+      state.views[modeId].activeAccountId = DEFAULT_ACCOUNT_ID;
+    }
+    if(!Array.isArray(state.views[modeId].accounts) || !state.views[modeId].accounts.length) {
+      state.views[modeId].accounts = [createDefaultAccount(modeId)];
+    }
   }
 }
 
@@ -90,9 +119,23 @@ export function normalizeSharePayload(payload = {}) {
 
 function cloneViews(views) {
   return MULTIMODAL_MODE_IDS.reduce((acc, modeId) => {
-    acc[modeId] = {...views[modeId]};
+    const view = views[modeId];
+    acc[modeId] = {
+      ...view,
+      ...(Array.isArray(view?.accounts) ? {accounts: view.accounts.map((a) => ({...a}))} : {})
+    };
     return acc;
   }, {});
+}
+
+function isSameAccounts(a, b) {
+  if(a === b) return true;
+  if(!Array.isArray(a) || !Array.isArray(b)) return false;
+  if(a.length !== b.length) return false;
+  for(let i = 0; i < a.length; i++) {
+    if(!shallowEqualObject(a[i], b[i])) return false;
+  }
+  return true;
 }
 
 function shallowEqualObject(a, b) {
@@ -102,7 +145,11 @@ function shallowEqualObject(a, b) {
   const keysB = Object.keys(b);
   if(keysA.length !== keysB.length) return false;
   for(const key of keysA) {
-    if(a[key] !== b[key]) return false;
+    if(key === 'accounts') {
+      if(!isSameAccounts(a[key], b[key])) return false;
+    } else if(a[key] !== b[key]) {
+      return false;
+    }
   }
   return true;
 }
@@ -134,6 +181,7 @@ function getSnapshot() {
     views: cloneViews(state.views),
     overlayVisible: state.overlayVisible,
     bridgeOpen: state.bridgeOpen,
+    accountMenuOpen: state.accountMenuOpen,
     bridgeHistory: state.bridgeHistory.slice(),
     bridgeHistoryVersion: state.bridgeHistoryVersion,
     lastToast: state.lastToast ? {...state.lastToast} : null,
@@ -375,12 +423,12 @@ async function setOverlayVisibleImpl(visible, {silent = false} = {}) {
   const next = Boolean(visible);
   const changed = state.overlayVisible !== next;
   state.overlayVisible = next;
+  if(changed && !silent) {
+    emitState();
+  }
   const mmApi = getElectronMultimodalApi();
   if(changed && mmApi && typeof mmApi.setOverlayVisible === 'function') {
     await mmApi.setOverlayVisible(next);
-  }
-  if(changed && !silent) {
-    emitState();
   }
   return next;
 }
@@ -391,6 +439,10 @@ async function switchModeImpl(mode) {
   }
   let changed = state.activeMode !== mode;
   state.activeMode = mode;
+  if(state.accountMenuOpen) {
+    state.accountMenuOpen = false;
+    changed = true;
+  }
   const mmApi = getElectronMultimodalApi();
   if(mmApi) {
     if(!state.isElectronMultimodal) {
@@ -403,18 +455,16 @@ async function switchModeImpl(mode) {
         changed = true;
       }
     }
-    if(mode !== 'telegram' && state.bridgeOpen && !state.overlayVisible) {
-      await setOverlayVisibleImpl(true, {silent: true});
-      changed = true;
-    } else if(mode === 'telegram' && state.overlayVisible) {
-      await setOverlayVisibleImpl(false, {silent: true});
+    const shouldOverlay = mode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+    if(state.overlayVisible !== shouldOverlay) {
+      await setOverlayVisibleImpl(shouldOverlay, {silent: true});
       changed = true;
     }
     if(mode !== 'telegram' && state.lastBounds && typeof mmApi.setBounds === 'function') {
       await mmApi.setBounds(state.lastBounds);
     }
   } else {
-    const nextOverlay = mode !== 'telegram' && state.bridgeOpen;
+    const nextOverlay = mode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
     if(state.overlayVisible !== nextOverlay) {
       state.overlayVisible = nextOverlay;
       changed = true;
@@ -448,13 +498,211 @@ function toggleBridgeImpl(force) {
     return next;
   }
   state.bridgeOpen = next;
-  const shouldOverlay = state.activeMode !== 'telegram' ? next : false;
+  const shouldOverlay = state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
   if(state.overlayVisible !== shouldOverlay) {
     void setOverlayVisibleImpl(shouldOverlay);
   } else {
     emitState();
   }
   return next;
+}
+
+function toggleAccountMenuImpl(force) {
+  const next = typeof force === 'boolean' ? force : !state.accountMenuOpen;
+  if(next === state.accountMenuOpen) {
+    return next;
+  }
+  state.accountMenuOpen = next;
+  const shouldOverlay = state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+  if(state.overlayVisible !== shouldOverlay) {
+    void setOverlayVisibleImpl(shouldOverlay);
+  } else {
+    emitState();
+  }
+  return next;
+}
+
+function resolveExternalAccountMode(mode) {
+  const targetMode = isValidMode(mode) ? mode : state.activeMode;
+  if(!isValidMode(targetMode) || targetMode === 'telegram') {
+    throw new Error(`Multi-account is only supported for external modes, not: ${String(targetMode)}`);
+  }
+  return targetMode;
+}
+
+function listAccountsImpl(mode) {
+  if(mode !== undefined && mode !== null && mode !== '') {
+    const targetMode = resolveExternalAccountMode(mode);
+    const view = state.views[targetMode];
+    return {
+      mode: targetMode,
+      activeAccountId: view.activeAccountId || DEFAULT_ACCOUNT_ID,
+      accounts: Array.isArray(view.accounts) ? view.accounts.map((a) => ({...a})) : []
+    };
+  }
+
+  const result = {};
+  for(const modeId of MULTIMODAL_MODE_IDS) {
+    if(modeId === 'telegram') continue;
+    const view = state.views[modeId];
+    result[modeId] = {
+      mode: modeId,
+      activeAccountId: view.activeAccountId || DEFAULT_ACCOUNT_ID,
+      accounts: Array.isArray(view.accounts) ? view.accounts.map((a) => ({...a})) : []
+    };
+  }
+  return result;
+}
+
+async function addAccountImpl(mode, labelOrOptions) {
+  const targetMode = resolveExternalAccountMode(mode);
+  const options = typeof labelOrOptions === 'string'
+    ? {label: labelOrOptions}
+    : (labelOrOptions && typeof labelOrOptions === 'object' ? {...labelOrOptions} : {});
+
+  const mmApi = getElectronMultimodalApi();
+  if(mmApi && typeof mmApi.addAccount === 'function') {
+    const res = await mmApi.addAccount(targetMode, options);
+    if(res && typeof res === 'object') {
+      applyExternalState(res, {silent: true});
+    }
+    emitState();
+    return res?.account || state.views[targetMode].accounts.find((a) => a.id === state.views[targetMode].activeAccountId);
+  }
+
+  const view = state.views[targetMode];
+  const existing = Array.isArray(view.accounts) ? view.accounts : [createDefaultAccount(targetMode)];
+  const existingIds = new Set(existing.map((a) => a.id));
+  let idx = existing.length + 1;
+  while(existingIds.has(`acc-${idx}`)) {
+    idx += 1;
+  }
+  const id = `acc-${idx}`;
+  let label = `Account ${idx}`;
+  if(options.label !== undefined) {
+    if(typeof options.label !== 'string' || !options.label.trim()) {
+      throw new Error('Account label must be a non-empty string');
+    }
+    if(options.label.trim().length > MAX_ACCOUNT_LABEL_LENGTH) {
+      throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
+    }
+    label = options.label.trim();
+  }
+
+  const nextAccount = {
+    id,
+    label,
+    partition: `persist:ugram-${targetMode}-${id}`,
+    unreadCount: 0,
+    created: true,
+    active: true,
+    title: MODE_MAP[targetMode].label,
+    url: MODE_MAP[targetMode].url
+  };
+  const nextAccounts = existing.map((a) => ({...a, active: false}));
+  nextAccounts.push(nextAccount);
+  state.views[targetMode] = {
+    ...view,
+    activeAccountId: id,
+    accounts: nextAccounts
+  };
+  emitState();
+  return {...nextAccount};
+}
+
+async function switchAccountImpl(mode, accountId) {
+  const targetMode = resolveExternalAccountMode(mode);
+  const mmApi = getElectronMultimodalApi();
+  if(mmApi && typeof mmApi.switchAccount === 'function') {
+    const res = await mmApi.switchAccount(targetMode, accountId);
+    if(res && typeof res === 'object') {
+      applyExternalState(res, {silent: true});
+    }
+    emitState();
+    return res?.account || state.views[targetMode].accounts.find((a) => a.id === state.views[targetMode].activeAccountId);
+  }
+
+  const view = state.views[targetMode];
+  const existing = Array.isArray(view.accounts) ? view.accounts : [];
+  if(!existing.some((a) => a.id === accountId)) {
+    throw new Error(`Account not found for ${targetMode}: ${String(accountId)}`);
+  }
+  const nextAccounts = existing.map((a) => ({...a, active: a.id === accountId}));
+  state.views[targetMode] = {
+    ...view,
+    activeAccountId: accountId,
+    accounts: nextAccounts
+  };
+  emitState();
+  return {...nextAccounts.find((a) => a.id === accountId)};
+}
+
+async function renameAccountImpl(mode, accountId, label) {
+  const targetMode = resolveExternalAccountMode(mode);
+  if(typeof label !== 'string' || !label.trim()) {
+    throw new Error('Account label must be a non-empty string');
+  }
+  const trimmed = label.trim();
+  if(trimmed.length > MAX_ACCOUNT_LABEL_LENGTH) {
+    throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
+  }
+
+  const mmApi = getElectronMultimodalApi();
+  if(mmApi && typeof mmApi.renameAccount === 'function') {
+    const res = await mmApi.renameAccount(targetMode, accountId, trimmed);
+    if(res && typeof res === 'object') {
+      applyExternalState(res, {silent: true});
+    }
+    emitState();
+    return res?.account || state.views[targetMode].accounts.find((a) => a.id === accountId);
+  }
+
+  const view = state.views[targetMode];
+  const existing = Array.isArray(view.accounts) ? view.accounts : [];
+  if(!existing.some((a) => a.id === accountId)) {
+    throw new Error(`Account not found for ${targetMode}: ${String(accountId)}`);
+  }
+  const nextAccounts = existing.map((a) => (a.id === accountId ? {...a, label: trimmed} : {...a}));
+  state.views[targetMode] = {
+    ...view,
+    accounts: nextAccounts
+  };
+  emitState();
+  return {...nextAccounts.find((a) => a.id === accountId)};
+}
+
+async function removeAccountImpl(mode, accountId) {
+  const targetMode = resolveExternalAccountMode(mode);
+  if(accountId === DEFAULT_ACCOUNT_ID) {
+    throw new Error('Cannot remove the default account');
+  }
+
+  const mmApi = getElectronMultimodalApi();
+  if(mmApi && typeof mmApi.removeAccount === 'function') {
+    const res = await mmApi.removeAccount(targetMode, accountId);
+    if(res && typeof res === 'object') {
+      applyExternalState(res, {silent: true});
+    }
+    emitState();
+    return {removedAccountId: accountId};
+  }
+
+  const view = state.views[targetMode];
+  const existing = Array.isArray(view.accounts) ? view.accounts : [];
+  if(!existing.some((a) => a.id === accountId)) {
+    throw new Error(`Account not found for ${targetMode}: ${String(accountId)}`);
+  }
+  const nextActive = view.activeAccountId === accountId ? DEFAULT_ACCOUNT_ID : view.activeAccountId;
+  const nextAccounts = existing
+    .filter((a) => a.id !== accountId)
+    .map((a) => ({...a, active: a.id === nextActive}));
+  state.views[targetMode] = {
+    ...view,
+    activeAccountId: nextActive,
+    accounts: nextAccounts
+  };
+  emitState();
+  return {removedAccountId: accountId};
 }
 
 function openCompanionWindowImpl(mode, customUrl) {
@@ -710,6 +958,7 @@ function resetForTestsImpl() {
   state.views = createDefaultViews();
   state.overlayVisible = false;
   state.bridgeOpen = false;
+  state.accountMenuOpen = false;
   state.bridgeHistory = [];
   state.bridgeHistoryVersion = 0;
   state.lastToast = null;
@@ -734,6 +983,14 @@ export const multimodalController = {
   toggleBridge: (...args) => toggleBridgeImpl(...args),
   openBridge: () => toggleBridgeImpl(true),
   closeBridge: () => toggleBridgeImpl(false),
+  toggleAccountMenu: (...args) => toggleAccountMenuImpl(...args),
+  openAccountMenu: () => toggleAccountMenuImpl(true),
+  closeAccountMenu: () => toggleAccountMenuImpl(false),
+  listAccounts: (...args) => listAccountsImpl(...args),
+  addAccount: (...args) => addAccountImpl(...args),
+  switchAccount: (...args) => switchAccountImpl(...args),
+  renameAccount: (...args) => renameAccountImpl(...args),
+  removeAccount: (...args) => removeAccountImpl(...args),
   navigate: (...args) => navigateImpl(...args),
   reload: (...args) => reloadImpl(...args),
   goBack: (...args) => goBackImpl(...args),

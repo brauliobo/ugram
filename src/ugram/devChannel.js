@@ -339,6 +339,13 @@ function buildImplementation() {
       clear: () => multimodalController.clearHistory(),
       deliver: (id, target, opts) => multimodalController.deliver(id, target, opts)
     },
+    accounts: {
+      list: (mode) => multimodalController.listAccounts(mode),
+      add: (mode, label) => multimodalController.addAccount(mode, label),
+      switch: (mode, accountId) => multimodalController.switchAccount(mode, accountId),
+      rename: (mode, accountId, label) => multimodalController.renameAccount(mode, accountId, label),
+      remove: (mode, accountId) => multimodalController.removeAccount(mode, accountId)
+    },
     telegram: {
       listDialogs: (limit) => listDialogsImpl(limit),
       openPeer: (peerId, opts) => openPeerImpl(peerId, opts),
@@ -389,6 +396,16 @@ function buildImplementation() {
         return impl.bridge.clear();
       case 'bridge.deliver':
         return impl.bridge.deliver(p.id, p.target, p.opts);
+      case 'accounts.list':
+        return impl.accounts.list(p.mode);
+      case 'accounts.add':
+        return impl.accounts.add(p.mode, p.label);
+      case 'accounts.switch':
+        return impl.accounts.switch(p.mode, p.accountId);
+      case 'accounts.rename':
+        return impl.accounts.rename(p.mode, p.accountId, p.label);
+      case 'accounts.remove':
+        return impl.accounts.remove(p.mode, p.accountId);
       case 'telegram.listDialogs':
         return impl.telegram.listDialogs(p.limit);
       case 'telegram.openPeer':
@@ -457,6 +474,7 @@ function createFacade() {
     },
     state: () => channelState.impl.state(),
     mode: createNamespaceFacade('mode', ['get', 'switch', 'list', 'navigate', 'reload', 'goBack', 'goForward', 'openBridge', 'closeBridge']),
+    accounts: createNamespaceFacade('accounts', ['list', 'add', 'switch', 'rename', 'remove']),
     bridge: createNamespaceFacade('bridge', ['share', 'history', 'clear', 'deliver']),
     telegram: createNamespaceFacade('telegram', ['listDialogs', 'openPeer', 'getActiveChat', 'setDraft', 'sendMessage', 'getMessages', 'queryDom', 'click']),
     events: createNamespaceFacade('events', ['recent', 'emit', 'subscribe']),

@@ -169,6 +169,17 @@ describe('ugram dev control channel (window.__ugram)', () => {
     expect(clicked.clicked).toBe(true);
     expect(clickSpy).toHaveBeenCalledOnce();
 
+    // Accounts RPC & facade
+    const initialAccounts = await api.dispatch('accounts.list', {mode: 'x'});
+    expect(initialAccounts.accounts).toHaveLength(1);
+    const addedAcc = await api.dispatch('accounts.add', {mode: 'x', label: 'Alt X'});
+    expect(addedAcc).toMatchObject({id: 'acc-2', label: 'Alt X', active: true});
+    await api.dispatch('accounts.rename', {mode: 'x', accountId: 'acc-2', label: 'Work X'});
+    await api.dispatch('accounts.switch', {mode: 'x', accountId: 'default'});
+    expect(api.accounts.list('x').activeAccountId).toBe('default');
+    const removedAcc = await api.dispatch('accounts.remove', {mode: 'x', accountId: 'acc-2'});
+    expect(removedAcc).toEqual({removedAccountId: 'acc-2'});
+
     await expect(api.dispatch('does.not.exist')).rejects.toThrow('Unknown dev channel method');
   });
 

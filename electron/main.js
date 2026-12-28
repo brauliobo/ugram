@@ -14,9 +14,9 @@ const {
   net,
   protocol,
   session,
-  shell,
   WebContentsView
 } = require('electron');
+const {openExternal} = require('./serviceNavigation');
 const {startDevControl} = require('./devControl');
 const {configureDisplayBackend} = require('./displayBackend');
 const {isPathInside, isWindowUsable} = require('./multimodalConstants');
@@ -59,22 +59,6 @@ let devControl = null;
 
 function getDistPath() {
   return path.join(app.getAppPath(), 'dist');
-}
-
-function canOpenExternally(url) {
-  return ['https:', 'http:', 'mailto:', 'tg:'].includes(url.protocol);
-}
-
-function openExternal(urlString) {
-  try {
-    const url = new URL(urlString);
-
-    if(canOpenExternally(url)) {
-      shell.openExternal(url.toString());
-    }
-  } catch(error) {
-    console.warn('Blocked invalid external URL:', urlString);
-  }
 }
 
 function isAllowedAppNavigation(urlString) {
@@ -158,7 +142,8 @@ function attachWindowServices(mainWindow) {
     dialog,
     openExternal,
     isDev,
-    servicePreloadPath: path.join(__dirname, 'servicePreload.js')
+    servicePreloadPath: path.join(__dirname, 'servicePreload.js'),
+    accountsStorePath:  path.join(app.getPath('userData'), 'ugram-multimodal-accounts.json')
   });
 
   const shareBridge = createShareBridge({

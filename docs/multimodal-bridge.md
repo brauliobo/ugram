@@ -10,6 +10,38 @@ native window:
 | `whatsapp` | Lazy `WebContentsView` | `persist:ugram-whatsapp` | `https://web.whatsapp.com/` |
 | `reddit` | Lazy `WebContentsView` | `persist:ugram-reddit` | `https://www.reddit.com/` |
 
+## Multi-Account Support (X, WhatsApp, Reddit)
+
+Each external workspace supports multiple isolated accounts in addition to
+Telegram's built-in multi-account support:
+
+- **100% backward-compatible default partition**: Account 1 (`id: 'default'`,
+  label `'Account 1'`) always keeps the exact legacy partition name
+  (`persist:ugram-x`, `persist:ugram-whatsapp`, `persist:ugram-reddit`) so
+  existing sessions remain intact.
+- **Additional isolated accounts**: Adding a new account creates a dedicated
+  partition `persist:ugram-<mode>-<accountId>` (e.g. `persist:ugram-whatsapp-acc-2`)
+  with its own `WebContentsView`, clean Chrome UA, WebRTC permissions,
+  `setDisplayMediaRequestHandler`, `backgroundThrottling: false`, and context
+  menu bridge actions.
+- **Persistence**: Account metadata and active account selection per platform
+  are persisted atomically (`0o600`) to
+  `<userData>/ugram-multimodal-accounts.json`.
+- **Aggregated unread counts**: `buildViewSummary(mode)` reports per-account
+  `unreadCount` inside `accounts[]` and aggregates `unreadCount` across all
+  accounts of that platform for the top shell tab badge.
+- **Overlay-safe Account Switcher**: Opening `#ugram-account-menu` from the top
+  shell bar calls `setOverlayVisible(true)` while on an external tab and
+  restores `setOverlayVisible(false)` on close so the popover is never occluded
+  by the native `WebContentsView`.
+- **Dev Control / CLI / MCP / DevChannel**:
+  - Dev Control RPC: `account.list`, `account.add`, `account.switch`,
+    `account.rename`, `account.remove` (plus optional `accountId` on
+    `renderer.evaluate`, `view.screenshot`, `view.reload`, `view.navigate`).
+  - MCP tool: `ugram_account_action` (`{action, mode?, accountId?, label?}`).
+  - Renderer Dev Channel: `window.__ugram.accounts` (`list`, `add`, `switch`,
+    `rename`, `remove`) and `accounts.*` RPC dispatch.
+
 ## View Lifecycle, Bounds & Overlays
 
 - **Lazy creation + persistent sessions**: External `WebContentsView`s are
@@ -128,6 +160,10 @@ Right-clicking inside X, WhatsApp, or Reddit presents standard edit actions plus
 - `goBack(target)` -> `ugram-multimodal-go-back`
 - `goForward(target)` -> `ugram-multimodal-go-forward`
 - `openExternalView(target)` -> `ugram-multimodal-open-external-view`
+- `addAccount(mode, options)` -> `ugram-multimodal-add-account`
+- `switchAccount(mode, accountId)` -> `ugram-multimodal-switch-account`
+- `renameAccount(mode, accountId, label)` -> `ugram-multimodal-rename-account`
+- `removeAccount(mode, accountId)` -> `ugram-multimodal-remove-account`
 - `onStateChange(listener)` -> subscribes to `ugram-multimodal-state-changed` (returns unsubscribe fn)
 
 ### `electronHelpers.bridge`

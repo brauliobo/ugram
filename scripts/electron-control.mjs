@@ -41,14 +41,23 @@ const BRIDGE_METHODS = [
   'bridge.clear'
 ];
 
+const ACCOUNT_METHODS = [
+  'account.list',
+  'account.add',
+  'account.switch',
+  'account.rename',
+  'account.remove'
+];
+
 const VALID_TARGETS = CONTROL_TARGETS;
 
 function usage() {
   return `Usage:
   pnpm electron:control:send <${WINDOW_METHODS.join('|')}> [JSON]
-  pnpm electron:control:send <${VIEW_METHODS.join('|')}> [--target telegram|x|whatsapp|reddit] [args|JSON]
+  pnpm electron:control:send <${VIEW_METHODS.join('|')}> [--target telegram|x|whatsapp|reddit] [--account <id>] [args|JSON]
+  pnpm electron:control:send <${ACCOUNT_METHODS.join('|')}> [mode] [accountId] [--label <name>] [JSON]
   pnpm electron:control:send <${BRIDGE_METHODS.join('|')}> [JSON]
-  pnpm electron:control:send renderer.evaluate [--target telegram|x|whatsapp|reddit] <expression>
+  pnpm electron:control:send renderer.evaluate [--target telegram|x|whatsapp|reddit] [--account <id>] <expression>
   pnpm electron:control:send renderer.input [--target telegram|x|whatsapp|reddit] <${INPUT_EVENT_TYPES.join('|')}> [JSON parameters]
   pnpm electron:control:send main.evaluate <expression>
   pnpm electron:control:send control.reloadModules
@@ -57,7 +66,10 @@ Examples:
   pnpm electron:control:send window.getState
   pnpm electron:control:send view.list
   pnpm electron:control:send view.switch reddit
-  pnpm electron:control:send view.screenshot --target whatsapp --save whatsapp.png --no-base64
+  pnpm electron:control:send account.list whatsapp
+  pnpm electron:control:send account.add whatsapp --label "Work"
+  pnpm electron:control:send account.switch whatsapp acc-2
+  pnpm electron:control:send view.screenshot --target whatsapp --account acc-2 --save whatsapp.png --no-base64
   pnpm electron:control:send renderer.evaluate --target x "document.title"
   pnpm electron:control:send renderer.input --target telegram mousePressed '{"x":120,"y":240,"button":"left"}'
   pnpm electron:control:send bridge.share '{"source":"x","target":"telegram","text":"hello"}'
@@ -142,6 +154,34 @@ function extractFlags(argv) {
       continue;
     }
 
+    if(arg === '--account') {
+      const value = argv[++i];
+      if(!value) {
+        throw new Error('--account requires an account ID');
+      }
+      flags.accountId = value;
+      continue;
+    }
+
+    if(arg.startsWith('--account=')) {
+      flags.accountId = arg.slice('--account='.length);
+      continue;
+    }
+
+    if(arg === '--label') {
+      const value = argv[++i];
+      if(!value) {
+        throw new Error('--label requires a non-empty label');
+      }
+      flags.label = value;
+      continue;
+    }
+
+    if(arg.startsWith('--label=')) {
+      flags.label = arg.slice('--label='.length);
+      continue;
+    }
+
     positional.push(arg);
   }
 
@@ -157,7 +197,8 @@ export function createRequest(method, argumentsList) {
       method,
       params: {
         expression,
-        ...(flags.target ? {target: flags.target} : {})
+        ...(flags.target ? {target: flags.target} : {}),
+        ...(flags.accountId ? {accountId: flags.accountId} : {})
       }
     };
   }
@@ -219,21 +260,27 @@ export function createRequest(method, argumentsList) {
         method,
         params: {
           ...parseJsonObject(positional[0], 'view.navigate parameters'),
-          ...(flags.target ? {target: flags.target} : {})
+          ...(flags.target ? {target: flags.target} : {}),
+          ...(flags.accountId ? {accountId: flags.accountId} : {})
         }
       };
     }
     if(positional.length >= 2 && VALID_TARGETS.includes(positional[0])) {
       return {
         method,
-        params: {target: positional[0], url: positional[1]}
+        params: {
+          target: positional[0],
+          url:    positional[1],
+          ...(flags.accountId ? {accountId: flags.accountId} : {})
+        }
       };
     }
     return {
       method,
       params: {
         target: flags.target || 'telegram',
-        url:    positional[0]
+        url:    positional[0],
+        ...(flags.accountId ? {accountId: flags.accountId} : {})
       }
     };
   }
@@ -247,6 +294,7 @@ export function createRequest(method, argumentsList) {
       params: {
         ...base,
         ...(flags.target ? {target: flags.target} : {}),
+        ...(flags.accountId ? {accountId: flags.accountId} : {}),
         ...(flags.ignoreCache ? {ignoreCache: true} : {})
       }
     };
@@ -269,6 +317,7 @@ export function createRequest(method, argumentsList) {
       params: {
         ...base,
         ...(flags.target ? {target: flags.target} : {}),
+        ...(flags.accountId ? {accountId: flags.accountId} : {}),
         ...(flags.savePath ? {savePath: flags.savePath} : {}),
         ...(flags.includeBase64 === false ? {includeBase64: false} : {})
       }
@@ -327,6 +376,72 @@ export function createRequest(method, argumentsList) {
       params: {
         ...base,
         ...(flags.target ? {target: flags.target} : {})
+      }
+    };
+  }
+
+  if(method === 'account.list') {
+    const base = positional[0]?.startsWith('{')
+      ? parseJsonObject(positional[0], 'account.list parameters')
+      : (positional[0] ? {mode: positional[0]} : {});
+    return {
+      method,
+      params: {
+        ...base,
+        ...(flags.target ? {mode: flags.target} : {})
+      }
+    };
+  }
+
+  if(method === 'account.add') {
+    const base = positional[0]?.startsWith('{')
+      ? parseJsonObject(positional[0], 'account.add parameters')
+      : {
+        ...(positional[0] ? {mode: positional[0]} : {}),
+        ...(positional[1] ? {label: positional.slice(1).join(' ')} : {})
+      };
+    return {
+      method,
+      params: {
+        ...base,
+        ...(flags.target ? {mode: flags.target} : {}),
+        ...(flags.label ? {label: flags.label} : {})
+      }
+    };
+  }
+
+  if(method === 'account.switch' || method === 'account.remove') {
+    const base = positional[0]?.startsWith('{')
+      ? parseJsonObject(positional[0], `${method} parameters`)
+      : {
+        ...(positional[0] ? {mode: positional[0]} : {}),
+        ...(positional[1] ? {accountId: positional[1]} : {})
+      };
+    return {
+      method,
+      params: {
+        ...base,
+        ...(flags.target ? {mode: flags.target} : {}),
+        ...(flags.accountId ? {accountId: flags.accountId} : {})
+      }
+    };
+  }
+
+  if(method === 'account.rename') {
+    const base = positional[0]?.startsWith('{')
+      ? parseJsonObject(positional[0], 'account.rename parameters')
+      : {
+        ...(positional[0] ? {mode: positional[0]} : {}),
+        ...(positional[1] ? {accountId: positional[1]} : {}),
+        ...(positional[2] ? {label: positional.slice(2).join(' ')} : {})
+      };
+    return {
+      method,
+      params: {
+        ...base,
+        ...(flags.target ? {mode: flags.target} : {}),
+        ...(flags.accountId ? {accountId: flags.accountId} : {}),
+        ...(flags.label ? {label: flags.label} : {})
       }
     };
   }

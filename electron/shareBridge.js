@@ -75,11 +75,19 @@ function normalizeShareInput(input) {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   const author = typeof input.author === 'string' ? input.author.trim() : '';
   const files = sanitizeFiles(input.files);
+  const sourceAccountId = typeof input.sourceAccountId === 'string' && input.sourceAccountId.trim()
+    ? input.sourceAccountId.trim()
+    : undefined;
+  const targetAccountId = typeof input.targetAccountId === 'string' && input.targetAccountId.trim()
+    ? input.targetAccountId.trim()
+    : undefined;
 
   return {
     id:        typeof input.id === 'string' && input.id ? input.id : randomUUID(),
     source,
+    ...(sourceAccountId ? {sourceAccountId} : {}),
     target,
+    ...(targetAccountId ? {targetAccountId} : {}),
     kind:      inferKind({kind: input.kind, text, url, files, srcURL: input.srcURL}),
     text,
     url,
@@ -196,6 +204,13 @@ function createShareBridge({
       : item.target;
     item.target = target;
 
+    const targetAccountId = typeof options?.targetAccountId === 'string' && options.targetAccountId.trim()
+      ? options.targetAccountId.trim()
+      : (typeof item.targetAccountId === 'string' && item.targetAccountId.trim() ? item.targetAccountId.trim() : undefined);
+    if(targetAccountId) {
+      item.targetAccountId = targetAccountId;
+    }
+
     if(target === 'bridge') {
       item.status = 'saved';
       item.delivery = {delivered: true, method: 'saved', reason: null};
@@ -219,6 +234,10 @@ function createShareBridge({
     }
 
     if(isExternalMode(target)) {
+      if(targetAccountId && multimodal?.switchAccount) {
+        await multimodal.switchAccount(target, targetAccountId);
+      }
+
       if(options?.switchTab !== false && multimodal?.switchMode) {
         await multimodal.switchMode(target);
       }
@@ -230,7 +249,9 @@ function createShareBridge({
       };
 
       if(multimodal?.deliverShareToView) {
-        deliveryResult = await multimodal.deliverShareToView(target, item);
+        deliveryResult = targetAccountId
+          ? await multimodal.deliverShareToView(target, item, {accountId: targetAccountId})
+          : await multimodal.deliverShareToView(target, item);
       }
 
       let copiedToClipboard = false;
@@ -276,6 +297,7 @@ function createShareBridge({
 
     return await deliver(item, {
       target:          item.target,
+      ...(item.targetAccountId ? {targetAccountId: item.targetAccountId} : {}),
       switchTab:       input?.switchTab,
       copyToClipboard: input?.copyToClipboard
     });

@@ -77,6 +77,10 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'goBack',
       'goForward',
       'openExternalView',
+      'addAccount',
+      'switchAccount',
+      'renameAccount',
+      'removeAccount',
       'onStateChange'
     ]);
     expect(Object.keys(helpers.bridge)).toEqual([
@@ -115,6 +119,10 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.multimodal.goBack('x');
     await helpers.multimodal.goForward('x');
     await helpers.multimodal.openExternalView('whatsapp');
+    await helpers.multimodal.addAccount('whatsapp', {label: 'Work'});
+    await helpers.multimodal.switchAccount('whatsapp', 'acc-2');
+    await helpers.multimodal.renameAccount('whatsapp', 'acc-2', 'Office');
+    await helpers.multimodal.removeAccount('whatsapp', 'acc-2');
 
     await helpers.bridge.share({source: 'telegram', target: 'x', text: 'hi'});
     await helpers.bridge.getHistory({limit: 10});
@@ -131,6 +139,10 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-multimodal-go-back', 'x'],
       ['ugram-multimodal-go-forward', 'x'],
       ['ugram-multimodal-open-external-view', 'whatsapp'],
+      ['ugram-multimodal-add-account', {mode: 'whatsapp', label: 'Work'}],
+      ['ugram-multimodal-switch-account', {mode: 'whatsapp', accountId: 'acc-2'}],
+      ['ugram-multimodal-rename-account', {mode: 'whatsapp', accountId: 'acc-2', label: 'Office'}],
+      ['ugram-multimodal-remove-account', {mode: 'whatsapp', accountId: 'acc-2'}],
       ['ugram-bridge-share', {source: 'telegram', target: 'x', text: 'hi'}],
       ['ugram-bridge-get-history', {limit: 10}],
       ['ugram-bridge-clear-history'],

@@ -1,11 +1,18 @@
+const fs = require('node:fs');
+const {bindServiceNavigation} = require('./serviceNavigation');
 const path = require('node:path');
 const {
   clampBounds,
+  DEFAULT_ACCOUNT_ID,
+  DEFAULT_ACCOUNT_LABEL,
   EXTERNAL_SERVICE_CONFIG,
+  getServicePartition,
   isAllowedServiceUrl,
   isExternalMode,
   isValidMode,
   isWindowUsable,
+  makeViewKey,
+  MAX_ACCOUNT_LABEL_LENGTH,
   MULTIMODAL_CHANNELS,
   MULTIMODAL_MODES,
   normalizeTargetMode,
@@ -145,6 +152,75 @@ function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = 
   }
 }
 
+function sanitizeAccountLabel(label, fallback = DEFAULT_ACCOUNT_LABEL) {
+  if(typeof label !== 'string') {
+    return fallback;
+  }
+  const trimmed = label.trim();
+  if(!trimmed) {
+    return fallback;
+  }
+  return trimmed.slice(0, MAX_ACCOUNT_LABEL_LENGTH);
+}
+
+function createDefaultAccountStore() {
+  const accounts = {};
+  const activeAccounts = {};
+  for(const mode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+    accounts[mode] = [{id: DEFAULT_ACCOUNT_ID, label: DEFAULT_ACCOUNT_LABEL}];
+    activeAccounts[mode] = DEFAULT_ACCOUNT_ID;
+  }
+  return {accounts, activeAccounts};
+}
+
+function loadAccountsStore(storePath) {
+  const store = createDefaultAccountStore();
+  if(typeof storePath !== 'string' || !storePath.trim()) {
+    return store;
+  }
+
+  try {
+    if(!fs.existsSync(storePath)) {
+      return store;
+    }
+    const raw = fs.readFileSync(storePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if(!parsed || typeof parsed !== 'object') {
+      return store;
+    }
+
+    for(const mode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+      const rawList = Array.isArray(parsed.accounts?.[mode]) ? parsed.accounts[mode] : [];
+      const seen = new Set();
+      const sanitized = [];
+
+      for(const entry of rawList) {
+        const id = typeof entry?.id === 'string' ? entry.id.trim() : '';
+        if(!id || seen.has(id)) {
+          continue;
+        }
+        seen.add(id);
+        sanitized.push({
+          id,
+          label: sanitizeAccountLabel(entry?.label, id === DEFAULT_ACCOUNT_ID ? DEFAULT_ACCOUNT_LABEL : `Account ${sanitized.length + 1}`)
+        });
+      }
+
+      if(!seen.has(DEFAULT_ACCOUNT_ID)) {
+        sanitized.unshift({id: DEFAULT_ACCOUNT_ID, label: DEFAULT_ACCOUNT_LABEL});
+      }
+
+      store.accounts[mode] = sanitized;
+      const savedActive = typeof parsed.activeAccounts?.[mode] === 'string' ? parsed.activeAccounts[mode].trim() : '';
+      store.activeAccounts[mode] = sanitized.some((acc) => acc.id === savedActive) ? savedActive : DEFAULT_ACCOUNT_ID;
+    }
+  } catch(error) {
+    console.warn(`Failed to load multimodal accounts store (${storePath}):`, error?.message || error);
+  }
+
+  return store;
+}
+
 function createMultimodalShell({
   mainWindow,
   WebContentsView,
@@ -156,6 +232,7 @@ function createMultimodalShell({
   openExternal,
   isDev = false,
   servicePreloadPath = path.join(__dirname, 'servicePreload.js'),
+  accountsStorePath = null,
   onShareFromView
 }) {
   const cleanUserAgent = computeCleanUserAgent(session?.defaultSession?.getUserAgent?.() || '');
@@ -163,21 +240,87 @@ function createMultimodalShell({
   const mountedViews = new Set();
   const configuredPartitions = new Set();
   const pendingDeliveries = new Map();
+  const accountStore = loadAccountsStore(accountsStorePath);
   const consoleBuffers = MULTIMODAL_MODES.reduce((acc, mode) => {
     acc[mode] = [];
     return acc;
   }, {});
-  const viewMeta = MULTIMODAL_MODES.reduce((acc, mode) => {
-    const config = EXTERNAL_SERVICE_CONFIG[mode];
-    acc[mode] = {
-      mode,
-      title:       config ? config.title : 'Telegram',
-      url:         config ? config.url : '',
-      unreadCount: 0,
-      loading:     false
-    };
-    return acc;
-  }, {});
+  const telegramMeta = {
+    mode:        'telegram',
+    title:       'Telegram',
+    url:         '',
+    unreadCount: 0,
+    loading:     false
+  };
+  const accountMeta = new Map();
+
+  function ensureAccountMeta(mode, accountId = DEFAULT_ACCOUNT_ID) {
+    const key = makeViewKey(mode, accountId);
+    if(!accountMeta.has(key)) {
+      const config = EXTERNAL_SERVICE_CONFIG[mode];
+      accountMeta.set(key, {
+        mode,
+        accountId,
+        title:       config ? config.title : mode,
+        url:         config ? config.url : '',
+        unreadCount: 0,
+        loading:     false
+      });
+    }
+    return accountMeta.get(key);
+  }
+
+  for(const mode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+    for(const acc of accountStore.accounts[mode]) {
+      ensureAccountMeta(mode, acc.id);
+    }
+  }
+
+  function saveAccountsStore() {
+    if(typeof accountsStorePath !== 'string' || !accountsStorePath.trim()) {
+      return;
+    }
+
+    try {
+      fs.mkdirSync(path.dirname(accountsStorePath), {recursive: true});
+      const payload = JSON.stringify({
+        accounts:       accountStore.accounts,
+        activeAccounts: accountStore.activeAccounts
+      }, null, 2);
+      const tmpPath = `${accountsStorePath}.tmp.${process.pid}.${Date.now()}`;
+      fs.writeFileSync(tmpPath, payload, {encoding: 'utf8', mode: 0o600});
+      fs.renameSync(tmpPath, accountsStorePath);
+    } catch(error) {
+      console.warn(`Failed to save multimodal accounts store (${accountsStorePath}):`, error?.message || error);
+    }
+  }
+
+  function ensureModeAccountStore(mode) {
+    if(!accountStore.accounts[mode]) {
+      accountStore.accounts[mode] = [{id: DEFAULT_ACCOUNT_ID, label: DEFAULT_ACCOUNT_LABEL}];
+    }
+    if(!accountStore.activeAccounts[mode] || !accountStore.accounts[mode].some((acc) => acc.id === accountStore.activeAccounts[mode])) {
+      accountStore.activeAccounts[mode] = DEFAULT_ACCOUNT_ID;
+    }
+    ensureAccountMeta(mode, DEFAULT_ACCOUNT_ID);
+  }
+
+  function getActiveAccountId(mode) {
+    ensureModeAccountStore(mode);
+    return accountStore.activeAccounts[mode] || DEFAULT_ACCOUNT_ID;
+  }
+
+  function resolveAccountId(mode, accountId) {
+    ensureModeAccountStore(mode);
+    if(accountId === undefined || accountId === null || accountId === '') {
+      return getActiveAccountId(mode);
+    }
+    const normalized = String(accountId).trim();
+    if(!accountStore.accounts[mode].some((acc) => acc.id === normalized)) {
+      throw new Error(`Account not found for ${mode}: ${normalized}`);
+    }
+    return normalized;
+  }
 
   let activeMode = 'telegram';
   let overlayVisible = false;
@@ -218,8 +361,6 @@ function createMultimodalShell({
   }
 
   function buildViewSummary(mode) {
-    const meta = viewMeta[mode];
-
     if(mode === 'telegram') {
       const wc = isWindowUsable(mainWindow) ? mainWindow.webContents : null;
       const nav = getNavigationFlags(wc);
@@ -227,34 +368,60 @@ function createMultimodalShell({
       return {
         target:       'telegram',
         mode:         'telegram',
-        title:        wc?.getTitle?.() || meta.title,
-        url:          wc?.getURL?.() || meta.url,
+        title:        wc?.getTitle?.() || telegramMeta.title,
+        url:          wc?.getURL?.() || telegramMeta.url,
         active:       activeMode === 'telegram',
         mounted:      true,
         created:      true,
-        unreadCount:  meta.unreadCount,
-        loading:      typeof wc?.isLoading === 'function' ? !!wc.isLoading() : meta.loading,
+        unreadCount:  telegramMeta.unreadCount,
+        loading:      typeof wc?.isLoading === 'function' ? !!wc.isLoading() : telegramMeta.loading,
         bounds:       getEffectiveBounds(),
         canGoBack:    nav.canGoBack,
         canGoForward: nav.canGoForward
       };
     }
 
-    const view = views.get(mode);
-    const wc = view && !view.webContents?.isDestroyed?.() ? view.webContents : null;
-    const nav = getNavigationFlags(wc);
-    const mounted = mountedViews.has(mode);
+    ensureModeAccountStore(mode);
+    const activeAccountId = getActiveAccountId(mode);
+    const activeKey = makeViewKey(mode, activeAccountId);
+    const activeView = views.get(activeKey);
+    const activeWc = activeView && !activeView.webContents?.isDestroyed?.() ? activeView.webContents : null;
+    const activeMeta = ensureAccountMeta(mode, activeAccountId);
+    const nav = getNavigationFlags(activeWc);
+    const mounted = mountedViews.has(activeKey);
+
+    const accounts = accountStore.accounts[mode].map((acc) => {
+      const key = makeViewKey(mode, acc.id);
+      const view = views.get(key);
+      const wc = view && !view.webContents?.isDestroyed?.() ? view.webContents : null;
+      const meta = ensureAccountMeta(mode, acc.id);
+
+      return {
+        id:          acc.id,
+        label:       acc.label,
+        partition:   getServicePartition(mode, acc.id),
+        unreadCount: meta.unreadCount,
+        created:     !!wc,
+        active:      acc.id === activeAccountId,
+        title:       wc?.getTitle?.() || meta.title,
+        url:         wc?.getURL?.() || meta.url
+      };
+    });
+
+    const totalUnread = accounts.reduce((sum, acc) => sum + (Number(acc.unreadCount) || 0), 0);
 
     return {
       target:       mode,
       mode,
-      title:        wc?.getTitle?.() || meta.title,
-      url:          wc?.getURL?.() || meta.url,
+      activeAccountId,
+      accounts,
+      title:        activeWc?.getTitle?.() || activeMeta.title,
+      url:          activeWc?.getURL?.() || activeMeta.url,
       active:       activeMode === mode,
       mounted,
-      created:      !!wc,
-      unreadCount:  meta.unreadCount,
-      loading:      typeof wc?.isLoading === 'function' ? !!wc.isLoading() : meta.loading,
+      created:      !!activeWc,
+      unreadCount:  totalUnread,
+      loading:      typeof activeWc?.isLoading === 'function' ? !!activeWc.isLoading() : activeMeta.loading,
       bounds:       mounted ? getEffectiveBounds() : {x: 0, y: 0, width: 0, height: 0},
       canGoBack:    nav.canGoBack,
       canGoForward: nav.canGoForward
@@ -294,34 +461,41 @@ function createMultimodalShell({
 
     const contentView = mainWindow.contentView;
     const effectiveBounds = getEffectiveBounds();
+    const activeKey = isExternalMode(activeMode)
+      ? makeViewKey(activeMode, getActiveAccountId(activeMode))
+      : null;
 
-    for(const mode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
-      const view = views.get(mode);
+    // Detach inactive views first so two native views never overlap.
+    for(const [viewKey, view] of views.entries()) {
       if(!view || view.webContents?.isDestroyed?.()) {
-        mountedViews.delete(mode);
+        mountedViews.delete(viewKey);
         continue;
       }
 
-      const shouldMount = activeMode === mode && !overlayVisible;
-
-      if(shouldMount) {
-        if(!mountedViews.has(mode)) {
-          contentView?.addChildView?.(view);
-          mountedViews.add(mode);
-        }
-        view.setVisible?.(true);
-        view.setBounds?.(effectiveBounds);
-      } else {
-        if(mountedViews.has(mode)) {
+      const shouldMount = viewKey === activeKey && !overlayVisible;
+      if(!shouldMount) {
+        if(mountedViews.has(viewKey)) {
           contentView?.removeChildView?.(view);
-          mountedViews.delete(mode);
+          mountedViews.delete(viewKey);
         }
         view.setVisible?.(false);
       }
     }
+
+    if(activeKey && !overlayVisible) {
+      const activeView = views.get(activeKey);
+      if(activeView && !activeView.webContents?.isDestroyed?.()) {
+        if(!mountedViews.has(activeKey)) {
+          contentView?.addChildView?.(activeView);
+          mountedViews.add(activeKey);
+        }
+        activeView.setVisible?.(true);
+        activeView.setBounds?.(effectiveBounds);
+      }
+    }
   }
 
-  function buildContextMenuTemplate(mode, webContents, params) {
+  function buildContextMenuTemplate(mode, webContents, params, accountId = DEFAULT_ACCOUNT_ID) {
     const template = [];
     const selectionText = typeof params?.selectionText === 'string' ? params.selectionText.trim() : '';
     const linkURL = typeof params?.linkURL === 'string' ? params.linkURL : '';
@@ -357,13 +531,14 @@ function createMultimodalShell({
       }
 
       const payload = {
-        source: mode,
+        source:          mode,
+        sourceAccountId: accountId,
         target,
-        text:   selectionText,
-        url:    linkURL || pageURL,
-        srcURL: srcURL || undefined,
-        title:  webContents.getTitle?.() || EXTERNAL_SERVICE_CONFIG[mode].title,
-        kind:   srcURL && mediaType === 'image' ? 'media' : undefined,
+        text:            selectionText,
+        url:             linkURL || pageURL,
+        srcURL:          srcURL || undefined,
+        title:           webContents.getTitle?.() || EXTERNAL_SERVICE_CONFIG[mode].title,
+        kind:            srcURL && mediaType === 'image' ? 'media' : undefined,
         ...extra
       };
 
@@ -405,27 +580,31 @@ function createMultimodalShell({
     return template;
   }
 
-  function ensureView(mode) {
+  function ensureView(mode, accountId) {
     if(!isExternalMode(mode)) {
       throw new Error(`Unsupported external view mode: ${mode}`);
     }
 
-    const existing = views.get(mode);
+    const resolvedAccountId = resolveAccountId(mode, accountId);
+    const viewKey = makeViewKey(mode, resolvedAccountId);
+
+    const existing = views.get(viewKey);
     if(existing && !existing.webContents?.isDestroyed?.()) {
       return existing;
     }
 
     const config = EXTERNAL_SERVICE_CONFIG[mode];
-    const ses = session?.fromPartition?.(config.partition);
+    const partition = getServicePartition(mode, resolvedAccountId);
+    const ses = session?.fromPartition?.(partition);
 
-    if(ses && !configuredPartitions.has(config.partition)) {
+    if(ses && !configuredPartitions.has(partition)) {
       configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer});
-      configuredPartitions.add(config.partition);
+      configuredPartitions.add(partition);
     }
 
     const view = new WebContentsView({
       webPreferences: {
-        partition:                   config.partition,
+        partition,
         preload:                     servicePreloadPath,
         contextIsolation:            true,
         sandbox:                     true,
@@ -447,110 +626,76 @@ function createMultimodalShell({
 
     attachConsoleCapture(mode, wc);
 
-    async function offerDirectLogin() {
-      const {response} = await dialog.showMessageBox(mainWindow, {
-        type:      'info',
-        message:   'Sign in directly to X',
-        detail:    'Google sign-in is unavailable in this embedded browser. Enter your email, phone or username on X. ' +
-          'If you usually use Google, choose “Forgot password?” on X to set a password.',
-        buttons:   ['Open X sign-in', 'Cancel'],
-        defaultId: 0,
-        cancelId:  1
-      });
-      if(response === 0 && !wc.isDestroyed()) {
-        await wc.loadURL('https://x.com/i/flow/login');
-      }
-    }
-
-    function handleNavigation(url) {
-      const target = parseHttpUrl(url);
-      if(mode === 'x' && target?.origin === 'https://accounts.google.com' &&
-        /^\/(gsi|o\/oauth2|signin)(\/|$)/.test(target.pathname)) {
-        offerDirectLogin().catch(console.error);
-      } else if(!isAllowedServiceUrl(mode, url)) {
-        openExternal?.(url);
-      } else {
-        return false;
-      }
-      return true;
-    }
-
-    wc.setWindowOpenHandler?.(({url}) => {
-      if(!handleNavigation(url)) {
-        wc.loadURL(url).catch(console.error);
-      }
-      return {action: 'deny'};
-    });
-
-    wc.on?.('will-navigate', (event, url) => {
-      if(handleNavigation(url)) {
-        event.preventDefault();
-      }
-    });
+    bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal});
 
     wc.on?.('context-menu', (_event, params) => {
       if(!Menu || typeof Menu.buildFromTemplate !== 'function') {
         return;
       }
 
-      const menu = Menu.buildFromTemplate(buildContextMenuTemplate(mode, wc, params));
+      const menu = Menu.buildFromTemplate(buildContextMenuTemplate(mode, wc, params, resolvedAccountId));
       menu.popup?.({window: mainWindow});
     });
 
+    const meta = ensureAccountMeta(mode, resolvedAccountId);
+
     wc.on?.('did-start-loading', () => {
-      viewMeta[mode].loading = true;
+      meta.loading = true;
       emitStateChange();
     });
 
     wc.on?.('did-stop-loading', () => {
-      viewMeta[mode].loading = false;
-      viewMeta[mode].url = wc.getURL?.() || viewMeta[mode].url;
-      viewMeta[mode].title = wc.getTitle?.() || viewMeta[mode].title;
+      meta.loading = false;
+      meta.url = wc.getURL?.() || meta.url;
+      meta.title = wc.getTitle?.() || meta.title;
       emitStateChange();
     });
 
     wc.on?.('did-navigate', (_event, url) => {
-      viewMeta[mode].url = url;
+      meta.url = url;
       emitStateChange();
     });
 
     wc.on?.('did-navigate-in-page', (_event, url) => {
-      viewMeta[mode].url = url;
+      meta.url = url;
       emitStateChange();
     });
 
     wc.on?.('page-title-updated', (_event, title) => {
-      viewMeta[mode].title = title;
+      meta.title = title;
       emitStateChange();
     });
 
-    views.set(mode, view);
+    views.set(viewKey, view);
     view.setVisible?.(false);
 
     if(typeof wc.loadURL === 'function') {
       Promise.resolve(wc.loadURL(config.url, cleanUserAgent ? {userAgent: cleanUserAgent} : undefined)).catch((error) => {
-        console.warn(`Failed to load ${mode} view (${config.url}):`, error);
+        console.warn(`Failed to load ${mode} (${resolvedAccountId}) view (${config.url}):`, error);
       });
     }
 
     return view;
   }
 
-  function findModeBySender(sender) {
+  function findViewBySender(sender) {
     if(!sender) {
       return null;
     }
 
-    for(const [mode, view] of views.entries()) {
+    for(const [viewKey, view] of views.entries()) {
       if(view.webContents === sender) {
-        return mode;
+        const sepIdx = viewKey.indexOf(':');
+        const mode = sepIdx === -1 ? viewKey : viewKey.slice(0, sepIdx);
+        const accountId = sepIdx === -1 ? DEFAULT_ACCOUNT_ID : viewKey.slice(sepIdx + 1);
+        return {mode, accountId, viewKey};
       }
     }
 
     return null;
   }
 
-  function getWebContents(target = 'telegram', {createIfMissing = true} = {}) {
+  function getWebContents(target = 'telegram', {createIfMissing = true, accountId} = {}) {
     const normalizedTarget = normalizeTargetMode(target);
     if(normalizedTarget === 'telegram') {
       if(!isWindowUsable(mainWindow)) {
@@ -563,12 +708,189 @@ function createMultimodalShell({
       throw new Error(`Unsupported target view: ${target}`);
     }
 
-    const view = createIfMissing ? ensureView(normalizedTarget) : views.get(normalizedTarget);
+    const resolvedAccountId = resolveAccountId(normalizedTarget, accountId);
+    const viewKey = makeViewKey(normalizedTarget, resolvedAccountId);
+    const view = createIfMissing ? ensureView(normalizedTarget, resolvedAccountId) : views.get(viewKey);
     if(!view || view.webContents?.isDestroyed?.()) {
       return null;
     }
 
     return view.webContents;
+  }
+
+  function listAccounts(mode) {
+    if(mode !== undefined && mode !== null && mode !== '') {
+      if(!isExternalMode(mode)) {
+        throw new Error(`Unsupported external view mode: ${mode}`);
+      }
+      const summary = buildViewSummary(mode);
+      return {
+        mode,
+        activeAccountId: summary.activeAccountId,
+        accounts:        summary.accounts
+      };
+    }
+
+    const result = {};
+    for(const externalMode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+      const summary = buildViewSummary(externalMode);
+      result[externalMode] = {
+        mode:            externalMode,
+        activeAccountId: summary.activeAccountId,
+        accounts:        summary.accounts
+      };
+    }
+    return result;
+  }
+
+  async function addAccount(mode, options = {}) {
+    if(!isExternalMode(mode)) {
+      throw new Error(`Unsupported external view mode: ${mode}`);
+    }
+
+    ensureModeAccountStore(mode);
+    const opts = typeof options === 'string' ? {label: options} : (options || {});
+    const existingIds = new Set(accountStore.accounts[mode].map((acc) => acc.id));
+
+    let index = accountStore.accounts[mode].length + 1;
+    while(existingIds.has(`acc-${index}`)) {
+      index += 1;
+    }
+    const id = `acc-${index}`;
+
+    let label = `Account ${index}`;
+    if(opts.label !== undefined) {
+      if(typeof opts.label !== 'string' || !opts.label.trim()) {
+        throw new Error('Account label must be a non-empty string');
+      }
+      if(opts.label.trim().length > MAX_ACCOUNT_LABEL_LENGTH) {
+        throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
+      }
+      label = opts.label.trim();
+    }
+
+    accountStore.accounts[mode].push({id, label});
+    accountStore.activeAccounts[mode] = id;
+    ensureAccountMeta(mode, id);
+    ensureView(mode, id);
+
+    if(opts.switchMode) {
+      activeMode = mode;
+    }
+
+    syncViewLayout();
+    saveAccountsStore();
+    emitStateChange();
+
+    const state = getState();
+    return {
+      ...state,
+      account: state.views[mode].accounts.find((acc) => acc.id === id)
+    };
+  }
+
+  async function switchAccount(mode, accountId, options = {}) {
+    if(!isExternalMode(mode)) {
+      throw new Error(`Unsupported external view mode: ${mode}`);
+    }
+
+    const resolvedId = resolveAccountId(mode, accountId);
+    accountStore.activeAccounts[mode] = resolvedId;
+    ensureView(mode, resolvedId);
+
+    if(options?.switchMode) {
+      activeMode = mode;
+    }
+
+    syncViewLayout();
+    saveAccountsStore();
+    emitStateChange();
+
+    const state = getState();
+    return {
+      ...state,
+      account: state.views[mode].accounts.find((acc) => acc.id === resolvedId)
+    };
+  }
+
+  async function renameAccount(mode, accountId, label) {
+    if(!isExternalMode(mode)) {
+      throw new Error(`Unsupported external view mode: ${mode}`);
+    }
+
+    const resolvedId = resolveAccountId(mode, accountId);
+    if(typeof label !== 'string' || !label.trim()) {
+      throw new Error('Account label must be a non-empty string');
+    }
+    const trimmed = label.trim();
+    if(trimmed.length > MAX_ACCOUNT_LABEL_LENGTH) {
+      throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
+    }
+
+    const entry = accountStore.accounts[mode].find((acc) => acc.id === resolvedId);
+    entry.label = trimmed;
+
+    saveAccountsStore();
+    emitStateChange();
+
+    const state = getState();
+    return {
+      ...state,
+      account: state.views[mode].accounts.find((acc) => acc.id === resolvedId)
+    };
+  }
+
+  async function removeAccount(mode, accountId) {
+    if(!isExternalMode(mode)) {
+      throw new Error(`Unsupported external view mode: ${mode}`);
+    }
+
+    if(accountId === DEFAULT_ACCOUNT_ID) {
+      throw new Error('Cannot remove the default account');
+    }
+
+    ensureModeAccountStore(mode);
+    const idx = accountStore.accounts[mode].findIndex((acc) => acc.id === accountId);
+    if(idx === -1) {
+      throw new Error(`Account not found for ${mode}: ${accountId}`);
+    }
+
+    accountStore.accounts[mode].splice(idx, 1);
+
+    const viewKey = makeViewKey(mode, accountId);
+    const view = views.get(viewKey);
+    if(view) {
+      const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
+      if(mountedViews.has(viewKey)) {
+        try {
+          contentView?.removeChildView?.(view);
+        } catch(error) {}
+        mountedViews.delete(viewKey);
+      }
+      try {
+        if(view.webContents && !view.webContents.isDestroyed?.()) {
+          view.webContents.close?.({waitForBeforeUnload: false});
+        }
+      } catch(error) {}
+      views.delete(viewKey);
+    }
+    accountMeta.delete(viewKey);
+
+    if(accountStore.activeAccounts[mode] === accountId) {
+      accountStore.activeAccounts[mode] = DEFAULT_ACCOUNT_ID;
+      if(activeMode === mode) {
+        ensureView(mode, DEFAULT_ACCOUNT_ID);
+      }
+    }
+
+    syncViewLayout();
+    saveAccountsStore();
+    emitStateChange();
+
+    return {
+      ...getState(),
+      removedAccountId: accountId
+    };
   }
 
   async function switchMode(mode) {
@@ -603,7 +925,7 @@ function createMultimodalShell({
     return getState();
   }
 
-  async function navigate(target, url) {
+  async function navigate(target, url, options = {}) {
     if(typeof url !== 'string' || !url.trim()) {
       throw new Error('Navigation URL must be a non-empty string');
     }
@@ -619,7 +941,7 @@ function createMultimodalShell({
       throw new Error(`Unsupported URL protocol: ${rawProtocol}`);
     }
 
-    const wc = getWebContents(target, {createIfMissing: true});
+    const wc = getWebContents(target, {createIfMissing: true, accountId: options?.accountId});
     await wc.loadURL(parsed.toString());
     emitStateChange();
 
@@ -627,7 +949,7 @@ function createMultimodalShell({
   }
 
   function reload(target = 'telegram', options = {}) {
-    const wc = getWebContents(target, {createIfMissing: true});
+    const wc = getWebContents(target, {createIfMissing: true, accountId: options?.accountId});
     if(options?.ignoreCache && typeof wc.reloadIgnoringCache === 'function') {
       wc.reloadIgnoringCache();
     } else {
@@ -637,8 +959,8 @@ function createMultimodalShell({
     return buildViewSummary(normalizeTargetMode(target));
   }
 
-  function goBack(target = 'telegram') {
-    const wc = getWebContents(target, {createIfMissing: false});
+  function goBack(target = 'telegram', options = {}) {
+    const wc = getWebContents(target, {createIfMissing: false, accountId: options?.accountId});
     const normalized = normalizeTargetMode(target);
     if(!wc) {
       return buildViewSummary(normalized);
@@ -653,8 +975,8 @@ function createMultimodalShell({
     return buildViewSummary(normalized);
   }
 
-  function goForward(target = 'telegram') {
-    const wc = getWebContents(target, {createIfMissing: false});
+  function goForward(target = 'telegram', options = {}) {
+    const wc = getWebContents(target, {createIfMissing: false, accountId: options?.accountId});
     const normalized = normalizeTargetMode(target);
     if(!wc) {
       return buildViewSummary(normalized);
@@ -685,17 +1007,17 @@ function createMultimodalShell({
   }
 
   function openDevTools(target = 'telegram', options = {}) {
-    const wc = getWebContents(target, {createIfMissing: true});
+    const wc = getWebContents(target, {createIfMissing: true, accountId: options?.accountId});
     wc.openDevTools?.({mode: options?.mode || 'detach'});
     return {target: normalizeTargetMode(target), opened: true};
   }
 
-  async function injectScript(target, code) {
+  async function injectScript(target, code, options = {}) {
     if(typeof code !== 'string' || !code.trim()) {
       throw new Error('Script code must be a non-empty string');
     }
 
-    const wc = getWebContents(target, {createIfMissing: true});
+    const wc = getWebContents(target, {createIfMissing: true, accountId: options?.accountId});
     return await wc.executeJavaScript(code, true);
   }
 
@@ -717,12 +1039,12 @@ function createMultimodalShell({
     });
   }
 
-  async function deliverShareToView(mode, item, {timeoutMs = 5000} = {}) {
+  async function deliverShareToView(mode, item, {timeoutMs = 5000, accountId} = {}) {
     if(!isExternalMode(mode)) {
       throw new Error(`Cannot deliver service share to mode: ${mode}`);
     }
 
-    const view = ensureView(mode);
+    const view = ensureView(mode, accountId);
     const wc = view.webContents;
     await waitForViewReady(wc, Math.min(timeoutMs, 3000));
 
@@ -835,17 +1157,14 @@ function createMultimodalShell({
       }
 
       const config = EXTERNAL_SERVICE_CONFIG[mode];
-      if(!viewMeta[mode]) {
-        viewMeta[mode] = {
-          mode,
-          title:       config ? config.title : 'Telegram',
-          url:         config ? config.url : '',
-          unreadCount: 0,
-          loading:     false
-        };
-      } else if(config && !views.has(mode)) {
-        viewMeta[mode].title = config.title;
-        viewMeta[mode].url = config.url;
+      if(config) {
+        ensureModeAccountStore(mode);
+        const defaultKey = makeViewKey(mode, DEFAULT_ACCOUNT_ID);
+        const defaultMeta = ensureAccountMeta(mode, DEFAULT_ACCOUNT_ID);
+        if(!views.has(defaultKey)) {
+          defaultMeta.title = config.title;
+          defaultMeta.url = config.url;
+        }
       }
     }
 
@@ -866,29 +1185,31 @@ function createMultimodalShell({
 
   // Service preload internal listeners
   const onServiceBadge = (event, payload) => {
-    const mode = findModeBySender(event?.sender);
-    if(!mode) {
+    const match = findViewBySender(event?.sender);
+    if(!match) {
       return;
     }
 
+    const meta = ensureAccountMeta(match.mode, match.accountId);
     const unreadCount = Math.max(0, Number.parseInt(payload?.unreadCount, 10) || 0);
-    viewMeta[mode].unreadCount = unreadCount;
+    meta.unreadCount = unreadCount;
     if(typeof payload?.title === 'string' && payload.title) {
-      viewMeta[mode].title = payload.title;
+      meta.title = payload.title;
     }
     emitStateChange();
   };
 
   const onServiceShare = (event, payload) => {
-    const mode = findModeBySender(event?.sender);
-    if(!mode || typeof shareHandler !== 'function') {
+    const match = findViewBySender(event?.sender);
+    if(!match || typeof shareHandler !== 'function') {
       return;
     }
 
     Promise.resolve(shareHandler({
       ...payload,
-      source: mode,
-      target: payload?.target || 'telegram'
+      source:          match.mode,
+      sourceAccountId: match.accountId,
+      target:          payload?.target || 'telegram'
     })).catch((error) => {
       console.warn('Failed to handle shortcut share from service:', error);
     });
@@ -922,6 +1243,10 @@ function createMultimodalShell({
     bindHandle(MULTIMODAL_CHANNELS.goBack, (_event, target) => goBack(target || activeMode));
     bindHandle(MULTIMODAL_CHANNELS.goForward, (_event, target) => goForward(target || activeMode));
     bindHandle(MULTIMODAL_CHANNELS.openExternalView, (_event, target) => openExternalView(target || activeMode));
+    bindHandle(MULTIMODAL_CHANNELS.addAccount, (_event, payload) => addAccount(payload?.mode || activeMode, payload));
+    bindHandle(MULTIMODAL_CHANNELS.switchAccount, (_event, payload) => switchAccount(payload?.mode || activeMode, payload?.accountId, payload));
+    bindHandle(MULTIMODAL_CHANNELS.renameAccount, (_event, payload) => renameAccount(payload?.mode || activeMode, payload?.accountId, payload?.label));
+    bindHandle(MULTIMODAL_CHANNELS.removeAccount, (_event, payload) => removeAccount(payload?.mode || activeMode, payload?.accountId));
 
     ipcMain.on(SERVICE_INTERNAL_CHANNELS.badge, onServiceBadge);
     ipcMain.on(SERVICE_INTERNAL_CHANNELS.share, onServiceShare);
@@ -977,6 +1302,7 @@ function createMultimodalShell({
   registerIpc();
 
   return {
+    addAccount,
     cleanUserAgent,
     deliverShareToView,
     destroy,
@@ -987,15 +1313,19 @@ function createMultimodalShell({
     goBack,
     goForward,
     injectScript,
+    listAccounts,
     listViews,
     navigate,
     openDevTools,
     openExternalView,
     refreshConfig,
     reload,
+    removeAccount,
+    renameAccount,
     setBounds,
     setOverlayVisible,
     setShareHandler,
+    switchAccount,
     switchMode
   };
 }
@@ -1005,10 +1335,14 @@ module.exports = {
   clampBounds,
   computeCleanUserAgent,
   createMultimodalShell,
+  DEFAULT_ACCOUNT_ID,
+  DEFAULT_ACCOUNT_LABEL,
   EXTERNAL_SERVICE_CONFIG,
+  getServicePartition,
   isAllowedServiceUrl,
   isExternalMode,
   isValidMode,
+  makeViewKey,
   MAX_CONSOLE_ENTRIES,
   MULTIMODAL_CHANNELS,
   MULTIMODAL_MODES,

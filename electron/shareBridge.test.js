@@ -21,6 +21,7 @@ function createHarness(overrides = {}) {
 
   const multimodal = {
     switchMode:         vi.fn(async() => ({})),
+    switchAccount:      vi.fn(async() => ({})),
     deliverShareToView: vi.fn(async() => ({delivered: true, method: 'composer', reason: null}))
   };
 
@@ -224,5 +225,27 @@ describe('Electron main-process sharing bridge', () => {
     expect(ipcMain.removeHandler).toHaveBeenCalledWith(BRIDGE_CHANNELS.getHistory);
     expect(ipcMain.removeHandler).toHaveBeenCalledWith(BRIDGE_CHANNELS.clearHistory);
     expect(ipcMain.removeHandler).toHaveBeenCalledWith(BRIDGE_CHANNELS.deliver);
+  });
+
+  it('preserves sourceAccountId/targetAccountId and switches target account before delivering', async() => {
+    const {bridge, multimodal} = createHarness();
+
+    const result = await bridge.share({
+      source:          'x',
+      sourceAccountId: 'acc-2',
+      target:          'whatsapp',
+      targetAccountId: 'acc-3',
+      text:            'Account targeted message'
+    });
+
+    expect(result.item.sourceAccountId).toBe('acc-2');
+    expect(result.item.targetAccountId).toBe('acc-3');
+    expect(multimodal.switchAccount).toHaveBeenCalledWith('whatsapp', 'acc-3');
+    expect(multimodal.switchMode).toHaveBeenCalledWith('whatsapp');
+    expect(multimodal.deliverShareToView).toHaveBeenCalledWith(
+      'whatsapp',
+      expect.objectContaining({target: 'whatsapp', targetAccountId: 'acc-3'}),
+      {accountId: 'acc-3'}
+    );
   });
 });

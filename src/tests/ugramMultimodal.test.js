@@ -488,4 +488,113 @@ describe('ugram multimodal shell & bridge', () => {
       window.cancelAnimationFrame = origCancelRaf;
     }
   });
+
+  it('supports multi-account switcher UI, inline rename, add/switch/remove, and overlay z-order toggling', async() => {
+    const mmApi = {
+      getState: vi.fn().mockResolvedValue({
+        activeMode: 'whatsapp',
+        overlayVisible: false,
+        views: {
+          telegram: {url: 'https://web.telegram.org/k/', title: 'Telegram', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false},
+          x: {url: 'https://x.com/home', title: 'X', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false, activeAccountId: 'default', accounts: [{id: 'default', label: 'Account 1', unreadCount: 0, active: true}]},
+          whatsapp: {url: 'https://web.whatsapp.com/', title: 'WhatsApp', unreadCount: 3, loading: false, canGoBack: false, canGoForward: false, activeAccountId: 'default', accounts: [{id: 'default', label: 'Account 1', unreadCount: 3, active: true}]},
+          reddit: {url: 'https://www.reddit.com/', title: 'Reddit', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false, activeAccountId: 'default', accounts: [{id: 'default', label: 'Account 1', unreadCount: 0, active: true}]}
+        }
+      }),
+      switchMode: vi.fn(async(mode) => ({activeMode: mode})),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      addAccount: vi.fn(async(mode, opts) => ({
+        account: {id: 'acc-2', label: opts?.label || 'Account 2', unreadCount: 0, active: true},
+        views: {
+          [mode]: {
+            activeAccountId: 'acc-2',
+            accounts: [
+              {id: 'default', label: 'Account 1', unreadCount: 3, active: false},
+              {id: 'acc-2', label: opts?.label || 'Account 2', unreadCount: 0, active: true}
+            ]
+          }
+        }
+      })),
+      switchAccount: vi.fn(async(mode, accountId) => ({
+        account: {id: accountId, label: accountId === 'default' ? 'Account 1' : 'Account 2', active: true},
+        views: {
+          [mode]: {
+            activeAccountId: accountId,
+            accounts: [
+              {id: 'default', label: 'Account 1', unreadCount: 3, active: accountId === 'default'},
+              {id: 'acc-2', label: 'Account 2', unreadCount: 0, active: accountId === 'acc-2'}
+            ]
+          }
+        }
+      })),
+      renameAccount: vi.fn(async(mode, accountId, label) => ({
+        account: {id: accountId, label, active: true},
+        views: {
+          [mode]: {
+            activeAccountId: accountId,
+            accounts: [
+              {id: 'default', label: 'Account 1', unreadCount: 3, active: false},
+              {id: 'acc-2', label, unreadCount: 0, active: true}
+            ]
+          }
+        }
+      })),
+      removeAccount: vi.fn(async(mode, accountId) => ({
+        removedAccountId: accountId,
+        views: {
+          [mode]: {
+            activeAccountId: 'default',
+            accounts: [{id: 'default', label: 'Account 1', unreadCount: 3, active: true}]
+          }
+        }
+      })),
+      onStateChange: vi.fn(() => vi.fn())
+    };
+    window.electronHelpers = {multimodal: mmApi};
+
+    initMultiModalShell();
+    await multimodalController.init();
+
+    const switcherBtn = document.getElementById('ugram-account-switcher-btn');
+    const menu = document.getElementById('ugram-account-menu');
+    expect(switcherBtn).toBeTruthy();
+    expect(menu.hidden).toBe(true);
+
+    // Opening Account Switcher dropdown sets overlayVisible=true so it stays above native WebContentsView
+    switcherBtn.click();
+    expect(menu.hidden).toBe(false);
+    expect(mmApi.setOverlayVisible).toHaveBeenCalledWith(true);
+
+    // Click "+ Add Account"
+    menu.querySelector('[data-account-action="add"]').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mmApi.addAccount).toHaveBeenCalledWith('whatsapp', {});
+    expect(menu.hidden).toBe(true);
+    expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Account 2');
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').textContent).toBe('2');
+
+    // Reopen menu, trigger inline rename on acc-2, submit form
+    switcherBtn.click();
+    menu.querySelector('[data-account-action="rename"][data-account-id="acc-2"]').click();
+    const renameInput = menu.querySelector('[data-account-rename-input="acc-2"]');
+    expect(renameInput).toBeTruthy();
+    renameInput.value = 'Work WA';
+    renameInput.closest('form').dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mmApi.renameAccount).toHaveBeenCalledWith('whatsapp', 'acc-2', 'Work WA');
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Work WA');
+
+    // Remove non-default account (default account has no remove button)
+    expect(menu.querySelector('[data-account-action="remove"][data-account-id="default"]')).toBeNull();
+    menu.querySelector('[data-account-action="remove"][data-account-id="acc-2"]').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mmApi.removeAccount).toHaveBeenCalledWith('whatsapp', 'acc-2');
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Account 1');
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').hidden).toBe(true);
+  });
 });

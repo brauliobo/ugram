@@ -1,13 +1,19 @@
 // @vitest-environment node
 
 import {EventEmitter} from 'node:events';
+import {mkdtemp, readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
 
 const {
   clampBounds,
   computeCleanUserAgent,
   createMultimodalShell,
+  DEFAULT_ACCOUNT_ID,
+  getServicePartition,
   isAllowedServiceUrl,
+  makeViewKey,
   MAX_CONSOLE_ENTRIES,
   MULTIMODAL_CHANNELS,
   SERVICE_INTERNAL_CHANNELS
@@ -215,6 +221,20 @@ describe('Electron multi-modal shell', () => {
     await dialog.showMessageBox.mock.results[0].value;
     expect(wc.loadURL).toHaveBeenLastCalledWith('https://x.com/i/flow/login');
     expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it('intercepts versioned Google sign-in on X only for top-level redirects', async() => {
+    const dialog = {showMessageBox: vi.fn().mockResolvedValue({response: 1})};
+    const {createdViews, shell} = createHarness({dialog});
+    await shell.switchMode('x');
+    const wc = createdViews[0].webContents;
+    const url = 'https://accounts.google.com/v3/signin/rejected';
+    const preventDefault = vi.fn();
+    wc.emit('will-redirect', {url, preventDefault, isMainFrame: false});
+    expect(preventDefault).not.toHaveBeenCalled();
+    wc.emit('will-redirect', {url, preventDefault, isMainFrame: true});
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(dialog.showMessageBox).toHaveBeenCalledOnce();
   });
 
   it('keeps X in place on cancellation and leaves other navigation alone', async() => {
@@ -499,5 +519,110 @@ describe('Electron multi-modal shell', () => {
       shell.refreshConfig();
       shell.destroy();
     }
+  });
+
+  it('supports multi-account add/switch/rename/remove, preserves default partitions, persists to JSON, aggregates unread, and grants WebRTC on secondary WhatsApp accounts', async() => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ugram-accounts-'));
+    const accountsStorePath = path.join(dir, 'ugram-multimodal-accounts.json');
+
+    expect(getServicePartition('x', DEFAULT_ACCOUNT_ID)).toBe('persist:ugram-x');
+    expect(getServicePartition('whatsapp', DEFAULT_ACCOUNT_ID)).toBe('persist:ugram-whatsapp');
+    expect(getServicePartition('reddit', DEFAULT_ACCOUNT_ID)).toBe('persist:ugram-reddit');
+    expect(getServicePartition('whatsapp', 'acc-2')).toBe('persist:ugram-whatsapp-acc-2');
+    expect(makeViewKey('whatsapp', 'acc-2')).toBe('whatsapp:acc-2');
+
+    const {childViews, createdViews, ipcListeners, partitionSessions, shell} = createHarness({accountsStorePath});
+
+    await shell.switchMode('whatsapp');
+    expect(createdViews).toHaveLength(1);
+    const wa1View = createdViews[0];
+    expect(wa1View.options.webPreferences.partition).toBe('persist:ugram-whatsapp');
+
+    // Add second WhatsApp account
+    const added = await shell.addAccount('whatsapp', {label: 'Work WA'});
+    expect(added.account).toMatchObject({
+      id:        'acc-2',
+      label:     'Work WA',
+      partition: 'persist:ugram-whatsapp-acc-2',
+      active:    true,
+      created:   true
+    });
+    expect(createdViews).toHaveLength(2);
+    const wa2View = createdViews[1];
+    expect(wa2View.options.webPreferences).toMatchObject({
+      partition:            'persist:ugram-whatsapp-acc-2',
+      contextIsolation:     true,
+      sandbox:              true,
+      nodeIntegration:      false,
+      backgroundThrottling: false
+    });
+    expect(wa2View.webContents.setAudioMuted).toHaveBeenCalledWith(false);
+    expect(childViews).toEqual([wa2View]);
+    expect(wa1View.visible).toBe(false);
+    expect(wa2View.visible).toBe(true);
+
+    // Secondary WhatsApp account has full WebRTC permissions & display media handler
+    const wa2Session = partitionSessions.get('persist:ugram-whatsapp-acc-2');
+    expect(wa2Session).toBeTruthy();
+    expect(wa2Session.setPermissionRequestHandler).toHaveBeenCalledOnce();
+    expect(wa2Session.setPermissionCheckHandler).toHaveBeenCalledOnce();
+    expect(wa2Session.setDisplayMediaRequestHandler).toHaveBeenCalledOnce();
+    const wa2PermCb = vi.fn();
+    wa2Session.setPermissionRequestHandler.mock.calls[0][0](wa2View.webContents, 'media', wa2PermCb, {requestingUrl: 'https://web.whatsapp.com/'});
+    expect(wa2PermCb).toHaveBeenCalledWith(true);
+
+    // Unread counts aggregate across both WhatsApp accounts
+    const onBadge = ipcListeners.get(SERVICE_INTERNAL_CHANNELS.badge);
+    onBadge({sender: wa1View.webContents}, {unreadCount: 3, title: '(3) WhatsApp'});
+    onBadge({sender: wa2View.webContents}, {unreadCount: 4, title: '(4) WhatsApp'});
+
+    const waSummary = shell.getState().views.whatsapp;
+    expect(waSummary.activeAccountId).toBe('acc-2');
+    expect(waSummary.unreadCount).toBe(7);
+    expect(waSummary.accounts).toEqual([
+      expect.objectContaining({id: 'default', label: 'Account 1', unreadCount: 3, active: false, partition: 'persist:ugram-whatsapp'}),
+      expect.objectContaining({id: 'acc-2', label: 'Work WA', unreadCount: 4, active: true, partition: 'persist:ugram-whatsapp-acc-2'})
+    ]);
+
+    // Rename account + validation
+    await shell.renameAccount('whatsapp', 'acc-2', 'Office WA');
+    expect(shell.listAccounts('whatsapp').accounts[1].label).toBe('Office WA');
+    await expect(shell.renameAccount('whatsapp', 'acc-2', '   ')).rejects.toThrow(/non-empty/);
+    await expect(shell.renameAccount('whatsapp', 'acc-2', 'x'.repeat(41))).rejects.toThrow(/at most 40/);
+
+    // Switch back to default account
+    await shell.switchAccount('whatsapp', 'default');
+    expect(childViews).toEqual([wa1View]);
+    expect(shell.getState().views.whatsapp.activeAccountId).toBe('default');
+
+    // Verify JSON persistence on disk
+    const persisted = JSON.parse(await readFile(accountsStorePath, 'utf8'));
+    expect(persisted.accounts.whatsapp).toEqual([
+      {id: 'default', label: 'Account 1'},
+      {id: 'acc-2', label: 'Office WA'}
+    ]);
+    expect(persisted.activeAccounts.whatsapp).toBe('default');
+
+    // Reloading a new shell from the same accountsStorePath restores accounts
+    const {shell: restoredShell} = createHarness({accountsStorePath});
+    expect(restoredShell.listAccounts('whatsapp').accounts).toHaveLength(2);
+    expect(restoredShell.listAccounts('whatsapp').accounts[1]).toMatchObject({
+      id:        'acc-2',
+      label:     'Office WA',
+      partition: 'persist:ugram-whatsapp-acc-2'
+    });
+    restoredShell.destroy();
+
+    // Reject removing default account; removing acc-2 closes its view and updates store
+    await expect(shell.removeAccount('whatsapp', 'default')).rejects.toThrow(/Cannot remove the default account/);
+    await shell.switchAccount('whatsapp', 'acc-2');
+    const removed = await shell.removeAccount('whatsapp', 'acc-2');
+    expect(removed.removedAccountId).toBe('acc-2');
+    expect(wa2View.webContents.close).toHaveBeenCalledOnce();
+    expect(shell.getState().views.whatsapp.activeAccountId).toBe('default');
+    expect(shell.getState().views.whatsapp.accounts).toHaveLength(1);
+    expect(shell.getState().views.whatsapp.unreadCount).toBe(3);
+
+    shell.destroy();
   });
 });

@@ -3,6 +3,9 @@ const path = require('node:path');
 const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
 const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
+const DEFAULT_ACCOUNT_ID = 'default';
+const DEFAULT_ACCOUNT_LABEL = 'Account 1';
+const MAX_ACCOUNT_LABEL_LENGTH = 40;
 
 const EXTERNAL_SERVICE_CONFIG = {
   x: {
@@ -48,6 +51,10 @@ const MULTIMODAL_CHANNELS = {
   goBack:            'ugram-multimodal-go-back',
   goForward:         'ugram-multimodal-go-forward',
   openExternalView:  'ugram-multimodal-open-external-view',
+  addAccount:        'ugram-multimodal-add-account',
+  switchAccount:     'ugram-multimodal-switch-account',
+  renameAccount:     'ugram-multimodal-rename-account',
+  removeAccount:     'ugram-multimodal-remove-account',
   stateChanged:      'ugram-multimodal-state-changed'
 };
 
@@ -73,6 +80,30 @@ function isValidMode(mode) {
 
 function isExternalMode(mode) {
   return Object.prototype.hasOwnProperty.call(EXTERNAL_SERVICE_CONFIG, mode);
+}
+
+function getServicePartition(mode, accountId = DEFAULT_ACCOUNT_ID) {
+  const config = EXTERNAL_SERVICE_CONFIG[mode];
+  if(!config) {
+    throw new Error(`Unsupported external view mode: ${mode}`);
+  }
+
+  const normalizedId = typeof accountId === 'string' && accountId.trim()
+    ? accountId.trim()
+    : DEFAULT_ACCOUNT_ID;
+
+  if(normalizedId === DEFAULT_ACCOUNT_ID) {
+    return config.partition;
+  }
+
+  return `persist:ugram-${mode}-${normalizedId}`;
+}
+
+function makeViewKey(mode, accountId = DEFAULT_ACCOUNT_ID) {
+  const normalizedId = typeof accountId === 'string' && accountId.trim()
+    ? accountId.trim()
+    : DEFAULT_ACCOUNT_ID;
+  return `${mode}:${normalizedId}`;
 }
 
 function normalizeTargetMode(target = 'telegram') {
@@ -155,13 +186,18 @@ function formatShareText(item) {
 module.exports = {
   BRIDGE_CHANNELS,
   clampBounds,
+  DEFAULT_ACCOUNT_ID,
+  DEFAULT_ACCOUNT_LABEL,
   EXTERNAL_SERVICE_CONFIG,
   formatShareText,
+  getServicePartition,
   isAllowedServiceUrl,
   isExternalMode,
   isPathInside,
   isValidMode,
   isWindowUsable,
+  makeViewKey,
+  MAX_ACCOUNT_LABEL_LENGTH,
   MULTIMODAL_CHANNELS,
   MULTIMODAL_MODES,
   normalizeTargetMode,

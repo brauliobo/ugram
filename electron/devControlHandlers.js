@@ -206,7 +206,7 @@ function normalizeRendererInput(params) {
   throw new Error('Renderer input event type is unsupported');
 }
 
-function resolveTargetWebContents(window, multimodal, target = 'telegram') {
+function resolveTargetWebContents(window, multimodal, target = 'telegram', accountId) {
   const normalizedTarget = normalizeTargetMode(target);
 
   if(!isValidMode(normalizedTarget)) {
@@ -221,7 +221,8 @@ function resolveTargetWebContents(window, multimodal, target = 'telegram') {
     throw new Error(`Multimodal shell is not available for target: ${normalizedTarget}`);
   }
 
-  const webContents = multimodal.getWebContents(normalizedTarget, {createIfMissing: true});
+  const opts = accountId ? {createIfMissing: true, accountId} : {createIfMissing: true};
+  const webContents = multimodal.getWebContents(normalizedTarget, opts);
   if(!webContents) {
     throw new Error(`Target view is not available: ${normalizedTarget}`);
   }
@@ -288,7 +289,7 @@ async function evaluateRenderer(window, multimodal, params, attachedDebuggers) {
     throw new Error(`Renderer expression must be a non-empty string up to ${MAX_EXPRESSION_LENGTH} characters`);
   }
 
-  const {webContents} = resolveTargetWebContents(window, multimodal, params?.target);
+  const {webContents} = resolveTargetWebContents(window, multimodal, params?.target, params?.accountId);
   const debuggerApi = getDebuggerForWebContents(webContents, attachedDebuggers);
 
   const response = await debuggerApi.sendCommand('Runtime.evaluate', {
@@ -311,9 +312,9 @@ async function evaluateRenderer(window, multimodal, params, attachedDebuggers) {
 
 async function dispatchRendererInput(window, multimodal, params, attachedDebuggers) {
   assertPlainObject(params, 'Renderer input parameters must be an object');
-  const {target, ...inputParams} = params;
+  const {target, accountId, ...inputParams} = params;
   const {command, params: normalizedParams} = normalizeRendererInput(inputParams);
-  const {webContents} = resolveTargetWebContents(window, multimodal, target);
+  const {webContents} = resolveTargetWebContents(window, multimodal, target, accountId);
   const debuggerApi = getDebuggerForWebContents(webContents, attachedDebuggers);
   await debuggerApi.sendCommand(command, normalizedParams);
 
@@ -349,7 +350,7 @@ function resolveScreenshotPath(savePath, target, rootDir) {
 }
 
 async function captureViewScreenshot(window, multimodal, params, rootDir) {
-  const {target, webContents} = resolveTargetWebContents(window, multimodal, params?.target);
+  const {target, webContents} = resolveTargetWebContents(window, multimodal, params?.target, params?.accountId);
   if(typeof webContents.capturePage !== 'function') {
     throw new Error(`capturePage is not available on target: ${target}`);
   }
@@ -441,7 +442,9 @@ async function runViewCommand(window, multimodal, method, params, rootDir) {
     const target = params?.target || 'telegram';
     const url = params?.url;
     if(multimodal) {
-      return await multimodal.navigate(target, url);
+      return await (params?.accountId
+        ? multimodal.navigate(target, url, {accountId: params.accountId})
+        : multimodal.navigate(target, url));
     }
 
     const {webContents} = resolveTargetWebContents(window, null, target);
@@ -452,7 +455,10 @@ async function runViewCommand(window, multimodal, method, params, rootDir) {
   if(method === 'view.reload') {
     const target = params?.target || 'telegram';
     if(multimodal) {
-      return multimodal.reload(target, {ignoreCache: !!params?.ignoreCache});
+      return multimodal.reload(target, {
+        ignoreCache: !!params?.ignoreCache,
+        ...(params?.accountId ? {accountId: params.accountId} : {})
+      });
     }
 
     const {webContents} = resolveTargetWebContents(window, null, target);
@@ -505,6 +511,36 @@ async function runViewCommand(window, multimodal, method, params, rootDir) {
     const {webContents} = resolveTargetWebContents(window, null, target);
     webContents.openDevTools?.({mode: params?.mode || 'detach'});
     return {target: 'telegram', opened: true};
+  }
+
+  throw new Error('Unsupported control method');
+}
+
+async function runAccountCommand(multimodal, method, params) {
+  const activeMultimodal = requireMultimodal(multimodal);
+
+  if(method === 'account.list') {
+    return activeMultimodal.listAccounts(params?.mode);
+  }
+
+  if(method === 'account.add') {
+    const opts = {};
+    if(params?.label !== undefined) opts.label = params.label;
+    if(params?.switchMode !== undefined) opts.switchMode = !!params.switchMode;
+    return await activeMultimodal.addAccount(params?.mode, opts);
+  }
+
+  if(method === 'account.switch') {
+    const opts = params?.switchMode !== undefined ? {switchMode: !!params.switchMode} : undefined;
+    return await activeMultimodal.switchAccount(params?.mode, params?.accountId, opts);
+  }
+
+  if(method === 'account.rename') {
+    return await activeMultimodal.renameAccount(params?.mode, params?.accountId, params?.label);
+  }
+
+  if(method === 'account.remove') {
+    return await activeMultimodal.removeAccount(params?.mode, params?.accountId);
   }
 
   throw new Error('Unsupported control method');
@@ -620,6 +656,10 @@ async function dispatchControlMessage(message, context) {
 
   if(method.startsWith('view.')) {
     return await runViewCommand(window, multimodal, method, message.params, rootDir);
+  }
+
+  if(method.startsWith('account.')) {
+    return await runAccountCommand(multimodal, method, message.params);
   }
 
   if(method.startsWith('bridge.')) {

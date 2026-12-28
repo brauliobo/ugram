@@ -17,6 +17,10 @@ const MULTIMODAL_CHANNELS = {
   goBack:            'ugram-multimodal-go-back',
   goForward:         'ugram-multimodal-go-forward',
   openExternalView:  'ugram-multimodal-open-external-view',
+  addAccount:        'ugram-multimodal-add-account',
+  switchAccount:     'ugram-multimodal-switch-account',
+  renameAccount:     'ugram-multimodal-rename-account',
+  removeAccount:     'ugram-multimodal-remove-account',
   stateChanged:      'ugram-multimodal-state-changed'
 };
 
@@ -64,6 +68,10 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     goBack:            (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.goBack, target),
     goForward:         (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.goForward, target),
     openExternalView:  (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.openExternalView, target),
+    addAccount:        (mode, options) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.addAccount, {mode, ...(options || {})}),
+    switchAccount:     (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.switchAccount, {mode, accountId}),
+    renameAccount:     (mode, accountId, label) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.renameAccount, {mode, accountId, label}),
+    removeAccount:     (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.removeAccount, {mode, accountId}),
     onStateChange:     (listener) => subscribe(MULTIMODAL_CHANNELS.stateChanged, listener)
   }),
   bridge: Object.freeze({

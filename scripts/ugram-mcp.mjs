@@ -47,6 +47,16 @@ const WINDOW_ACTIONS = new Set([
   'setBounds'
 ]);
 
+const ACCOUNT_ACTIONS = new Set([
+  'list',
+  'add',
+  'switch',
+  'rename',
+  'remove'
+]);
+
+const EXTERNAL_MODES = MULTIMODAL_MODES.filter((mode) => mode !== 'telegram');
+
 const TOOLS = [
   {
     name:        'ugram_get_state',
@@ -76,6 +86,7 @@ const TOOLS = [
       properties: {
         action:      {type: 'string', enum: ['list', 'navigate', 'reload', 'goBack', 'goForward', 'openDevTools', 'injectScript']},
         target:      {type: 'string', enum: MULTIMODAL_MODES},
+        accountId:   {type: 'string'},
         url:         {type: 'string'},
         ignoreCache: {type: 'boolean'},
         code:        {type: 'string'},
@@ -91,7 +102,8 @@ const TOOLS = [
       required:   ['expression'],
       properties: {
         expression: {type: 'string'},
-        target:     {type: 'string', enum: CONTROL_TARGETS}
+        target:     {type: 'string', enum: CONTROL_TARGETS},
+        accountId:  {type: 'string'}
       }
     }
   },
@@ -132,6 +144,7 @@ const TOOLS = [
       type:       'object',
       properties: {
         target:        {type: 'string', enum: MULTIMODAL_MODES},
+        accountId:     {type: 'string'},
         savePath:      {type: 'string'},
         includeBase64: {type: 'boolean'}
       }
@@ -223,6 +236,20 @@ const TOOLS = [
             height: {type: 'number'}
           }
         }
+      }
+    }
+  },
+  {
+    name:        'ugram_account_action',
+    description: 'List, add, switch, rename, or remove isolated multi-account sessions for X, WhatsApp, or Reddit.',
+    inputSchema: {
+      type:       'object',
+      required:   ['action'],
+      properties: {
+        action:    {type: 'string', enum: ['list', 'add', 'switch', 'rename', 'remove']},
+        mode:      {type: 'string', enum: EXTERNAL_MODES},
+        accountId: {type: 'string'},
+        label:     {type: 'string'}
       }
     }
   }
@@ -318,7 +345,8 @@ export function createMcpServer({
         }
         const result = await invoke('renderer.evaluate', {
           expression: args.expression,
-          ...(args.target ? {target: args.target} : {})
+          ...(args.target ? {target: args.target} : {}),
+          ...(args.accountId ? {accountId: args.accountId} : {})
         });
         return {content: jsonTextContent(result)};
       }
@@ -335,6 +363,7 @@ export function createMcpServer({
       case 'ugram_screenshot': {
         const result = await invoke('view.screenshot', {
           ...(args.target ? {target: args.target} : {}),
+          ...(args.accountId ? {accountId: args.accountId} : {}),
           ...(args.savePath !== undefined ? {savePath: args.savePath} : {}),
           ...(args.includeBase64 !== undefined ? {includeBase64: args.includeBase64} : {})
         });
@@ -449,6 +478,15 @@ export function createMcpServer({
         }
         const params = args.action === 'setBounds' ? args.bounds : undefined;
         const result = await invoke(`window.${args.action}`, params);
+        return {content: jsonTextContent(result)};
+      }
+
+      case 'ugram_account_action': {
+        if(!ACCOUNT_ACTIONS.has(args.action)) {
+          throw new Error(`Unsupported account action: ${args.action}`);
+        }
+        const {action, ...rest} = args;
+        const result = await invoke(`account.${action}`, rest);
         return {content: jsonTextContent(result)};
       }
 

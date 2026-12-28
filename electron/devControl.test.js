@@ -114,7 +114,28 @@ function createMultimodalMock() {
       if(target === 'x') return xWebContents;
       if(target === 'reddit') return redditWebContents;
       return null;
-    })
+    }),
+    listAccounts:   vi.fn((mode) => ({
+      mode:            mode || 'whatsapp',
+      activeAccountId: 'default',
+      accounts:        [{id: 'default', label: 'Account 1', active: true}]
+    })),
+    addAccount:     vi.fn(async(mode, opts) => ({
+      activeMode: mode,
+      account:    {id: 'acc-2', label: opts?.label || 'Account 2', active: true}
+    })),
+    switchAccount:  vi.fn(async(mode, accountId) => ({
+      activeMode: mode,
+      account:    {id: accountId, label: 'Account 2', active: true}
+    })),
+    renameAccount:  vi.fn(async(mode, accountId, label) => ({
+      activeMode: mode,
+      account:    {id: accountId, label, active: true}
+    })),
+    removeAccount:  vi.fn(async(mode, accountId) => ({
+      activeMode:       mode,
+      removedAccountId: accountId
+    }))
   };
 
   return {multimodal, redditDebugger, xDebugger, xWebContents};
@@ -412,6 +433,27 @@ describe('Electron development control', () => {
       // Verify socket remains open and functional right after hot reload
       const postReloadState = await send(socket, {id: 12, method: 'window.getState'});
       expect(postReloadState.result.visible).toBe(true);
+
+      // Account control commands & accountId routing
+      const listAccRes = await send(socket, {id: 30, method: 'account.list', params: {mode: 'whatsapp'}});
+      expect(listAccRes.result.accounts).toHaveLength(1);
+      expect(multimodal.listAccounts).toHaveBeenCalledWith('whatsapp');
+
+      const addAccRes = await send(socket, {id: 31, method: 'account.add', params: {mode: 'whatsapp', label: 'Work'}});
+      expect(addAccRes.result.account).toMatchObject({id: 'acc-2', label: 'Work'});
+      expect(multimodal.addAccount).toHaveBeenCalledWith('whatsapp', {label: 'Work'});
+
+      const switchAccRes = await send(socket, {id: 32, method: 'account.switch', params: {mode: 'whatsapp', accountId: 'acc-2'}});
+      expect(switchAccRes.result.account.id).toBe('acc-2');
+
+      const renameAccRes = await send(socket, {id: 33, method: 'account.rename', params: {mode: 'whatsapp', accountId: 'acc-2', label: 'Office'}});
+      expect(renameAccRes.result.account.label).toBe('Office');
+
+      const removeAccRes = await send(socket, {id: 34, method: 'account.remove', params: {mode: 'whatsapp', accountId: 'acc-2'}});
+      expect(removeAccRes.result.removedAccountId).toBe('acc-2');
+
+      await send(socket, {id: 35, method: 'renderer.evaluate', params: {target: 'x', accountId: 'acc-2', expression: '1+1'}});
+      expect(multimodal.getWebContents).toHaveBeenCalledWith('x', {createIfMissing: true, accountId: 'acc-2'});
     } finally {
       socket.close();
       await control.close();
