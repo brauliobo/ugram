@@ -14,11 +14,15 @@ describe('dialogs store', () => {
     expect(store.getFolderDialogs(1)).toHaveLength(1);
   });
 
-  it('paints custom folders from stamped indexes', () => {
+  it('paints custom folders from stamped indexes and respects localId indexKey overrides', () => {
     const store = createDialogsStore();
-    store.reconcileDialog(101, {_: 'dialog', folder_id: 0, index_0: 20, index_5: 15, peerId: 101});
-    store.reconcileDialog(102, {_: 'dialog', folder_id: 0, index_0: 10, peerId: 102});
-    expect(store.getFolderDialogs(5).map(({peerId}) => peerId)).toEqual([101]);
+    store.reconcileDialog(101, {_: 'dialog', folder_id: 0, index_0: 20, index_4: 30, peerId: 101});
+    store.reconcileDialog(102, {_: 'dialog', folder_id: 0, index_0: 10, index_12: 25, peerId: 102});
+    store.reconcileDialog(103, {_: 'dialog', folder_id: 0, index_0: 5, index_5: 15, peerId: 103});
+    expect(store.getFolderDialogs(5).map(({peerId}) => peerId)).toEqual([103]);
+    // Folder with server id=12 and localId=4 ('index_4') must not read another folder's localId=12 ('index_12').
+    expect(store.getFolderDialogs(12, undefined, 'index_4').map(({peerId}) => peerId)).toEqual([101]);
+    expect(store.getFolderDialogs(3, undefined, 'index_12').map(({peerId}) => peerId)).toEqual([102]);
   });
 
   it('mirrors forum, saved and monoforum lists', () => {

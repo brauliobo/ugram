@@ -72,9 +72,9 @@ export function createDialogsStore() {
     getDialogAccessor: (peerId) => dialogAccessor(peerId),
     getDialogs: () => dialogs,
     getDialogsAccessor: () => accessor((snapshot) => snapshot),
-    getFolderDialogs(filterId = FOLDER_ID_ALL, limit) {
+    getFolderDialogs(filterId = FOLDER_ID_ALL, limit, indexKeyOverride) {
       const folderId = filterId ?? FOLDER_ID_ALL;
-      const indexKey = getDialogIndexKey(folderId);
+      const indexKey = indexKeyOverride || getDialogIndexKey(folderId);
       const items = Object.values(dialogs)
         .filter((dialog) => REAL_FOLDERS.has(folderId) ?
           (dialog.folder_id ?? FOLDER_ID_ALL) === folderId :
@@ -136,7 +136,7 @@ export const dialogsStore = createDialogsStore();
 export const getDialog = (peerId) => dialogsStore.getDialog(peerId);
 export const getDialogAccessor = (peerId) => dialogsStore.getDialogAccessor(peerId);
 export const getDialogs = () => dialogsStore.getDialogs();
-export const getFolderDialogs = (filterId, limit) => dialogsStore.getFolderDialogs(filterId, limit);
+export const getFolderDialogs = (filterId, limit, indexKey) => dialogsStore.getFolderDialogs(filterId, limit, indexKey);
 export const getForumTopic = (peerId, id) => dialogsStore.getForumTopic(peerId, id);
 export const getForumTopics = (peerId, limit) => dialogsStore.getForumTopics(peerId, limit);
 export const getSavedDialogs = (limit) => dialogsStore.getSavedDialogs(limit);

@@ -186,7 +186,7 @@ export class AutonomousDialogListBase {
         };
     }
     getLocalDialogs() {
-        return getFolderDialogs(this.getFilterId());
+        return getFolderDialogs(this.getFilterId(), undefined, this.indexKey);
     }
     async dialogsFetcher(offsetIndex, limit) {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
