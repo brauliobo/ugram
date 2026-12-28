@@ -5,12 +5,14 @@ import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import safeAssign from '@helpers/object/safeAssign';
 import { getMiddleware } from '@helpers/middleware';
 const TRANSITION_TIME = 250;
+export const MAX_CACHED_SLIDER_TABS = 8;
 export { SliderSuperTab };
 export default class SidebarSlider {
     constructor(options) {
         var _a;
         this.historyTabIds = []; // * key is any, since right sidebar is ugly nowz
         this.canHideFirst = false;
+        this.maxHistoryTabs = MAX_CACHED_SLIDER_TABS;
         this.onCloseBtnClick = () => {
             var _a;
             const item = appNavigationController.findItemByType(this.navigationType);
@@ -106,9 +108,30 @@ export default class SidebarSlider {
             }
             this.pushNavigationItem(tab);
             this.historyTabIds.push(id);
+            this.evictOldestHistoryTabs();
             this._selectTab(id instanceof SliderSuperTab ? id.container : id);
             return true;
 
+    }
+    evictOldestHistoryTabs() {
+        const limit = this.maxHistoryTabs;
+        if(!limit || limit === Infinity) {
+            return;
+        }
+        while(this.historyTabIds.length > limit) {
+            const evictIndex = this.historyTabIds.findIndex((entry, idx) => {
+                if(idx >= this.historyTabIds.length - 1) {
+                    return false;
+                }
+                const candidate = entry instanceof SliderSuperTab ? entry : this.tabs.get(entry);
+                return !candidate || candidate.destroyable !== false;
+            });
+            if(evictIndex === -1) {
+                break;
+            }
+            const evictedId = this.historyTabIds[evictIndex];
+            this.removeTabFromHistory(evictedId);
+        }
     }
     removeTabFromHistory(id) {
         indexOfAndSplice(this.historyTabIds, id);
@@ -214,7 +237,16 @@ export default class SidebarSlider {
         }
     }
     deleteTab(tab) {
-        this.tabs.delete(tab);
+        if(tab?.closeBtn) {
+            tab.closeBtn.removeEventListener('click', this.onCloseBtnClick);
+        }
+        if(!this.tabs.delete(tab)) {
+            for(const [key, value] of this.tabs) {
+                if(value === tab) {
+                    this.tabs.delete(key);
+                }
+            }
+        }
     }
     createTab(ctor, destroyable = true, doNotAppend) {
         if (ctor.noSame &&

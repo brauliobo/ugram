@@ -133,6 +133,7 @@ import { copyTextToClipboard } from '@helpers/clipboard';
 import showDatePickerPopup from '@components/popups/datePicker';
 import noop from '@helpers/noop';
 import {setAppImManager} from '@lib/appImManagerInstance';
+export const MAX_CACHED_CHATS = 4;
 export var APP_TABS;
 (function (APP_TABS) {
     APP_TABS[APP_TABS["CHATLIST"] = 0] = "CHATLIST";
@@ -2528,7 +2529,20 @@ export class AppImManager extends EventListenerBase {
         const chat = new Chat(this, this.managers, true);
         this.chatsContainer.append(chat.container);
         this.chats.push(chat);
+        this.evictExcessChats();
         return chat;
+    }
+    evictExcessChats(maxChats = MAX_CACHED_CHATS) {
+        while(this.chats.length > maxChats) {
+            const oldest = this.chats.shift();
+            if(!oldest) {
+                break;
+            }
+            appNavigationController.removeByType('chat', true);
+            oldest.beforeDestroy();
+            oldest.container.remove();
+            oldest.destroy();
+        }
     }
     spliceChats(fromIndex, justReturn = true, animate, spliced) {
         if (fromIndex >= this.chats.length)

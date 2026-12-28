@@ -1,6 +1,9 @@
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import LruCache from '@helpers/lruCache';
 import deepEqual from '@helpers/object/deepEqual';
 import {assignObject} from '@helpers/object/reconcileValue';
+
+export const DEFAULT_SWR_MAX_ENTRIES = 250;
 
 const queries = new Map();
 
@@ -13,7 +16,12 @@ function isThenable(value) {
 }
 
 export function createSwrStore(options) {
-  const entries = new Map();
+  const maxEntries = options.maxEntries ?? DEFAULT_SWR_MAX_ENTRIES;
+  const entries = new LruCache({
+    maxSize: maxEntries,
+    isPinned: (_key, entry) => entry.subscribers > 0 || entry.inFlight.size > 0,
+    onEvict: (_key, entry) => deactivate(entry)
+  });
   const keyOf = options.key || defaultKey;
   const ttl = options.ttl;
   const reconcile = options.reconcile || assignObject;
@@ -30,13 +38,22 @@ export function createSwrStore(options) {
     accessor.request = (fresh) => request(entry.args, fresh);
     accessor.subscribe = (listener) => {
       const unsubscribe = source.subscribe(({value}) => listener(value));
-      if(entry.subscribers++ === 0) activate(entry);
+      const wasZero = entry.subscribers++ === 0;
+      if(!entries.has(entry.key)) {
+        entries.set(entry.key, entry);
+      } else {
+        entries.touch(entry.key);
+      }
+      if(wasZero) activate(entry);
       let subscribed = true;
       return () => {
         if(!subscribed) return;
         subscribed = false;
         unsubscribe();
-        if(--entry.subscribers === 0) deactivate(entry);
+        if(--entry.subscribers === 0) {
+          deactivate(entry);
+          entries.evict();
+        }
       };
     };
     entry.accessor = accessor;
@@ -67,6 +84,7 @@ export function createSwrStore(options) {
     }
     const promise = result.then(finish).finally(() => {
       if(entry.inFlight.get(flightKey) === promise) entry.inFlight.delete(flightKey);
+      if(entry.inFlight.size === 0 && entry.subscribers === 0) entries.evict();
     });
     entry.inFlight.set(flightKey, promise);
     return promise;
@@ -90,6 +108,7 @@ export function createSwrStore(options) {
   return {
     getAccessor: (args) => getEntry(args).accessor,
     getCached: (args) => entries.get(keyOf(args))?.source.getSnapshot().value,
+    getSize: () => entries.size,
     request
   };
 }
@@ -102,6 +121,7 @@ export function defineSwrQuery(spec) {
     clearTimeout: spec.clearTimeout || ((timer) => clearTimeout(timer)),
     get: spec.get,
     key: spec.key,
+    maxEntries: spec.maxEntries,
     now: spec.now || Date.now,
     reconcile: spec.reconcile,
     setInterval: spec.setInterval || ((callback, delay) => setInterval(callback, delay)),

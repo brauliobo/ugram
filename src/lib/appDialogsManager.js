@@ -114,7 +114,9 @@ import { toastNew } from '@components/toast';
 import { foldersSource } from '@stores/folders';
 import { coordinateForumNavigation, getClickedRecentForumTopicId, getRecentForumTopicsOwner, projectRecentForumTopics, renderRecentForumTopics } from '@components/wrappers/recentForumTopics';
 import setBadgeContent from '@helpers/setBadgeContent';
+import LruCache from '@helpers/lruCache';
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
+export const MAX_CACHED_FOLDER_VIEWS = 6;
 const DIALOG_LOAD_COUNT = 20;
 export function findDialogListElement(target) {
     return findUpTag(target, DIALOG_LIST_ELEMENT_TAG);
@@ -572,13 +574,25 @@ export class AppDialogsManager {
         this.initedListeners = false;
         this.forumTabByPeerIdPromises = new Map();
         this.xds = {};
+        this.maxCachedFolderViews = MAX_CACHED_FOLDER_VIEWS;
+        this.pinnedTransitionFolderId = undefined;
+        this.folderViewCache = new LruCache({
+            maxSize: this.maxCachedFolderViews,
+            isPinned: (folderId) => folderId === FOLDER_ID_ALL ||
+                folderId === FOLDER_ID_ARCHIVE ||
+                folderId === this.filterId ||
+                folderId === this.pinnedTransitionFolderId,
+            onEvict: (folderId) => this.destroyFolderView(folderId, {replaceWithPlaceholder: true})
+        });
         this.listRefillAnimations = [];
         this.listRefillGeneration = 0;
         this.unreadOnlyBarShown = createSignal(false);
         this.onTabChange = () => {
             var _a;
             const { filterId } = this;
-            this.xd = this.xds[filterId];
+            this.xd = this.ensureFolderView(filterId) || this.xds[filterId];
+            this.pinnedTransitionFolderId = undefined;
+            this.evictFolderViews();
             this.xd.reset();
             // * held where it was while it left under a bar that came (`setUnreadOnly`)
             this.xd.scrollable.container.style.paddingTop = '';
@@ -902,10 +916,13 @@ export class AppDialogsManager {
                 }
             }
             if (wasFilterId === id) {
+                this.ensureFolderView(id);
                 fastSmoothScrollToStart(this.xds[id].scrollable.container, 'y');
                 return;
             }
             setSelectedFolderId(id);
+            this.pinnedTransitionFolderId = wasFilterId;
+            this.ensureFolderView(id);
             this.xds[id].clear();
             const promise = this.setFilterIdAndChangeTab(id);
             if (wasFilterId !== -1) {
@@ -919,10 +936,12 @@ export class AppDialogsManager {
             onClick: selectFolderByIndex,
             onTransitionEnd: () => {
                 for (const folderId in this.xds) {
-                    if (+folderId !== this.filterId) {
+                    if (+folderId !== this.filterId && +folderId !== FOLDER_ID_ARCHIVE) {
                         this.xds[folderId].clear();
                     }
                 }
+                this.pinnedTransitionFolderId = undefined;
+                this.evictFolderViews();
             },
             scrollableX: scrollableContext,
             onChange: ({ element, active }) => {
@@ -1167,6 +1186,8 @@ export class AppDialogsManager {
             }
             if (!this.filtersRendered[filter.id]) {
                 this.addFilter(filter);
+            } else {
+                this.filtersRendered[filter.id].filter = filter;
             }
         });
         rootScope.addEventListener('filter_delete', (filter) => {
@@ -1174,8 +1195,7 @@ export class AppDialogsManager {
             if (!elements)
                 return;
             elements.container.remove();
-            this.xds[filter.id].destroy();
-            delete this.xds[filter.id];
+            this.destroyFolderView(filter.id, {replaceWithPlaceholder: false});
             delete this.filtersRendered[filter.id];
             this.onFiltersLengthChange();
         });
@@ -1192,7 +1212,11 @@ export class AppDialogsManager {
             order.forEach((filterId, idx) => {
                 const { indexKey, filter } = r[idx];
                 const renderedFilter = this.filtersRendered[filterId];
-                this.xds[filterId].setIndexKey(indexKey);
+                if(!renderedFilter) {
+                    return;
+                }
+                renderedFilter.filter = filter;
+                this.xds[filterId]?.setIndexKey(indexKey);
                 positionElementByIndex(renderedFilter.container, this.folders.container, filter.localId);
             });
         });
@@ -1364,6 +1388,78 @@ export class AppDialogsManager {
             }
         });
     }
+    createFolderPlaceholder(id) {
+        const placeholder = document.createElement('div');
+        placeholder.classList.add('tabs-tab', 'chatlist-parts', 'folders-scrollable');
+        placeholder.dataset.folderPlaceholder = '' + id;
+        return placeholder;
+    }
+    ensureFolderView(filterId) {
+        if(filterId === FOLDER_ID_ARCHIVE) {
+            return this.xds[filterId];
+        }
+        if(this.xds[filterId]) {
+            this.folderViewCache.touch(filterId);
+            return this.xds[filterId];
+        }
+        const renderedFilter = this.filtersRendered[filterId];
+        if(!renderedFilter) {
+            return undefined;
+        }
+        const filter = renderedFilter.filter || {id: filterId};
+        const {ul, xd, scrollable} = this.l(filter);
+        scrollable.container.classList.add('tabs-tab', 'chatlist-parts', 'folders-scrollable');
+        scrollable.attachBorderListeners();
+        if(renderedFilter.container?.classList.contains('active')) {
+            scrollable.container.classList.add('active');
+        }
+        const top = document.createElement('div');
+        top.classList.add('chatlist-top');
+        const bottom = document.createElement('div');
+        bottom.classList.add('chatlist-bottom');
+        top.append(ul);
+        scrollable.append(top, bottom);
+        const div = scrollable.container;
+        if(renderedFilter.container?.parentElement) {
+            renderedFilter.container.replaceWith(div);
+        } else if(this.folders.container) {
+            positionElementByIndex(div, this.folders.container, filter.localId);
+        }
+        renderedFilter.container = div;
+        renderedFilter.scrollable = scrollable;
+        this.folderViewCache.set(filterId, xd);
+        return xd;
+    }
+    destroyFolderView(filterId, {replaceWithPlaceholder = true} = {}) {
+        this.folderViewCache.delete(filterId);
+        const xd = this.xds[filterId];
+        if(xd) {
+            xd.destroy();
+            delete this.xds[filterId];
+        }
+        const renderedFilter = this.filtersRendered[filterId];
+        if(!renderedFilter) {
+            return;
+        }
+        renderedFilter.topNotificationContainer?.remove();
+        renderedFilter.topNotification =
+            renderedFilter.topNotificationContainer =
+                renderedFilter.topNotificationData = undefined;
+        if(replaceWithPlaceholder) {
+            const placeholder = this.createFolderPlaceholder(filterId);
+            if(renderedFilter.container?.classList.contains('active')) {
+                placeholder.classList.add('active');
+            }
+            if(renderedFilter.container?.parentElement) {
+                renderedFilter.container.replaceWith(placeholder);
+            }
+            renderedFilter.container = placeholder;
+            renderedFilter.scrollable = undefined;
+        }
+    }
+    evictFolderViews() {
+        return this.folderViewCache.evict();
+    }
     addFilter(filter) {
         const { id } = filter;
         if (id === FOLDER_ID_ARCHIVE) {
@@ -1371,30 +1467,21 @@ export class AppDialogsManager {
         }
         const renderedFilter = this.filtersRendered[id];
         if (renderedFilter) {
+            renderedFilter.filter = filter;
             positionElementByIndex(renderedFilter.container, this.folders.container, filter.localId);
             return;
         }
-        const { ul, scrollable } = this.l(filter);
-        scrollable.container.classList.add('tabs-tab', 'chatlist-parts', 'folders-scrollable');
-        scrollable.attachBorderListeners();
-        /* const parts = document.createElement('div');
-        parts.classList.add('chatlist-parts'); */
-        const top = document.createElement('div');
-        top.classList.add('chatlist-top');
-        const bottom = document.createElement('div');
-        bottom.classList.add('chatlist-bottom');
-        top.append(ul);
-        scrollable.append(top, bottom);
-        /* parts.append(top, bottom);
-        scrollable.container.append(parts); */
-        const div = scrollable.container;
-        // this.folders.container.append(div);
-        positionElementByIndex(scrollable.container, this.folders.container, filter.localId);
+        const placeholder = this.createFolderPlaceholder(id);
+        positionElementByIndex(placeholder, this.folders.container, filter.localId);
         this.filtersRendered[id] = {
             id,
-            container: div,
-            scrollable
+            filter,
+            container: placeholder,
+            scrollable: undefined
         };
+        if(id === FOLDER_ID_ALL) {
+            this.ensureFolderView(id);
+        }
         this.onFiltersLengthChange();
     }
     changeFiltersAllChatsKey() {
@@ -2247,7 +2334,7 @@ export class AppDialogsManager {
     setUnreadMessagesN(options) {
         return this.setUnreadMessages(options).catch(() => { });
     }
-    async setUnreadMessages({ dialog, dialogElement, isBatch = false, setLastMessagePromise }) {
+    async setUnreadMessages({ dialog, dialogElement, isBatch = false, setLastMessagePromise, forumUnreadCount: resolvedForumUnreadCount }) {
         var _b, _c, _d;
         const { dom } = dialogElement;
         if (!dom) {
@@ -2260,17 +2347,25 @@ export class AppDialogsManager {
         const isAllChats = !!((_d = (_c = (_b = dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.dom) === null || _b === void 0 ? void 0 : _b.listEl) === null || _c === void 0 ? void 0 : _c.dataset) === null || _d === void 0 ? void 0 : _d.isAllChats);
         const { deferred, middleware } = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
         const { peerId } = dialog;
+        const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
         const promises = Promise.all([
             this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
             !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
             isTopic || isSaved ? !!dialog.pFlags.pinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),
             this.managers.appMessagesManager.isDialogUnread(dialog),
-            peerId.isAnyChat() && !isTopic ? (() => {
+            shouldCheckForumUnread ? (() => {
+                if(resolvedForumUnreadCount !== undefined) {
+                    return resolvedForumUnreadCount;
+                }
                 const topics = getForumTopics(peerId);
-                void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then(() => {
-                    this.setUnreadMessagesN({ dialog, dialogElement });
-                }).catch(() => {});
-                return topics.length ? readForumUnreadCount(topics) : { count: 0, hasUnmuted: false };
+                const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
+                void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then((fresh) => {
+                    if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
+                        return;
+                    }
+                    this.setUnreadMessagesN({dialog, dialogElement, forumUnreadCount: fresh});
+                }).catch(noop);
+                return localCount;
             })() : undefined
         ]);
         let [isMuted, m, isPinned, isDialogUnread, forumUnreadCount] = await middleware(promises);
