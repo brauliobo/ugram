@@ -1,5 +1,5 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
 
@@ -16,7 +16,7 @@ const middlewareHelper = getMiddleware();
 
 onMounted(() => {
   wrapSticker({
-    doc: props.document,
+    doc: toRaw(props.document),
     div: sticker.value,
     group: props.itemGroup,
     height: 24,

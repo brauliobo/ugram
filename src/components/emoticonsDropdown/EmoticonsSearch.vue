@@ -1,5 +1,5 @@
 <script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import InputSearch from '@components/inputSearch';
 import fastSmoothScroll, {fastSmoothScrollToStart} from '@helpers/fastSmoothScroll';
@@ -19,18 +19,19 @@ const props = defineProps({
   type: {type: String, required: true},
   verifyDebounce: {type: Function, default: undefined}
 });
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 const inputHost = ref();
 const groupsScroll = ref();
 const groupArrow = ref();
-const emojiGroups = ref([]);
+const emojiGroups = shallowRef([]);
 let inputSearch;
 let unsubscribe;
 let mounted = true;
 
 const vRenderedElement = (element, {value}) => {
-  if(value && element.firstChild !== value)
-    element.replaceChildren(value);
+  const raw = toRaw(value);
+  if(raw && element.firstChild !== raw)
+    element.replaceChildren(raw);
 };
 
 function selectGroup(group, event) {

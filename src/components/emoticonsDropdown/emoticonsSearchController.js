@@ -79,10 +79,11 @@ export default class EmoticonsSearchController {
     }
 
     const previous = this.snapshot.rendered;
+    const elementChanged = previous?.element !== rendered?.element;
     this.update({
       loading: false,
       rendered,
-      renderedRevision: this.snapshot.renderedRevision + 1
+      renderedRevision: elementChanged ? this.snapshot.renderedRevision + 1 : this.snapshot.renderedRevision
     });
     if(previous !== rendered) previous.cleanup?.();
   }

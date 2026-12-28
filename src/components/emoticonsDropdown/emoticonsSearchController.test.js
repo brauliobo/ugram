@@ -28,6 +28,7 @@ describe('EmoticonsSearchController', () => {
 
     await controller.start();
     expect(controller.getSnapshot().rendered.element).toBe(categoriesContainer);
+    expect(controller.getSnapshot().renderedRevision).toBe(0);
     controller.setFocused(true);
     await controller.setGroup(group);
     expect(controller.getSnapshot()).toMatchObject({focused: true, group, searching: false});

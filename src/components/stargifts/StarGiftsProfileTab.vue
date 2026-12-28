@@ -1,5 +1,5 @@
 <script setup vapor>
-import {onBeforeUnmount, onMounted, onUpdated, ref} from 'vue';
+import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
@@ -18,7 +18,7 @@ const props = defineProps({
 });
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref(props.controller.getSnapshot());
+const snapshot = shallowRef(props.controller.getSnapshot());
 const collectionsRef = ref();
 const collectionIconMiddleware = getMiddleware();
 let unsubscribe;

@@ -8,6 +8,84 @@ import makeError from '@helpers/makeError';
 import { logger } from '@lib/logger';
 const USE_LOCKS = true;
 const USE_BATCHING = true;
+const SOLID_RAW_SYMBOL = Symbol.for('solid-proxy');
+
+function unwrapReactiveProxy(value) {
+    let current = value;
+    let guard = 0;
+    while(current && typeof current === 'object' && guard++ < 8) {
+        if('__v_raw' in current && current.__v_raw) {
+            current = current.__v_raw;
+            continue;
+        }
+        if(SOLID_RAW_SYMBOL in current && current[SOLID_RAW_SYMBOL]) {
+            current = current[SOLID_RAW_SYMBOL];
+            continue;
+        }
+        break;
+    }
+    return current;
+}
+
+export function sanitizePostMessageValue(value, seen = new WeakMap()) {
+    if(value === null || typeof value !== 'object') {
+        return value;
+    }
+    const raw = unwrapReactiveProxy(value);
+    if(raw === null || typeof raw !== 'object') {
+        return raw;
+    }
+    if(
+        raw instanceof ArrayBuffer ||
+        ArrayBuffer.isView(raw) ||
+        raw instanceof Date ||
+        raw instanceof RegExp ||
+        (typeof Blob !== 'undefined' && raw instanceof Blob) ||
+        (typeof MessagePort !== 'undefined' && raw instanceof MessagePort) ||
+        (typeof ImageBitmap !== 'undefined' && raw instanceof ImageBitmap) ||
+        (typeof OffscreenCanvas !== 'undefined' && raw instanceof OffscreenCanvas) ||
+        raw instanceof Error
+    ) {
+        return raw;
+    }
+    if(seen.has(raw)) {
+        return seen.get(raw);
+    }
+    if(Array.isArray(raw)) {
+        const out = new Array(raw.length);
+        seen.set(raw, out);
+        for(let i = 0; i < raw.length; ++i) {
+            out[i] = sanitizePostMessageValue(raw[i], seen);
+        }
+        return out;
+    }
+    if(raw instanceof Map) {
+        const out = new Map();
+        seen.set(raw, out);
+        raw.forEach((entryValue, entryKey) => {
+            out.set(sanitizePostMessageValue(entryKey, seen), sanitizePostMessageValue(entryValue, seen));
+        });
+        return out;
+    }
+    if(raw instanceof Set) {
+        const out = new Set();
+        seen.set(raw, out);
+        raw.forEach((entryValue) => {
+            out.add(sanitizePostMessageValue(entryValue, seen));
+        });
+        return out;
+    }
+    const proto = Object.getPrototypeOf(raw);
+    if(proto !== Object.prototype && proto !== null) {
+        return raw;
+    }
+    const out = {};
+    seen.set(raw, out);
+    for(const key of Object.keys(raw)) {
+        out[key] = sanitizePostMessageValue(raw[key], seen);
+    }
+    return out;
+}
 // Stuck-invoke watchdog (DEBUG only).
 const STUCK_WATCHDOG_INTERVAL_MS = 2000;
 const STUCK_WARN_FIRST_MS = 5000;
@@ -451,12 +529,27 @@ class SuperMessagePort extends EventListenerBase {
         const cloneFailedPorts = [];
         let firstError;
         let sent = false;
+        let sanitizedTask;
         ports.forEach((port) => {
             try {
                 this.postMessage(port, task);
                 sent = true;
             }
             catch (error) {
+                if (this.isDataCloneError(error) && task.type !== 'batch') {
+                    try {
+                        sanitizedTask ??= {
+                            ...task,
+                            payload: sanitizePostMessageValue(task.payload)
+                        };
+                        this.postMessage(port, sanitizedTask);
+                        sent = true;
+                        return;
+                    }
+                    catch (retryError) {
+                        error = retryError;
+                    }
+                }
                 failedPorts.push(port);
                 firstError !== null && firstError !== void 0 ? firstError : (firstError = error);
                 if (this.isDataCloneError(error)) {
