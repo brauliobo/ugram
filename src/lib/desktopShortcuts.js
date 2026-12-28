@@ -1,4 +1,5 @@
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
+import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import overlayCounter from '@helpers/overlayCounter';
 import {foldersSource} from '@stores/folders';
 
@@ -155,15 +156,11 @@ function defaultOpenQuickSwitcher() {
 
 function defaultOpenShortcuts() {
   const sidebar = getAppSidebarLeft();
-  if(!sidebar) {
+  const AppKeyboardShortcutsTab = tabRegistry.AppKeyboardShortcutsTab;
+  if(!sidebar || !AppKeyboardShortcutsTab || sidebar.hasTab?.(AppKeyboardShortcutsTab)) {
     return;
   }
-  void import('@components/solidJsTabs/tabs').then(({AppKeyboardShortcutsTab}) => {
-    if(sidebar.hasTab?.(AppKeyboardShortcutsTab)) {
-      return;
-    }
-    sidebar.createTab(AppKeyboardShortcutsTab).open();
-  });
+  sidebar.createTab(AppKeyboardShortcutsTab).open();
 }
 
 export function initDesktopShortcuts(options = {}) {

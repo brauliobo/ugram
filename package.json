@@ -8,7 +8,7 @@
     "start": "vite",
     "start-in-docker": "vite --host",
     "serve": "pnpm run build && node server.js --dist",
-    "build": "pnpm run generate-changelog && vite build && pnpm run check-font-assets && pnpm run check-bundle",
+    "build": "node ./src/scripts/generate_changelog.js && vite build && node scripts/post-build-checks.mjs dist",
     "check-font-assets": "node scripts/check-font-assets.mjs dist",
     "check-bundle": "node scripts/check-bundle-mangling.mjs dist",
     "api-registry": "node scripts/api-registry.mjs --json",

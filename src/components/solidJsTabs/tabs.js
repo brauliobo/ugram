@@ -255,6 +255,7 @@ export const AppKeyboardShortcutsTab = scaffoldVueTab({
         return { tab };
     }
 });
+tabRegistry.AppKeyboardShortcutsTab = AppKeyboardShortcutsTab;
 export const AppDownloadsTab = scaffoldVueTab({
     title: 'Downloads',
     vapor: true,

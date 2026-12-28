@@ -5,7 +5,6 @@ import solidPlugin from 'vite-plugin-solid';
 import handlebars from 'vite-plugin-handlebars';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 // import devtools from 'solid-devtools/vite'
-import autoprefixer from 'autoprefixer';
 import path, {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {copyFileSync, existsSync, readFileSync} from 'node:fs';
@@ -96,6 +95,7 @@ const SOLID_PATH = USE_SOLID_SRC ? SOLID_SRC_PATH : SOLID_BUILT_PATH;
 const USE_OWN_SOLID = existsSync(resolve(rootDir, SOLID_PATH));
 
 const NO_MINIFY = false;
+const USE_SOURCEMAP = process.env.NO_SOURCEMAP !== '1';
 const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
   name: host,
   certDir: certsDir
@@ -193,7 +193,8 @@ export default defineConfig({
     // properties natively, so lightningcss leaves them alone; RTL runs off `documentElement.dir`,
     // which index.ts sets on every language, not off `:lang()`.
     cssTarget: ['chrome87', 'edge87', 'firefox78', 'safari14.1'],
-    sourcemap: true,
+    sourcemap: USE_SOURCEMAP,
+    reportCompressedSize: false,
     assetsDir: '',
     copyPublicDir: false,
     emptyOutDir: true,
@@ -219,11 +220,6 @@ export default defineConfig({
         api: 'modern-compiler',
         importers: [responsiveSassImporter]
       }
-    },
-    postcss: {
-      plugins: [
-        autoprefixer({}) // add options if needed
-      ]
     }
   },
   resolve: {
