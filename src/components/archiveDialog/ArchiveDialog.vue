@@ -46,10 +46,10 @@ const archiveTarget = ref();
   )
     .archive-dialog-media-content
       span.tgico(aria-hidden="true") {{ archiveIcon }}
-  .row-row.row-title-row
-    .archive-dialog-title {{ I18n.format('ArchivedChats', true) }}
-  .row-row.row-subtitle-row
-    .archive-dialog-subtitle
+  .row-row.row-title-row.dialog-title
+    .archive-dialog-title.row-title.no-wrap {{ I18n.format('ArchivedChats', true) }}
+  .row-row.row-subtitle-row.dialog-subtitle
+    .archive-dialog-subtitle.row-subtitle.no-wrap
       template(v-for="(dialog, index) in dialogs" :key="dialog.peerId")
         span(:class="{'is-unread': dialog.unread_count > 0}") {{ peerTitle(dialog.peerId) }}
         template(v-if="index < dialogs.length - 1") ,&nbsp;
@@ -60,7 +60,8 @@ const archiveTarget = ref();
 <style scoped>
 .archive-dialog-surface {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   width: 100%;
   min-width: 0;
 }
@@ -68,6 +69,8 @@ const archiveTarget = ref();
   flex: 0 0 auto;
   display: grid;
   place-items: center;
+  top: 50%;
+  transform: translateY(-50%);
 }
 .archive-dialog-media-content {
   display: grid;
@@ -76,17 +79,25 @@ const archiveTarget = ref();
   height: 100%;
   font-size: 28px;
 }
+.row-title-row,
+.row-subtitle-row {
+  width: 100%;
+  min-width: 0;
+  gap: .5rem;
+}
 .archive-dialog-title,
 .archive-dialog-subtitle {
   min-width: 0;
-}
-.archive-dialog-title {
-  font-weight: 500;
-}
-.archive-dialog-subtitle {
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.archive-dialog-title {
+  font-weight: var(--font-weight-bold, 500);
+}
+.archive-dialog-subtitle .is-unread {
+  color: var(--primary-text-color);
 }
 .archive-dialog-unread-badge {
   margin-inline-start: auto;

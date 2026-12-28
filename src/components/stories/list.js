@@ -7,6 +7,11 @@ export default function StoriesList(props) {
   const host = document.createElement('div');
   host.className = 'stories-list-native';
   const store = createStoriesStore(props);
+  const syncEmptyState = (state) => {
+    host.classList.toggle('is-empty', !state?.peers?.length);
+  };
+  syncEmptyState(store.state);
+  const unsubscribeEmpty = store.subscribe(syncEmptyState);
   const mount = mountVueRegion({
     component: StoriesRail,
     mode: VueRegionMode.PURE_VAPOR,
@@ -26,6 +31,7 @@ export default function StoriesList(props) {
     }
   });
   host.destroy = () => {
+    unsubscribeEmpty();
     mount.unmount();
     store.dispose();
     host.remove();

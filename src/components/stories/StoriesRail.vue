@@ -25,7 +25,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.stories-rail(data-testid="stories-rail" ref="list" :class="{'is-ready': snapshot.ready}")
+.stories-rail(
+  data-testid="stories-rail"
+  ref="list"
+  :class="{'is-ready': snapshot.ready, 'is-empty': !snapshot.peers.length}"
+  :aria-hidden="!snapshot.peers.length || undefined"
+)
   button.stories-rail-item(
     v-for="peer in snapshot.peers"
     :key="peer.peerId"
@@ -40,7 +45,28 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.stories-rail { display:flex; align-items:flex-start; gap:8px; min-height:92px; overflow-x:auto; padding:6px; }
+.stories-rail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 92px;
+  max-height: 92px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px;
+  opacity: 1;
+  transition: min-height .18s ease, max-height .18s ease, padding .18s ease, opacity .18s ease;
+}
+.stories-rail.is-empty {
+  height: 0;
+  min-height: 0;
+  max-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
 .stories-rail-item { display:grid; flex:0 0 66px; gap:4px; justify-items:center; border:0; color:var(--primary-text-color); background:transparent; cursor:pointer; }
 .stories-rail-avatar { display:grid; width:54px; height:54px; place-items:center; overflow:hidden; border:2px solid var(--accent-color, #8774e1); border-radius:50%; background:var(--secondary-bg-color, #263747); font-size:20px; }
 .stories-rail-avatar.is-read { border-color:var(--secondary-text-color, #8d99a8); }

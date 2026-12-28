@@ -842,6 +842,20 @@
   }
 }
 
+.stories-list {
+  &:has(> .stories-list-native.is-empty) {
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .stories-list-native.is-empty {
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
 .chat-folders-container {
   .btn-control {
     margin-bottom: 1rem;

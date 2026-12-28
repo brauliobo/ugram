@@ -50,11 +50,12 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     segments: storiesSegments,
     totalUnreadCount
   });
+  const hasArchiveDialog = () => Boolean(appSettingsSource.get().showArchiveInChatList && getVisibleDialogs().length > 0);
   const emit = () => {
     if(disposed) return;
     const snapshot = getSnapshot();
     listeners.forEach((listener) => listener(snapshot));
-    if(ready) onHasArchiveDialogChanged?.(snapshot.dialogs.length > 0);
+    if(ready) onHasArchiveDialogChanged?.(hasArchiveDialog());
   };
   const setDialogs = (next) => {
     dialogs = next;
@@ -97,6 +98,11 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   addListener('story_update', refreshStoriesSegments);
   const unsubscribePeers = peersSource.subscribe(() => emit());
   const unsubscribeCommunities = communitiesStore.subscribe(() => emit());
+  const unsubscribeAppSettings = appSettingsSource.subscribe(({keys}) => {
+    if(!keys.length || keys[0] === 'showArchiveInChatList') {
+      emit();
+    }
+  });
 
   async function refreshUnreadCount() {
     if(disposed) return;
@@ -165,13 +171,14 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
 
   return {
     state,
-    hasArchiveDialog: () => appSettingsSource.get().showArchiveInChatList && state.sortedDialogs.length > 0,
+    hasArchiveDialog,
     dispose() {
       disposed = true;
       listeners.clear();
       listenerSetter.splice(0).forEach((cleanup) => cleanup());
       unsubscribePeers();
       unsubscribeCommunities();
+      unsubscribeAppSettings();
     }
   };
 }

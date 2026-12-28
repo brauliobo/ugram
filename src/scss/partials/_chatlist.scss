@@ -70,6 +70,11 @@
   position: relative;
 }
 
+archive-dialog .archive-dialog-vue-host {
+  width: 100%;
+  min-width: 0;
+}
+
 ul.chatlist {
   padding: 0 .5rem/*  .5rem */;
 

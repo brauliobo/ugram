@@ -715,9 +715,13 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
     async onHasArchiveDialogChanged(hasArchiveDialog) {
         if (!this.customPinnedDialog || !this.archiveDialogState)
             return;
+        const version = this.archiveDialogVisibilityVersion = (this.archiveDialogVisibilityVersion || 0) + 1;
         // * the archive is no chat of its own, and its unread ones are not this list's
         if (hasArchiveDialog && !this.isUnreadOnly) {
             await this.sortedList.ensurePinned(this.customPinnedDialog);
+            if (this.archiveDialogVisibilityVersion !== version && (!this.archiveDialogState.hasArchiveDialog() || this.isUnreadOnly)) {
+                this.sortedList.removePinned(this.customPinnedDialog);
+            }
         }
         else {
             this.sortedList.removePinned(this.customPinnedDialog);
