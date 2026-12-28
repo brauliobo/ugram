@@ -20,12 +20,7 @@ export default function VerticalVirtualList(props = {}) {
 
   const getItems = () => typeof props.list === 'function' ? props.list() : props.list || [];
   const getHeight = () => props.forceHostHeight ? scrollableHost?.clientHeight || 0 : getItems().length * itemHeight + (getItems().length ? props.extraPaddingBottom || 0 : 0);
-  const removeRendered = (index, notify = true) => {
-    const record = rendered.get(index);
-    if(!record) {
-      return;
-    }
-    rendered.delete(index);
+  const destroyRecord = (index, record, notify = true) => {
     record.element.destroy?.();
     record.element.remove();
     if(notify) {
@@ -49,16 +44,38 @@ export default function VerticalVirtualList(props = {}) {
       const start = Math.max(0, Math.floor(scrollTop / itemHeight) - Math.ceil(padding / itemHeight));
       const end = Math.min(items.length, Math.ceil((scrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
       const visible = new Set();
+      const stale = [];
+      const activeElements = new Set();
+
+      // Phase 1: detach stale/out-of-range indices from `rendered` before mounting,
+      // deferring DOM removal until Phase 3 so reused DOM elements moving across
+      // indices (e.g. a dialog jumping up on an incoming message) are never removed
+      // after being mounted at their new index.
+      for(const [index, record] of rendered.entries()) {
+        if(index < start || index >= end) {
+          rendered.delete(index);
+          stale.push([index, record]);
+          continue;
+        }
+        const item = items[index];
+        const renderKey = getItemRenderKey?.({idx: index, item});
+        if(record.item !== item || record.renderKey !== renderKey) {
+          rendered.delete(index);
+          stale.push([index, record]);
+        }
+      }
+
+      // Phase 2: mount or reposition visible indices.
       for(let index = start; index < end; index++) {
         visible.add(index);
         const item = items[index];
-        const previous = rendered.get(index);
-        const renderKey = getItemRenderKey?.({idx: index, item});
-        if(previous && previous.item === item && previous.renderKey === renderKey) {
-          previous.element.style.top = `${index * itemHeight}px`;
+        const existing = rendered.get(index);
+        if(existing) {
+          existing.element.style.top = `${index * itemHeight}px`;
+          activeElements.add(existing.element);
           continue;
         }
-        removeRendered(index);
+        const renderKey = getItemRenderKey?.({idx: index, item});
         const element = props.ListItem({
           idx: index,
           item,
@@ -70,13 +87,19 @@ export default function VerticalVirtualList(props = {}) {
         }
         element.style.top = `${index * itemHeight}px`;
         rendered.set(index, {element, item, renderKey});
-        list.append(element);
-      }
-      for(const index of rendered.keys()) {
-        if(!visible.has(index)) {
-          removeRendered(index);
+        activeElements.add(element);
+        if(element.parentElement !== list) {
+          list.append(element);
         }
       }
+
+      // Phase 3: remove & destroy only elements that are no longer active anywhere.
+      for(const [index, record] of stale) {
+        if(!activeElements.has(record.element)) {
+          destroyRecord(index, record);
+        }
+      }
+
       list.style.height = `${getHeight()}px`;
       if(props.onVisibleItemsChange) {
         props.onVisibleItemsChange(visible);
@@ -99,8 +122,9 @@ export default function VerticalVirtualList(props = {}) {
     }
     disposed = true;
     scrollableHost?.removeEventListener('scroll', onScroll);
-    for(const index of rendered.keys()) {
-      removeRendered(index);
+    for(const [index, record] of rendered.entries()) {
+      rendered.delete(index);
+      destroyRecord(index, record);
     }
   };
   return list;

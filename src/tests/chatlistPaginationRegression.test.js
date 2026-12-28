@@ -165,4 +165,47 @@ describe('chatlist virtual pagination regression', () => {
     expect(requested.some(({idx, itemsLength}) => idx === 20 && itemsLength === 20)).toBe(true);
     list.dispose();
   });
+
+  it('keeps reused DOM elements mounted with zero gaps when an item moves upward on incoming message', () => {
+    const host = document.createElement('div');
+    Object.defineProperty(host, 'clientHeight', {configurable: true, value: 500});
+    host.scrollTop = 0;
+
+    const itemA = {id: 'a', el: createDialogRow('a')};
+    const itemB = {id: 'b', el: createDialogRow('b')};
+    const itemC = {id: 'c', el: createDialogRow('c')};
+    itemA.el.destroy = vi.fn();
+    itemB.el.destroy = vi.fn();
+    itemC.el.destroy = vi.fn();
+
+    let items = [itemA, itemB, itemC];
+    const vlist = VerticalVirtualList({
+      itemHeight: 72,
+      list: () => items,
+      scrollableHost: host,
+      ListItem: ({item}) => item.el
+    });
+    host.append(vlist);
+    document.body.append(host);
+
+    expect(vlist.children).toHaveLength(3);
+    expect(itemC.el.style.top).toBe('144px');
+
+    // Move itemC to index 0 (simulating an incoming message bumping a dialog up)
+    items = [itemC, itemA, itemB];
+    vlist.refresh();
+
+    expect(vlist.children).toHaveLength(3);
+    expect(itemC.el.parentElement).toBe(vlist);
+    expect(itemA.el.parentElement).toBe(vlist);
+    expect(itemB.el.parentElement).toBe(vlist);
+    expect(itemC.el.style.top).toBe('0px');
+    expect(itemA.el.style.top).toBe('72px');
+    expect(itemB.el.style.top).toBe('144px');
+    expect(itemC.el.destroy).not.toHaveBeenCalled();
+    expect(itemA.el.destroy).not.toHaveBeenCalled();
+    expect(itemB.el.destroy).not.toHaveBeenCalled();
+
+    vlist.destroy();
+  });
 });

@@ -49,7 +49,11 @@ export default async function wrapMessageForReply(options) {
         const getMyId = () => options.managers ? options.managers.rootScope.getMyId() : rootScope.myId;
         const isRestricted = isMessageRestricted(message);
         const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
-        const someRichTextOptions = Object.assign(Object.assign({}, options), { noLinebreaks: true, noLinks: true, noTextFormat: true });
+        const someRichTextOptions = Object.assign(Object.assign({}, options), {
+            noLinebreaks: true,
+            noLinks: true,
+            noTextFormat: options.noTextFormat ?? false
+        });
         let entities = (_c = message.totalEntities) !== null && _c !== void 0 ? _c : message.entities;
         const applyRichMessageSummary = () => {
             const richMessage = message.rich_message;

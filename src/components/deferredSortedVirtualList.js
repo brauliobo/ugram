@@ -107,9 +107,18 @@ export const createDeferredSortedVirtualList = (args) => {
     extraPaddingBottom,
     getItemRenderKey: ({idx}) => isItemRevealed(idx),
     onItemUnmount: (index, item, element) => {
-      renderedItems.delete(index);
+      if(renderedItems.get(index)?.element === element) {
+        renderedItems.delete(index);
+      }
       if(item && !element.classList.contains('loading-dialog-skeleton')) {
         onItemUnmount?.(item.value);
+      }
+    },
+    onVisibleItemsChange: (visible) => {
+      for(const index of renderedItems.keys()) {
+        if(!visible.has(index)) {
+          renderedItems.delete(index);
+        }
       }
     },
     ListItem: ({idx, item, top, animating}) => {
