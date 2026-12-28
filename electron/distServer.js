@@ -7,6 +7,17 @@ const DIST_HOST = '127.0.0.1';
 const DEFAULT_DIST_PORT = Number(process.env.UGRAM_DIST_PORT || 18181);
 const PORT_BIND_RETRIES = 6;
 const PORT_BIND_RETRY_DELAY_MS = 150;
+const DIST_CSP = [
+  'default-src \'self\' blob: data: https: wss:',
+  'script-src \'self\' \'wasm-unsafe-eval\' blob:',
+  'style-src \'self\' \'unsafe-inline\' blob:',
+  'img-src \'self\' blob: data: https:',
+  'media-src \'self\' blob: data: https:',
+  'font-src \'self\' data: blob:',
+  'worker-src \'self\' blob:',
+  'connect-src \'self\' https: wss: ws: blob: data:',
+  'frame-src \'self\' https: blob: data:'
+].join('; ');
 
 const MIME_TYPES = {
   '.css':         'text/css; charset=utf-8',
@@ -86,11 +97,15 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
 
       const body = await fs.readFile(targetPath);
       const ext  = path.extname(targetPath).toLowerCase();
-      res.writeHead(200, {
+      const headers = {
         'Content-Type':   getMimeType(targetPath),
         'Content-Length': body.byteLength,
         'Cache-Control':  ext === '.html' || path.basename(targetPath).startsWith('sw') ? 'no-cache' : 'public, max-age=31536000, immutable'
-      });
+      };
+      if(ext === '.html') {
+        headers['Content-Security-Policy'] = DIST_CSP;
+      }
+      res.writeHead(200, headers);
       res.end(req.method === 'HEAD' ? undefined : body);
     } catch(error) {
       res.writeHead(404).end('Not found');

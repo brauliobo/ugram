@@ -116,7 +116,12 @@ const ADDITIONAL_ALIASES = {
   '@vendor': resolve(rootDir, 'src/vendor'),
   '@': resolve(rootDir, 'src')
 };
-const VUE_VAPOR_RUNTIME = resolve(rootDir, 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.js');
+const VUE_VAPOR_RUNTIME = resolve(
+  rootDir,
+  isDEV || process.env.VITEST
+    ? 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.js'
+    : 'node_modules/vue/dist/vue.runtime-with-vapor.esm-browser.prod.js'
+);
 
 if(USE_OWN_SOLID) {
   console.log('using own solid', SOLID_PATH, 'built', !USE_SOLID_SRC);
