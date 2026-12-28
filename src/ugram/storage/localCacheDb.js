@@ -392,6 +392,20 @@ export function createIdbLocalCacheDriver(options = {}) {
       await idbTransactionComplete(tx);
     },
 
+    async deleteMany(table, keys) {
+      assertValidTable(table);
+      if(!keys || !keys.length) {
+        return;
+      }
+      const db = await open();
+      const tx = db.transaction(table, 'readwrite');
+      const store = tx.objectStore(table);
+      for(let i = 0; i < keys.length; ++i) {
+        store.delete(String(keys[i]));
+      }
+      await idbTransactionComplete(tx);
+    },
+
     async clear(table) {
       const db = await open();
       const tables = table ? [table] : LOCAL_CACHE_TABLES;
@@ -552,6 +566,18 @@ export class LocalCacheDb {
     return this.driver.delete(table, String(key));
   }
 
+  async deleteMany(table, keys) {
+    assertValidTable(table);
+    if(!keys || !keys.length) {
+      return;
+    }
+    const stringKeys = keys.map((key) => String(key));
+    if(typeof this.driver.deleteMany === 'function') {
+      return this.driver.deleteMany(table, stringKeys);
+    }
+    await Promise.all(stringKeys.map((key) => this.driver.delete(table, key)));
+  }
+
   async clear(table) {
     if(table !== undefined) {
       assertValidTable(table);
@@ -586,7 +612,7 @@ export class LocalCacheDb {
       if(dialogs.length > limits.maxDialogs) {
         dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
         const toRemove = dialogs.slice(limits.maxDialogs);
-        await Promise.all(toRemove.map((row) => this.delete('dialogs', row.peer_id)));
+        await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
         prunedDialogs = toRemove.length;
       }
     }
@@ -597,7 +623,7 @@ export class LocalCacheDb {
       if(peers.length > limits.maxPeers) {
         peers.sort((a, b) => b.updated_at - a.updated_at);
         const toRemove = peers.slice(limits.maxPeers);
-        await Promise.all(toRemove.map((row) => this.delete('peers', row.peer_id)));
+        await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
         prunedPeers = toRemove.length;
       }
     }
@@ -645,7 +671,7 @@ export class LocalCacheDb {
         }
 
         if(keysToDelete.length) {
-          await Promise.all(keysToDelete.map((key) => this.delete('messages', key)));
+          await this.deleteMany('messages', keysToDelete);
           prunedMessages = keysToDelete.length;
         }
       }

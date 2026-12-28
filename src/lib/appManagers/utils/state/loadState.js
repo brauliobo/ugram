@@ -16,8 +16,6 @@ import createStorages from '@appManagers/utils/storages/createStorages';
 import isObject from '@helpers/object/isObject';
 import AppStorage from '@lib/storage';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {peersStore} from '@stores/peers';
-import {dialogsStore} from '@stores/dialogs';
 import {clearAccountLocalCache, hydrateColdStart} from '@/ugram/storage/localCacheHydrator';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
@@ -233,7 +231,7 @@ async function loadStateForAccount(accountNumber) {
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
     if(writer.resetStorages.has('dialogs')) {
-        clearAccountLocalCache(accountNumber);
+        void clearAccountLocalCache(accountNumber).catch(() => {});
     }
     return {
         state: writer.state,
@@ -437,11 +435,16 @@ async function loadStateForAllAccounts() {
             const currentAccount = getCurrentAccount();
             const currentState = allStates[currentAccount];
             if(currentState?.userId && !currentState.resetStorages?.has('dialogs')) {
-                hydrateColdStart({
-                    accountNumber: currentAccount,
-                    peersStore,
-                    dialogsStore
-                });
+                void Promise.all([
+                    import('@stores/peers'),
+                    import('@stores/dialogs')
+                ]).then(([{peersStore}, {dialogsStore}]) => {
+                    return hydrateColdStart({
+                        accountNumber: currentAccount,
+                        peersStore,
+                        dialogsStore
+                    });
+                }).catch(() => {});
             }
         } catch(_error) {
             // Non-blocking best-effort cold-start hydration

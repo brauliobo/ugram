@@ -119,6 +119,12 @@ export const DIALOG_LIST_ELEMENT_TAG = 'A';
 export const MAX_CACHED_FOLDER_VIEWS = 6;
 const DIALOG_LOAD_COUNT = 20;
 export function findDialogListElement(target) {
+    if(target && typeof target.closest === 'function') {
+        const direct = target.closest('a[data-peer-id], [data-peer-id].chatlist-chat');
+        if(direct) {
+            return direct;
+        }
+    }
     return findUpTag(target, DIALOG_LIST_ELEMENT_TAG);
 }
 function setPromiseMiddleware(obj, key) {
@@ -1912,7 +1918,7 @@ export class AppDialogsManager {
                 return;
             }
             const elem = findDialogListElement(target);
-            if (!elem) {
+            if (!elem || !elem.dataset?.peerId) {
                 return;
             }
             const peerId = elem.dataset.peerId.toPeerId();
@@ -1931,12 +1937,14 @@ export class AppDialogsManager {
             if (isSponsored) {
                 const chip = elem.querySelector('.sponsored-peer-chip');
                 // if click was inside chip, open menu
-                const rect = chip.getBoundingClientRect();
-                if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-                    if (!IS_TOUCH_SUPPORTED) {
-                        simulateClickEvent(chip);
+                if (chip) {
+                    const rect = chip.getBoundingClientRect();
+                    if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                        if (!IS_TOUCH_SUPPORTED) {
+                            simulateClickEvent(chip);
+                        }
+                        return;
                     }
-                    return;
                 }
             }
             if ((onFound === null || onFound === void 0 ? void 0 : onFound(elem)) === false) {

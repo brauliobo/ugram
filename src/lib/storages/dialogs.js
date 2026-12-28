@@ -56,7 +56,7 @@ export default class DialogsStorage extends AppManager {
                 this.storage.clear();
                 const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
                 if(accountNumber) {
-                    clearAccountLocalCache(accountNumber);
+                    void clearAccountLocalCache(accountNumber).catch(noop);
                 }
                 this.allDialogsLoaded = {};
                 this.saveAllDialogsLoaded();

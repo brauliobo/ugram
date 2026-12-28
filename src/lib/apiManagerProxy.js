@@ -721,23 +721,50 @@ class ApiManagerProxy extends MTProtoMessagePort {
         const worker = _createWorker();
         originals.forEach((w) => window[w.name] = w);
         const originalUrl = worker.url;
-        const createWorker = (url) => new constructor(url, { type: 'module' });
+        const createDedicatedWorker = (url) => new Worker(url, {type: 'module'});
+        const createWorker = (url) => new constructor(url, {type: 'module'});
         const attachWorkerToPort = (worker) => this.attachWorkerToPort(worker, superMessagePort, type);
         // Safari silently wedges a {type:'module'} SharedWorker used for lottie sticker decoding:
         // frames never arrive, no error is thrown, and every sticker canvas stays blank (never appended).
         // Keep MTProto/crypto on the shared worker, but hand the lottie pool per-tab dedicated Workers.
         const constructor = IS_SHARED_WORKER_SUPPORTED && !(IS_SAFARI && type === 'lottie') ? SharedWorker : Worker;
+        let receivedPort = false;
         superMessagePort.addEventListener('port', (payload, source, event) => {
+            receivedPort = true;
             this.invokeVoid('threadedPort', type, undefined, [event.ports[0]]);
         });
-        const firstWorker = createWorker(originalUrl);
+        let firstWorker;
+        try {
+            firstWorker = createWorker(originalUrl);
+        } catch(err) {
+            this.log.error(type, 'shared worker init failed, falling back to dedicated Worker', err);
+            firstWorker = createDedicatedWorker(originalUrl);
+        }
         attachWorkerToPort(firstWorker);
-        const blob = await get(originalUrl);
-        const urlsPromise = await this.invoke('createProxyWorkerURLs', { originalUrl, blob, type });
-        const workers = urlsPromise.slice(1).map(createWorker);
-        workers.forEach(attachWorkerToPort);
-        if (DEBUG) {
-            console.log('Workers URLs', type, urlsPromise);
+        if(constructor === SharedWorker && firstWorker instanceof SharedWorker) {
+            let fellBack = false;
+            firstWorker.addEventListener('error', () => {
+                if(fellBack || receivedPort) {
+                    return;
+                }
+                fellBack = true;
+                this.log.warn(type, 'SharedWorker failed to start, falling back to dedicated Worker');
+                try {
+                    superMessagePort.detachPort(firstWorker.port);
+                } catch(_err) {}
+                attachWorkerToPort(createDedicatedWorker(originalUrl));
+            });
+        }
+        try {
+            const blob = await get(originalUrl);
+            const urlsPromise = await this.invoke('createProxyWorkerURLs', {originalUrl, blob, type});
+            const workers = urlsPromise.slice(1).map(createWorker);
+            workers.forEach(attachWorkerToPort);
+            if(DEBUG) {
+                console.log('Workers URLs', type, urlsPromise);
+            }
+        } catch(err) {
+            this.log.warn(type, 'additional threaded workers setup skipped', err);
         }
     }
     async registerCryptoWorker() {
@@ -777,13 +804,45 @@ class ApiManagerProxy extends MTProtoMessagePort {
         // constructing a URL dynamically here would emit the source .ts file unchanged.
         const workerUrl = makeWorkerURL(MainWorkerURL);
         workerUrl.searchParams.set(THREADED_WORKER_PROTOCOL_QUERY_PARAM, THREADED_WORKER_PROTOCOL_VERSION + '');
+        const attachDedicatedFallback = (failedSharedWorker) => {
+            try {
+                if(failedSharedWorker?.port) {
+                    this.detachPort(failedSharedWorker.port);
+                }
+            } catch(_err) {}
+            const dedicated = new Worker(workerUrl, {type: 'module'});
+            this.closeMTProtoWorker = () => dedicated.terminate();
+            this.onWorkerFirstMessage(dedicated);
+            this.sendEnvironment();
+        };
         let worker;
-        if (IS_SHARED_WORKER_SUPPORTED) {
-            worker = new SharedWorker(workerUrl, { type: 'module' });
-            this.closeMTProtoWorker = () => worker.port.close();
+        if(IS_SHARED_WORKER_SUPPORTED) {
+            try {
+                worker = new SharedWorker(workerUrl, {type: 'module'});
+                this.closeMTProtoWorker = () => worker.port.close();
+                let fellBack = false;
+                let gotMessage = false;
+                const onFirstMessage = () => {
+                    gotMessage = true;
+                    worker.port.removeEventListener('message', onFirstMessage);
+                };
+                worker.port.addEventListener('message', onFirstMessage);
+                worker.addEventListener('error', (err) => {
+                    if(fellBack || gotMessage) {
+                        return;
+                    }
+                    fellBack = true;
+                    this.log.warn('MTProto SharedWorker failed on startup, falling back to dedicated Worker', err);
+                    attachDedicatedFallback(worker);
+                });
+            } catch(err) {
+                this.log.warn('MTProto SharedWorker constructor failed, falling back to dedicated Worker', err);
+                worker = new Worker(workerUrl, {type: 'module'});
+                this.closeMTProtoWorker = () => worker.terminate();
+            }
         }
         else {
-            worker = new Worker(workerUrl, { type: 'module' });
+            worker = new Worker(workerUrl, {type: 'module'});
             this.closeMTProtoWorker = () => worker.terminate();
         }
         this.onWorkerFirstMessage(worker);

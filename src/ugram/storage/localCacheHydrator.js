@@ -1,22 +1,168 @@
-import {DEFAULT_LOCAL_CACHE_LIMITS, getLocalCacheDb} from '@/ugram/storage/localCacheDb';
+import {
+  DEFAULT_LOCAL_CACHE_LIMITS,
+  getLocalCacheDb,
+  sanitizeForStructuredClone
+} from '@/ugram/storage/localCacheDb';
 
-const IDLE_FLUSH_TIMEOUT_MS = 1500;
-const FALLBACK_DEBOUNCE_MS = 80;
-const PRUNE_WRITE_THRESHOLD = 40;
+export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
+  coalesceDebounceMs: 1500,
+  maxCoalesceWaitMs: 5000,
+  idleTimeoutMs: 1500,
+  pruneMinIntervalMs: 30000,
+  pruneWriteThreshold: 100,
+  workerRpcTimeoutMs: 15000
+};
 
 const pendingQueues = new Map();
 
-function scheduleIdle(callback) {
+let workerInstance = null;
+let workerFailed = false;
+let workerRequestId = 1;
+const workerPendingRequests = new Map();
+let customWorkerFactory = null;
+
+function rejectAllPendingWorkerRequests(reason) {
+  for(const [id, entry] of workerPendingRequests.entries()) {
+    clearTimeout(entry.timeoutId);
+    entry.reject(reason);
+    workerPendingRequests.delete(id);
+  }
+}
+
+function teardownWorker(reason) {
+  if(workerInstance) {
+    try {
+      workerInstance.terminate?.();
+    } catch(_error) {
+      // Ignore termination errors
+    }
+    workerInstance = null;
+  }
+  workerFailed = true;
+  if(reason) {
+    rejectAllPendingWorkerRequests(reason);
+  }
+}
+
+export function setLocalCacheWorkerFactory(factory) {
+  resetLocalCacheWorker();
+  customWorkerFactory = typeof factory === 'function' ? factory : null;
+}
+
+export function resetLocalCacheWorker() {
+  teardownWorker(new Error('[LocalCacheHydrator] Worker reset'));
+  workerFailed = false;
+}
+
+function getLocalCacheWorker() {
+  if(workerFailed) {
+    return null;
+  }
+  if(workerInstance) {
+    return workerInstance;
+  }
+  if(!customWorkerFactory && typeof Worker === 'undefined') {
+    workerFailed = true;
+    return null;
+  }
+  try {
+    const worker = customWorkerFactory ?
+      customWorkerFactory() :
+      new Worker(new URL('./localCache.worker.js', import.meta.url), {type: 'module'});
+    if(!worker || typeof worker.postMessage !== 'function') {
+      workerFailed = true;
+      return null;
+    }
+    const onMessage = (event) => {
+      const data = event?.data;
+      if(!data || data.id === undefined) {
+        return;
+      }
+      const entry = workerPendingRequests.get(data.id);
+      if(!entry) {
+        return;
+      }
+      clearTimeout(entry.timeoutId);
+      workerPendingRequests.delete(data.id);
+      if(data.ok) {
+        entry.resolve(data.result);
+      } else {
+        entry.reject(new Error(data.error || '[LocalCacheWorker] Operation failed'));
+      }
+    };
+    const onError = (err) => {
+      teardownWorker(err instanceof Error ? err : new Error('[LocalCacheWorker] Worker error'));
+    };
+    if(typeof worker.addEventListener === 'function') {
+      worker.addEventListener('message', onMessage);
+      worker.addEventListener('error', onError);
+    } else {
+      worker.onmessage = onMessage;
+      worker.onerror = onError;
+    }
+    workerInstance = worker;
+    return workerInstance;
+  } catch(_error) {
+    workerFailed = true;
+    return null;
+  }
+}
+
+function postToWorker(type, accountNumber, payload) {
+  const worker = getLocalCacheWorker();
+  if(!worker) {
+    return null;
+  }
+  const id = workerRequestId++;
+  return new Promise((resolve, reject) => {
+    const timeoutId = setTimeout(() => {
+      if(workerPendingRequests.delete(id)) {
+        teardownWorker(new Error(`[LocalCacheWorker] Timeout waiting for ${type}`));
+        reject(new Error(`[LocalCacheWorker] Timeout waiting for ${type}`));
+      }
+    }, LOCAL_CACHE_HYDRATOR_DEFAULTS.workerRpcTimeoutMs);
+
+    workerPendingRequests.set(id, {resolve, reject, timeoutId});
+
+    const message = {id, type, accountNumber, payload};
+    try {
+      worker.postMessage(message);
+    } catch(err) {
+      if(err && err.name === 'DataCloneError') {
+        try {
+          worker.postMessage({
+            id,
+            type,
+            accountNumber,
+            payload: sanitizeForStructuredClone(payload)
+          });
+          return;
+        } catch(retryErr) {
+          clearTimeout(timeoutId);
+          workerPendingRequests.delete(id);
+          reject(retryErr);
+          return;
+        }
+      }
+      clearTimeout(timeoutId);
+      workerPendingRequests.delete(id);
+      teardownWorker(err);
+      reject(err);
+    }
+  });
+}
+
+function scheduleAfterIdle(callback) {
   if(typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(() => callback(), {timeout: IDLE_FLUSH_TIMEOUT_MS});
+    const id = requestIdleCallback(() => callback(), {timeout: LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs});
     return () => {
       if(typeof cancelIdleCallback === 'function') {
         cancelIdleCallback(id);
       }
     };
   }
-  const id = setTimeout(() => callback(), FALLBACK_DEBOUNCE_MS);
-  return () => clearTimeout(id);
+  callback();
+  return null;
 }
 
 function extractDialogIndexKey(dialog) {
@@ -48,8 +194,11 @@ function getOrCreateQueue(accountNumber, customDb) {
       deletedDialogs: new Set(),
       peers: new Map(),
       messages: new Map(),
-      cancelScheduled: null,
+      debounceTimer: null,
+      maxWaitTimer: null,
+      cancelIdle: null,
       writesSincePrune: 0,
+      lastPruneAt: 0,
       flushing: null
     };
     pendingQueues.set(key, queue);
@@ -57,11 +206,69 @@ function getOrCreateQueue(accountNumber, customDb) {
   return queue;
 }
 
-async function flushQueue(queue) {
-  if(queue.cancelScheduled) {
-    queue.cancelScheduled();
-    queue.cancelScheduled = null;
+function clearQueueTimers(queue) {
+  if(queue.debounceTimer !== null) {
+    clearTimeout(queue.debounceTimer);
+    queue.debounceTimer = null;
   }
+  if(queue.maxWaitTimer !== null) {
+    clearTimeout(queue.maxWaitTimer);
+    queue.maxWaitTimer = null;
+  }
+  if(queue.cancelIdle) {
+    queue.cancelIdle();
+    queue.cancelIdle = null;
+  }
+}
+
+function shouldRunPrune(queue, writeCount, now = Date.now()) {
+  queue.writesSincePrune += writeCount;
+  if(queue.writesSincePrune < LOCAL_CACHE_HYDRATOR_DEFAULTS.pruneWriteThreshold) {
+    return false;
+  }
+  if(queue.lastPruneAt && (now - queue.lastPruneAt) < LOCAL_CACHE_HYDRATOR_DEFAULTS.pruneMinIntervalMs) {
+    return false;
+  }
+  queue.writesSincePrune = 0;
+  queue.lastPruneAt = now;
+  return true;
+}
+
+async function flushQueueDirect(queue, {dialogs, deletedDialogs, peers, messages, shouldPrune}) {
+  const db = queue.db || getLocalCacheDb(queue.accountNumber);
+  await db.ensureSchemaVersion();
+
+  const ops = [];
+  if(peers.length) {
+    ops.push(db.putMany('peers', peers));
+  }
+  if(dialogs.length) {
+    ops.push(db.putMany('dialogs', dialogs));
+  }
+  if(messages.length) {
+    ops.push(db.putMany('messages', messages));
+  }
+  if(deletedDialogs.length) {
+    ops.push(db.deleteMany('dialogs', deletedDialogs));
+  }
+  await Promise.all(ops);
+
+  if(shouldPrune) {
+    await db.prune();
+  }
+
+  return {
+    flushed: true,
+    dialogs: dialogs.length,
+    peers: peers.length,
+    messages: messages.length,
+    deletedDialogs: deletedDialogs.length,
+    offloaded: false
+  };
+}
+
+async function flushQueue(queue) {
+  clearQueueTimers(queue);
 
   const dialogs = Array.from(queue.dialogs.values());
   const deletedDialogs = Array.from(queue.deletedDialogs.values());
@@ -77,49 +284,37 @@ async function flushQueue(queue) {
     return {flushed: false, dialogs: 0, peers: 0, messages: 0, deletedDialogs: 0};
   }
 
+  const writeCount = dialogs.length + peers.length + messages.length;
+  const shouldPrune = shouldRunPrune(queue, writeCount);
+  const batch = {dialogs, deletedDialogs, peers, messages, shouldPrune};
+
   try {
-    const db = queue.db || getLocalCacheDb(queue.accountNumber);
-    await db.ensureSchemaVersion();
-
-    const ops = [];
-    if(peers.length) {
-      ops.push(db.putMany('peers', peers));
-    }
-    if(dialogs.length) {
-      ops.push(db.putMany('dialogs', dialogs));
-    }
-    if(messages.length) {
-      ops.push(db.putMany('messages', messages));
-    }
-    if(deletedDialogs.length) {
-      ops.push(Promise.all(deletedDialogs.map((peerId) => db.delete('dialogs', peerId))));
-    }
-    await Promise.all(ops);
-
-    queue.writesSincePrune += dialogs.length + peers.length + messages.length;
-    if(queue.writesSincePrune >= PRUNE_WRITE_THRESHOLD) {
-      queue.writesSincePrune = 0;
-      await db.prune();
+    // Offload to dedicated background Worker whenever no customDb is injected
+    if(!queue.db) {
+      const workerPromise = postToWorker('flush', queue.accountNumber, batch);
+      if(workerPromise) {
+        try {
+          const result = await workerPromise;
+          return Object.assign({}, result, {offloaded: true});
+        } catch(_workerErr) {
+          // Graceful fallback to direct LocalCacheDb
+        }
+      }
     }
 
-    return {
-      flushed: true,
-      dialogs: dialogs.length,
-      peers: peers.length,
-      messages: messages.length,
-      deletedDialogs: deletedDialogs.length
-    };
+    return await flushQueueDirect(queue, batch);
   } catch(error) {
     return {flushed: false, dialogs: 0, peers: 0, messages: 0, deletedDialogs: 0, error};
   }
 }
 
-function scheduleQueueFlush(queue) {
-  if(queue.cancelScheduled) {
-    return;
-  }
-  queue.cancelScheduled = scheduleIdle(() => {
-    queue.cancelScheduled = null;
+function triggerScheduledFlush(queue) {
+  clearQueueTimers(queue);
+  const run = () => {
+    queue.cancelIdle = null;
+    if(queue.flushing) {
+      return;
+    }
     const promise = flushQueue(queue);
     queue.flushing = promise;
     promise.finally(() => {
@@ -130,7 +325,25 @@ function scheduleQueueFlush(queue) {
         scheduleQueueFlush(queue);
       }
     });
-  });
+  };
+  queue.cancelIdle = scheduleAfterIdle(run);
+}
+
+function scheduleQueueFlush(queue) {
+  if(queue.debounceTimer !== null) {
+    clearTimeout(queue.debounceTimer);
+  }
+  queue.debounceTimer = setTimeout(() => {
+    queue.debounceTimer = null;
+    triggerScheduledFlush(queue);
+  }, LOCAL_CACHE_HYDRATOR_DEFAULTS.coalesceDebounceMs);
+
+  if(queue.maxWaitTimer === null) {
+    queue.maxWaitTimer = setTimeout(() => {
+      queue.maxWaitTimer = null;
+      triggerScheduledFlush(queue);
+    }, LOCAL_CACHE_HYDRATOR_DEFAULTS.maxCoalesceWaitMs);
+  }
 }
 
 /**
@@ -210,7 +423,8 @@ export async function hydrateColdStart({
 
 /**
  * Schedules a non-blocking background persistence of dialogs and optional peers.
- * Rapid calls coalesce into a single idle-scheduled IndexedDB transaction.
+ * Rapid calls coalesce over a 1500ms trailing debounce window and offload to a
+ * dedicated background Worker so neither the main thread nor MTProto worker blocks.
  */
 export function persistDialogSnapshot({
   accountNumber = 1,
@@ -395,16 +609,25 @@ export async function clearAccountLocalCache(accountNumber = 1, customDb) {
   const key = customDb ? customDb : `account:${accountNumber}`;
   const queue = pendingQueues.get(key);
   if(queue) {
-    if(queue.cancelScheduled) {
-      queue.cancelScheduled();
-      queue.cancelScheduled = null;
-    }
+    clearQueueTimers(queue);
     queue.dialogs.clear();
     queue.deletedDialogs.clear();
     queue.peers.clear();
     queue.messages.clear();
+    queue.writesSincePrune = 0;
   }
   try {
+    if(!customDb) {
+      const workerPromise = postToWorker('clear', accountNumber, {});
+      if(workerPromise) {
+        try {
+          await workerPromise;
+          return true;
+        } catch(_workerErr) {
+          // Graceful fallback to direct LocalCacheDb
+        }
+      }
+    }
     const db = customDb || getLocalCacheDb(accountNumber);
     await db.clear();
     return true;

@@ -2708,10 +2708,43 @@ export class AppImManager extends EventListenerBase {
             });
         }, 250 + 100);
     }
+    async resolvePeerMigratedTo(peerId) {
+        if(!peerId || peerId === NULL_PEER_ID) {
+            return peerId;
+        }
+        // User peers never migrate — avoid an async worker RPC on every private chat click.
+        if(typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0) {
+            return peerId;
+        }
+        // Fast synchronous lookup from main-thread peer mirror / store.
+        const chatId = typeof peerId.toChatId === 'function' ? peerId.toChatId() : Math.abs(peerId);
+        const cachedChat = apiManagerProxy.getChat?.(chatId) || apiManagerProxy.getPeer?.(peerId) || getPeer(peerId);
+        if(cachedChat) {
+            if(cachedChat.migrated_to && cachedChat.pFlags?.deactivated) {
+                return getPeerId(cachedChat.migrated_to) || peerId;
+            }
+            return peerId;
+        }
+        // Uncached group/channel: query worker with a short timeout so a slow/congested
+        // worker never hangs chat opening.
+        const getMigrated = this.managers?.appPeersManager?.getPeerMigratedTo;
+        if(typeof getMigrated !== 'function') {
+            return peerId;
+        }
+        try {
+            const migrated = await Promise.race([
+                Promise.resolve(getMigrated.call(this.managers.appPeersManager, peerId)).catch(() => undefined),
+                pause(150).then(() => undefined)
+            ]);
+            return migrated || peerId;
+        } catch(_err) {
+            return peerId;
+        }
+    }
     async setPeer(options = {}, animate) {
         var _a;
         (_a = options.peerId) !== null && _a !== void 0 ? _a : (options.peerId = NULL_PEER_ID);
-        options.peerId = (await this.managers.appPeersManager.getPeerMigratedTo(options.peerId)) || options.peerId;
+        options.peerId = await this.resolvePeerMigratedTo(options.peerId);
         const { peerId, lastMsgId, threadId } = options;
         // * replenish `min` peer
         if (peerId && options.stack) {
@@ -2803,30 +2836,63 @@ export class AppImManager extends EventListenerBase {
             }
         }
         if (peerId || mediaSizes.activeScreen !== ScreenSize.mobile) {
-            const result = await chat.setPeer(options);
+            let activated = false;
+            let fallbackActivateTimer;
+            const activateChatTab = () => {
+                if(activated) {
+                    return;
+                }
+                activated = true;
+                if(fallbackActivateTimer !== undefined) {
+                    clearTimeout(fallbackActivateTimer);
+                    fallbackActivateTimer = undefined;
+                }
+                if(this.chat !== chat) {
+                    return;
+                }
+                if(isWarmTopLevelSwap) {
+                    this.chatsSelectTab(this.chat, false, true);
+                    this.selectTab(APP_TABS.CHAT, animate);
+                    return;
+                }
+                // window.requestAnimationFrame(() => {
+                setTimeout(() => {
+                    if(this.chat !== chat) {
+                        return;
+                    }
+                    setTimeout(() => {
+                        if(this.chat === chat) {
+                            this.chatsSelectTab(this.chat, undefined);
+                        }
+                    }, 0);
+                    this.selectTab(APP_TABS.CHAT, animate);
+                }, 0);
+            };
+            if(peerId) {
+                // Never let a slow worker/history/background promise make a chat click appear dead.
+                fallbackActivateTimer = setTimeout(activateChatTab, 120);
+            }
+            let result;
+            try {
+                result = await chat.setPeer(options);
+            } catch(err) {
+                this.log?.error?.('chat.setPeer error', err);
+            }
             // * wait for cached render
-            const promise = (result === null || result === void 0 ? void 0 : result.cached) ? result.promise : Promise.resolve();
+            const promise = result?.cached && result.promise ?
+                Promise.resolve(result.promise).catch(noop) :
+                Promise.resolve();
             if (peerId) {
+                const bgReady = this.appChatBackground?.getReadyPromise ?
+                    Promise.race([
+                        Promise.resolve(this.appChatBackground.getReadyPromise()).catch(noop),
+                        pause(60)
+                    ]) :
+                    Promise.resolve();
                 Promise.all([
                     promise,
-                    this.appChatBackground.getReadyPromise()
-                ]).then(() => {
-                    if (this.chat !== chat) {
-                        return;
-                    }
-                    if (isWarmTopLevelSwap) {
-                        this.chatsSelectTab(this.chat, false, true);
-                        this.selectTab(APP_TABS.CHAT, animate);
-                        return;
-                    }
-                    // window.requestAnimationFrame(() => {
-                    setTimeout(() => {
-                        setTimeout(() => {
-                            this.chatsSelectTab(this.chat, undefined);
-                        }, 0);
-                        this.selectTab(APP_TABS.CHAT, animate);
-                    }, 0);
-                });
+                    bgReady
+                ]).then(activateChatTab);
             }
         }
         if (!peerId) {
@@ -2840,7 +2906,7 @@ export class AppImManager extends EventListenerBase {
         if (peerId === NULL_PEER_ID || !peerId) {
             return;
         }
-        peerId = options.peerId = (await this.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
+        peerId = options.peerId = await this.resolvePeerMigratedTo(peerId);
         if (!options.type) {
             if (options.threadId) {
                 if (options.peerId === rootScope.myId) {

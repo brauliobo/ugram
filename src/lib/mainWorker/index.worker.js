@@ -229,9 +229,9 @@ appManagersManager.getManagersByAccount();
 appTabsManager.start();
 let isFirst = true;
 function resetNotificationsCount() {
-    commonStateStorage.set({
+    Promise.resolve(commonStateStorage.set({
         pendingNotifications: {}
-    });
+    })).catch(() => {});
 }
 const autoLockControls = useAutoLock({
     getIsLocked: () => isLocked,
@@ -258,11 +258,15 @@ const onTabConnect = (source) => {
     }
     else {
         callbackify(appManagersManager.getManagersByAccount(), (managers) => {
-            for (const key in managers) {
+            for(const key in managers) {
                 const accountNumber = key;
-                managers[accountNumber].thumbsStorage.mirrorAll(source);
-                managers[accountNumber].appPeersManager.mirrorAllPeers(source);
-                managers[accountNumber].appMessagesManager.mirrorAllMessages(source);
+                try {
+                    managers[accountNumber].thumbsStorage.mirrorAll(source);
+                    managers[accountNumber].appPeersManager.mirrorAllPeers(source);
+                    managers[accountNumber].appMessagesManager.mirrorAllMessages(source);
+                } catch(err) {
+                    log.error('onTabConnect mirror failed for account', accountNumber, err);
+                }
             }
         });
     }
