@@ -1,18 +1,16 @@
 const {randomUUID} = require('node:crypto');
 const path = require('node:path');
+const {
+  BRIDGE_CHANNELS,
+  formatShareText,
+  isWindowUsable,
+  parseHttpUrl,
+  VALID_SHARE_TARGETS
+} = require('./multimodalConstants');
 
 const MAX_HISTORY_ITEMS = 50;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const VALID_TARGETS = new Set(['telegram', 'x', 'whatsapp', 'bridge']);
-
-const BRIDGE_CHANNELS = {
-  share:        'ugram-bridge-share',
-  getHistory:   'ugram-bridge-get-history',
-  clearHistory: 'ugram-bridge-clear-history',
-  deliver:      'ugram-bridge-deliver',
-  incoming:     'ugram-bridge-incoming',
-  updated:      'ugram-bridge-updated'
-};
+const formatClipboardText = formatShareText;
 
 const MIME_EXTENSIONS = {
   'image/png':  'png',
@@ -65,7 +63,7 @@ function normalizeShareInput(input) {
     throw new Error('Share payload must be an object');
   }
 
-  const target = typeof input.target === 'string' && VALID_TARGETS.has(input.target)
+  const target = typeof input.target === 'string' && VALID_SHARE_TARGETS.has(input.target)
     ? input.target
     : 'telegram';
   const source = typeof input.source === 'string' && input.source.trim()
@@ -92,30 +90,13 @@ function normalizeShareInput(input) {
   };
 }
 
-function formatClipboardText(item) {
-  const parts = [];
-  if(item.text) {
-    parts.push(item.text);
-  }
-  if(item.url && !item.text.includes(item.url)) {
-    parts.push(item.url);
-  }
-  return parts.join('\n') || item.title || '';
-}
-
 async function fetchImageAsFile(srcURL, fetchImpl) {
-  if(typeof srcURL !== 'string' || !srcURL.trim() || typeof fetchImpl !== 'function') {
+  if(typeof fetchImpl !== 'function') {
     return null;
   }
 
-  let parsed;
-  try {
-    parsed = new URL(srcURL);
-  } catch(error) {
-    return null;
-  }
-
-  if(parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+  const parsed = parseHttpUrl(srcURL);
+  if(!parsed) {
     return null;
   }
 
@@ -163,7 +144,7 @@ function createShareBridge({
   }
 
   function emitUpdated(latest = null) {
-    if(!mainWindow || mainWindow.isDestroyed?.()) {
+    if(!isWindowUsable(mainWindow)) {
       return;
     }
 
@@ -209,7 +190,7 @@ function createShareBridge({
       throw new Error(`Share item not found: ${String(itemOrId)}`);
     }
 
-    const target = typeof options?.target === 'string' && VALID_TARGETS.has(options.target)
+    const target = typeof options?.target === 'string' && VALID_SHARE_TARGETS.has(options.target)
       ? options.target
       : item.target;
     item.target = target;
@@ -226,7 +207,7 @@ function createShareBridge({
         await multimodal.switchMode('telegram');
       }
 
-      if(mainWindow && !mainWindow.isDestroyed?.()) {
+      if(isWindowUsable(mainWindow)) {
         mainWindow.webContents?.send?.(BRIDGE_CHANNELS.incoming, item);
       }
 

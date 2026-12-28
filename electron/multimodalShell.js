@@ -1,44 +1,19 @@
 const path = require('node:path');
+const {
+  clampBounds,
+  EXTERNAL_SERVICE_CONFIG,
+  isAllowedServiceUrl,
+  isExternalMode,
+  isValidMode,
+  isWindowUsable,
+  MULTIMODAL_CHANNELS,
+  MULTIMODAL_MODES,
+  normalizeTargetMode,
+  parseHttpUrl,
+  SERVICE_INTERNAL_CHANNELS
+} = require('./multimodalConstants');
 
-const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp'];
 const MAX_CONSOLE_ENTRIES = 200;
-
-const EXTERNAL_SERVICE_CONFIG = {
-  x: {
-    mode:         'x',
-    title:        'X',
-    url:          'https://x.com/home',
-    partition:    'persist:ugram-x',
-    allowedHosts: ['x.com', 'twitter.com', 'accounts.google.com', 'appleid.apple.com']
-  },
-  whatsapp: {
-    mode:         'whatsapp',
-    title:        'WhatsApp',
-    url:          'https://web.whatsapp.com/',
-    partition:    'persist:ugram-whatsapp',
-    allowedHosts: ['web.whatsapp.com', 'whatsapp.com']
-  }
-};
-
-const MULTIMODAL_CHANNELS = {
-  getState:          'ugram-multimodal-get-state',
-  switchMode:        'ugram-multimodal-switch-mode',
-  setBounds:         'ugram-multimodal-set-bounds',
-  setOverlayVisible: 'ugram-multimodal-set-overlay-visible',
-  navigate:          'ugram-multimodal-navigate',
-  reload:            'ugram-multimodal-reload',
-  goBack:            'ugram-multimodal-go-back',
-  goForward:         'ugram-multimodal-go-forward',
-  openExternalView:  'ugram-multimodal-open-external-view',
-  stateChanged:      'ugram-multimodal-state-changed'
-};
-
-const SERVICE_INTERNAL_CHANNELS = {
-  badge:              'ugram-service-badge',
-  share:              'ugram-service-share',
-  receiveShare:       'ugram-service-receive-share',
-  receiveShareResult: 'ugram-service-receive-share-result'
-};
 
 const ALLOWED_SERVICE_PERMISSIONS = new Set([
   'media',
@@ -68,54 +43,6 @@ function computeCleanUserAgent(rawUserAgent) {
     .replace(/\s*ugram\/[^\s]+/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
-}
-
-function isValidMode(mode) {
-  return MULTIMODAL_MODES.includes(mode);
-}
-
-function isExternalMode(mode) {
-  return Object.prototype.hasOwnProperty.call(EXTERNAL_SERVICE_CONFIG, mode);
-}
-
-function isAllowedServiceUrl(mode, urlString) {
-  const config = EXTERNAL_SERVICE_CONFIG[mode];
-  if(!config || typeof urlString !== 'string') {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(urlString);
-    if(parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return false;
-    }
-
-    const hostname = parsed.hostname.toLowerCase();
-    return config.allowedHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
-  } catch(error) {
-    return false;
-  }
-}
-
-function clampBounds(rect) {
-  if(!rect || typeof rect !== 'object') {
-    return {x: 0, y: 0, width: 0, height: 0};
-  }
-
-  const toNonNegativeInt = (value) => {
-    const numeric = Number(value);
-    if(!Number.isFinite(numeric)) {
-      return 0;
-    }
-    return Math.max(0, Math.round(numeric));
-  };
-
-  return {
-    x:      toNonNegativeInt(rect.x),
-    y:      toNonNegativeInt(rect.y),
-    width:  toNonNegativeInt(rect.width),
-    height: toNonNegativeInt(rect.height)
-  };
 }
 
 function normalizeConsoleEntry(event, legacyLevel, legacyMessage, legacyLine, legacySourceId) {
@@ -304,7 +231,7 @@ function createMultimodalShell({
     const meta = viewMeta[mode];
 
     if(mode === 'telegram') {
-      const wc = !mainWindow?.isDestroyed?.() ? mainWindow.webContents : null;
+      const wc = isWindowUsable(mainWindow) ? mainWindow.webContents : null;
       const nav = getNavigationFlags(wc);
 
       return {
@@ -362,7 +289,7 @@ function createMultimodalShell({
   }
 
   function emitStateChange() {
-    if(destroyed || !mainWindow || mainWindow.isDestroyed?.()) {
+    if(destroyed || !isWindowUsable(mainWindow)) {
       return;
     }
 
@@ -370,7 +297,7 @@ function createMultimodalShell({
   }
 
   function syncViewLayout() {
-    if(destroyed || !mainWindow || mainWindow.isDestroyed?.()) {
+    if(destroyed || !isWindowUsable(mainWindow)) {
       return;
     }
 
@@ -613,18 +540,19 @@ function createMultimodalShell({
   }
 
   function getWebContents(target = 'telegram', {createIfMissing = true} = {}) {
-    if(target === 'telegram' || target === 'main') {
-      if(!mainWindow || mainWindow.isDestroyed?.()) {
+    const normalizedTarget = normalizeTargetMode(target);
+    if(normalizedTarget === 'telegram') {
+      if(!isWindowUsable(mainWindow)) {
         throw new Error('Main window is not available');
       }
       return mainWindow.webContents;
     }
 
-    if(!isExternalMode(target)) {
+    if(!isExternalMode(normalizedTarget)) {
       throw new Error(`Unsupported target view: ${target}`);
     }
 
-    const view = createIfMissing ? ensureView(target) : views.get(target);
+    const view = createIfMissing ? ensureView(normalizedTarget) : views.get(normalizedTarget);
     if(!view || view.webContents?.isDestroyed?.()) {
       return null;
     }
@@ -669,22 +597,22 @@ function createMultimodalShell({
       throw new Error('Navigation URL must be a non-empty string');
     }
 
-    let parsed;
-    try {
-      parsed = new URL(url);
-    } catch(error) {
-      throw new Error(`Invalid navigation URL: ${url}`);
-    }
-
-    if(parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      throw new Error(`Unsupported URL protocol: ${parsed.protocol}`);
+    const parsed = parseHttpUrl(url);
+    if(!parsed) {
+      let rawProtocol;
+      try {
+        rawProtocol = new URL(url).protocol;
+      } catch(error) {
+        throw new Error(`Invalid navigation URL: ${url}`);
+      }
+      throw new Error(`Unsupported URL protocol: ${rawProtocol}`);
     }
 
     const wc = getWebContents(target, {createIfMissing: true});
     await wc.loadURL(parsed.toString());
     emitStateChange();
 
-    return buildViewSummary(target === 'main' ? 'telegram' : target);
+    return buildViewSummary(normalizeTargetMode(target));
   }
 
   function reload(target = 'telegram', options = {}) {
@@ -695,13 +623,14 @@ function createMultimodalShell({
       wc.reload?.();
     }
 
-    return buildViewSummary(target === 'main' ? 'telegram' : target);
+    return buildViewSummary(normalizeTargetMode(target));
   }
 
   function goBack(target = 'telegram') {
     const wc = getWebContents(target, {createIfMissing: false});
+    const normalized = normalizeTargetMode(target);
     if(!wc) {
-      return buildViewSummary(target);
+      return buildViewSummary(normalized);
     }
 
     if(wc.navigationHistory?.canGoBack?.()) {
@@ -710,13 +639,14 @@ function createMultimodalShell({
       wc.goBack();
     }
 
-    return buildViewSummary(target === 'main' ? 'telegram' : target);
+    return buildViewSummary(normalized);
   }
 
   function goForward(target = 'telegram') {
     const wc = getWebContents(target, {createIfMissing: false});
+    const normalized = normalizeTargetMode(target);
     if(!wc) {
-      return buildViewSummary(target);
+      return buildViewSummary(normalized);
     }
 
     if(wc.navigationHistory?.canGoForward?.()) {
@@ -725,7 +655,7 @@ function createMultimodalShell({
       wc.goForward();
     }
 
-    return buildViewSummary(target === 'main' ? 'telegram' : target);
+    return buildViewSummary(normalized);
   }
 
   function openExternalView(target) {
@@ -746,7 +676,7 @@ function createMultimodalShell({
   function openDevTools(target = 'telegram', options = {}) {
     const wc = getWebContents(target, {createIfMissing: true});
     wc.openDevTools?.({mode: options?.mode || 'detach'});
-    return {target: target === 'main' ? 'telegram' : target, opened: true};
+    return {target: normalizeTargetMode(target), opened: true};
   }
 
   async function injectScript(target, code) {
@@ -821,7 +751,7 @@ function createMultimodalShell({
       return result;
     }
 
-    const normalizedTarget = target === 'main' ? 'telegram' : target;
+    const normalizedTarget = normalizeTargetMode(target);
     if(!isValidMode(normalizedTarget)) {
       throw new Error(`Unsupported console target: ${target}`);
     }
@@ -933,7 +863,7 @@ function createMultimodalShell({
       registeredHandlers.length = 0;
     }
 
-    const contentView = !mainWindow?.isDestroyed?.() ? mainWindow.contentView : null;
+    const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
     for(const [mode, view] of views.entries()) {
       if(mountedViews.has(mode)) {
         try {

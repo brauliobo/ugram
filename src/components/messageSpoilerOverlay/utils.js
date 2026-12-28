@@ -1,9 +1,12 @@
-import { animate } from '@helpers/animation';
+import {animate} from '@helpers/animation';
 import deferredPromise from '@helpers/cancellablePromise';
-import { unwrapEasing } from '@helpers/easings';
+import {unwrapEasing} from '@helpers/easings';
 import themeController from '@helpers/themeController';
-import { logger } from '@lib/logger';
+import {logger} from '@lib/logger';
+import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
 export const UnwrapEasing = unwrapEasing;
+export const UNWRAPPED_TIMEOUT_MS = 10e3;
+export const OVERLAY_HEIGHT_STEP = 256;
 const MAX_SPACE_BETWEEN_SPOILER_LINES = 2;
 const RESIZE_PAINT_CHECK_ATTEMPTS = 100;
 const RESIZE_PAINT_SKIP_FRAMES = 5;
@@ -27,7 +30,6 @@ export function getActualRectForCustomRect(parentRect, rect) {
 export function computeMaxDistToMargin(e, parentRect, rects) {
     const actualRects = rects.map((rect) => getActualRectForCustomRect(parentRect, rect));
     return Math.max(...actualRects.map((rect) => Math.max(Math.hypot(e.clientX - rect.left, e.clientY - rect.top), Math.hypot(e.clientX - rect.left, e.clientY - (rect.top + rect.height)), Math.hypot(e.clientX - (rect.left + rect.width), e.clientY - rect.top), Math.hypot(e.clientX - (rect.left + rect.width), e.clientY - (rect.top + rect.height)))));
-    ;
 }
 // * the worker's dust (`dust`) gathers into the letters on the way, which takes longer than the classic reveal of the
 // * legacy path
@@ -155,4 +157,101 @@ export function adjustSpaceBetweenCloseRects(rects) {
         }
     }
     return rects;
+}
+
+export function getOverlaySize(rect, dpr) {
+  return {
+    width: Math.round(rect.width * dpr),
+    height: Math.round(Math.ceil(rect.height / OVERLAY_HEIGHT_STEP) * OVERLAY_HEIGHT_STEP * dpr)
+  };
+}
+
+export function getSpoilerSpanRects(messageElement, parentElement) {
+  const parentRect = parentElement.getBoundingClientRect();
+  const spoilers = Array.from(messageElement.querySelectorAll('.spoiler-text'));
+  return adjustSpaceBetweenCloseRects(
+    spoilers.flatMap((spoiler) => getCustomDOMRectsForSpoilerSpan(spoiler, parentRect))
+  );
+}
+
+export function getOverlayBackgroundColor(messageElement) {
+  const targetElement = messageElement.parentElement;
+  return targetElement ? window.getComputedStyle(targetElement).backgroundColor : 'transparent';
+}
+
+export function buildSpoilerGlyphsKey(messageElement, spanRects, width, height) {
+  const text = Array.from(messageElement.querySelectorAll('.spoiler-text'), (span) => span.textContent).join('\n');
+  const rectsKey = spanRects
+    .map((spanRect) => Math.round(spanRect.left) + ',' + Math.round(spanRect.top) + ',' + Math.round(spanRect.width))
+    .join(';');
+  return width + 'x' + height + ':' + text + ':' + rectsKey;
+}
+
+export function drawSpoilerRects({
+  ctx,
+  offScreenCtx,
+  offScreenCanvas,
+  spanRects,
+  backgroundColor,
+  particleColor,
+  sourceCanvas,
+  clickCoordinates,
+  unwrapProgress,
+  dpr
+}) {
+  if(!spanRects) return;
+  const timesDpr = (...values) => values.map((value) => value * dpr);
+
+  for(const rect of spanRects) {
+    const x = rect.left;
+    const y = Math.max(0, rect.top);
+    const dw = rect.width;
+    const dh = rect.height;
+
+    ctx.fillStyle = rect.color || backgroundColor;
+    ctx.fillRect(...timesDpr(x, y, dw, dh));
+
+    if(!sourceCanvas) continue;
+
+    offScreenCtx.clearRect(...timesDpr(x, y, dw, dh));
+    if(!clickCoordinates) {
+      drawImageFromSource(offScreenCtx, sourceCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
+    } else {
+      const scaledProgress = unwrapProgress ** 2 * 0.4;
+      drawImageFromSource(
+        offScreenCtx,
+        sourceCanvas,
+        ...timesDpr(
+          x + (clickCoordinates[0] - x) * scaledProgress,
+          y + (clickCoordinates[1] - y) * scaledProgress,
+          dw * (1 - scaledProgress),
+          dh * (1 - scaledProgress),
+          x,
+          y,
+          dw,
+          dh
+        )
+      );
+    }
+
+    offScreenCtx.globalCompositeOperation = 'source-atop';
+    offScreenCtx.fillStyle = particleColor;
+    offScreenCtx.fillRect(...timesDpr(x, y, dw, dh));
+    offScreenCtx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(offScreenCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
+  }
+}
+
+export function drawSpoilerClippingCircle({ctx, clickCoordinates, maxDist, unwrapProgress, dpr}) {
+  if(!clickCoordinates || !maxDist) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = 'white';
+  ctx.shadowBlur = maxDist / 3.5 * dpr * unwrapProgress;
+  ctx.shadowColor = 'white';
+  ctx.beginPath();
+  ctx.arc(clickCoordinates[0] * dpr, clickCoordinates[1] * dpr, maxDist * unwrapProgress * dpr, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 }

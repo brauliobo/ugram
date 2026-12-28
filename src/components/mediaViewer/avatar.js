@@ -5,7 +5,6 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import confirmationPopup from '@components/confirmationPopup';
-import overlayAvatarVideoOnMover from '@components/mediaViewer/avatarVideo';
 import { i18n } from '@lib/langPack';
 export default class AppMediaViewerAvatar extends AppMediaViewerBase {
     constructor(peerId, fallbackPhotoId) {
@@ -97,7 +96,6 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             const _super = Object.create(null, {
                 _openMedia: { get: () => super._openMedia }
             });
-            var _b, _c;
             if (this.setMoverPromise)
                 return this.setMoverPromise;
             const [photo, canDelete] = await Promise.all([
@@ -124,17 +122,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             this.target.photo = photo;
             // Animated profile photo — overlay a looping muted video on top of the
             // static image once the open/move animation has settled.
-            (_b = this.videoAvatarCleanup) === null || _b === void 0 ? void 0 : _b.call(this);
-            this.videoAvatarCleanup = undefined;
-            if ((_c = photo.video_sizes) === null || _c === void 0 ? void 0 : _c.length) {
-                Promise.resolve(ret).then(() => {
-                    var _a;
-                    // Bail if the viewer navigated to a different photo while opening.
-                    if (((_a = this.target) === null || _a === void 0 ? void 0 : _a.photoId) !== photo.id || !this.content.mover)
-                        return;
-                    this.videoAvatarCleanup = overlayAvatarVideoOnMover(this.content.mover, photo);
-                });
-            }
+            this.attachVideoAvatarOverlay(photo, ret, () => this.target?.photoId === photo.id);
             return ret;
         }
     setAuthorInfo(fromId, timestamp) {
@@ -163,11 +151,5 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 return i18n('Of', [index + 1, total]);
         }
         return undefined;
-    }
-    close(e) {
-        var _a;
-        (_a = this.videoAvatarCleanup) === null || _a === void 0 ? void 0 : _a.call(this);
-        this.videoAvatarCleanup = undefined;
-        return super.close(e);
     }
 }

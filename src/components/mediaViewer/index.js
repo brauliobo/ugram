@@ -12,7 +12,6 @@ import appImManager from '@lib/appImManager';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import AppMediaViewerBase, { MEDIA_VIEWER_CLASSNAME } from '@components/mediaViewer/base';
-import overlayAvatarVideoOnMover from '@components/mediaViewer/avatarVideo';
 import PopupDeleteMessages from '@components/popups/deleteMessages';
 import showForwardPopup from '@components/popups/forward';
 import Scrollable from '@components/scrollable';
@@ -509,7 +508,6 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.wholeDiv.classList.toggle('no-forwards', options.cantDownload);
     }
     openMedia({ message, index, target, fromRight = 0, reverse = false, prevTargets = [], nextTargets = [], mediaTimestamp }) {
-        var _a, _b;
         if (this.setMoverPromise)
             return this.setMoverPromise;
         const mid = message.mid;
@@ -592,24 +590,8 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         // Animated avatar (a profile/chat photo with video_sizes — e.g. a group /
         // channel avatar-change service message): overlay the looping video on the
         // still image once the open/move animation settles, like the avatar viewer.
-        (_a = this.videoAvatarCleanup) === null || _a === void 0 ? void 0 : _a.call(this);
-        this.videoAvatarCleanup = undefined;
-        if ((media === null || media === void 0 ? void 0 : media._) === 'photo' && ((_b = media.video_sizes) === null || _b === void 0 ? void 0 : _b.length)) {
-            const photo = media;
-            Promise.resolve(promise).then(() => {
-                var _a;
-                if (((_a = this.target) === null || _a === void 0 ? void 0 : _a.message) !== message || !this.content.mover)
-                    return;
-                this.videoAvatarCleanup = overlayAvatarVideoOnMover(this.content.mover, photo);
-            });
-        }
+        this.attachVideoAvatarOverlay(media, promise, () => this.target?.message === message);
         return promise;
-    }
-    close(e) {
-        var _a;
-        (_a = this.videoAvatarCleanup) === null || _a === void 0 ? void 0 : _a.call(this);
-        this.videoAvatarCleanup = undefined;
-        return super.close(e);
     }
     static isMediaCompatibleForDocumentViewer(media) {
         return (media._ === 'photo' || MEDIA_MIME_TYPES_SUPPORTED.has(media.mime_type) && media.size <= MAX_FILE_SAVE_SIZE);

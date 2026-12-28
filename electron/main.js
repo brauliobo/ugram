@@ -18,6 +18,7 @@ const {
 } = require('electron');
 const {startDevControl} = require('./devControl');
 const {configureDisplayBackend} = require('./displayBackend');
+const {isPathInside, isWindowUsable} = require('./multimodalConstants');
 const {createMultimodalShell} = require('./multimodalShell');
 const {createShareBridge} = require('./shareBridge');
 const {
@@ -59,12 +60,6 @@ function getDistPath() {
   return path.join(app.getAppPath(), 'dist');
 }
 
-function isSafeFilePath(filePath, rootPath) {
-  const relativePath = path.relative(rootPath, filePath);
-
-  return relativePath === '' || (!relativePath.startsWith('..') && !path.isAbsolute(relativePath));
-}
-
 function canOpenExternally(url) {
   return ['https:', 'http:', 'mailto:', 'tg:'].includes(url.protocol);
 }
@@ -104,7 +99,7 @@ async function handleAppProtocol(request) {
     const relativePath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const filePath     = path.normalize(path.join(distPath, relativePath));
 
-    if(!isSafeFilePath(filePath, distPath)) {
+    if(!isPathInside(filePath, distPath)) {
       return new Response('Not found', {status: 404});
     }
 
@@ -118,7 +113,7 @@ async function handleAppProtocol(request) {
 }
 
 function showWindow(mainWindow) {
-  if(!mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+  if(isWindowUsable(mainWindow) && !mainWindow.isVisible()) {
     mainWindow.show();
   }
 }
@@ -272,7 +267,7 @@ app.whenReady().then(async() => {
     metadataPath:    DEV_CONTROL_METADATA_PATH,
     rootDir:         path.resolve(__dirname, '..'),
     getApp:          () => app,
-    getWindow:       () => (currentMainWindow && !currentMainWindow.isDestroyed())
+    getWindow:       () => isWindowUsable(currentMainWindow)
       ? currentMainWindow
       : BrowserWindow.getAllWindows()[0],
     getMultimodal:   () => currentMultimodal,

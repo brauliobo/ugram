@@ -136,6 +136,10 @@ function focusAndMoveCaretToEnd(element) {
   }
 }
 
+function readElementText(element) {
+  return element.value !== undefined ? String(element.value) : (element.textContent || '');
+}
+
 function insertTextIntoComposer(element, text) {
   if(!element || !text) {
     return false;
@@ -143,7 +147,7 @@ function insertTextIntoComposer(element, text) {
 
   focusAndMoveCaretToEnd(element);
 
-  const beforeText = element.value !== undefined ? String(element.value) : (element.textContent || '');
+  const beforeText = readElementText(element);
   let inserted = false;
 
   try {
@@ -152,8 +156,7 @@ function insertTextIntoComposer(element, text) {
     inserted = false;
   }
 
-  const afterExecText = element.value !== undefined ? String(element.value) : (element.textContent || '');
-  if(inserted && afterExecText !== beforeText) {
+  if(inserted && readElementText(element) !== beforeText) {
     return true;
   }
 
@@ -167,8 +170,7 @@ function insertTextIntoComposer(element, text) {
     element.dispatchEvent(beforeInput);
   } catch(error) {}
 
-  const afterInputText = element.value !== undefined ? String(element.value) : (element.textContent || '');
-  if(afterInputText !== beforeText) {
+  if(readElementText(element) !== beforeText) {
     return true;
   }
 
@@ -183,8 +185,7 @@ function insertTextIntoComposer(element, text) {
     element.dispatchEvent(pasteEvent);
   } catch(error) {}
 
-  const afterPasteText = element.value !== undefined ? String(element.value) : (element.textContent || '');
-  return afterPasteText !== beforeText || inserted;
+  return readElementText(element) !== beforeText || inserted;
 }
 
 function attachFilesToComposer(element, fileDescriptors) {
@@ -225,6 +226,19 @@ function attachFilesToComposer(element, fileDescriptors) {
   return files.length;
 }
 
+function deliverToComposer(composer, composeText, files) {
+  const attachedCount = attachFilesToComposer(composer, files);
+  if(composeText) {
+    insertTextIntoComposer(composer, composeText);
+  }
+
+  return {
+    delivered: true,
+    method:    attachedCount > 0 ? 'composer+files' : 'composer',
+    reason:    null
+  };
+}
+
 function deliverToX(item) {
   const composeText = buildShareText(item);
   const files = Array.isArray(item?.files) ? item.files : [];
@@ -233,16 +247,7 @@ function deliverToX(item) {
   );
 
   if(composer) {
-    const attachedCount = attachFilesToComposer(composer, files);
-    if(composeText) {
-      insertTextIntoComposer(composer, composeText);
-    }
-
-    return {
-      delivered: true,
-      method:    attachedCount > 0 ? 'composer+files' : 'composer',
-      reason:    null
-    };
+    return deliverToComposer(composer, composeText, files);
   }
 
   if(files.length > 0) {
@@ -278,16 +283,7 @@ function deliverToWhatsApp(item) {
     };
   }
 
-  const attachedCount = attachFilesToComposer(composer, files);
-  if(composeText) {
-    insertTextIntoComposer(composer, composeText);
-  }
-
-  return {
-    delivered: true,
-    method:    attachedCount > 0 ? 'composer+files' : 'composer',
-    reason:    null
-  };
+  return deliverToComposer(composer, composeText, files);
 }
 
 function handleIncomingShare({mode, item}) {

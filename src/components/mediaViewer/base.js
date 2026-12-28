@@ -70,6 +70,7 @@ import { pinObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
+import overlayAvatarVideoOnMover from '@components/mediaViewer/avatarVideo';
 import {loadMediaViewerStoryboard} from '@components/mediaViewer/storyboard';
 const ZOOM_STEP = 0.5;
 const ZOOM_INITIAL_VALUE = 1;
@@ -815,8 +816,23 @@ class AppMediaViewerBase extends EventListenerBase {
         const btnMenuToggle = ButtonMenuToggle({ buttonOptions: { onlyMobile: true }, direction: 'bottom-left', buttons });
         this.topbar.append(btnMenuToggle);
     }
+    clearVideoAvatarOverlay() {
+        this.videoAvatarCleanup?.();
+        this.videoAvatarCleanup = undefined;
+    }
+    attachVideoAvatarOverlay(photo, openPromise, isStillCurrent) {
+        this.clearVideoAvatarOverlay();
+        if(photo?._ === 'photo' && photo.video_sizes?.length) {
+            Promise.resolve(openPromise).then(() => {
+                if(!isStillCurrent() || !this.content.mover)
+                    return;
+                this.videoAvatarCleanup = overlayAvatarVideoOnMover(this.content.mover, photo);
+            });
+        }
+    }
     close(e) {
         var _a, _b, _c, _d;
+        this.clearVideoAvatarOverlay();
         (_a = this.adminPanelMount) === null || _a === void 0 ? void 0 : _a.unmount();
         this.adminPanelMount = undefined;
         if (e) {

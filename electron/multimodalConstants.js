@@ -1,0 +1,155 @@
+const path = require('node:path');
+
+const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp'];
+const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
+const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
+
+const EXTERNAL_SERVICE_CONFIG = {
+  x: {
+    mode:         'x',
+    title:        'X',
+    url:          'https://x.com/home',
+    partition:    'persist:ugram-x',
+    allowedHosts: ['x.com', 'twitter.com', 'accounts.google.com', 'appleid.apple.com']
+  },
+  whatsapp: {
+    mode:         'whatsapp',
+    title:        'WhatsApp',
+    url:          'https://web.whatsapp.com/',
+    partition:    'persist:ugram-whatsapp',
+    allowedHosts: ['web.whatsapp.com', 'whatsapp.com']
+  }
+};
+
+const MULTIMODAL_CHANNELS = {
+  getState:          'ugram-multimodal-get-state',
+  switchMode:        'ugram-multimodal-switch-mode',
+  setBounds:         'ugram-multimodal-set-bounds',
+  setOverlayVisible: 'ugram-multimodal-set-overlay-visible',
+  navigate:          'ugram-multimodal-navigate',
+  reload:            'ugram-multimodal-reload',
+  goBack:            'ugram-multimodal-go-back',
+  goForward:         'ugram-multimodal-go-forward',
+  openExternalView:  'ugram-multimodal-open-external-view',
+  stateChanged:      'ugram-multimodal-state-changed'
+};
+
+const SERVICE_INTERNAL_CHANNELS = {
+  badge:              'ugram-service-badge',
+  share:              'ugram-service-share',
+  receiveShare:       'ugram-service-receive-share',
+  receiveShareResult: 'ugram-service-receive-share-result'
+};
+
+const BRIDGE_CHANNELS = {
+  share:        'ugram-bridge-share',
+  getHistory:   'ugram-bridge-get-history',
+  clearHistory: 'ugram-bridge-clear-history',
+  deliver:      'ugram-bridge-deliver',
+  incoming:     'ugram-bridge-incoming',
+  updated:      'ugram-bridge-updated'
+};
+
+function isValidMode(mode) {
+  return MULTIMODAL_MODES.includes(mode);
+}
+
+function isExternalMode(mode) {
+  return Object.prototype.hasOwnProperty.call(EXTERNAL_SERVICE_CONFIG, mode);
+}
+
+function normalizeTargetMode(target = 'telegram') {
+  const value = target || 'telegram';
+  return value === 'main' ? 'telegram' : value;
+}
+
+function isWindowUsable(win) {
+  return Boolean(win && !win.isDestroyed?.());
+}
+
+function parseHttpUrl(urlString) {
+  if(typeof urlString !== 'string' || !urlString.trim()) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(urlString);
+    if(parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    return parsed;
+  } catch(error) {
+    return null;
+  }
+}
+
+function isAllowedServiceUrl(mode, urlString) {
+  const config = EXTERNAL_SERVICE_CONFIG[mode];
+  if(!config) {
+    return false;
+  }
+
+  const parsed = parseHttpUrl(urlString);
+  if(!parsed) {
+    return false;
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  return config.allowedHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+}
+
+function isPathInside(candidatePath, baseDir) {
+  const relative = path.relative(baseDir, candidatePath);
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+function clampBounds(rect) {
+  if(!rect || typeof rect !== 'object') {
+    return {x: 0, y: 0, width: 0, height: 0};
+  }
+
+  const toNonNegativeInt = (value) => {
+    const numeric = Number(value);
+    if(!Number.isFinite(numeric)) {
+      return 0;
+    }
+    return Math.max(0, Math.round(numeric));
+  };
+
+  return {
+    x:      toNonNegativeInt(rect.x),
+    y:      toNonNegativeInt(rect.y),
+    width:  toNonNegativeInt(rect.width),
+    height: toNonNegativeInt(rect.height)
+  };
+}
+
+function formatShareText(item) {
+  const parts = [];
+  if(item?.text) {
+    parts.push(item.text);
+  }
+  if(item?.url && !String(item.text || '').includes(item.url)) {
+    parts.push(item.url);
+  }
+  return parts.join('\n') || item?.title || '';
+}
+
+module.exports = {
+  BRIDGE_CHANNELS,
+  clampBounds,
+  EXTERNAL_SERVICE_CONFIG,
+  formatShareText,
+  isAllowedServiceUrl,
+  isExternalMode,
+  isPathInside,
+  isValidMode,
+  isWindowUsable,
+  MULTIMODAL_CHANNELS,
+  MULTIMODAL_MODES,
+  normalizeTargetMode,
+  parseHttpUrl,
+  SERVICE_INTERNAL_CHANNELS,
+  SHARE_TARGETS,
+  VALID_SHARE_TARGETS
+};

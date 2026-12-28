@@ -1,20 +1,25 @@
-import multimodalController, {composeShareText, isValidMode} from '@/ugram/multimodal/controller';
+import {composeShareText, inferShareKind, isValidMode} from '@/ugram/multimodal/constants';
+import multimodalController from '@/ugram/multimodal/controller';
 
 const TELEGRAM_BRIDGE_STATE_KEY = Symbol.for('ugram.telegramBridge.state');
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 const MEDIA_DOWNLOAD_TIMEOUT_MS = 6000;
+
+async function resolveGlobalOrImport(globalKey, loader) {
+  if(typeof window !== 'undefined' && window[globalKey]) {
+    return window[globalKey];
+  }
+  const mod = await loader();
+  return mod.default;
+}
 
 const defaultServices = Object.freeze({
   async getSharingPicker() {
     const mod = await import('@components/popups/pickUser');
     return mod.showSharingPicker2Popup;
   },
-  async getAppImManager() {
-    if(typeof window !== 'undefined' && window.appImManager) {
-      return window.appImManager;
-    }
-    const mod = await import('@lib/appImManager');
-    return mod.default;
+  getAppImManager() {
+    return resolveGlobalOrImport('appImManager', () => import('@lib/appImManager'));
   },
   async getPopupDeps() {
     const [popupMod, newMediaMod, mimeSupportMod, getFileMimeMod, movMod] = await Promise.all([
@@ -32,23 +37,15 @@ const defaultServices = Object.freeze({
       isConvertibleMov: movMod.isConvertibleMov
     };
   },
-  async getAppDownloadManager() {
-    if(typeof window !== 'undefined' && window.appDownloadManager) {
-      return window.appDownloadManager;
-    }
-    const mod = await import('@lib/appDownloadManager');
-    return mod.default;
+  getAppDownloadManager() {
+    return resolveGlobalOrImport('appDownloadManager', () => import('@lib/appDownloadManager'));
   },
   async getChoosePhotoSize() {
     const mod = await import('@appManagers/utils/photos/choosePhotoSize');
     return mod.default;
   },
-  async getRootScope() {
-    if(typeof window !== 'undefined' && window.rootScope) {
-      return window.rootScope;
-    }
-    const mod = await import('@lib/rootScope');
-    return mod.default;
+  getRootScope() {
+    return resolveGlobalOrImport('rootScope', () => import('@lib/rootScope'));
   }
 });
 
@@ -274,7 +271,7 @@ export async function extractTelegramMessageShare({message, peerId, selectedText
     tryExtractMessageMedia(message)
   ]);
 
-  const kind = files.length ? 'media' : (url && !text ? 'link' : 'text');
+  const kind = inferShareKind({text, url, files});
 
   return {
     source: 'telegram',

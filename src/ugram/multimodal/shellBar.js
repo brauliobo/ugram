@@ -1,8 +1,11 @@
-import multimodalController, {
+import {copyTextToClipboard as copyViaClipboard} from '@helpers/clipboard';
+import {
   MULTIMODAL_MODES,
   composeShareText,
+  getElectronWindowControls,
   getModeMeta
-} from '@/ugram/multimodal/controller';
+} from '@/ugram/multimodal/constants';
+import multimodalController from '@/ugram/multimodal/controller';
 import {
   blobToDataUrl,
   receiveShareInTelegram
@@ -158,10 +161,19 @@ function adoptWindowControlsIfNeeded(slotEl) {
 
 function copyTextToClipboard(text) {
   if(!text) return Promise.resolve(false);
-  if(typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+  return copyViaClipboard(text, undefined, {rethrow: true}).then(() => true, () => false);
+}
+
+function setExternalModeDomState(isExternal) {
+  document.documentElement.classList.toggle('ugram-mode-external-active', isExternal);
+  const pageChats = document.getElementById('page-chats');
+  if(pageChats) {
+    if(isExternal) {
+      pageChats.setAttribute('aria-hidden', 'true');
+    } else {
+      pageChats.removeAttribute('aria-hidden');
+    }
   }
-  return Promise.resolve(false);
 }
 
 export function destroyMultiModalShell() {
@@ -186,11 +198,7 @@ export function destroyMultiModalShell() {
     if(el) el.remove();
   }
 
-  document.documentElement.classList.remove('ugram-mode-external-active');
-  const pageChats = document.getElementById('page-chats');
-  if(pageChats) {
-    pageChats.removeAttribute('aria-hidden');
-  }
+  setExternalModeDomState(false);
   shellState.mounted = false;
 }
 
@@ -199,7 +207,7 @@ export function initMultiModalShell() {
 
   const docEl = document.documentElement;
   docEl.classList.add('is-ugram-multimodal');
-  const platform = window.electronHelpers?.windowControls?.platform;
+  const platform = getElectronWindowControls()?.platform;
   if(platform === 'darwin') {
     docEl.classList.add('is-ugram-multimodal-darwin');
   } else {
@@ -292,7 +300,7 @@ export function initMultiModalShell() {
   dragSpacer.className = 'ugram-multimodal-drag-spacer';
   dragSpacer.setAttribute('data-ugram-window-drag-region', '');
   dragSpacer.addEventListener('dblclick', () => {
-    window.electronHelpers?.windowControls?.toggleMaximize?.();
+    getElectronWindowControls()?.toggleMaximize?.();
   });
 
   middleWrap.append(navGroup, dragSpacer);
@@ -723,18 +731,14 @@ export function initMultiModalShell() {
     const mode = snap.activeMode;
     if(mode === 'telegram') {
       viewport.hidden = true;
-      docEl.classList.remove('ugram-mode-external-active');
-      const chatsEl = document.getElementById('page-chats');
-      if(chatsEl) chatsEl.removeAttribute('aria-hidden');
+      setExternalModeDomState(false);
       lastRenderedViewportKey = 'telegram';
       return;
     }
 
     viewport.hidden = false;
     viewport.dataset.mode = mode;
-    docEl.classList.add('ugram-mode-external-active');
-    const chatsEl = document.getElementById('page-chats');
-    if(chatsEl) chatsEl.setAttribute('aria-hidden', 'true');
+    setExternalModeDomState(true);
 
     const meta = getModeMeta(mode);
     const viewInfo = snap.views[mode] || {};

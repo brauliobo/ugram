@@ -1,3 +1,4 @@
+import noop from '@helpers/noop';
 // в SW может быть сразу две переменных TRUE
 export const IS_SERVICE_WORKER = typeof ServiceWorkerGlobalScope !== 'undefined' && self instanceof ServiceWorkerGlobalScope;
 export const IS_WEB_WORKER = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope && !IS_SERVICE_WORKER;
@@ -31,6 +32,5 @@ const notifyServiceWorker = (all, ...args) => {
 const notifyWorker = (...args) => {
     postMessage(self, ...args);
 };
-const noop = () => { };
 export const notifySomeone = IS_SERVICE_WORKER ? notifyServiceWorker.bind(null, false) : (IS_WEB_WORKER ? notifyWorker : noop);
 export const notifyAll = IS_SERVICE_WORKER ? notifyServiceWorker.bind(null, true) : (IS_WEB_WORKER ? notifyWorker : noop);

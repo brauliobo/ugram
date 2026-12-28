@@ -82,6 +82,11 @@ function createEmptySnapshot(peerId) {
 }
 
 export function createPeerProfileActions({actions = {}, managers = rootScope.managers, peerId, threadId} = {}) {
+  const openCollectibleInfo = (profile, fallback, details) =>
+    import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
+      showCollectibleInfoPopup({peerId: profile.peerId || peerId, ...details, onFail: fallback})
+    );
+
   const defaults = {
     addContact: (_value, profile) => {
       const peer = profile?.peer;
@@ -101,9 +106,7 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
       if(!formatted) return;
       const fallback = () => copyPhoneNumber(formatted);
       if(profile?.isAnonymousPhone && profile?.rawPhone) {
-        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
-          showCollectibleInfoPopup({peerId: profile.peerId || peerId, phone: profile.rawPhone, onFail: fallback})
-        );
+        return openCollectibleInfo(profile, fallback, {phone: profile.rawPhone});
       }
       fallback();
     },
@@ -112,9 +115,7 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
       if(!username) return;
       const fallback = () => copyUsername(username);
       if(isCollectibleUsername(profile?.peer, username)) {
-        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
-          showCollectibleInfoPopup({peerId: profile.peerId || peerId, username, onFail: fallback})
-        );
+        return openCollectibleInfo(profile, fallback, {username});
       }
       fallback();
     },
@@ -122,9 +123,7 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
       if(!profile?.link) return;
       const fallback = () => copyTmeLink(profile.link.replace(/^t\.me\//, ''));
       if(!profile.isTopic && profile.linkUsername && isCollectibleUsername(profile.peer, profile.linkUsername)) {
-        return import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
-          showCollectibleInfoPopup({peerId: profile.peerId || peerId, username: profile.linkUsername, onFail: fallback})
-        );
+        return openCollectibleInfo(profile, fallback, {username: profile.linkUsername});
       }
       fallback();
     },

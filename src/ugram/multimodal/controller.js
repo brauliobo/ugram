@@ -1,64 +1,45 @@
+import {
+  BRIDGE_CHANNEL_NAME,
+  buildShareIntentUrl,
+  clampBounds,
+  composeShareText,
+  getElectronBridgeApi,
+  getElectronMultimodalApi,
+  getModeMeta,
+  getSafeElectronHelpers,
+  isValidMode,
+  MAX_BRIDGE_HISTORY,
+  MODE_MAP,
+  MULTIMODAL_MODE_IDS,
+  MULTIMODAL_MODES,
+  normalizeSharePayload as normalizeSharePayloadBase
+} from '@/ugram/multimodal/constants';
+
+export {
+  buildShareIntentUrl,
+  composeShareText,
+  getElectronBridgeApi,
+  getElectronMultimodalApi,
+  getModeMeta,
+  isValidMode,
+  MULTIMODAL_MODE_IDS,
+  MULTIMODAL_MODES
+};
+
 const MULTIMODAL_STATE_KEY = Symbol.for('ugram.multimodal.state');
-const BRIDGE_CHANNEL_NAME = 'ugram-multimodal-bridge';
-const MAX_BRIDGE_HISTORY = 100;
-
-export const MULTIMODAL_MODES = Object.freeze([
-  Object.freeze({
-    id: 'telegram',
-    label: 'Telegram',
-    url: 'https://web.telegram.org/k/',
-    shortcut: 'Ctrl+1'
-  }),
-  Object.freeze({
-    id: 'x',
-    label: 'X',
-    url: 'https://x.com/home',
-    shortcut: 'Ctrl+2'
-  }),
-  Object.freeze({
-    id: 'whatsapp',
-    label: 'WhatsApp',
-    url: 'https://web.whatsapp.com/',
-    shortcut: 'Ctrl+3'
-  })
-]);
-
-export const MULTIMODAL_MODE_IDS = Object.freeze(MULTIMODAL_MODES.map((m) => m.id));
-
-const MODE_MAP = Object.freeze(
-  MULTIMODAL_MODES.reduce((acc, mode) => {
-    acc[mode.id] = mode;
-    return acc;
-  }, {})
-);
 
 function createDefaultViews() {
-  return {
-    telegram: {
-      url: MODE_MAP.telegram.url,
-      title: MODE_MAP.telegram.label,
+  return MULTIMODAL_MODE_IDS.reduce((acc, modeId) => {
+    acc[modeId] = {
+      url: MODE_MAP[modeId].url,
+      title: MODE_MAP[modeId].label,
       unreadCount: 0,
       loading: false,
       canGoBack: false,
       canGoForward: false
-    },
-    x: {
-      url: MODE_MAP.x.url,
-      title: MODE_MAP.x.label,
-      unreadCount: 0,
-      loading: false,
-      canGoBack: false,
-      canGoForward: false
-    },
-    whatsapp: {
-      url: MODE_MAP.whatsapp.url,
-      title: MODE_MAP.whatsapp.label,
-      unreadCount: 0,
-      loading: false,
-      canGoBack: false,
-      canGoForward: false
-    }
-  };
+    };
+    return acc;
+  }, {});
 }
 
 function createInitialState() {
@@ -86,114 +67,8 @@ function createInitialState() {
 const state = globalThis[MULTIMODAL_STATE_KEY] || (globalThis[MULTIMODAL_STATE_KEY] = createInitialState());
 state.hmrRevision = (state.hmrRevision || 0) + 1;
 
-export function isValidMode(mode) {
-  return typeof mode === 'string' && Object.prototype.hasOwnProperty.call(MODE_MAP, mode);
-}
-
-export function getModeMeta(mode) {
-  return MODE_MAP[mode] || MODE_MAP.telegram;
-}
-
-export function getElectronMultimodalApi() {
-  const helpers = typeof window !== 'undefined' ? window.electronHelpers : undefined;
-  if(!helpers || (typeof Node !== 'undefined' && helpers instanceof Node)) {
-    return null;
-  }
-  const mm = helpers.multimodal;
-  if(mm && typeof mm.switchMode === 'function' && typeof mm.getState === 'function') {
-    return mm;
-  }
-  return null;
-}
-
-export function getElectronBridgeApi() {
-  const helpers = typeof window !== 'undefined' ? window.electronHelpers : undefined;
-  if(!helpers || (typeof Node !== 'undefined' && helpers instanceof Node)) {
-    return null;
-  }
-  const bridge = helpers.bridge;
-  if(bridge && typeof bridge.share === 'function' && typeof bridge.getHistory === 'function') {
-    return bridge;
-  }
-  return null;
-}
-
-export function composeShareText(text, url) {
-  const cleanText = typeof text === 'string' ? text.trim() : '';
-  const cleanUrl = typeof url === 'string' ? url.trim() : '';
-  if(cleanText && cleanUrl) {
-    if(cleanText.includes(cleanUrl)) {
-      return cleanText;
-    }
-    return `${cleanText}\n${cleanUrl}`;
-  }
-  return cleanText || cleanUrl || '';
-}
-
-export function buildShareIntentUrl(target, payload) {
-  const cleanText = typeof payload?.text === 'string' ? payload.text.trim() : '';
-  const cleanUrl = typeof payload?.url === 'string' ? payload.url.trim() : '';
-  const composed = composeShareText(cleanText, cleanUrl);
-  if(target === 'x') {
-    const params = new URLSearchParams();
-    if(cleanText) {
-      params.set('text', cleanText);
-    }
-    if(cleanUrl && !cleanText.includes(cleanUrl)) {
-      params.set('url', cleanUrl);
-    }
-    const qs = params.toString();
-    return qs ? `https://x.com/intent/post?${qs}` : 'https://x.com/intent/post';
-  }
-  if(target === 'whatsapp') {
-    const params = new URLSearchParams();
-    if(composed) {
-      params.set('text', composed);
-    }
-    const qs = params.toString();
-    return qs ? `https://wa.me/?${qs}` : 'https://web.whatsapp.com/';
-  }
-  return null;
-}
-
 export function normalizeSharePayload(payload = {}) {
-  const files = Array.isArray(payload.files) ? payload.files
-    .filter((f) => f && (typeof f.dataUrl === 'string' || f instanceof File || f instanceof Blob))
-    .map((f, index) => ({
-      name: typeof f.name === 'string' && f.name.trim() ? f.name.trim() : `attachment-${index + 1}`,
-      mime: typeof f.mime === 'string' && f.mime.trim() ? f.mime.trim() : (typeof f.type === 'string' && f.type ? f.type : 'application/octet-stream'),
-      dataUrl: typeof f.dataUrl === 'string' ? f.dataUrl : '',
-      size: typeof f.size === 'number' ? f.size : 0
-    })) : [];
-
-  const text = typeof payload.text === 'string' ? payload.text.trim() : '';
-  const url = typeof payload.url === 'string' ? payload.url.trim() : '';
-  const title = typeof payload.title === 'string' ? payload.title.trim() : '';
-  const author = typeof payload.author === 'string' ? payload.author.trim() : '';
-  const source = isValidMode(payload.source) ? payload.source : state.activeMode || 'telegram';
-  const target = isValidMode(payload.target) ? payload.target : 'telegram';
-  const kind = typeof payload.kind === 'string' && payload.kind.trim() ?
-    payload.kind.trim() :
-    (files.length ? 'media' : (url && !text ? 'link' : 'text'));
-
-  const id = typeof payload.id === 'string' && payload.id.trim() ?
-    payload.id.trim() :
-    `share_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-  return {
-    id,
-    source,
-    target,
-    kind,
-    text,
-    url,
-    title,
-    author,
-    files,
-    switchTab: payload.switchTab !== undefined ? Boolean(payload.switchTab) : false,
-    createdAt: typeof payload.createdAt === 'number' ? payload.createdAt : Date.now(),
-    meta: payload.meta && typeof payload.meta === 'object' ? {...payload.meta} : undefined
-  };
+  return normalizeSharePayloadBase(payload, state.activeMode || 'telegram');
 }
 
 function cloneViews(views) {
@@ -479,12 +354,7 @@ function setBoundsImpl(rect) {
   if(!rect || typeof rect !== 'object') {
     return;
   }
-  const rounded = {
-    x: Math.max(0, Math.round(Number(rect.x) || 0)),
-    y: Math.max(0, Math.round(Number(rect.y) || 0)),
-    width: Math.max(0, Math.round(Number(rect.width) || 0)),
-    height: Math.max(0, Math.round(Number(rect.height) || 0))
-  };
+  const rounded = clampBounds(rect);
   const prev = state.lastBounds;
   if(prev && prev.x === rounded.x && prev.y === rounded.y && prev.width === rounded.width && prev.height === rounded.height) {
     return;
@@ -576,7 +446,7 @@ async function openExternalViewImpl(mode) {
     return;
   }
   const targetUrl = state.views[targetMode]?.url || getModeMeta(targetMode).url;
-  const helpers = typeof window !== 'undefined' ? window.electronHelpers : undefined;
+  const helpers = getSafeElectronHelpers();
   if(helpers && typeof helpers.openExternal === 'function') {
     helpers.openExternal(targetUrl);
     return;

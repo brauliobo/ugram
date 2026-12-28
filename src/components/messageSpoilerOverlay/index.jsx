@@ -11,20 +11,21 @@ import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRenderer from '@components/dotRenderer';
 import {observeResize} from '@components/resizeObserver';
-import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
 import drawGlyphMask from '@components/messageSpoilerOverlay/glyphMask';
 import {
-  adjustSpaceBetweenCloseRects,
+  buildSpoilerGlyphsKey,
   computeMaxDistToMargin,
-  getCustomDOMRectsForSpoilerSpan,
+  drawSpoilerClippingCircle,
+  drawSpoilerRects,
+  getOverlayBackgroundColor,
+  getOverlaySize,
   getParticleColor,
+  getSpoilerSpanRects,
   getTimeForDist,
   isMouseCloseToAnySpoilerElement,
-  UnwrapEasing
+  UnwrapEasing,
+  UNWRAPPED_TIMEOUT_MS
 } from '@components/messageSpoilerOverlay/utils';
-
-const UNWRAPPED_TIMEOUT_MS = 10e3;
-const OVERLAY_HEIGHT_STEP = 256; // css px, see pushOverlayState
 
 const log = logger('spoiler-overlay');
 
@@ -176,13 +177,6 @@ function MessageSpoilerOverlay(props) {
     pushOverlayState();
   }
 
-  function getOverlaySize(rect) {
-    return {
-      width: Math.round(rect.width * dpr()),
-      height: Math.round(Math.ceil(rect.height / OVERLAY_HEIGHT_STEP) * OVERLAY_HEIGHT_STEP * dpr())
-    };
-  }
-
   function pushOverlayState() {
     if(!overlayHandle) return;
 
@@ -190,7 +184,7 @@ function MessageSpoilerOverlay(props) {
     canvas.style.setProperty('--dpr', '' + dpr());
 
     overlayHandle.update({
-      ...getOverlaySize(rect),
+      ...getOverlaySize(rect, dpr()),
       rects: spanRects(),
       backgroundColor: backgroundColor(),
       particleColor: particleColor()
@@ -202,10 +196,8 @@ function MessageSpoilerOverlay(props) {
     if(!overlayHandle || !rects.length) return;
 
     const rect = props.parentElement.getBoundingClientRect();
-    const {width, height} = getOverlaySize(rect);
-    const text = Array.from(props.messageElement.querySelectorAll('.spoiler-text'), (span) => span.textContent).join('\n');
-    const key = width + 'x' + height + ':' + text + ':' +
-      rects.map((spanRect) => Math.round(spanRect.left) + ',' + Math.round(spanRect.top) + ',' + Math.round(spanRect.width)).join(';');
+    const {width, height} = getOverlaySize(rect, dpr());
+    const key = buildSpoilerGlyphsKey(props.messageElement, rects, width, height);
     if(key === glyphsKey) return;
 
     glyphsKey = key;
@@ -244,34 +236,14 @@ function MessageSpoilerOverlay(props) {
   }
 
   function updateSpanRects() {
-    const parentRect = props.parentElement.getBoundingClientRect();
-    const spoilers = Array.from(props.messageElement.querySelectorAll('.spoiler-text'));
-
-    const rects = spoilers.map((el) => getCustomDOMRectsForSpoilerSpan(el, parentRect, props.messageElement)).flat();
-    const adjustedRects = adjustSpaceBetweenCloseRects(rects);
-    setSpanRects(adjustedRects);
+    setSpanRects(getSpoilerSpanRects(props.messageElement, props.parentElement));
   }
 
   function updateColors() {
     batch(() => {
-      updateBackgroundColor();
-      updateParticleColor();
+      setBackgroundColor(getOverlayBackgroundColor(props.messageElement));
+      setParticleColor(getParticleColor());
     });
-  }
-
-  function updateBackgroundColor() {
-    let bg = 'transparent';
-    const targetElement = props.messageElement.parentElement;
-    if(targetElement) {
-      const computedStyle = window.getComputedStyle(targetElement);
-      bg = computedStyle.backgroundColor;
-    }
-
-    setBackgroundColor(bg);
-  }
-
-  function updateParticleColor() {
-    setParticleColor(getParticleColor());
   }
 
   function onMessageClick(e) {
@@ -356,85 +328,27 @@ function MessageSpoilerOverlay(props) {
   }
 
   function draw() {
+    const currentDpr = dpr();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawSpoilerRects();
-    drawClippingCircle();
-  }
-
-  function timesDpr(...values) {
-    return values.map((value) => value * dpr());
-  }
-
-  function drawSpoilerRects() {
-    const bg = backgroundColor();
-    const rects = spanRects();
-    const progress = unwrapProgress();
-    const initialCoords = clickCoordinates();
-
-    if(!rects) return;
-
-    const {sourceCanvas} = rendererInitResult() || {};
-
-    for(const rect of rects) {
-      const x = rect.left;
-      const y = Math.max(0, rect.top);
-      const dw = rect.width;
-      const dh = rect.height;
-
-      ctx.fillStyle = rect.color || bg;
-      ctx.fillRect(...timesDpr(x, y, dw, dh));
-
-      if(!sourceCanvas) continue;
-
-      offScreenCtx.clearRect(...timesDpr(x, y, dw, dh));
-      if(!initialCoords) {
-        drawImageFromSource(offScreenCtx, sourceCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
-      } else {
-        const scaledProgress = progress ** 2 * 0.4;
-        drawImageFromSource(
-          offScreenCtx,
-          sourceCanvas,
-          ...timesDpr(
-            x + (initialCoords[0] - x) * scaledProgress,
-            y + (initialCoords[1] - y) * scaledProgress,
-            dw * (1 - scaledProgress),
-            dh * (1 - scaledProgress),
-            x,
-            y,
-            dw,
-            dh
-          )
-        );
-      }
-
-      offScreenCtx.globalCompositeOperation = 'source-atop';
-
-      offScreenCtx.fillStyle = particleColor();
-      offScreenCtx.fillRect(...timesDpr(x, y, dw, dh));
-
-      offScreenCtx.globalCompositeOperation = 'source-over';
-
-      ctx.drawImage(offScreenCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
-    }
-  }
-
-  function drawClippingCircle() {
-    const initialCoords = clickCoordinates();
-    const radius = maxDist();
-    if(!initialCoords || !radius) return;
-
-    const progress = unwrapProgress();
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'white';
-    ctx.shadowBlur = radius / 3.5 * dpr() * progress;
-    ctx.shadowColor = 'white';
-    ctx.beginPath();
-    ctx.arc(...timesDpr(initialCoords[0], initialCoords[1], radius * progress), 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.restore();
+    drawSpoilerRects({
+      ctx,
+      offScreenCtx,
+      offScreenCanvas,
+      spanRects: spanRects(),
+      backgroundColor: backgroundColor(),
+      particleColor: particleColor(),
+      sourceCanvas: rendererInitResult()?.sourceCanvas,
+      clickCoordinates: clickCoordinates(),
+      unwrapProgress: unwrapProgress(),
+      dpr: currentDpr
+    });
+    drawSpoilerClippingCircle({
+      ctx,
+      clickCoordinates: clickCoordinates(),
+      maxDist: maxDist(),
+      unwrapProgress: unwrapProgress(),
+      dpr: currentDpr
+    });
   }
 
   return <>{canvas}</>;

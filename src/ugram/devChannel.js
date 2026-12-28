@@ -1,7 +1,8 @@
-import multimodalController, {
+import {
   MULTIMODAL_MODES,
-  getElectronMultimodalApi
-} from '@/ugram/multimodal/controller';
+  isElectronEnvironment
+} from '@/ugram/multimodal/constants';
+import multimodalController from '@/ugram/multimodal/controller';
 
 const DEV_CHANNEL_STATE_KEY = Symbol.for('ugram.devChannel.state');
 const DEV_BROADCAST_CHANNEL = 'ugram-dev-channel';
@@ -299,7 +300,7 @@ function clickImpl(selector) {
 function getStateImpl() {
   const mm = multimodalController.getState();
   const activeChatFull = getActiveChatSnapshot();
-  const isElectron = Boolean(getElectronMultimodalApi() || (typeof window !== 'undefined' && typeof window.electronHelpers?.openExternal === 'function'));
+  const isElectron = isElectronEnvironment();
 
   return {
     activeMode: mm.activeMode,
@@ -438,6 +439,14 @@ async function handleControlRequest(payload) {
   }
 }
 
+function createNamespaceFacade(namespace, methods) {
+  const proxy = {};
+  for(const method of methods) {
+    proxy[method] = (...args) => channelState.impl[namespace][method](...args);
+  }
+  return proxy;
+}
+
 function createFacade() {
   return {
     get version() {
@@ -447,38 +456,10 @@ function createFacade() {
       return channelState.hmrRevision;
     },
     state: () => channelState.impl.state(),
-    mode: {
-      get: () => channelState.impl.mode.get(),
-      switch: (...args) => channelState.impl.mode.switch(...args),
-      list: () => channelState.impl.mode.list(),
-      navigate: (...args) => channelState.impl.mode.navigate(...args),
-      reload: (...args) => channelState.impl.mode.reload(...args),
-      goBack: (...args) => channelState.impl.mode.goBack(...args),
-      goForward: (...args) => channelState.impl.mode.goForward(...args),
-      openBridge: () => channelState.impl.mode.openBridge(),
-      closeBridge: () => channelState.impl.mode.closeBridge()
-    },
-    bridge: {
-      share: (...args) => channelState.impl.bridge.share(...args),
-      history: (...args) => channelState.impl.bridge.history(...args),
-      clear: () => channelState.impl.bridge.clear(),
-      deliver: (...args) => channelState.impl.bridge.deliver(...args)
-    },
-    telegram: {
-      listDialogs: (...args) => channelState.impl.telegram.listDialogs(...args),
-      openPeer: (...args) => channelState.impl.telegram.openPeer(...args),
-      getActiveChat: () => channelState.impl.telegram.getActiveChat(),
-      setDraft: (...args) => channelState.impl.telegram.setDraft(...args),
-      sendMessage: (...args) => channelState.impl.telegram.sendMessage(...args),
-      getMessages: (...args) => channelState.impl.telegram.getMessages(...args),
-      queryDom: (...args) => channelState.impl.telegram.queryDom(...args),
-      click: (...args) => channelState.impl.telegram.click(...args)
-    },
-    events: {
-      recent: (...args) => channelState.impl.events.recent(...args),
-      emit: (...args) => channelState.impl.events.emit(...args),
-      subscribe: (...args) => channelState.impl.events.subscribe(...args)
-    },
+    mode: createNamespaceFacade('mode', ['get', 'switch', 'list', 'navigate', 'reload', 'goBack', 'goForward', 'openBridge', 'closeBridge']),
+    bridge: createNamespaceFacade('bridge', ['share', 'history', 'clear', 'deliver']),
+    telegram: createNamespaceFacade('telegram', ['listDialogs', 'openPeer', 'getActiveChat', 'setDraft', 'sendMessage', 'getMessages', 'queryDom', 'click']),
+    events: createNamespaceFacade('events', ['recent', 'emit', 'subscribe']),
     dispatch: (...args) => channelState.impl.dispatch(...args)
   };
 }

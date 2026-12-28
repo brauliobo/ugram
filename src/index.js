@@ -61,7 +61,7 @@ import { preventCrossTabDynamicImportDeadlock } from '@helpers/preventDeadlock';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import { applyUgramUx } from '@/ugram/ux';
 import { installUgramE2E } from '@/ugram/e2eApi';
-import { initMultiModalShell } from '@/ugram/multimodal/shellBar';
+import {initMultiModalShell} from '@/ugram/multimodal';
 import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';

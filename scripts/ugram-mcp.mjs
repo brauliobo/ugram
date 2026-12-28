@@ -1,15 +1,19 @@
 #!/usr/bin/env node
-import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
-import WebSocket from 'ws';
+import {
+  BRIDGE_TARGETS,
+  CONTROL_TARGETS,
+  DEFAULT_METADATA_PATH,
+  INPUT_EVENT_TYPES,
+  MULTIMODAL_MODES,
+  sendControlRequest
+} from './lib/electronControlClient.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DEFAULT_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
-  path.join(ROOT, 'tmp', 'electron-dev-control.json');
+export {sendControlRequest};
+
 const PROTOCOL_VERSION = '2024-11-05';
-const DEFAULT_TIMEOUT_MS = 15000;
 
 const TELEGRAM_ACTIONS = new Set([
   'state',
@@ -59,7 +63,7 @@ const TOOLS = [
       type:       'object',
       required:   ['mode'],
       properties: {
-        mode: {type: 'string', enum: ['telegram', 'x', 'whatsapp']}
+        mode: {type: 'string', enum: MULTIMODAL_MODES}
       }
     }
   },
@@ -71,7 +75,7 @@ const TOOLS = [
       required:   ['action'],
       properties: {
         action:      {type: 'string', enum: ['list', 'navigate', 'reload', 'goBack', 'goForward', 'openDevTools', 'injectScript']},
-        target:      {type: 'string', enum: ['telegram', 'x', 'whatsapp']},
+        target:      {type: 'string', enum: MULTIMODAL_MODES},
         url:         {type: 'string'},
         ignoreCache: {type: 'boolean'},
         code:        {type: 'string'},
@@ -87,7 +91,7 @@ const TOOLS = [
       required:   ['expression'],
       properties: {
         expression: {type: 'string'},
-        target:     {type: 'string', enum: ['telegram', 'x', 'whatsapp', 'main']}
+        target:     {type: 'string', enum: CONTROL_TARGETS}
       }
     }
   },
@@ -98,8 +102,8 @@ const TOOLS = [
       type:       'object',
       required:   ['type'],
       properties: {
-        target:                {type: 'string', enum: ['telegram', 'x', 'whatsapp']},
-        type:                  {type: 'string', enum: ['mouseMoved', 'mousePressed', 'mouseReleased', 'mouseWheel', 'char', 'keyDown', 'keyUp', 'rawKeyDown']},
+        target:                {type: 'string', enum: MULTIMODAL_MODES},
+        type:                  {type: 'string', enum: INPUT_EVENT_TYPES},
         x:                     {type: 'number'},
         y:                     {type: 'number'},
         button:                {type: 'string', enum: ['none', 'left', 'middle', 'right', 'back', 'forward']},
@@ -127,7 +131,7 @@ const TOOLS = [
     inputSchema: {
       type:       'object',
       properties: {
-        target:        {type: 'string', enum: ['telegram', 'x', 'whatsapp']},
+        target:        {type: 'string', enum: MULTIMODAL_MODES},
         savePath:      {type: 'string'},
         includeBase64: {type: 'boolean'}
       }
@@ -141,7 +145,7 @@ const TOOLS = [
       required:   ['source', 'target'],
       properties: {
         source:          {type: 'string'},
-        target:          {type: 'string', enum: ['telegram', 'x', 'whatsapp', 'bridge']},
+        target:          {type: 'string', enum: BRIDGE_TARGETS},
         text:            {type: 'string'},
         url:             {type: 'string'},
         title:           {type: 'string'},
@@ -182,7 +186,7 @@ const TOOLS = [
     inputSchema: {
       type:       'object',
       properties: {
-        target: {type: 'string', enum: ['telegram', 'x', 'whatsapp']},
+        target: {type: 'string', enum: MULTIMODAL_MODES},
         limit:  {type: 'integer'},
         clear:  {type: 'boolean'}
       }
@@ -196,7 +200,7 @@ const TOOLS = [
       required:   ['scope'],
       properties: {
         scope:       {type: 'string', enum: ['main-handlers', 'view', 'telegram-hmr', 'inject-service']},
-        target:      {type: 'string', enum: ['telegram', 'x', 'whatsapp']},
+        target:      {type: 'string', enum: MULTIMODAL_MODES},
         code:        {type: 'string'},
         ignoreCache: {type: 'boolean'}
       }
@@ -250,78 +254,6 @@ const RESOURCES = [
     mimeType:    'application/json'
   }
 ];
-
-export async function sendControlRequest(method, params, options = {}) {
-  const metadataPath = options.metadataPath || DEFAULT_METADATA_PATH;
-  const timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
-  const WebSocketImpl = options.WebSocket || WebSocket;
-
-  let metadata;
-  try {
-    const raw = await readFile(metadataPath, 'utf8');
-    metadata = JSON.parse(raw);
-  } catch(error) {
-    throw new Error(`Electron dev control is not running (could not read ${metadataPath}). Start Ugram with \`pnpm electron:control\`.`);
-  }
-
-  if(!metadata?.host || !metadata?.port || !metadata?.path || !metadata?.token) {
-    throw new Error(`Electron dev control metadata at ${metadataPath} is incomplete.`);
-  }
-
-  return await new Promise((resolve, reject) => {
-    const socket = new WebSocketImpl(`ws://${metadata.host}:${metadata.port}${metadata.path}`, {
-      headers: {Authorization: `Bearer ${metadata.token}`}
-    });
-
-    let settled = false;
-    const finish = (err, value) => {
-      if(settled) {
-        return;
-      }
-      settled = true;
-      clearTimeout(timer);
-      try {
-        socket.close();
-      } catch(error) {}
-      if(err) {
-        reject(err);
-      } else {
-        resolve(value);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      finish(new Error(`Electron dev control request "${method}" timed out after ${timeoutMs}ms`));
-    }, timeoutMs);
-
-    socket.once('open', () => {
-      socket.send(JSON.stringify({id: 1, method, ...(params !== undefined ? {params} : {})}));
-    });
-
-    socket.once('message', (data) => {
-      try {
-        const response = JSON.parse(data.toString());
-        if(response.error) {
-          finish(new Error(response.error.message || response.error.code || 'Control request failed'));
-        } else {
-          finish(null, response.result);
-        }
-      } catch(error) {
-        finish(new Error(`Invalid JSON response from Electron dev control: ${error.message}`));
-      }
-    });
-
-    socket.once('error', (error) => {
-      finish(new Error(`Failed to connect to Electron dev control (${error.message}). Is \`pnpm electron:control\` running?`));
-    });
-
-    socket.once('close', (code) => {
-      if(!settled) {
-        finish(new Error(`Electron dev control socket closed unexpectedly (code ${code})`));
-      }
-    });
-  });
-}
 
 function jsonTextContent(value) {
   return [{

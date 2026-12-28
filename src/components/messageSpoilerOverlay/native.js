@@ -7,20 +7,22 @@ import rootScope from '@lib/rootScope';
 import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRenderer from '@components/dotRenderer';
 import {observeResize} from '@components/resizeObserver';
-import {drawImageFromSource} from '@components/messageSpoilerOverlay/drawImageFromSource';
 import drawGlyphMask from '@components/messageSpoilerOverlay/glyphMask';
 import {
-  adjustSpaceBetweenCloseRects,
+  buildSpoilerGlyphsKey,
   computeMaxDistToMargin,
-  getCustomDOMRectsForSpoilerSpan,
+  drawSpoilerClippingCircle,
+  drawSpoilerRects,
+  getOverlayBackgroundColor,
+  getOverlaySize,
   getParticleColor,
+  getSpoilerSpanRects,
   getTimeForDist,
   isMouseCloseToAnySpoilerElement,
-  UnwrapEasing
+  UnwrapEasing,
+  UNWRAPPED_TIMEOUT_MS
 } from '@components/messageSpoilerOverlay/utils';
 
-const UNWRAPPED_TIMEOUT_MS = 10e3;
-const OVERLAY_HEIGHT_STEP = 256;
 const log = logger('spoiler-overlay');
 const overlayControls = new WeakMap();
 
@@ -60,10 +62,6 @@ export function createNativeMessageSpoilerOverlay(props) {
 
   const dpr = () => rendererInitResult?.dpr || window.devicePixelRatio;
   const canShowSpoilers = () => !!rendererInitResult && !!spanRects.length;
-  const getOverlaySize = (rect) => ({
-    width: Math.round(rect.width * dpr()),
-    height: Math.round(Math.ceil(rect.height / OVERLAY_HEIGHT_STEP) * OVERLAY_HEIGHT_STEP * dpr())
-  });
   const updateCanvasVisibility = () => {
     canvas.classList.toggle('message-spoiler-overlay__canvas--hidden', unwrapProgress === 1 || !canShowSpoilers());
     const container = props.parentElement.closest('.spoilers-container');
@@ -82,15 +80,10 @@ export function createNativeMessageSpoilerOverlay(props) {
     offScreenCanvas.height = canvas.height = rect.height * dpr();
   };
   const updateSpanRects = () => {
-    const parentRect = props.parentElement.getBoundingClientRect();
-    const spoilers = Array.from(props.messageElement.querySelectorAll('.spoiler-text'));
-    spanRects = adjustSpaceBetweenCloseRects(
-      spoilers.flatMap((spoiler) => getCustomDOMRectsForSpoilerSpan(spoiler, parentRect))
-    );
+    spanRects = getSpoilerSpanRects(props.messageElement, props.parentElement);
   };
   const updateColors = () => {
-    const targetElement = props.messageElement.parentElement;
-    backgroundColor = targetElement ? window.getComputedStyle(targetElement).backgroundColor : 'transparent';
+    backgroundColor = getOverlayBackgroundColor(props.messageElement);
     particleColor = getParticleColor();
   };
   const pushOverlayState = () => {
@@ -98,7 +91,7 @@ export function createNativeMessageSpoilerOverlay(props) {
     const rect = props.parentElement.getBoundingClientRect();
     canvas.style.setProperty('--dpr', '' + dpr());
     overlayHandle.update({
-      ...getOverlaySize(rect),
+      ...getOverlaySize(rect, dpr()),
       backgroundColor,
       particleColor,
       rects: spanRects
@@ -107,10 +100,8 @@ export function createNativeMessageSpoilerOverlay(props) {
   const pushGlyphs = () => {
     if(!overlayHandle || !spanRects.length) return;
     const rect = props.parentElement.getBoundingClientRect();
-    const {width, height} = getOverlaySize(rect);
-    const text = Array.from(props.messageElement.querySelectorAll('.spoiler-text'), (span) => span.textContent).join('\n');
-    const key = width + 'x' + height + ':' + text + ':' +
-      spanRects.map((spanRect) => Math.round(spanRect.left) + ',' + Math.round(spanRect.top) + ',' + Math.round(spanRect.width)).join(';');
+    const {width, height} = getOverlaySize(rect, dpr());
+    const key = buildSpoilerGlyphsKey(props.messageElement, spanRects, width, height);
     if(key === glyphsKey) return;
 
     glyphsKey = key;
@@ -150,61 +141,28 @@ export function createNativeMessageSpoilerOverlay(props) {
     update();
     if(!useWorker) draw();
   };
-  const timesDpr = (...values) => values.map((value) => value * dpr());
-  const drawSpoilerRects = () => {
-    const {sourceCanvas} = rendererInitResult || {};
-    for(const rect of spanRects) {
-      const x = rect.left;
-      const y = Math.max(0, rect.top);
-      const dw = rect.width;
-      const dh = rect.height;
-      ctx.fillStyle = rect.color || backgroundColor;
-      ctx.fillRect(...timesDpr(x, y, dw, dh));
-      if(!sourceCanvas) continue;
-      offScreenCtx.clearRect(...timesDpr(x, y, dw, dh));
-      if(!clickCoordinates) {
-        drawImageFromSource(offScreenCtx, sourceCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
-      } else {
-        const scaledProgress = Math.pow(unwrapProgress, 2) * 0.4;
-        drawImageFromSource(
-          offScreenCtx,
-          sourceCanvas,
-          ...timesDpr(
-            x + (clickCoordinates[0] - x) * scaledProgress,
-            y + (clickCoordinates[1] - y) * scaledProgress,
-            dw * (1 - scaledProgress),
-            dh * (1 - scaledProgress),
-            x,
-            y,
-            dw,
-            dh
-          )
-        );
-      }
-      offScreenCtx.globalCompositeOperation = 'source-atop';
-      offScreenCtx.fillStyle = particleColor;
-      offScreenCtx.fillRect(...timesDpr(x, y, dw, dh));
-      offScreenCtx.globalCompositeOperation = 'source-over';
-      ctx.drawImage(offScreenCanvas, ...timesDpr(x, y, dw, dh, x, y, dw, dh));
-    }
-  };
-  const drawClippingCircle = () => {
-    if(!clickCoordinates || !maxDist) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'white';
-    ctx.shadowBlur = maxDist / 3.5 * dpr() * unwrapProgress;
-    ctx.shadowColor = 'white';
-    ctx.beginPath();
-    ctx.arc(...timesDpr(clickCoordinates[0], clickCoordinates[1], maxDist * unwrapProgress), 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.restore();
-  };
   function draw() {
+    const currentDpr = dpr();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawSpoilerRects();
-    drawClippingCircle();
+    drawSpoilerRects({
+      ctx,
+      offScreenCtx,
+      offScreenCanvas,
+      spanRects,
+      backgroundColor,
+      particleColor,
+      sourceCanvas: rendererInitResult?.sourceCanvas,
+      clickCoordinates,
+      unwrapProgress,
+      dpr: currentDpr
+    });
+    drawSpoilerClippingCircle({
+      ctx,
+      clickCoordinates,
+      maxDist,
+      unwrapProgress,
+      dpr: currentDpr
+    });
   }
   const setUnwrapProgress = (value) => {
     unwrapProgress = value;

@@ -14,7 +14,7 @@ import IDBStorage from '@lib/files/idb';
 import { logger } from '@lib/logger';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import EncryptedStorageLayer from '@lib/encryptedStorageLayer';
-function noop() { }
+import noop from '@helpers/noop';
 /* export interface LocalStorageProxySetTask extends WorkerTaskTemplate {
   type: 'localStorageProxy',
   payload: {

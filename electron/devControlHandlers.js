@@ -1,6 +1,11 @@
 const {mkdir, writeFile} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
+const {
+  isPathInside,
+  isWindowUsable,
+  normalizeTargetMode
+} = require('./multimodalConstants');
 
 const MAX_EXPRESSION_LENGTH = 64 * 1024;
 const MAX_INJECT_SCRIPT_LENGTH = 256 * 1024;
@@ -42,7 +47,7 @@ const KEYBOARD_FIELDS = new Set([
 function getUsableWindow(getWindow) {
   const window = typeof getWindow === 'function' ? getWindow() : null;
 
-  if(!window || window.isDestroyed()) {
+  if(!isWindowUsable(window)) {
     throw new Error('No application window is available');
   }
 
@@ -201,9 +206,9 @@ function normalizeRendererInput(params) {
 }
 
 function resolveTargetWebContents(window, multimodal, target = 'telegram') {
-  const normalizedTarget = target || 'telegram';
+  const normalizedTarget = normalizeTargetMode(target);
 
-  if(normalizedTarget === 'telegram' || normalizedTarget === 'main') {
+  if(normalizedTarget === 'telegram') {
     return {target: 'telegram', webContents: window.webContents};
   }
 
@@ -308,11 +313,6 @@ async function dispatchRendererInput(window, multimodal, params, attachedDebugge
   await debuggerApi.sendCommand(command, normalizedParams);
 
   return {command, type: normalizedParams.type};
-}
-
-function isPathInside(candidatePath, baseDir) {
-  const relative = path.relative(baseDir, candidatePath);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
 function resolveScreenshotPath(savePath, target, rootDir) {
