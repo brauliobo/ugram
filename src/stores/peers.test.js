@@ -53,6 +53,17 @@ describe('peers store', () => {
     expect(identity.pFlags.contact).toBeUndefined();
   });
 
+  test('preserves Uint8Array binary fields like stripped photo bytes and file references', () => {
+    const store = createPeersStore();
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    store.reconcilePeer(userPeerId, user('Photo', {
+      photo: {_: 'userProfilePhoto', stripped_thumb: bytes}
+    }));
+    const stored = store.getPeer(userPeerId);
+    expect(stored.photo.stripped_thumb).toBeInstanceOf(Uint8Array);
+    expect(Array.from(stored.photo.stripped_thumb.slice(1))).toEqual([2, 3, 4]);
+  });
+
   test('publishes mutations synchronously in update order and deduplicates equal data', () => {
     const store = createPeersStore();
     const updates = [];

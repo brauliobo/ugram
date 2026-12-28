@@ -1,16 +1,23 @@
 import deepEqual from '@helpers/object/deepEqual';
 
-const isObject = (value) => value !== null && typeof value === 'object';
+const isPlainObject = (value) => value !== null &&
+  typeof value === 'object' &&
+  !ArrayBuffer.isView(value) &&
+  !(value instanceof ArrayBuffer) &&
+  !(value instanceof Date);
 
 export function cloneValue(value) {
   if(Array.isArray(value)) return value.map(cloneValue);
-  if(!isObject(value)) return value;
+  if(ArrayBuffer.isView(value)) return new value.constructor(value);
+  if(value instanceof ArrayBuffer) return value.slice(0);
+  if(value instanceof Date) return new Date(value.getTime());
+  if(!isPlainObject(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneValue(item)]));
 }
 
 export default function reconcileValue(current, next) {
   if(deepEqual(current, next)) return current;
-  if(!isObject(current) || !isObject(next) || Array.isArray(current) !== Array.isArray(next)) {
+  if(!isPlainObject(current) || !isPlainObject(next) || Array.isArray(current) !== Array.isArray(next)) {
     return cloneValue(next);
   }
 
@@ -37,7 +44,7 @@ export default function reconcileValue(current, next) {
 
 export function assignObject(current, next) {
   if(deepEqual(current, next)) return current;
-  if(!isObject(current) || !isObject(next) || Array.isArray(current) || Array.isArray(next)) {
+  if(!isPlainObject(current) || !isPlainObject(next) || Array.isArray(current) || Array.isArray(next)) {
     return next;
   }
   for(const key of Object.keys(current)) {
