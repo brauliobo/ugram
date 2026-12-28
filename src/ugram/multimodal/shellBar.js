@@ -2,6 +2,7 @@ import {copyTextToClipboard as copyViaClipboard} from '@helpers/clipboard';
 import {
   MULTIMODAL_MODES,
   composeShareText,
+  getElectronMultimodalApi,
   getElectronWindowControls,
   getModeMeta
 } from '@/ugram/multimodal/constants';
@@ -230,10 +231,39 @@ export function destroyMultiModalShell() {
   shellState.mounted = false;
 }
 
-export function initMultiModalShell() {
+export function isEmbeddedTelegramView() {
+  if(getElectronMultimodalApi()?.isEmbeddedTelegramView) {
+    return true;
+  }
+  try {
+    return typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('ugramEmbedded') === '1';
+  } catch(err) {
+    return false;
+  }
+}
+
+export function initMultiModalShell(options = {}) {
   destroyMultiModalShell();
 
   const docEl = document.documentElement;
+  const isShellHost = Boolean(options?.shellHost || docEl.classList.contains('is-ugram-shell-host'));
+
+  if(!isShellHost && isEmbeddedTelegramView()) {
+    docEl.classList.remove('is-ugram-multimodal', 'is-ugram-multimodal-darwin', 'ugram-mode-external-active');
+    const unsubIncoming = multimodalController.onIncomingShare((item) => {
+      if(!item || item.target !== 'telegram') return;
+      void receiveShareInTelegram(item, item._deliveryOptions || {});
+    });
+    shellState.cleanups.push(unsubIncoming);
+    shellState.mounted = true;
+    void multimodalController.init({embeddedTelegram: true});
+    return {
+      embedded: true,
+      destroy: destroyMultiModalShell
+    };
+  }
+
   docEl.classList.add('is-ugram-multimodal');
   const platform = getElectronWindowControls()?.platform;
   if(platform === 'darwin') {
@@ -700,7 +730,8 @@ export function initMultiModalShell() {
   // Track viewport bounds for Electron WebContentsView
   function syncViewportBounds() {
     const snap = multimodalController.getState();
-    if(snap.activeMode === 'telegram' || viewport.hidden) {
+    const needsTelegramBounds = isShellHost || snap.isolatedShell;
+    if((!needsTelegramBounds && snap.activeMode === 'telegram') || viewport.hidden) {
       return;
     }
     const rect = viewport.getBoundingClientRect();
@@ -1105,6 +1136,18 @@ export function initMultiModalShell() {
   function renderViewport(snap) {
     const mode = snap.activeMode;
     if(mode === 'telegram') {
+      if(isShellHost || snap.isolatedShell) {
+        viewport.hidden = false;
+        viewport.dataset.mode = 'telegram';
+        setExternalModeDomState(false);
+        const viewportKey = 'telegram:shell-host';
+        if(lastRenderedViewportKey !== viewportKey) {
+          viewport.replaceChildren();
+          lastRenderedViewportKey = viewportKey;
+        }
+        syncViewportBounds();
+        return;
+      }
       viewport.hidden = true;
       setExternalModeDomState(false);
       lastRenderedViewportKey = 'telegram';
@@ -1439,15 +1482,17 @@ export function initMultiModalShell() {
   const unsubState = multimodalController.subscribe(renderState);
   shellState.cleanups.push(unsubState);
 
-  const unsubIncoming = multimodalController.onIncomingShare((item) => {
-    if(!item || item.target !== 'telegram') return;
-    void receiveShareInTelegram(item, item._deliveryOptions || {});
-  });
-  shellState.cleanups.push(unsubIncoming);
+  if(!isShellHost) {
+    const unsubIncoming = multimodalController.onIncomingShare((item) => {
+      if(!item || item.target !== 'telegram') return;
+      void receiveShareInTelegram(item, item._deliveryOptions || {});
+    });
+    shellState.cleanups.push(unsubIncoming);
+  }
 
   shellState.mounted = true;
   renderState(multimodalController.getState());
-  void multimodalController.init();
+  void multimodalController.init({shellHost: isShellHost});
 
   return {
     bar,

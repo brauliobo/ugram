@@ -78,7 +78,7 @@ describe('Ugram stdio MCP server', () => {
     const switchModeTool = toolsList.result.tools.find((t) => t.name === 'ugram_switch_mode');
     expect(switchModeTool.inputSchema.properties.mode.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit']);
     const evalTool = toolsList.result.tools.find((t) => t.name === 'ugram_eval_js');
-    expect(evalTool.inputSchema.properties.target.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit', 'main']);
+    expect(evalTool.inputSchema.properties.target.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit', 'shell', 'main']);
     const shareTool = toolsList.result.tools.find((t) => t.name === 'ugram_bridge_share');
     expect(shareTool.inputSchema.properties.target.enum).toEqual(['telegram', 'x', 'whatsapp', 'reddit', 'bridge']);
 
@@ -167,6 +167,15 @@ describe('Ugram stdio MCP server', () => {
       params:  {name: 'ugram_eval_js', arguments: {target: 'main', expression: '"ok-main"'}}
     });
     expect(JSON.parse(mainEval.result.content[0].text)).toEqual({type: 'string', value: 'ok-main'});
+
+    const shellEval = await server.handleMessage({
+      jsonrpc: '2.0',
+      id:      121,
+      method:  'tools/call',
+      params:  {name: 'ugram_eval_js', arguments: {target: 'shell', expression: 'document.title'}}
+    });
+    expect(sendControl).toHaveBeenCalledWith('renderer.evaluate', {target: 'shell', expression: 'document.title'});
+    expect(JSON.parse(shellEval.result.content[0].text)).toEqual({type: 'object', value: {dialogs: [{id: 1, title: 'Saved Messages'}]}});
 
     const hotReload = await server.handleMessage({
       jsonrpc: '2.0',

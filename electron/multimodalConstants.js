@@ -1,6 +1,8 @@
 const path = require('node:path');
 
 const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
+const SHELL_TARGET = 'shell';
+const DEFAULT_SHELL_BAR_HEIGHT = 38;
 const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
 const DEFAULT_ACCOUNT_ID = 'default';
@@ -76,6 +78,14 @@ const BRIDGE_CHANNELS = {
 
 function isValidMode(mode) {
   return MULTIMODAL_MODES.includes(mode);
+}
+
+function isShellTarget(target) {
+  return target === SHELL_TARGET;
+}
+
+function isValidControlTarget(target) {
+  return isValidMode(target) || isShellTarget(target);
 }
 
 function isExternalMode(mode) {
@@ -188,12 +198,15 @@ module.exports = {
   clampBounds,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
+  DEFAULT_SHELL_BAR_HEIGHT,
   EXTERNAL_SERVICE_CONFIG,
   formatShareText,
   getServicePartition,
   isAllowedServiceUrl,
   isExternalMode,
   isPathInside,
+  isShellTarget,
+  isValidControlTarget,
   isValidMode,
   isWindowUsable,
   makeViewKey,
@@ -204,5 +217,6 @@ module.exports = {
   parseHttpUrl,
   SERVICE_INTERNAL_CHANNELS,
   SHARE_TARGETS,
+  SHELL_TARGET,
   VALID_SHARE_TARGETS
 };

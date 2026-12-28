@@ -3,7 +3,8 @@ const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {
   isPathInside,
-  isValidMode,
+  isShellTarget,
+  isValidControlTarget,
   isWindowUsable,
   normalizeTargetMode
 } = require('./multimodalConstants');
@@ -209,11 +210,21 @@ function normalizeRendererInput(params) {
 function resolveTargetWebContents(window, multimodal, target = 'telegram', accountId) {
   const normalizedTarget = normalizeTargetMode(target);
 
-  if(!isValidMode(normalizedTarget)) {
+  if(!isValidControlTarget(normalizedTarget)) {
     throw new Error(`Unsupported target view: ${target}`);
   }
 
+  if(isShellTarget(normalizedTarget)) {
+    return {target: 'shell', webContents: window.webContents};
+  }
+
   if(normalizedTarget === 'telegram') {
+    if(multimodal && typeof multimodal.getWebContents === 'function') {
+      const telegramWebContents = multimodal.getWebContents('telegram', {createIfMissing: true});
+      if(telegramWebContents) {
+        return {target: 'telegram', webContents: telegramWebContents};
+      }
+    }
     return {target: 'telegram', webContents: window.webContents};
   }
 

@@ -128,7 +128,7 @@ function installMacOSTitlebarDragRegion(mainWindow) {
   });
 }
 
-function attachWindowServices(mainWindow) {
+function attachWindowServices(mainWindow, {telegramUrl} = {}) {
   currentShareBridge?.destroy();
   currentMultimodal?.destroy();
 
@@ -142,8 +142,11 @@ function attachWindowServices(mainWindow) {
     dialog,
     openExternal,
     isDev,
-    servicePreloadPath: path.join(__dirname, 'servicePreload.js'),
-    accountsStorePath:  path.join(app.getPath('userData'), 'ugram-multimodal-accounts.json')
+    telegramUrl,
+    telegramPreloadPath:         path.join(__dirname, 'preload.js'),
+    isAllowedTelegramNavigation: isAllowedAppNavigation,
+    servicePreloadPath:          path.join(__dirname, 'servicePreload.js'),
+    accountsStorePath:           path.join(app.getPath('userData'), 'ugram-multimodal-accounts.json')
   });
 
   const shareBridge = createShareBridge({
@@ -177,6 +180,15 @@ function attachWindowServices(mainWindow) {
 }
 
 async function createMainWindow() {
+  const telegramUrl = isDev ? DEV_SERVER_URL : `${APP_PROTOCOL}://app/index.html`;
+  const shellUrl = isDev
+    ? new URL('/shell.html', DEV_SERVER_URL).toString()
+    : `${APP_PROTOCOL}://app/shell.html`;
+
+  if(isDev) {
+    await waitForDevServer(shellUrl);
+  }
+
   const mainWindow = new BrowserWindow(getMainWindowOptions({
     platform:    process.platform,
     preloadPath: path.join(__dirname, 'preload.js'),
@@ -184,7 +196,7 @@ async function createMainWindow() {
   }));
 
   installMacOSTitlebarDragRegion(mainWindow);
-  attachWindowServices(mainWindow);
+  attachWindowServices(mainWindow, {telegramUrl});
 
   mainWindow.once('ready-to-show', () => showWindow(mainWindow));
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {
@@ -207,13 +219,7 @@ async function createMainWindow() {
     openExternal(url);
   });
 
-  const url = isDev ? DEV_SERVER_URL : `${APP_PROTOCOL}://app/index.html`;
-
-  if(isDev) {
-    await waitForDevServer(url);
-  }
-
-  await mainWindow.loadURL(url);
+  await mainWindow.loadURL(shellUrl);
   showWindow(mainWindow);
 
   return mainWindow;

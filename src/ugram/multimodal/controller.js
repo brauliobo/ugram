@@ -96,6 +96,9 @@ function createInitialState() {
   return {
     activeMode: 'telegram',
     isElectronMultimodal: false,
+    isShellHost: false,
+    isEmbeddedTelegram: false,
+    isolatedShell: false,
     views: createDefaultViews(),
     overlayVisible: false,
     bridgeOpen: false,
@@ -107,6 +110,8 @@ function createInitialState() {
     incomingListeners: new Set(),
     electronUnsubs: [],
     broadcastChannel: null,
+    pendingAccountRequests: new Map(),
+    accountRequestSeq: 0,
     keydownHandler: null,
     toastTimer: null,
     lastBounds: null,
@@ -123,6 +128,21 @@ if(typeof state.bridgeHistoryVersion !== 'number') {
 }
 if(typeof state.accountMenuOpen !== 'boolean') {
   state.accountMenuOpen = false;
+}
+if(typeof state.isShellHost !== 'boolean') {
+  state.isShellHost = false;
+}
+if(typeof state.isEmbeddedTelegram !== 'boolean') {
+  state.isEmbeddedTelegram = false;
+}
+if(typeof state.isolatedShell !== 'boolean') {
+  state.isolatedShell = false;
+}
+if(!(state.pendingAccountRequests instanceof Map)) {
+  state.pendingAccountRequests = new Map();
+}
+if(typeof state.accountRequestSeq !== 'number') {
+  state.accountRequestSeq = 0;
 }
 
 for(const modeId of MULTIMODAL_MODE_IDS) {
@@ -212,10 +232,20 @@ function isSameHistory(a, b) {
   return true;
 }
 
+function shouldUseOverlay() {
+  if(state.isShellHost || state.isolatedShell) {
+    return Boolean(state.bridgeOpen || state.accountMenuOpen);
+  }
+  return state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+}
+
 function getSnapshot() {
   return {
     activeMode: state.activeMode,
     isElectronMultimodal: state.isElectronMultimodal,
+    isShellHost: state.isShellHost,
+    isEmbeddedTelegram: state.isEmbeddedTelegram,
+    isolatedShell: state.isolatedShell,
     views: cloneViews(state.views),
     overlayVisible: state.overlayVisible,
     bridgeOpen: state.bridgeOpen,
@@ -260,6 +290,10 @@ function applyExternalState(remoteState, {silent = false} = {}) {
   }
   if(typeof remoteState.overlayVisible === 'boolean' && remoteState.overlayVisible !== state.overlayVisible) {
     state.overlayVisible = remoteState.overlayVisible;
+    changed = true;
+  }
+  if(typeof remoteState.isolatedShell === 'boolean' && remoteState.isolatedShell !== state.isolatedShell) {
+    state.isolatedShell = remoteState.isolatedShell;
     changed = true;
   }
   if(remoteState.views && typeof remoteState.views === 'object') {
@@ -323,6 +357,13 @@ function cleanupElectronBindings() {
 }
 
 function cleanupBroadcastChannel() {
+  if(state.pendingAccountRequests && state.pendingAccountRequests.size) {
+    for(const pending of state.pendingAccountRequests.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('Multimodal channel closed'));
+    }
+    state.pendingAccountRequests.clear();
+  }
   if(state.broadcastChannel) {
     try {
       state.broadcastChannel.close();
@@ -340,6 +381,51 @@ function cleanupKeyboardListener() {
   }
 }
 
+function applyTelegramAccountsSummary(summary, {silent = false} = {}) {
+  if(!summary || typeof summary !== 'object') {
+    return false;
+  }
+  const prevView = state.views.telegram || createDefaultView('telegram');
+  const nextView = {
+    ...prevView,
+    activeAccountId: summary.activeAccountId || prevView.activeAccountId || '1',
+    accounts: Array.isArray(summary.accounts) && summary.accounts.length ?
+      summary.accounts.map((a) => ({...a})) :
+      prevView.accounts,
+    canAddAccount: Boolean(summary.canAddAccount),
+    maxAccounts: Number(summary.maxAccounts) || prevView.maxAccounts || 3
+  };
+  if(!shallowEqualObject(prevView, nextView)) {
+    state.views.telegram = nextView;
+    if(!silent) {
+      emitState();
+    }
+    return true;
+  }
+  return false;
+}
+
+function sendTelegramAccountRpc(type, payload = {}, timeoutMs = 2500) {
+  if(!state.broadcastChannel) {
+    return Promise.reject(new Error('Telegram view channel is not available'));
+  }
+  const requestId = `tg-acc-${Date.now()}-${++state.accountRequestSeq}`;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      state.pendingAccountRequests.delete(requestId);
+      reject(new Error('Timed out waiting for Telegram view response'));
+    }, timeoutMs);
+    state.pendingAccountRequests.set(requestId, {resolve, reject, timer});
+    try {
+      state.broadcastChannel.postMessage({type, requestId, ...payload});
+    } catch(err) {
+      clearTimeout(timer);
+      state.pendingAccountRequests.delete(requestId);
+      reject(err);
+    }
+  });
+}
+
 function setupBroadcastChannel() {
   cleanupBroadcastChannel();
   if(typeof BroadcastChannel !== 'function') {
@@ -352,6 +438,106 @@ function setupBroadcastChannel() {
       if(!msg || typeof msg !== 'object') {
         return;
       }
+
+      if(msg.type === 'deliver-telegram' && msg.item) {
+        if(state.isEmbeddedTelegram) {
+          emitIncoming(msg.item);
+        }
+        return;
+      }
+
+      if(msg.type === 'toggle-bridge') {
+        if(state.isShellHost) {
+          toggleBridgeImpl();
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-accounts-snapshot' && msg.summary) {
+        if(state.isShellHost) {
+          applyTelegramAccountsSummary(msg.summary);
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-accounts-request') {
+        if(state.isEmbeddedTelegram) {
+          void listTelegramAccounts().then((summary) => {
+            applyTelegramAccountsSummary(summary, {silent: true});
+            try {
+              channel.postMessage({type: 'tg-accounts-snapshot', summary});
+            } catch(err) {
+              // Ignore broadcast errors
+            }
+          }).catch(() => {});
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-account-switch' && msg.requestId) {
+        if(state.isEmbeddedTelegram) {
+          void switchTelegramAccount(msg.accountId, msg.options).then((result) => {
+            try {
+              channel.postMessage({type: 'tg-account-action-result', requestId: msg.requestId, result});
+            } catch(err) {
+              // Ignore broadcast errors
+            }
+          }, (err) => {
+            try {
+              channel.postMessage({
+                type: 'tg-account-action-result',
+                requestId: msg.requestId,
+                error: err?.message || 'Failed to switch Telegram account'
+              });
+            } catch(postErr) {
+              // Ignore broadcast errors
+            }
+          });
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-account-add' && msg.requestId) {
+        if(state.isEmbeddedTelegram) {
+          void addTelegramAccount(msg.options).then((result) => {
+            try {
+              channel.postMessage({type: 'tg-account-action-result', requestId: msg.requestId, result});
+            } catch(err) {
+              // Ignore broadcast errors
+            }
+          }, (err) => {
+            try {
+              channel.postMessage({
+                type: 'tg-account-action-result',
+                requestId: msg.requestId,
+                error: err?.message || 'Failed to add Telegram account'
+              });
+            } catch(postErr) {
+              // Ignore broadcast errors
+            }
+          });
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-account-action-result' && msg.requestId) {
+        const pending = state.pendingAccountRequests.get(msg.requestId);
+        if(pending) {
+          clearTimeout(pending.timer);
+          state.pendingAccountRequests.delete(msg.requestId);
+          if(msg.error) {
+            pending.reject(new Error(msg.error));
+          } else {
+            pending.resolve(msg.result);
+          }
+        }
+        return;
+      }
+
+      if(getElectronBridgeApi()) {
+        return;
+      }
+
       if(msg.type === 'share' && msg.item) {
         const normalized = upsertHistoryItem(msg.item);
         emitState();
@@ -391,6 +577,14 @@ function bindKeyboardShortcuts() {
     }
     if(event.shiftKey && typeof event.key === 'string' && event.key.toLowerCase() === 'b') {
       event.preventDefault();
+      if(state.isEmbeddedTelegram && state.broadcastChannel) {
+        try {
+          state.broadcastChannel.postMessage({type: 'toggle-bridge'});
+          return;
+        } catch(err) {
+          // Fall back to local toggle
+        }
+      }
       toggleBridgeImpl();
     }
   };
@@ -399,20 +593,24 @@ function bindKeyboardShortcuts() {
 }
 
 async function refreshTelegramAccountsImpl({silent = false} = {}) {
+  if(state.isShellHost) {
+    if(state.broadcastChannel) {
+      try {
+        state.broadcastChannel.postMessage({type: 'tg-accounts-request'});
+      } catch(err) {
+        // Ignore broadcast errors
+      }
+    }
+    return buildModeAccountSummary('telegram');
+  }
   try {
     const summary = await listTelegramAccounts();
-    const prevView = state.views.telegram || createDefaultView('telegram');
-    const nextView = {
-      ...prevView,
-      activeAccountId: summary.activeAccountId,
-      accounts: summary.accounts,
-      canAddAccount: Boolean(summary.canAddAccount),
-      maxAccounts: summary.maxAccounts
-    };
-    if(!shallowEqualObject(prevView, nextView)) {
-      state.views.telegram = nextView;
-      if(!silent) {
-        emitState();
+    applyTelegramAccountsSummary(summary, {silent});
+    if(state.isEmbeddedTelegram && state.broadcastChannel) {
+      try {
+        state.broadcastChannel.postMessage({type: 'tg-accounts-snapshot', summary});
+      } catch(err) {
+        // Ignore broadcast errors
       }
     }
     return summary;
@@ -429,12 +627,21 @@ async function refreshTelegramAccountsImpl({silent = false} = {}) {
   }
 }
 
-async function initImpl() {
+async function initImpl(options = {}) {
   const mmApi = getElectronMultimodalApi();
   const bridgeApi = getElectronBridgeApi();
   state.isElectronMultimodal = Boolean(mmApi);
+  if(typeof options?.shellHost === 'boolean') {
+    state.isShellHost = options.shellHost;
+  }
+  if(typeof options?.embeddedTelegram === 'boolean') {
+    state.isEmbeddedTelegram = options.embeddedTelegram;
+  } else if(mmApi?.isEmbeddedTelegramView) {
+    state.isEmbeddedTelegram = true;
+  }
 
   cleanupElectronBindings();
+  setupBroadcastChannel();
 
   if(mmApi) {
     if(typeof mmApi.onStateChange === 'function') {
@@ -458,6 +665,14 @@ async function initImpl() {
       const unsub = bridgeApi.onIncoming((item) => {
         const normalized = upsertHistoryItem(item);
         emitState();
+        if(state.isShellHost && state.broadcastChannel) {
+          try {
+            state.broadcastChannel.postMessage({type: 'deliver-telegram', item: normalized});
+            return;
+          } catch(err) {
+            // Fall through to local listeners
+          }
+        }
         emitIncoming(normalized);
       });
       if(typeof unsub === 'function') {
@@ -478,8 +693,6 @@ async function initImpl() {
     } catch(err) {
       console.error('[ugram-multimodal] failed to load initial bridge history', err);
     }
-  } else {
-    setupBroadcastChannel();
   }
 
   bindKeyboardShortcuts();
@@ -525,16 +738,16 @@ async function switchModeImpl(mode) {
         changed = true;
       }
     }
-    const shouldOverlay = mode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+    const shouldOverlay = shouldUseOverlay();
     if(state.overlayVisible !== shouldOverlay) {
       await setOverlayVisibleImpl(shouldOverlay, {silent: true});
       changed = true;
     }
-    if(mode !== 'telegram' && state.lastBounds && typeof mmApi.setBounds === 'function') {
+    if((mode !== 'telegram' || state.isShellHost || state.isolatedShell) && state.lastBounds && typeof mmApi.setBounds === 'function') {
       await mmApi.setBounds(state.lastBounds);
     }
   } else {
-    const nextOverlay = mode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+    const nextOverlay = shouldUseOverlay();
     if(state.overlayVisible !== nextOverlay) {
       state.overlayVisible = nextOverlay;
       changed = true;
@@ -571,7 +784,7 @@ function toggleBridgeImpl(force) {
     return next;
   }
   state.bridgeOpen = next;
-  const shouldOverlay = state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+  const shouldOverlay = shouldUseOverlay();
   if(state.overlayVisible !== shouldOverlay) {
     void setOverlayVisibleImpl(shouldOverlay);
   } else {
@@ -586,7 +799,7 @@ function toggleAccountMenuImpl(force) {
     return next;
   }
   state.accountMenuOpen = next;
-  const shouldOverlay = state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+  const shouldOverlay = shouldUseOverlay();
   if(state.overlayVisible !== shouldOverlay) {
     void setOverlayVisibleImpl(shouldOverlay);
   } else {
@@ -640,6 +853,9 @@ async function addAccountImpl(mode, labelOrOptions) {
     : (labelOrOptions && typeof labelOrOptions === 'object' ? {...labelOrOptions} : {});
 
   if(targetMode === 'telegram') {
+    if(state.isShellHost && state.broadcastChannel) {
+      return await sendTelegramAccountRpc('tg-account-add', {options});
+    }
     const added = await addTelegramAccount(options);
     await refreshTelegramAccountsImpl();
     return added;
@@ -698,6 +914,9 @@ async function addAccountImpl(mode, labelOrOptions) {
 async function switchAccountImpl(mode, accountId) {
   const targetMode = resolveAccountMode(mode);
   if(targetMode === 'telegram') {
+    if(state.isShellHost && state.broadcastChannel) {
+      return await sendTelegramAccountRpc('tg-account-switch', {accountId});
+    }
     const switched = await switchTelegramAccount(accountId);
     await refreshTelegramAccountsImpl();
     return switched;
@@ -991,7 +1210,15 @@ async function deliverImpl(id, target, opts = {}) {
     }
     if(item) {
       const deliveryItem = {...item, target: 'telegram', _deliveryOptions: opts};
-      emitIncoming(deliveryItem);
+      if(state.isShellHost && state.broadcastChannel) {
+        try {
+          state.broadcastChannel.postMessage({type: 'deliver-telegram', item: deliveryItem});
+        } catch(err) {
+          emitIncoming(deliveryItem);
+        }
+      } else {
+        emitIncoming(deliveryItem);
+      }
       showToastImpl('Delivering to Telegram');
       return {delivered: true, id: item.id, target: 'telegram'};
     }
@@ -1051,6 +1278,9 @@ function resetForTestsImpl() {
   }
   state.activeMode = 'telegram';
   state.isElectronMultimodal = false;
+  state.isShellHost = false;
+  state.isEmbeddedTelegram = false;
+  state.isolatedShell = false;
   state.views = createDefaultViews();
   state.overlayVisible = false;
   state.bridgeOpen = false;

@@ -741,4 +741,91 @@ describe('ugram multimodal shell & bridge', () => {
     expect(added4.accountNumber).toBe(4);
     expect(changeAccountSpy).toHaveBeenCalledWith(4, false, false);
   });
+
+  it('skips mounting duplicate shell bar inside embedded Telegram view while still wiring incoming share delivery', async() => {
+    const mmApi = {
+      isEmbeddedTelegramView: true,
+      getState: vi.fn().mockResolvedValue({activeMode: 'telegram', overlayVisible: false, isolatedShell: true}),
+      switchMode: vi.fn(),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      onStateChange: vi.fn(() => vi.fn())
+    };
+    window.electronHelpers = {multimodal: mmApi};
+
+    const setInputValue = vi.fn();
+    setTelegramBridgeServices({
+      getAppImManager: async() => ({
+        chat: {peerId: 9001, input: {setInputValue}}
+      })
+    });
+
+    const handle = initMultiModalShell();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(handle.embedded).toBe(true);
+    expect(document.getElementById('ugram-multimodal-bar')).toBeNull();
+    expect(document.documentElement.classList.contains('is-ugram-multimodal')).toBe(false);
+
+    // Incoming share forwarded from isolated shellHost over BroadcastChannel still delivers into Telegram
+    const senderChannel = new MockBroadcastChannel('ugram-multimodal-bridge');
+    senderChannel.postMessage({
+      type: 'deliver-telegram',
+      item: {
+        id: 'share-from-shell',
+        source: 'x',
+        target: 'telegram',
+        text: 'Bridged from shell host',
+        _deliveryOptions: {delivery: 'active-chat'}
+      }
+    });
+    await vi.waitFor(() => {
+      expect(setInputValue).toHaveBeenCalledWith('Bridged from shell host', false, true);
+    });
+    senderChannel.close();
+  });
+
+  it('toggles overlay visibility on Telegram mode and forwards bounds in isolated shellHost mode', async() => {
+    const mmApi = {
+      isEmbeddedTelegramView: false,
+      getState: vi.fn().mockResolvedValue({
+        activeMode: 'telegram',
+        overlayVisible: false,
+        isolatedShell: true,
+        views: {
+          telegram: {url: 'http://localhost:18180/', title: 'Telegram', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false}
+        }
+      }),
+      switchMode: vi.fn(async(mode) => ({activeMode: mode, isolatedShell: true})),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      onStateChange: vi.fn(() => vi.fn())
+    };
+    window.electronHelpers = {multimodal: mmApi};
+
+    initMultiModalShell({shellHost: true});
+    await multimodalController.init({shellHost: true});
+
+    const viewport = document.getElementById('ugram-service-viewport');
+    expect(viewport.hidden).toBe(false);
+    expect(viewport.dataset.mode).toBe('telegram');
+
+    viewport.getBoundingClientRect = () => ({left: 0, top: 38, width: 1280, height: 822});
+    const lastRo = resizeObserverInstances[resizeObserverInstances.length - 1];
+    lastRo.callback();
+    expect(mmApi.setBounds).toHaveBeenCalledWith({x: 0, y: 38, width: 1280, height: 822});
+
+    // Opening Bridge drawer on Telegram tab hides Telegram WebContentsView via setOverlayVisible(true)
+    multimodalController.openBridge();
+    expect(mmApi.setOverlayVisible).toHaveBeenCalledWith(true);
+    multimodalController.closeBridge();
+    expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
+
+    // Opening Account menu on Telegram tab also sets overlayVisible(true)
+    multimodalController.openAccountMenu();
+    expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(true);
+    multimodalController.closeAccountMenu();
+    expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
+  });
 });

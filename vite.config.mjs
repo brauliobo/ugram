@@ -181,7 +181,7 @@ export default defineConfig({
   // public/*.js build artifacts with merge-conflict markers) aborts the whole scan
   // and disables dependency pre-bundling — making cold dev loads slow and reload-prone.
   optimizeDeps: {
-    entries: ['index.html']
+    entries: ['index.html', 'shell.html']
   },
   build: {
     target: 'es2020',
@@ -199,13 +199,13 @@ export default defineConfig({
     emptyOutDir: true,
     minify: NO_MINIFY ? false : undefined,
     rolldownOptions: {
+      input: {
+        main: resolve(rootDir, 'index.html'),
+        shell: resolve(rootDir, 'shell.html')
+      },
       output: {
         sourcemapIgnoreList: serverOptions.sourcemapIgnoreList
       }
-      // input: {
-      //   main: './index.html',
-      //   sw: './src/index.service.js'
-      // }
     }
     // cssCodeSplit: true
   },

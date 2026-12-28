@@ -8,7 +8,8 @@ import {
   DEFAULT_METADATA_PATH,
   INPUT_EVENT_TYPES,
   MULTIMODAL_MODES,
-  sendControlRequest
+  sendControlRequest,
+  VIEW_TARGETS
 } from './lib/electronControlClient.mjs';
 
 export {sendControlRequest};
@@ -85,7 +86,7 @@ const TOOLS = [
       required:   ['action'],
       properties: {
         action:      {type: 'string', enum: ['list', 'navigate', 'reload', 'goBack', 'goForward', 'openDevTools', 'injectScript']},
-        target:      {type: 'string', enum: MULTIMODAL_MODES},
+        target:      {type: 'string', enum: VIEW_TARGETS},
         accountId:   {type: 'string'},
         url:         {type: 'string'},
         ignoreCache: {type: 'boolean'},
@@ -96,7 +97,7 @@ const TOOLS = [
   },
   {
     name:        'ugram_eval_js',
-    description: 'Evaluate JavaScript in a renderer target (telegram, x, whatsapp, reddit) via CDP or in the Electron main process (target="main").',
+    description: 'Evaluate JavaScript in a renderer target (telegram, x, whatsapp, reddit, shell) via CDP or in the Electron main process (target="main").',
     inputSchema: {
       type:       'object',
       required:   ['expression'],
@@ -109,12 +110,12 @@ const TOOLS = [
   },
   {
     name:        'ugram_input',
-    description: 'Dispatch validated mouse or keyboard CDP input event to telegram, x, whatsapp, or reddit.',
+    description: 'Dispatch validated mouse or keyboard CDP input event to telegram, x, whatsapp, reddit, or shell.',
     inputSchema: {
       type:       'object',
       required:   ['type'],
       properties: {
-        target:                {type: 'string', enum: MULTIMODAL_MODES},
+        target:                {type: 'string', enum: VIEW_TARGETS},
         type:                  {type: 'string', enum: INPUT_EVENT_TYPES},
         x:                     {type: 'number'},
         y:                     {type: 'number'},
@@ -139,11 +140,11 @@ const TOOLS = [
   },
   {
     name:        'ugram_screenshot',
-    description: 'Capture a PNG screenshot of telegram, x, whatsapp, or reddit view; returns metadata and optional inline MCP image block.',
+    description: 'Capture a PNG screenshot of telegram, x, whatsapp, reddit, or shell view; returns metadata and optional inline MCP image block.',
     inputSchema: {
       type:       'object',
       properties: {
-        target:        {type: 'string', enum: MULTIMODAL_MODES},
+        target:        {type: 'string', enum: VIEW_TARGETS},
         accountId:     {type: 'string'},
         savePath:      {type: 'string'},
         includeBase64: {type: 'boolean'}
@@ -195,11 +196,11 @@ const TOOLS = [
   },
   {
     name:        'ugram_console_logs',
-    description: 'Read buffered console log entries from telegram, x, whatsapp, or reddit views.',
+    description: 'Read buffered console log entries from telegram, x, whatsapp, reddit, or shell views.',
     inputSchema: {
       type:       'object',
       properties: {
-        target: {type: 'string', enum: MULTIMODAL_MODES},
+        target: {type: 'string', enum: VIEW_TARGETS},
         limit:  {type: 'integer'},
         clear:  {type: 'boolean'}
       }
@@ -213,7 +214,7 @@ const TOOLS = [
       required:   ['scope'],
       properties: {
         scope:       {type: 'string', enum: ['main-handlers', 'view', 'telegram-hmr', 'inject-service']},
-        target:      {type: 'string', enum: MULTIMODAL_MODES},
+        target:      {type: 'string', enum: VIEW_TARGETS},
         code:        {type: 'string'},
         ignoreCache: {type: 'boolean'}
       }

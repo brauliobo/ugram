@@ -569,4 +569,55 @@ describe('Electron development control', () => {
       await control.close();
     }
   });
+
+  it('routes target="telegram" to isolated Telegram WebContentsView and target="shell" to mainWindow', async() => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-control-isolated-'));
+    const metadataPath = path.join(directory, 'control.json');
+    const {debuggerApi: shellDebugger, window} = createWindow();
+    const telegramDebugger = createDebuggerMock(555);
+    const telegramWebContents = {
+      debugger:    telegramDebugger,
+      capturePage: vi.fn(async() => ({toPNG: () => Buffer.from([0x89, 0x50, 0x4e, 0x47]), getSize: () => ({width: 1280, height: 822})}))
+    };
+    const {multimodal} = createMultimodalMock();
+    multimodal.getWebContents.mockImplementation((target) => {
+      if(target === 'telegram') return telegramWebContents;
+      if(target === 'shell') return window.webContents;
+      return null;
+    });
+
+    const control = await startDevControl({
+      isPackaged:      false,
+      loadFromDist:    false,
+      explicitEnabled: true,
+      metadataPath,
+      rootDir:         directory,
+      WebSocketServer,
+      getWindow:       () => window,
+      getMultimodal:   () => multimodal
+    });
+    const socket = await connect(control);
+
+    try {
+      const tgEval = await send(socket, {
+        id:     1,
+        method: 'renderer.evaluate',
+        params: {target: 'telegram', expression: 'window.location.href'}
+      });
+      expect(tgEval).toEqual({id: 1, result: {type: 'number', value: 555}});
+      expect(telegramDebugger.sendCommand).toHaveBeenCalledOnce();
+      expect(shellDebugger.sendCommand).not.toHaveBeenCalled();
+
+      const shellEval = await send(socket, {
+        id:     2,
+        method: 'renderer.evaluate',
+        params: {target: 'shell', expression: 'document.getElementById("ugram-multimodal-bar") !== null'}
+      });
+      expect(shellEval).toEqual({id: 2, result: {type: 'number', value: 42}});
+      expect(shellDebugger.sendCommand).toHaveBeenCalledOnce();
+    } finally {
+      socket.close();
+      await control.close();
+    }
+  });
 });

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" class="is-ugram-shell-host">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ugram</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,shrink-to-fit=no,viewport-fit=cover">
+    <meta name="theme-color" content="#181818">
+    <meta name="color-scheme" content="dark">
+    <script>
+      (function() {
+        try {
+          var raw = localStorage.getItem('ugram_theme_hint');
+          var hint = raw ? JSON.parse(raw) : null;
+          var isNight = hint && typeof hint.isNight === 'boolean'
+            ? hint.isNight
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('night', !!isNight);
+          var bg = (hint && hint.backgroundColor) || (isNight ? '#181818' : '#ffffff');
+          var surface = (hint && hint.surfaceColor) || (isNight ? '#212121' : '#ffffff');
+          root.style.backgroundColor = bg;
+          root.style.setProperty('--background-color', bg);
+          root.style.setProperty('--surface-color', surface);
+          var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+          if(schemeMeta) schemeMeta.setAttribute('content', isNight ? 'dark' : 'light');
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if(themeMeta) themeMeta.setAttribute('content', surface);
+        } catch(e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --background-color: #ffffff;
+        --surface-color: #ffffff;
+        --primary-text-color: #000000;
+        --primary-text-color-rgb: 0, 0, 0;
+        --secondary-text-color: #707579;
+        --primary-color: #3390ec;
+        --primary-color-rgb: 51, 144, 236;
+        --border-color: #dfe1e5;
+        --ugram-shell-sidebar-background: #ffffff;
+        --ugram-shell-divider: rgba(0, 0, 0, 0.08);
+      }
+
+      html.night {
+        --background-color: #181818;
+        --surface-color: #212121;
+        --primary-text-color: #ffffff;
+        --primary-text-color-rgb: 255, 255, 255;
+        --secondary-text-color: #aaaaaa;
+        --primary-color: #8774e1;
+        --primary-color-rgb: 135, 116, 225;
+        --border-color: #2f2f2f;
+        --ugram-shell-sidebar-background: #212121;
+        --ugram-shell-divider: rgba(255, 255, 255, 0.08);
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--background-color);
+        color: var(--primary-text-color);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      html.is-ugram-electron-custom-shell .ugram-window-controls {
+        display: flex;
+        align-items: center;
+        flex: 0 0 auto;
+        height: var(--ugram-multimodal-bar-height, 38px);
+        color: var(--primary-text-color);
+        background: transparent;
+        user-select: none;
+      }
+
+      html.is-ugram-electron-custom-shell .ugram-window-controls[hidden] {
+        display: none;
+      }
+
+      html.is-ugram-electron-custom-shell .ugram-window-controls__control {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: var(--ugram-multimodal-bar-height, 38px);
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: var(--secondary-text-color);
+        background: transparent;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+        -webkit-app-region: no-drag;
+      }
+
+      html.is-ugram-electron-custom-shell .ugram-window-controls__control:hover,
+      html.is-ugram-electron-custom-shell .ugram-window-controls__control:focus-visible {
+        color: var(--primary-text-color);
+        background: rgba(var(--primary-text-color-rgb), 0.1);
+        outline: none;
+      }
+
+      html.is-ugram-electron-custom-shell .ugram-window-controls__control--close:hover,
+      html.is-ugram-electron-custom-shell .ugram-window-controls__control--close:focus-visible {
+        color: #ffffff;
+        background: #e81123;
+      }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/ugram/shellHost.js"></script>
+  </body>
+</html>

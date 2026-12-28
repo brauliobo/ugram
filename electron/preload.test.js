@@ -5,14 +5,14 @@ import {describe, expect, it} from 'vitest';
 
 const preloadSource = readFileSync(path.join(process.cwd(), 'electron/preload.js'), 'utf8');
 
-function loadPreload(platform) {
+function loadPreload(platform, argv = []) {
   let exposedHelpers;
   const sentMessages = [];
   const invokedMessages = [];
   const listeners = new Map();
 
   runInNewContext(preloadSource, {
-    process: {platform},
+    process: {platform, argv},
     require: (moduleName) => {
       expect(moduleName).toBe('electron');
 
@@ -68,6 +68,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'toggleMaximize'
     ]);
     expect(Object.keys(helpers.multimodal)).toEqual([
+      'isEmbeddedTelegramView',
       'getState',
       'switchMode',
       'setBounds',
@@ -83,6 +84,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'removeAccount',
       'onStateChange'
     ]);
+    expect(helpers.multimodal.isEmbeddedTelegramView).toBe(false);
     expect(Object.keys(helpers.bridge)).toEqual([
       'share',
       'getHistory',
@@ -179,6 +181,16 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
 
     expect(helpers.windowControls).toMatchObject({
       platform:       'darwin',
+      isCustomWindow: false
+    });
+  });
+
+  it('flags embedded Telegram WebContentsView and disables duplicate custom window controls', () => {
+    const {helpers} = loadPreload('linux', ['electron', '--ugram-embedded-telegram']);
+
+    expect(helpers.multimodal.isEmbeddedTelegramView).toBe(true);
+    expect(helpers.windowControls).toMatchObject({
+      platform:       'linux',
       isCustomWindow: false
     });
   });

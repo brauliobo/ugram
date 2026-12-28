@@ -625,4 +625,83 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('isolates Telegram into a persistent WebContentsView using session.defaultSession, hides it on overlays, and routes shell vs telegram targets', async() => {
+    const isAllowedTelegramNavigation = vi.fn((url) => url.startsWith('http://localhost:18180/'));
+    const {
+      childViews,
+      createdViews,
+      mainWebContents,
+      openExternal,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18180/',
+      isAllowedTelegramNavigation
+    });
+
+    // Telegram WebContentsView is mounted immediately below the 38px shell bar using defaultSession
+    expect(createdViews).toHaveLength(1);
+    const tgView = createdViews[0];
+    expect(tgView.options.webPreferences).toMatchObject({
+      preload:              expect.stringMatching(/preload\.js$/),
+      additionalArguments:  ['--ugram-embedded-telegram'],
+      contextIsolation:     true,
+      sandbox:              true,
+      nodeIntegration:      false,
+      backgroundThrottling: false
+    });
+    expect(tgView.options.webPreferences.partition).toBeUndefined();
+    expect(tgView.options.webPreferences.session).toBeTruthy();
+    expect(tgView.webContents.loadURL).toHaveBeenCalledWith('http://localhost:18180/');
+    expect(tgView.visible).toBe(true);
+    expect(tgView.bounds).toEqual({x: 0, y: 38, width: 1280, height: 822});
+    expect(childViews).toEqual([tgView]);
+    expect(shell.getState().isolatedShell).toBe(true);
+    expect(shell.getWebContents('telegram')).toBe(tgView.webContents);
+    expect(shell.getWebContents('shell')).toBe(mainWebContents);
+
+    // Opening drawer/menu overlay on Telegram detaches Telegram view so shell chrome is never covered
+    shell.setOverlayVisible(true);
+    expect(childViews).toHaveLength(0);
+    expect(tgView.visible).toBe(false);
+    expect(tgView.webContents.isDestroyed()).toBe(false);
+
+    // Closing overlay reattaches the same Telegram view with preserved bounds
+    shell.setOverlayVisible(false);
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.visible).toBe(true);
+    expect(tgView.bounds).toEqual({x: 0, y: 38, width: 1280, height: 822});
+
+    // Switching to X detaches Telegram without destroying it; switching back reuses it
+    await shell.switchMode('x');
+    expect(createdViews).toHaveLength(2);
+    expect(childViews).toEqual([createdViews[1]]);
+    expect(tgView.visible).toBe(false);
+    expect(tgView.webContents.isDestroyed()).toBe(false);
+
+    await shell.switchMode('telegram');
+    expect(createdViews).toHaveLength(2);
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.visible).toBe(true);
+
+    // Console capture is separated between telegram view and shell host
+    mainWebContents.emit('console-message', {level: 'info', message: 'shell-log', sourceId: 'shellHost.js', lineNumber: 1});
+    tgView.webContents.emit('console-message', {level: 'info', message: 'tg-log', sourceId: 'index.js', lineNumber: 2});
+    expect(shell.getConsoleLogs('shell').entries.map((e) => e.message)).toEqual(['shell-log']);
+    expect(shell.getConsoleLogs('telegram').entries.map((e) => e.message)).toEqual(['tg-log']);
+
+    // Disallowed external navigation inside Telegram opens externally
+    const navEvent = {preventDefault: vi.fn()};
+    tgView.webContents.emit('will-navigate', navEvent, 'https://example.com/external');
+    expect(navEvent.preventDefault).toHaveBeenCalledOnce();
+    expect(openExternal).toHaveBeenCalledWith('https://example.com/external');
+
+    // Allowed same-origin account switch navigation is permitted
+    const accountEvent = {preventDefault: vi.fn()};
+    tgView.webContents.emit('will-navigate', accountEvent, 'http://localhost:18180/?account=2');
+    expect(accountEvent.preventDefault).not.toHaveBeenCalled();
+
+    shell.destroy();
+    expect(tgView.webContents.close).toHaveBeenCalledOnce();
+  });
 });

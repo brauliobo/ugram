@@ -34,6 +34,7 @@ const BRIDGE_CHANNELS = {
 };
 
 const platform = process.platform;
+const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
 
 function subscribe(channel, listener) {
   if(typeof listener !== 'function') {
@@ -50,12 +51,13 @@ contextBridge.exposeInMainWorld('electronHelpers', {
   setContentProtection: (enabled) => ipcRenderer.send('ugram-content-protection', !!enabled),
   windowControls:       Object.freeze({
     platform,
-    isCustomWindow: platform !== 'darwin',
+    isCustomWindow: platform !== 'darwin' && !isEmbeddedTelegramView,
     close:          () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.close),
     minimize:       () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.minimize),
     toggleMaximize: () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.toggleMaximize)
   }),
   multimodal: Object.freeze({
+    isEmbeddedTelegramView,
     getState:          () => ipcRenderer.invoke(MULTIMODAL_CHANNELS.getState),
     switchMode:        (mode) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.switchMode, mode),
     setBounds:         (rect) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.setBounds, rect),
