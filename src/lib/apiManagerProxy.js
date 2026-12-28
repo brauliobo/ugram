@@ -898,9 +898,12 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             }
         };
         const originals = [
-            Worker,
-            typeof (SharedWorker) !== 'undefined' && SharedWorker
+            typeof Worker !== 'undefined' && Worker,
+            typeof SharedWorker !== 'undefined' && SharedWorker
         ].filter(Boolean);
+        if(!originals.length) {
+            return;
+        }
         originals.forEach((w) => window[w.name] = new Proxy(w, workerHandler));
         const worker = _createWorker();
         originals.forEach((w) => window[w.name] = w);
@@ -1025,9 +1028,12 @@ export class ApiManagerProxy extends MTProtoMessagePort {
                 this.closeMTProtoWorker = () => worker.terminate();
             }
         }
-        else {
+        else if (typeof Worker !== 'undefined') {
             worker = new Worker(workerUrl, {type: 'module'});
             this.closeMTProtoWorker = () => worker.terminate();
+        }
+        else {
+            return;
         }
         this.onWorkerFirstMessage(worker);
     }
