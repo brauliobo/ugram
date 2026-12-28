@@ -9,6 +9,8 @@ export default function VerticalVirtualList(props = {}) {
   const rendered = new Map();
   const scrollableHost = props.scrollableHost;
   let disposed = false;
+  let reconciling = false;
+  let needsReconcile = false;
   const getItemRenderKey = props.getItemRenderKey;
 
   list.className = props.class || '';
@@ -34,47 +36,57 @@ export default function VerticalVirtualList(props = {}) {
     if(disposed) {
       return;
     }
-    const items = getItems();
-    const scrollTop = scrollableHost?.scrollTop || 0;
-    const hostHeight = scrollableHost?.clientHeight || 0;
-    const padding = props.thresholdPadding ?? itemHeight * 4;
-    const start = Math.max(0, Math.floor(scrollTop / itemHeight) - Math.ceil(padding / itemHeight));
-    const end = Math.min(items.length, Math.ceil((scrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
-    const visible = new Set();
-    for(let index = start; index < end; index++) {
-      visible.add(index);
-      const item = items[index];
-      const previous = rendered.get(index);
-      const renderKey = getItemRenderKey?.({idx: index, item});
-      if(previous && previous.item === item && previous.renderKey === renderKey) {
-        previous.element.style.top = `${index * itemHeight}px`;
-        continue;
-      }
-      removeRendered(index);
-      if(!item) {
-        continue;
-      }
-      const element = props.ListItem({
-        idx: index,
-        item,
-        top: index * itemHeight,
-        animating: !!props.animate
-      });
-      if(!element) {
-        continue;
-      }
-      element.style.top = `${index * itemHeight}px`;
-      rendered.set(index, {element, item, renderKey});
-      list.append(element);
+    if(reconciling) {
+      needsReconcile = true;
+      return;
     }
-    for(const index of rendered.keys()) {
-      if(!visible.has(index)) {
+    reconciling = true;
+    try {
+      const items = getItems();
+      const scrollTop = scrollableHost?.scrollTop || 0;
+      const hostHeight = scrollableHost?.clientHeight || 0;
+      const padding = props.thresholdPadding ?? itemHeight * 4;
+      const start = Math.max(0, Math.floor(scrollTop / itemHeight) - Math.ceil(padding / itemHeight));
+      const end = Math.min(items.length, Math.ceil((scrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
+      const visible = new Set();
+      for(let index = start; index < end; index++) {
+        visible.add(index);
+        const item = items[index];
+        const previous = rendered.get(index);
+        const renderKey = getItemRenderKey?.({idx: index, item});
+        if(previous && previous.item === item && previous.renderKey === renderKey) {
+          previous.element.style.top = `${index * itemHeight}px`;
+          continue;
+        }
         removeRendered(index);
+        const element = props.ListItem({
+          idx: index,
+          item,
+          top: index * itemHeight,
+          animating: !!props.animate
+        });
+        if(!element) {
+          continue;
+        }
+        element.style.top = `${index * itemHeight}px`;
+        rendered.set(index, {element, item, renderKey});
+        list.append(element);
       }
-    }
-    list.style.height = `${getHeight()}px`;
-    if(props.onVisibleItemsChange) {
-      props.onVisibleItemsChange(visible);
+      for(const index of rendered.keys()) {
+        if(!visible.has(index)) {
+          removeRendered(index);
+        }
+      }
+      list.style.height = `${getHeight()}px`;
+      if(props.onVisibleItemsChange) {
+        props.onVisibleItemsChange(visible);
+      }
+    } finally {
+      reconciling = false;
+      if(needsReconcile && !disposed) {
+        needsReconcile = false;
+        reconcile();
+      }
     }
   };
   const onScroll = () => reconcile();

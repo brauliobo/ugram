@@ -79,11 +79,12 @@ export const createDeferredSortedVirtualList = (args) => {
   const discardAndRemoveRendered = (discarded) => discard(discarded);
   const createListItem = (listItem, index) => {
     if(!listItem || !isItemRevealed(index)) {
-      if(listItem) {
-        requestItemForIdx?.(listItem.index - pinnedItems.length, items.length);
-        requestReveal(listItem.index);
+      if(!listItem) {
+        requestItemForIdx?.(Math.max(0, index - pinnedItems.length), items.length);
+      } else {
+        requestReveal(index);
       }
-      return LoadingDialogSkeleton({class: styles.Item, style: {top: `${listItem?.index * itemHeight || 0}px`}, seed: listItem?.index, size: itemSize, noAvatar});
+      return LoadingDialogSkeleton({class: styles.Item, style: {top: `${index * itemHeight}px`}, seed: index, size: itemSize, noAvatar});
     }
     const element = getItemElement(listItem.value, listItem.id);
     if(!element) {
@@ -245,6 +246,9 @@ export const createDeferredSortedVirtualList = (args) => {
     updateItem,
     removeItem,
     setWasAtLeastOnceFetched: (value) => {
+      if(wasAtLeastOnceFetched === value) {
+        return;
+      }
       wasAtLeastOnceFetched = value;
       revealIdx = value ? items.length : Infinity;
       refresh();
