@@ -1,4 +1,5 @@
 const fs              = require('node:fs/promises');
+const os              = require('node:os');
 const path            = require('node:path');
 const {pathToFileURL} = require('node:url');
 
@@ -19,6 +20,7 @@ const {
 } = require('electron');
 const {openExternal} = require('./serviceNavigation');
 const {configureDisplayBackend} = require('./displayBackend');
+const {hasDevControlFlag, resolveDevControlOptions, startDevControl} = require('./devControl');
 const {isPathInside, isWindowUsable} = require('./multimodalConstants');
 const {createMultimodalShell} = require('./multimodalShell');
 const {createShareBridge} = require('./shareBridge');
@@ -34,9 +36,6 @@ const {
 const APP_PROTOCOL   = 'ugram';
 const DEV_SERVER_URL = process.env.ELECTRON_DEV_SERVER_URL || 'http://localhost:8080';
 const LOAD_FROM_DIST = process.env.ELECTRON_LOAD_DIST === '1';
-const DEV_CONTROL_ENABLED = process.env.UGRAM_ELECTRON_DEV_CONTROL === '1';
-const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
-  path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
 
 const ALLOW_MULTI_INSTANCE = process.env.UGRAM_ALLOW_MULTI_INSTANCE === '1' ||
   process.env.UGRAM_E2E === '1';
@@ -69,13 +68,76 @@ protocol.registerSchemesAsPrivileged([{
 }]);
 
 const isDev = !app.isPackaged && !LOAD_FROM_DIST;
+const initialDevControl = resolveDevControlOptions({
+  argv:         process.argv,
+  env:          process.env,
+  isPackaged:   app.isPackaged,
+  loadFromDist: LOAD_FROM_DIST,
+  userDataDir,
+  rootDir:      path.resolve(__dirname, '..')
+});
 
 let currentMainWindow = null;
 let currentMultimodal = null;
 let currentShareBridge = null;
 let currentTray = null;
 let devControl = null;
+let devControlTransition = null;
 let distServer = null;
+
+function getDevControlState() {
+  return {
+    enabled:      Boolean(devControl),
+    host:         devControl?.host || null,
+    port:         devControl?.port || null,
+    path:         devControl?.path || null,
+    transport:    devControl?.transport || null,
+    metadataPath: devControl?.metadataPath || initialDevControl.metadataPath
+  };
+}
+
+async function setDevControlEnabled(enabled) {
+  const run = async() => {
+    if(enabled) {
+      if(devControl) {
+        return getDevControlState();
+      }
+      devControl = await startDevControl({
+        isPackaged:      app.isPackaged,
+        loadFromDist:    LOAD_FROM_DIST,
+        explicitEnabled: true,
+        allowPackaged:   true,
+        metadataPath:    initialDevControl.metadataPath,
+        rootDir:         path.resolve(__dirname, '..'),
+        screenshotsDir:  isDev ? null : path.join(os.tmpdir(), 'ugram-screenshots'),
+        getApp:          () => app,
+        getWindow:       () => isWindowUsable(currentMainWindow)
+          ? currentMainWindow
+          : BrowserWindow.getAllWindows()[0],
+        getMultimodal:   () => currentMultimodal,
+        getBridge:       () => currentShareBridge,
+        getTray:         () => currentTray
+      });
+      if(devControl) {
+        console.info(`[ugram] Dev Control Mode enabled (${devControl.transport}): http://${devControl.host}:${devControl.port}${devControl.path} (metadata: ${devControl.metadataPath})`);
+      }
+      currentTray?.refresh?.();
+      return getDevControlState();
+    }
+
+    if(devControl) {
+      const activeControl = devControl;
+      devControl = null;
+      await activeControl.close();
+      console.info('[ugram] Dev Control Mode disabled');
+      currentTray?.refresh?.();
+    }
+    return getDevControlState();
+  };
+
+  devControlTransition = (devControlTransition || Promise.resolve()).then(run, run);
+  return await devControlTransition;
+}
 
 function getDistPath() {
   return path.join(app.getAppPath(), 'dist');
@@ -217,7 +279,7 @@ async function createMainWindow() {
   const windowOptions = getMainWindowOptions({
     platform:    process.platform,
     preloadPath: path.join(__dirname, 'preload.js'),
-    devTools:    isDev
+    devTools:    isDev || initialDevControl.enabled
   });
 
   if(process.platform === 'linux') {
@@ -278,7 +340,13 @@ async function clearDevOriginStorage() {
   });
 }
 
-app.on('second-instance', () => {
+app.on('second-instance', (_event, argv) => {
+  if(hasDevControlFlag(argv) && !devControl) {
+    void setDevControlEnabled(true).catch((error) => {
+      console.warn('Failed to enable Dev Control Mode from second instance:', error);
+    });
+  }
+
   const targetWindow = isWindowUsable(currentMainWindow)
     ? currentMainWindow
     : BrowserWindow.getAllWindows().find((win) => isWindowUsable(win));
@@ -323,27 +391,15 @@ app.whenReady().then(async() => {
     Menu,
     nativeImage,
     mainWindow,
-    multimodal: currentMultimodal,
-    prefsPath:  path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
-    onQuit:     () => app.quit()
+    multimodal:         currentMultimodal,
+    prefsPath:          path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
+    onQuit:             () => app.quit(),
+    getDevControlState,
+    onToggleDevControl: (enabled) => setDevControlEnabled(enabled)
   });
 
-  if(isDev && DEV_CONTROL_ENABLED) {
-    const {startDevControl} = require('./devControl');
-    devControl = await startDevControl({
-      isPackaged:      app.isPackaged,
-      loadFromDist:    LOAD_FROM_DIST,
-      explicitEnabled: DEV_CONTROL_ENABLED,
-      metadataPath:    DEV_CONTROL_METADATA_PATH,
-      rootDir:         path.resolve(__dirname, '..'),
-      getApp:          () => app,
-      getWindow:       () => isWindowUsable(currentMainWindow)
-        ? currentMainWindow
-        : BrowserWindow.getAllWindows()[0],
-      getMultimodal:   () => currentMultimodal,
-      getBridge:       () => currentShareBridge,
-      getTray:         () => currentTray
-    });
+  if(initialDevControl.enabled) {
+    await setDevControlEnabled(true);
   }
 
   app.on('activate', () => {

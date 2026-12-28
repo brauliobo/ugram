@@ -1,11 +1,13 @@
 import {readFile} from 'node:fs/promises';
+import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import WebSocket from 'ws';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const DEFAULT_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
+export const DEFAULT_METADATA_PATH = process.env.UGRAM_DEV_CONTROL_METADATA ||
+  process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
   path.join(ROOT, 'tmp', 'electron-dev-control.json');
 export const DEFAULT_TIMEOUT_MS = 15000;
 
@@ -40,12 +42,75 @@ export async function readControlMetadata(metadataPath = DEFAULT_METADATA_PATH) 
   return metadata;
 }
 
+function sendHttpControlRequest(metadata, request, timeoutMs) {
+  const method = request?.method || 'unknown';
+  const payload = JSON.stringify({id: 1, ...request});
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (err, value) => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      if(err) {
+        reject(err);
+      } else {
+        resolve(value);
+      }
+    };
+
+    const req = http.request({
+      host:    metadata.host,
+      port:    metadata.port,
+      path:    metadata.path,
+      method:  'POST',
+      headers: {
+        'Authorization':  `Bearer ${metadata.token}`,
+        'Content-Type':   'application/json',
+        'Content-Length': Buffer.byteLength(payload)
+      }
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        if(res.statusCode !== 200) {
+          finish(new Error(`Electron dev control HTTP request failed (${res.statusCode})`));
+          return;
+        }
+        try {
+          finish(null, JSON.parse(raw));
+        } catch(error) {
+          finish(new Error(`Invalid JSON response from Electron dev control: ${error.message}`));
+        }
+      });
+    });
+
+    const timer = setTimeout(() => {
+      req.destroy();
+      finish(new Error(`Electron dev control request "${method}" timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    req.once('error', (error) => {
+      finish(new Error(`Failed to connect to Electron dev control (${error.message}). Is Ugram running with dev control enabled?`));
+    });
+
+    req.end(payload);
+  });
+}
+
 export async function sendRawControlRequest(request, options = {}) {
   const metadataPath = options.metadataPath || DEFAULT_METADATA_PATH;
   const timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
   const WebSocketImpl = options.WebSocket || WebSocket;
   const metadata = await readControlMetadata(metadataPath);
   const method = request?.method || 'unknown';
+
+  if(options.transport === 'http' || metadata.transport === 'http' || !WebSocketImpl) {
+    return sendHttpControlRequest(metadata, request, timeoutMs);
+  }
 
   return new Promise((resolve, reject) => {
     const socket = new WebSocketImpl(`ws://${metadata.host}:${metadata.port}${metadata.path}`, {

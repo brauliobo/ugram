@@ -3,12 +3,13 @@ const http                             = require('node:http');
 const {chmod, mkdir, rename, rm, writeFile} = require('node:fs/promises');
 const {rmSync}                          = require('node:fs');
 const path                             = require('node:path');
-const {WebSocketServer}                = require('ws');
 
 const CONTROL_HOST        = '127.0.0.1';
 const CONTROL_PATH        = '/control';
 const MAX_CONTROL_PAYLOAD = 8 * 1024 * 1024;
 const WEB_SOCKET_OPEN     = 1;
+const PACKAGED_METADATA_FILENAME = 'ugram-dev-control.json';
+const DEV_CONTROL_FLAGS = new Set(['--dev-control', '--ugram-dev-control']);
 
 const HOT_RELOADABLE_MODULES = [
   './multimodalConstants',
@@ -16,6 +17,46 @@ const HOT_RELOADABLE_MODULES = [
 ];
 
 let handlersModule = require('./devControlHandlers');
+
+function loadOptionalWebSocketServer() {
+  try {
+    return require('ws').WebSocketServer;
+  } catch(error) {
+    return null;
+  }
+}
+
+function hasDevControlFlag(argv = process.argv) {
+  return Array.isArray(argv) && argv.some((arg) => DEV_CONTROL_FLAGS.has(arg));
+}
+
+function resolveDevControlOptions({
+  argv = process.argv,
+  env = process.env,
+  isPackaged = false,
+  loadFromDist = false,
+  userDataDir = null,
+  rootDir = path.resolve(__dirname, '..')
+} = {}) {
+  const flagEnabled = hasDevControlFlag(argv);
+  const packagedEnvEnabled = env.UGRAM_DEV_CONTROL === '1';
+  const devEnvEnabled = env.UGRAM_ELECTRON_DEV_CONTROL === '1';
+  const allowPackaged = flagEnabled || packagedEnvEnabled;
+  const explicitEnabled = allowPackaged || devEnvEnabled;
+  const isProdLike = Boolean(isPackaged || loadFromDist);
+  const metadataPath = env.UGRAM_DEV_CONTROL_METADATA ||
+    env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
+    (isProdLike && userDataDir
+      ? path.join(userDataDir, PACKAGED_METADATA_FILENAME)
+      : path.join(rootDir, 'tmp', 'electron-dev-control.json'));
+
+  return {
+    allowPackaged,
+    enabled: isDevControlEnabled({isPackaged, loadFromDist, explicitEnabled, allowPackaged}),
+    explicitEnabled,
+    metadataPath
+  };
+}
 
 function reloadHandlers() {
   const reloaded = [];
@@ -34,8 +75,16 @@ function reloadHandlers() {
   };
 }
 
-function isDevControlEnabled({isPackaged, loadFromDist, explicitEnabled}) {
-  return !isPackaged && !loadFromDist && explicitEnabled === true;
+function isDevControlEnabled({isPackaged, loadFromDist, explicitEnabled, allowPackaged = false}) {
+  if(explicitEnabled !== true) {
+    return false;
+  }
+
+  if(allowPackaged === true) {
+    return true;
+  }
+
+  return !isPackaged && !loadFromDist;
 }
 
 function isAuthorized(authorization, token) {
@@ -79,12 +128,12 @@ function normalizeRendererInput(params) {
   return handlersModule.normalizeRendererInput(params);
 }
 
-function sendControlResponse(socket, response) {
+function serializeControlResponse(response) {
   let serialized = JSON.stringify(response);
 
   if(Buffer.byteLength(serialized) > MAX_CONTROL_PAYLOAD) {
     serialized = JSON.stringify({
-      id: response.id,
+      id:    response.id,
       error: {
         code:    'CONTROL_RESPONSE_TOO_LARGE',
         message: 'Control response exceeds the payload limit'
@@ -92,7 +141,49 @@ function sendControlResponse(socket, response) {
     });
   }
 
-  socket.send(serialized);
+  return serialized;
+}
+
+function sendControlResponse(socket, response) {
+  socket.send(serializeControlResponse(response));
+}
+
+function readHttpBody(request, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    const fail = (error) => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      reject(error);
+    };
+
+    request.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if(totalBytes > maxBytes) {
+        const error = new Error('Control request exceeds the payload limit');
+        error.statusCode = 413;
+        fail(error);
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    request.on('end', () => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+
+    request.on('error', fail);
+  });
 }
 
 async function writePrivateMetadata(metadataPath, metadata) {
@@ -113,11 +204,12 @@ async function startDevControl(options) {
   const token             = randomBytes(32).toString('base64url');
   const attachedDebuggers = new Set();
   const sockets           = new Set();
-  const server            = http.createServer((_request, response) => {
-    response.writeHead(404).end();
-  });
-  const WebSocketServerConstructor = options.WebSocketServer || WebSocketServer;
-  const webSocketServer = new WebSocketServerConstructor({noServer: true, maxPayload: MAX_CONTROL_PAYLOAD});
+  const WebSocketServerConstructor = options.WebSocketServer !== undefined
+    ? options.WebSocketServer
+    : loadOptionalWebSocketServer();
+  const webSocketServer = WebSocketServerConstructor
+    ? new WebSocketServerConstructor({noServer: true, maxPayload: MAX_CONTROL_PAYLOAD})
+    : null;
 
   const controlContext = {
     getWindow:         options.getWindow,
@@ -127,10 +219,70 @@ async function startDevControl(options) {
     getApp:            options.getApp || (() => options.app || null),
     attachedDebuggers,
     rootDir:           options.rootDir || path.resolve(__dirname, '..'),
+    screenshotsDir:    options.screenshotsDir || null,
     reloadHandlers
   };
 
+  const server = http.createServer(async(request, response) => {
+    let url;
+
+    try {
+      url = new URL(request.url, `http://${CONTROL_HOST}`);
+    } catch(error) {
+      response.writeHead(400).end();
+      return;
+    }
+
+    if(url.pathname !== CONTROL_PATH) {
+      response.writeHead(404).end();
+      return;
+    }
+
+    if(request.method !== 'POST') {
+      response.writeHead(405, {Allow: 'POST'}).end();
+      return;
+    }
+
+    if(request.headers.origin) {
+      response.writeHead(403).end();
+      return;
+    }
+
+    if(url.search || !isAuthorized(request.headers.authorization, token)) {
+      response.writeHead(401).end();
+      return;
+    }
+
+    let parsedRequest;
+    try {
+      const rawBody = await readHttpBody(request, MAX_CONTROL_PAYLOAD);
+      parsedRequest = JSON.parse(rawBody);
+      const result = await dispatchControlMessage(parsedRequest, controlContext);
+      const body = serializeControlResponse({id: parsedRequest?.id, result: result ?? null});
+      response.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'}).end(body);
+    } catch(error) {
+      if(error?.statusCode === 413) {
+        response.writeHead(413).end();
+        return;
+      }
+
+      const body = serializeControlResponse({
+        id:    parsedRequest?.id,
+        error: {
+          code:    'CONTROL_REQUEST_REJECTED',
+          message: error.message
+        }
+      });
+      response.writeHead(200, {'Content-Type': 'application/json; charset=utf-8'}).end(body);
+    }
+  });
+
   server.on('upgrade', (request, socket, head) => {
+    if(!webSocketServer) {
+      rejectUpgrade(socket, 501, 'Not Implemented');
+      return;
+    }
+
     let url;
 
     try {
@@ -155,37 +307,39 @@ async function startDevControl(options) {
     });
   });
 
-  webSocketServer.on('connection', (socket) => {
-    sockets.add(socket);
-    socket.once('close', () => sockets.delete(socket));
-    socket.on('error', () => {});
-    socket.on('message', async(data, isBinary) => {
-      let request;
+  if(webSocketServer) {
+    webSocketServer.on('connection', (socket) => {
+      sockets.add(socket);
+      socket.once('close', () => sockets.delete(socket));
+      socket.on('error', () => {});
+      socket.on('message', async(data, isBinary) => {
+        let request;
 
-      try {
-        if(isBinary) {
-          throw new Error('Binary control messages are not supported');
-        }
+        try {
+          if(isBinary) {
+            throw new Error('Binary control messages are not supported');
+          }
 
-        request = JSON.parse(data.toString());
-        const result = await dispatchControlMessage(request, controlContext);
+          request = JSON.parse(data.toString());
+          const result = await dispatchControlMessage(request, controlContext);
 
-        if(socket.readyState === WEB_SOCKET_OPEN) {
-          sendControlResponse(socket, {id: request.id, result: result ?? null});
+          if(socket.readyState === WEB_SOCKET_OPEN) {
+            sendControlResponse(socket, {id: request.id, result: result ?? null});
+          }
+        } catch(error) {
+          if(socket.readyState === WEB_SOCKET_OPEN) {
+            sendControlResponse(socket, {
+              id:    request?.id,
+              error: {
+                code:    'CONTROL_REQUEST_REJECTED',
+                message: error.message
+              }
+            });
+          }
         }
-      } catch(error) {
-        if(socket.readyState === WEB_SOCKET_OPEN) {
-          sendControlResponse(socket, {
-            id: request?.id,
-            error: {
-              code:    'CONTROL_REQUEST_REJECTED',
-              message: error.message
-            }
-          });
-        }
-      }
+      });
     });
-  });
+  }
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -194,17 +348,20 @@ async function startDevControl(options) {
 
   const port = server.address().port;
   const metadata = {
-    host: CONTROL_HOST,
-    path: CONTROL_PATH,
+    host:      CONTROL_HOST,
+    path:      CONTROL_PATH,
     port,
     token,
-    pid:  process.pid
+    pid:       process.pid,
+    transport: webSocketServer ? 'ws+http' : 'http'
   };
 
   try {
     await writePrivateMetadata(options.metadataPath, metadata);
   } catch(error) {
-    await new Promise((resolve) => webSocketServer.close(resolve));
+    if(webSocketServer) {
+      await new Promise((resolve) => webSocketServer.close(resolve));
+    }
     await new Promise((resolve) => server.close(resolve));
     throw error;
   }
@@ -230,7 +387,9 @@ async function startDevControl(options) {
         if(debuggerApi.isAttached()) debuggerApi.detach();
       }
 
-      await new Promise((resolve) => webSocketServer.close(resolve));
+      if(webSocketServer) {
+        await new Promise((resolve) => webSocketServer.close(resolve));
+      }
       await new Promise((resolve) => server.close(resolve));
       await rm(options.metadataPath, {force: true});
     }
@@ -241,9 +400,12 @@ module.exports = {
   CONTROL_HOST,
   CONTROL_PATH,
   dispatchControlMessage,
+  hasDevControlFlag,
   isDevControlEnabled,
   MAX_CONTROL_PAYLOAD,
   normalizeRendererInput,
+  PACKAGED_METADATA_FILENAME,
   reloadHandlers,
+  resolveDevControlOptions,
   startDevControl
 };

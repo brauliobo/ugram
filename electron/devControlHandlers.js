@@ -332,12 +332,12 @@ async function dispatchRendererInput(window, multimodal, params, attachedDebugge
   return {command, type: normalizedParams.type};
 }
 
-function resolveScreenshotPath(savePath, target, rootDir) {
+function resolveScreenshotPath(savePath, target, rootDir, screenshotsDirOverride = null) {
   if(!savePath) {
     return null;
   }
 
-  const screenshotsDir = path.join(rootDir, 'tmp', 'screenshots');
+  const screenshotsDir = screenshotsDirOverride || path.join(rootDir, 'tmp', 'screenshots');
 
   if(savePath === true) {
     return path.join(screenshotsDir, `${target}-${Date.now()}.png`);
@@ -353,14 +353,14 @@ function resolveScreenshotPath(savePath, target, rootDir) {
     ? path.normalize(trimmed)
     : (hasSeparator ? path.resolve(rootDir, trimmed) : path.join(screenshotsDir, trimmed));
 
-  if(!isPathInside(resolved, rootDir) && !isPathInside(resolved, tmpdir())) {
+  if(!isPathInside(resolved, rootDir) && !isPathInside(resolved, tmpdir()) && !isPathInside(resolved, screenshotsDir)) {
     throw new Error('savePath must stay within the workspace or system temp directory');
   }
 
   return resolved;
 }
 
-async function captureViewScreenshot(window, multimodal, params, rootDir) {
+async function captureViewScreenshot(window, multimodal, params, rootDir, screenshotsDirOverride = null) {
   const {target, webContents} = resolveTargetWebContents(window, multimodal, params?.target, params?.accountId);
   if(typeof webContents.capturePage !== 'function') {
     throw new Error(`capturePage is not available on target: ${target}`);
@@ -370,7 +370,7 @@ async function captureViewScreenshot(window, multimodal, params, rootDir) {
   const png = image.toPNG();
   const size = typeof image.getSize === 'function' ? image.getSize() : {width: 0, height: 0};
   const includeBase64 = params?.includeBase64 !== false;
-  const outputPath = resolveScreenshotPath(params?.savePath, target, rootDir);
+  const outputPath = resolveScreenshotPath(params?.savePath, target, rootDir, screenshotsDirOverride);
 
   if(outputPath) {
     await mkdir(path.dirname(outputPath), {recursive: true});
@@ -416,9 +416,9 @@ function requireTray(tray) {
   return tray;
 }
 
-async function runViewCommand(window, multimodal, method, params, rootDir) {
+async function runViewCommand(window, multimodal, method, params, rootDir, screenshotsDir = null) {
   if(method === 'view.screenshot') {
-    return await captureViewScreenshot(window, multimodal, params, rootDir);
+    return await captureViewScreenshot(window, multimodal, params, rootDir, screenshotsDir);
   }
 
   if(method === 'view.list') {
@@ -692,7 +692,7 @@ async function dispatchControlMessage(message, context) {
   }
 
   if(method.startsWith('view.')) {
-    return await runViewCommand(window, multimodal, method, message.params, rootDir);
+    return await runViewCommand(window, multimodal, method, message.params, rootDir, context.screenshotsDir || null);
   }
 
   if(method.startsWith('account.')) {

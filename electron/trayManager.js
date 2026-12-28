@@ -184,6 +184,8 @@ function createTrayManager({
   iconPaths = null,
   prefsPath = null,
   onQuit = null,
+  getDevControlState = null,
+  onToggleDevControl = null,
   platform = process.platform
 } = {}) {
   const resolvedPrefsPath = prefsPath || (
@@ -317,19 +319,40 @@ function createTrayManager({
           const nextValue = typeof menuItem?.checked === 'boolean' ? menuItem.checked : !closeToTray;
           setCloseToTray(nextValue);
         }
-      },
-      {
-        label: 'Quit Ugram',
-        click: () => {
-          markQuitting();
-          if(typeof onQuit === 'function') {
-            onQuit();
-          } else {
-            app?.quit?.();
-          }
-        }
       }
     );
+
+    if(typeof onToggleDevControl === 'function') {
+      const devControlState = typeof getDevControlState === 'function' ? getDevControlState() : null;
+      const devControlActive = Boolean(devControlState?.enabled);
+      template.push({
+        label:   devControlActive && devControlState?.port
+          ? `Dev Control Mode (127.0.0.1:${devControlState.port})`
+          : 'Dev Control Mode',
+        type:    'checkbox',
+        checked: devControlActive,
+        click:   (menuItem) => {
+          const nextValue = typeof menuItem?.checked === 'boolean' ? menuItem.checked : !devControlActive;
+          Promise.resolve(onToggleDevControl(nextValue))
+            .catch((error) => {
+              console.warn('Failed to toggle Dev Control Mode from tray:', error);
+            })
+            .finally(() => syncTray());
+        }
+      });
+    }
+
+    template.push({
+      label: 'Quit Ugram',
+      click: () => {
+        markQuitting();
+        if(typeof onQuit === 'function') {
+          onQuit();
+        } else {
+          app?.quit?.();
+        }
+      }
+    });
 
     return template;
   }
@@ -371,7 +394,7 @@ function createTrayManager({
   }
 
   function getState() {
-    return {
+    const state = {
       available:     Boolean(tray),
       closeToTray,
       isQuitting,
@@ -382,6 +405,10 @@ function createTrayManager({
       totalUnread:   getTotalUnread(unreadCounts),
       windowVisible: isMainWindowVisible()
     };
+    if(typeof getDevControlState === 'function') {
+      state.devControl = getDevControlState();
+    }
+    return state;
   }
 
   function setCloseToTray(enabled) {
@@ -439,6 +466,7 @@ function createTrayManager({
     destroy,
     getState,
     markQuitting,
+    refresh: syncTray,
     setCloseToTray,
     updateFromMultimodalState
   };

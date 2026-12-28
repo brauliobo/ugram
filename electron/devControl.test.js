@@ -13,8 +13,10 @@ const WebSocketServer = nodeRequire(path.join(webSocketRoot, 'lib', 'websocket-s
 
 const {
   CONTROL_PATH,
+  hasDevControlFlag,
   isDevControlEnabled,
   MAX_CONTROL_PAYLOAD,
+  resolveDevControlOptions,
   startDevControl
 } = require('./devControl');
 
@@ -663,6 +665,91 @@ describe('Electron development control', () => {
       expect(shellDebugger.sendCommand).toHaveBeenCalledOnce();
     } finally {
       socket.close();
+      await control.close();
+    }
+  });
+
+  it('supports zero-dependency HTTP POST control in packaged mode via --dev-control / UGRAM_DEV_CONTROL=1', async() => {
+    expect(hasDevControlFlag(['ugram', '--dev-control'])).toBe(true);
+    expect(hasDevControlFlag(['ugram', '--ugram-dev-control'])).toBe(true);
+    expect(hasDevControlFlag(['ugram'])).toBe(false);
+
+    const resolvedPackaged = resolveDevControlOptions({
+      argv:         ['ugram', '--dev-control'],
+      env:          {},
+      isPackaged:   true,
+      loadFromDist: true,
+      userDataDir:  '/tmp/ugram-user-data',
+      rootDir:      '/usr/lib/ugram'
+    });
+    expect(resolvedPackaged).toEqual({
+      allowPackaged:   true,
+      enabled:         true,
+      explicitEnabled: true,
+      metadataPath:    '/tmp/ugram-user-data/ugram-dev-control.json'
+    });
+
+    const resolvedDisabled = resolveDevControlOptions({
+      argv:         ['ugram'],
+      env:          {UGRAM_ELECTRON_DEV_CONTROL: '1'},
+      isPackaged:   true,
+      loadFromDist: true,
+      userDataDir:  '/tmp/ugram-user-data',
+      rootDir:      '/usr/lib/ugram'
+    });
+    expect(resolvedDisabled.enabled).toBe(false);
+
+    const directory = await mkdtemp(path.join(tmpdir(), 'ugram-electron-control-http-'));
+    const metadataPath = path.join(directory, 'ugram-dev-control.json');
+    const screenshotsDir = path.join(directory, 'shots');
+    const {window} = createWindow();
+
+    const control = await startDevControl({
+      isPackaged:      true,
+      loadFromDist:    true,
+      explicitEnabled: true,
+      allowPackaged:   true,
+      WebSocketServer: null,
+      metadataPath,
+      screenshotsDir,
+      rootDir:         '/usr/lib/ugram',
+      getWindow:       () => window
+    });
+
+    try {
+      expect(control.transport).toBe('http');
+
+      const {sendControlRequest} = await import('../scripts/lib/electronControlClient.mjs');
+      const state = await sendControlRequest('window.getState', undefined, {metadataPath});
+      expect(state).toEqual({
+        bounds:    {x: 1, y: 2, width: 800, height: 600},
+        focused:   true,
+        maximized: false,
+        minimized: false,
+        visible:   true
+      });
+
+      const shot = await sendControlRequest('view.screenshot', {target: 'telegram', savePath: 'packaged.png', includeBase64: false}, {metadataPath});
+      expect(shot.path).toBe(path.join(screenshotsDir, 'packaged.png'));
+
+      const unauthorizedRes = await fetch(`http://${control.host}:${control.port}${control.path}`, {
+        method:  'POST',
+        headers: {'Content-Type': 'application/json'},
+        body:    JSON.stringify({id: 1, method: 'window.getState'})
+      });
+      expect(unauthorizedRes.status).toBe(401);
+
+      const originRes = await fetch(`http://${control.host}:${control.port}${control.path}`, {
+        method:  'POST',
+        headers: {
+          'Authorization': `Bearer ${control.token}`,
+          'Content-Type':  'application/json',
+          'Origin':        'http://127.0.0.1'
+        },
+        body: JSON.stringify({id: 1, method: 'window.getState'})
+      });
+      expect(originRes.status).toBe(403);
+    } finally {
       await control.close();
     }
   });
