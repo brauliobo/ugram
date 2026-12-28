@@ -224,31 +224,26 @@ class AppStorage {
         // console.log('storageSetValue', obj, callback, arguments);
         const canUseStorage = this.useStorage && !onlyLocal && !this.savingFreezed;
         this.warnAboutSaving();
-        let setSomething = false;
-        for (const key in obj) {
-            if (obj.hasOwnProperty(key)) {
+        let scheduledWrite = false;
+        for(const key in obj) {
+            if(obj.hasOwnProperty(key)) {
                 const value = obj[key];
+                const isUnchangedPrimitive =
+                    this.cache.hasOwnProperty(key) &&
+                    (value === null || (typeof value !== 'object' && typeof value !== 'function')) &&
+                    Object.is(this.cache[key], value);
                 this.setToCache(key, value);
-                // let perf = /* DEBUG */false ? performance.now() : 0;
-                // value = JSON.stringify(value);
-                // if(perf) {
-                //   let elapsedTime = performance.now() - perf;
-                //   if(elapsedTime > 10) {
-                //     console.warn('LocalStorage set: stringify time by JSON.stringify:', elapsedTime, key);
-                //   }
-                // }
-                /* perf = performance.now();
-                value = stringify(value);
-                console.log('LocalStorage set: stringify time by own stringify:', performance.now() - perf); */
-                if (canUseStorage) {
+                if(canUseStorage && !isUnchangedPrimitive) {
                     this.keysToSet.add(key);
                     this.keysToDelete.delete(key);
-                    this.saveThrottled();
+                    scheduledWrite = true;
                 }
-                setSomething = true;
             }
         }
-        return canUseStorage && setSomething ? this.saveDeferred : Promise.resolve();
+        if(scheduledWrite) {
+            this.saveThrottled();
+        }
+        return canUseStorage && scheduledWrite ? this.saveDeferred : Promise.resolve();
     }
     delete(key, saveLocal = false) {
         /* if(!this.cache.hasOwnProperty(key)) {

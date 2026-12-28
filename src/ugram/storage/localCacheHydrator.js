@@ -183,6 +183,22 @@ function extractDialogIndexKey(dialog) {
   return 0;
 }
 
+function computeDialogSignature(dialog, indexKey) {
+  const pFlags = dialog.pFlags;
+  const topMsg = dialog.topMessage;
+  const draft = dialog.draft;
+  return `${dialog.folder_id ?? 0}|${indexKey}|${dialog.top_message ?? 0}|${dialog.unread_count ?? 0}|${dialog.read_inbox_max_id ?? 0}|${dialog.read_outbox_max_id ?? 0}|${dialog.unread_mentions_count ?? 0}|${dialog.unread_reactions_count ?? 0}|${pFlags?.pinned ? 1 : 0}|${pFlags?.unread_mark ? 1 : 0}|${draft?.date ?? 0}|${draft?.message?.length ?? 0}|${topMsg?.mid ?? topMsg?.id ?? 0}|${topMsg?.date ?? 0}|${topMsg?.edit_date ?? 0}|${topMsg?.message?.length ?? 0}`;
+}
+
+function computePeerSignature(peer) {
+  const pFlags = peer.pFlags;
+  return `${peer._ ?? ''}|${peer.access_hash ?? ''}|${peer.first_name ?? ''}|${peer.last_name ?? ''}|${peer.title ?? ''}|${peer.username ?? ''}|${peer.photo?.photo_id ?? ''}|${peer.status?._ ?? ''}|${peer.status?.was_online ?? ''}|${peer.participants_count ?? ''}|${pFlags?.verified ? 1 : 0}|${pFlags?.premium ? 1 : 0}`;
+}
+
+function computeMessageSignature(msg) {
+  return `${msg.date ?? 0}|${msg.edit_date ?? 0}|${msg.views ?? 0}|${msg.forwards ?? 0}|${msg.message?.length ?? 0}|${msg.reactions?.results?.length ?? 0}|${msg.media?._ ?? ''}`;
+}
+
 function getOrCreateQueue(accountNumber, customDb) {
   const key = customDb ? customDb : `account:${accountNumber}`;
   let queue = pendingQueues.get(key);
@@ -194,6 +210,9 @@ function getOrCreateQueue(accountNumber, customDb) {
       deletedDialogs: new Set(),
       peers: new Map(),
       messages: new Map(),
+      lastDialogSignatures: new Map(),
+      lastPeerSignatures: new Map(),
+      lastMessageSignatures: new Map(),
       debounceTimer: null,
       maxWaitTimer: null,
       cancelIdle: null,
@@ -435,6 +454,7 @@ export function persistDialogSnapshot({
 } = {}) {
   const queue = getOrCreateQueue(accountNumber, customDb);
   const now = Date.now();
+  let enqueuedAny = false;
 
   if(dialogs) {
     const list = Array.isArray(dialogs) ?
@@ -445,14 +465,21 @@ export function persistDialogSnapshot({
         continue;
       }
       const peerId = String(dialog.peerId);
+      const indexKey = extractDialogIndexKey(dialog);
+      const signature = computeDialogSignature(dialog, indexKey);
+      if(!queue.deletedDialogs.has(peerId) && queue.lastDialogSignatures.get(peerId) === signature) {
+        continue;
+      }
+      queue.lastDialogSignatures.set(peerId, signature);
       queue.deletedDialogs.delete(peerId);
       queue.dialogs.set(peerId, {
         folder_id: dialog.folder_id ?? 0,
         peer_id: peerId,
-        index_key: extractDialogIndexKey(dialog),
+        index_key: indexKey,
         updated_at: now,
         payload: dialog
       });
+      enqueuedAny = true;
     }
   }
 
@@ -463,20 +490,34 @@ export function persistDialogSnapshot({
         const peerId = entry.peerId ?? entry.peer_id ?? entry.id;
         const payload = entry.payload ?? entry;
         if(peerId === undefined || peerId === null) continue;
-        queue.peers.set(String(peerId), {
-          peer_id: String(peerId),
+        const key = String(peerId);
+        const signature = computePeerSignature(payload);
+        if(queue.lastPeerSignatures.get(key) === signature) {
+          continue;
+        }
+        queue.lastPeerSignatures.set(key, signature);
+        queue.peers.set(key, {
+          peer_id: key,
           updated_at: now,
           payload
         });
+        enqueuedAny = true;
       }
     } else if(typeof peers === 'object') {
       for(const [peerId, peer] of Object.entries(peers)) {
         if(!peer) continue;
-        queue.peers.set(String(peerId), {
-          peer_id: String(peerId),
+        const key = String(peerId);
+        const signature = computePeerSignature(peer);
+        if(queue.lastPeerSignatures.get(key) === signature) {
+          continue;
+        }
+        queue.lastPeerSignatures.set(key, signature);
+        queue.peers.set(key, {
+          peer_id: key,
           updated_at: now,
           payload: peer
         });
+        enqueuedAny = true;
       }
     }
   }
@@ -485,7 +526,9 @@ export function persistDialogSnapshot({
     return flushQueue(queue);
   }
 
-  scheduleQueueFlush(queue);
+  if(enqueuedAny) {
+    scheduleQueueFlush(queue);
+  }
   return undefined;
 }
 
@@ -514,9 +557,15 @@ export function persistMessagesSnapshot({
     .sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id) - Number(a.mid ?? a.id)))
     .slice(0, maxMessagesPerChat);
 
+  let enqueuedAny = false;
   for(const msg of sorted) {
     const mid = msg.mid ?? msg.id;
     const key = `${peerKey}:${mid}`;
+    const signature = computeMessageSignature(msg);
+    if(queue.lastMessageSignatures.get(key) === signature) {
+      continue;
+    }
+    queue.lastMessageSignatures.set(key, signature);
     queue.messages.set(key, {
       key,
       peer_id: peerKey,
@@ -525,13 +574,16 @@ export function persistMessagesSnapshot({
       updated_at: now,
       payload: msg
     });
+    enqueuedAny = true;
   }
 
   if(immediate) {
     return flushQueue(queue);
   }
 
-  scheduleQueueFlush(queue);
+  if(enqueuedAny) {
+    scheduleQueueFlush(queue);
+  }
   return undefined;
 }
 
@@ -550,6 +602,7 @@ export function deleteDialogSnapshot({
   const queue = getOrCreateQueue(accountNumber, customDb);
   const peerKey = String(peerId);
   queue.dialogs.delete(peerKey);
+  queue.lastDialogSignatures.delete(peerKey);
   queue.deletedDialogs.add(peerKey);
 
   if(immediate) {
@@ -614,6 +667,9 @@ export async function clearAccountLocalCache(accountNumber = 1, customDb) {
     queue.deletedDialogs.clear();
     queue.peers.clear();
     queue.messages.clear();
+    queue.lastDialogSignatures.clear();
+    queue.lastPeerSignatures.clear();
+    queue.lastMessageSignatures.clear();
     queue.writesSincePrune = 0;
   }
   try {

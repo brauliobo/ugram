@@ -1385,16 +1385,20 @@ export default class ChatBubbles {
                     this.isScrollingTimeout = 0;
                 }, 1350 + ((_e = scrollDimensions === null || scrollDimensions === void 0 ? void 0 : scrollDimensions.duration) !== null && _e !== void 0 ? _e : 0));
             }
-            if (distanceToEnd < SCROLLED_DOWN_THRESHOLD && (forceDown || this.scrollable.loadedAll.bottom || this.chat.setPeerPromise || !this.peerId)) {
-                this.container.classList.add('scrolled-down');
-                this.scrolledDown = true;
+            const shouldBeScrolledDown = distanceToEnd < SCROLLED_DOWN_THRESHOLD && (forceDown || this.scrollable.loadedAll.bottom || this.chat.setPeerPromise || !this.peerId);
+            if(shouldBeScrolledDown) {
+                if(!this.scrolledDown) {
+                    this.container.classList.add('scrolled-down');
+                    this.scrolledDown = true;
+                    this.updateGoDownVisibility();
+                }
             }
-            else if (this.container.classList.contains('scrolled-down')) {
+            else if(this.scrolledDown || this.container.classList.contains('scrolled-down')) {
                 this.container.classList.remove('scrolled-down');
                 this.scrolledDown = false;
+                this.updateGoDownVisibility();
             }
-            this.updateGoDownVisibility();
-            this.checkIntersectingVideos();
+            this.scheduleCheckIntersectingVideos();
             // Recompute visible ranges (also on programmatic scroll); user-activity is fed only by real
             // input events, so the scroll handler intentionally does NOT register activity here.
             this.scheduleReadMetricsBatch();
@@ -2996,7 +3000,7 @@ export default class ChatBubbles {
     }
     updateReadMetricsBatch() {
         const tracker = this.readMetricsTracker;
-        if (!tracker || !this.scrollable) {
+        if(!tracker || !this.scrollable || !this.readMetricsBubbles.size) {
             return;
         }
         const rect = this.scrollable.container.getBoundingClientRect();
@@ -3693,6 +3697,16 @@ export default class ChatBubbles {
             }
             this.getHistory1(history[history.length - 1], false, true, undefined, justLoad);
         }
+    }
+    scheduleCheckIntersectingVideos() {
+        if(!USE_VIDEO_OBSERVER || this.checkIntersectingVideosScheduled) {
+            return;
+        }
+        this.checkIntersectingVideosScheduled = true;
+        fastRaf(() => {
+            this.checkIntersectingVideosScheduled = false;
+            this.checkIntersectingVideos();
+        });
     }
     checkIntersectingVideos() {
         var _a;

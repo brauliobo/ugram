@@ -25,8 +25,15 @@ export class AppPeersManager extends AppManager {
       else appUsersManager.saveApiUser(instance);
     } */
     saveApiPeers(object) {
-        this.appChatsManager.saveApiChats(object.chats);
-        this.appUsersManager.saveApiUsers(object.users);
+        if(!object) {
+            return;
+        }
+        if(object.chats?.length) {
+            this.appChatsManager.saveApiChats(object.chats);
+        }
+        if(object.users?.length) {
+            this.appUsersManager.saveApiUsers(object.users);
+        }
     }
     canPinMessage(peerId) {
         return peerId.isUser() || this.appChatsManager.hasRights(peerId.toChatId(), 'pin_messages');

@@ -52,6 +52,8 @@ export default class DialogsStorage extends AppManager {
     constructor() {
         super();
         this.clear = (init = false) => {
+            this.pendingMirroredDialogs?.clear();
+            this.pendingMirroredDialogLists?.clear();
             if(!init) {
                 this.storage.clear();
                 const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
@@ -378,26 +380,112 @@ export default class DialogsStorage extends AppManager {
             this.mirrorAllDialogs();
         });
     }
+    flushMirroredDialogs() {
+        this.pendingMirroredDialogsScheduled = false;
+        const pending = this.pendingMirroredDialogs;
+        if(!pending || !pending.size) {
+            return;
+        }
+        const messagePort = MTProtoMessagePort.getInstance();
+        if(!messagePort) {
+            pending.clear();
+            return;
+        }
+        const accountNumber = this.getAccountNumber();
+        if(pending.size === 1) {
+            const [[key, value]] = pending.entries();
+            pending.clear();
+            messagePort.invokeVoid('mirror', {
+                accountNumber,
+                key,
+                name: 'dialogs',
+                value
+            });
+            return;
+        }
+        const batch = {};
+        for(const [key, value] of pending.entries()) {
+            batch[key] = value;
+        }
+        pending.clear();
+        messagePort.invokeVoid('mirror', {
+            accountNumber,
+            name: 'dialogs',
+            batch: true,
+            value: batch
+        });
+    }
+    scheduleFlushMirroredDialogs() {
+        if(this.pendingMirroredDialogsScheduled) {
+            return;
+        }
+        this.pendingMirroredDialogsScheduled = true;
+        queueMicrotask(() => this.flushMirroredDialogs());
+    }
+    flushMirroredDialogLists() {
+        this.pendingMirroredDialogListsScheduled = false;
+        const pending = this.pendingMirroredDialogLists;
+        if(!pending || !pending.size) {
+            return;
+        }
+        const messagePort = MTProtoMessagePort.getInstance();
+        if(!messagePort) {
+            pending.clear();
+            return;
+        }
+        const accountNumber = this.getAccountNumber();
+        if(pending.size === 1) {
+            const [[fullKey, value]] = pending.entries();
+            pending.clear();
+            messagePort.invokeVoid('mirror', {
+                accountNumber,
+                key: fullKey,
+                name: 'dialogLists',
+                value
+            });
+            return;
+        }
+        const batch = {};
+        for(const [fullKey, value] of pending.entries()) {
+            batch[fullKey] = value;
+        }
+        pending.clear();
+        messagePort.invokeVoid('mirror', {
+            accountNumber,
+            name: 'dialogLists',
+            batch: true,
+            value: batch
+        });
+    }
+    scheduleFlushMirroredDialogLists() {
+        if(this.pendingMirroredDialogListsScheduled) {
+            return;
+        }
+        this.pendingMirroredDialogListsScheduled = true;
+        queueMicrotask(() => this.flushMirroredDialogLists());
+    }
     mirrorDialog(dialog) {
         if(!isDialog(dialog)) {
             return;
         }
-        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
-            accountNumber: this.getAccountNumber(),
-            key: '' + dialog.peerId,
-            name: 'dialogs',
-            value: dialog
-        });
+        if(!this.pendingMirroredDialogs) {
+            this.pendingMirroredDialogs = new Map();
+        }
+        this.pendingMirroredDialogs.set('' + dialog.peerId, dialog);
+        this.scheduleFlushMirroredDialogs();
     }
     mirrorDialogList(kind, key, value) {
-        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
-            accountNumber: this.getAccountNumber(),
-            key: `${kind}:${key}`,
-            name: 'dialogLists',
-            value
-        });
+        if(!this.pendingMirroredDialogLists) {
+            this.pendingMirroredDialogLists = new Map();
+        }
+        this.pendingMirroredDialogLists.set(`${kind}:${key}`, value);
+        this.scheduleFlushMirroredDialogLists();
     }
     mirrorAllDialogs(port) {
+        if(!port) {
+            this.pendingMirroredDialogs?.clear();
+            this.pendingMirroredDialogLists?.clear();
+        }
         const messagePort = MTProtoMessagePort.getInstance();
         if(!messagePort) {
             return;
@@ -420,12 +508,11 @@ export default class DialogsStorage extends AppManager {
         }, port);
     }
     mirrorDroppedDialog(peerId) {
-        MTProtoMessagePort.getInstance()?.invokeVoid('mirror', {
-            accountNumber: this.getAccountNumber(),
-            key: '' + peerId,
-            name: 'dialogs',
-            value: undefined
-        });
+        if(!this.pendingMirroredDialogs) {
+            this.pendingMirroredDialogs = new Map();
+        }
+        this.pendingMirroredDialogs.set('' + peerId, undefined);
+        this.scheduleFlushMirroredDialogs();
     }
     indexMyDialog() {
         const peerId = this.appUsersManager.getSelf().id.toPeerId(false);
@@ -566,7 +653,8 @@ export default class DialogsStorage extends AppManager {
             unreadUnmutedPeerIds: new Set(),
             unreadMentionsPeerIds: new Set()
         };
-        defineNotNumerableProperties(folder, ['dispatchUnreadTimeout']);
+        defineNotNumerableProperties(folder, ['dispatchUnreadTimeout', 'unreadVersion', 'cachedUnreadVersion', 'cachedUnreadCount']);
+        folder.unreadVersion = 0;
         return folder;
     }
     getFolder(id) {
@@ -660,11 +748,29 @@ export default class DialogsStorage extends AppManager {
                 unreadMentionsCount: getSize(folder.unreadMentionsPeerIds)
             };
         }
-        return {
+        const version = folder.unreadVersion || 0;
+        if(folder.cachedUnreadCount && folder.cachedUnreadVersion === version) {
+            return folder.cachedUnreadCount;
+        }
+        const counts = {
             unreadUnmutedCount: folder.unreadUnmutedPeerIds.size,
             unreadCount: folder.unreadPeerIds.size,
             unreadMentionsCount: folder.unreadMentionsPeerIds.size
         };
+        folder.cachedUnreadVersion = version;
+        folder.cachedUnreadCount = counts;
+        return counts;
+    }
+    getFoldersUnreadCounts(requests) {
+        if(!Array.isArray(requests) || !requests.length) {
+            return [];
+        }
+        return requests.map((req) => {
+            if(Array.isArray(req)) {
+                return this.getFolderUnreadCount(req[0], !!req[1]);
+            }
+            return this.getFolderUnreadCount(req.filterId, !!req.excludeCollapsedCommunityPeers);
+        });
     }
     getCachedDialogs(skipMigrated) {
         const arrays = Array.from(REAL_FOLDERS).map((folderId) => this.getFolderDialogs(folderId, skipMigrated));
@@ -926,23 +1032,36 @@ export default class DialogsStorage extends AppManager {
             folder.unreadMessagesCount = Math.max(0, folder.unreadMessagesCount + addMessagesCount);
         }
         const key = getDialogKey(dialog);
+        let unreadChanged = false;
         if(toggleDialog) {
-            folder.unreadPeerIds.add(key);
+            if(!folder.unreadPeerIds.has(key)) {
+                folder.unreadPeerIds.add(key);
+                unreadChanged = true;
+            }
         }
-        else {
-            folder.unreadPeerIds.delete(key);
+        else if(folder.unreadPeerIds.delete(key)) {
+            unreadChanged = true;
         }
         if(toggleUnmuted) {
-            folder.unreadUnmutedPeerIds.add(key);
+            if(!folder.unreadUnmutedPeerIds.has(key)) {
+                folder.unreadUnmutedPeerIds.add(key);
+                unreadChanged = true;
+            }
         }
-        else {
-            folder.unreadUnmutedPeerIds.delete(key);
+        else if(folder.unreadUnmutedPeerIds.delete(key)) {
+            unreadChanged = true;
         }
         if(toggleMentions) {
-            folder.unreadMentionsPeerIds.add(key);
+            if(!folder.unreadMentionsPeerIds.has(key)) {
+                folder.unreadMentionsPeerIds.add(key);
+                unreadChanged = true;
+            }
         }
-        else {
-            folder.unreadMentionsPeerIds.delete(key);
+        else if(folder.unreadMentionsPeerIds.delete(key)) {
+            unreadChanged = true;
+        }
+        if(unreadChanged) {
+            folder.unreadVersion = (folder.unreadVersion || 0) + 1;
         }
         (_a = folder.dispatchUnreadTimeout) !== null && _a !== void 0 ? _a : (folder.dispatchUnreadTimeout = ctx.setTimeout(() => {
             folder.dispatchUnreadTimeout = undefined;

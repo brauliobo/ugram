@@ -384,6 +384,152 @@ export function createIdbLocalCacheDriver(options = {}) {
       return (await idbRequestToPromise(tx.objectStore(table).getAll())) || [];
     },
 
+    async count(table) {
+      assertValidTable(table);
+      const db = await open();
+      const tx = db.transaction(table, 'readonly');
+      return (await idbRequestToPromise(tx.objectStore(table).count())) || 0;
+    },
+
+    async deleteOldestByIndex(table, indexName, excess, {tieBreakField} = {}) {
+      assertValidTable(table);
+      if(excess <= 0) {
+        return 0;
+      }
+      const db = await open();
+      if(!tieBreakField) {
+        // Fast zero-deserialization path: openKeyCursor yields only index key + primary key
+        const tx = db.transaction(table, 'readwrite');
+        const store = tx.objectStore(table);
+        const index = store.index(indexName);
+        let deleted = 0;
+        await new Promise((resolve, reject) => {
+          const req = index.openKeyCursor(null, 'next');
+          req.onsuccess = () => {
+            const cursor = req.result;
+            if(!cursor || deleted >= excess) {
+              resolve();
+              return;
+            }
+            store.delete(cursor.primaryKey);
+            ++deleted;
+            cursor.continue();
+          };
+          req.onerror = () => reject(req.error || new Error('IndexedDB key cursor failed'));
+        });
+        await idbTransactionComplete(tx);
+        return deleted;
+      }
+
+      // Tie-break-safe cursor scan: read primary keys via openKeyCursor first to check
+      // whether a tie exists at the cutoff boundary; if no tie, delete directly without
+      // reading full record payloads.
+      const readTx = db.transaction(table, 'readonly');
+      const readStore = readTx.objectStore(table);
+      const readIndex = readStore.index(indexName);
+      const candidateKeys = [];
+      let boundaryKey;
+      let hasBoundaryTie = false;
+      await new Promise((resolve, reject) => {
+        const req = readIndex.openKeyCursor(null, 'next');
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if(!cursor) {
+            resolve();
+            return;
+          }
+          if(candidateKeys.length < excess) {
+            candidateKeys.push(cursor.primaryKey);
+            boundaryKey = cursor.key;
+            cursor.continue();
+            return;
+          }
+          // Check the very next entry past cutoff for an updated_at tie
+          if(cursor.key === boundaryKey) {
+            hasBoundaryTie = true;
+          }
+          resolve();
+        };
+        req.onerror = () => reject(req.error || new Error('IndexedDB key cursor failed'));
+      });
+
+      if(!hasBoundaryTie) {
+        if(!candidateKeys.length) {
+          return 0;
+        }
+        const writeTx = db.transaction(table, 'readwrite');
+        const writeStore = writeTx.objectStore(table);
+        for(let i = 0; i < candidateKeys.length; ++i) {
+          writeStore.delete(candidateKeys[i]);
+        }
+        await idbTransactionComplete(writeTx);
+        return candidateKeys.length;
+      }
+
+      // Boundary tie fallback: scan minimal metadata via cursor (dropping payloads immediately)
+      const meta = [];
+      const metaTx = db.transaction(table, 'readonly');
+      const metaStore = metaTx.objectStore(table);
+      await new Promise((resolve, reject) => {
+        const req = metaStore.openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if(!cursor) {
+            resolve();
+            return;
+          }
+          const val = cursor.value;
+          meta.push({
+            primaryKey: cursor.primaryKey,
+            updated_at: val.updated_at || 0,
+            tieBreak: val[tieBreakField] || 0
+          });
+          cursor.continue();
+        };
+        req.onerror = () => reject(req.error || new Error('IndexedDB cursor failed'));
+      });
+      meta.sort((a, b) => (a.updated_at - b.updated_at) || (a.tieBreak - b.tieBreak));
+      const keysToRemove = meta.slice(0, excess).map((row) => row.primaryKey);
+      if(!keysToRemove.length) {
+        return 0;
+      }
+      const delTx = db.transaction(table, 'readwrite');
+      const delStore = delTx.objectStore(table);
+      for(let i = 0; i < keysToRemove.length; ++i) {
+        delStore.delete(keysToRemove[i]);
+      }
+      await idbTransactionComplete(delTx);
+      return keysToRemove.length;
+    },
+
+    async scanMessageMeta() {
+      const db = await open();
+      const tx = db.transaction('messages', 'readonly');
+      const store = tx.objectStore('messages');
+      const rows = [];
+      await new Promise((resolve, reject) => {
+        const req = store.openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if(!cursor) {
+            resolve();
+            return;
+          }
+          const val = cursor.value;
+          rows.push({
+            key: val.key,
+            peer_id: val.peer_id,
+            mid: val.mid,
+            date: val.date,
+            updated_at: val.updated_at
+          });
+          cursor.continue();
+        };
+        req.onerror = () => reject(req.error || new Error('IndexedDB message cursor failed'));
+      });
+      return rows;
+    },
+
     async delete(table, key) {
       assertValidTable(table);
       const db = await open();
@@ -561,6 +707,15 @@ export class LocalCacheDb {
     return Array.isArray(rows) ? rows : [];
   }
 
+  async count(table) {
+    assertValidTable(table);
+    if(typeof this.driver.count === 'function') {
+      return (await this.driver.count(table)) || 0;
+    }
+    const rows = await this.getAll(table);
+    return rows.length;
+  }
+
   async delete(table, key) {
     assertValidTable(table);
     return this.driver.delete(table, String(key));
@@ -606,73 +761,127 @@ export class LocalCacheDb {
     let prunedPeers = 0;
     let prunedMessages = 0;
 
-    // 1. Prune dialogs
+    // 1. Prune dialogs (O(1) count short-circuit + cursor-based deletion when over limit)
     if(limits.maxDialogs >= 0) {
-      const dialogs = await this.getAll('dialogs');
-      if(dialogs.length > limits.maxDialogs) {
-        dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
-        const toRemove = dialogs.slice(limits.maxDialogs);
-        await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
-        prunedDialogs = toRemove.length;
+      const hasFastCount = typeof this.driver.count === 'function';
+      if(hasFastCount) {
+        const totalDialogs = await this.driver.count('dialogs');
+        if(totalDialogs > limits.maxDialogs) {
+          const excess = totalDialogs - limits.maxDialogs;
+          if(typeof this.driver.deleteOldestByIndex === 'function') {
+            prunedDialogs = await this.driver.deleteOldestByIndex('dialogs', 'by_updated_at', excess, {
+              tieBreakField: 'index_key'
+            });
+          } else {
+            const dialogs = await this.getAll('dialogs');
+            if(dialogs.length > limits.maxDialogs) {
+              dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
+              const toRemove = dialogs.slice(limits.maxDialogs);
+              await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
+              prunedDialogs = toRemove.length;
+            }
+          }
+        }
+      } else {
+        const dialogs = await this.getAll('dialogs');
+        if(dialogs.length > limits.maxDialogs) {
+          dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
+          const toRemove = dialogs.slice(limits.maxDialogs);
+          await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
+          prunedDialogs = toRemove.length;
+        }
       }
     }
 
-    // 2. Prune peers
+    // 2. Prune peers (O(1) count short-circuit + zero-deserialization key cursor when over limit)
     if(limits.maxPeers >= 0) {
-      const peers = await this.getAll('peers');
-      if(peers.length > limits.maxPeers) {
-        peers.sort((a, b) => b.updated_at - a.updated_at);
-        const toRemove = peers.slice(limits.maxPeers);
-        await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
-        prunedPeers = toRemove.length;
+      const hasFastCount = typeof this.driver.count === 'function';
+      if(hasFastCount) {
+        const totalPeers = await this.driver.count('peers');
+        if(totalPeers > limits.maxPeers) {
+          const excess = totalPeers - limits.maxPeers;
+          if(typeof this.driver.deleteOldestByIndex === 'function') {
+            prunedPeers = await this.driver.deleteOldestByIndex('peers', 'by_updated_at', excess);
+          } else {
+            const peers = await this.getAll('peers');
+            if(peers.length > limits.maxPeers) {
+              peers.sort((a, b) => b.updated_at - a.updated_at);
+              const toRemove = peers.slice(limits.maxPeers);
+              await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
+              prunedPeers = toRemove.length;
+            }
+          }
+        }
+      } else {
+        const peers = await this.getAll('peers');
+        if(peers.length > limits.maxPeers) {
+          peers.sort((a, b) => b.updated_at - a.updated_at);
+          const toRemove = peers.slice(limits.maxPeers);
+          await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
+          prunedPeers = toRemove.length;
+        }
       }
     }
 
-    // 3. Prune messages (top N chats, top M messages per chat)
+    // 3. Prune messages (O(1) count short-circuit + lightweight metadata cursor scan)
     if(limits.maxMessageChats >= 0 && limits.maxMessagesPerChat >= 0) {
-      const messages = await this.getAll('messages');
-      if(messages.length) {
-        const byPeer = new Map();
-        for(const msg of messages) {
-          let list = byPeer.get(msg.peer_id);
-          if(!list) {
-            list = [];
-            byPeer.set(msg.peer_id, list);
-          }
-          list.push(msg);
+      let skipMessages = false;
+      if(typeof this.driver.count === 'function') {
+        const totalMessages = await this.driver.count('messages');
+        if(
+          totalMessages === 0 ||
+          (totalMessages <= limits.maxMessagesPerChat && totalMessages <= limits.maxMessageChats)
+        ) {
+          skipMessages = true;
         }
-
-        const peerRecency = [];
-        for(const [peerId, list] of byPeer.entries()) {
-          let maxUpdated = 0;
-          let maxDate = 0;
-          for(const m of list) {
-            if(m.updated_at > maxUpdated) maxUpdated = m.updated_at;
-            if(m.date > maxDate) maxDate = m.date;
-          }
-          peerRecency.push({peerId, maxUpdated, maxDate, list});
-        }
-
-        peerRecency.sort((a, b) => (b.maxUpdated - a.maxUpdated) || (b.maxDate - a.maxDate));
-
-        const keysToDelete = [];
-        for(let i = 0; i < peerRecency.length; ++i) {
-          const entry = peerRecency[i];
-          if(i >= limits.maxMessageChats) {
-            for(const m of entry.list) {
-              keysToDelete.push(m.key);
+      }
+      if(!skipMessages) {
+        const messages = typeof this.driver.scanMessageMeta === 'function' ?
+          await this.driver.scanMessageMeta() :
+          await this.getAll('messages');
+        if(messages.length) {
+          const byPeer = new Map();
+          for(const msg of messages) {
+            let list = byPeer.get(msg.peer_id);
+            if(!list) {
+              list = [];
+              byPeer.set(msg.peer_id, list);
             }
-          } else if(entry.list.length > limits.maxMessagesPerChat) {
-            entry.list.sort((a, b) => (b.date - a.date) || (Number(b.mid) - Number(a.mid)));
-            for(let j = limits.maxMessagesPerChat; j < entry.list.length; ++j) {
-              keysToDelete.push(entry.list[j].key);
+            list.push(msg);
+          }
+
+          const peerRecency = [];
+          for(const [peerId, list] of byPeer.entries()) {
+            let maxUpdated = 0;
+            let maxDate = 0;
+            for(const m of list) {
+              if(m.updated_at > maxUpdated) maxUpdated = m.updated_at;
+              if(m.date > maxDate) maxDate = m.date;
+            }
+            peerRecency.push({peerId, maxUpdated, maxDate, list});
+          }
+
+          peerRecency.sort((a, b) => (b.maxUpdated - a.maxUpdated) || (b.maxDate - a.maxDate));
+
+          const keysToDelete = [];
+          for(let i = 0; i < peerRecency.length; ++i) {
+            const entry = peerRecency[i];
+            if(i >= limits.maxMessageChats) {
+              for(const m of entry.list) {
+                keysToDelete.push(m.key);
+              }
+            } else if(entry.list.length > limits.maxMessagesPerChat) {
+              entry.list.sort((a, b) => (b.date - a.date) || (Number(b.mid) - Number(a.mid)));
+              for(let j = limits.maxMessagesPerChat; j < entry.list.length; ++j) {
+                keysToDelete.push(entry.list[j].key);
+              }
             }
           }
-        }
 
-        if(keysToDelete.length) {
-          await this.deleteMany('messages', keysToDelete);
-          prunedMessages = keysToDelete.length;
+          if(keysToDelete.length) {
+            await this.deleteMany('messages', keysToDelete);
+            prunedMessages = keysToDelete.length;
+          }
         }
       }
     }

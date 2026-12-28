@@ -87,6 +87,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }
         this.needPlaceholderAtFirstTime = true;
         this.listenerSetter.add(rootScope)('peer_typings', async({ peerId, typings }) => {
+            if(!this.isActive) {
+                return;
+            }
             const [dialog, isForum] = await Promise.all([
                 this.managers.appMessagesManager.getDialogOnly(peerId),
                 this.managers.appPeersManager.isForum(peerId)
@@ -123,6 +126,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.setOnlineStatus(dialogElement.dom.avatarEl.node, online);
         });
         this.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
+            if(!this.isActive) {
+                return;
+            }
             const peerId = chatId.toPeerId(true);
             this.processDialogForCallStatus(peerId);
         });
@@ -237,6 +243,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         });
         this.listenerSetter.add(rootScope)('auto_delete_period_update', ({ peerId, period }) => {
             var _a, _b, _c;
+            if(!this.isActive) {
+                return;
+            }
             (_c = (_b = (_a = this.getDialogElement(peerId)) === null || _a === void 0 ? void 0 : _a.dom) === null || _b === void 0 ? void 0 : _b.avatarEl) === null || _c === void 0 ? void 0 : _c.setAutoDeletePeriod(period);
         });
     }
@@ -369,10 +378,19 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             return;
         }
         const rebuild = () => {
-            const peers = getPeers();
             const communityDialogs = communitiesStore.getCommunityDialogs();
+            const communityIds = Object.keys(communityDialogs);
+            if(
+                !communityIds.length &&
+                !this.communityProjectionSnapshot.length &&
+                !this.projectedPeerIds.size &&
+                !this.communityProjectionRows.size
+            ) {
+                return;
+            }
+            const peers = getPeers();
             const projection = [];
-            for (const id of Object.keys(communityDialogs)) {
+            for (const id of communityIds) {
                 const communityId = id.toChatId();
                 const community = peers[communityId.toPeerId(true)];
                 const dialog = communityDialogs[communityId];
@@ -391,6 +409,14 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                     pinnedOrderLength: dialog.pinnedOrderLength,
                     sortDate: dialog.sortDate
                 });
+            }
+            if(
+                !projection.length &&
+                !this.communityProjectionSnapshot.length &&
+                !this.projectedPeerIds.size &&
+                !this.communityProjectionRows.size
+            ) {
+                return;
             }
             this.communityProjectionSnapshot = projection;
             void this.scheduleCommunityProjection().catch(noop);

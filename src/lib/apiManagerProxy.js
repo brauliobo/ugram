@@ -58,11 +58,14 @@ import { createBroadcastChannelWrapper } from './broadcastChannelWrapper';
 import { unversionedMainBroadcastChannelName } from '@config/broadcastChannel';
 import { createCacheStorageThreadedControls, deleteObjectURLMirrorValue, reconcileObjectURLMirrorSnapshot, reconcileObjectURLMirrorValue } from './apiManagerProxyUtils';
 import { THREADED_WORKER_PROTOCOL_QUERY_PARAM, THREADED_WORKER_PROTOCOL_VERSION } from '@lib/threadedWorkerTypes';
-class ApiManagerProxy extends MTProtoMessagePort {
+export class ApiManagerProxy extends MTProtoMessagePort {
     constructor() {
         super();
         this.closeMTProtoWorker = noop;
         this.sharedObjectURLUpdateListeners = new Set();
+        this.folderUnreadCountCache = new Map();
+        this.folderUnreadCacheGeneration = 0;
+        this.pendingFolderUnreadBatches = new Map();
         this.onLanguageChange = (language) => {
             rootScope.managers.all.networkerFactory.setLanguage(language);
             rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
@@ -80,6 +83,19 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 return;
             const result = (_c = (_b = this.processMirrorTaskMap)[name]) === null || _c === void 0 ? void 0 : _c.call(_b, payload);
             if (result === false) {
+                return;
+            }
+            if (payload.batch) {
+                const mirror = (_d = (_e = this.mirrors)[name]) !== null && _d !== void 0 ? _d : (_e[name] = {});
+                const batchValue = value || {};
+                for (const batchKey in batchValue) {
+                    if (batchValue[batchKey] === undefined) {
+                        delete mirror[batchKey];
+                    }
+                    else {
+                        mirror[batchKey] = batchValue[batchKey];
+                    }
+                }
                 return;
             }
             if (!payload.hasOwnProperty('key')) {
@@ -198,7 +214,14 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 }
             },
             dialogLists: (payload) => {
-                if (payload.key) {
+                if (payload.batch) {
+                    const batchValue = payload.value || {};
+                    for (const fullKey in batchValue) {
+                        const {kind, key} = parseDialogListKey(fullKey);
+                        reconcileDialogList(kind, key, batchValue[fullKey]);
+                    }
+                }
+                else if (payload.key) {
                     const {kind, key} = parseDialogListKey(payload.key);
                     reconcileDialogList(kind, key, payload.value);
                 }
@@ -207,6 +230,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 }
             },
             communityFull: (payload) => {
+                this.invalidateFolderUnreadCountCache(payload.accountNumber);
                 if (payload.key) {
                     reconcileCommunityFull(payload.key.toChatId(), payload.value);
                 }
@@ -215,6 +239,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 }
             },
             communityDialogs: (payload) => {
+                this.invalidateFolderUnreadCountCache(payload.accountNumber);
                 if (payload.key) {
                     reconcileCommunityDialog(payload.key.toChatId(), payload.value);
                 }
@@ -314,6 +339,21 @@ class ApiManagerProxy extends MTProtoMessagePort {
                 const isDifferentAccount = accountNumber && accountNumber !== getCurrentAccount();
                 if (!commonEventNames.has(name) && isDifferentAccount)
                     return;
+                if (name === 'folder_unread') {
+                    this.invalidateFolderUnreadCountCache(accountNumber, args?.[0]?.id);
+                }
+                else if (
+                    name === 'dialog_unread' ||
+                    name === 'dialog_drop' ||
+                    name === 'dialog_flush' ||
+                    name === 'dialogs_multiupdate' ||
+                    name === 'filter_update' ||
+                    name === 'filter_delete' ||
+                    name === 'filter_order' ||
+                    name === 'state_cleared'
+                ) {
+                    this.invalidateFolderUnreadCountCache(accountNumber);
+                }
                 // @ts-ignore
                 rootScope.dispatchEventSingle(name, ...args);
             },
@@ -450,6 +490,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
         // });
         rootScope.addEventListener('language_change', this.onLanguageChange);
         rootScope.addEventListener('state_cleared', () => {
+            this.invalidateFolderUnreadCountCache();
             _iterateHistoryStorages((key, value) => {
                 this.clearHistoryStorage(key, value, false);
             });
@@ -486,6 +527,149 @@ class ApiManagerProxy extends MTProtoMessagePort {
         });
         this.updateTabStateIdle(idleController.isIdle);
         // this.sendState();
+    }
+    invalidateFolderUnreadCountCache(accountNumber, filterId) {
+        this.folderUnreadCacheGeneration = (this.folderUnreadCacheGeneration || 0) + 1;
+        if (!this.folderUnreadCountCache || !this.folderUnreadCountCache.size) {
+            return;
+        }
+        if (accountNumber === undefined) {
+            this.folderUnreadCountCache.clear();
+            return;
+        }
+        const prefix = `${accountNumber}:`;
+        if (filterId !== undefined) {
+            this.folderUnreadCountCache.delete(`${prefix}${filterId}:0`);
+            this.folderUnreadCountCache.delete(`${prefix}${filterId}:1`);
+            return;
+        }
+        for (const key of this.folderUnreadCountCache.keys()) {
+            if (key.startsWith(prefix)) {
+                this.folderUnreadCountCache.delete(key);
+            }
+        }
+    }
+    invoke(type, payload, ack, ...rest) {
+        if (
+            type === 'manager' &&
+            !ack &&
+            payload &&
+            payload.name === 'dialogsStorage' &&
+            payload.method === 'getFolderUnreadCount' &&
+            rest.length === 0
+        ) {
+            return this.getFolderUnreadCountBatched(payload);
+        }
+        return super.invoke(type, payload, ack, ...rest);
+    }
+    getFolderUnreadCountBatched(payload) {
+        const accountNumber = payload.accountNumber;
+        const filterId = payload.args?.[0];
+        const excludeCollapsed = !!payload.args?.[1];
+        const accountKey = accountNumber ?? '';
+        const cacheKey = `${accountKey}:${filterId}:${excludeCollapsed ? 1 : 0}`;
+        if (this.folderUnreadCountCache?.has(cacheKey)) {
+            return Promise.resolve(this.folderUnreadCountCache.get(cacheKey));
+        }
+        let batch = this.pendingFolderUnreadBatches.get(accountKey);
+        if (!batch) {
+            batch = {
+                accountNumber,
+                entries: new Map(),
+                scheduled: false
+            };
+            this.pendingFolderUnreadBatches.set(accountKey, batch);
+        }
+        let entry = batch.entries.get(cacheKey);
+        if (!entry) {
+            entry = {
+                cacheKey,
+                filterId,
+                excludeCollapsed,
+                waiters: []
+            };
+            batch.entries.set(cacheKey, entry);
+        }
+        const promise = new Promise((resolve, reject) => {
+            entry.waiters.push({resolve, reject});
+        });
+        if (!batch.scheduled) {
+            batch.scheduled = true;
+            queueMicrotask(() => this.flushFolderUnreadCountBatch(accountKey));
+        }
+        return promise;
+    }
+    flushFolderUnreadCountBatch(accountKey) {
+        const batch = this.pendingFolderUnreadBatches.get(accountKey);
+        if (!batch) {
+            return;
+        }
+        this.pendingFolderUnreadBatches.delete(accountKey);
+        const entries = Array.from(batch.entries.values());
+        if (!entries.length) {
+            return;
+        }
+        const generation = this.folderUnreadCacheGeneration;
+        if (entries.length === 1) {
+            const entry = entries[0];
+            super.invoke('manager', {
+                name: 'dialogsStorage',
+                method: 'getFolderUnreadCount',
+                args: [entry.filterId, entry.excludeCollapsed],
+                accountNumber: batch.accountNumber
+            }, false).then((result) => {
+                if (this.folderUnreadCacheGeneration === generation) {
+                    this.folderUnreadCountCache.set(entry.cacheKey, result);
+                }
+                for (const waiter of entry.waiters) {
+                    waiter.resolve(result);
+                }
+            }, (err) => {
+                for (const waiter of entry.waiters) {
+                    waiter.reject(err);
+                }
+            });
+            return;
+        }
+        const requests = entries.map((entry) => [entry.filterId, entry.excludeCollapsed]);
+        super.invoke('manager', {
+            name: 'dialogsStorage',
+            method: 'getFoldersUnreadCounts',
+            args: [requests],
+            accountNumber: batch.accountNumber
+        }, false).then((results) => {
+            for (let i = 0; i < entries.length; ++i) {
+                const entry = entries[i];
+                const result = results?.[i];
+                if (this.folderUnreadCacheGeneration === generation && result !== undefined) {
+                    this.folderUnreadCountCache.set(entry.cacheKey, result);
+                }
+                for (const waiter of entry.waiters) {
+                    waiter.resolve(result);
+                }
+            }
+        }, () => {
+            // Graceful fallback to individual calls if worker doesn't support batch method
+            for (const entry of entries) {
+                super.invoke('manager', {
+                    name: 'dialogsStorage',
+                    method: 'getFolderUnreadCount',
+                    args: [entry.filterId, entry.excludeCollapsed],
+                    accountNumber: batch.accountNumber
+                }, false).then((result) => {
+                    if (this.folderUnreadCacheGeneration === generation) {
+                        this.folderUnreadCountCache.set(entry.cacheKey, result);
+                    }
+                    for (const waiter of entry.waiters) {
+                        waiter.resolve(result);
+                    }
+                }, (err) => {
+                    for (const waiter of entry.waiters) {
+                        waiter.reject(err);
+                    }
+                });
+            }
+        });
     }
     clearHistoryStorage(historyStorageKey, value, shouldDelete) {
         const [historyStorage, setHistoryStorage] = value;
@@ -741,7 +925,7 @@ class ApiManagerProxy extends MTProtoMessagePort {
             firstWorker = createDedicatedWorker(originalUrl);
         }
         attachWorkerToPort(firstWorker);
-        if(constructor === SharedWorker && firstWorker instanceof SharedWorker) {
+        if(typeof SharedWorker !== 'undefined' && constructor === SharedWorker && firstWorker instanceof SharedWorker) {
             let fellBack = false;
             firstWorker.addEventListener('error', () => {
                 if(fellBack || receivedPort) {
