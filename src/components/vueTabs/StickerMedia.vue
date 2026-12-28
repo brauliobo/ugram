@@ -1,5 +1,5 @@
 <script setup vapor>
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
 import {createStickerMediaController} from '@components/vueTabs/stickerMediaController';
 
 const props = defineProps({
@@ -24,14 +24,14 @@ const controller = props.renderer || (props.controllerFactory || createStickerMe
   textColor: props.textColor,
   onError: (error) => emit('error', error)
 });
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 
 async function load() {
   if(props.document)
-    await controller.loadDocument(props.document);
+    await controller.loadDocument(toRaw(props.document));
   else if(props.set)
-    await controller.loadSet(props.set);
+    await controller.loadSet(toRaw(props.set));
 }
 
 async function mountLottie() {

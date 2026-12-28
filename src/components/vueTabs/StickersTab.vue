@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
@@ -21,14 +21,14 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const query = ref('');
 const searchInput = ref();
-const previewSet = ref();
+const previewSet = shallowRef();
 const manager = props.managers || createManagerAccess().get('appStickersManager');
 const controller = (props.controllerFactory || createStickersController)({
   manager,
   eventSource: props.eventSource || rootScope,
   onError: (error) => console.error('stickers tab error', error)
 });
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const isRTL = computed(() => {
   languageVersion.value;

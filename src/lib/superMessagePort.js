@@ -563,7 +563,7 @@ class SuperMessagePort extends EventListenerBase {
         if (!failedPorts.length) {
             return;
         }
-        if (cloneFailedPorts.length) {
+        if (cloneFailedPorts.length && task.type !== 'batch') {
             this.log.error('postMessage data clone error:', this.getTaskDebugName(task), task.id);
         }
         if (task.type === 'batch') {

@@ -1,5 +1,5 @@
 <script setup vapor>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetPreviewController';
@@ -28,7 +28,7 @@ const controller = (props.controllerFactory || createStickerSetPreviewController
   set: props.set,
   onError: (error) => emit('error', error)
 });
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const previousFocus = document.activeElement;
 
