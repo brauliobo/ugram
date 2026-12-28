@@ -436,7 +436,6 @@ ul.chatlist {
   .mention {
     padding: 0;
     background-color: var(--chatlist-status-color) !important;
-    line-height: 1 !important;
   }
 
   .mention-badge {
@@ -588,11 +587,18 @@ ul.chatlist {
     }
 
     &-badge {
-      display: block !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      line-height: var(--ds-leading-none) !important;
       margin-inline-start: .5rem;
       flex: 0 0 auto;
       position: relative;
       z-index: 1;
+
+      &.is-badge-empty {
+        display: none !important;
+      }
 
       &.avatar-badge {
         // --padding: .375rem;
@@ -604,18 +610,14 @@ ul.chatlist {
         // border: 2px solid var(--surface-color);
         border: 2px solid var(--background, var(--surface-color));
         pointer-events: none;
-        line-height: var(--type-row-title-leading) !important;
 
         @include animation-level(2) {
            transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
          }
       }
 
-      &-reaction, &-pollvote {
+      &-reaction, &-pollvote, &-mention {
         padding: 0;
-        display: flex !important;
-        align-items: center;
-        justify-content: center;
       }
 
       &-reaction {
@@ -629,13 +631,6 @@ ul.chatlist {
 
       &-unread {
         order: 3;
-
-        &:not(.is-badge-empty) {
-          display: inline-flex !important;
-          align-items: center;
-          justify-content: center;
-          line-height: var(--ds-leading-none) !important;
-        }
       }
 
       &-pinned {

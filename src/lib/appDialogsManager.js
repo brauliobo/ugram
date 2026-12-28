@@ -625,13 +625,16 @@ export class AppDialogsManager {
             this.xd = this.ensureFolderView(filterId) || this.xds[filterId];
             this.pinnedTransitionFolderId = undefined;
             this.evictFolderViews();
-            this.xd.reset();
+            const isAlreadyLoaded = !!this.xd.loadedDialogsAtLeastOnce && this.xd.sortedList.itemsLength() > 0;
+            if(!isAlreadyLoaded) {
+                this.xd.reset();
+            }
             // * held where it was while it left under a bar that came (`setUnreadOnly`)
             this.xd.scrollable.container.style.paddingTop = '';
             (_a = this.cancelChatlistUpdatesFetching) === null || _a === void 0 ? void 0 : _a.call(this);
             this.cancelChatlistUpdatesFetching = undefined;
             this.fetchChatlistUpdates = undefined;
-            const promise = this.xd.onChatsScroll();
+            const promise = isAlreadyLoaded ? Promise.resolve() : this.xd.onChatsScroll();
             if (!REAL_FOLDERS.has(filterId)) {
                 Promise.all([
                     this.managers.filtersStorage.getFilter(filterId),
@@ -955,7 +958,11 @@ export class AppDialogsManager {
             setSelectedFolderId(id);
             this.pinnedTransitionFolderId = wasFilterId;
             this.ensureFolderView(id);
-            this.xds[id].clear();
+            this.syncFolderContainersOrder();
+            const targetXd = this.xds[id];
+            if(id !== FOLDER_ID_ALL && !(targetXd?.loadedDialogsAtLeastOnce && targetXd.sortedList.itemsLength() > 0)) {
+                targetXd.clear();
+            }
             const promise = this.setFilterIdAndChangeTab(id);
             if (wasFilterId !== -1) {
                 return promise;
@@ -968,7 +975,8 @@ export class AppDialogsManager {
             onClick: selectFolderByIndex,
             onTransitionEnd: () => {
                 for (const folderId in this.xds) {
-                    if (+folderId !== this.filterId && +folderId !== FOLDER_ID_ARCHIVE) {
+                    const numericId = +folderId;
+                    if (numericId !== this.filterId && numericId !== FOLDER_ID_ARCHIVE && numericId !== FOLDER_ID_ALL) {
                         this.xds[folderId].clear();
                     }
                 }
@@ -1249,8 +1257,8 @@ export class AppDialogsManager {
                 }
                 renderedFilter.filter = filter;
                 this.xds[filterId]?.setIndexKey(indexKey);
-                positionElementByIndex(renderedFilter.container, this.folders.container, filter.localId);
             });
+            this.syncFolderContainersOrder();
         });
     }
     getTextColor(active) {
@@ -1489,6 +1497,22 @@ export class AppDialogsManager {
             renderedFilter.scrollable = undefined;
         }
     }
+    syncFolderContainersOrder() {
+        const container = this.folders.container;
+        if(!container) {
+            return;
+        }
+        const ordered = Object.values(this.filtersRendered).sort((a, b) => {
+            if(a.id === FOLDER_ID_ALL) return -1;
+            if(b.id === FOLDER_ID_ALL) return 1;
+            return (a.filter?.localId ?? 0) - (b.filter?.localId ?? 0);
+        });
+        ordered.forEach((renderedFilter, idx) => {
+            if(renderedFilter.container) {
+                positionElementByIndex(renderedFilter.container, container, idx);
+            }
+        });
+    }
     evictFolderViews() {
         return this.folderViewCache.evict();
     }
@@ -1500,17 +1524,17 @@ export class AppDialogsManager {
         const renderedFilter = this.filtersRendered[id];
         if (renderedFilter) {
             renderedFilter.filter = filter;
-            positionElementByIndex(renderedFilter.container, this.folders.container, filter.localId);
+            this.syncFolderContainersOrder();
             return;
         }
         const placeholder = this.createFolderPlaceholder(id);
-        positionElementByIndex(placeholder, this.folders.container, filter.localId);
         this.filtersRendered[id] = {
             id,
             filter,
             container: placeholder,
             scrollable: undefined
         };
+        this.syncFolderContainersOrder();
         if(id === FOLDER_ID_ALL) {
             this.ensureFolderView(id);
         }
