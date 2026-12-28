@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {
   DEFAULT_METADATA_PATH,
+  evalInRenderer,
+  isMainModule,
   MULTIMODAL_MODES,
+  readFlagValue,
   sendControlRequest
 } from './lib/electronControlClient.mjs';
 
@@ -67,35 +68,20 @@ export function parseAuditArgs(argv) {
       continue;
     }
 
-    if(arg === '--metadata') {
-      const value = argv[++i];
-      if(!value) {
+    const metadataFlag = readFlagValue(argv, i, '--metadata');
+    if(metadataFlag.matched) {
+      i = metadataFlag.nextIndex;
+      if(!metadataFlag.value) {
         throw new Error('--metadata requires a file path');
       }
-      options.metadataPath = value;
+      options.metadataPath = metadataFlag.value;
       continue;
     }
 
-    if(arg.startsWith('--metadata=')) {
-      const value = arg.slice('--metadata='.length);
-      if(!value) {
-        throw new Error('--metadata requires a file path');
-      }
-      options.metadataPath = value;
-      continue;
-    }
-
-    if(arg === '--timeout') {
-      const value = Number.parseInt(argv[++i], 10);
-      if(!Number.isInteger(value) || value < 1000) {
-        throw new Error('--timeout requires an integer >= 1000');
-      }
-      options.timeoutMs = value;
-      continue;
-    }
-
-    if(arg.startsWith('--timeout=')) {
-      const value = Number.parseInt(arg.slice('--timeout='.length), 10);
+    const timeoutFlag = readFlagValue(argv, i, '--timeout');
+    if(timeoutFlag.matched) {
+      i = timeoutFlag.nextIndex;
+      const value = Number.parseInt(timeoutFlag.value, 10);
       if(!Number.isInteger(value) || value < 1000) {
         throw new Error('--timeout requires an integer >= 1000');
       }
@@ -958,10 +944,7 @@ export async function runLiveAudit(options = {}) {
   const sendControl = options.sendControl || ((method, params) =>
     sendControlRequest(method, params, {metadataPath, timeoutMs}));
 
-  const evalTelegram = async(expression) => {
-    const res = await sendControl('renderer.evaluate', {target: 'telegram', expression});
-    return res?.value;
-  };
+  const evalTelegram = (expression) => evalInRenderer(expression, {target: 'telegram', sendControl});
 
   const checks = [];
 
@@ -1207,7 +1190,7 @@ async function runCli() {
   process.exitCode = report.passed ? 0 : 1;
 }
 
-if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if(isMainModule(import.meta.url)) {
   runCli().catch((error) => {
     console.error(error?.message || String(error));
     process.exit(1);

@@ -286,77 +286,77 @@ onBeforeUnmount(() => {
 <style scoped>
 .ringtones-scopes {
   display: flex;
-  gap: 0.375rem;
-  margin-block: 0.5rem 0.75rem;
-  padding: 0.25rem;
-  border-radius: 0.625rem;
-  background: var(--background-color-true, var(--surface-color));
-  border: 1px solid var(--border-color);
+  gap: var(--ds-space-1-5);
+  margin-block: var(--ds-space-2) var(--ds-space-3);
+  padding: var(--ds-space-1);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-base);
+  border: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .ringtones-scope-tab {
   flex: 1 1 0;
-  min-width: 0;
-  padding: 0.375rem 0.5rem;
+  min-width: var(--ds-space-0);
+  padding: var(--ds-space-1-5) var(--ds-space-2);
   border: none;
-  border-radius: 0.4375rem;
+  border-radius: var(--ds-radius-md);
   background: transparent;
-  color: var(--secondary-text-color);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
 }
 
 .ringtones-scope-tab.is-active {
-  background: var(--primary-color);
-  color: var(--surface-color);
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
 }
 
 .ringtones-list {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .ringtone-row {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--ds-space-2-5);
   width: 100%;
   min-height: 2.75rem;
-  padding: 0.375rem 0.625rem;
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
   border: none;
-  border-radius: 0.625rem;
+  border-radius: var(--ds-radius-lg);
   background: transparent;
-  color: var(--primary-text-color);
+  color: var(--ds-text-primary);
   text-align: start;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
 .ringtone-row:hover {
-  background: var(--light-secondary-text-color, var(--border-color));
+  background: var(--ds-surface-hover);
 }
 
 .ringtone-row.is-selected {
-  background: var(--light-filled-primary-color, var(--surface-color));
+  background: var(--ds-surface-accent-subtle);
 }
 
 .ringtone-row--custom {
-  padding-inline-end: 0.375rem;
+  padding-inline-end: var(--ds-space-1-5);
 }
 
 .ringtone-select {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--ds-space-2-5);
   flex: 1 1 auto;
-  min-width: 0;
-  padding: 0;
+  min-width: var(--ds-space-0);
+  padding: var(--ds-space-0);
   border: none;
   background: transparent;
   color: inherit;
@@ -368,53 +368,53 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
   width: 1.125rem;
   height: 1.125rem;
-  border: 2px solid var(--secondary-text-color);
-  border-radius: 50%;
+  border: 2px solid var(--ds-text-secondary);
+  border-radius: var(--ds-radius-pill);
   position: relative;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--ds-duration-normal) var(--ds-ease-standard);
 }
 
 .ringtone-radio.is-checked {
-  border-color: var(--primary-color);
+  border-color: var(--ds-accent-telegram);
 }
 
 .ringtone-radio.is-checked::after {
   content: '';
   position: absolute;
   inset: 0.1875rem;
-  border-radius: 50%;
-  background: var(--primary-color);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-accent-telegram);
 }
 
 .ringtone-info {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: var(--ds-space-0);
 }
 
 .ringtone-name {
-  font-size: 0.9375rem;
-  color: var(--primary-text-color);
+  font-size: var(--ds-text-md);
+  color: var(--ds-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .ringtone-meta {
-  font-size: 0.75rem;
-  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
 }
 
 .ringtone-trailing-icon {
-  color: var(--secondary-text-color);
-  font-size: 1.125rem;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xl);
 }
 
 .ringtone-actions {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
   flex: 0 0 auto;
 }
 
@@ -422,32 +422,32 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
+  width: var(--ds-control-xl);
+  height: var(--ds-control-xl);
+  padding: var(--ds-space-0);
   border: none;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-pill);
   background: transparent;
-  color: var(--secondary-text-color);
+  color: var(--ds-text-secondary);
   cursor: pointer;
 }
 
 .ringtone-action-btn:hover {
-  background: var(--light-secondary-text-color, var(--border-color));
-  color: var(--primary-color);
+  background: var(--ds-surface-hover);
+  color: var(--ds-accent-telegram);
 }
 
 .ringtone-action-btn.is-danger:hover {
-  color: var(--danger-color);
+  color: var(--ds-danger);
 }
 
 .ringtone-action-btn:disabled {
-  opacity: 0.45;
+  opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
 
 .ringtones-upload {
-  margin-block-start: 0.5rem;
+  margin-block-start: var(--ds-space-2);
 }
 
 .ringtones-file-input {
@@ -457,12 +457,12 @@ onBeforeUnmount(() => {
 .ringtones-upload-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--ds-space-2);
 }
 
 .ringtones-error {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--danger-color);
+  margin: var(--ds-space-2) var(--ds-space-0) var(--ds-space-0);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-danger);
 }
 </style>

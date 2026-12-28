@@ -1,3 +1,5 @@
+import formatBytesPure from '@helpers/formatBytesPure';
+
 export const DEFAULT_RINGTONE_MAX_DURATION = 5;
 export const DEFAULT_RINGTONE_MAX_SIZE = 300 * 1024;
 export const DEFAULT_RINGTONE_MAX_COUNT = 100;
@@ -110,13 +112,7 @@ export function formatRingtoneSize(bytes) {
   if(!Number.isFinite(size) || size <= 0) {
     return '';
   }
-  if(size < 1024) {
-    return `${Math.round(size)} B`;
-  }
-  if(size < 1024 * 1024) {
-    return `${Math.round(size / 1024)} KB`;
-  }
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  return formatBytesPure(size);
 }
 
 export function formatRingtoneDuration(seconds) {

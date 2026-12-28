@@ -1,39 +1,10 @@
 import '@/scss/components/_tokens.scss';
 import '@/ugram/scss/multimodal.scss';
+import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
 import {getElectronWindowControls} from '@/ugram/multimodal/constants';
 import {initMultiModalShell} from '@/ugram/multimodal/shellBar';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const THEME_HINT_KEY = 'ugram_theme_hint';
-
-function applyThemeHint() {
-  try {
-    const raw = localStorage.getItem(THEME_HINT_KEY);
-    const hint = raw ? JSON.parse(raw) : null;
-    const isNight = hint && typeof hint.isNight === 'boolean'
-      ? hint.isNight
-      : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    const root = document.documentElement;
-    root.classList.toggle('night', Boolean(isNight));
-
-    const bg = (hint && hint.backgroundColor) || (isNight ? '#181818' : '#ffffff');
-    const surface = (hint && hint.surfaceColor) || (isNight ? '#212121' : '#ffffff');
-    root.style.backgroundColor = bg;
-    root.style.setProperty('--background-color', bg);
-    root.style.setProperty('--surface-color', surface);
-
-    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
-    if(schemeMeta) {
-      schemeMeta.setAttribute('content', isNight ? 'dark' : 'light');
-    }
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if(themeMeta) {
-      themeMeta.setAttribute('content', surface);
-    }
-  } catch(err) {
-    // Ignore storage access failures
-  }
-}
 
 function createControlSvg(pathD) {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -115,13 +86,13 @@ function mountShellWindowControls() {
 
 export function bootShellHost() {
   document.documentElement.classList.add('is-ugram-shell-host');
-  applyThemeHint();
+  applyThemeHint({applyPalette: true});
   mountShellWindowControls();
   const shell = initMultiModalShell({shellHost: true});
 
   window.addEventListener('storage', (event) => {
     if(event.key === THEME_HINT_KEY) {
-      applyThemeHint();
+      applyThemeHint({applyPalette: true});
     }
   });
 

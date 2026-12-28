@@ -125,6 +125,27 @@ function isWindowUsable(win) {
   return Boolean(win && !win.isDestroyed?.());
 }
 
+function isWebContentsUsable(wc) {
+  return Boolean(wc && !wc.isDestroyed?.());
+}
+
+function getUsableWebContents(view) {
+  return isWebContentsUsable(view?.webContents) ? view.webContents : null;
+}
+
+function createBaseWebPreferences(isDev, extra = {}) {
+  return {
+    ...extra,
+    contextIsolation:            true,
+    sandbox:                     true,
+    nodeIntegration:             false,
+    webSecurity:                 true,
+    allowRunningInsecureContent: false,
+    backgroundThrottling:        false,
+    devTools:                    !!isDev
+  };
+}
+
 function parseHttpUrl(urlString) {
   if(typeof urlString !== 'string' || !urlString.trim()) {
     return null;
@@ -196,18 +217,21 @@ function formatShareText(item) {
 module.exports = {
   BRIDGE_CHANNELS,
   clampBounds,
+  createBaseWebPreferences,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
   DEFAULT_SHELL_BAR_HEIGHT,
   EXTERNAL_SERVICE_CONFIG,
   formatShareText,
   getServicePartition,
+  getUsableWebContents,
   isAllowedServiceUrl,
   isExternalMode,
   isPathInside,
   isShellTarget,
   isValidControlTarget,
   isValidMode,
+  isWebContentsUsable,
   isWindowUsable,
   makeViewKey,
   MAX_ACCOUNT_LABEL_LENGTH,

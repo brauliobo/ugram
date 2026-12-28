@@ -3,16 +3,19 @@ const {bindServiceNavigation} = require('./serviceNavigation');
 const path = require('node:path');
 const {
   clampBounds,
+  createBaseWebPreferences,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
   DEFAULT_SHELL_BAR_HEIGHT,
   EXTERNAL_SERVICE_CONFIG,
   getServicePartition,
+  getUsableWebContents,
   isAllowedServiceUrl,
   isExternalMode,
   isShellTarget,
   isValidControlTarget,
   isValidMode,
+  isWebContentsUsable,
   isWindowUsable,
   makeViewKey,
   MAX_ACCOUNT_LABEL_LENGTH,
@@ -75,7 +78,7 @@ function normalizeConsoleEntry(event, legacyLevel, legacyMessage, legacyLine, le
 }
 
 function getNavigationFlags(webContents) {
-  if(!webContents || webContents.isDestroyed?.()) {
+  if(!isWebContentsUsable(webContents)) {
     return {canGoBack: false, canGoForward: false};
   }
 
@@ -154,6 +157,32 @@ function configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer} = 
       }
     });
   }
+}
+
+function validateAccountLabel(label) {
+  if(typeof label !== 'string' || !label.trim()) {
+    throw new Error('Account label must be a non-empty string');
+  }
+  const trimmed = label.trim();
+  if(trimmed.length > MAX_ACCOUNT_LABEL_LENGTH) {
+    throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
+  }
+  return trimmed;
+}
+
+function disposeView(view, mounted, contentView) {
+  if(!view) {
+    return;
+  }
+  if(mounted) {
+    try {
+      contentView?.removeChildView?.(view);
+    } catch(error) {}
+  }
+  try {
+    const wc = getUsableWebContents(view);
+    wc?.close?.({waitForBeforeUnload: false});
+  } catch(error) {}
 }
 
 function sanitizeAccountLabel(label, fallback = DEFAULT_ACCOUNT_LABEL) {
@@ -399,7 +428,7 @@ function createMultimodalShell({
 
     if(mode === 'telegram') {
       const wc = hasIsolatedTelegramView
-        ? (telegramView && !telegramView.webContents?.isDestroyed?.() ? telegramView.webContents : null)
+        ? getUsableWebContents(telegramView)
         : (isWindowUsable(mainWindow) ? mainWindow.webContents : null);
       const nav = getNavigationFlags(wc);
       const mounted = hasIsolatedTelegramView ? telegramMounted : true;
@@ -423,16 +452,14 @@ function createMultimodalShell({
     ensureModeAccountStore(mode);
     const activeAccountId = getActiveAccountId(mode);
     const activeKey = makeViewKey(mode, activeAccountId);
-    const activeView = views.get(activeKey);
-    const activeWc = activeView && !activeView.webContents?.isDestroyed?.() ? activeView.webContents : null;
+    const activeWc = getUsableWebContents(views.get(activeKey));
     const activeMeta = ensureAccountMeta(mode, activeAccountId);
     const nav = getNavigationFlags(activeWc);
     const mounted = mountedViews.has(activeKey);
 
     const accounts = accountStore.accounts[mode].map((acc) => {
       const key = makeViewKey(mode, acc.id);
-      const view = views.get(key);
-      const wc = view && !view.webContents?.isDestroyed?.() ? view.webContents : null;
+      const wc = getUsableWebContents(views.get(key));
       const meta = ensureAccountMeta(mode, acc.id);
 
       return {
@@ -516,7 +543,7 @@ function createMultimodalShell({
     }
 
     for(const [viewKey, view] of views.entries()) {
-      if(!view || view.webContents?.isDestroyed?.()) {
+      if(!getUsableWebContents(view)) {
         mountedViews.delete(viewKey);
         continue;
       }
@@ -533,7 +560,7 @@ function createMultimodalShell({
 
     if(shouldMountTelegram) {
       const view = ensureTelegramView();
-      if(view && !view.webContents?.isDestroyed?.()) {
+      if(getUsableWebContents(view)) {
         if(!telegramMounted) {
           contentView?.addChildView?.(view);
           telegramMounted = true;
@@ -546,7 +573,7 @@ function createMultimodalShell({
 
     if(activeKey && !overlayVisible) {
       const activeView = views.get(activeKey);
-      if(activeView && !activeView.webContents?.isDestroyed?.()) {
+      if(getUsableWebContents(activeView)) {
         if(!mountedViews.has(activeKey)) {
           contentView?.addChildView?.(activeView);
           mountedViews.add(activeKey);
@@ -642,151 +669,7 @@ function createMultimodalShell({
     return template;
   }
 
-  function ensureTelegramView() {
-    if(!hasIsolatedTelegramView) {
-      return null;
-    }
-
-    if(telegramView && !telegramView.webContents?.isDestroyed?.()) {
-      return telegramView;
-    }
-
-    const view = new WebContentsView({
-      webPreferences: {
-        session:                     session?.defaultSession,
-        preload:                     telegramPreloadPath,
-        additionalArguments:         ['--ugram-embedded-telegram'],
-        contextIsolation:            true,
-        sandbox:                     true,
-        nodeIntegration:             false,
-        webSecurity:                 true,
-        allowRunningInsecureContent: false,
-        backgroundThrottling:        false,
-        devTools:                    !!isDev
-      }
-    });
-
-    const wc = view.webContents;
-    if(typeof wc.setAudioMuted === 'function') {
-      wc.setAudioMuted(false);
-    }
-
-    attachConsoleCapture('telegram', wc);
-
-    wc.setWindowOpenHandler?.(({url}) => {
-      openExternal?.(url);
-      return {action: 'deny'};
-    });
-
-    wc.on?.('will-navigate', (event, url) => {
-      if(typeof isAllowedTelegramNavigation !== 'function') {
-        return;
-      }
-      if(isAllowedTelegramNavigation(url)) {
-        return;
-      }
-      event.preventDefault();
-      openExternal?.(url);
-    });
-
-    wc.on?.('did-start-loading', () => {
-      telegramMeta.loading = true;
-      emitStateChange();
-    });
-
-    wc.on?.('did-stop-loading', () => {
-      telegramMeta.loading = false;
-      telegramMeta.url = wc.getURL?.() || telegramMeta.url;
-      telegramMeta.title = wc.getTitle?.() || telegramMeta.title;
-      emitStateChange();
-    });
-
-    wc.on?.('did-navigate', (_event, url) => {
-      telegramMeta.url = url;
-      emitStateChange();
-    });
-
-    wc.on?.('did-navigate-in-page', (_event, url) => {
-      telegramMeta.url = url;
-      emitStateChange();
-    });
-
-    wc.on?.('page-title-updated', (_event, title) => {
-      telegramMeta.title = title;
-      emitStateChange();
-    });
-
-    telegramView = view;
-    view.setVisible?.(false);
-
-    if(typeof wc.loadURL === 'function') {
-      Promise.resolve(wc.loadURL(telegramUrl)).catch((error) => {
-        console.warn(`Failed to load Telegram view (${telegramUrl}):`, error);
-      });
-    }
-
-    return view;
-  }
-
-  function ensureView(mode, accountId) {
-    if(!isExternalMode(mode)) {
-      throw new Error(`Unsupported external view mode: ${mode}`);
-    }
-
-    const resolvedAccountId = resolveAccountId(mode, accountId);
-    const viewKey = makeViewKey(mode, resolvedAccountId);
-
-    const existing = views.get(viewKey);
-    if(existing && !existing.webContents?.isDestroyed?.()) {
-      return existing;
-    }
-
-    const config = EXTERNAL_SERVICE_CONFIG[mode];
-    const partition = getServicePartition(mode, resolvedAccountId);
-    const ses = session?.fromPartition?.(partition);
-
-    if(ses && !configuredPartitions.has(partition)) {
-      configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer});
-      configuredPartitions.add(partition);
-    }
-
-    const view = new WebContentsView({
-      webPreferences: {
-        partition,
-        preload:                     servicePreloadPath,
-        contextIsolation:            true,
-        sandbox:                     true,
-        nodeIntegration:             false,
-        webSecurity:                 true,
-        allowRunningInsecureContent: false,
-        backgroundThrottling:        false,
-        devTools:                    !!isDev
-      }
-    });
-
-    const wc = view.webContents;
-    if(cleanUserAgent && typeof wc.setUserAgent === 'function') {
-      wc.setUserAgent(cleanUserAgent);
-    }
-    if(typeof wc.setAudioMuted === 'function') {
-      wc.setAudioMuted(false);
-    }
-
-    attachConsoleCapture(mode, wc);
-
-    bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal});
-
-    wc.on?.('context-menu', (_event, params) => {
-      if(!Menu || typeof Menu.buildFromTemplate !== 'function') {
-        return;
-      }
-
-      const menu = Menu.buildFromTemplate(buildContextMenuTemplate(mode, wc, params, resolvedAccountId));
-      menu.popup?.({window: mainWindow});
-    });
-
-    const meta = ensureAccountMeta(mode, resolvedAccountId);
-
+  function attachMetaListeners(wc, meta) {
     wc.on?.('did-start-loading', () => {
       meta.loading = true;
       emitStateChange();
@@ -813,6 +696,113 @@ function createMultimodalShell({
       meta.title = title;
       emitStateChange();
     });
+  }
+
+  function ensureTelegramView() {
+    if(!hasIsolatedTelegramView) {
+      return null;
+    }
+
+    if(getUsableWebContents(telegramView)) {
+      return telegramView;
+    }
+
+    const view = new WebContentsView({
+      webPreferences: createBaseWebPreferences(isDev, {
+        session:             session?.defaultSession,
+        preload:             telegramPreloadPath,
+        additionalArguments: ['--ugram-embedded-telegram']
+      })
+    });
+
+    const wc = view.webContents;
+    if(typeof wc.setAudioMuted === 'function') {
+      wc.setAudioMuted(false);
+    }
+
+    attachConsoleCapture('telegram', wc);
+
+    wc.setWindowOpenHandler?.(({url}) => {
+      openExternal?.(url);
+      return {action: 'deny'};
+    });
+
+    wc.on?.('will-navigate', (event, url) => {
+      if(typeof isAllowedTelegramNavigation !== 'function') {
+        return;
+      }
+      if(isAllowedTelegramNavigation(url)) {
+        return;
+      }
+      event.preventDefault();
+      openExternal?.(url);
+    });
+
+    attachMetaListeners(wc, telegramMeta);
+
+    telegramView = view;
+    view.setVisible?.(false);
+
+    if(typeof wc.loadURL === 'function') {
+      Promise.resolve(wc.loadURL(telegramUrl)).catch((error) => {
+        console.warn(`Failed to load Telegram view (${telegramUrl}):`, error);
+      });
+    }
+
+    return view;
+  }
+
+  function ensureView(mode, accountId) {
+    if(!isExternalMode(mode)) {
+      throw new Error(`Unsupported external view mode: ${mode}`);
+    }
+
+    const resolvedAccountId = resolveAccountId(mode, accountId);
+    const viewKey = makeViewKey(mode, resolvedAccountId);
+
+    const existing = views.get(viewKey);
+    if(getUsableWebContents(existing)) {
+      return existing;
+    }
+
+    const config = EXTERNAL_SERVICE_CONFIG[mode];
+    const partition = getServicePartition(mode, resolvedAccountId);
+    const ses = session?.fromPartition?.(partition);
+
+    if(ses && !configuredPartitions.has(partition)) {
+      configureServiceSession(ses, cleanUserAgent, {mode, desktopCapturer});
+      configuredPartitions.add(partition);
+    }
+
+    const view = new WebContentsView({
+      webPreferences: createBaseWebPreferences(isDev, {
+        partition,
+        preload: servicePreloadPath
+      })
+    });
+
+    const wc = view.webContents;
+    if(cleanUserAgent && typeof wc.setUserAgent === 'function') {
+      wc.setUserAgent(cleanUserAgent);
+    }
+    if(typeof wc.setAudioMuted === 'function') {
+      wc.setAudioMuted(false);
+    }
+
+    attachConsoleCapture(mode, wc);
+
+    bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal});
+
+    wc.on?.('context-menu', (_event, params) => {
+      if(!Menu || typeof Menu.buildFromTemplate !== 'function') {
+        return;
+      }
+
+      const menu = Menu.buildFromTemplate(buildContextMenuTemplate(mode, wc, params, resolvedAccountId));
+      menu.popup?.({window: mainWindow});
+    });
+
+    attachMetaListeners(wc, ensureAccountMeta(mode, resolvedAccountId));
 
     views.set(viewKey, view);
     view.setVisible?.(false);
@@ -854,11 +844,7 @@ function createMultimodalShell({
 
     if(normalizedTarget === 'telegram') {
       if(hasIsolatedTelegramView) {
-        const view = createIfMissing ? ensureTelegramView() : telegramView;
-        if(!view || view.webContents?.isDestroyed?.()) {
-          return null;
-        }
-        return view.webContents;
+        return getUsableWebContents(createIfMissing ? ensureTelegramView() : telegramView);
       }
       if(!isWindowUsable(mainWindow)) {
         throw new Error('Main window is not available');
@@ -873,11 +859,7 @@ function createMultimodalShell({
     const resolvedAccountId = resolveAccountId(normalizedTarget, accountId);
     const viewKey = makeViewKey(normalizedTarget, resolvedAccountId);
     const view = createIfMissing ? ensureView(normalizedTarget, resolvedAccountId) : views.get(viewKey);
-    if(!view || view.webContents?.isDestroyed?.()) {
-      return null;
-    }
-
-    return view.webContents;
+    return getUsableWebContents(view);
   }
 
   function listAccounts(mode) {
@@ -905,6 +887,14 @@ function createMultimodalShell({
     return result;
   }
 
+  function withAccountState(mode, accountId) {
+    const state = getState();
+    return {
+      ...state,
+      account: state.views[mode].accounts.find((acc) => acc.id === accountId)
+    };
+  }
+
   async function addAccount(mode, options = {}) {
     if(!isExternalMode(mode)) {
       throw new Error(`Unsupported external view mode: ${mode}`);
@@ -920,16 +910,7 @@ function createMultimodalShell({
     }
     const id = `acc-${index}`;
 
-    let label = `Account ${index}`;
-    if(opts.label !== undefined) {
-      if(typeof opts.label !== 'string' || !opts.label.trim()) {
-        throw new Error('Account label must be a non-empty string');
-      }
-      if(opts.label.trim().length > MAX_ACCOUNT_LABEL_LENGTH) {
-        throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
-      }
-      label = opts.label.trim();
-    }
+    const label = opts.label !== undefined ? validateAccountLabel(opts.label) : `Account ${index}`;
 
     accountStore.accounts[mode].push({id, label});
     accountStore.activeAccounts[mode] = id;
@@ -944,11 +925,7 @@ function createMultimodalShell({
     saveAccountsStore();
     emitStateChange();
 
-    const state = getState();
-    return {
-      ...state,
-      account: state.views[mode].accounts.find((acc) => acc.id === id)
-    };
+    return withAccountState(mode, id);
   }
 
   async function switchAccount(mode, accountId, options = {}) {
@@ -968,11 +945,7 @@ function createMultimodalShell({
     saveAccountsStore();
     emitStateChange();
 
-    const state = getState();
-    return {
-      ...state,
-      account: state.views[mode].accounts.find((acc) => acc.id === resolvedId)
-    };
+    return withAccountState(mode, resolvedId);
   }
 
   async function renameAccount(mode, accountId, label) {
@@ -981,13 +954,7 @@ function createMultimodalShell({
     }
 
     const resolvedId = resolveAccountId(mode, accountId);
-    if(typeof label !== 'string' || !label.trim()) {
-      throw new Error('Account label must be a non-empty string');
-    }
-    const trimmed = label.trim();
-    if(trimmed.length > MAX_ACCOUNT_LABEL_LENGTH) {
-      throw new Error(`Account label must be at most ${MAX_ACCOUNT_LABEL_LENGTH} characters`);
-    }
+    const trimmed = validateAccountLabel(label);
 
     const entry = accountStore.accounts[mode].find((acc) => acc.id === resolvedId);
     entry.label = trimmed;
@@ -995,11 +962,7 @@ function createMultimodalShell({
     saveAccountsStore();
     emitStateChange();
 
-    const state = getState();
-    return {
-      ...state,
-      account: state.views[mode].accounts.find((acc) => acc.id === resolvedId)
-    };
+    return withAccountState(mode, resolvedId);
   }
 
   async function removeAccount(mode, accountId) {
@@ -1023,17 +986,8 @@ function createMultimodalShell({
     const view = views.get(viewKey);
     if(view) {
       const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
-      if(mountedViews.has(viewKey)) {
-        try {
-          contentView?.removeChildView?.(view);
-        } catch(error) {}
-        mountedViews.delete(viewKey);
-      }
-      try {
-        if(view.webContents && !view.webContents.isDestroyed?.()) {
-          view.webContents.close?.({waitForBeforeUnload: false});
-        }
-      } catch(error) {}
+      disposeView(view, mountedViews.has(viewKey), contentView);
+      mountedViews.delete(viewKey);
       views.delete(viewKey);
     }
     accountMeta.delete(viewKey);
@@ -1127,36 +1081,30 @@ function createMultimodalShell({
     return buildViewSummary(normalizeTargetMode(target));
   }
 
-  function goBack(target = 'telegram', options = {}) {
+  function stepHistory(target, direction, options = {}) {
     const wc = getWebContents(target, {createIfMissing: false, accountId: options?.accountId});
     const normalized = normalizeTargetMode(target);
     if(!wc) {
       return buildViewSummary(normalized);
     }
 
-    if(wc.navigationHistory?.canGoBack?.()) {
-      wc.navigationHistory.goBack();
-    } else if(wc.canGoBack?.()) {
-      wc.goBack();
+    const checkMethod = direction === 'back' ? 'canGoBack' : 'canGoForward';
+    const goMethod = direction === 'back' ? 'goBack' : 'goForward';
+    if(wc.navigationHistory?.[checkMethod]?.()) {
+      wc.navigationHistory[goMethod]();
+    } else if(wc[checkMethod]?.()) {
+      wc[goMethod]();
     }
 
     return buildViewSummary(normalized);
   }
 
+  function goBack(target = 'telegram', options = {}) {
+    return stepHistory(target, 'back', options);
+  }
+
   function goForward(target = 'telegram', options = {}) {
-    const wc = getWebContents(target, {createIfMissing: false, accountId: options?.accountId});
-    const normalized = normalizeTargetMode(target);
-    if(!wc) {
-      return buildViewSummary(normalized);
-    }
-
-    if(wc.navigationHistory?.canGoForward?.()) {
-      wc.navigationHistory.goForward();
-    } else if(wc.canGoForward?.()) {
-      wc.goForward();
-    }
-
-    return buildViewSummary(normalized);
+    return stepHistory(target, 'forward', options);
   }
 
   function openExternalView(target) {
@@ -1456,34 +1404,14 @@ function createMultimodalShell({
 
     const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
     if(telegramView) {
-      if(telegramMounted) {
-        try {
-          contentView?.removeChildView?.(telegramView);
-        } catch(error) {}
-        telegramMounted = false;
-      }
-
-      try {
-        if(telegramView.webContents && !telegramView.webContents.isDestroyed?.()) {
-          telegramView.webContents.close?.({waitForBeforeUnload: false});
-        }
-      } catch(error) {}
+      disposeView(telegramView, telegramMounted, contentView);
+      telegramMounted = false;
       telegramView = null;
     }
 
-    for(const [mode, view] of views.entries()) {
-      if(mountedViews.has(mode)) {
-        try {
-          contentView?.removeChildView?.(view);
-        } catch(error) {}
-        mountedViews.delete(mode);
-      }
-
-      try {
-        if(view.webContents && !view.webContents.isDestroyed?.()) {
-          view.webContents.close?.({waitForBeforeUnload: false});
-        }
-      } catch(error) {}
+    for(const [viewKey, view] of views.entries()) {
+      disposeView(view, mountedViews.has(viewKey), contentView);
+      mountedViews.delete(viewKey);
     }
 
     views.clear();

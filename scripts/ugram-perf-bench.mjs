@@ -2,7 +2,7 @@
 import {readdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {sendControlRequest} from './lib/electronControlClient.mjs';
+import {evalInRenderer as evalInRendererClient} from './lib/electronControlClient.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -21,13 +21,8 @@ function bytesToMB(bytes) {
   return round2((Number(bytes) || 0) / (1024 * 1024));
 }
 
-async function evalInRenderer(expression, timeoutMs = 25000) {
-  const result = await sendControlRequest(
-    'renderer.evaluate',
-    {expression, target: 'telegram'},
-    {timeoutMs}
-  );
-  return result?.value;
+function evalInRenderer(expression, timeoutMs = 25000) {
+  return evalInRendererClient(expression, {target: 'telegram', timeoutMs});
 }
 
 async function collectMemoryAndDom() {

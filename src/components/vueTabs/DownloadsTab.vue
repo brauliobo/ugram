@@ -191,75 +191,75 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 .downloads-tab {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3, 12px);
-  padding: var(--spacing-3, 12px);
-  color: var(--primary-text-color);
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3);
+  color: var(--ds-text-primary);
 }
 
 .downloads-toolbar {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 8px);
+  gap: var(--ds-space-2);
 }
 
 .downloads-search {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 8px);
-  padding: 0 var(--spacing-3, 12px);
-  height: 38px;
-  border-radius: 10px;
-  background: var(--input-search-background-color, var(--light-secondary-text-color));
-  border: 1px solid var(--border-color);
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-0) var(--ds-space-3);
+  height: var(--ds-bar-height);
+  border-radius: var(--ds-radius-lg);
+  background: var(--input-search-background-color, var(--ds-surface-base));
+  border: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .downloads-search-icon {
-  color: var(--secondary-text-color);
-  font-size: var(--type-body-size, 15px);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-md);
 }
 
 .downloads-search-input {
   flex: 1;
-  min-width: 0;
-  border: 0;
+  min-width: var(--ds-space-0);
+  border: var(--ds-space-0);
   outline: 0;
   background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, 14px);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-base);
 }
 
 .downloads-search-input::placeholder {
-  color: var(--secondary-text-color);
+  color: var(--ds-text-secondary);
 }
 
 .downloads-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-1, 6px);
+  gap: var(--ds-space-1-5);
 }
 
 .downloads-filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-1, 4px);
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-color);
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 12px);
-  font-weight: var(--font-weight-bold, 500);
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-1) var(--ds-space-2-5);
+  border-radius: var(--ds-radius-pill);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
 
 .downloads-filter-chip.is-active {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
-  color: var(--surface-color);
+  background: var(--ds-accent-telegram);
+  border-color: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
 }
 
 .downloads-filter-count {
-  opacity: 0.85;
+  opacity: var(--ds-opacity-muted);
 }
 
 .downloads-toolbar-actions {
@@ -268,18 +268,18 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 }
 
 .downloads-clear-btn {
-  border: 0;
+  border: var(--ds-space-0);
   background: transparent;
-  color: var(--primary-color);
-  font-size: var(--type-caption-size, 13px);
-  font-weight: var(--font-weight-bold, 500);
-  padding: 4px 6px;
-  border-radius: 6px;
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  padding: var(--ds-space-1) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-sm);
   cursor: pointer;
 }
 
 .downloads-clear-btn:hover {
-  background: var(--light-secondary-text-color);
+  background: var(--ds-surface-hover);
 }
 
 .downloads-empty {
@@ -288,109 +288,109 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: var(--spacing-2, 8px);
-  padding: var(--spacing-6, 36px) var(--spacing-4, 16px);
-  color: var(--secondary-text-color);
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-8) var(--ds-space-4);
+  color: var(--ds-text-secondary);
 }
 
 .downloads-empty-icon {
-  font-size: 40px;
-  opacity: 0.6;
+  font-size: 2.5rem;
+  opacity: var(--ds-opacity-muted);
 }
 
 .downloads-empty-title {
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, 15px);
-  font-weight: var(--font-weight-bold, 500);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-medium);
 }
 
 .downloads-empty-subtitle {
-  font-size: var(--type-caption-size, 13px);
-  max-width: 240px;
+  font-size: var(--ds-text-sm);
+  max-width: 15rem;
 }
 
 .downloads-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 8px);
+  gap: var(--ds-space-2);
 }
 
 .downloads-item {
   display: flex;
   align-items: center;
-  gap: var(--spacing-3, 10px);
-  padding: var(--spacing-2, 10px) var(--spacing-3, 12px);
-  border-radius: 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-2-5) var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-elevated);
+  border: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .downloads-item-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: var(--ds-bar-height);
+  height: var(--ds-bar-height);
+  border-radius: var(--ds-radius-md);
   flex-shrink: 0;
-  background: var(--light-secondary-text-color);
-  color: var(--primary-color);
-  font-size: 20px;
+  background: var(--ds-surface-hover);
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-xl);
 }
 
 .downloads-item.is-failed .downloads-item-icon {
-  color: var(--danger-color);
+  color: var(--ds-danger);
 }
 
 .downloads-item-body {
   flex: 1;
-  min-width: 0;
+  min-width: var(--ds-space-0);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--ds-space-0-5);
 }
 
 .downloads-item-name {
-  font-size: var(--type-body-size, 14px);
-  font-weight: var(--font-weight-bold, 500);
-  color: var(--primary-text-color);
+  font-size: var(--ds-text-base);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .downloads-item-meta {
-  font-size: var(--type-caption-size, 12px);
-  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .downloads-item.is-failed .downloads-item-meta {
-  color: var(--danger-color);
+  color: var(--ds-danger);
 }
 
 .downloads-progress-track {
   width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--light-secondary-text-color);
+  height: var(--ds-space-1);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-hover);
   overflow: hidden;
-  margin-top: 2px;
+  margin-top: var(--ds-space-0-5);
 }
 
 .downloads-progress-fill {
   height: 100%;
-  border-radius: 999px;
-  background: var(--primary-color);
-  transition: width 120ms ease-out;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-accent-telegram);
+  transition: width var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
 .downloads-item-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--ds-space-1);
   flex-shrink: 0;
 }
 
@@ -398,17 +398,17 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 0;
+  width: var(--ds-control-lg);
+  height: var(--ds-control-lg);
+  border-radius: var(--ds-radius-pill);
+  border: var(--ds-space-0);
   background: transparent;
-  color: var(--secondary-text-color);
+  color: var(--ds-text-secondary);
   cursor: pointer;
 }
 
 .downloads-action-btn:hover {
-  background: var(--light-secondary-text-color);
-  color: var(--primary-text-color);
+  background: var(--ds-surface-hover);
+  color: var(--ds-text-primary);
 }
 </style>

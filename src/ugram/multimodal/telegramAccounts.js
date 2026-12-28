@@ -163,6 +163,23 @@ async function readAccountData(accountController, accountNumber) {
   return {};
 }
 
+async function safeCall(fn, fallback = null) {
+  if(typeof fn !== 'function') {
+    return fallback;
+  }
+  try {
+    return await fn();
+  } catch(err) {
+    return fallback;
+  }
+}
+
+function findNextAvailableSlot(slotNumbers, usedSlotNumbers, maxAccounts, currentAccount) {
+  return slotNumbers.find(
+    (slot) => slot <= maxAccounts && !usedSlotNumbers.has(slot) && slot !== currentAccount
+  ) ?? slotNumbers.find((slot) => slot <= maxAccounts && !usedSlotNumbers.has(slot)) ?? null;
+}
+
 async function resolveUserForAccount({
   accountNumber,
   currentAccount,
@@ -172,45 +189,20 @@ async function resolveUserForAccount({
   createProxiedManagersForAccount
 }) {
   const userId = accountData?.userId;
+  const lookups = [
+    accountNumber === currentAccount ?
+      () => rootScope?.managers?.appUsersManager?.getSelf?.() :
+      (typeof createProxiedManagersForAccount === 'function' ?
+        () => createProxiedManagersForAccount(accountNumber)?.appUsersManager?.getSelf?.() :
+        null),
+    userId ? () => rootScope?.managers?.appUsersManager?.getUser?.(userId) : null,
+    userId ? () => apiManagerProxy?.getUser?.(userId) : null
+  ];
 
-  if(accountNumber === currentAccount) {
-    try {
-      const self = await rootScope?.managers?.appUsersManager?.getSelf?.();
-      if(self && typeof self === 'object') {
-        return self;
-      }
-    } catch(err) {
-      // Fall through to userId lookup
-    }
-  } else if(typeof createProxiedManagersForAccount === 'function') {
-    try {
-      const otherManagers = createProxiedManagersForAccount(accountNumber);
-      const otherSelf = await otherManagers?.appUsersManager?.getSelf?.();
-      if(otherSelf && typeof otherSelf === 'object') {
-        return otherSelf;
-      }
-    } catch(err) {
-      // Fall through to userId lookup
-    }
-  }
-
-  if(userId) {
-    try {
-      const user = await rootScope?.managers?.appUsersManager?.getUser?.(userId);
-      if(user && typeof user === 'object') {
-        return user;
-      }
-    } catch(err) {
-      // Fall through to apiManagerProxy
-    }
-
-    try {
-      const cached = await apiManagerProxy?.getUser?.(userId);
-      if(cached && typeof cached === 'object') {
-        return cached;
-      }
-    } catch(err) {
-      // Fall through to accountData
+  for(const lookup of lookups) {
+    const resolved = await safeCall(lookup, null);
+    if(resolved && typeof resolved === 'object') {
+      return resolved;
     }
   }
 
@@ -227,56 +219,30 @@ export async function listTelegramAccounts() {
   const maxSlots = constants.MAX_ACCOUNTS_PREMIUM;
   const currentAccount = await safeGetCurrentAccount(maxSlots);
 
-  let accountController = null;
-  try {
-    accountController = await services.getAccountController();
-  } catch(err) {
-    accountController = null;
-  }
+  const [
+    accountController,
+    rootScope,
+    apiManagerProxy,
+    createProxiedManagersForAccount,
+    uiNotificationsManager
+  ] = await Promise.all([
+    safeCall(() => services.getAccountController()),
+    safeCall(() => services.getRootScope()),
+    safeCall(() => services.getApiManagerProxy()),
+    safeCall(() => services.getCreateProxiedManagersForAccount()),
+    safeCall(() => services.getUiNotificationsManager())
+  ]);
 
-  let rootScope = null;
-  try {
-    rootScope = await services.getRootScope();
-  } catch(err) {
-    rootScope = null;
-  }
-
-  let apiManagerProxy = null;
-  try {
-    apiManagerProxy = await services.getApiManagerProxy();
-  } catch(err) {
-    apiManagerProxy = null;
-  }
-
-  let createProxiedManagersForAccount = null;
-  try {
-    createProxiedManagersForAccount = await services.getCreateProxiedManagersForAccount();
-  } catch(err) {
-    createProxiedManagersForAccount = null;
-  }
-
-  let hasSomeonePremium = false;
-  try {
-    if(typeof apiManagerProxy?.hasSomeonePremium === 'function') {
-      hasSomeonePremium = Boolean(await apiManagerProxy.hasSomeonePremium());
-    } else if(typeof rootScope?.premium === 'boolean') {
-      hasSomeonePremium = rootScope.premium;
-    }
-  } catch(err) {
-    hasSomeonePremium = Boolean(rootScope?.premium);
-  }
+  const hasSomeonePremium = typeof apiManagerProxy?.hasSomeonePremium === 'function' ?
+    Boolean(await safeCall(() => apiManagerProxy.hasSomeonePremium(), Boolean(rootScope?.premium))) :
+    Boolean(rootScope?.premium);
 
   const maxAccounts = hasSomeonePremium ? constants.MAX_ACCOUNTS_PREMIUM : constants.MAX_ACCOUNTS_FREE;
 
-  let notificationsCount = {};
-  try {
-    const uiNotificationsManager = await services.getUiNotificationsManager();
-    if(typeof uiNotificationsManager?.getNotificationsCountForAllAccounts === 'function') {
-      notificationsCount = (await uiNotificationsManager.getNotificationsCountForAllAccounts()) || {};
-    }
-  } catch(err) {
-    notificationsCount = {};
-  }
+  const notificationsCount = (await safeCall(
+    () => uiNotificationsManager?.getNotificationsCountForAllAccounts?.(),
+    {}
+  )) || {};
 
   const slotNumbers = Array.from({length: maxSlots}, (_, idx) => idx + 1);
   const slotDataList = await Promise.all(
@@ -287,15 +253,14 @@ export async function listTelegramAccounts() {
   );
 
   const activeSlots = slotDataList.filter((entry) => Boolean(entry.data?.userId));
-  const includedSlotNumbers = new Set(activeSlots.map((entry) => entry.accountNumber));
-  if(!includedSlotNumbers.has(currentAccount)) {
+  const usedSlotNumbers = new Set(activeSlots.map((entry) => entry.accountNumber));
+  if(!usedSlotNumbers.has(currentAccount)) {
     const currentEntry = slotDataList.find((entry) => entry.accountNumber === currentAccount) || {
       accountNumber: currentAccount,
       data: {}
     };
     activeSlots.push(currentEntry);
     activeSlots.sort((a, b) => a.accountNumber - b.accountNumber);
-    includedSlotNumbers.add(currentAccount);
   }
 
   const accounts = await Promise.all(
@@ -324,15 +289,8 @@ export async function listTelegramAccounts() {
     })
   );
 
-  const usedSlotNumbers = new Set(
-    slotDataList.filter((entry) => Boolean(entry.data?.userId)).map((entry) => entry.accountNumber)
-  );
-  const nextAvailableSlot = slotNumbers.find(
-    (slot) => slot <= maxAccounts && !usedSlotNumbers.has(slot) && slot !== currentAccount
-  ) ?? slotNumbers.find((slot) => slot <= maxAccounts && !usedSlotNumbers.has(slot)) ?? null;
-
-  const signedInCount = usedSlotNumbers.size;
-  const canAddAccount = Boolean(nextAvailableSlot) && signedInCount < maxAccounts;
+  const nextAvailableSlot = findNextAvailableSlot(slotNumbers, usedSlotNumbers, maxAccounts, currentAccount);
+  const canAddAccount = Boolean(nextAvailableSlot) && usedSlotNumbers.size < maxAccounts;
 
   return {
     mode: 'telegram',
@@ -382,30 +340,15 @@ export async function addTelegramAccount(options = {}) {
     );
   }
 
-  let accountController = null;
-  try {
-    accountController = await getServices().getAccountController();
-  } catch(err) {
-    accountController = null;
-  }
-
-  let nextSlot = null;
-  for(let slot = 1; slot <= summary.maxAccounts; slot++) {
-    const data = await readAccountData(accountController, slot);
-    if(!data?.userId && slot !== currentAccount) {
-      nextSlot = slot;
-      break;
-    }
-  }
-  if(!nextSlot) {
-    for(let slot = 1; slot <= summary.maxAccounts; slot++) {
-      const data = await readAccountData(accountController, slot);
-      if(!data?.userId) {
-        nextSlot = slot;
-        break;
-      }
-    }
-  }
+  const accountController = await safeCall(() => getServices().getAccountController());
+  const slotNumbers = Array.from({length: summary.maxAccounts}, (_, idx) => idx + 1);
+  const slotDataList = await Promise.all(
+    slotNumbers.map(async(slot) => ({slot, data: await readAccountData(accountController, slot)}))
+  );
+  const usedSlotNumbers = new Set(
+    slotDataList.filter((entry) => Boolean(entry.data?.userId)).map((entry) => entry.slot)
+  );
+  const nextSlot = findNextAvailableSlot(slotNumbers, usedSlotNumbers, summary.maxAccounts, currentAccount);
 
   if(!nextSlot) {
     throw new Error(`Maximum Telegram accounts (${summary.maxAccounts}) reached`);

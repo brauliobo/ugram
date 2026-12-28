@@ -623,9 +623,7 @@ async function evaluateMain(context, window, params) {
 }
 
 async function dispatchControlMessage(message, context) {
-  if(!message || typeof message !== 'object' || Array.isArray(message)) {
-    throw new Error('Control message must be an object');
-  }
+  assertPlainObject(message, 'Control message must be an object');
 
   const method = message.method;
   if(typeof method !== 'string' || !method) {

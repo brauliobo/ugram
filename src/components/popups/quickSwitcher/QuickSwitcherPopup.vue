@@ -128,12 +128,12 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 }
 
 .quick-switcher-container {
-  padding: 0;
+  padding: var(--ds-space-0);
   overflow: hidden;
-  border-radius: 14px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  color: var(--primary-text-color);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-elevated);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  color: var(--ds-text-primary);
   display: flex;
   flex-direction: column;
   max-height: min(520px, 80vh);
@@ -142,29 +142,29 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 .quick-switcher-header {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2, 10px);
-  padding: var(--spacing-3, 12px) var(--spacing-4, 16px);
-  border-bottom: 1px solid var(--border-color);
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  border-bottom: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .quick-switcher-search-icon {
-  color: var(--secondary-text-color);
-  font-size: 18px;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xl);
   flex-shrink: 0;
 }
 
 .quick-switcher-input {
   flex: 1;
-  min-width: 0;
-  border: 0;
+  min-width: var(--ds-space-0);
+  border: var(--ds-space-0);
   outline: 0;
   background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, 15px);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
 }
 
 .quick-switcher-input::placeholder {
-  color: var(--secondary-text-color);
+  color: var(--ds-text-secondary);
 }
 
 .quick-switcher-esc,
@@ -172,88 +172,88 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--light-secondary-text-color);
-  color: var(--secondary-text-color);
-  font-family: var(--font-monospace);
-  font-size: var(--type-caption-size, 11px);
-  line-height: 1.3;
+  padding: var(--ds-space-0-5) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-hover);
+  color: var(--ds-text-secondary);
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-2xs);
+  line-height: var(--ds-leading-tight);
   flex-shrink: 0;
 }
 
 .quick-switcher-list {
   flex: 1;
   overflow-y: auto;
-  padding: var(--spacing-2, 6px);
+  padding: var(--ds-space-1-5);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ds-space-0-5);
 }
 
 .quick-switcher-empty {
-  padding: var(--spacing-5, 28px) var(--spacing-4, 16px);
+  padding: var(--ds-space-7) var(--ds-space-4);
   text-align: center;
-  color: var(--secondary-text-color);
-  font-size: var(--type-body-size, 14px);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-base);
 }
 
 .quick-switcher-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: var(--spacing-3, 10px);
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-2) var(--ds-space-2-5);
+  border: var(--ds-space-0);
+  border-radius: var(--ds-radius-lg);
   background: transparent;
-  color: var(--primary-text-color);
+  color: var(--ds-text-primary);
   text-align: start;
   cursor: pointer;
 }
 
 .quick-switcher-item.is-selected {
-  background: var(--light-secondary-text-color);
+  background: var(--ds-surface-hover);
 }
 
 .quick-switcher-item-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: var(--ds-control-xl);
+  height: var(--ds-control-xl);
+  border-radius: var(--ds-radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--light-secondary-text-color);
-  color: var(--primary-color);
-  font-size: 18px;
+  background: var(--ds-surface-hover);
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-xl);
 }
 
 .quick-switcher-item.is-selected .quick-switcher-item-icon {
-  background: var(--primary-color);
-  color: var(--surface-color);
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
 }
 
 .quick-switcher-item-body {
   flex: 1;
-  min-width: 0;
+  min-width: var(--ds-space-0);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ds-space-0-5);
 }
 
 .quick-switcher-item-title {
-  font-size: var(--type-body-size, 14px);
-  font-weight: var(--font-weight-bold, 500);
-  color: var(--primary-text-color);
+  font-size: var(--ds-text-base);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .quick-switcher-item-subtitle {
-  font-size: var(--type-caption-size, 12px);
-  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -262,25 +262,25 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 .quick-switcher-item-right {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ds-space-1-5);
   flex-shrink: 0;
 }
 
 .quick-switcher-badge {
-  font-size: var(--type-caption-size, 11px);
-  color: var(--secondary-text-color);
-  padding: 2px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color);
+  font-size: var(--ds-text-2xs);
+  color: var(--ds-text-secondary);
+  padding: var(--ds-space-0-5) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-pill);
+  border: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .quick-switcher-footer {
   display: flex;
   align-items: center;
-  gap: var(--spacing-4, 16px);
-  padding: 8px var(--spacing-4, 16px);
-  border-top: 1px solid var(--border-color);
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, 12px);
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border-top: var(--ds-space-px) solid var(--ds-border-default);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xs);
 }
 </style>

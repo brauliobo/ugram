@@ -14,6 +14,7 @@ import { logger } from '@lib/logger';
 import pause from '@helpers/schedulers/pause';
 import { getTransition } from '@config/transitions';
 import { dispatchHeavyAnimationEvent } from '@hooks/useHeavyAnimationCheck';
+import { saveThemeHint } from '@helpers/themeHint';
 import noop from '@helpers/noop';
 // Hard cap for the theme-switch view transition: how long heavy rendering (videos/stickers/
 // lottie) stays paused, and the deadline after which a stalled transition is force-finished so
@@ -267,13 +268,7 @@ export class ThemeController {
         const colorScheme = document.head.querySelector('[name="color-scheme"]');
         colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.setAttribute('content', isNight ? 'dark' : 'light');
         document.documentElement.classList.toggle('night', isNight);
-        try {
-            localStorage.setItem('ugram_theme_hint', JSON.stringify({
-                isNight,
-                surfaceColor: isNight ? '#212121' : '#ffffff',
-                backgroundColor: isNight ? '#181818' : '#ffffff'
-            }));
-        } catch(e) {}
+        saveThemeHint({isNight});
         this.setThemeColor();
         const theme = this.getTheme();
         this.applyTheme(theme);

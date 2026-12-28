@@ -1,5 +1,5 @@
 const {shell} = require('electron');
-const {isAllowedServiceUrl, parseHttpUrl} = require('./multimodalConstants');
+const {isAllowedServiceUrl, isWebContentsUsable, parseHttpUrl} = require('./multimodalConstants');
 
 function canOpenExternally(url) {
   return ['https:', 'http:', 'mailto:', 'tg:'].includes(url.protocol);
@@ -28,7 +28,7 @@ function bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal}) {
       defaultId: 0,
       cancelId:  1
     });
-    if(response === 0 && !wc.isDestroyed()) {
+    if(response === 0 && isWebContentsUsable(wc)) {
       await wc.loadURL('https://x.com/i/flow/login');
     }
   }

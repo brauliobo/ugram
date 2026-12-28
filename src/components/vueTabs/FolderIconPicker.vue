@@ -175,157 +175,157 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--surface-color);
-  color: var(--secondary-text-color);
+  padding: var(--ds-space-0);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-secondary);
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: border-color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
 }
 
 .folder-icon-picker__trigger:hover,
 .folder-icon-picker__trigger.is-open {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  background: var(--light-filled-primary-color, var(--surface-color));
+  border-color: var(--ds-accent-telegram);
+  color: var(--ds-accent-telegram);
+  background: var(--ds-surface-accent-subtle);
 }
 
 .folder-icon-picker__trigger.has-value {
-  color: var(--primary-color);
+  color: var(--ds-accent-telegram);
 }
 
 .folder-icon-picker__trigger:disabled {
-  opacity: 0.5;
+  opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
 
 .folder-icon-picker__icon {
-  font-size: 1.375rem;
-  line-height: 1;
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-none);
 }
 
 .folder-icon-picker__emoji {
-  font-size: 1.25rem;
-  line-height: 1;
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-none);
 }
 
 .folder-icon-picker__popover {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  inset-inline-start: 0;
+  top: calc(100% + var(--ds-space-2));
+  inset-inline-start: var(--ds-space-0);
   z-index: 20;
-  width: 17.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.875rem;
-  background: var(--surface-color);
-  color: var(--primary-text-color);
-  box-shadow: 0 0.5rem 1.75rem var(--menu-box-shadow-color, var(--border-color));
+  width: var(--ds-menu-width);
+  padding: var(--ds-space-3);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  box-shadow: var(--ds-shadow-lg);
 }
 
 .folder-icon-picker__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-block-end: 0.5rem;
+  margin-block-end: var(--ds-space-2);
 }
 
 .folder-icon-picker__title {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--secondary-text-color);
+  font-size: var(--ds-text-base);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
 }
 
 .folder-icon-picker__clear {
-  padding: 0.125rem 0.5rem;
+  padding: var(--ds-space-0-5) var(--ds-space-2);
   border: none;
-  border-radius: 0.375rem;
+  border-radius: var(--ds-radius-sm);
   background: transparent;
-  color: var(--primary-color);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
 
 .folder-icon-picker__clear:hover {
-  background: var(--light-filled-primary-color, var(--border-color));
+  background: var(--ds-surface-accent-subtle);
 }
 
 .folder-icon-picker__grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .folder-icon-picker__item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.375rem;
-  height: 2.375rem;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
+  width: var(--ds-bar-height);
+  height: var(--ds-bar-height);
+  padding: var(--ds-space-0);
+  border: var(--ds-space-px) solid transparent;
+  border-radius: var(--ds-radius-md);
   background: transparent;
-  color: var(--primary-text-color);
-  font-size: 1.25rem;
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-xl);
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), border-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
 .folder-icon-picker__item:hover {
-  background: var(--light-secondary-text-color, var(--border-color));
+  background: var(--ds-surface-hover);
 }
 
 .folder-icon-picker__item.is-selected {
-  border-color: var(--primary-color);
-  background: var(--light-filled-primary-color, var(--surface-color));
-  color: var(--primary-color);
+  border-color: var(--ds-accent-telegram);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--ds-accent-telegram);
 }
 
 .folder-icon-picker__custom {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  margin-block-start: 0.625rem;
-  padding-block-start: 0.625rem;
-  border-top: 1px solid var(--border-color);
+  gap: var(--ds-space-1-5);
+  margin-block-start: var(--ds-space-2-5);
+  padding-block-start: var(--ds-space-2-5);
+  border-top: var(--ds-space-px) solid var(--ds-border-default);
 }
 
 .folder-icon-picker__input {
   flex: 1 1 auto;
-  min-width: 0;
-  height: 2rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  background: var(--background-color-true, var(--surface-color));
-  color: var(--primary-text-color);
-  font-size: 0.875rem;
+  min-width: var(--ds-space-0);
+  height: var(--ds-control-xl);
+  padding: var(--ds-space-0) var(--ds-space-2-5);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-base);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-base);
 }
 
 .folder-icon-picker__input:focus {
   outline: none;
-  border-color: var(--primary-color);
+  border-color: var(--ds-accent-telegram);
 }
 
 .folder-icon-picker__apply {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
+  width: var(--ds-control-xl);
+  height: var(--ds-control-xl);
+  padding: var(--ds-space-0);
   border: none;
-  border-radius: 0.5rem;
-  background: var(--primary-color);
-  color: var(--surface-color);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
   cursor: pointer;
 }
 
 .folder-icon-picker__apply:disabled {
-  opacity: 0.45;
+  opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
 </style>

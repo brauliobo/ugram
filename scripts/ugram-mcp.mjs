@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-import path from 'node:path';
 import {createInterface} from 'node:readline';
-import {fileURLToPath} from 'node:url';
 import {
   BRIDGE_TARGETS,
   CONTROL_TARGETS,
   DEFAULT_METADATA_PATH,
   INPUT_EVENT_TYPES,
+  isMainModule,
   MULTIMODAL_MODES,
   sendControlRequest,
   VIEW_TARGETS
@@ -679,7 +678,7 @@ export function createMcpServer({
   };
 }
 
-if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if(isMainModule(import.meta.url)) {
   process.stdout.on('error', (error) => {
     if(error?.code === 'EPIPE') {
       process.exit(0);

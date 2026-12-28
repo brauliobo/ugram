@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {
   CONTROL_TARGETS,
   DEFAULT_METADATA_PATH,
   INPUT_EVENT_TYPES,
+  isMainModule,
+  readFlagValue,
   sendRawControlRequest
 } from './lib/electronControlClient.mjs';
 
@@ -98,35 +98,23 @@ function extractFlags(argv) {
   for(let i = 0; i < argv.length; ++i) {
     const arg = argv[i];
 
-    if(arg === '--target') {
-      const value = argv[++i];
-      if(!value || !VALID_TARGETS.includes(value)) {
+    const targetFlag = readFlagValue(argv, i, '--target');
+    if(targetFlag.matched) {
+      i = targetFlag.nextIndex;
+      if(!targetFlag.value || !VALID_TARGETS.includes(targetFlag.value)) {
         throw new Error(`--target must be one of: ${VALID_TARGETS.join(', ')}`);
       }
-      flags.target = value;
+      flags.target = targetFlag.value;
       continue;
     }
 
-    if(arg.startsWith('--target=')) {
-      const value = arg.slice('--target='.length);
-      if(!VALID_TARGETS.includes(value)) {
-        throw new Error(`--target must be one of: ${VALID_TARGETS.join(', ')}`);
-      }
-      flags.target = value;
-      continue;
-    }
-
-    if(arg === '--save') {
-      const value = argv[++i];
-      if(!value) {
+    const saveFlag = readFlagValue(argv, i, '--save');
+    if(saveFlag.matched) {
+      if(arg === '--save' && !saveFlag.value) {
         throw new Error('--save requires a file path');
       }
-      flags.savePath = value;
-      continue;
-    }
-
-    if(arg.startsWith('--save=')) {
-      flags.savePath = arg.slice('--save='.length);
+      i = saveFlag.nextIndex;
+      flags.savePath = saveFlag.value;
       continue;
     }
 
@@ -154,31 +142,23 @@ function extractFlags(argv) {
       continue;
     }
 
-    if(arg === '--account') {
-      const value = argv[++i];
-      if(!value) {
+    const accountFlag = readFlagValue(argv, i, '--account');
+    if(accountFlag.matched) {
+      if(arg === '--account' && !accountFlag.value) {
         throw new Error('--account requires an account ID');
       }
-      flags.accountId = value;
+      i = accountFlag.nextIndex;
+      flags.accountId = accountFlag.value;
       continue;
     }
 
-    if(arg.startsWith('--account=')) {
-      flags.accountId = arg.slice('--account='.length);
-      continue;
-    }
-
-    if(arg === '--label') {
-      const value = argv[++i];
-      if(!value) {
+    const labelFlag = readFlagValue(argv, i, '--label');
+    if(labelFlag.matched) {
+      if(arg === '--label' && !labelFlag.value) {
         throw new Error('--label requires a non-empty label');
       }
-      flags.label = value;
-      continue;
-    }
-
-    if(arg.startsWith('--label=')) {
-      flags.label = arg.slice('--label='.length);
+      i = labelFlag.nextIndex;
+      flags.label = labelFlag.value;
       continue;
     }
 
@@ -503,7 +483,7 @@ async function runCli() {
   if(response.error) process.exitCode = 1;
 }
 
-if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if(isMainModule(import.meta.url)) {
   runCli().catch((error) => {
     console.error(error.message);
     process.exit(1);

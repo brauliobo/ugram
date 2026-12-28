@@ -111,3 +111,32 @@ export async function sendControlRequest(method, params, options = {}) {
 
   return response.result;
 }
+
+export async function evalInRenderer(expression, {
+  target = 'telegram',
+  timeoutMs,
+  metadataPath,
+  sendControl
+} = {}) {
+  const params = {expression, target};
+  const result = typeof sendControl === 'function'
+    ? await sendControl('renderer.evaluate', params)
+    : await sendControlRequest('renderer.evaluate', params, {timeoutMs, metadataPath});
+  return result?.value;
+}
+
+export function isMainModule(importMetaUrl) {
+  return Boolean(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(importMetaUrl));
+}
+
+export function readFlagValue(argv, index, flagName) {
+  const arg = argv[index];
+  if(arg === flagName) {
+    return {matched: true, value: argv[index + 1], nextIndex: index + 1};
+  }
+  const prefix = `${flagName}=`;
+  if(arg.startsWith(prefix)) {
+    return {matched: true, value: arg.slice(prefix.length), nextIndex: index};
+  }
+  return {matched: false, value: undefined, nextIndex: index};
+}

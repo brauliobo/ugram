@@ -45,6 +45,50 @@ html.is-ugram-multimodal.is-ugram-electron-custom-shell {
   }
 }
 
+html.is-ugram-shell-host.is-ugram-electron-custom-shell {
+  .ugram-window-controls {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    height: var(--ugram-multimodal-bar-height, var(--ds-bar-height));
+    color: var(--ds-text-primary);
+    background: transparent;
+    user-select: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .ugram-window-controls__control {
+    display: grid;
+    place-items: center;
+    width: var(--ugram-multimodal-bar-height, var(--ds-bar-height));
+    height: var(--ugram-multimodal-bar-height, var(--ds-bar-height));
+    padding: var(--ds-space-0);
+    border: var(--ds-space-0);
+    border-radius: var(--ds-space-0);
+    color: var(--ds-text-secondary);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
+    -webkit-app-region: no-drag;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ds-text-primary);
+      background: var(--ds-surface-hover-strong);
+      outline: none;
+    }
+
+    &--close:hover,
+    &--close:focus-visible {
+      color: var(--ds-on-accent);
+      background: var(--ds-danger);
+    }
+  }
+}
+
 .ugram-multimodal-bar {
   position: fixed;
   top: var(--ds-space-0);

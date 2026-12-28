@@ -234,55 +234,55 @@ onBeforeUnmount(() => {
 .export-data-popup {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3, 0.75rem);
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, 0.9375rem);
+  gap: var(--ds-space-3);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
 }
 
 .export-data-section {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2, 0.5rem);
-  padding: var(--spacing-3, 0.75rem);
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-  background: var(--surface-color);
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-elevated);
 }
 
 .export-data-section-title {
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size, 0.8125rem);
-  font-weight: 600;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
 }
 
 .export-data-scope-summary {
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, 0.9375rem);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
 }
 
 .export-data-segmented {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spacing-2, 0.5rem);
+  gap: var(--ds-space-2);
 }
 
 .export-data-chip {
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
+  padding: var(--ds-space-1-5) var(--ds-space-3);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-pill);
   background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-secondary-size, 0.8125rem);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-sm);
   cursor: pointer;
 
   &.is-active {
-    border-color: var(--primary-color);
-    background: var(--primary-color);
-    color: var(--surface-color);
+    border-color: var(--ds-accent-telegram);
+    background: var(--ds-accent-telegram);
+    color: var(--ds-on-accent);
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: var(--ds-opacity-disabled);
     cursor: default;
   }
 }
@@ -290,78 +290,78 @@ onBeforeUnmount(() => {
 .export-data-dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-2, 0.5rem);
+  gap: var(--ds-space-2);
 }
 
 .export-data-date-field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--ds-space-1);
 }
 
 .export-data-field-label {
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size, 0.8125rem);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
 }
 
 .export-data-input {
-  padding: 0.45rem 0.625rem;
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  background: var(--surface-color);
-  color: var(--primary-text-color);
-  font-size: var(--type-secondary-size, 0.875rem);
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-base);
 }
 
 .export-data-checklist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-2, 0.5rem);
+  gap: var(--ds-space-2);
 }
 
 .export-data-check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: var(--type-secondary-size, 0.875rem);
+  gap: var(--ds-space-2);
+  font-size: var(--ds-text-base);
   cursor: pointer;
 }
 
 .export-data-progress {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--ds-space-1-5);
 }
 
 .export-data-progress-track {
-  height: 0.375rem;
+  height: var(--ds-space-1-5);
   overflow: hidden;
-  border-radius: 999px;
-  background: var(--border-color);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-border-default);
 }
 
 .export-data-progress-bar {
   height: 100%;
-  background: var(--primary-color);
-  transition: width 0.2s ease;
+  background: var(--ds-accent-telegram);
+  transition: width var(--ds-duration-normal) var(--ds-ease-standard);
 }
 
 .export-data-progress-label {
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size, 0.8125rem);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
 }
 
 .export-data-error {
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--danger-color);
-  color: var(--danger-color);
-  font-size: var(--type-secondary-size, 0.8125rem);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  border: var(--ds-space-px) solid var(--ds-danger);
+  color: var(--ds-danger);
+  font-size: var(--ds-text-sm);
 }
 
 .export-data-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--spacing-2, 0.5rem);
+  gap: var(--ds-space-2);
 }
 </style>
