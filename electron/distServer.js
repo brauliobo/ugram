@@ -5,6 +5,8 @@ const {isPathInside} = require('./multimodalConstants');
 
 const DIST_HOST = '127.0.0.1';
 const DEFAULT_DIST_PORT = Number(process.env.UGRAM_DIST_PORT || 18181);
+const PORT_BIND_RETRIES = 6;
+const PORT_BIND_RETRY_DELAY_MS = 150;
 
 const MIME_TYPES = {
   '.css':         'text/css; charset=utf-8',
@@ -96,12 +98,19 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
   });
 
   let port;
-  try {
-    port = await listenOnPort(server, preferredPort);
-  } catch(error) {
-    if(preferredPort !== 0 && error?.code === 'EADDRINUSE') {
-      port = await listenOnPort(server, 0);
-    } else {
+  for(let attempt = 0; attempt <= PORT_BIND_RETRIES; ++attempt) {
+    try {
+      port = await listenOnPort(server, preferredPort);
+      break;
+    } catch(error) {
+      if(preferredPort !== 0 && error?.code === 'EADDRINUSE') {
+        if(attempt < PORT_BIND_RETRIES) {
+          await new Promise((resolve) => setTimeout(resolve, PORT_BIND_RETRY_DELAY_MS));
+          continue;
+        }
+        port = await listenOnPort(server, 0);
+        break;
+      }
       throw error;
     }
   }

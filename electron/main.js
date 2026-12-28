@@ -36,6 +36,14 @@ const DEV_CONTROL_ENABLED = process.env.UGRAM_ELECTRON_DEV_CONTROL === '1';
 const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
   path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
 
+const ALLOW_MULTI_INSTANCE = process.env.UGRAM_ALLOW_MULTI_INSTANCE === '1' ||
+  process.env.UGRAM_E2E === '1';
+
+const hasSingleInstanceLock = ALLOW_MULTI_INSTANCE || app.requestSingleInstanceLock();
+if(!hasSingleInstanceLock) {
+  app.quit();
+}
+
 app.setName('Ugram');
 if(typeof app.setDesktopName === 'function') {
   app.setDesktopName('ugram.desktop');
@@ -249,6 +257,28 @@ async function clearDevOriginStorage() {
   });
 }
 
+app.on('second-instance', () => {
+  const targetWindow = isWindowUsable(currentMainWindow)
+    ? currentMainWindow
+    : BrowserWindow.getAllWindows().find((win) => isWindowUsable(win));
+
+  if(!targetWindow) {
+    if(app.isReady()) {
+      void createMainWindow();
+    }
+    return;
+  }
+
+  if(targetWindow.isMinimized()) {
+    targetWindow.restore();
+  }
+  if(!targetWindow.isVisible()) {
+    targetWindow.show();
+  }
+  targetWindow.focus();
+});
+
+if(hasSingleInstanceLock) {
 app.whenReady().then(async() => {
   await clearDevOriginStorage();
 
@@ -288,6 +318,7 @@ app.whenReady().then(async() => {
     }
   });
 });
+}
 
 app.on('before-quit', () => {
   devControl?.close().catch((error) => console.warn('Failed to stop development control:', error));
