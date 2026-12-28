@@ -23,11 +23,11 @@ describe('community dialog Vapor boundary', () => {
     expect(source).toContain('data-dialog-list-action="true"');
   });
 
-  it('keeps static-dead Solid dialog/avatar owners outside the live bridge', () => {
+  it('removes retired Solid dialog/avatar JSX owners', () => {
     [
       'communities/communityAvatarElement.jsx',
       'communities/communityChildBadge.jsx',
       'communities/communityDialog.jsx'
-    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(true));
+    ].forEach((file) => expect(existsSync(`${root}/src/components/${file}`)).toBe(false));
   });
 });
