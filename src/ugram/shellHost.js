@@ -1,3 +1,4 @@
+import '@/scss/components/_tokens.scss';
 import '@/ugram/scss/multimodal.scss';
 import {getElectronWindowControls} from '@/ugram/multimodal/constants';
 import {initMultiModalShell} from '@/ugram/multimodal/shellBar';

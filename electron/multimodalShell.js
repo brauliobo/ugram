@@ -1074,7 +1074,11 @@ function createMultimodalShell({
   }
 
   function setBounds(rect) {
-    bounds = clampBounds(rect);
+    const next = clampBounds(rect);
+    if(next.width < 100 || next.height < 100) {
+      return getEffectiveBounds();
+    }
+    bounds = next;
     syncViewLayout();
     return bounds;
   }
