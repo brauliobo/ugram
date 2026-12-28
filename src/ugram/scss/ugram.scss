@@ -910,7 +910,8 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
 
   #column-center,
   #column-right {
-    display: none !important;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   #column-left {
@@ -924,7 +925,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
     overflow: hidden;
     border-radius: var(--ugram-shell-pane-radius);
     box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, 1px) var(--ugram-shell-divider);
-    z-index: 2;
+    z-index: 5;
   }
 
   #column-left > .sidebar-slider {
@@ -953,7 +954,16 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
   }
 
   #column-left > .sidebar-slider > .item-main {
-    display: none !important;
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    display: flex !important;
+    width: var(--left-column-visual-width);
+    height: calc(100% - var(--ugram-shell-bottom-bar-height));
+    visibility: hidden;
+    pointer-events: none;
+    transform: none !important;
+    z-index: 0;
   }
 
   #column-left > .sidebar-slider > .item-secondary.active:not(.settings-container) {
@@ -1048,7 +1058,8 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
 
       #column-center,
       #column-right {
-        display: flex !important;
+        visibility: visible;
+        pointer-events: auto;
       }
 
       #column-left > .sidebar-slider::before {

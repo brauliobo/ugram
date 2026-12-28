@@ -246,7 +246,9 @@ const last = {
     rightSidebarFits: -1,
     pageChatsPaddingRoot: -1,
     pageChatsPaddingChat: -1,
-    floats: undefined
+    floats: undefined,
+    shellScreen: '',
+    shellStaticKey: ''
 };
 let installed = false;
 export default function updateColumnWidths() {
@@ -317,19 +319,26 @@ export default function updateColumnWidths() {
     // collapse both to zero for a true single-pane viewport.
     const pageChatsPaddingRoot = isMobile ? PAGE_CHATS_PADDING_ROOT_HANDHELD : PAGE_CHATS_PADDING_ROOT_DESKTOP;
     const pageChatsPaddingChat = isMobile ? PAGE_CHATS_PADDING_CHAT_HANDHELD : PAGE_CHATS_PADDING_CHAT_DESKTOP;
-    root.dataset.ugramShellScreen = screen;
-    root.style.setProperty('--shell-outer-inset', pageChatsPaddingRoot + 'px');
-    root.style.setProperty('--shell-pane-gap', (isMobile ? 0 : SHELL_GEOMETRY.paneGap) + 'px');
-    root.style.setProperty('--shell-pane-radius', (isMobile ? 0 : SHELL_GEOMETRY.paneRadius) + 'px');
-    root.style.setProperty('--shell-folder-rail-width', FOLDERS_SIDEBAR_WIDTH + 'px');
-    root.style.setProperty('--shell-list-width', visualLeftWidth + 'px');
-    root.style.setProperty('--shell-toolbar-height', SHELL_GEOMETRY.toolbarHeight + 'px');
-    root.style.setProperty('--shell-search-height', (isMobile ? SHELL_GEOMETRY.touchSearchHeight : SHELL_GEOMETRY.searchHeight) + 'px');
-    root.style.setProperty('--shell-bottom-bar-height', SHELL_GEOMETRY.bottomBarHeight + 'px');
-    root.style.setProperty('--shell-composer-height', (isMobile ? SHELL_GEOMETRY.touchComposerHeight : SHELL_GEOMETRY.composerHeight) + 'px');
-    root.style.setProperty('--shell-control-inset', SHELL_GEOMETRY.controlInset + 'px');
-    root.style.setProperty('--shell-conversation-min-width', SHELL_GEOMETRY.conversationMinWidth + 'px');
-    root.style.setProperty('--chat-chrome-inset', (isMobile ? 0 : SHELL_GEOMETRY.outerInset) + 'px');
+    if(last.shellScreen !== screen) {
+        root.dataset.ugramShellScreen = screen;
+        last.shellScreen = screen;
+    }
+    const shellStaticKey = `${isMobile ? 1 : 0}:${pageChatsPaddingRoot}:${visualLeftWidth}`;
+    if(last.shellStaticKey !== shellStaticKey) {
+        root.style.setProperty('--shell-outer-inset', pageChatsPaddingRoot + 'px');
+        root.style.setProperty('--shell-pane-gap', (isMobile ? 0 : SHELL_GEOMETRY.paneGap) + 'px');
+        root.style.setProperty('--shell-pane-radius', (isMobile ? 0 : SHELL_GEOMETRY.paneRadius) + 'px');
+        root.style.setProperty('--shell-folder-rail-width', FOLDERS_SIDEBAR_WIDTH + 'px');
+        root.style.setProperty('--shell-list-width', visualLeftWidth + 'px');
+        root.style.setProperty('--shell-toolbar-height', SHELL_GEOMETRY.toolbarHeight + 'px');
+        root.style.setProperty('--shell-search-height', (isMobile ? SHELL_GEOMETRY.touchSearchHeight : SHELL_GEOMETRY.searchHeight) + 'px');
+        root.style.setProperty('--shell-bottom-bar-height', SHELL_GEOMETRY.bottomBarHeight + 'px');
+        root.style.setProperty('--shell-composer-height', (isMobile ? SHELL_GEOMETRY.touchComposerHeight : SHELL_GEOMETRY.composerHeight) + 'px');
+        root.style.setProperty('--shell-control-inset', SHELL_GEOMETRY.controlInset + 'px');
+        root.style.setProperty('--shell-conversation-min-width', SHELL_GEOMETRY.conversationMinWidth + 'px');
+        root.style.setProperty('--chat-chrome-inset', (isMobile ? 0 : SHELL_GEOMETRY.outerInset) + 'px');
+        last.shellStaticKey = shellStaticKey;
+    }
     if (last.defaultColumn !== defaultColumnWidth) {
         root.style.setProperty('--default-column-width', defaultColumnWidth + 'px');
         last.defaultColumn = defaultColumnWidth;
