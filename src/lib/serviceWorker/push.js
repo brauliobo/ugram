@@ -119,7 +119,7 @@ async function handlePushNotificationObject(obj) {
             return;
         }
         const tag = 'fix';
-        const notificationPromise = ctx.registration.showNotification('Telegram Web', {
+        const notificationPromise = ctx.registration.showNotification('Ugram', {
             body: _lang.push_message_error,
             icon: NOTIFICATION_ICON_PATH,
             tag,

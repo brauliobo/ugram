@@ -35,6 +35,10 @@ const DEV_CONTROL_ENABLED = process.env.UGRAM_ELECTRON_DEV_CONTROL === '1';
 const DEV_CONTROL_METADATA_PATH = process.env.UGRAM_ELECTRON_DEV_CONTROL_METADATA ||
   path.join(__dirname, '..', 'tmp', 'electron-dev-control.json');
 
+app.setName('Ugram');
+if(typeof app.setDesktopName === 'function') {
+  app.setDesktopName('ugram.desktop');
+}
 configureDisplayBackend(app.commandLine);
 // Keep WebRTC call ringtones and remote audio/video tracks unblocked across Telegram, WhatsApp, and X.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');

@@ -14,7 +14,7 @@
             "origin": "https://telegram.me"
         }
     ],
-    "description": "A Telegram Web K fork with local privacy, history, filters, and desktop/PWA polish.",
+    "description": "Ugram multi-modal Telegram desktop and web client with X, WhatsApp, Reddit tabs and local privacy tools.",
     "icons": [
         {
             "src": "assets/img/icon_square_192.png?v=jw3mK7G9Ry",

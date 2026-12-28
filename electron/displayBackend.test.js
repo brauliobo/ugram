@@ -3,10 +3,17 @@ import {describe, expect, it, vi} from 'vitest';
 const {configureDisplayBackend, getDisplayBackend, getElectronLaunchArgs} = require('./displayBackend');
 
 describe('Electron Linux display backend', () => {
-  it('selects X11 when an X display is available', () => {
+  it('prefers native Wayland when both Wayland and XWayland DISPLAY are available', () => {
     expect(getDisplayBackend({
       platform: 'linux',
       env: {DISPLAY: ':99', WAYLAND_DISPLAY: 'wayland-0'}
+    })).toBe('wayland');
+  });
+
+  it('selects X11 when only an X display is available', () => {
+    expect(getDisplayBackend({
+      platform: 'linux',
+      env: {DISPLAY: ':99'}
     })).toBe('x11');
   });
 

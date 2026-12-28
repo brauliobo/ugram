@@ -16,12 +16,12 @@ function getDisplayBackend({platform = process.platform, env = process.env} = {}
     return requestedBackend;
   }
 
-  if(env.DISPLAY) {
-    return 'x11';
+  if(env.WAYLAND_DISPLAY || env.XDG_SESSION_TYPE?.trim().toLowerCase() === 'wayland') {
+    return 'wayland';
   }
 
-  if(env.WAYLAND_DISPLAY) {
-    return 'wayland';
+  if(env.DISPLAY) {
+    return 'x11';
   }
 }
 
