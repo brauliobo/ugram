@@ -283,7 +283,10 @@ export class AppNotificationsManager extends AppManager {
     getPeerKey(peerId, threadId) {
         return peerId + (threadId ? '_' + threadId : '');
     }
-    savePeerSettings({ key, peerId, communityId, threadId, settings }) {
+    savePeerSettings({key, peerId, communityId, threadId, settings} = {}) {
+        if(!peerId && !communityId && !key) {
+            return;
+        }
         let obj;
         if (peerId) {
             key = this.getPeerKey(peerId, threadId);

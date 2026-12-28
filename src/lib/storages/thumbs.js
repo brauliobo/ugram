@@ -18,10 +18,10 @@ export default class ThumbsStorage extends AppManager {
         this.thumbsCache = {};
         this.stickerCachedThumbs = {};
         this.objectURLCache = new SharedObjectUrlCache({
-            getOwner: ({ key, thumbSize }) => this.getCacheContextOwner(key, thumbSize),
+            getOwner: ({key, thumbSize} = {}) => this.getCacheContextOwner(key, thumbSize),
             maxBytes: THUMB_OBJECT_URL_CACHE_BYTES_LIMIT,
             maxURLs: THUMB_OBJECT_URL_CACHE_LIMIT,
-            onEvict: ({ key, thumbSize }, url) => this.invalidateCacheContext(key, thumbSize, url)
+            onEvict: ({key, thumbSize} = {}, url) => this.invalidateCacheContext(key, thumbSize, url)
         });
         this.stickerObjectURLCache = new SharedObjectUrlCache({
             getOwner: (key) => this.getStickerThumbOwner(key),

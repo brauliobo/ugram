@@ -1693,7 +1693,10 @@ export class AppMessagesManager extends AppManager {
         });
         ctx.setInterval(this.pruneEphemeralMessages, EPHEMERAL_MESSAGE_PRUNE_INTERVAL);
         // ! Invalidate notify settings, can optimize though
-        this.rootScope.addEventListener('notify_peer_type_settings', ({ key, settings }) => {
+        this.rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
+            if(!key) {
+                return;
+            }
             const dialogs = this.dialogsStorage.getFolderDialogs(0).concat(this.dialogsStorage.getFolderDialogs(1));
             let filterFunc;
             if (key === 'notifyUsers')

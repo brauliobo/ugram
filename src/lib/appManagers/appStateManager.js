@@ -54,19 +54,22 @@ export default class AppStateManager {
             [key]: value
         }, onlyLocal);
     }
-    getSomethingCached({ key, defaultValue, getValue, overwrite }) {
+    getSomethingCached({key, defaultValue, getValue, overwrite} = {}) {
         var _a;
+        if(!key) {
+            return defaultValue;
+        }
         return callbackify((_a = this.state) !== null && _a !== void 0 ? _a : this.getState(), (state) => {
             const cached = state[key];
             const hasValue = isObject(cached) && Object.keys(cached).length;
             const now = Date.now();
             const shouldRefresh = !hasValue || cached.timestamp < (now - 86400e3);
-            if (shouldRefresh || overwrite) {
+            if((shouldRefresh || overwrite) && typeof getValue === 'function') {
                 getValue().then((value) => {
-                    this.pushToState(key, { value, timestamp: now });
+                    this.pushToState(key, {value, timestamp: now});
                 });
             }
-            if (!hasValue) {
+            if(!hasValue) {
                 return defaultValue;
             }
             return cached.value;
