@@ -15,6 +15,10 @@ import { IDB } from '@lib/files/idb';
 import createStorages from '@appManagers/utils/storages/createStorages';
 import isObject from '@helpers/object/isObject';
 import AppStorage from '@lib/storage';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import {peersStore} from '@stores/peers';
+import {dialogsStore} from '@stores/dialogs';
+import {clearAccountLocalCache, hydrateColdStart} from '@/ugram/storage/localCacheHydrator';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
 // const REFRESH_EVERY = 1e3;
@@ -228,6 +232,9 @@ async function loadStateForAccount(accountNumber) {
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
+    if(writer.resetStorages.has('dialogs')) {
+        clearAccountLocalCache(accountNumber);
+    }
     return {
         state: writer.state,
         pushedKeys: writer.pushedKeys,
@@ -419,12 +426,28 @@ async function loadStateForAllAccounts() {
     if (DEBUG) {
         console.log('loadStateForAllAccounts time', performance.now() - perf);
     }
-    return {
+    const allStates = {
         1: stateForFirstAccount,
         2: rest[0],
         3: rest[1],
         4: rest[2]
     };
+    if(typeof window !== 'undefined') {
+        try {
+            const currentAccount = getCurrentAccount();
+            const currentState = allStates[currentAccount];
+            if(currentState?.userId && !currentState.resetStorages?.has('dialogs')) {
+                hydrateColdStart({
+                    accountNumber: currentAccount,
+                    peersStore,
+                    dialogsStore
+                });
+            }
+        } catch(_error) {
+            // Non-blocking best-effort cold-start hydration
+        }
+    }
+    return allStates;
 }
 let promise;
 export default function loadStateForAllAccountsOnce() {

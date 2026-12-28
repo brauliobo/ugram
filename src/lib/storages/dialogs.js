@@ -34,6 +34,12 @@ import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import getDialogThreadId from '@appManagers/utils/dialogs/getDialogThreadId';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
+import {
+    clearAccountLocalCache,
+    deleteDialogSnapshot,
+    persistDialogSnapshot,
+    persistMessagesSnapshot
+} from '@/ugram/storage/localCacheHydrator';
 export var FilterType;
 (function(FilterType) {
     FilterType[FilterType['Folder'] = 0] = 'Folder';
@@ -48,6 +54,10 @@ export default class DialogsStorage extends AppManager {
         this.clear = (init = false) => {
             if(!init) {
                 this.storage.clear();
+                const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+                if(accountNumber) {
+                    clearAccountLocalCache(accountNumber);
+                }
                 this.allDialogsLoaded = {};
                 this.saveAllDialogsLoaded();
                 // * clear not numerable properties
@@ -1110,6 +1120,22 @@ export default class DialogsStorage extends AppManager {
             [peerId]: dialog
         });
         this.mirrorDialog(dialog);
+        const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+        if(accountNumber) {
+            const peer = typeof this.appPeersManager?.getPeer === 'function' ? this.appPeersManager.getPeer(peerId) : undefined;
+            persistDialogSnapshot({
+                accountNumber,
+                dialogs: [dialog],
+                peers: peer ? {[peerId]: peer} : undefined
+            });
+            if(incomingMessage) {
+                persistMessagesSnapshot({
+                    accountNumber,
+                    peerId,
+                    messages: [incomingMessage]
+                });
+            }
+        }
         this.peersStorage.requestPeer(peerId, 'dialog');
         /* for(let id in this.filtersStorage.filters) {
           const filter = this.filtersStorage.filters[id];
@@ -1226,6 +1252,12 @@ export default class DialogsStorage extends AppManager {
         this.peersStorage.requestPeersForKey([], `topMessage_${peerId}`);
         this.peersStorage.releasePeer(peerId, 'dialog');
         this.storage.delete(peerId, keepLocal);
+        if(!keepLocal) {
+            const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+            if(accountNumber) {
+                deleteDialogSnapshot({accountNumber, peerId});
+            }
+        }
     }
     dropDialogWithEvent(peerId, topicOrSavedId) {
         const dropped = this.dropDialog(peerId, topicOrSavedId);
