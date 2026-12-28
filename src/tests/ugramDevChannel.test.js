@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import multimodalController from '@/ugram/multimodal/controller';
+import {setTelegramAccountsServices} from '@/ugram/multimodal/telegramAccounts';
 import {initUgramDevChannel, resetDevChannelForTests} from '@/ugram/devChannel';
 
 class MockBroadcastChannel {
@@ -45,11 +46,13 @@ describe('ugram dev control channel (window.__ugram)', () => {
     `;
     resetDevChannelForTests();
     multimodalController.resetForTests();
+    setTelegramAccountsServices(null);
   });
 
   afterEach(() => {
     resetDevChannelForTests();
     multimodalController.resetForTests();
+    setTelegramAccountsServices(null);
     if(originalBroadcastChannel) {
       vi.stubGlobal('BroadcastChannel', originalBroadcastChannel);
     } else {
@@ -238,5 +241,63 @@ describe('ugram dev control channel (window.__ugram)', () => {
     expect(received.some((e) => e.type === 'custom:after')).toBe(true);
 
     unsub();
+  });
+
+  it('supports window.__ugram.accounts RPC for Telegram multi-account alongside external modes', async() => {
+    const changeAccountSpy = vi.fn();
+    setTelegramAccountsServices({
+      getAccountController: async() => ({
+        get: vi.fn(async(n) => (n === 1 ? {userId: 111} : (n === 2 ? {userId: 222} : {})))
+      }),
+      getCurrentAccount: async() => 1,
+      changeAccount: changeAccountSpy,
+      getConstants: async() => ({MAX_ACCOUNTS_FREE: 3, MAX_ACCOUNTS_PREMIUM: 4, MAX_ACCOUNTS: 4}),
+      getRootScope: async() => ({
+        managers: {
+          appUsersManager: {
+            getSelf: vi.fn(async() => ({id: 111, first_name: 'Main', username: 'mainuser'})),
+            getUser: vi.fn(async(uid) => (uid === 222 ? {id: 222, first_name: 'Alt'} : null))
+          }
+        }
+      }),
+      getApiManagerProxy: async() => ({
+        hasSomeonePremium: vi.fn(async() => false),
+        getUser: vi.fn(() => null)
+      }),
+      getCreateProxiedManagersForAccount: async() => () => ({
+        appUsersManager: {
+          getSelf: vi.fn(async() => ({id: 222, first_name: 'Alt'}))
+        }
+      }),
+      getUiNotificationsManager: async() => ({
+        getNotificationsCountForAllAccounts: vi.fn(async() => ({1: 0, 2: 4}))
+      })
+    });
+
+    const api = initUgramDevChannel();
+    const tgAccounts = await api.dispatch('accounts.list', {mode: 'telegram'});
+    expect(tgAccounts.mode).toBe('telegram');
+    expect(tgAccounts.activeAccountId).toBe('1');
+    expect(tgAccounts.canAddAccount).toBe(true);
+    expect(tgAccounts.accounts).toHaveLength(2);
+    expect(tgAccounts.accounts[0]).toMatchObject({id: '1', label: 'Main', subtitle: '@mainuser', active: true, renamable: false, removable: false});
+    expect(tgAccounts.accounts[1]).toMatchObject({id: '2', label: 'Alt', unreadCount: 4, active: false});
+
+    // Listing all modes includes telegram alongside x, whatsapp, reddit
+    const allAccounts = api.accounts.list();
+    expect(Object.keys(allAccounts)).toEqual(['telegram', 'x', 'whatsapp', 'reddit']);
+
+    // Switch & add delegate to Telegram changeAccount
+    await api.dispatch('accounts.switch', {mode: 'telegram', accountId: '2'});
+    expect(changeAccountSpy).toHaveBeenCalledWith(2, false, false);
+
+    changeAccountSpy.mockClear();
+    const added = await api.dispatch('accounts.add', {mode: 'telegram'});
+    expect(added.accountNumber).toBe(3);
+    expect(changeAccountSpy).toHaveBeenCalledWith(3, false, false);
+
+    // Rename & remove reject cleanly for Telegram
+    await expect(api.dispatch('accounts.rename', {mode: 'telegram', accountId: '1', label: 'X'})).rejects.toThrow('Telegram accounts cannot be renamed');
+    await expect(api.dispatch('accounts.remove', {mode: 'telegram', accountId: '2'})).rejects.toThrow('Telegram accounts cannot be removed');
   });
 });

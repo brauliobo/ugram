@@ -10,12 +10,21 @@ native window:
 | `whatsapp` | Lazy `WebContentsView` | `persist:ugram-whatsapp` | `https://web.whatsapp.com/` |
 | `reddit` | Lazy `WebContentsView` | `persist:ugram-reddit` | `https://www.reddit.com/` |
 
-## Multi-Account Support (X, WhatsApp, Reddit)
+## Multi-Account Support (Telegram, X, WhatsApp, Reddit)
 
-Each external workspace supports multiple isolated accounts in addition to
-Telegram's built-in multi-account support:
+All four workspaces share the exact same unified top-bar Account Switcher
+(`#ugram-account-switcher-btn` and `#ugram-account-menu`) and
+`window.__ugram.accounts` API:
 
-- **100% backward-compatible default partition**: Account 1 (`id: 'default'`,
+- **Telegram built-in multi-account** (`src/ugram/multimodal/telegramAccounts.js`):
+  Reads signed-in slots directly from `AccountController`, `getCurrentAccount`,
+  `MAX_ACCOUNTS_FREE` (3) / `MAX_ACCOUNTS_PREMIUM` (4), and resolves display
+  names & `@username` handles via `rootScope.managers.appUsersManager` /
+  `apiManagerProxy`. Switching and `+ Add Account` delegate to Telegram's native
+  `changeAccount(slot)`. Rename/remove buttons are hidden (`renamable: false`,
+  `removable: false`) since Telegram profile names and logouts are managed in
+  Telegram Settings.
+- **100% backward-compatible default partition (X, WhatsApp, Reddit)**: Account 1 (`id: 'default'`,
   label `'Account 1'`) always keeps the exact legacy partition name
   (`persist:ugram-x`, `persist:ugram-whatsapp`, `persist:ugram-reddit`) so
   existing sessions remain intact.

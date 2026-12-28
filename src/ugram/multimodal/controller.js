@@ -14,6 +14,11 @@ import {
   MULTIMODAL_MODES,
   normalizeSharePayload as normalizeSharePayloadBase
 } from '@/ugram/multimodal/constants';
+import {
+  addTelegramAccount,
+  listTelegramAccounts,
+  switchTelegramAccount
+} from '@/ugram/multimodal/telegramAccounts';
 
 export {
   buildShareIntentUrl,
@@ -44,6 +49,21 @@ function createDefaultAccount(modeId) {
   };
 }
 
+function createDefaultTelegramAccount() {
+  return {
+    id: '1',
+    accountNumber: 1,
+    label: DEFAULT_ACCOUNT_LABEL,
+    subtitle: '',
+    unreadCount: 0,
+    created: true,
+    active: true,
+    isDefault: true,
+    removable: false,
+    renamable: false
+  };
+}
+
 function createDefaultView(modeId) {
   const base = {
     url: MODE_MAP[modeId].url,
@@ -53,7 +73,12 @@ function createDefaultView(modeId) {
     canGoBack: false,
     canGoForward: false
   };
-  if(modeId !== 'telegram') {
+  if(modeId === 'telegram') {
+    base.activeAccountId = '1';
+    base.accounts = [createDefaultTelegramAccount()];
+    base.canAddAccount = true;
+    base.maxAccounts = 3;
+  } else {
     base.activeAccountId = DEFAULT_ACCOUNT_ID;
     base.accounts = [createDefaultAccount(modeId)];
   }
@@ -103,7 +128,20 @@ if(typeof state.accountMenuOpen !== 'boolean') {
 for(const modeId of MULTIMODAL_MODE_IDS) {
   if(!state.views[modeId]) {
     state.views[modeId] = createDefaultView(modeId);
-  } else if(modeId !== 'telegram') {
+  } else if(modeId === 'telegram') {
+    if(!state.views[modeId].activeAccountId) {
+      state.views[modeId].activeAccountId = '1';
+    }
+    if(!Array.isArray(state.views[modeId].accounts) || !state.views[modeId].accounts.length) {
+      state.views[modeId].accounts = [createDefaultTelegramAccount()];
+    }
+    if(typeof state.views[modeId].canAddAccount !== 'boolean') {
+      state.views[modeId].canAddAccount = true;
+    }
+    if(typeof state.views[modeId].maxAccounts !== 'number') {
+      state.views[modeId].maxAccounts = 3;
+    }
+  } else {
     if(!state.views[modeId].activeAccountId) {
       state.views[modeId].activeAccountId = DEFAULT_ACCOUNT_ID;
     }
@@ -360,6 +398,37 @@ function bindKeyboardShortcuts() {
   state.keydownHandler = onKeyDown;
 }
 
+async function refreshTelegramAccountsImpl({silent = false} = {}) {
+  try {
+    const summary = await listTelegramAccounts();
+    const prevView = state.views.telegram || createDefaultView('telegram');
+    const nextView = {
+      ...prevView,
+      activeAccountId: summary.activeAccountId,
+      accounts: summary.accounts,
+      canAddAccount: Boolean(summary.canAddAccount),
+      maxAccounts: summary.maxAccounts
+    };
+    if(!shallowEqualObject(prevView, nextView)) {
+      state.views.telegram = nextView;
+      if(!silent) {
+        emitState();
+      }
+    }
+    return summary;
+  } catch(err) {
+    return {
+      mode: 'telegram',
+      activeAccountId: state.views.telegram?.activeAccountId || '1',
+      accounts: Array.isArray(state.views.telegram?.accounts) ?
+        state.views.telegram.accounts.map((a) => ({...a})) :
+        [createDefaultTelegramAccount()],
+      canAddAccount: Boolean(state.views.telegram?.canAddAccount),
+      maxAccounts: state.views.telegram?.maxAccounts || 3
+    };
+  }
+}
+
 async function initImpl() {
   const mmApi = getElectronMultimodalApi();
   const bridgeApi = getElectronBridgeApi();
@@ -416,6 +485,7 @@ async function initImpl() {
   bindKeyboardShortcuts();
   state.initialized = true;
   emitState();
+  void refreshTelegramAccountsImpl();
   return getSnapshot();
 }
 
@@ -470,6 +540,9 @@ async function switchModeImpl(mode) {
       changed = true;
     }
   }
+  if(mode === 'telegram') {
+    void refreshTelegramAccountsImpl();
+  }
   if(changed) {
     emitState();
   }
@@ -519,46 +592,58 @@ function toggleAccountMenuImpl(force) {
   } else {
     emitState();
   }
+  if(next && state.activeMode === 'telegram') {
+    void refreshTelegramAccountsImpl();
+  }
   return next;
 }
 
-function resolveExternalAccountMode(mode) {
+function resolveAccountMode(mode) {
   const targetMode = isValidMode(mode) ? mode : state.activeMode;
-  if(!isValidMode(targetMode) || targetMode === 'telegram') {
-    throw new Error(`Multi-account is only supported for external modes, not: ${String(targetMode)}`);
+  if(!isValidMode(targetMode)) {
+    throw new Error(`Unsupported Ugram mode: ${String(mode ?? targetMode)}`);
   }
   return targetMode;
 }
 
+function buildModeAccountSummary(modeId) {
+  const view = state.views[modeId] || createDefaultView(modeId);
+  const base = {
+    mode: modeId,
+    activeAccountId: view.activeAccountId || (modeId === 'telegram' ? '1' : DEFAULT_ACCOUNT_ID),
+    accounts: Array.isArray(view.accounts) ? view.accounts.map((a) => ({...a})) : []
+  };
+  if(modeId === 'telegram') {
+    base.canAddAccount = Boolean(view.canAddAccount);
+    base.maxAccounts = Number(view.maxAccounts) || 3;
+  }
+  return base;
+}
+
 function listAccountsImpl(mode) {
   if(mode !== undefined && mode !== null && mode !== '') {
-    const targetMode = resolveExternalAccountMode(mode);
-    const view = state.views[targetMode];
-    return {
-      mode: targetMode,
-      activeAccountId: view.activeAccountId || DEFAULT_ACCOUNT_ID,
-      accounts: Array.isArray(view.accounts) ? view.accounts.map((a) => ({...a})) : []
-    };
+    const targetMode = resolveAccountMode(mode);
+    return buildModeAccountSummary(targetMode);
   }
 
   const result = {};
   for(const modeId of MULTIMODAL_MODE_IDS) {
-    if(modeId === 'telegram') continue;
-    const view = state.views[modeId];
-    result[modeId] = {
-      mode: modeId,
-      activeAccountId: view.activeAccountId || DEFAULT_ACCOUNT_ID,
-      accounts: Array.isArray(view.accounts) ? view.accounts.map((a) => ({...a})) : []
-    };
+    result[modeId] = buildModeAccountSummary(modeId);
   }
   return result;
 }
 
 async function addAccountImpl(mode, labelOrOptions) {
-  const targetMode = resolveExternalAccountMode(mode);
+  const targetMode = resolveAccountMode(mode);
   const options = typeof labelOrOptions === 'string'
     ? {label: labelOrOptions}
     : (labelOrOptions && typeof labelOrOptions === 'object' ? {...labelOrOptions} : {});
+
+  if(targetMode === 'telegram') {
+    const added = await addTelegramAccount(options);
+    await refreshTelegramAccountsImpl();
+    return added;
+  }
 
   const mmApi = getElectronMultimodalApi();
   if(mmApi && typeof mmApi.addAccount === 'function') {
@@ -611,7 +696,12 @@ async function addAccountImpl(mode, labelOrOptions) {
 }
 
 async function switchAccountImpl(mode, accountId) {
-  const targetMode = resolveExternalAccountMode(mode);
+  const targetMode = resolveAccountMode(mode);
+  if(targetMode === 'telegram') {
+    const switched = await switchTelegramAccount(accountId);
+    await refreshTelegramAccountsImpl();
+    return switched;
+  }
   const mmApi = getElectronMultimodalApi();
   if(mmApi && typeof mmApi.switchAccount === 'function') {
     const res = await mmApi.switchAccount(targetMode, accountId);
@@ -638,7 +728,10 @@ async function switchAccountImpl(mode, accountId) {
 }
 
 async function renameAccountImpl(mode, accountId, label) {
-  const targetMode = resolveExternalAccountMode(mode);
+  const targetMode = resolveAccountMode(mode);
+  if(targetMode === 'telegram') {
+    throw new Error('Telegram accounts cannot be renamed here; edit your Telegram profile name in Settings');
+  }
   if(typeof label !== 'string' || !label.trim()) {
     throw new Error('Account label must be a non-empty string');
   }
@@ -672,7 +765,10 @@ async function renameAccountImpl(mode, accountId, label) {
 }
 
 async function removeAccountImpl(mode, accountId) {
-  const targetMode = resolveExternalAccountMode(mode);
+  const targetMode = resolveAccountMode(mode);
+  if(targetMode === 'telegram') {
+    throw new Error('Telegram accounts cannot be removed here; log out from Telegram Settings');
+  }
   if(accountId === DEFAULT_ACCOUNT_ID) {
     throw new Error('Cannot remove the default account');
   }
@@ -987,6 +1083,7 @@ export const multimodalController = {
   openAccountMenu: () => toggleAccountMenuImpl(true),
   closeAccountMenu: () => toggleAccountMenuImpl(false),
   listAccounts: (...args) => listAccountsImpl(...args),
+  refreshTelegramAccounts: (...args) => refreshTelegramAccountsImpl(...args),
   addAccount: (...args) => addAccountImpl(...args),
   switchAccount: (...args) => switchAccountImpl(...args),
   renameAccount: (...args) => renameAccountImpl(...args),

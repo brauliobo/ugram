@@ -12,6 +12,12 @@ import {
   shareTelegramMessageTo
 } from '@/ugram/multimodal/telegramBridge';
 import {
+  addTelegramAccount,
+  listTelegramAccounts,
+  setTelegramAccountsServices,
+  switchTelegramAccount
+} from '@/ugram/multimodal/telegramAccounts';
+import {
   destroyMultiModalShell,
   initMultiModalShell
 } from '@/ugram/multimodal/shellBar';
@@ -72,12 +78,14 @@ describe('ugram multimodal shell & bridge', () => {
     destroyMultiModalShell();
     multimodalController.resetForTests();
     setTelegramBridgeServices(null);
+    setTelegramAccountsServices(null);
   });
 
   afterEach(() => {
     destroyMultiModalShell();
     multimodalController.resetForTests();
     setTelegramBridgeServices(null);
+    setTelegramAccountsServices(null);
     window.open = originalOpen;
     if(originalBroadcastChannel) {
       vi.stubGlobal('BroadcastChannel', originalBroadcastChannel);
@@ -596,5 +604,141 @@ describe('ugram multimodal shell & bridge', () => {
     expect(mmApi.removeAccount).toHaveBeenCalledWith('whatsapp', 'acc-2');
     expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Account 1');
     expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').hidden).toBe(true);
+  });
+
+  it('integrates Telegram built-in multi-account into the unified top-bar Account Switcher', async() => {
+    const changeAccountSpy = vi.fn();
+    let currentAccount = 1;
+    let hasSomeonePremium = false;
+    const storedAccounts = {
+      1: {userId: 1001},
+      2: {userId: 2002},
+      3: {},
+      4: {}
+    };
+
+    setTelegramAccountsServices({
+      getAccountController: async() => ({
+        get: vi.fn(async(n) => storedAccounts[n] || {})
+      }),
+      getCurrentAccount: async() => currentAccount,
+      changeAccount: changeAccountSpy,
+      getConstants: async() => ({MAX_ACCOUNTS_FREE: 3, MAX_ACCOUNTS_PREMIUM: 4, MAX_ACCOUNTS: 4}),
+      getRootScope: async() => ({
+        managers: {
+          appUsersManager: {
+            getSelf: vi.fn(async() => ({id: 1001, first_name: 'Alice', username: 'alice'})),
+            getUser: vi.fn(async(uid) => (uid === 2002 ? {id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'} : null))
+          }
+        }
+      }),
+      getApiManagerProxy: async() => ({
+        hasSomeonePremium: vi.fn(async() => hasSomeonePremium),
+        getUser: vi.fn(() => null)
+      }),
+      getCreateProxiedManagersForAccount: async() => () => ({
+        appUsersManager: {
+          getSelf: vi.fn(async() => ({id: 2002, first_name: 'Work', last_name: 'TG', username: 'worktg'}))
+        }
+      }),
+      getUiNotificationsManager: async() => ({
+        getNotificationsCountForAllAccounts: vi.fn(async() => ({1: 0, 2: 7}))
+      })
+    });
+
+    // Direct adapter checks
+    const summary = await listTelegramAccounts();
+    expect(summary.activeAccountId).toBe('1');
+    expect(summary.canAddAccount).toBe(true);
+    expect(summary.maxAccounts).toBe(3);
+    expect(summary.accounts).toEqual([
+      {
+        id: '1',
+        accountNumber: 1,
+        label: 'Alice',
+        subtitle: '@alice',
+        active: true,
+        created: true,
+        unreadCount: 0,
+        isDefault: true,
+        removable: false,
+        renamable: false
+      },
+      {
+        id: '2',
+        accountNumber: 2,
+        label: 'Work TG',
+        subtitle: '@worktg',
+        active: false,
+        created: true,
+        unreadCount: 7,
+        isDefault: false,
+        removable: false,
+        renamable: false
+      }
+    ]);
+
+    // Switching to already active account is a no-op
+    const noopSwitch = await switchTelegramAccount(1);
+    expect(noopSwitch.switched).toBe(false);
+    expect(changeAccountSpy).not.toHaveBeenCalled();
+
+    // Mount shell bar on Telegram tab
+    initMultiModalShell();
+    await multimodalController.init();
+    await multimodalController.refreshTelegramAccounts();
+
+    expect(multimodalController.getState().activeMode).toBe('telegram');
+    const switcherBtn = document.getElementById('ugram-account-switcher-btn');
+    const menu = document.getElementById('ugram-account-menu');
+    expect(switcherBtn).toBeTruthy();
+    expect(switcherBtn.closest('[hidden]')).toBeNull();
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__label').textContent).toBe('Alice');
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').hidden).toBe(false);
+    expect(switcherBtn.querySelector('.ugram-multimodal-account-btn__count').textContent).toBe('2');
+
+    // Open menu on Telegram tab
+    switcherBtn.click();
+    expect(menu.hidden).toBe(false);
+    expect(menu.querySelector('.ugram-account-menu__title').textContent).toBe('Telegram Accounts');
+    expect(menu.querySelectorAll('.ugram-account-item')).toHaveLength(2);
+    expect(menu.querySelector('.ugram-account-item__subtitle').textContent).toBe('@alice');
+    expect(menu.querySelector('[data-account-action="rename"]')).toBeNull();
+    expect(menu.querySelector('[data-account-action="remove"]')).toBeNull();
+    expect(menu.querySelector('.ugram-account-menu__footer').hidden).toBe(false);
+
+    // 1-click switch to account 2 delegates to changeAccount(2)
+    menu.querySelector('[data-account-action="switch"][data-account-id="2"]').click();
+    await vi.waitFor(() => {
+      expect(changeAccountSpy).toHaveBeenCalledWith(2, false, false);
+    });
+    expect(menu.hidden).toBe(true);
+
+    // Click "+ Add Account" opens next unused slot (3)
+    changeAccountSpy.mockClear();
+    switcherBtn.click();
+    menu.querySelector('[data-account-action="add"]').click();
+    await vi.waitFor(() => {
+      expect(changeAccountSpy).toHaveBeenCalledWith(3, false, false);
+    });
+
+    // Reach free account limit (3 signed-in, no premium) -> footer hidden, addAccount rejects
+    storedAccounts[3] = {userId: 3003};
+    await multimodalController.refreshTelegramAccounts();
+    expect(multimodalController.listAccounts('telegram').canAddAccount).toBe(false);
+    switcherBtn.click();
+    expect(menu.querySelector('.ugram-account-menu__footer').hidden).toBe(true);
+    await expect(addTelegramAccount()).rejects.toThrow('Maximum free Telegram accounts (3) reached');
+
+    // With Premium -> slot 4 becomes available
+    hasSomeonePremium = true;
+    changeAccountSpy.mockClear();
+    await multimodalController.refreshTelegramAccounts();
+    expect(multimodalController.listAccounts('telegram').maxAccounts).toBe(4);
+    expect(multimodalController.listAccounts('telegram').canAddAccount).toBe(true);
+    expect(menu.querySelector('.ugram-account-menu__footer').hidden).toBe(false);
+    const added4 = await multimodalController.addAccount('telegram');
+    expect(added4.accountNumber).toBe(4);
+    expect(changeAccountSpy).toHaveBeenCalledWith(4, false, false);
   });
 });

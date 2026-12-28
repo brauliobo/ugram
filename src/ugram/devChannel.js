@@ -341,6 +341,7 @@ function buildImplementation() {
     },
     accounts: {
       list: (mode) => multimodalController.listAccounts(mode),
+      refresh: () => multimodalController.refreshTelegramAccounts(),
       add: (mode, label) => multimodalController.addAccount(mode, label),
       switch: (mode, accountId) => multimodalController.switchAccount(mode, accountId),
       rename: (mode, accountId, label) => multimodalController.renameAccount(mode, accountId, label),
@@ -397,7 +398,12 @@ function buildImplementation() {
       case 'bridge.deliver':
         return impl.bridge.deliver(p.id, p.target, p.opts);
       case 'accounts.list':
+        if(!p.mode || p.mode === 'telegram') {
+          await multimodalController.refreshTelegramAccounts();
+        }
         return impl.accounts.list(p.mode);
+      case 'accounts.refresh':
+        return impl.accounts.refresh();
       case 'accounts.add':
         return impl.accounts.add(p.mode, p.label);
       case 'accounts.switch':
@@ -474,7 +480,7 @@ function createFacade() {
     },
     state: () => channelState.impl.state(),
     mode: createNamespaceFacade('mode', ['get', 'switch', 'list', 'navigate', 'reload', 'goBack', 'goForward', 'openBridge', 'closeBridge']),
-    accounts: createNamespaceFacade('accounts', ['list', 'add', 'switch', 'rename', 'remove']),
+    accounts: createNamespaceFacade('accounts', ['list', 'refresh', 'add', 'switch', 'rename', 'remove']),
     bridge: createNamespaceFacade('bridge', ['share', 'history', 'clear', 'deliver']),
     telegram: createNamespaceFacade('telegram', ['listDialogs', 'openPeer', 'getActiveChat', 'setDraft', 'sendMessage', 'getMessages', 'queryDom', 'click']),
     events: createNamespaceFacade('events', ['recent', 'emit', 'subscribe']),
