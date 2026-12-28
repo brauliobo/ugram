@@ -366,42 +366,6 @@ describe('System Tray manager', () => {
     manager.destroy();
   });
 
-  it('exposes optional Dev Control Mode toggle in tray menu when wired', async() => {
-    const {iconPath, prefsPath} = await createTempIconAndPrefs();
-    const mainWindow = createMainWindowMock();
-    const {builtTemplates, Menu, nativeImage, Tray} = createElectronTrayMocks();
-    let enabled = false;
-    const onToggleDevControl = vi.fn(async(next) => {
-      enabled = Boolean(next);
-    });
-
-    const manager = createTrayManager({
-      app:                {quit: vi.fn()},
-      Tray,
-      Menu,
-      nativeImage,
-      mainWindow,
-      iconPaths:          [iconPath],
-      prefsPath,
-      getDevControlState: () => ({enabled, port: enabled ? 43210 : null}),
-      onToggleDevControl
-    });
-
-    const initialItem = builtTemplates.at(-1).find((item) => item.label === 'Dev Control Mode');
-    expect(initialItem).toMatchObject({type: 'checkbox', checked: false});
-    expect(manager.getState().devControl).toEqual({enabled: false, port: null});
-
-    initialItem.click({checked: true});
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(onToggleDevControl).toHaveBeenCalledWith(true);
-    const activeItem = builtTemplates.at(-1).find((item) => item.label === 'Dev Control Mode (127.0.0.1:43210)');
-    expect(activeItem).toMatchObject({type: 'checkbox', checked: true});
-    expect(manager.getState().devControl).toEqual({enabled: true, port: 43210});
-
-    manager.destroy();
-  });
-
   it('gracefully no-ops without throwing when Tray is unavailable or icon files are missing', () => {
     const mainWindow = createMainWindowMock();
     const managerNoTray = createTrayManager({

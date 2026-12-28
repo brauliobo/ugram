@@ -418,11 +418,9 @@ app.whenReady().then(async() => {
     Menu,
     nativeImage,
     mainWindow,
-    multimodal:         currentMultimodal,
-    prefsPath:          path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
-    onQuit:             () => app.quit(),
-    getDevControlState,
-    onToggleDevControl: (enabled) => setDevControlEnabled(enabled)
+    multimodal: currentMultimodal,
+    prefsPath:  path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
+    onQuit:     () => app.quit()
   });
 
   if(initialDevControl.enabled) {
