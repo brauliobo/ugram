@@ -239,7 +239,7 @@ div.ugram-settings(data-testid="ugram-settings" :data-language="languageCode" :d
               .row-title {{ rule.pattern }}
               .row-title.row-title-right
                 label.checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(:data-testid="'ugram-filter-rule-toggle-' + rule.id" :checked="rule.enabled" :aria-label="rule.pattern" @change="setRuleEnabled(rule, getChecked($event))")
+                  input.checkbox-field-input(type="checkbox" :data-testid="'ugram-filter-rule-toggle-' + rule.id" :checked="rule.enabled" :aria-label="rule.pattern" @change="setRuleEnabled(rule, getChecked($event))")
                   .checkbox-toggle
                     .checkbox-toggle-circle
           .row.no-subtitle.row-clickable.hover-effect(data-testid="ugram-filter-export" role="button" tabindex="0" @click="exportRules" @keydown.enter.prevent="exportRules" @keydown.space.prevent="exportRules")

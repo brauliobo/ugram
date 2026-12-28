@@ -1138,7 +1138,13 @@ html.ugram-ux-streamer {
 }
 
 .bubble.is-ugram-deleted {
-  opacity: 0.55;
+  opacity: 0.62;
+}
+
+.time-ugram-history {
+  margin-inline-end: 0.25rem;
+  font-style: italic;
+  opacity: 0.85;
 }
 
 .bubble.is-ugram-shadow-hidden {

@@ -1,8 +1,10 @@
 import {AppManager} from '@appManagers/manager';
 import {SETTINGS_INIT} from '@config/state';
 import copy from '@helpers/object/copy';
+import globalRootScope from '@lib/rootScope';
 import {getUgramPolicy} from '@/ugram/features/registry';
 import {getNextUgramLocalFilterId, isUgramLocalFilterId, markUgramLocalFilter} from '@/ugram/features/localFilters';
+import {snapshotMessage} from '@/ugram/features/messageHistory';
 import {isRecordExpired} from '@/ugram/features/retention';
 import LocalVault from '@/ugram/storage/localVault';
 import {getUgramUxPolicy, getUgramUxPreset} from '@/ugram/ux';
@@ -15,17 +17,27 @@ export default class AppUgramManager extends AppManager {
         this.uxPolicy = getUgramUxPolicy(this.settings);
         this.messageHistoryIndex = new Map();
         this.messageHistoryLoaded = false;
+        this.messageHistoryLoadPromise = undefined;
+        this.recordSeq = 0;
     }
     after() {
         this.vault = new LocalVault(this.getAccountNumber(), 'records');
-        this.appStateManager.getState().then((state) => {
-            var _a, _b;
-            this.setSettings((_b = (_a = state.settings) === null || _a === void 0 ? void 0 : _a.ugram) !== null && _b !== void 0 ? _b : SETTINGS_INIT.ugram);
+        const applySettings = (settings) => {
+            this.setSettings(settings?.ugram ?? SETTINGS_INIT.ugram);
+        };
+        if(this.appStateManager?.state?.settings) {
+            applySettings(this.appStateManager.state.settings);
+        }
+        this.appStateManager?.getState?.().then((state) => {
+            applySettings(state?.settings);
         });
-        this.rootScope.addEventListener('settings_updated', ({settings}) => {
-            var _a;
-            this.setSettings((_a = settings.ugram) !== null && _a !== void 0 ? _a : SETTINGS_INIT.ugram);
-        });
+        const onSettingsUpdated = ({settings}) => {
+            applySettings(settings);
+        };
+        globalRootScope.addEventListener('settings_updated', onSettingsUpdated);
+        if(this.rootScope && this.rootScope !== globalRootScope) {
+            this.rootScope.addEventListener('settings_updated', onSettingsUpdated);
+        }
         this.pruneExpiredRecords().catch(() => { });
     }
     normalizeSettings(settings) {
@@ -137,13 +149,13 @@ export default class AppUgramManager extends AppManager {
             return Promise.resolve();
         }
         return this.saveRecord({
-            id: `messageEdit:${peerId}:${mid}:${Date.now()}`,
+            id: `messageEdit:${peerId}:${mid}:${Date.now()}:${++this.recordSeq}`,
             type: 'messageEdit',
             payload: {
                 peerId,
                 mid,
-                before: copy(before),
-                after: copy(after)
+                before: snapshotMessage(before),
+                after: snapshotMessage(after)
             }
         });
     }
@@ -153,12 +165,12 @@ export default class AppUgramManager extends AppManager {
         }
         return Promise.all(messages.map(({mid, message}) => {
             return this.saveRecord({
-                id: `messageDeletion:${peerId}:${mid}:${Date.now()}`,
+                id: `messageDeletion:${peerId}:${mid}:${Date.now()}:${++this.recordSeq}`,
                 type: 'messageDeletion',
                 payload: {
                     peerId,
                     mid,
-                    message: copy(message)
+                    message: snapshotMessage(message)
                 }
             });
         })).then(() => { });
@@ -180,7 +192,6 @@ export default class AppUgramManager extends AppManager {
             undefined;
     }
     addRecordToIndexes(record) {
-        var _a;
         if(record.type !== 'messageEdit' && record.type !== 'messageDeletion') {
             return;
         }
@@ -188,25 +199,49 @@ export default class AppUgramManager extends AppManager {
         if(!key) {
             return;
         }
-        const records = (_a = this.messageHistoryIndex.get(key)) !== null && _a !== void 0 ? _a : [];
-        records.push(record);
+        const records = this.messageHistoryIndex.get(key) ?? [];
+        const existingIdx = records.findIndex((item) => item.id === record.id);
+        if(existingIdx !== -1) {
+            records[existingIdx] = record;
+        } else {
+            records.push(record);
+        }
         records.sort((a, b) => a.createdAt - b.createdAt);
         this.messageHistoryIndex.set(key, records);
+    }
+    removeRecordFromIndexes(id) {
+        for(const [key, records] of this.messageHistoryIndex) {
+            const idx = records.findIndex((item) => item.id === id);
+            if(idx === -1) {
+                continue;
+            }
+            records.splice(idx, 1);
+            if(!records.length) {
+                this.messageHistoryIndex.delete(key);
+            }
+            return;
+        }
     }
     async ensureMessageHistoryIndex() {
         if(this.messageHistoryLoaded) {
             return;
         }
-        this.messageHistoryLoaded = true;
-        this.messageHistoryIndex.clear();
-        for(const record of await this.getRecords()) {
-            this.addRecordToIndexes(record);
+        if(this.messageHistoryLoadPromise) {
+            return this.messageHistoryLoadPromise;
         }
+        this.messageHistoryLoadPromise = this.getRecords().then((records) => {
+            for(const record of records) {
+                this.addRecordToIndexes(record);
+            }
+            this.messageHistoryLoaded = true;
+        }).finally(() => {
+            this.messageHistoryLoadPromise = undefined;
+        });
+        return this.messageHistoryLoadPromise;
     }
     async getMessageHistory(peerId, mid) {
-        var _a;
         await this.ensureMessageHistoryIndex();
-        return (_a = this.messageHistoryIndex.get(this.getMessageHistoryKey(peerId, mid))) !== null && _a !== void 0 ? _a : [];
+        return this.messageHistoryIndex.get(this.getMessageHistoryKey(peerId, mid)) ?? [];
     }
     async getMessageHistorySummary(peerId, mid) {
         const records = await this.getMessageHistory(peerId, mid);
@@ -219,8 +254,12 @@ export default class AppUgramManager extends AppManager {
         const summary = await this.getMessageHistorySummary(peerId, mid);
         return !!(summary.edits || summary.deletions);
     }
+    async getPreservedMessage(peerId, mid) {
+        const records = await this.getMessageHistory(peerId, mid);
+        const deletion = [...records].reverse().find((record) => record.type === 'messageDeletion');
+        return deletion?.payload?.message ? copy(deletion.payload.message) : undefined;
+    }
     async getPreservedMessages(peerId) {
-        var _a;
         await this.ensureMessageHistoryIndex();
         const messages = [];
         for(const [key, records] of this.messageHistoryIndex) {
@@ -228,11 +267,12 @@ export default class AppUgramManager extends AppManager {
                 continue;
             }
             const deletion = [...records].reverse().find((record) => record.type === 'messageDeletion');
-            const message = (_a = deletion === null || deletion === void 0 ? void 0 : deletion.payload) === null || _a === void 0 ? void 0 : _a.message;
+            const message = deletion?.payload?.message;
             if(message) {
-                messages.push(message);
+                messages.push(copy(message));
             }
         }
+        messages.sort((a, b) => (b.mid ?? 0) - (a.mid ?? 0));
         return messages;
     }
     getForwardMode() {
@@ -266,11 +306,13 @@ export default class AppUgramManager extends AppManager {
         return next;
     }
     deleteRecord(id) {
+        this.removeRecordFromIndexes(id);
         return this.vault.delete(id);
     }
     clearRecords() {
         this.messageHistoryIndex.clear();
         this.messageHistoryLoaded = false;
+        this.messageHistoryLoadPromise = undefined;
         return this.vault.clear();
     }
 }

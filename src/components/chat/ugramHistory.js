@@ -2,28 +2,46 @@ import PopupElement from '@components/popups';
 import { i18n } from '@lib/langPack';
 import { appSettings } from '@stores/appSettings';
 import { matchesShadowHide } from '@/ugram/features/shadowHide';
-function appendBadge(target, text, className) {
-    const badge = document.createElement('span');
-    badge.classList.add('time-part', className);
+function upsertBadge(target, text, className) {
+    if(!target) {
+        return;
+    }
+    let badge = target.querySelector(`:scope > .${className}`);
+    if(!badge) {
+        badge = document.createElement('span');
+        badge.classList.add('time-part', className);
+        target.append(badge);
+    }
     badge.textContent = text;
-    target.append(badge);
+}
+export function applyUgramHistoryBadge(bubble, timeSpan, summary) {
+    if(!bubble || !(summary?.edits || summary?.deletions)) {
+        return;
+    }
+    bubble.classList.add('has-ugram-history');
+    if(summary.deletions) {
+        bubble.classList.add('has-ugram-deletion', 'is-ugram-deleted');
+    }
+    if(!timeSpan) {
+        return;
+    }
+    const text = summary.deletions ? 'deleted' : `edited ${summary.edits}`;
+    upsertBadge(timeSpan, text, 'time-ugram-history');
+    const inner = timeSpan.querySelector('.time-inner');
+    if(inner) {
+        upsertBadge(inner, text, 'time-ugram-history');
+    }
+}
+export function markBubbleUgramDeleted(bubble) {
+    applyUgramHistoryBadge(bubble, bubble?.timeSpan, {edits: 0, deletions: 1});
 }
 export function decorateUgramHistoryBadge(options) {
-    const { managers, bubble, message, timeSpan, middleware } = options;
+    const {managers, bubble, message, timeSpan, middleware} = options;
     managers.appUgramManager.getMessageHistorySummary(message.peerId, message.mid).then((summary) => {
-        if (!middleware() || !(summary.edits || summary.deletions)) {
+        if(!middleware() || !(summary.edits || summary.deletions)) {
             return;
         }
-        bubble.classList.add('has-ugram-history');
-        if (summary.deletions) {
-            bubble.classList.add('has-ugram-deletion');
-        }
-        const text = summary.deletions ? 'deleted' : `edited ${summary.edits}`;
-        appendBadge(timeSpan, text, 'time-ugram-history');
-        const inner = timeSpan.querySelector('.time-inner');
-        if (inner) {
-            appendBadge(inner, text, 'time-ugram-history');
-        }
+        applyUgramHistoryBadge(bubble, timeSpan, summary);
     }).catch(() => { });
 }
 export function decorateUgramShadowHide(bubble, message) {

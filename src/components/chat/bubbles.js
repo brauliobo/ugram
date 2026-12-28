@@ -113,7 +113,8 @@ import wrapTopicNameButton from '@components/wrappers/topicNameButton';
 import wrapMediaSpoiler, { onMediaSpoilerClick } from '@components/wrappers/mediaSpoiler';
 import { copyTextToClipboard } from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
-import { decorateUgramHistoryBadge, decorateUgramShadowHide } from '@components/chat/ugramHistory';
+import { splitDeepPath } from '@helpers/object/setDeepProperty';
+import { decorateUgramHistoryBadge, decorateUgramShadowHide, markBubbleUgramDeleted } from '@components/chat/ugramHistory';
 import { appSettings, setAppSettings } from '@stores/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
@@ -2781,6 +2782,21 @@ export default class ChatBubbles {
             this.onHistoryReload();
         });
         this.listenerSetter.add(rootScope)('settings_updated', ({ key }) => {
+            const settingPath = typeof key === 'string' ? splitDeepPath(key) : [];
+            if (settingPath[0] === 'settings' && settingPath[1] === 'ugram' && settingPath[2] === 'filters') {
+                const fullMids = this.getRenderedHistory('desc');
+                for(const fullMid of fullMids) {
+                    const bubble = this.getBubble(fullMid);
+                    if(!bubble) {
+                        continue;
+                    }
+                    const {peerId, mid} = splitFullMid(fullMid);
+                    const message = this.chat.getMessageByPeer(peerId, mid);
+                    if(message) {
+                        decorateUgramShadowHide(bubble, message);
+                    }
+                }
+            }
             if (key === 'settings.emoji.big') {
                 // const middleware = this.getMiddleware();
                 const fullMids = this.getRenderedHistory('desc');
@@ -3958,7 +3974,7 @@ export default class ChatBubbles {
             .forEach((fullMid) => {
             const bubble = this.getBubble(fullMid);
             if (keepDeleted && permanent) {
-                bubble.classList.add('is-ugram-deleted', 'has-ugram-deletion');
+                markBubbleUgramDeleted(bubble);
                 return;
             }
             this.destroyBubble(bubble, permanent && liteMode.isAvailable('animations'));
@@ -5138,16 +5154,37 @@ export default class ChatBubbles {
         };
     }
     restoreUgramDeletedMessages() {
-        var _a;
-        if (!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.history.keepDeletedMessages)) {
+        if (!appSettings.ugram?.history.keepDeletedMessages) {
             return;
         }
-        this.managers.appUgramManager.getPreservedMessages(this.peerId).then((messages) => {
-            messages.forEach((message) => {
-                if (this.getBubble(makeFullMid(message))) {
-                    return;
+        const peerId = this.peerId;
+        const middleware = this.getMiddleware();
+        const readyPromise = this.scrollable.loadedAll.bottom ?
+            Promise.resolve() :
+            (this.chat.setPeerPromise ? Promise.resolve(this.chat.setPeerPromise) : Promise.resolve());
+        Promise.all([
+            readyPromise,
+            this.managers.appUgramManager.getPreservedMessages(peerId)
+        ]).then(([, messages]) => {
+            if (!middleware() || this.peerId !== peerId || !messages?.length) {
+                return;
+            }
+            const missing = messages.filter((message) => {
+                if (this.chat.threadId && getMessageThreadId(message, {isForum: this.chat.isForum}) !== this.chat.threadId) {
+                    return false;
                 }
-                this.renderNewMessage(message, false);
+                if (this.chat.monoforumThreadId && getMessageThreadId(message) !== this.chat.monoforumThreadId) {
+                    return false;
+                }
+                return !this.getBubble(makeFullMid(message));
+            });
+            if (!missing.length) {
+                return;
+            }
+            return this.performHistoryResult({history: missing}, false).then(() => {
+                if (middleware()) {
+                    this.updateHasMessages();
+                }
             });
         }).catch(noop);
     }

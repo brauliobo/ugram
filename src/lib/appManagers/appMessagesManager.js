@@ -89,6 +89,7 @@ import pickKeys from '@helpers/object/pickKeys';
 import namedPromises from '@helpers/namedPromises';
 import callbackifyAll from '@helpers/callbackifyAll';
 import { createBotforumTopicFromAction } from './utils/dialogs/createBotforumTopicFromAction';
+import { mergePreservedHistory } from '@/ugram/features/messageHistory';
 // console.trace('include');
 // TODO: если удалить диалог находясь в папке, то он не удалится из папки и будет виден в настройках
 const DO_NOT_READ_HISTORY = false;
@@ -1182,7 +1183,7 @@ export class AppMessagesManager extends AppManager {
             }
             const storage = this.getHistoryMessagesStorage(peerId);
             const deletedMessages = mids.map((mid) => {
-                const message = this.getMessageFromStorage(storage, mid);
+                const message = this.getMessageFromStorage(storage, mid) || this.getMessageByPeer(peerId, mid);
                 return message ? { mid, message } : undefined;
             }).filter(Boolean);
             this.appUgramManager.recordMessageDeletions(peerId, deletedMessages).catch(noop);
@@ -7801,7 +7802,7 @@ export class AppMessagesManager extends AppManager {
         this.rootScope.dispatchEvent('notification_reset', this.appPeersManager.getPeerString(peerId));
         // Track the highest maxId we've locally applied so future overlapping calls
         // can correctly decide whether the server call is still needed.
-        if (!(historyStorage.triedToReadMaxId >= maxId)) {
+        if (!suppressServerRead && !(historyStorage.triedToReadMaxId >= maxId)) {
             historyStorage.triedToReadMaxId = maxId;
         }
         if (historyStorage.readPromise) {
@@ -9247,6 +9248,38 @@ export class AppMessagesManager extends AppManager {
     /**
      * * https://core.telegram.org/api/offsets, offset_id is inclusive
      */
+    mergeUgramPreservedHistory(options, result) {
+        if(options.inputFilter || options.searchType || !options.peerId || !this.appUgramManager?.shouldKeepDeletedMessages()) {
+            return result;
+        }
+        return this.appUgramManager.getPreservedMessages(options.peerId).then((preserved) => {
+            if(!preserved.length) {
+                return result;
+            }
+            const isForum = this.appPeersManager.isForum(options.peerId);
+            const isBotforum = this.appPeersManager.isBotforum(options.peerId);
+            const threadId = options.threadId || options.monoforumThreadId;
+            const {history, restoredMessages} = mergePreservedHistory(result.history, preserved, {
+                isTopEnd: result.isEnd?.top,
+                isBottomEnd: result.isEnd?.bottom,
+                offsetId: options.offsetId,
+                matchesThread: threadId ? (message) => getMessageThreadId(message, {isForum, isBotforum}) === threadId : undefined
+            });
+            if(!restoredMessages.length) {
+                return result;
+            }
+            const storage = this.getHistoryMessagesStorage(options.peerId);
+            for(const message of restoredMessages) {
+                if(!this.getMessageFromStorage(storage, message.mid)) {
+                    this.setMessageToStorage(storage, message);
+                }
+            }
+            return Object.assign(Object.assign({}, result), {
+                history,
+                count: Math.max(result.count || 0, history.length)
+            });
+        });
+    }
     getHistory(options) {
         this.processRequestHistoryOptions(options);
         const { historyStorage, limit, addOffset, offsetId, offsetPeerId, needRealOffsetIdOffset } = options;
@@ -9285,13 +9318,13 @@ export class AppMessagesManager extends AppManager {
             haveSlice &&
             (haveSlice.slice.length === limit || (haveSlice.fulfilled & SliceEnd.Both) === SliceEnd.Both) &&
             (!needRealOffsetIdOffset || haveSlice.slice.isEnd(SliceEnd.Bottom))) {
-            return {
+            return this.mergeUgramPreservedHistory(options, {
                 count: historyStorage.count,
                 history: Array.from(haveSlice.slice),
                 isEnd: haveSlice.slice.getEnds(),
                 offsetIdOffset: haveSlice.offsetIdOffset,
                 messages: options.isCacheableSearch ? haveSlice.slice.map((str) => this.getMessageByPeer(+str.split('_')[0], +str.split('_')[1])) : undefined
-            };
+            });
         }
         if (isThreadTemporary) {
             const first = historyStorage.history.first;
@@ -9337,13 +9370,13 @@ export class AppMessagesManager extends AppManager {
             else {
                 offsetIdOffset = (slice === null || slice === void 0 ? void 0 : slice.offsetIdOffset) || historyStorage.count;
             }
-            return {
+            return this.mergeUgramPreservedHistory(options, {
                 count: historyStorage.count,
                 history: Array.from(f),
                 isEnd,
                 offsetIdOffset,
                 messages: options.isCacheableSearch ? f.map((v) => this.getMessageByPeer(v.split('_')[0].toPeerId(), +v.split('_')[1])) : undefined
-            };
+            });
         });
     }
     isHistoryResultEnd({ historyResult, limit, addOffset, offsetId, offsetPeerId, inputFilter, peerId }) {
