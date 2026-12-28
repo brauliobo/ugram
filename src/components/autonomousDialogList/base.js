@@ -11,7 +11,7 @@ import { isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
-import {getFolderDialogs} from '@stores/dialogs';
+import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
 /**
@@ -190,9 +190,21 @@ export class AutonomousDialogListBase {
     }
     async dialogsFetcher(offsetIndex, limit) {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
-        if(local?.dialogs.length) {
+        const folderLoaded = isFolderLoaded(this.getFilterId());
+        if(local?.dialogs.length && (folderLoaded || local.dialogs.length >= limit)) {
             void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
-            return local;
+            return {
+                ...local,
+                isEnd: folderLoaded ? local.isEnd : false
+            };
+        }
+        // Partial local snapshot (e.g. only pinned dialogs hydrated so far): paint them
+        // immediately while awaiting the full page from dialogsStorage without any 500ms stall.
+        if(local?.dialogs.length && !offsetIndex) {
+            this.loadedDialogsAtLeastOnce = true;
+            for(const dialog of local.dialogs) {
+                void this.sortedList.add(this.getDialogKey(dialog));
+            }
         }
         return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
     }
@@ -209,7 +221,7 @@ export class AutonomousDialogListBase {
             shouldRefetch = true;
         }
         const result = await this.dialogsFetcher(offsetIndex, this.guessLoadCount());
-        if(shouldRefetch) {
+        if(shouldRefetch && (result.count == null || !result.dialogs.length)) {
             const id = this.refetchTimeout = self.setTimeout(async() => {
                 try {
                     const {totalCount} = await this.loadDialogsInner({

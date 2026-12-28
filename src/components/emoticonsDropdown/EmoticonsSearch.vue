@@ -74,7 +74,7 @@ watch(snapshot, (value) => {
 onMounted(async() => {
   unsubscribe = props.controller.subscribe((value) => snapshot.value = value);
   resultsHost = document.createElement('div');
-  resultsHost.className = 'animated-item';
+  resultsHost.className = 'emoticons-search-results';
   props.resultsTarget?.append(resultsHost);
   syncRenderedElement(snapshot.value.rendered);
 

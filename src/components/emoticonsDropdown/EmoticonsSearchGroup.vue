@@ -21,7 +21,7 @@ onMounted(() => {
     group: props.itemGroup,
     height: 24,
     middleware: middlewareHelper.get(),
-    play: true,
+    play: false,
     textColor: props.color,
     width: 24
   });

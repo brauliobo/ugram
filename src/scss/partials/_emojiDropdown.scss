@@ -408,12 +408,16 @@ $menu-search-translateY: -#{$menu-height};
       }
 
       &-arrow {
+        position: absolute;
         pointer-events: all;
         inset-inline-start: calc(var(--icon-left-offset) - (2rem - var(--icon-size)) / 2 - .125rem);
         font-size: 1.5rem !important;
         padding: 0.25rem !important;
+        opacity: 1;
 
         &.is-hiding {
+          opacity: 0;
+          visibility: hidden;
           pointer-events: none;
         }
       }
@@ -494,9 +498,20 @@ $menu-search-translateY: -#{$menu-height};
     }
   }
 
+  &-search-results {
+    position: relative;
+    width: 100%;
+    contain: layout style;
+  }
+
   &-categories {
     &-container {
       width: 100%;
+
+      .emoji-category {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 160px;
+      }
 
       &.emoticons-has-search:after {
         content: " ";

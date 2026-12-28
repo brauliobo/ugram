@@ -241,4 +241,29 @@ describe('progressive dialog paint', () => {
       host.remove();
     }
   });
+
+  it('does not stop at a partial pinned-only local snapshot and immediately fetches the full page from dialogsStorage', async() => {
+    const added = [];
+    const remoteDialogs = Array.from({length: 20}, (_, idx) => ({peerId: idx + 1, index_0: 1000 - idx}));
+    const getDialogs = vi.fn().mockResolvedValue({dialogs: remoteDialogs, count: 20, isEnd: false});
+    const list = Object.create(AutonomousDialogListBase.prototype);
+    Object.assign(list, {
+      indexKey: 'index_0',
+      skipMigrated: true,
+      getFilterId: () => 0,
+      getLocalDialogs: () => remoteDialogs.slice(0, 4),
+      getDialogKey: (dialog) => dialog.peerId,
+      sortedList: {
+        add: vi.fn((key) => added.push(key))
+      },
+      managers: {
+        dialogsStorage: {getDialogs}
+      }
+    });
+
+    const page = await list.dialogsFetcher(undefined, 20);
+    expect(added).toEqual([1, 2, 3, 4]);
+    expect(getDialogs).toHaveBeenCalledOnce();
+    expect(page.dialogs).toHaveLength(20);
+  });
 });
