@@ -281,8 +281,34 @@ export const chatSwitchingMethods = {
     return true;
   },
 
+  flushPendingWarmParkChat(nextActiveChat) {
+    const pending = this.pendingWarmParkChat;
+    if(!pending) {
+      return;
+    }
+    this.pendingWarmParkChat = undefined;
+    if(pending === nextActiveChat) {
+      return;
+    }
+    this.parkWarmChat(pending);
+  },
+
   evictWarmChat(chatOrKey) {
-    if(!this.warmChats || !chatOrKey) {
+    if(!chatOrKey) {
+      return false;
+    }
+    const pending = this.pendingWarmParkChat;
+    if(pending) {
+      const matchesPending = typeof chatOrKey === 'string' ?
+        this.getWarmChatKey(pending) === chatOrKey :
+        pending === chatOrKey;
+      if(matchesPending) {
+        this.pendingWarmParkChat = undefined;
+        this.destroyWarmChatInstance(pending);
+        return true;
+      }
+    }
+    if(!this.warmChats) {
       return false;
     }
     if(typeof chatOrKey === 'string') {
@@ -310,6 +336,7 @@ export const chatSwitchingMethods = {
       this.warmChats.delete(key);
     }
     this.chats[0] = warmChat;
+    this.flushPendingWarmParkChat(warmChat);
     if(prevChat && prevChat !== warmChat) {
       this.parkWarmChat(prevChat);
     }
@@ -477,8 +504,40 @@ export const chatSwitchingMethods = {
     }
     let chat = this.chat;
     const chatIndex = this.chats.indexOf(chat);
+    const isPlainTopLevelSwitch = !!(
+      peerId &&
+      chatIndex === 0 &&
+      !options.lastMsgId &&
+      !options.startParam &&
+      !options.text &&
+      !options.mediaTimestamp &&
+      !options.stack
+    );
+    if(isPlainTopLevelSwitch && this.pendingWarmParkChat && this.isSamePeer(this.pendingWarmParkChat, options)) {
+      const restoredChat = this.pendingWarmParkChat;
+      this.pendingWarmParkChat = undefined;
+      const abortedChat = chat;
+      this.chats[0] = restoredChat;
+      if(abortedChat && abortedChat !== restoredChat) {
+        this.destroyWarmChatInstance(abortedChat);
+      }
+      this.dispatchEvent('chat_changing', {from: abortedChat, to: restoredChat});
+      this.chatsSelectTab(restoredChat, false, true);
+      if(restoredChat.animationGroup) {
+        animationIntersector.toggleIntersectionGroup(restoredChat.animationGroup, false);
+      }
+      if(restoredChat.peerId) {
+        void restoredChat.publishBackground('auto');
+      }
+      this.dispatchEvent('peer_changed', restoredChat);
+      if(this.tabId !== APP_TABS.CHAT || (mediaSizes.isFloatingLeftSidebar && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME))) {
+        this.selectTab(APP_TABS.CHAT, animate);
+      }
+      return;
+    }
     const isSamePeer = this.isSamePeer(chat, options);
     if(!peerId) {
+      this.flushPendingWarmParkChat();
       if(options.isDeleting) {
         const deletingKey = this.getWarmChatKey(chat);
         if(deletingKey) {
@@ -513,8 +572,8 @@ export const chatSwitchingMethods = {
       this.selectTab(APP_TABS.CHAT, animate);
       return false;
     }
-    let isWarmTopLevelSwap = false;
-    if(peerId && !isSamePeer && chatIndex === 0 && !options.lastMsgId && !options.startParam && !options.text && !options.mediaTimestamp && !options.stack) {
+    let isWarmTopLevelSwap = !!(chatIndex === 0 && this.pendingWarmParkChat);
+    if(isPlainTopLevelSwitch && !isSamePeer) {
       const warmKey = this.getWarmChatKey(options);
       const warmHit = warmKey && this.warmChats?.get(warmKey);
       if(warmHit) {
@@ -526,7 +585,9 @@ export const chatSwitchingMethods = {
         const nextChat = new Chat(this, this.managers, true);
         this.chatsContainer.append(nextChat.container);
         this.chats[0] = nextChat;
-        this.parkWarmChat(prevChat);
+        // Keep `prevChat` visibly active until `nextChat` activates so cold opens never flash a
+        // blank `#column-center` between hiding `prevChat` and revealing `nextChat`.
+        this.pendingWarmParkChat = prevChat;
         this.dispatchEvent('chat_changing', {from: prevChat, to: nextChat});
         chat = nextChat;
         isWarmTopLevelSwap = true;
@@ -548,8 +609,10 @@ export const chatSwitchingMethods = {
         if(this.chat !== chat) {
           return;
         }
-        if(isWarmTopLevelSwap) {
+        this.chat.revealPreparedBackground?.();
+        if(isWarmTopLevelSwap || this.pendingWarmParkChat) {
           this.chatsSelectTab(this.chat, false, true);
+          this.flushPendingWarmParkChat(this.chat);
           this.selectTab(APP_TABS.CHAT, animate);
           return;
         }
@@ -601,13 +664,14 @@ export const chatSwitchingMethods = {
       if(setPeerFailed) {
         return;
       }
-      // * wait for cached render, and always watch result.promise for rejections (e.g. CHANNEL_PRIVATE)
+      // * wait for cached render or cold top-level render (bounded by fallbackActivateTimer),
+      // * and always watch result.promise for rejections (e.g. CHANNEL_PRIVATE)
       let waitPromise = Promise.resolve();
       if(result?.promise) {
         const trackedPromise = Promise.resolve(result.promise).catch((err) => {
           handleSetPeerError(err);
         });
-        if(result.cached) {
+        if(result.cached || isWarmTopLevelSwap) {
           waitPromise = trackedPromise;
         }
       }
@@ -657,6 +721,7 @@ export const chatSwitchingMethods = {
       return this.setPeer(options);
     }
     const oldChat = this.chat;
+    this.flushPendingWarmParkChat(oldChat);
     let chat = oldChat;
     if(oldChat.inited) { // * use first not inited chat
       chat = this.createNewChat();

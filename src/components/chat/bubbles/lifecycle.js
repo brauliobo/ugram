@@ -3,6 +3,7 @@ import animationIntersector from '@components/animationIntersector';
 import BubbleGroups from '@components/chat/bubbleGroups';
 import mountChatBubbleList from '@components/chat/bubbleListVue';
 import {ChatType} from '@components/chat/chatType';
+import {detachHistorySkeleton} from '@components/chat/historySkeleton';
 import {decorateUgramShadowHide, markBubbleUgramDeleted, syncGroupedDeletedBubbles} from '@components/chat/ugramHistory';
 import PeerTitle from '@components/peerTitle';
 import {getCurrentNewMediaPopup} from '@components/popups/newMedia';
@@ -603,6 +604,7 @@ export const BubblesLifecycleMixin = {
       // this.chat.log.error('Bubbles destroying');
       var _a, _b;
       (_a = this.readMetricsTracker) === null || _a === void 0 ? void 0 : _a.finalizeAll();
+      detachHistorySkeleton(this);
       this.destroyResizeObserver();
       this.destroyScrollable();
       this.listenerSetter.removeAll();
@@ -646,6 +648,7 @@ export const BubblesLifecycleMixin = {
       this.pendingSlowModeQueue.clear();
       // clear messages
       if(bubblesToo) {
+          detachHistorySkeleton(this);
           this.scrollable.replaceChildren(this.paddingTop, this.paddingBottom);
           this.chatInner.replaceChildren();
           this.cleanupPlaceholders();

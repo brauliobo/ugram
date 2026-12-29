@@ -359,10 +359,11 @@ export const BubblesPeerSetupMixin = {
       let attachedSkeleton;
       if(!cached && !samePeer) {
           // Flip the staging-slot wallpaper that `finishPeerChange` prepared, in the same sync
-          // block as clearing the old bubbles. Otherwise the bg DOM swap (running inside the
-          // Solid effect's `await built.readyPromise`) can paint a frame ahead of the cleared
-          // bubbles, briefly showing the new wallpaper behind the old chat's messages.
-          this.chat.revealPreparedBackground();
+          // block as clearing the old bubbles — but only if this chat container is already active
+          // on screen (an offscreen cold swap reveals its wallpaper atomically on tab activation).
+          if(!this.chat.container || this.chat.container.classList.contains('active')) {
+              this.chat.revealPreparedBackground();
+          }
           this.scrollable.replaceChildren(this.paddingTop, this.paddingBottom);
           attachedSkeleton = attachHistorySkeleton(this);
       }
@@ -384,10 +385,13 @@ export const BubblesPeerSetupMixin = {
           const scrollable = this.scrollable;
           scrollable.lastScrollDirection = 0;
           scrollable.lastScrollPosition = 0;
-          // Flip the staged wallpaper sync with bubbles mount — see the matching call in the
-          // not-cached branch above.
-          this.chat.revealPreparedBackground();
+          // Flip the staged wallpaper sync with bubbles mount when this chat is already active;
+          // offscreen cold swaps flip on activation so the previous chat never flashes the new bg.
+          if(!this.chat.container || this.chat.container.classList.contains('active')) {
+              this.chat.revealPreparedBackground();
+          }
           scrollable.replaceChildren(this.paddingTop, chatInner, this.paddingBottom);
+          this.updateHasMessages?.();
           this.observeChatInnerResize();
           if(oldPlaceholderBubble) {
               this.cleanupPlaceholders(oldPlaceholderBubble);

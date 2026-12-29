@@ -55,6 +55,23 @@
 		transition: none !important;
 	}
 
+  .history-skeleton-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--ds-duration-md) ease-out;
+
+    &.is-visible {
+      opacity: 0.25;
+    }
+
+    @include animation-level(0) {
+      transition: none !important;
+    }
+  }
+
   &-scrollable {
     height: auto;
     display: block;

@@ -420,9 +420,9 @@ export const BubblesHistoryLoaderMixin = {
       // console.time('appImManager call getHistory');
       const isInitialOpen = this.getRenderedHistory(undefined, true).length === 0;
       const pageCount = Math.min(40, windowSize.height / 40 /*  * 1.25 */ | 0);
-      // Render only a tight viewport-filling slice on initial chat open (few messages
-      // before & after) so opening a chat is instant; remaining history streams on scroll.
-      const initialCount = Math.max(8, Math.min(12, Math.ceil(windowSize.height / 110) + 2));
+      // Render a viewport-filling slice on initial chat open so short text messages fill the
+      // desktop viewport in one fetch instead of immediately triggering a second pop-in fetch.
+      const initialCount = Math.max(18, Math.min(28, Math.ceil(windowSize.height / 52) + 4));
       const realLoadCount = isInitialOpen ?
           initialCount :
           (isBroadcast ? 20 : Math.max(30, pageCount));
