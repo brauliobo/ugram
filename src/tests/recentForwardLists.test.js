@@ -535,12 +535,66 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
     expect(beforeSeparator).toEqual(['forward-topic-42', 'forward-topic-7']);
     expect(afterSeparator).toEqual(['forward-topic-1', 'forward-topic-99']);
 
-    // Clicking a topic selects it properly
+    // Clicking a topic selects it, immediately returns to the initial share page,
+    // and displays the selected topic alongside the group icon
     const topic42Btn = topicList.querySelector('[data-testid="forward-topic-42"]');
     topic42Btn.click();
     await nextTick();
-    expect(topic42Btn.getAttribute('aria-selected')).toBe('true');
     expect(popup.getSelected()).toEqual([{key: '-5010_42', peerId: -5010, threadId: 42}]);
+    expect(popupEl.querySelector('[data-testid="forward-topic-list"]')).toBeNull();
+    expect(popupEl.querySelector('[data-testid="forward-recipients-scroll"]')).not.toBeNull();
+
+    const selectedForumBtn = popupEl.querySelector('[data-testid="forward-recipient--5010"]');
+    expect(selectedForumBtn).not.toBeNull();
+    expect(selectedForumBtn.getAttribute('aria-selected')).toBe('true');
+    expect(selectedForumBtn.querySelector('[data-testid="forward-recipient-selected-topic-icon"]')).not.toBeNull();
+    expect(selectedForumBtn.querySelector('[data-testid="forward-recipient-selected-topic"]')?.textContent).toBe('Releases');
+
+    popup.hide();
+  });
+
+  it('filters topics via search input in Choose topic mode and keeps other topics below a discreet separator', async() => {
+    const storage = createMemoryStorage();
+    recordRecentForwardTargets([{peerId: -5010, threadId: 7}], {storage, now: 1000});
+
+    const popup = showNativeSharingPickerPopup({
+      multiSelect: 'enabled',
+      peerType: ['dialogs'],
+      storage
+    });
+
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+    popupEl.querySelector('[data-testid="forward-recipient--5010"]').click();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const topicSearch = popupEl.querySelector('[data-testid="forward-topic-search"]');
+    expect(topicSearch).not.toBeNull();
+
+    topicSearch.value = 'gen';
+    topicSearch.dispatchEvent(new Event('input', {bubbles: true}));
+    await nextTick();
+
+    const topicList = popupEl.querySelector('[data-testid="forward-topic-list"]');
+    const separator = topicList.querySelector('[data-testid="forward-topic-search-recent-separator"]');
+    expect(separator).not.toBeNull();
+
+    const children = [...topicList.children];
+    const sepIdx = children.indexOf(separator);
+    const matchedIds = children.slice(0, sepIdx).map((el) => el.getAttribute('data-testid'));
+    const otherIds = children.slice(sepIdx + 1).map((el) => el.getAttribute('data-testid'));
+    expect(matchedIds).toEqual(['forward-topic-1']);
+    expect(otherIds).toEqual(['forward-topic-7', 'forward-topic-42', 'forward-topic-99']);
+
+    // Selecting a searched topic goes back to recipients view and shows it on the group card
+    topicList.querySelector('[data-testid="forward-topic-1"]').click();
+    await nextTick();
+    expect(popupEl.querySelector('[data-testid="forward-topic-list"]')).toBeNull();
+    const forumCard = popupEl.querySelector('[data-testid="forward-recipient--5010"]');
+    expect(forumCard.querySelector('[data-testid="forward-recipient-selected-topic"]')?.textContent).toBe('General');
 
     popup.hide();
   });

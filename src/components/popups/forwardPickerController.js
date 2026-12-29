@@ -1,4 +1,5 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
+import {getForumTopic} from '@stores/dialogs';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
 import {shouldOpenForumTopicSelector, updateForwardSelection} from '@components/popups/forwardShareSelection';
 import {
@@ -18,9 +19,32 @@ function peerTitle(peer, peerId) {
 }
 
 function topicTitle(topic, fallback) {
-  if(typeof topic.title === 'string') return topic.title;
-  if(topic.title?.text) return topic.title.text;
+  if(typeof topic?.title === 'string') return topic.title;
+  if(topic?.title?.text) return topic.title.text;
   return fallback;
+}
+
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function mapTopicDialog(topic, peerId, isMonoforum) {
+  const threadId = topic.id ?? topic.peerId;
+  const title = topicTitle(topic, `Topic ${threadId}`);
+  return {
+    key: `${peerId}_${threadId}`,
+    id: threadId,
+    peerId,
+    threadId,
+    title,
+    icon_color: topic.icon_color,
+    icon_emoji_id: topic.icon_emoji_id,
+    isMonoforum,
+    monoforumPeerId: isMonoforum ? topic.peerId : undefined
+  };
 }
 
 export function createForwardPickerController(options) {
@@ -41,10 +65,17 @@ export function createForwardPickerController(options) {
     },
     starsAmountByPeer: new Map()
   };
+  const selectedTopicMetaByKey = new Map();
   let activeForumPeerId;
+  let activeForumIsMonoforum = false;
   let cachedRecentChatRows = [];
   let topics = [];
+  let topicQuery = '';
+  let searchedTopics = null;
+  let topicSearchTimer;
+  let topicSearchToken = 0;
   let topicLoading = false;
+  let topicError;
   let disposed = false;
   let limit;
 
@@ -87,6 +118,38 @@ export function createForwardPickerController(options) {
     });
   }
 
+  function resolveSelectedTopicForPeer(peerId) {
+    const selectedItem = selected.find((item) => item.peerId === peerId && item.threadId !== undefined);
+    if(!selectedItem) {
+      return null;
+    }
+    const storedMeta = selectedTopicMetaByKey.get(selectedItem.key);
+    if(storedMeta) {
+      return {...storedMeta};
+    }
+    const cachedTopic = getForumTopic(peerId, selectedItem.threadId);
+    if(cachedTopic) {
+      return {
+        id: cachedTopic.id ?? selectedItem.threadId,
+        threadId: selectedItem.threadId,
+        title: topicTitle(cachedTopic, `Topic ${selectedItem.threadId}`),
+        icon_color: cachedTopic.icon_color,
+        icon_emoji_id: cachedTopic.icon_emoji_id,
+        isMonoforum: false,
+        monoforumPeerId: undefined
+      };
+    }
+    return {
+      id: selectedItem.threadId,
+      threadId: selectedItem.threadId,
+      title: `Topic ${selectedItem.threadId}`,
+      icon_color: undefined,
+      icon_emoji_id: undefined,
+      isMonoforum: false,
+      monoforumPeerId: undefined
+    };
+  }
+
   function formatRecipientRow(row) {
     const peer = apiManagerProxy.getPeer(row.peerId);
     return {
@@ -94,6 +157,7 @@ export function createForwardPickerController(options) {
       isForum: !!peer?.pFlags?.forum,
       isBotforum: apiManagerProxy.isBotforum(row.peerId),
       selected: selectedForPeer(row.peerId),
+      selectedTopic: resolveSelectedTopicForPeer(row.peerId),
       title: peerTitle(peer, row.peerId)
     };
   }
@@ -134,20 +198,51 @@ export function createForwardPickerController(options) {
     let recentTopics = [];
     let remainingTopics = topics.slice();
     let orderedTopics = remainingTopics;
+    let belowSearchRecentTopics = [];
+    const trimmedTopicQuery = topicQuery.trim();
     if(mode === 'topics') {
       const forumRecentTargets = recentTargets.filter(
         (target) => target.peerId === activeForumPeerId && target.threadId !== undefined
       );
-      const partitionedTopics = partitionByRecentTargets(topics, forumRecentTargets, {matchBy: 'threadId'});
-      recentTopics = partitionedTopics.recent;
-      remainingTopics = partitionedTopics.remaining;
-      orderedTopics = [...recentTopics, ...remainingTopics];
+      if(!trimmedTopicQuery) {
+        const partitionedTopics = partitionByRecentTargets(topics, forumRecentTargets, {matchBy: 'threadId'});
+        recentTopics = partitionedTopics.recent;
+        remainingTopics = partitionedTopics.remaining;
+        orderedTopics = [...recentTopics, ...remainingTopics];
+      } else {
+        const needle = normalizeSearchText(trimmedTopicQuery);
+        const seenKeys = new Set();
+        const matched = [];
+        for(const topic of topics) {
+          if(normalizeSearchText(topic.title).includes(needle)) {
+            seenKeys.add(topic.key);
+            matched.push(topic);
+          }
+        }
+        if(Array.isArray(searchedTopics)) {
+          for(const topic of searchedTopics) {
+            if(!seenKeys.has(topic.key)) {
+              seenKeys.add(topic.key);
+              matched.push(topic);
+            }
+          }
+        }
+        const partitionedMatched = partitionByRecentTargets(matched, forumRecentTargets, {matchBy: 'threadId'});
+        orderedTopics = [...partitionedMatched.recent, ...partitionedMatched.remaining];
+        recentTopics = [];
+        remainingTopics = orderedTopics;
+
+        const unmatched = topics.filter((topic) => !seenKeys.has(topic.key));
+        const partitionedUnmatched = partitionByRecentTargets(unmatched, forumRecentTargets, {matchBy: 'threadId'});
+        belowSearchRecentTopics = [...partitionedUnmatched.recent, ...partitionedUnmatched.remaining];
+      }
     }
 
     return {
       activeForumPeerId,
       belowSearchRecentRows,
-      error: base.error,
+      belowSearchRecentTopics,
+      error: mode === 'topics' ? topicError : base.error,
       isEnd: base.isEnd,
       loading: base.loading || topicLoading,
       mode,
@@ -159,6 +254,7 @@ export function createForwardPickerController(options) {
       remainingTopics,
       rows,
       selected: selected.slice(),
+      topicQuery,
       topics: orderedTopics
     };
   }
@@ -181,7 +277,18 @@ export function createForwardPickerController(options) {
     return true;
   }
 
+  function resetTopicSearchState() {
+    clearTimeout(topicSearchTimer);
+    topicSearchTimer = undefined;
+    ++topicSearchToken;
+    topicQuery = '';
+    searchedTopics = null;
+    topicError = undefined;
+  }
+
   async function loadTopics(peerId) {
+    resetTopicSearchState();
+    const token = topicSearchToken;
     topicLoading = true;
     topics = [];
     emit();
@@ -191,29 +298,69 @@ export function createForwardPickerController(options) {
         !apiManagerProxy.isBotforum(peerId) &&
         await managers.appPeersManager.canManageDirectMessages(peerId) &&
         await managers.appPeersManager.isMonoforum(peerId);
+      activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
         await managers.monoforumDialogsStorage.getDialogs({parentPeerId: peerId, limit: 50}) :
         await managers.dialogsStorage.getDialogs({filterId: peerId, limit: 50, skipMigrated: true});
+      if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
+        return;
+      }
       const dialogs = result.dialogs || [];
-      topics = dialogs.map((topic) => {
-        const threadId = topic.id ?? topic.peerId;
-        const title = topicTitle(topic, `Topic ${threadId}`);
-        return {
-          key: `${peerId}_${threadId}`,
-          id: threadId,
-          peerId,
-          threadId,
-          title,
-          icon_color: topic.icon_color,
-          icon_emoji_id: topic.icon_emoji_id,
-          isMonoforum,
-          monoforumPeerId: isMonoforum ? topic.peerId : undefined
-        };
-      });
+      topics = dialogs.map((topic) => mapTopicDialog(topic, peerId, isMonoforum));
+    } catch(error) {
+      if(!disposed && activeForumPeerId === peerId && token === topicSearchToken) {
+        topicError = error;
+      }
     } finally {
+      if(!disposed && activeForumPeerId === peerId && token === topicSearchToken) {
+        topicLoading = false;
+        emit();
+      }
+    }
+  }
+
+  function setTopicQuery(value) {
+    const nextQuery = typeof value === 'string' ? value : String(value ?? '');
+    topicQuery = nextQuery;
+    topicError = undefined;
+    clearTimeout(topicSearchTimer);
+    topicSearchTimer = undefined;
+    const token = ++topicSearchToken;
+    const trimmed = nextQuery.trim();
+    if(!trimmed) {
+      searchedTopics = null;
       topicLoading = false;
       emit();
+      return;
     }
+    searchedTopics = null;
+    emit();
+    const peerId = activeForumPeerId;
+    if(peerId === undefined || activeForumIsMonoforum || !managers?.dialogsStorage?.getDialogs) {
+      return;
+    }
+    topicSearchTimer = setTimeout(async() => {
+      topicSearchTimer = undefined;
+      if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
+        return;
+      }
+      try {
+        const result = await managers.dialogsStorage.getDialogs({
+          filterId: peerId,
+          limit: 50,
+          query: trimmed,
+          skipMigrated: true
+        });
+        if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
+          return;
+        }
+        const dialogs = result?.dialogs || [];
+        searchedTopics = dialogs.map((topic) => mapTopicDialog(topic, peerId, false));
+        emit();
+      } catch(_error) {
+        // Local topic filtering already rendered matching loaded topics.
+      }
+    }, options.debounce ?? 200);
   }
 
   async function activatePeer(peerId) {
@@ -236,13 +383,35 @@ export function createForwardPickerController(options) {
     return toggle({key: String(peerId), peerId});
   }
 
+  function back() {
+    activeForumPeerId = undefined;
+    activeForumIsMonoforum = false;
+    topics = [];
+    topicLoading = false;
+    resetTopicSearchState();
+    emit();
+  }
+
   function activateTopic(topic) {
     if(activeForumPeerId === undefined) return false;
-    return toggle({
+    selectedTopicMetaByKey.set(topic.key, {
+      id: topic.id ?? topic.threadId,
+      threadId: topic.threadId,
+      title: topic.title,
+      icon_color: topic.icon_color,
+      icon_emoji_id: topic.icon_emoji_id,
+      isMonoforum: !!topic.isMonoforum,
+      monoforumPeerId: topic.monoforumPeerId
+    });
+    const changed = toggle({
       key: topic.key,
       peerId: activeForumPeerId,
       threadId: topic.threadId
     });
+    if(changed) {
+      back();
+    }
+    return changed;
   }
 
   function applyRecentList(listIdOrItems) {
@@ -286,14 +455,13 @@ export function createForwardPickerController(options) {
     activatePeer,
     activateTopic,
     applyRecentList,
-    back() {
-      activeForumPeerId = undefined;
-      topics = [];
-      emit();
-    },
+    back,
     destroy() {
       if(disposed) return;
       disposed = true;
+      clearTimeout(topicSearchTimer);
+      topicSearchTimer = undefined;
+      ++topicSearchToken;
       peerSelector.destroy();
       listeners.clear();
     },
@@ -324,6 +492,7 @@ export function createForwardPickerController(options) {
       updateCachedRecentChatRows(peerSelector.getSnapshot());
       peerSelector.setQuery(value);
     },
+    setTopicQuery,
     setSelected(values) {
       selected.splice(0, selected.length, ...values);
       emit();

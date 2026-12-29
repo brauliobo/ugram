@@ -18,6 +18,7 @@ const lifecycle = createAdapterLifecycle();
 const picker = props.popupProps.pickerController;
 const snapshot = shallowRef(picker ? picker.getSnapshot() : {
   belowSearchRecentRows: [],
+  belowSearchRecentTopics: [],
   mode: 'legacy',
   query: '',
   recentLists: [],
@@ -27,10 +28,12 @@ const snapshot = shallowRef(picker ? picker.getSnapshot() : {
   remainingTopics: [],
   rows: [],
   selected: [],
+  topicQuery: '',
   topics: []
 });
 const languageVersion = ref(0);
 const search = ref();
+const topicSearch = ref();
 const folderTabsTarget = ref();
 const legacyTabs = ref();
 let observer;
@@ -77,16 +80,32 @@ const recipientSeparatorLabel = computed(() => {
     i18n.t('Ugram.Share.OtherChats');
 });
 
-const hasTopicsRecentSplit = computed(() => snapshot.value.recentTopics.length > 0 &&
+const hasTopicsRecentSplit = computed(() => !snapshot.value.topicQuery &&
+  snapshot.value.recentTopics.length > 0 &&
   snapshot.value.remainingTopics.length > 0);
+
+const hasTopicSearchRecentSection = computed(() => Boolean(snapshot.value.topicQuery?.trim()) &&
+  (snapshot.value.belowSearchRecentTopics?.length || 0) > 0);
 
 const primaryTopics = computed(() => hasTopicsRecentSplit.value ?
   snapshot.value.recentTopics :
   snapshot.value.topics);
 
-const secondaryTopics = computed(() => hasTopicsRecentSplit.value ?
-  snapshot.value.remainingTopics :
-  []);
+const secondaryTopics = computed(() => {
+  if(hasTopicsRecentSplit.value) return snapshot.value.remainingTopics;
+  if(hasTopicSearchRecentSection.value) return snapshot.value.belowSearchRecentTopics || [];
+  return [];
+});
+
+const topicSeparatorTestId = computed(() => hasTopicSearchRecentSection.value ?
+  'forward-topic-search-recent-separator' :
+  'forward-topics-recent-separator');
+
+const showEmptyTopics = computed(() => snapshot.value.mode === 'topics' &&
+  !snapshot.value.loading &&
+  !snapshot.value.error &&
+  !primaryTopics.value.length &&
+  !secondaryTopics.value.length);
 
 function t(key, args) {
   languageVersion.value;
@@ -100,7 +119,9 @@ function closeOrBack() {
 }
 
 function onSearch(value) {
-  picker.setQuery(typeof value === 'string' ? value : value.currentTarget.value);
+  const nextQuery = typeof value === 'string' ? value : value.currentTarget.value;
+  if(snapshot.value.mode === 'topics') picker.setTopicQuery?.(nextQuery);
+  else picker.setQuery(nextQuery);
 }
 
 function onScroll(event) {
@@ -151,6 +172,16 @@ function handleKeydown(event) {
     return;
   }
   if(event.key === 'Escape') {
+    if(picker && snapshot.value.mode === 'topics' && snapshot.value.topicQuery) {
+      picker.setTopicQuery?.('');
+      event.preventDefault();
+      return;
+    }
+    if(picker && snapshot.value.mode === 'recipients' && snapshot.value.query) {
+      picker.setQuery('');
+      event.preventDefault();
+      return;
+    }
     if(props.popupProps.clearSearch?.()) {
       event.preventDefault();
       return;
@@ -184,12 +215,16 @@ onMounted(() => {
     return;
   }
   unsubscribe = picker.subscribe((value) => {
-    const shouldFocusSearch = previousMode === undefined ||
-      (previousMode === 'topics' && value.mode === 'recipients');
+    const shouldFocusSearch = previousMode === undefined || previousMode !== value.mode;
     previousMode = value.mode;
     snapshot.value = value;
     props.popupProps.footer?.controller?.setSelectedPeerIds(value.selected.map(({peerId}) => peerId));
-    if(shouldFocusSearch) void nextTick(() => search.value?.focus({preventScroll: true}));
+    if(shouldFocusSearch) {
+      void nextTick(() => {
+        const targetInput = value.mode === 'topics' ? topicSearch.value : search.value;
+        targetInput?.focus({preventScroll: true});
+      });
+    }
   });
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   void picker.loadMore();
@@ -222,6 +257,16 @@ onBeforeUnmount(() => {
         :placeholder="t(popupProps.placeholder || 'Search')"
         :aria-label="t(popupProps.placeholder || 'Search')"
         input-test-id="forward-share-search"
+        @update:model-value="onSearch"
+      )
+    .popup-forward-search(v-if="snapshot.mode === 'topics'")
+      StandardSearchInput(
+        ref="topicSearch"
+        autofocus
+        :model-value="snapshot.topicQuery || ''"
+        :placeholder="t('Search')"
+        :aria-label="t('Search')"
+        input-test-id="forward-topic-search"
         @update:model-value="onSearch"
       )
     .popup-forward-recent-lists(
@@ -282,9 +327,31 @@ onBeforeUnmount(() => {
         )
           .popup-forward-avatar
             SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            span.popup-forward-avatar-topic(
+              v-if="row.selectedTopic"
+              :title="row.selectedTopic.title"
+              data-testid="forward-recipient-selected-topic-icon"
+              aria-hidden="true"
+            )
+              SessionAvatar.popup-forward-avatar-topic-glyph(
+                v-if="row.selectedTopic.isMonoforum && row.selectedTopic.monoforumPeerId"
+                :peer-id="row.selectedTopic.monoforumPeerId"
+                :size="18"
+                :middleware="controller.middleware"
+              )
+              TopicIcon.popup-forward-avatar-topic-glyph(
+                v-else=""
+                :topic="row.selectedTopic"
+                :middleware="controller.middleware"
+              )
             span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
               span.tgico {{ getIconContent('check') }}
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+          span.popup-forward-recipient-topic(
+            v-if="row.selectedTopic"
+            :title="row.selectedTopic.title"
+            data-testid="forward-recipient-selected-topic"
+          ) {{ row.selectedTopic.title }}
       .popup-forward-grid-separator(
         v-if="hasBrowseRecentSplit || hasSearchRecentSection"
         role="separator"
@@ -310,9 +377,31 @@ onBeforeUnmount(() => {
         )
           .popup-forward-avatar
             SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            span.popup-forward-avatar-topic(
+              v-if="row.selectedTopic"
+              :title="row.selectedTopic.title"
+              data-testid="forward-recipient-selected-topic-icon"
+              aria-hidden="true"
+            )
+              SessionAvatar.popup-forward-avatar-topic-glyph(
+                v-if="row.selectedTopic.isMonoforum && row.selectedTopic.monoforumPeerId"
+                :peer-id="row.selectedTopic.monoforumPeerId"
+                :size="18"
+                :middleware="controller.middleware"
+              )
+              TopicIcon.popup-forward-avatar-topic-glyph(
+                v-else=""
+                :topic="row.selectedTopic"
+                :middleware="controller.middleware"
+              )
             span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
               span.tgico {{ getIconContent('check') }}
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+          span.popup-forward-recipient-topic(
+            v-if="row.selectedTopic"
+            :title="row.selectedTopic.title"
+            data-testid="forward-recipient-selected-topic"
+          ) {{ row.selectedTopic.title }}
     .popup-forward-folder-target(v-if="popupProps.folderTabs" ref="folderTabsTarget")
       PickUserFolderTabs(
         :adapter="popupProps.folderTabs.adapter"
@@ -344,11 +433,12 @@ onBeforeUnmount(() => {
         span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
           span.tgico {{ getIconContent('check') }}
       .popup-forward-topics-separator(
-        v-if="hasTopicsRecentSplit"
+        v-if="hasTopicsRecentSplit || hasTopicSearchRecentSection"
         role="separator"
-        :aria-label="t('Ugram.Share.RecentTargets')"
-        data-testid="forward-topics-recent-separator"
+        :aria-label="t(hasTopicSearchRecentSection ? 'Topics' : 'Ugram.Share.RecentTargets')"
+        :data-testid="topicSeparatorTestId"
       )
+        span.popup-forward-separator-label(v-if="hasTopicSearchRecentSection") {{ t('Topics') }}
         span.popup-forward-separator-line(aria-hidden="true")
       button.popup-forward-topic(
         v-for="topic in secondaryTopics"
@@ -373,6 +463,7 @@ onBeforeUnmount(() => {
         span.popup-forward-topic-title {{ topic.title }}
         span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
           span.tgico {{ getIconContent('check') }}
+      .popup-forward-loading(v-if="showEmptyTopics" data-testid="forward-topics-empty") {{ t('NoTopics') }}
     .popup-forward-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
     .popup-forward-error(v-else-if="snapshot.error" role="alert") {{ t('Error.AnError') }}
   .popup-body(v-if="!picker")
@@ -670,6 +761,25 @@ onBeforeUnmount(() => {
     height: var(--ds-space-16);
   }
 
+  .popup-forward-avatar-topic {
+    position: absolute;
+    left: calc(var(--ds-space-0-5) * -1);
+    bottom: calc(var(--ds-space-0-5) * -1);
+    display: grid;
+    place-items: center;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+    border: var(--ds-border-width-medium) solid var(--surface-color, var(--ds-color-gray-925));
+    border-radius: var(--ds-radius-round);
+    background: var(--surface-color);
+    overflow: hidden;
+  }
+
+  .popup-forward-avatar-topic-glyph {
+    width: var(--ds-space-4-5);
+    height: var(--ds-space-4-5);
+  }
+
   .popup-forward-selection {
     position: absolute;
     right: calc(var(--ds-space-0-5) * -1);
@@ -691,6 +801,18 @@ onBeforeUnmount(() => {
     min-height: var(--ds-em-1-25);
     overflow: hidden;
     font-size: var(--type-secondary-size, var(--ds-text-lg));
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .popup-forward-recipient-topic {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    color: var(--primary-color);
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-medium);
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
