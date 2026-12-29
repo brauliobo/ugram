@@ -6,21 +6,40 @@ import { IS_APPLE, IS_MOBILE } from '@environment/userAgent';
 import appNavigationController from '@components/appNavigationController';
 import { _i18n } from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import { attachClickEvent } from '@helpers/dom/clickEvent';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
+import simulateEvent from '@helpers/dom/dispatchEvent';
 import isSelectionEmpty from '@helpers/dom/isSelectionEmpty';
-import { getFormattedDateEntityByElement } from '@helpers/dom/getRichElementValue';
+import {getFormattedDateEntityByElement, markdownTags} from '@helpers/dom/getRichElementValue';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
 import clamp from '@helpers/number/clamp';
 import matchUrl from '@lib/richTextProcessor/matchUrl';
 import matchUrlProtocol from '@lib/richTextProcessor/matchUrlProtocol';
 import getMarkupInSelection from '@helpers/dom/getMarkupInSelection';
-import { applyMarkdown } from '@helpers/dom/markdown';
+import {applyMarkdown} from '@helpers/dom/markdown';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import overlayCounter from '@helpers/overlayCounter';
+
+export const CODE_BLOCK_LANGUAGE_REG_EXP = /^[\w+#.-]{0,32}$/;
+const CODE_BLOCK_PLACEHOLDER = 'Code language (e.g. js, ts, python, bash, sql, rust)';
+
+export function normalizeCodeBlockLanguage(raw) {
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+export function isValidCodeBlockLanguage(raw) {
+  return CODE_BLOCK_LANGUAGE_REG_EXP.test(normalizeCodeBlockLanguage(raw));
+}
+
+export function formatFencedCodeBlock(code, language = '') {
+  const lang = normalizeCodeBlockLanguage(language);
+  const body = typeof code === 'string' ? code : '';
+  return `\`\`\`${lang}\n${body}\n\`\`\``;
+}
 class MarkupTooltip {
     constructor() {
         this.buttons = {};
         this.buttonIcons = {};
+        this.editorMode = null;
         this.addedListener = false;
         this.waitingForMouseUp = false;
         this.mouseUpCounter = 0;
@@ -67,6 +86,7 @@ class MarkupTooltip {
             'underline',
             'strikethrough',
             'monospace',
+            ['pre', 'botcom'],
             'spoiler',
             ['quote', 'quote_outline', 'quote'],
             ['date', 'calendar'],
@@ -80,11 +100,23 @@ class MarkupTooltip {
                 this.buttonIcons[type] = { inactive: inactiveIcon, active: activeIcon };
             }
             const button = ButtonIcon(inactiveIcon, { noRipple: true });
+            button.dataset.markupType = type;
+            if (type === 'pre') {
+                button.title = 'Code Block';
+                button.setAttribute('aria-label', 'Code Block');
+            }
             tools1.append(this.buttons[type] = button);
             if (type === 'link') {
                 attachClickEvent(button, (e) => {
                     cancelEvent(e);
                     this.showLinkEditor();
+                    this.cancelClosening();
+                });
+            }
+            else if (type === 'pre') {
+                attachClickEvent(button, (e) => {
+                    cancelEvent(e);
+                    this.showPreEditor();
                     this.cancelClosening();
                 });
             }
@@ -110,7 +142,12 @@ class MarkupTooltip {
         _i18n(this.linkInput, 'MarkupTooltip.LinkPlaceholder', undefined, 'placeholder');
         this.linkInput.classList.add('input-clear');
         this.linkInput.addEventListener('keydown', (e) => {
-            const valid = !this.linkInput.value.length || !!matchUrl(this.linkInput.value); // /^(http)|(https):\/\//i.test(this.linkInput.value);
+            if (e.key === 'Escape') {
+                cancelEvent(e);
+                this.closeInlineEditor();
+                return;
+            }
+            const valid = this.isEditorInputValid();
             if (e.key === 'Enter') {
                 if (!valid) {
                     if (this.linkInput.classList.contains('error')) {
@@ -119,30 +156,33 @@ class MarkupTooltip {
                     }
                     this.linkInput.classList.add('error');
                 }
+                else if (this.editorMode === 'pre') {
+                    this.applyCodeBlock(e);
+                }
                 else {
                     this.applyLink(e);
                 }
             }
         });
-        this.linkInput.addEventListener('input', (e) => {
-            const valid = this.isLinkValid();
+        this.linkInput.addEventListener('input', () => {
+            const valid = this.isEditorInputValid();
             this.linkInput.classList.toggle('is-valid', valid);
             this.linkInput.classList.remove('error');
         });
         this.linkBackButton.addEventListener('mousedown', (e) => {
             // this.log('linkBackButton click');
             cancelEvent(e);
-            this.container.classList.remove('is-link');
-            this.clearLinkInputFocusTimeout();
-            // input.value = '';
-            this.resetSelection();
-            this.setTooltipPosition();
-            this.cancelClosening();
+            this.closeInlineEditor();
         });
         this.linkApplyButton = ButtonIcon('check markup-tooltip-link-apply', { noRipple: true });
         this.linkApplyButton.addEventListener('mousedown', (e) => {
             // this.log('linkApplyButton click');
-            this.applyLink(e);
+            if (this.editorMode === 'pre') {
+                this.applyCodeBlock(e);
+            }
+            else {
+                this.applyLink(e);
+            }
         });
         const applyDiv = document.createElement('div');
         applyDiv.classList.add('markup-tooltip-link-apply-container');
@@ -200,16 +240,44 @@ class MarkupTooltip {
             btnDangerLangKey: element ? 'RemoveDate' : undefined
         });
     }
+    closeInlineEditor() {
+        this.editorMode = null;
+        this.container.classList.remove('is-link', 'is-pre');
+        this.clearLinkInputFocusTimeout();
+        this.resetSelection();
+        this.setTooltipPosition();
+        this.cancelClosening();
+    }
+    findSelectedPreElement(range) {
+        const activeRange = range || this.savedRange;
+        if(!activeRange) {
+            return null;
+        }
+        const node = activeRange.commonAncestorContainer;
+        const el = node?.nodeType === 1 ? node : node?.parentElement;
+        if(!el) {
+            return null;
+        }
+        const preEl = el.closest('[data-language], pre');
+        if(preEl && (!this.input || this.input.contains(preEl)) && preEl !== this.input) {
+            return preEl;
+        }
+        return null;
+    }
     showLinkEditor() {
         if (!this.container || !this.container.classList.contains('is-visible')) { // * if not inited yet (Ctrl+A + Ctrl+K)
             this.show();
         }
+        this.editorMode = 'link';
         const button = this.buttons.link;
         this.container.classList.add('is-link');
+        this.container.classList.remove('is-pre');
+        _i18n(this.linkInput, 'MarkupTooltip.LinkPlaceholder', undefined, 'placeholder');
+        this.linkInput.setAttribute('aria-label', 'URL');
         this.saveRange();
         const markup = getMarkupInSelection(['link']);
         const anchor = markup['link'].elements.find((element) => element.tagName === 'A');
-        if (button.classList.contains('active')) {
+        if (button.classList.contains('active') && anchor) {
             this.linkInput.value = anchor.href;
         }
         else {
@@ -220,7 +288,79 @@ class MarkupTooltip {
             this.linkInputFocusTimeout = undefined;
             this.linkInput.focus(); // !!! instant focus will break animation
         }, 200);
-        this.linkInput.classList.toggle('is-valid', this.isLinkValid());
+        this.linkInput.classList.toggle('is-valid', this.isEditorInputValid());
+        this.linkInput.classList.remove('error');
+    }
+    showPreEditor() {
+        if (!this.container || !this.container.classList.contains('is-visible')) {
+            this.show();
+        }
+        this.editorMode = 'pre';
+        this.container.classList.add('is-link', 'is-pre');
+        this.linkInput.placeholder = CODE_BLOCK_PLACEHOLDER;
+        this.linkInput.setAttribute('aria-label', 'Code block language');
+        const range = this.saveRange();
+        const existingPre = this.findSelectedPreElement(range);
+        this.linkInput.value = existingPre ? (existingPre.dataset.language || '') : '';
+        this.setTooltipPosition(true);
+        this.linkInputFocusTimeout = window.setTimeout(() => {
+            this.linkInputFocusTimeout = undefined;
+            this.linkInput.focus();
+        }, 200);
+        this.linkInput.classList.toggle('is-valid', this.isEditorInputValid());
+        this.linkInput.classList.remove('error');
+    }
+    applyCodeBlock(e) {
+        if(e) {
+            cancelEvent(e);
+        }
+        const rawLanguage = this.linkInput?.value ?? '';
+        if(!isValidCodeBlockLanguage(rawLanguage)) {
+            this.linkInput?.classList.add('error');
+            return false;
+        }
+        const language = normalizeCodeBlockLanguage(rawLanguage);
+        this.resetSelection();
+        const doc = this.input?.ownerDocument || getAppWindow().document;
+        const selection = doc.defaultView?.getSelection?.() || window.getSelection();
+        if(!selection || !selection.rangeCount) {
+            return false;
+        }
+        const range = selection.getRangeAt(0);
+        const existingPre = this.findSelectedPreElement(range);
+        if(existingPre) {
+            existingPre.dataset.language = language;
+            if(!existingPre.dataset.markup) {
+                existingPre.classList.add('is-markup');
+                existingPre.dataset.markup = 'markup-monospace';
+                existingPre.style.fontFamily = 'markup-monospace';
+            }
+        } else {
+            const selectedText = range.toString();
+            if(!selectedText) {
+                return false;
+            }
+            const pre = doc.createElement('pre');
+            pre.classList.add('is-markup');
+            pre.dataset.markup = 'markup-monospace';
+            pre.dataset.language = language;
+            pre.style.fontFamily = 'markup-monospace';
+            pre.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(pre);
+            const nextRange = doc.createRange();
+            nextRange.selectNodeContents(pre);
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+        }
+        if(this.input) {
+            simulateEvent(this.input, 'input');
+        }
+        this.setActiveMarkupButton();
+        setTimeout(() => {
+            this.hide();
+        }, 0);
+        return true;
     }
     applyLink(e) {
         cancelEvent(e);
@@ -236,6 +376,12 @@ class MarkupTooltip {
     }
     isLinkValid() {
         return !this.linkInput.value.length || !!matchUrl(this.linkInput.value);
+    }
+    isEditorInputValid() {
+        if (this.editorMode === 'pre') {
+            return isValidCodeBlockLanguage(this.linkInput.value);
+        }
+        return this.isLinkValid();
     }
     resetSelection(range = this.savedRange) {
         var _a;
@@ -262,8 +408,9 @@ class MarkupTooltip {
         this.clearLinkInputFocusTimeout();
         this.hideTimeout = window.setTimeout(() => {
             this.hideTimeout = undefined;
+            this.editorMode = null;
             this.container.classList.add('hide');
-            this.container.classList.remove('is-link');
+            this.container.classList.remove('is-link', 'is-pre');
         }, 200);
     }
     getActiveMarkupButton() {
@@ -280,7 +427,7 @@ class MarkupTooltip {
         //     }
         //   }
         // });
-        const types = Object.keys(this.buttons);
+        const types = Object.keys(this.buttons).filter((type) => Boolean(markdownTags[type]));
         const markup = getMarkupInSelection(types);
         types.forEach((type) => {
             const { partly, fully } = markup[type];
@@ -288,6 +435,13 @@ class MarkupTooltip {
                 currentMarkups.add(this.buttons[type]);
             }
         });
+        if (this.buttons.pre) {
+            const selection = getAppWindow().getSelection();
+            const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+            if (this.findSelectedPreElement(range)) {
+                currentMarkups.add(this.buttons.pre);
+            }
+        }
         return [...currentMarkups];
     }
     setActiveMarkupButton() {
@@ -319,8 +473,10 @@ class MarkupTooltip {
             this.wrapper.lastElementChild :
             this.wrapper.firstElementChild;
         const bodyRect = getOverlayRoot().getBoundingClientRect();
-        const selectionRect = range.getBoundingClientRect();
         const inputRect = rowsWrapper.getBoundingClientRect();
+        const selectionRect = typeof range.getBoundingClientRect === 'function' ?
+            range.getBoundingClientRect() :
+            inputRect;
         const sizesRect = currentTools.getBoundingClientRect();
         this.container.style.maxWidth = inputRect.width + 'px';
         const visibleRect = getVisibleRect(undefined, this.input, false, selectionRect);
@@ -368,13 +524,14 @@ class MarkupTooltip {
             new Set(canFormat.split(',').filter(Boolean)) :
             null;
         Object.keys(this.buttons).forEach((type) => {
-            const hidden = !!allowedTypes && !allowedTypes.has(type);
+            const hidden = !!allowedTypes && !allowedTypes.has(type) && !(type === 'pre' && allowedTypes.has('monospace'));
             this.buttons[type].classList.toggle('hide', hidden);
             if (type === 'link') {
                 this.linkDelimiter.classList.toggle('hide', hidden);
             }
         });
-        this.container.classList.remove('is-link');
+        this.editorMode = null;
+        this.container.classList.remove('is-link', 'is-pre');
         const isFirstShow = this.container.classList.contains('hide');
         if (isFirstShow) {
             this.container.classList.remove('hide');

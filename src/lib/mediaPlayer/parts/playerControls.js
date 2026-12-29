@@ -15,9 +15,89 @@ import Button from '@components/button';
 import {i18n} from '@lib/langPack';
 import simulateEvent from '@helpers/dom/dispatchEvent';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
+import clamp from '@helpers/number/clamp';
+import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {createPlaybackRateButton} from '@lib/mediaPlayer/playbackRateButton';
 import {createSpeedDragHandler} from '@lib/mediaPlayer/speedDragHandler';
 import {isElectronPipSupported} from '@lib/mediaPlayer/parts/pipTitle';
+import {createSubtitlesButton, createSubtitlesController} from '@lib/mediaPlayer/parts/subtitles';
+
+export const VIDEO_FRAME_STEP_SECONDS = 1 / 30;
+const FRAME_STEP_OSD_DURATION_MS = 900;
+
+function isEditableKeyboardTarget(target) {
+  if(!target || typeof target !== 'object') {
+    return false;
+  }
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!target.isContentEditable;
+}
+
+function ensureFrameStepOsd(player) {
+  if(player._frameStepOsdEl?.isConnected) {
+    return player._frameStepOsdEl;
+  }
+  const doc = player.wrapper?.ownerDocument || document;
+  const el = doc.createElement('div');
+  el.className = 'ckin__frame-step-osd';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.setAttribute('data-testid', 'frame-step-osd');
+  el.dataset.visible = 'false';
+  Object.assign(el.style, {
+    position: 'absolute',
+    top: 'var(--ds-space-4)',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: '7',
+    padding: 'var(--ds-space-1) var(--ds-space-2-5)',
+    borderRadius: 'var(--ds-radius-pill)',
+    background: 'rgba(0, 0, 0, .64)',
+    color: 'var(--ds-on-accent)',
+    fontSize: 'var(--ds-text-xs)',
+    fontWeight: 'var(--ds-weight-semibold)',
+    lineHeight: 'var(--ds-leading-tight)',
+    pointerEvents: 'none',
+    whiteSpace: 'nowrap',
+    opacity: '0',
+    transition: 'opacity var(--ds-duration-fast) var(--ds-ease-standard)'
+  });
+  player.wrapper?.append(el);
+  player._frameStepOsdEl = el;
+  return el;
+}
+
+function showFrameStepOsd(player, text) {
+  const el = ensureFrameStepOsd(player);
+  el.textContent = text;
+  el.dataset.visible = 'true';
+  el.style.opacity = '1';
+  if(player._frameStepOsdTimeout) {
+    clearTimeout(player._frameStepOsdTimeout);
+  }
+  player._frameStepOsdTimeout = window.setTimeout(() => {
+    player._frameStepOsdTimeout = 0;
+    el.dataset.visible = 'false';
+    el.style.opacity = '0';
+  }, FRAME_STEP_OSD_DURATION_MS);
+}
+
+export function stepVideoFrame(player, direction) {
+  const video = player?.video;
+  if(!video || !video.paused || !player.canSeek) {
+    return false;
+  }
+  const step = direction >= 0 ? VIDEO_FRAME_STEP_SECONDS : -VIDEO_FRAME_STEP_SECONDS;
+  const current = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const maxTime = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+  const nextTime = clamp(current + step, 0, maxTime);
+  setCurrentTime(video, nextTime);
+  if(player.timeElapsed) {
+    player.timeElapsed.textContent = toHHMMSS(video.currentTime | 0);
+  }
+  showFrameStepOsd(player, direction >= 0 ? '+1 frame' : '-1 frame');
+  return true;
+}
 
 export function stylePlayerControls(player, initDuration) {
   const {wrapper, video, skin, listenerSetter, live} = player;
@@ -29,6 +109,27 @@ export function stylePlayerControls(player, initDuration) {
   wrapper.insertAdjacentHTML('beforeend', html);
   let timeDuration;
   const onPlayCallbacks = [], onPauseCallbacks = [];
+  const cleanupCallbacks = [];
+  const originalCleanup = typeof player.cleanup === 'function' ? player.cleanup.bind(player) : undefined;
+  if(originalCleanup) {
+    player.cleanup = () => {
+      while(cleanupCallbacks.length) {
+        const fn = cleanupCallbacks.pop();
+        try {
+          fn();
+        } catch{}
+      }
+      return originalCleanup();
+    };
+  }
+  cleanupCallbacks.push(() => {
+    if(player._frameStepOsdTimeout) {
+      clearTimeout(player._frameStepOsdTimeout);
+      player._frameStepOsdTimeout = 0;
+    }
+    player._frameStepOsdEl?.remove();
+    player._frameStepOsdEl = undefined;
+  });
   if(skin === 'default') {
     if(player.canPause) {
       const mainToggle = player.mainToggle = Button(`${skin}__button--big toggle`, {noRipple: true, icon: 'play'});
@@ -45,6 +146,22 @@ export function stylePlayerControls(player, initDuration) {
     const rightControls = wrapper.querySelector('.right-controls');
     if(!live) {
       player.playbackRateButton = createPlaybackRateButton({skin: player.skin, onMenuToggle: player.onMenuToggle});
+      player.subtitlesController = createSubtitlesController({
+        video,
+        onChange: () => {
+          player.subtitlesButton?.syncButtonState();
+        }
+      });
+      player.subtitlesButton = createSubtitlesButton({
+        player,
+        controller: player.subtitlesController
+      });
+      cleanupCallbacks.push(() => {
+        player.subtitlesButton?.dispose();
+        player.subtitlesController?.dispose();
+        player.subtitlesButton = undefined;
+        player.subtitlesController = undefined;
+      });
     }
     if(!IS_MOBILE && (document.pictureInPictureEnabled || isElectronPipSupported())) {
       player.pipButton = ButtonIcon(`pip ${skin}__button`, {noRipple: true});
@@ -52,6 +169,7 @@ export function stylePlayerControls(player, initDuration) {
     const fullScreenButton = ButtonIcon(` ${skin}__button ckin__fullscreen-btn`, {noRipple: true});
     rightControls.append(...[
       player.playbackRateButton?.element,
+      player.subtitlesButton?.element,
       player.createQualityLevelsButton(),
       player.pipButton,
       fullScreenButton
@@ -91,40 +209,46 @@ export function stylePlayerControls(player, initDuration) {
           player.togglePlay();
         }, {listenerSetter: player.listenerSetter});
       }
-      if(player.listenKeyboardEvents) {
-        listenerSetter.add(getAppWindow().document)('keydown', (e) => {
-          if(overlayCounter.overlaysActive > 1 ||
-            player._inPip ||
-            getAppWindow().document.pictureInPictureElement === video ||
-            (player.listenKeyboardEvents === 'fullscreen' && !player.isFullScreen())) {
-            return;
-          }
-          const {key, code} = e;
-          let good = true;
-          if(code === 'KeyF') {
-            player.toggleFullScreen();
-          } else if(code === 'KeyM') {
-            appMediaPlaybackController.muted = !appMediaPlaybackController.muted;
-          } else if(code === 'Space' && player.canPause) {
-            player.togglePlay();
-          } else if(e.altKey && (code === 'Equal' || code === 'Minus') && player.canSeek) {
-            const add = code === 'Equal' ? 1 : -1;
-            player.playbackRateButton.controls.changeRateByAmount(add);
-          } else if(wrapper.classList.contains('ckin__fullscreen') && (key === 'ArrowLeft' || key === 'ArrowRight') && player.canSeek) {
-            if(key === 'ArrowLeft') {
-              appMediaPlaybackController.seekBackward({action: 'seekbackward'});
-            } else {
-              appMediaPlaybackController.seekForward({action: 'seekforward'});
-            }
+    }
+    if(player.listenKeyboardEvents) {
+      listenerSetter.add(getAppWindow().document)('keydown', (e) => {
+        if(overlayCounter.overlaysActive > 1 ||
+          player._inPip ||
+          getAppWindow().document.pictureInPictureElement === video ||
+          isEditableKeyboardTarget(e.target) ||
+          (player.listenKeyboardEvents === 'fullscreen' && !player.isFullScreen())) {
+          return;
+        }
+        const {key, code} = e;
+        const noModifiers = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+        let good = true;
+        if(code === 'KeyF') {
+          player.toggleFullScreen();
+        } else if(code === 'KeyM') {
+          appMediaPlaybackController.muted = !appMediaPlaybackController.muted;
+        } else if(code === 'Space' && player.canPause) {
+          player.togglePlay();
+        } else if(noModifiers && video.paused && player.canSeek && (key === '.' || code === 'Period')) {
+          stepVideoFrame(player, 1);
+        } else if(noModifiers && video.paused && player.canSeek && (key === ',' || code === 'Comma')) {
+          stepVideoFrame(player, -1);
+        } else if(e.altKey && (code === 'Equal' || code === 'Minus') && player.canSeek) {
+          const add = code === 'Equal' ? 1 : -1;
+          player.playbackRateButton.controls.changeRateByAmount(add);
+        } else if(wrapper.classList.contains('ckin__fullscreen') && (key === 'ArrowLeft' || key === 'ArrowRight') && player.canSeek) {
+          if(key === 'ArrowLeft') {
+            appMediaPlaybackController.seekBackward({action: 'seekbackward'});
           } else {
-            good = false;
+            appMediaPlaybackController.seekForward({action: 'seekforward'});
           }
-          if(good) {
-            cancelEvent(e);
-            return false;
-          }
-        });
-      }
+        } else {
+          good = false;
+        }
+        if(good) {
+          cancelEvent(e);
+          return false;
+        }
+      });
     }
     if(player.canPause) {
       player.speedDragHandler = createSpeedDragHandler({

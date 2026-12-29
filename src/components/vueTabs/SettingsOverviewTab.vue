@@ -73,11 +73,12 @@ const showInterfaceScaleSection = computed(() => matchesSettingsQuery([
 ], settingsSearchQuery.value, t));
 
 const showPremiumRow = computed(() => matchesSettingsQuery(['Premium.Boarding.Title'], settingsSearchQuery.value, t));
+const showBusinessRow = computed(() => matchesSettingsQuery(['Telegram Business'], settingsSearchQuery.value, (value) => value));
 const showStarsRow = computed(() => !!starsBalance.value && matchesSettingsQuery(['MenuTelegramStars'], settingsSearchQuery.value, t));
 const showTonRow = computed(() => showTonStars.value && matchesSettingsQuery(['MenuTelegramStarsTon'], settingsSearchQuery.value, t));
 const showSendGiftRow = computed(() => matchesSettingsQuery(['Chat.Menu.SendGift'], settingsSearchQuery.value, t));
 const showServicesSection = computed(() => !premiumBlocked.value && (
-  showPremiumRow.value || showStarsRow.value || showTonRow.value || showSendGiftRow.value
+  showPremiumRow.value || showBusinessRow.value || showStarsRow.value || showTonRow.value || showSendGiftRow.value
 ));
 
 let getAuthorizationsPromise;
@@ -295,6 +296,10 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
               .row-title {{ t('Premium.Boarding.Title') }}
               .row-title.row-title-right.row-title-right-secondary(v-if="premium") {{ t('TelegramPremiumSubscribedTitle') }}
             span.row-icon.tgico.star.row-icon-premium-color {{ getIconContent('star') }}
+          .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showBusinessRow" data-testid="settings-row-business" role="button" tabindex="0" @click="openNavigation('business')" @keydown="handleRowKeydown($event, () => openNavigation('business'))")
+            .row-title-row.row-row
+              .row-title Telegram Business
+            span.row-icon.tgico.tools {{ getIconContent('tools') }}
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showStarsRow" data-testid="settings-row-stars" role="button" tabindex="0" @click="settingsOverviewActions.stars" @keydown="handleRowKeydown($event, settingsOverviewActions.stars)")
             .row-title-row.row-row
               .row-title {{ t('MenuTelegramStars') }}

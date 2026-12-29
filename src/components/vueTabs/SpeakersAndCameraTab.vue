@@ -8,9 +8,23 @@ import callsController from '@lib/calls/callsController';
 import groupCallsController from '@lib/calls/groupCallsController';
 import shouldMirrorVideoTrack from '@lib/calls/helpers/shouldMirrorVideoTrack';
 import {applyCallOutputVolume, normalizeCallOutputVolume} from '@components/call/callSettingsController';
+import {
+  DEFAULT_PTT_SETTINGS,
+  capturePttShortcut,
+  formatPttShortcut,
+  getPushToTalkSettings,
+  resetPushToTalkShortcut,
+  setPushToTalkSettings,
+  subscribePushToTalkSettings
+} from '@components/groupCall/pttController';
 import SpeakersCameraDevicePicker from '@components/vueTabs/SpeakersCameraDevicePicker.vue';
 import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
-import {createSpeakersCameraState, getDeviceSettingKey} from '@components/vueTabs/speakersAndCameraModel';
+import {
+  PUSH_TO_TALK_DELAY_OPTIONS,
+  applyPttSettingsToState,
+  createSpeakersCameraState,
+  getDeviceSettingKey
+} from '@components/vueTabs/speakersAndCameraModel';
 import '@components/call/settingsPopup.scss';
 
 const props = defineProps({
@@ -20,13 +34,15 @@ const props = defineProps({
   getVideoConstraints: {type: Function, required: false},
   i18nAdapter: {type: Object, required: false},
   mediaDevices: {type: Object, required: false},
-  settingsAdapter: {type: Object, required: false}
+  settingsAdapter: {type: Object, required: false},
+  userPreferences: {type: Object, required: false}
 });
 const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
 const accountManager = props.accountManager || createManagerAccess().get('appAccountManager');
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const state = reactive(createSpeakersCameraState(settings.value));
+const pttPrefs = props.userPreferences;
+const state = reactive(createSpeakersCameraState(settings.value, true, getPushToTalkSettings(pttPrefs)));
 const languageVersion = ref(0);
 const videoElement = ref();
 const microphoneMeterOptions = reactive({deviceId: state.microphoneId || undefined});
@@ -69,6 +85,8 @@ const pickerTitle = computed(() => ({
   microphone: t('CallSettings.InputSection'),
   speaker: t('CallSettings.OutputSection')
 })[state.pickerKind] || '');
+const pttShortcutLabel = computed(() => formatPttShortcut(state.pttShortcut));
+const isDefaultPttShortcut = computed(() => state.pttShortcut === DEFAULT_PTT_SETTINGS.shortcut);
 
 function getChecked(event) {
   return event.currentTarget.checked;
@@ -85,6 +103,64 @@ function onSpeakerVolumeInput(event) {
   void settingsAdapter.setPath(['callDevices', 'speakerVolume'], nextVolume);
 }
 
+function onPttEnabledChange(event) {
+  const enabled = getChecked(event);
+  const next = setPushToTalkSettings({enabled}, pttPrefs);
+  applyPttSettingsToState(state, next);
+}
+
+function onPttDelayChange(event) {
+  const releaseDelayMs = Number(event.currentTarget.value);
+  const next = setPushToTalkSettings({releaseDelayMs}, pttPrefs);
+  applyPttSettingsToState(state, next);
+}
+
+function onPttCaptureKeydown(event) {
+  if(!state.pttCapturing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
+    stopPttCapture();
+    return;
+  }
+  const captured = capturePttShortcut(event);
+  if(!captured) return;
+  const next = setPushToTalkSettings({shortcut: captured}, pttPrefs);
+  applyPttSettingsToState(state, next);
+  stopPttCapture();
+}
+
+function stopPttCapture() {
+  if(!state.pttCapturing) return;
+  state.pttCapturing = false;
+  if(typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onPttCaptureKeydown, true);
+    window.removeEventListener('blur', stopPttCapture);
+  }
+}
+
+function togglePttCapture() {
+  if(state.pttCapturing) {
+    stopPttCapture();
+    return;
+  }
+  state.pttCapturing = true;
+  if(typeof window !== 'undefined') {
+    window.addEventListener('keydown', onPttCaptureKeydown, true);
+    window.addEventListener('blur', stopPttCapture);
+  }
+}
+
+function onResetPttShortcut() {
+  stopPttCapture();
+  const next = resetPushToTalkShortcut(pttPrefs);
+  applyPttSettingsToState(state, next);
+}
+
+const unsubscribePtt = subscribePushToTalkSettings((next) => {
+  applyPttSettingsToState(state, next);
+}, pttPrefs);
+
 watch(settings, (nextSettings) => controller.syncSettings(nextSettings));
 watch(() => state.microphoneId, (deviceId) => {
   microphoneMeterOptions.deviceId = deviceId || undefined;
@@ -99,6 +175,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopPttCapture();
+  unsubscribePtt();
   controller.dispose();
   lifecycle.dispose();
   if(videoElement.value) videoElement.value.srcObject = null;
@@ -160,6 +238,56 @@ div.speakers-camera-settings(
               .row-title.row-title-right.row-title-right-secondary {{ microphoneLabel }}
           .speakers-and-camera-meter-wrap(data-testid="speakers-camera-meter")
             MicrophoneLevelMeter(:options="microphoneMeterOptions")
+
+  .sidebar-left-section-container(data-testid="speakers-camera-ptt-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name Push-to-Talk
+          label.row.no-subtitle.hover-effect(data-testid="speakers-camera-ptt-toggle-row")
+            .row-title-row.row-row
+              .row-title Enable Push-to-Talk
+              .row-title.row-title-right
+                .checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="speakers-camera-ptt-enabled"
+                    :checked="state.pttEnabled"
+                    aria-label="Enable Push-to-Talk"
+                    @change="onPttEnabledChange"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          .speakers-camera-ptt-row(data-testid="speakers-camera-ptt-shortcut-row")
+            .speakers-camera-ptt-label Push-to-Talk Key
+            .speakers-camera-ptt-controls
+              button.speakers-camera-ptt-capture(
+                type="button"
+                data-testid="speakers-camera-ptt-shortcut"
+                :class="{'is-capturing': state.pttCapturing}"
+                :aria-pressed="state.pttCapturing"
+                :aria-label="state.pttCapturing ? 'Press keys...' : `Push-to-Talk Key: ${pttShortcutLabel}`"
+                @click="togglePttCapture"
+              ) {{ state.pttCapturing ? 'Press keys...' : pttShortcutLabel }}
+              button.speakers-camera-ptt-reset(
+                type="button"
+                data-testid="speakers-camera-ptt-reset"
+                :disabled="isDefaultPttShortcut && !state.pttCapturing"
+                @click="onResetPttShortcut"
+              ) {{ t('Reset') }}
+          .speakers-camera-ptt-row(data-testid="speakers-camera-ptt-delay-row")
+            label.speakers-camera-ptt-label(for="speakers-camera-ptt-delay") Release Delay
+            select#speakers-camera-ptt-delay.speakers-camera-ptt-select(
+              data-testid="speakers-camera-ptt-delay"
+              :value="String(state.pttReleaseDelayMs)"
+              aria-label="Release Delay"
+              @change="onPttDelayChange"
+            )
+              option(
+                v-for="option in PUSH_TO_TALK_DELAY_OPTIONS"
+                :key="option.value"
+                :value="String(option.value)"
+              ) {{ option.label }}
 
   .sidebar-left-section-container(data-testid="speakers-camera-camera-section")
     .sidebar-left
@@ -302,6 +430,58 @@ div.speakers-camera-settings(
 .speakers-camera-volume-slider {
   width: 100%;
   accent-color: var(--primary-color);
+}
+
+.speakers-camera-ptt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2-5) var(--ds-space-4);
+}
+
+.speakers-camera-ptt-label {
+  color: var(--primary-text-color);
+  font-size: var(--ds-text-md);
+}
+
+.speakers-camera-ptt-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.speakers-camera-ptt-capture,
+.speakers-camera-ptt-reset,
+.speakers-camera-ptt-select {
+  min-height: var(--ds-space-8);
+  padding: var(--ds-space-1) var(--ds-space-2-5);
+  border: var(--ds-border-subtle-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-chip);
+  color: var(--primary-text-color);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+}
+
+.speakers-camera-ptt-capture,
+.speakers-camera-ptt-reset {
+  cursor: pointer;
+}
+
+.speakers-camera-ptt-capture.is-capturing {
+  border: var(--ds-border-accent-strong);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--primary-color);
+}
+
+.speakers-camera-ptt-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.speakers-camera-ptt-select {
+  cursor: pointer;
 }
 
 @media (max-width: 560px) {

@@ -5,6 +5,7 @@ import {logger} from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import CallInstanceBase from '@lib/calls/callInstanceBase';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
+import {createPttController} from '@components/groupCall/pttController';
 import {e2eConferenceMethods} from '@lib/calls/groupCallInstance/e2eConference';
 import {mediaAndParticipantsMethods} from '@lib/calls/groupCallInstance/mediaAndParticipants';
 
@@ -48,9 +49,25 @@ export default class GroupCallInstance extends CallInstanceBase {
         this.cleanup();
       }
     });
+    this.pttController = createPttController({
+      groupCall: this,
+      ...(options?.pttOptions || {}),
+      onTalkingChange: (isTalking) => {
+        options?.pttOptions?.onTalkingChange?.(isTalking);
+        this.dispatchEvent('ptt', {isTalking});
+      }
+    });
+  }
+
+  destroy() {
+    this.cleanup();
   }
 
   cleanup() {
+    if(this.pttController) {
+      this.pttController.destroy();
+      this.pttController = undefined;
+    }
     this.stopE2eChainPolling();
     this.stopSsrcRecovery();
     if(this.onEncryptedGroupCallMessage) {
@@ -65,7 +82,7 @@ export default class GroupCallInstance extends CallInstanceBase {
   }
 
   get connectionState() {
-    return this.connections.main.connection.iceConnectionState;
+    return this.connections?.main?.connection?.iceConnectionState;
   }
 
   get state() {
@@ -103,6 +120,10 @@ export default class GroupCallInstance extends CallInstanceBase {
 
   get isMuted() {
     return this.state !== GROUP_CALL_STATE.UNMUTED;
+  }
+
+  get isPushToTalkTalking() {
+    return Boolean(this.pttController?.isTalking);
   }
 
   get isClosing() {

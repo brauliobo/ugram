@@ -159,6 +159,7 @@ class ChatInput {
   finishPeerChange(options) {
     const {peerId, startParam, middleware} = options;
     this.peerChanging = true;
+    this.quickReplyHelper?.hide();
     const {forwardElements, btnScheduled, replyKeyboard, sendMenu, goDownBtn, chatInput, botCommandsToggle, attachMenu} = this;
     const previousSendAs = this.sendAs;
     const sendAs = this.createSendAs();

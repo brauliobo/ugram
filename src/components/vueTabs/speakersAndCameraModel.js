@@ -1,3 +1,15 @@
+import {
+  DEFAULT_PTT_SETTINGS,
+  PTT_RELEASE_DELAY_OPTIONS,
+  getPushToTalkSettings,
+  normalizePttSettings
+} from '@components/groupCall/pttController';
+
+export const PUSH_TO_TALK_DELAY_OPTIONS = PTT_RELEASE_DELAY_OPTIONS.map((value) => ({
+  label: `${value} ms`,
+  value
+}));
+
 export function getDeviceSettingKey(kind) {
   switch(kind) {
     case 'speaker':
@@ -9,8 +21,9 @@ export function getDeviceSettingKey(kind) {
   }
 }
 
-export function createSpeakersCameraState(settings, acceptCalls = true) {
+export function createSpeakersCameraState(settings, acceptCalls = true, pttSettings = getPushToTalkSettings()) {
   const callDevices = settings.callDevices || {};
+  const ptt = normalizePttSettings(pttSettings || DEFAULT_PTT_SETTINGS);
   return {
     acceptCalls,
     acceptCallsSaving: false,
@@ -27,8 +40,19 @@ export function createSpeakersCameraState(settings, acceptCalls = true) {
     previewError: undefined,
     previewLoading: true,
     previewStream: undefined,
+    pttCapturing: false,
+    pttEnabled: ptt.enabled,
+    pttReleaseDelayMs: ptt.releaseDelayMs,
+    pttShortcut: ptt.shortcut,
     speakerId: callDevices.speakerId || ''
   };
+}
+
+export function applyPttSettingsToState(state, pttSettings) {
+  const ptt = normalizePttSettings(pttSettings);
+  state.pttEnabled = ptt.enabled;
+  state.pttShortcut = ptt.shortcut;
+  state.pttReleaseDelayMs = ptt.releaseDelayMs;
 }
 
 export function readAcceptCalls(pFlags) {

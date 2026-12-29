@@ -29,6 +29,9 @@ import {
   AppAddGroupToCommunityTab
 } from '@components/solidJsTabs/tabs/communityTabs';
 import {
+  AppTelegramBusinessTab
+} from '@components/solidJsTabs/tabs/businessTabs';
+import {
   AppArchiveSettingsTab,
   AppDataAndStorageTab,
   AppDownloadsTab,
@@ -55,6 +58,7 @@ export * from '@components/solidJsTabs/tabs/privacyTabs';
 export * from '@components/solidJsTabs/tabs/chatManagementTabs';
 export * from '@components/solidJsTabs/tabs/communityTabs';
 export * from '@components/solidJsTabs/tabs/settingsLeafTabs';
+export * from '@components/solidJsTabs/tabs/businessTabs';
 
 export const AppLanguageTab = scaffoldVueTab({
   title: 'Telegram.LanguageViewController',
@@ -121,6 +125,7 @@ function createSettingsNavigation(fromTab) {
     language: createSettingsTabOpener(fromTab, AppLanguageTab),
     keyboard: createSettingsTabOpener(fromTab, AppKeyboardShortcutsTab),
     downloads: createSettingsTabOpener(fromTab, AppDownloadsTab),
+    business: createSettingsTabOpener(fromTab, AppTelegramBusinessTab),
     activeSessions: ({authorizations, connectedBot, onClose}) => {
       void (async() => {
         if(!(await prepareSettingsSubTab(fromTab, AppActiveSessionsTab))) {

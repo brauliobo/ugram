@@ -23,6 +23,7 @@ import {ChatType} from '@components/chat/chatType';
 import deferredPromise from '@helpers/cancellablePromise';
 import idleController from '@helpers/idleController';
 import {maybeClearUndoHistory, processCurrentFormatting} from '@helpers/dom/markdown';
+import {applyEmoticonReplacementAtCaret} from '@helpers/dom/emoticonReplacer';
 import MarkupTooltip from '@components/chat/markupTooltip';
 import splitStringByLength from '@helpers/string/splitStringByLength';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
@@ -160,6 +161,19 @@ export const inputHandlerMethods = {
   },
 
   onMessageInput(e) {
+    if(
+      !this.processingDraftMessage &&
+      e &&
+      !e.isComposing &&
+      (!e.inputType || e.inputType === 'insertText' || e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') &&
+      this.chat?.appSettings?.emoji?.replaceEmoticons !== false
+    ) {
+      const emoticonResult = applyEmoticonReplacementAtCaret(this.messageInput);
+      if(emoticonResult.replaced) {
+        this.messageInputField?.updateInnerHTML?.();
+        this.messageInputField?.onFakeInput?.();
+      }
+    }
     const {value: richValue, entities: markdownEntities1, caretPos} = getRichValueWithCaret(this.messageInputField.input);
     const [value, markdownEntities] = parseMarkdown(richValue, markdownEntities1, true);
     const entities = mergeEntities(markdownEntities, parseEntities(value));

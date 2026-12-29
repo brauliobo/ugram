@@ -4,6 +4,7 @@ import AppSavedMusicTab from '../sidebarRight/tabs/savedMusic';
 import {ChatType} from './chatType';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {createChatAudioModel} from './audioModel';
+import {attachAudioPlaylist} from './audioPlaylist';
 import {mountChatAudioPlate} from './audioVue';
 
 export default function createChatAudio(appImManager, managers) {
@@ -37,5 +38,17 @@ export default function createChatAudio(appImManager, managers) {
     })
   });
   void managers;
-  return mountChatAudioPlate(model);
+  const plate = mountChatAudioPlate(model);
+  const playlist = attachAudioPlaylist({
+    host: plate.container,
+    model
+  });
+  return {
+    container: plate.container,
+    playlist,
+    destroy() {
+      playlist.destroy();
+      plate.destroy();
+    }
+  };
 }

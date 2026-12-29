@@ -23,6 +23,7 @@ import {PreloaderTsx} from '@components/putPreloader';
 import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {showPeerReport} from '@components/popups/reportAd';
+import {attachWebAppEventBridge} from '@components/webAppHandlers';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',
@@ -59,7 +60,43 @@ export default class WebApp {
       this.setHeaderColor();
       this.sendTheme();
     });
+    this.listenerSetter.add(rootScope)('attach_menu_bot', (attachMenuBot) => {
+      if(this.webViewOptions?.botId === attachMenuBot?.bot_id) {
+        this.attachMenuBot = attachMenuBot;
+      }
+    });
+    if(!this.joinChat && this.webViewResultUrl?._ === 'webViewResultUrl') {
+      const queryId = this.webViewResultUrl.query_id;
+      this.listenerSetter.add(rootScope)('web_view_result_sent', (_queryId) => {
+        if(queryId === _queryId) {
+          this.forceHide();
+        }
+      });
+    }
+    if(this.joinChat) {
+      this.listenerSetter.add(rootScope)('join_chat_webview_decision', this.onJoinChatWebViewDecision);
+    }
   }
+
+  onJoinChatWebViewDecision = (update) => {
+    if(!this.joinChat?.queryIds?.some((queryId) => String(queryId) === String(update.query_id))) {
+      return;
+    }
+    if(this.joinChatDecisionHandled) {
+      return;
+    }
+    if(update.result?._ === 'joinChatBotResultWebView') {
+      this.loadExternal(update.result.url);
+      return;
+    }
+    this.joinChatDecisionHandled = true;
+    this.forceHide();
+  };
+
+  onBackClick = () => {
+    this.telegramWebView?.dispatchWebViewEvent('back_button_pressed', undefined);
+    return false;
+  };
 
   getSameOrigin() {
     if(!this.webViewResultUrl?.pFlags?.same_origin) return;
@@ -202,7 +239,8 @@ export default class WebApp {
   sendTheme = () => this.telegramWebView?.dispatchWebViewEvent('theme_changed', {theme_params: this.getThemeParams()});
 
   setBodyColor = (color) => {
-    this.body.style.backgroundColor = color;
+    const resolved = typeof color === 'object' && color !== null ? color.color : color;
+    if(resolved) this.body.style.backgroundColor = resolved;
   };
 
   setHeaderColor = (color = this.lastHeaderColor || {color_key: 'bg_color'}) => {
@@ -240,7 +278,7 @@ export default class WebApp {
       web_app_open_link: ({url}) => safeWindowOpen(url),
       web_app_open_tg_link: ({path_full}) => void appImManager.openUrl('https://t.me' + path_full),
       web_app_request_theme: this.sendTheme,
-      web_app_set_background_color: this.setBodyColor,
+      web_app_set_background_color: ({color} = {}) => this.setBodyColor(color),
       web_app_set_header_color: this.setHeaderColor,
       web_app_setup_main_button: this.setMainButtonState,
       web_app_setup_secondary_button: this.setSecondaryButtonState,
@@ -254,6 +292,8 @@ export default class WebApp {
         this.footer.style.setProperty('--border-color', rgbaToHexa(border));
       }
     });
+    this.eventBridgeCleanup?.();
+    this.eventBridgeCleanup = attachWebAppEventBridge(this);
     return webView;
   }
 
@@ -295,26 +335,33 @@ export default class WebApp {
     this.setBodyColor(bodyColor ? rgbIntToHex(bodyColor) : this.getThemeParams().bg_color);
     this.setHeaderColor(headerColor ? {color: rgbIntToHex(headerColor)} : undefined);
     this.body.prepend(...[this.iconElement, webView.iframe].filter(Boolean));
-    if(this.webViewOptions.fullscreen || this.webViewResultUrl?.pFlags?.fullscreen) this.body.requestFullscreen?.().catch(() => webView.dispatchWebViewEvent('fullscreen_failed', {error: 'UNSUPPORTED'}));
+    if(this.webViewOptions.fullscreen || this.webViewResultUrl?.pFlags?.fullscreen) {
+      webView.dispatchEvent('web_app_request_fullscreen');
+    }
     await mountCallback?.();
     if(this.destroyed) return;
     webView.onMount();
-    if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) setTimeout(() => this.prolongWebView(), 50_000);
+    if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) {
+      this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
+    }
   }
 
   destroy() {
     if(this.destroyed) return;
     this.destroyed = true;
+    this.eventBridgeCleanup?.();
+    this.eventBridgeCleanup = undefined;
     this.telegramWebView?.destroy();
     this.listenerSetter.removeAll();
     this.footerCleanup?.();
     clearTimeout(this.reloadTimeout);
+    clearTimeout(this.prolongTimeout);
     this.body.replaceChildren();
   }
 
   prolongWebView() {
     this.managers.appAttachMenuBotsManager.prolongWebView({queryId: this.webViewResultUrl.query_id, ...this.webViewOptions}).then(() => {
-      if(!this.destroyed) setTimeout(() => this.prolongWebView(), 50_000);
+      if(!this.destroyed) this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }, (error) => {
       if(error?.type === 'QUERY_ID_INVALID') this.forceHide();
     });

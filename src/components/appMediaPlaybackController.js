@@ -15,6 +15,7 @@ import onMediaLoad from '@helpers/onMediaLoad';
 import EventListenerBase from '@helpers/eventListenerBase';
 import animationIntersector from '@components/animationIntersector';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import userPreferences from '@lib/userPreferences';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {pinObjectURL} from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
@@ -30,8 +31,18 @@ import {
   resolveMediaMetadataFields,
   SHOULD_USE_SAFARI_FIX
 } from '@components/appMediaPlaybackController/mediaMetadata';
+import {
+  advanceShuffleCycle,
+  collectRawPlaylistItems,
+  getLoaderSideItems,
+  jumpInActiveLoader,
+  pinShuffleCurrent,
+  resolvePlaylistTracks,
+  syncShuffleCycle
+} from '@components/chat/audioPlaylist';
 
 const SEEK_OFFSET = 10;
+const PLAYBACK_ORDER_NAMESPACE = 'audioPlaybackOrder';
 
 export class AppMediaPlaybackController extends EventListenerBase {
   constructor() {
@@ -47,6 +58,46 @@ export class AppMediaPlaybackController extends EventListenerBase {
       video: 1,
       audio: 1
     };
+    this._volume = 1;
+    this._boost = 0;
+    this._muted = false;
+    this._playbackRate = 1;
+    this._loop = false;
+    this._round = false;
+    const savedOrder = userPreferences.getNamespace(PLAYBACK_ORDER_NAMESPACE, {fallback: null});
+    this._shuffle = Boolean(savedOrder?.shuffle);
+    this._reverse = Boolean(savedOrder?.reverse);
+    this.shuffleState = null;
+    this.shuffleSeed = 0x9E3779B9;
+    this.isShuffleNavigating = false;
+    const properties = {};
+    ['volume', 'boost', 'muted', 'playbackRate', 'loop', 'round'].forEach((key) => {
+      const _key = '_' + key;
+      properties[key] = {
+        get: () => this[_key],
+        set: (value) => {
+          if(key === 'volume' || key === 'boost') {
+            value = clamp(value, 0, 1);
+          }
+          if(this[_key] === value) {
+            return;
+          }
+          this[_key] = value;
+          if(this.playingMedia && (key !== 'loop' || this.playingMediaType === 'audio') && key !== 'round') {
+            if(key === 'volume' || key === 'muted' || key === 'boost') {
+              this.applyVolumeToMedia(this.playingMedia, this.getVolumeForType(this.playingMediaType), this.muted, this.playingMediaType);
+            } else {
+              this.playingMedia[key] = value;
+            }
+          }
+          if(key === 'playbackRate' && this.playingMediaType !== undefined) {
+            this.playbackRates[this.playingMediaType] = value;
+          }
+          this.dispatchPlaybackParams();
+        }
+      };
+    });
+    Object.defineProperties(this, properties);
     this.mediaGainMap = new WeakMap();
     this.setMediaMetadata = createMediaMetadataObjectURLPins();
 
@@ -114,16 +165,16 @@ export class AppMediaPlaybackController extends EventListenerBase {
         this.setMedia(media, message);
         const verify = (element) => element.mid === mid && element.peerId === peerId;
         const listLoader = this.listLoader;
-        const current = listLoader.current;
-        if(!current || !verify(current)) {
+        const current = listLoader?.current;
+        if(listLoader && (!current || !verify(current))) {
           let jumpLength;
           for(const withOtherSide of [false, true]) {
-            const previous = listLoader.getPrevious(withOtherSide);
+            const previous = getLoaderSideItems(listLoader, false, withOtherSide);
             let idx = previous.findIndex(verify);
             if(idx !== -1) {
               jumpLength = -(previous.length - idx);
             } else {
-              const next = listLoader.getNext(withOtherSide);
+              const next = getLoaderSideItems(listLoader, true, withOtherSide);
               idx = next.findIndex(verify);
               if(idx !== -1) {
                 jumpLength = idx + 1;
@@ -139,12 +190,16 @@ export class AppMediaPlaybackController extends EventListenerBase {
             this.setTargets({peerId, mid});
           }
         }
+        if(this.shuffle && !this.isShuffleNavigating) {
+          this.syncShuffleCurrent({peerId, mid});
+        }
       }
       setTimeout(() => {
         if(this.playingMedia !== media) {
           return;
         }
         this.dispatchEvent('play', this.getPlayingDetails());
+        this.dispatchEvent('playlistChange', this.getPlaylistTracks());
         this.pauseMediaInOtherTabs();
       }, 0);
     };
@@ -159,9 +214,24 @@ export class AppMediaPlaybackController extends EventListenerBase {
       }
       this.onPause(e);
       const listLoader = this.listLoader;
-      if(this.lockedSwitchers ||
-        (!this.round && listLoader.current && !listLoader.getNext(false).length) ||
-        !listLoader.getNext(true).length ||
+      if(this.lockedSwitchers || !listLoader) {
+        this.stop();
+        this.dispatchEvent('stop');
+        return;
+      }
+      if(this.playingMediaType === 'audio' && this.shuffle) {
+        if(!this.stepShuffle(1, {allowWrap: !!this.round})) {
+          this.stop();
+          this.dispatchEvent('stop');
+        }
+        return;
+      }
+      const isReverseAudio = this.playingMediaType === 'audio' && this.reverse;
+      const directItems = getLoaderSideItems(listLoader, !isReverseAudio, false);
+      const allItems = getLoaderSideItems(listLoader, !isReverseAudio, true);
+      const hasWrapTargets = this.round && this.playingMediaType === 'audio' && this.getRawPlaylistItems().length > 1;
+      if((!this.round && listLoader.current && !directItems.length) ||
+        (!allItems.length && !hasWrapTargets) ||
         !this.next()) {
         this.stop();
         this.dispatchEvent('stop');
@@ -201,9 +271,9 @@ export class AppMediaPlaybackController extends EventListenerBase {
 
     this.playItem = (item) => {
       const {peerId, mid} = item;
-      const isScheduled = this.searchContext.isScheduled;
+      const isScheduled = !!this.searchContext?.isScheduled;
       const media = this.getMedia(peerId, mid, isScheduled);
-      media.play();
+      media?.play();
       setTimeout(() => {
         this.resolveWaitingForLoadMedia(peerId, mid, isScheduled);
       }, 0);
@@ -215,7 +285,15 @@ export class AppMediaPlaybackController extends EventListenerBase {
         return;
       }
       if(this.playingMediaType === 'audio') {
-        return listLoader.goRound(length, dispatchJump);
+        if(typeof listLoader.goRound === 'function') {
+          return listLoader.goRound(length, dispatchJump);
+        }
+        if(length > 0 && !listLoader.next?.length && listLoader.previous?.length) {
+          return listLoader.go(-listLoader.previous.length, dispatchJump);
+        }
+        if(length < 0 && !listLoader.previous?.length && listLoader.next?.length) {
+          return listLoader.go(listLoader.next.length, dispatchJump);
+        }
       }
       return listLoader.go(length, dispatchJump);
     };
@@ -228,12 +306,12 @@ export class AppMediaPlaybackController extends EventListenerBase {
     this.browserSeekTo = this.bindBrowserCallback((video, details) => this.seekTo(details, video));
     this.browserNext = this.bindBrowserCallback((video) => video || this.next());
     this.browserPrevious = this.bindBrowserCallback((video) => video ? this.seekToStart(video) : this.previous());
-    this.next = () => this.go(1);
+    this.next = () => this.stepDirection(1);
     this.previous = () => {
       if(this.seekToStart(this.playingMedia)) {
         return;
       }
-      return this.go(-1);
+      return this.stepDirection(-1);
     };
   }
 
@@ -281,42 +359,6 @@ export class AppMediaPlaybackController extends EventListenerBase {
         this.pip.pause();
       }
     });
-    const properties = {};
-    const keys = [
-      'volume',
-      'boost',
-      'muted',
-      'playbackRate',
-      'loop',
-      'round'
-    ];
-    keys.forEach((key) => {
-      const _key = '_' + key;
-      properties[key] = {
-        get: () => this[_key],
-        set: (value) => {
-          if(key === 'volume' || key === 'boost') {
-            value = clamp(value, 0, 1);
-          }
-          if(this[_key] === value) {
-            return;
-          }
-          this[_key] = value;
-          if(this.playingMedia && (key !== 'loop' || this.playingMediaType === 'audio') && key !== 'round') {
-            if(key === 'volume' || key === 'muted' || key === 'boost') {
-              this.applyVolumeToMedia(this.playingMedia, this.getVolumeForType(this.playingMediaType), this.muted, this.playingMediaType);
-            } else {
-              this.playingMedia[key] = value;
-            }
-          }
-          if(key === 'playbackRate' && this.playingMediaType !== undefined) {
-            this.playbackRates[this.playingMediaType] = value;
-          }
-          this.dispatchPlaybackParams();
-        }
-      };
-    });
-    Object.defineProperties(this, properties);
     this.addEventListener('play', (details) => {
       if(details.doc.type === 'round') {
         animationIntersector.toggleMediaPause(false);
@@ -347,19 +389,159 @@ export class AppMediaPlaybackController extends EventListenerBase {
     applyVolumeToMedia(this, media, volume, muted, mediaType);
   }
 
-  getPlaybackParams() {
-    const {volume, boost, muted, playbackRate, playbackRates, loop, round} = this;
-    return {volume, boost, muted, playbackRate, playbackRates, loop, round};
+  stepDirection(dir) {
+    if(this.lockedSwitchers || !this.listLoader) {
+      return;
+    }
+    if(this.playingMediaType === 'audio') {
+      if(this.shuffle) {
+        return this.stepShuffle(dir, {allowWrap: true});
+      }
+      if(this.reverse) {
+        return this.go(-dir);
+      }
+    }
+    return this.go(dir);
   }
 
-  setPlaybackParams(params) {
-    this.playbackRates = params.playbackRates;
+  get shuffle() {
+    return !!this._shuffle;
+  }
+
+  set shuffle(value) {
+    this.setOrderFlag('_shuffle', value, false);
+  }
+
+  get reverse() {
+    return !!this._reverse;
+  }
+
+  set reverse(value) {
+    this.setOrderFlag('_reverse', value, true);
+  }
+
+  setOrderFlag(prop, value, notifyPlaylist) {
+    const next = !!value;
+    if(this[prop] === next) {
+      return;
+    }
+    this[prop] = next;
+    this.shuffleState = null;
+    userPreferences.patchNamespace(PLAYBACK_ORDER_NAMESPACE, {
+      shuffle: !!this._shuffle,
+      reverse: !!this._reverse
+    });
+    this.dispatchPlaybackParams();
+    if(notifyPlaylist) {
+      this.dispatchEvent('playlistChange', this.getPlaylistTracks());
+    }
+  }
+
+  setShuffleSeed(seed) {
+    this.shuffleSeed = (seed >>> 0) || 1;
+    this.shuffleState = null;
+  }
+
+  getActiveListLoader() {
+    const listLoader = this.listLoader;
+    return listLoader?.otherSideLoader?.current ? listLoader.otherSideLoader : listLoader;
+  }
+
+  getRawPlaylistItems() {
+    return collectRawPlaylistItems(this.getActiveListLoader(), this.getPlayingDetails()?.message);
+  }
+
+  getOrderedPlaylistItems() {
+    const items = this.getRawPlaylistItems();
+    return this.reverse ? items.slice().reverse() : items;
+  }
+
+  getPlaylistTracks() {
+    return resolvePlaylistTracks({
+      items: this.getOrderedPlaylistItems(),
+      activeMessage: this.getPlayingDetails()?.message,
+      playingMedia: this.playingMedia,
+      isScheduled: !!this.searchContext?.isScheduled,
+      getMedia: (peerId, mid, isScheduled) => this.getMedia(peerId, mid, isScheduled),
+      mediaDetails: this.mediaDetails,
+      getMessageByPeer: apiManagerProxy.getMessageByPeer?.bind(apiManagerProxy),
+      getMediaFromMessage
+    });
+  }
+
+  syncShuffleState(items = this.getRawPlaylistItems()) {
+    const currentItem = this.getActiveListLoader()?.current || this.getPlayingDetails()?.message;
+    this.shuffleState = syncShuffleCycle(this.shuffleState, items, currentItem, this.shuffleSeed);
+    return this.shuffleState;
+  }
+
+  syncShuffleCurrent(target) {
+    pinShuffleCurrent(this.syncShuffleState(), target);
+  }
+
+  stepShuffle(direction, {allowWrap = true} = {}) {
+    const items = this.getRawPlaylistItems();
+    const target = advanceShuffleCycle(this.syncShuffleState(items), items, direction, this.shuffleSeed, allowWrap);
+    return target ? this.runShuffleJump(target) : undefined;
+  }
+
+  runShuffleJump(target) {
+    this.isShuffleNavigating = true;
+    try {
+      return this.jumpToPlaylistItem(target);
+    } finally {
+      this.isShuffleNavigating = false;
+    }
+  }
+
+  jumpToPlaylistItem(target) {
+    if(!target || this.lockedSwitchers) {
+      return undefined;
+    }
+    const activeLoader = this.getActiveListLoader();
+    if(!activeLoader) {
+      this.playItem(target);
+      return target;
+    }
+    return jumpInActiveLoader(activeLoader, target, (item) => {
+      const media = this.getMedia(item.peerId, item.mid, !!this.searchContext?.isScheduled);
+      if(!media || media !== this.playingMedia || media.paused) {
+        this.playItem(item);
+      }
+    });
+  }
+
+  playTrackByIndex(idx) {
+    if(!Number.isInteger(idx) || idx < 0 || this.lockedSwitchers) {
+      return undefined;
+    }
+    const target = this.getOrderedPlaylistItems()[idx];
+    if(!target) {
+      return undefined;
+    }
+    if(this.shuffle) {
+      this.syncShuffleCurrent(target);
+    }
+    return this.runShuffleJump(target);
+  }
+
+  getPlaybackParams() {
+    const {volume, boost, muted, playbackRate, playbackRates, loop, round, shuffle, reverse} = this;
+    return {volume, boost, muted, playbackRate, playbackRates, loop, round, shuffle: !!shuffle, reverse: !!reverse};
+  }
+
+  setPlaybackParams(params = {}) {
+    this.playbackRates = params.playbackRates ?? this.playbackRates;
     this._volume = clamp(params.volume ?? 1, 0, 1);
     this._boost = clamp(params.boost ?? Math.max((params.volume ?? 1) - 1, 0), 0, 1);
     this._muted = params.muted;
     this._playbackRate = params.playbackRate;
     this._loop = params.loop;
     this._round = params.round;
+    const savedOrder = userPreferences.getNamespace(PLAYBACK_ORDER_NAMESPACE, {fallback: null});
+    this._shuffle = Boolean(params.shuffle !== undefined ? params.shuffle : savedOrder?.shuffle);
+    this._reverse = Boolean(params.reverse !== undefined ? params.reverse : savedOrder?.reverse);
+    this.shuffleState = null;
   }
 
   addMedia(args) {
@@ -659,6 +841,12 @@ export class AppMediaPlaybackController extends EventListenerBase {
         onJump: (item) => {
           this.playItem(item);
         },
+        onLoadedMore: () => {
+          if(this.shuffle) {
+            this.syncShuffleState();
+          }
+          this.dispatchEvent('playlistChange', this.getPlaylistTracks());
+        },
         onEmptied: () => {
           this.dispatchEvent('stop');
           this.stop();
@@ -668,6 +856,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     } else {
       listLoader.reset();
     }
+    this.shuffleState = null;
     if(listLoader instanceof SearchListLoader) {
       const reverse = this.searchContext.folderId !== undefined ? false : true;
       listLoader.setSearchContext(this.searchContext);
@@ -680,6 +869,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     listLoader.setCurrent(current);
     listLoader.load(true);
     listLoader.load(false);
+    this.dispatchEvent('playlistChange', this.getPlaylistTracks());
   }
 
   getPlaybackMediaTypeFromMessage(message) {

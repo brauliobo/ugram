@@ -11,12 +11,56 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {
   attachRecordingDismissGuards,
   checkCanStartRecording,
+  formatTrimmedDuration,
+  getTrimBoundsSec,
   handleRecorderStartError
 } from '@components/chat/recording/parts/shared';
 
 export const voiceRecordingMethods = {
+  getVoicePreviewDurationSec() {
+    if(this.playbackAudio && this.playbackAudio.duration && isFinite(this.playbackAudio.duration)) {
+      return this.playbackAudio.duration;
+    }
+    return this.recordAccumulatedMs / 1000;
+  },
+
+  updateVoiceTrimTimer() {
+    const totalSec = this.getVoicePreviewDurationSec();
+    const bounds = getTrimBoundsSec(this.getTrimRange(), totalSec);
+    if(bounds.isTrimmed) {
+      this.voiceRecordingPanel?.setTimer(formatTrimmedDuration(bounds.durationSec));
+    } else {
+      this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(this.recordAccumulatedMs));
+    }
+  },
+
+  onVoiceTrimRangeChanged(normalized, activeEdge) {
+    if(!this.playbackAudio || !this.playbackAudio.duration || isNaN(this.playbackAudio.duration)) {
+      this.updateVoiceTrimTimer();
+      return;
+    }
+    const audio = this.playbackAudio;
+    const bounds = getTrimBoundsSec(normalized, audio.duration);
+    if(activeEdge === 'start' && audio.currentTime < bounds.startSec) {
+      audio.currentTime = bounds.startSec;
+    } else if(activeEdge === 'end' && audio.currentTime > bounds.endSec) {
+      audio.currentTime = Math.max(bounds.startSec, bounds.endSec);
+    } else if(audio.currentTime < bounds.startSec || audio.currentTime > bounds.endSec) {
+      audio.currentTime = Math.max(bounds.startSec, Math.min(bounds.endSec, audio.currentTime));
+    }
+    const progress = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
+    this.voiceRecordingPanel?.setPlaybackProgress(progress);
+    if(audio.paused) {
+      this.updateVoiceTrimTimer();
+    } else if(bounds.isTrimmed) {
+      this.voiceRecordingPanel?.setTimer(
+        formatTrimmedDuration(Math.max(0, audio.currentTime - bounds.startSec))
+      );
+    }
+  },
+
   // Click-to-seek from the waveform. progress is 0..1 along the bars.
-  // If audio hasn't been decoded yet we kick playback off at that offset.
+  // Clamped to the active trim range [startRatio, endRatio].
   onPlaybackSeek(progress) {
     if(!this.recordPaused) {
       return;
@@ -27,17 +71,22 @@ export const voiceRecordingMethods = {
       this.onVideoPlaybackSeek(progress);
       return;
     }
+    const trim = this.getTrimRange();
+    const clampedProgress = Math.max(trim.startRatio, Math.min(trim.endRatio, progress));
     if(this.playbackAudio && this.playbackAudio.duration && !isNaN(this.playbackAudio.duration)) {
-      const target = Math.max(0, Math.min(this.playbackAudio.duration, progress * this.playbackAudio.duration));
+      const target = Math.max(
+        0,
+        Math.min(this.playbackAudio.duration, clampedProgress * this.playbackAudio.duration)
+      );
       this.playbackAudio.currentTime = target;
-      this.voiceRecordingPanel?.setPlaybackProgress(progress);
+      this.voiceRecordingPanel?.setPlaybackProgress(clampedProgress);
       if(this.playbackAudio.paused) {
         this.playbackAudio.play().catch(() => {});
       }
       return;
     }
     // No audio yet — start playback and seek once metadata is available.
-    this.startPlaybackFromSnapshot(progress);
+    this.startPlaybackFromSnapshot(clampedProgress);
   },
 
   async startPlaybackFromSnapshot(seekProgress) {
@@ -50,9 +99,10 @@ export const voiceRecordingMethods = {
     }
     // Tear down any prior playback before decoding the fresh snapshot.
     this.stopPlayback();
+    const urlScope = this.getPlaybackUrlScope();
     try {
       const {blob} = await opusDecodeController.decode(snapshot, false);
-      const url = URL.createObjectURL(blob);
+      const url = urlScope.create(blob);
       this.playbackObjectUrl = url;
     } catch(err) {
       console.error('[ChatInput] voice playback decode error:', err);
@@ -60,12 +110,44 @@ export const voiceRecordingMethods = {
     }
     if(!this.recordPaused) {
       // Recording was resumed while we were decoding — drop the result.
-      this.playbackObjectUrl && URL.revokeObjectURL(this.playbackObjectUrl);
-      this.playbackObjectUrl = undefined;
+      if(this.playbackObjectUrl) {
+        urlScope.release(this.playbackObjectUrl);
+        this.playbackObjectUrl = undefined;
+      }
       return;
     }
     const audio = this.playbackAudio = new Audio(this.playbackObjectUrl);
     audio.preload = 'auto';
+
+    const enforcePlaybackRange = () => {
+      if(this.playbackAudio !== audio || !audio.duration || isNaN(audio.duration)) {
+        return false;
+      }
+      const bounds = getTrimBoundsSec(this.getTrimRange(), audio.duration);
+      if(audio.currentTime < bounds.startSec - 0.02) {
+        audio.currentTime = bounds.startSec;
+      }
+      if(bounds.endSec > bounds.startSec && audio.currentTime >= bounds.endSec) {
+        audio.pause();
+        audio.currentTime = bounds.startSec;
+        this.voiceRecordingPanel?.setPlaying(false);
+        this.voiceRecordingPanel?.setPlaybackProgress(bounds.isTrimmed ? bounds.startRatio : undefined);
+        this.updateVoiceTrimTimer();
+        cancelAnimationFrame(this.playbackRafId);
+        return true;
+      }
+      const progress = audio.currentTime / audio.duration;
+      this.voiceRecordingPanel?.setPlaybackProgress(progress);
+      if(bounds.isTrimmed) {
+        this.voiceRecordingPanel?.setTimer(
+          formatTrimmedDuration(Math.max(0, audio.currentTime - bounds.startSec))
+        );
+      } else {
+        this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(audio.currentTime * 1000));
+      }
+      return false;
+    };
+
     const onTick = () => {
       if(this.playbackAudio !== audio) {
         return;
@@ -74,12 +156,22 @@ export const voiceRecordingMethods = {
         this.playbackRafId = requestAnimationFrame(onTick);
         return;
       }
-      const progress = audio.currentTime / audio.duration;
-      this.voiceRecordingPanel?.setPlaybackProgress(progress);
-      this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(audio.currentTime * 1000));
+      if(enforcePlaybackRange()) {
+        return;
+      }
       this.playbackRafId = requestAnimationFrame(onTick);
     };
+
+    audio.addEventListener('timeupdate', () => {
+      enforcePlaybackRange();
+    });
     audio.addEventListener('play', () => {
+      if(audio.duration && !isNaN(audio.duration)) {
+        const bounds = getTrimBoundsSec(this.getTrimRange(), audio.duration);
+        if(audio.currentTime < bounds.startSec || audio.currentTime >= bounds.endSec - 0.03) {
+          audio.currentTime = bounds.startSec;
+        }
+      }
       this.voiceRecordingPanel?.setPlaying(true);
       cancelAnimationFrame(this.playbackRafId);
       this.playbackRafId = requestAnimationFrame(onTick);
@@ -90,21 +182,30 @@ export const voiceRecordingMethods = {
     });
     audio.addEventListener('ended', () => {
       this.voiceRecordingPanel?.setPlaying(false);
-      this.voiceRecordingPanel?.setPlaybackProgress(undefined);
-      this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(this.recordAccumulatedMs));
+      const trim = this.getTrimRange();
+      this.voiceRecordingPanel?.setPlaybackProgress(trim.isTrimmed ? trim.startRatio : undefined);
+      this.updateVoiceTrimTimer();
       cancelAnimationFrame(this.playbackRafId);
     });
-    if(seekProgress != null) {
-      const seek = () => {
-        if(audio.duration && !isNaN(audio.duration)) {
-          audio.currentTime = Math.max(0, Math.min(audio.duration, seekProgress * audio.duration));
-          this.voiceRecordingPanel?.setPlaybackProgress(seekProgress);
-          audio.removeEventListener('loadedmetadata', seek);
-        }
-      };
-      audio.addEventListener('loadedmetadata', seek);
-      seek();
-    }
+
+    const applyInitialPosition = () => {
+      if(!audio.duration || isNaN(audio.duration)) {
+        return;
+      }
+      const bounds = getTrimBoundsSec(this.getTrimRange(), audio.duration);
+      const targetProgress = seekProgress != null ?
+        Math.max(bounds.startRatio, Math.min(bounds.endRatio, seekProgress)) :
+        bounds.startRatio;
+      audio.currentTime = Math.max(
+        bounds.startSec,
+        Math.min(bounds.endSec, targetProgress * audio.duration)
+      );
+      this.voiceRecordingPanel?.setPlaybackProgress(targetProgress);
+      audio.removeEventListener('loadedmetadata', applyInitialPosition);
+    };
+    audio.addEventListener('loadedmetadata', applyInitialPosition);
+    applyInitialPosition();
+
     audio.play().catch((err) => {
       console.error('[ChatInput] voice playback play() error:', err);
       this.stopPlayback();
@@ -151,7 +252,7 @@ export const voiceRecordingMethods = {
     }
     if(this.playbackObjectUrl) {
       try {
-        URL.revokeObjectURL(this.playbackObjectUrl);
+        (this.playbackUrlScope || this.getPlaybackUrlScope?.())?.release(this.playbackObjectUrl);
       } catch(err) {
         void err;
       }
@@ -195,6 +296,7 @@ export const voiceRecordingMethods = {
       this.recordCanceled = false;
       this.recordPaused = false;
       this.recordAccumulatedMs = 0;
+      this.resetTrimRange();
       this.setRecording(true);
       this.voiceRecordingPanel?.setMode('recording');
       this.voiceRecordingPanel?.clearPeaks();

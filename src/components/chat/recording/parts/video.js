@@ -10,10 +10,50 @@ import {
   VIDEO_RECORD_MAX_MS,
   attachRecordingDismissGuards,
   checkCanStartRecording,
+  computeMinTrimSpanRatio,
+  formatTrimmedDuration,
+  getTrimBoundsSec,
   handleRecorderStartError
 } from '@components/chat/recording/parts/shared';
 
 export const videoRecordingMethods = {
+  updateVideoTrimTimer() {
+    const dur = this.getVideoPreviewDurationSec();
+    const bounds = getTrimBoundsSec(this.getTrimRange(), dur);
+    if(bounds.isTrimmed) {
+      this.voiceRecordingPanel?.setTimer(formatTrimmedDuration(bounds.durationSec));
+    } else {
+      this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(this.recordAccumulatedMs));
+    }
+  },
+
+  onVideoTrimRangeChanged(normalized, activeEdge) {
+    const video = this.videoRecordingPanel?.previewVideo;
+    const dur = this.getVideoPreviewDurationSec();
+    if(!video || video.srcObject || !video.src || !dur) {
+      this.updateVideoTrimTimer();
+      return;
+    }
+    const bounds = getTrimBoundsSec(normalized, dur);
+    if(activeEdge === 'start' && video.currentTime < bounds.startSec) {
+      video.currentTime = bounds.startSec;
+    } else if(activeEdge === 'end' && video.currentTime > bounds.endSec) {
+      video.currentTime = Math.max(bounds.startSec, bounds.endSec);
+    } else if(video.currentTime < bounds.startSec || video.currentTime > bounds.endSec) {
+      video.currentTime = Math.max(bounds.startSec, Math.min(bounds.endSec, video.currentTime));
+    }
+    const progress = Math.max(0, Math.min(1, video.currentTime / dur));
+    this.voiceRecordingPanel?.setPlaybackProgress(progress);
+    this.videoRecordingPanel?.setProgress(progress);
+    if(video.paused) {
+      this.updateVideoTrimTimer();
+    } else if(bounds.isTrimmed) {
+      this.voiceRecordingPanel?.setTimer(
+        formatTrimmedDuration(Math.max(0, video.currentTime - bounds.startSec))
+      );
+    }
+  },
+
   onVideoPauseToggleClick() {
     if(!this.videoRecorder) {
       return;
@@ -24,6 +64,7 @@ export const videoRecordingMethods = {
         return;
       }
       this.stopVideoPlayback();
+      this.resetTrimRange();
       this.videoRecorder.resume();
       this.recordPaused = false;
       this.recordStartTime = Date.now();
@@ -42,6 +83,10 @@ export const videoRecordingMethods = {
       if(fullPeaks && fullPeaks.length) {
         this.voiceRecordingPanel?.setPeaks(fullPeaks);
       }
+      const minSpanRatio = computeMinTrimSpanRatio(this.recordAccumulatedMs);
+      this.voiceRecordingPanel?.setTrimMinSpanRatio(minSpanRatio);
+      this.videoRecordingPanel?.setTrimMinSpanRatio(minSpanRatio);
+      this.videoRecordingPanel?.setDuration(this.recordAccumulatedMs / 1000);
       this.voiceRecordingPanel?.setMode('paused');
       this.voiceRecordingPanel?.setPlaybackProgress(undefined);
       this.voiceRecordingPanel?.setSeekable(true);
@@ -57,6 +102,11 @@ export const videoRecordingMethods = {
     const video = this.videoRecordingPanel.previewVideo;
     if(!video.srcObject && video.src) {
       if(video.paused) {
+        const dur = this.getVideoPreviewDurationSec();
+        const bounds = getTrimBoundsSec(this.getTrimRange(), dur);
+        if(dur > 0 && (video.currentTime < bounds.startSec || video.currentTime >= bounds.endSec - 0.03)) {
+          video.currentTime = bounds.startSec;
+        }
         video.play().catch(() => {});
       } else {
         video.pause();
@@ -74,13 +124,13 @@ export const videoRecordingMethods = {
     return this.recordAccumulatedMs / 1000;
   },
 
-  startVideoPlaybackFromSnapshot() {
+  startVideoPlaybackFromSnapshot(seekProgress) {
     const snapshot = this.videoRecorder?.getSnapshot();
     if(!snapshot || !snapshot.size || !this.videoRecordingPanel) {
       return;
     }
     this.stopVideoPlayback();
-    this.videoPlaybackObjectUrl = URL.createObjectURL(snapshot);
+    this.videoPlaybackObjectUrl = this.getPlaybackUrlScope().create(snapshot);
     const video = this.videoRecordingPanel.previewVideo;
     video.srcObject = null;
     video.muted = false;
@@ -92,17 +142,33 @@ export const videoRecordingMethods = {
       this.videoRecordingPanel?.setPlaying(p);
       this.voiceRecordingPanel?.setPlaying(p);
     };
+    const syncAndConstrainLoop = () => {
+      const dur = this.getVideoPreviewDurationSec();
+      if(!dur) {
+        return;
+      }
+      const bounds = getTrimBoundsSec(this.getTrimRange(), dur);
+      if(video.currentTime < bounds.startSec - 0.02) {
+        video.currentTime = bounds.startSec;
+      } else if(bounds.endSec > bounds.startSec && video.currentTime >= bounds.endSec - 0.02) {
+        video.currentTime = bounds.startSec;
+      }
+      const progress = Math.max(0, Math.min(1, video.currentTime / dur));
+      this.voiceRecordingPanel?.setPlaybackProgress(progress);
+      this.videoRecordingPanel?.setProgress(progress);
+      if(bounds.isTrimmed) {
+        this.voiceRecordingPanel?.setTimer(
+          formatTrimmedDuration(Math.max(0, video.currentTime - bounds.startSec))
+        );
+      } else {
+        this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(video.currentTime * 1000));
+      }
+    };
     const tick = () => {
       if(this.videoPlaybackRafId === undefined) {
         return;
       }
-      const dur = this.getVideoPreviewDurationSec();
-      if(dur) {
-        const progress = Math.max(0, Math.min(1, video.currentTime / dur));
-        this.voiceRecordingPanel?.setPlaybackProgress(progress);
-        this.videoRecordingPanel?.setProgress(progress);
-        this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(video.currentTime * 1000));
-      }
+      syncAndConstrainLoop();
       this.videoPlaybackRafId = requestAnimationFrame(tick);
     };
     const startTick = () => {
@@ -116,6 +182,26 @@ export const videoRecordingMethods = {
         this.videoPlaybackRafId = undefined;
       }
     };
+    const applyInitialPosition = () => {
+      const dur = this.getVideoPreviewDurationSec();
+      if(!dur) {
+        return;
+      }
+      this.videoRecordingPanel?.setDuration(dur);
+      const bounds = getTrimBoundsSec(this.getTrimRange(), dur);
+      const targetProgress = seekProgress != null ?
+        Math.max(bounds.startRatio, Math.min(bounds.endRatio, seekProgress)) :
+        bounds.startRatio;
+      video.currentTime = Math.max(bounds.startSec, Math.min(bounds.endSec, targetProgress * dur));
+      this.voiceRecordingPanel?.setPlaybackProgress(targetProgress);
+      this.videoRecordingPanel?.setProgress(targetProgress);
+    };
+    video.onloadedmetadata = () => {
+      applyInitialPosition();
+    };
+    video.ontimeupdate = () => {
+      syncAndConstrainLoop();
+    };
     video.onplay = () => {
       setPlaying(true);
       startTick();
@@ -125,12 +211,23 @@ export const videoRecordingMethods = {
       stopTick();
     };
     video.onended = () => {
-      setPlaying(false);
-      stopTick();
-      this.voiceRecordingPanel?.setPlaybackProgress(undefined);
-      this.voiceRecordingPanel?.setTimer(this.formatRecordingTimer(this.recordAccumulatedMs));
-      this.videoRecordingPanel?.setProgress(this.recordAccumulatedMs / VIDEO_RECORD_MAX_MS);
+      if(!this.recordPaused || this.recordingType !== 'video') {
+        setPlaying(false);
+        stopTick();
+        return;
+      }
+      const dur = this.getVideoPreviewDurationSec();
+      const bounds = getTrimBoundsSec(this.getTrimRange(), dur);
+      video.currentTime = bounds.startSec;
+      this.voiceRecordingPanel?.setPlaybackProgress(bounds.startRatio);
+      this.videoRecordingPanel?.setProgress(bounds.startRatio);
+      video.play().catch(() => {
+        setPlaying(false);
+        stopTick();
+        this.updateVideoTrimTimer();
+      });
     };
+    applyInitialPosition();
     video.play().catch(() => {
       this.stopVideoPlayback();
     });
@@ -150,13 +247,15 @@ export const videoRecordingMethods = {
     } catch(err) {
       void err;
     }
+    video.onloadedmetadata = null;
+    video.ontimeupdate = null;
     video.onplay = null;
     video.onpause = null;
     video.onended = null;
     video.muted = true;
     if(this.videoPlaybackObjectUrl) {
       try {
-        URL.revokeObjectURL(this.videoPlaybackObjectUrl);
+        (this.playbackUrlScope || this.getPlaybackUrlScope?.())?.release(this.videoPlaybackObjectUrl);
       } catch(err) {
         void err;
       }
@@ -225,6 +324,7 @@ export const videoRecordingMethods = {
     this.recordPaused = false;
     this.recordAccumulatedMs = 0;
     this.videoLimitReached = false;
+    this.resetTrimRange();
     this.setRecording(true);
     this.voiceRecordingPanel?.setMode('recording');
     this.voiceRecordingPanel?.clearPeaks();
@@ -304,22 +404,19 @@ export const videoRecordingMethods = {
     if(!video) {
       return;
     }
+    const trim = this.getTrimRange();
+    const clampedProgress = Math.max(trim.startRatio, Math.min(trim.endRatio, progress));
     const seekTo = () => {
       const dur = this.getVideoPreviewDurationSec();
       if(!dur) {
         return;
       }
-      video.currentTime = Math.max(0, Math.min(dur, progress * dur));
-      this.voiceRecordingPanel?.setPlaybackProgress(progress);
-      this.videoRecordingPanel?.setProgress(progress);
+      video.currentTime = Math.max(0, Math.min(dur, clampedProgress * dur));
+      this.voiceRecordingPanel?.setPlaybackProgress(clampedProgress);
+      this.videoRecordingPanel?.setProgress(clampedProgress);
     };
     if(video.srcObject || !video.src) {
-      this.startVideoPlaybackFromSnapshot();
-      const onMeta = () => {
-        seekTo();
-        video.removeEventListener('loadedmetadata', onMeta);
-      };
-      video.addEventListener('loadedmetadata', onMeta);
+      this.startVideoPlaybackFromSnapshot(clampedProgress);
       return;
     }
     seekTo();

@@ -10,6 +10,11 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersAndEmojiController} from '@components/vueTabs/stickersAndEmojiController';
 import {STICKER_SUGGESTION_LABELS, updateStickersAndEmojiSettings} from '@components/vueTabs/stickersAndEmojiModel';
+import {
+  isReplaceEmoticonsEnabled,
+  setReplaceEmoticonsEnabled,
+  subscribeReplaceEmoticons
+} from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 
 const props = defineProps({
@@ -46,6 +51,10 @@ const controller = (props.controllerFactory || createStickersAndEmojiController)
 });
 const snapshot = ref(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+const replaceEmoticons = ref(isReplaceEmoticonsEnabled());
+const unsubscribeReplaceEmoticons = subscribeReplaceEmoticons((nextEnabled) => {
+  replaceEmoticons.value = nextEnabled;
+});
 let suggestionContextMenu;
 
 const isRTL = computed(() => {
@@ -67,6 +76,10 @@ function setSetting(path, value) {
 
 function setBooleanSetting(path, event) {
   setSetting(path, event.currentTarget.checked);
+}
+
+function onReplaceEmoticonsChange(event) {
+  replaceEmoticons.value = setReplaceEmoticonsEnabled(event.currentTarget.checked);
 }
 
 function setStickerSuggestion(value) {
@@ -108,6 +121,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   previewSet.value = undefined;
   unsubscribe();
+  unsubscribeReplaceEmoticons();
   controller.dispose();
   suggestionContextMenu?.destroy();
   contextMenuMiddleware.destroy();
@@ -172,6 +186,21 @@ div.stickers-emoji-settings(
                   .checkbox-toggle
                     .checkbox-toggle-circle
             span.row-icon.tgico.smile(aria-hidden="true") {{ getIconContent('smile') }}
+          label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title Replace emoticons with emoji
+              .row-title.row-title-right
+                .checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="stickers-replace-emoticons"
+                    :checked="replaceEmoticons"
+                    aria-label="Replace emoticons with emoji"
+                    @change="onReplaceEmoticonsChange"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+            span.row-icon.tgico.replace(aria-hidden="true") {{ getIconContent('replace') }}
 
   .sidebar-left-section-container(data-testid="stickers-dynamic-order-section")
     .sidebar-left

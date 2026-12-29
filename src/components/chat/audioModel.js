@@ -24,6 +24,11 @@ const emptyState = {
     playIcon: 'play',
     repeatIcon: 'audio_repeat',
     repeatActive: false,
+    shuffleActive: false,
+    reverseActive: false,
+    playlistOpen: false,
+    playlistTracks: [],
+    isMusic: false,
     playbackRate: PLAYBACK_SPEED_DEFAULT,
     playbackRateActive: false,
     volume: 1,
@@ -130,6 +135,12 @@ export function createChatAudioModel(options) {
         updateMediaState();
         updateLoadState();
     };
+    const readPlaylistTracks = () => {
+        if(typeof playbackController.getPlaylistTracks === 'function') {
+            return playbackController.getPlaylistTracks();
+        }
+        return [];
+    };
     const updatePlaybackParams = (params) => {
         const playbackRate = params.playbackRate || PLAYBACK_SPEED_DEFAULT;
         update({
@@ -137,6 +148,9 @@ export function createChatAudioModel(options) {
             playbackRateActive: playbackRate !== PLAYBACK_SPEED_DEFAULT,
             repeatIcon: params.loop ? 'audio_repeat_single' : 'audio_repeat',
             repeatActive: !!(params.loop || params.round),
+            shuffleActive: !!params.shuffle,
+            reverseActive: !!params.reverse,
+            playlistTracks: readPlaylistTracks(),
             volume: playbackController.getGlobalSliderVolume(),
             muted: params.muted
         });
@@ -191,7 +205,9 @@ export function createChatAudioModel(options) {
             previousDisabled: !message.peerId,
             nextDisabled: !message.peerId,
             nextActive: !isSlotted,
-            repeatHidden: !isMusic || isSlotted
+            repeatHidden: !isMusic || isSlotted,
+            isMusic,
+            playlistTracks: readPlaylistTracks()
         });
         updateMediaState();
     };
@@ -201,16 +217,20 @@ export function createChatAudioModel(options) {
     };
     const onPause = () => {
         options.toggleActivity(false);
-        update({ playIcon: 'play' });
+        update({playIcon: 'play', playlistTracks: readPlaylistTracks()});
     };
     const onStop = () => {
         options.toggleActivity(false);
-        update({ visible: false });
+        update({visible: false, playlistOpen: false, playlistTracks: []});
+    };
+    const onPlaylistChange = () => {
+        update({playlistTracks: readPlaylistTracks()});
     };
     playbackController.addEventListener('play', onPlay);
     playbackController.addEventListener('pause', onPause);
     playbackController.addEventListener('stop', onStop);
     playbackController.addEventListener('playbackParams', updatePlaybackParams);
+    playbackController.addEventListener('playlistChange', onPlaylistChange);
     const playingDetails = playbackController.getPlayingDetails();
     if (playingDetails) {
         onPlayingDetails(playingDetails);
@@ -251,6 +271,38 @@ export function createChatAudioModel(options) {
                 playbackController.loop = !playbackController.loop;
             }
             updatePlaybackParams(playbackController.getPlaybackParams());
+        },
+        toggleShuffle() {
+            playbackController.shuffle = !playbackController.shuffle;
+            updatePlaybackParams(playbackController.getPlaybackParams());
+        },
+        toggleReverse() {
+            playbackController.reverse = !playbackController.reverse;
+            updatePlaybackParams(playbackController.getPlaybackParams());
+        },
+        getPlaylistTracks() {
+            return readPlaylistTracks();
+        },
+        playTrackByIndex(idx) {
+            if(typeof playbackController.playTrackByIndex !== 'function') {
+                return undefined;
+            }
+            const result = playbackController.playTrackByIndex(idx);
+            update({playlistTracks: readPlaylistTracks()});
+            return result;
+        },
+        togglePlaylist(force) {
+            const next = force === undefined ? !state.playlistOpen : !!force;
+            if(state.playlistOpen === next) {
+                return;
+            }
+            update({
+                playlistOpen: next,
+                playlistTracks: readPlaylistTracks()
+            });
+        },
+        closePlaylist() {
+            this.togglePlaylist(false);
         },
         setPlaybackRate(rate) {
             const normalized = normalizePlaybackSpeed(rate);
@@ -311,6 +363,7 @@ export function createChatAudioModel(options) {
             playbackController.removeEventListener('pause', onPause);
             playbackController.removeEventListener('stop', onStop);
             playbackController.removeEventListener('playbackParams', updatePlaybackParams);
+            playbackController.removeEventListener('playlistChange', onPlaylistChange);
             detachMedia();
             listeners.clear();
         }

@@ -11,6 +11,13 @@ import debounce from '@helpers/schedulers/debounce';
 import isBetween from '@helpers/number/isBetween';
 import findUpAsChild from '@helpers/dom/findUpAsChild';
 import {replaceButtonIcon} from '@components/button';
+import createContextMenu from '@helpers/dom/createContextMenu';
+import copyMediaToClipboard, {canCopyMediaToClipboard} from '@helpers/copyMediaToClipboard';
+import {canWriteClipboardItem, writeClipboardItem} from '@helpers/clipboard';
+import canvasToBlob from '@helpers/canvas/canvasToBlob';
+import {toastNew} from '@components/toast';
+import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import {getPlatformDownloads} from '@/ugram/platform';
 import {
   normalizeRotation,
   ZOOM_INITIAL_VALUE,
@@ -280,8 +287,11 @@ export function buildMoversTransform(viewer, scaleValue = viewer.transform.scale
   const {x, y} = viewer.transform;
   const fit = viewer.getRotationFitScale();
   const {x: cx, y: cy} = viewer.getMediaCenter();
+  const flipScaleX = viewer.flipX ? -1 : 1;
+  const flipScaleY = viewer.flipY ? -1 : 1;
+  const flipPart = flipScaleX !== 1 || flipScaleY !== 1 ? ` scale(${flipScaleX}, ${flipScaleY})` : '';
   return `translate3d(${x.toFixed(3)}px, ${y.toFixed(3)}px, 0px) scale(${scaleValue.toFixed(3)}) ` +
-    `translate(${cx.toFixed(3)}px, ${cy.toFixed(3)}px) rotate(${viewer.rotation}deg) scale(${fit.toFixed(5)}) translate(${(-cx).toFixed(3)}px, ${(-cy).toFixed(3)}px)`;
+    `translate(${cx.toFixed(3)}px, ${cy.toFixed(3)}px)${flipPart} rotate(${viewer.rotation}deg) scale(${fit.toFixed(5)}) translate(${(-cx).toFixed(3)}px, ${(-cy).toFixed(3)}px)`;
 }
 
 export function getMediaCenter(viewer) {
@@ -328,14 +338,249 @@ export function getDisplayRect(viewer) {
   };
 }
 
-export function rotateMedia(viewer) {
+function ensureMoversTransformInitialized(viewer) {
   if(!viewer.moversContainer.style.transform) {
     viewer.moversContainer.classList.add('no-transition');
     viewer.applyMoversTransform();
     void viewer.moversContainer.offsetLeft;
     viewer.moversContainer.classList.remove('no-transition');
   }
+}
+
+export function rotateMedia(viewer) {
+  ensureMoversTransformInitialized(viewer);
   viewer.rotation -= 90;
   viewer.applyMoversTransform();
   viewer.updateVideoControlsLock();
+}
+
+export function flipMedia(viewer, axis) {
+  ensureMoversTransformInitialized(viewer);
+  if(axis === 'x' || axis === 'horizontal') {
+    viewer.flipX = !viewer.flipX;
+  } else if(axis === 'y' || axis === 'vertical') {
+    viewer.flipY = !viewer.flipY;
+  }
+  viewer.applyMoversTransform();
+  viewer.updateVideoControlsLock();
+}
+
+export function flipMediaHorizontal(viewer) {
+  flipMedia(viewer, 'x');
+}
+
+export function flipMediaVertical(viewer) {
+  flipMedia(viewer, 'y');
+}
+
+export function resetFlip(viewer, noTransition = true) {
+  if(!viewer.flipX && !viewer.flipY) {
+    return;
+  }
+  viewer.flipX = false;
+  viewer.flipY = false;
+  if(noTransition) {
+    viewer.moversContainer.classList.add('no-transition');
+  }
+  if(!viewer.isZooming && !viewer.isRotated()) {
+    viewer.moversContainer.style.transform = '';
+  } else {
+    viewer.applyMoversTransform();
+  }
+  if(noTransition) {
+    void viewer.moversContainer.offsetLeft;
+    viewer.moversContainer.classList.remove('no-transition');
+  }
+  viewer.updateVideoControlsLock();
+}
+
+export function getElectronDownloadsHelper() {
+  const downloads = getPlatformDownloads();
+  if(!downloads || typeof downloads !== 'object') {
+    return undefined;
+  }
+  if(
+    typeof downloads.showInFolder === 'function' ||
+    typeof downloads.showItemInFolder === 'function' ||
+    typeof downloads.openFolder === 'function'
+  ) {
+    return downloads;
+  }
+  return undefined;
+}
+
+function resolveTargetMedia(viewer) {
+  const target = viewer.target;
+  if(!target) {
+    return undefined;
+  }
+  if(target.media) {
+    return target.media;
+  }
+  if(target.photo) {
+    return target.photo;
+  }
+  if(target.message) {
+    return getMediaFromMessage(target.message, true, target.index);
+  }
+  return undefined;
+}
+
+function resolveMediaFilePathOrName(target, media) {
+  if(target?.filePath) {
+    return target.filePath;
+  }
+  if(target?.path) {
+    return target.path;
+  }
+  if(typeof media?.file_name === 'string' && media.file_name.trim()) {
+    return media.file_name;
+  }
+  if(Array.isArray(media?.attributes)) {
+    const attr = media.attributes.find((item) => item?._ === 'documentAttributeFilename' && typeof item.file_name === 'string' && item.file_name.trim());
+    if(attr) {
+      return attr.file_name;
+    }
+  }
+  return '';
+}
+
+async function copyRenderedImageFallback(viewer) {
+  const source = viewer.content.mover?.querySelector('img, canvas');
+  if(!source) {
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  const width = source instanceof HTMLImageElement ? (source.naturalWidth || source.width) : source.width;
+  const height = source instanceof HTMLImageElement ? (source.naturalHeight || source.height) : source.height;
+  if(!width || !height) {
+    return;
+  }
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if(!ctx) {
+    return;
+  }
+  ctx.drawImage(source, 0, 0, width, height);
+  const blob = await canvasToBlob(canvas, 'image/png');
+  await writeClipboardItem({'image/png': blob});
+}
+
+export function canCopyCurrentImage(viewer) {
+  if(viewer.live || viewer.wholeDiv.classList.contains('no-forwards')) {
+    return false;
+  }
+  if(viewer.buttons.copy) {
+    return !viewer.buttons.copy.classList.contains('hide');
+  }
+  const media = resolveTargetMedia(viewer);
+  if(media) {
+    return canCopyMediaToClipboard(media);
+  }
+  return !!viewer.content.mover?.querySelector('img, canvas') && canWriteClipboardItem('image/png');
+}
+
+export function copyCurrentImage(viewer, e) {
+  if(typeof viewer.onCopyMediaClick === 'function') {
+    viewer.onCopyMediaClick(e);
+    return;
+  }
+  const media = resolveTargetMedia(viewer);
+  const copyPromise = media && canCopyMediaToClipboard(media) ?
+    copyMediaToClipboard(media) :
+    copyRenderedImageFallback(viewer);
+  void Promise.resolve(copyPromise).then(() => {
+    toastNew({langPackKey: 'MediaCopied'});
+  }).catch(() => {
+    toastNew({langPackKey: 'MediaCopyFailed'});
+  });
+}
+
+export function showCurrentMediaInFolder(viewer) {
+  const downloads = getElectronDownloadsHelper();
+  if(!downloads) {
+    return false;
+  }
+  const media = resolveTargetMedia(viewer);
+  const targetPath = resolveMediaFilePathOrName(viewer.target, media);
+  if(typeof downloads.showInFolder === 'function') {
+    downloads.showInFolder(targetPath);
+  } else if(typeof downloads.showItemInFolder === 'function') {
+    downloads.showItemInFolder(targetPath);
+  } else if(typeof downloads.openFolder === 'function') {
+    downloads.openFolder(targetPath);
+  }
+  return true;
+}
+
+export function buildMediaViewerContextMenuButtons(viewer) {
+  return [{
+    icon: 'copy',
+    regularText: 'Copy Image',
+    className: 'media-viewer-context-copy',
+    verify: () => canCopyCurrentImage(viewer),
+    onClick: (e) => copyCurrentImage(viewer, e)
+  }, {
+    icon: 'flip_image_horizontal',
+    regularText: 'Flip Horizontal',
+    className: 'media-viewer-context-flip-x',
+    separator: true,
+    verify: () => !viewer.live,
+    onClick: () => viewer.flipMediaHorizontal()
+  }, {
+    icon: 'flip',
+    regularText: 'Flip Vertical',
+    className: 'media-viewer-context-flip-y',
+    verify: () => !viewer.live,
+    onClick: () => viewer.flipMediaVertical()
+  }, {
+    icon: 'rotate_left',
+    regularText: 'Rotate Left',
+    className: 'media-viewer-context-rotate',
+    verify: () => !viewer.live,
+    onClick: () => viewer.rotateMedia()
+  }, {
+    icon: 'download',
+    regularText: 'Save As',
+    className: 'media-viewer-context-download',
+    separator: true,
+    verify: () => !viewer.live &&
+      !viewer.wholeDiv.classList.contains('no-forwards') &&
+      !viewer.buttons.download?.classList.contains('hide') &&
+      typeof viewer.onDownloadClick === 'function',
+    onClick: (e) => viewer.onDownloadClick(e)
+  }, {
+    icon: 'folder',
+    regularText: 'Show in Folder',
+    className: 'media-viewer-context-show-in-folder',
+    verify: () => !viewer.live &&
+      !viewer.wholeDiv.classList.contains('no-forwards') &&
+      !!getElectronDownloadsHelper(),
+    onClick: () => showCurrentMediaInFolder(viewer)
+  }];
+}
+
+export function setupMediaViewerContextMenu(viewer) {
+  viewer.contextMenu?.destroy();
+  viewer.contextMenu = createContextMenu({
+    listenTo: viewer.wholeDiv,
+    middleware: viewer.middlewareHelper.get(),
+    findElement: (e) => {
+      const target = e.target;
+      if(!target ||
+        findUpClassName(target, 'media-viewer-topbar') ||
+        findUpClassName(target, 'media-viewer-caption') ||
+        findUpClassName(target, 'media-viewer-album-thumbs') ||
+        findUpClassName(target, 'zoom-container') ||
+        findUpClassName(target, 'btn-menu') ||
+        findUpClassName(target, 'popup') ||
+        findUpClassName(target, 'ckin__controls') ||
+        findUpClassName(target, 'admin-popup-container')) {
+        return null;
+      }
+      return viewer.content.mover || viewer.moversContainer || viewer.wholeDiv;
+    },
+    buttons: viewer.getContextMenuButtons()
+  });
 }

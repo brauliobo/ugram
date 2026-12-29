@@ -22,6 +22,8 @@ export default class LiveWaveform {
         this.dpr = 1;
         this.rafScheduled = false;
         this.seekable = false;
+        this.trimStart = 0;
+        this.trimEnd = 1;
         this.onClick = (e) => {
             if (!this.seekable || !this.onSeek)
                 return;
@@ -29,7 +31,8 @@ export default class LiveWaveform {
             if (rect.width <= 0)
                 return;
             const x = e.clientX - rect.left;
-            const progress = Math.max(0, Math.min(1, x / rect.width));
+            const rawProgress = Math.max(0, Math.min(1, x / rect.width));
+            const progress = Math.max(this.trimStart, Math.min(this.trimEnd, rawProgress));
             this.onSeek(progress);
         };
         this.element = document.createElement('canvas');
@@ -114,10 +117,17 @@ export default class LiveWaveform {
         this.progress = progress;
         this.scheduleDraw();
     }
+    setTrimRange(startRatio = 0, endRatio = 1) {
+        this.trimStart = Math.max(0, Math.min(1, startRatio));
+        this.trimEnd = Math.max(this.trimStart, Math.min(1, endRatio));
+        this.scheduleDraw();
+    }
     clear() {
         this.peaks = [];
         this.maxPeak = 0.05;
         this.progress = undefined;
+        this.trimStart = 0;
+        this.trimEnd = 1;
         this.scheduleDraw();
     }
     scheduleDraw() {
@@ -157,6 +167,9 @@ export default class LiveWaveform {
         const progressPx = hasProgress ?
             startX + Math.max(0, Math.min(1, this.progress)) * totalWidth :
             Infinity;
+        const hasTrim = this.trimStart > 1e-4 || this.trimEnd < 1 - 1e-4;
+        const trimStartPx = startX + this.trimStart * totalWidth;
+        const trimEndPx = startX + this.trimEnd * totalWidth;
         for (let i = 0; i < this.peaks.length; ++i) {
             const x = startX + i * stride;
             if (x + BAR_WIDTH < 0)
@@ -164,7 +177,13 @@ export default class LiveWaveform {
             const peak = this.peaks[i];
             const barH = Math.max(MIN_BAR_HEIGHT, Math.min(h, peak * h));
             const y = midY - barH / 2;
-            ctx.globalAlpha = !hasProgress || x + BAR_WIDTH / 2 <= progressPx ? 1 : 0.3;
+            const centerX = x + BAR_WIDTH / 2;
+            if (hasTrim && (centerX < trimStartPx || centerX > trimEndPx)) {
+                ctx.globalAlpha = 0.22;
+            }
+            else {
+                ctx.globalAlpha = !hasProgress || centerX <= progressPx ? 1 : 0.3;
+            }
             if (ctx.roundRect) {
                 ctx.beginPath();
                 ctx.roundRect(x, y, BAR_WIDTH, barH, BAR_RADIUS);

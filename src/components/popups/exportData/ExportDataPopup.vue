@@ -3,7 +3,8 @@ import {computed, onBeforeUnmount, reactive} from 'vue';
 import rootScope from '@lib/rootScope';
 import {
   createExportDataController,
-  createExportDataState
+  createExportDataState,
+  MEDIA_MAX_SIZE_PRESETS_MB
 } from '@components/popups/exportData/exportDataController';
 
 const props = defineProps({
@@ -61,13 +62,24 @@ const scopeSummary = computed(() => {
 
 const progressLabel = computed(() => {
   if(state.status === 'completed') {
-    return `Export complete (${state.exportedMessagesCount} messages saved to ${state.fileName})`;
+    const parts = [`${state.exportedMessagesCount} messages`];
+    if(state.exportedContactsCount > 0) parts.push(`${state.exportedContactsCount} contacts`);
+    if(state.exportedMediaCount > 0) parts.push(`${state.exportedMediaCount} media files`);
+    if(state.skippedMediaCount > 0) parts.push(`${state.skippedMediaCount} skipped`);
+    return `Export complete (${parts.join(', ')} saved to ${state.fileName})`;
   }
   if(state.status === 'cancelled') {
     return 'Export cancelled';
   }
   if(state.progress.phase === 'initializing') return 'Starting takeout session...';
-  if(state.progress.phase === 'serializing') return 'Preparing export file...';
+  if(state.progress.phase === 'contacts') return 'Exporting contacts...';
+  if(state.progress.phase === 'downloading_media') {
+    const skipped = state.skippedMediaCount + state.failedMediaCount;
+    return `Downloading media... ${state.progress.percent}% (${state.exportedMediaCount} saved${skipped ? `, ${skipped} skipped` : ''})`;
+  }
+  if(state.progress.phase === 'serializing') {
+    return state.includeMediaFiles ? 'Packaging ZIP archive...' : 'Preparing export file...';
+  }
   return `Exporting messages... ${state.progress.percent}% (${state.exportedMessagesCount} collected)`;
 });
 
@@ -81,6 +93,10 @@ function onToDateChange(event) {
 
 function onMediaToggle(key, event) {
   controller.toggleMediaOption(key, event.currentTarget.checked);
+}
+
+function onIncludeMediaFilesToggle(event) {
+  controller.setIncludeMediaFiles(event.currentTarget.checked);
 }
 
 function onAccountSectionToggle(key, event) {
@@ -190,7 +206,28 @@ onBeforeUnmount(() => {
         span {{ item.label }}
 
   .export-data-section
-    .export-data-section-title Include Media Metadata
+    .export-data-section-title {{ state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata' }}
+    label.export-data-check
+      input(
+        type="checkbox"
+        data-testid="export-media-include-files"
+        :checked="state.includeMediaFiles"
+        :disabled="isRunning"
+        @change="onIncludeMediaFilesToggle"
+      )
+      span Download binary media files (ZIP archive)
+    .export-data-size-limit(v-if="state.includeMediaFiles" data-testid="export-media-size-limit")
+      .export-data-field-label Size limit per file
+      .export-data-segmented
+        button.export-data-chip(
+          v-for="limitMb in MEDIA_MAX_SIZE_PRESETS_MB"
+          :key="limitMb"
+          type="button"
+          :data-testid="'export-media-size-' + limitMb"
+          :class="{'is-active': state.mediaMaxSizeMb === limitMb}"
+          :disabled="isRunning"
+          @click="controller.setMediaMaxSizeMb(limitMb)"
+        ) {{ limitMb }} MB
     .export-data-checklist
       label.export-data-check(v-for="item in MEDIA_ITEMS" :key="item.key")
         input(
@@ -297,6 +334,12 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1);
+}
+
+.export-data-size-limit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
 }
 
 .export-data-field-label {

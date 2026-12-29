@@ -15,6 +15,7 @@ import {canUploadAsWhenEditing} from '@components/chat/utils';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import EmojiHelper from '@components/chat/emojiHelper';
 import CommandsHelper from '@components/chat/commandsHelper';
+import QuickReplyHelper from '@components/chat/quickReplyHelper';
 import AutocompleteHelperController from '@components/chat/autocompleteHelperController';
 import MentionsHelper from '@components/chat/mentionsHelper';
 import InlineHelper from '@components/chat/inlineHelper';
@@ -443,6 +444,15 @@ export function initPeerHelpersPostControls(input) {
   input.emojiHelper.attachStickersHelper(input.stickersHelper);
   if(!input.excludeParts.commandsHelper) {
     input.commandsHelper = new CommandsHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
+    input.quickReplyHelper = new QuickReplyHelper({
+      appendTo: input.rowsWrapper,
+      controller: input.autocompleteHelperController,
+      chatInput: input,
+      managers: input.managers,
+      onSent: () => {
+        void input.clearInput();
+      }
+    });
   }
   input.mentionsHelper = new MentionsHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
   input.inlineHelper = new InlineHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat, input.managers);

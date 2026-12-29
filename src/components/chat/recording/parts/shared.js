@@ -8,6 +8,12 @@ import PopupPeer from '@components/popups/peer';
 import PopupElement from '@components/popups';
 import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import cancelEvent from '@helpers/dom/cancelEvent';
+export {
+  buildTrimMetadata,
+  computeMinTrimSpanRatio,
+  formatTrimmedDuration,
+  getTrimBoundsSec
+} from '@components/chat/recording/parts/trimUtils';
 
 export const RECORD_MIN_TIME = 500;
 // Max duration of a round video note. Matches the cap official clients enforce

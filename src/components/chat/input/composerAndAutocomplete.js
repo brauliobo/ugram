@@ -483,8 +483,18 @@ export const composerAndAutocompleteMethods = {
           foundHelpers.add(this.mentionsHelper);
         }
       } else if(!foundHelpers.size && !matches[1] && firstChar === '/') {
-        if(this.commandsHelper && (await this.commandsHelper.checkQuery(query, this.chat.peerId))) {
+        const peerId = this.chat.peerId;
+        if(this.commandsHelper && (await this.commandsHelper.checkQuery(query, peerId))) {
           foundHelpers.add(this.commandsHelper);
+        } else if(this.quickReplyHelper) {
+          const quickReplyMatches = await this.quickReplyHelper.checkQuery(query, peerId);
+          if(this.previousQuery !== value || this.chat?.peerId !== peerId) {
+            this.quickReplyHelper.hide();
+            return;
+          }
+          if(quickReplyMatches) {
+            foundHelpers.add(this.quickReplyHelper);
+          }
         }
       } else if(!foundHelpers.size && this.chat.appSettings.emoji.suggest) {
         query = query.replace(/^\s*/, '');
@@ -506,6 +516,9 @@ export const composerAndAutocompleteMethods = {
       foundHelpers.add(this.inlineHelper);
     }
     this.autocompleteHelperController.hideOtherHelpers(foundHelpers);
+    if(this.quickReplyHelper && !foundHelpers.has(this.quickReplyHelper)) {
+      this.quickReplyHelper.hide();
+    }
   },
 
   canSendGuestChat() {

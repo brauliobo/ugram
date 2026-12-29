@@ -4,6 +4,7 @@ import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutocon
 import ctx from '@environment/ctx';
 import isSameUserId from '@helpers/isSameUserId';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
+import {randomLong} from '@helpers/random';
 const MAX_TIMEOUT = 0x7fffffff;
 export function applyBotConnectionReviewUpdate(reviews, update) {
     const withoutBot = reviews.filter((review) => !isSameUserId(review.botId, update.bot_id));
@@ -369,6 +370,43 @@ export default class AppBusinessManager extends AppManager {
             },
             processResult: (result) => {
                 this.apiUpdatesManager.processUpdateMessage(result);
+                return result;
+            }
+        });
+    }
+    async sendQuickReplyShortcut(peerId, shortcutId) {
+        const response = await this.getQuickReplyMessages({shortcutId});
+        let ids = Array.isArray(response?.messages) ?
+            response.messages
+            .map((message) => message?.id)
+            .filter((id) => typeof id === 'number')
+            .sort((a, b) => a - b) :
+            [];
+        if(!ids.length) {
+            const cached = (this.quickReplies || []).find((reply) => reply.shortcut_id === shortcutId);
+            if(cached?.top_message) {
+                ids = [cached.top_message];
+            }
+        }
+        const randomIds = ids.map(() => randomLong());
+        return this.sendQuickReplyMessages({peerId, shortcutId, ids, randomIds});
+    }
+    createQuickReplyMessage({shortcut, shortcutId, message = '', entities} = {}) {
+        const quickReplyShortcut = shortcutId !== undefined ?
+            {_: 'inputQuickReplyShortcutId', shortcut_id: shortcutId} :
+            {_: 'inputQuickReplyShortcut', shortcut};
+        return this.apiManager.invokeApiSingleProcess({
+            method: 'messages.sendMessage',
+            params: {
+                peer: {_: 'inputPeerSelf'},
+                message,
+                entities: entities?.length ? entities : undefined,
+                random_id: randomLong(),
+                quick_reply_shortcut: quickReplyShortcut
+            },
+            processResult: (result) => {
+                this.apiUpdatesManager.processUpdateMessage(result);
+                this.invalidateQuickReplies();
                 return result;
             }
         });

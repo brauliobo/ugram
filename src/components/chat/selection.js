@@ -8,6 +8,8 @@ import {getMessageSelectionGroup} from '@components/chat/isSameMessageSelectionG
 import {canSelectMessageBubble} from '@components/chat/selectionPolicy';
 import AppSelection from '@components/chat/selection/appSelection';
 import SearchSelection from '@components/chat/selection/searchSelection';
+import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
+import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import {
   buildForwardPeerMids,
   showDeleteMessagesPopup,
@@ -17,6 +19,17 @@ import {
 } from '@components/chat/selection/shared';
 
 export {AppSelection, SearchSelection};
+
+export function isDownloadableSelectionMessage(message, noForwards = false) {
+  if(!message) {
+    return false;
+  }
+  const normalizedMessage = message.pFlags ? message : {...message, pFlags: {}};
+  if(!canSaveMessageMedia(normalizedMessage, noForwards)) {
+    return false;
+  }
+  return Boolean(message.media?.photo || message.media?.document);
+}
 
 export default class ChatSelection extends AppSelection {
   get isReportSelection() {
@@ -57,6 +70,7 @@ export default class ChatSelection extends AppSelection {
     this.chat = chat;
     this.bubbles = bubbles;
     this.input = input;
+    this.selectionActionSeq = 0;
     this.toggleByElement = (bubble, selected) => {
       if(!this.canSelectBubble(bubble)) {
         return;
@@ -142,7 +156,9 @@ export default class ChatSelection extends AppSelection {
           length: this.length(),
           cantForward: true,
           cantDelete: true,
-          cantSend: true
+          cantSend: true,
+          cantCopy: true,
+          downloadableCount: 0
         };
         this.selectionBarController = {
           getSnapshot: () => snapshot,
@@ -189,6 +205,12 @@ export default class ChatSelection extends AppSelection {
               showReportMessagesPopup(this.chat.peerId, mids, data.option, data.text, () => {
                 this.cancelSelection();
               });
+            },
+            onCopy: () => {
+              void this.copySelected();
+            },
+            onDownload: () => {
+              void this.downloadSelectedMedia();
             }
           }
         });
@@ -198,13 +220,15 @@ export default class ChatSelection extends AppSelection {
         this.selectionForwardBtn = this.selectionInputWrapper.querySelector('.selection-container-forward');
         this.selectionSendNowBtn = this.selectionInputWrapper.querySelector('.selection-container-send');
         this.selectionReportBtn = this.selectionInputWrapper.querySelector('.selection-container-report');
+        this.selectionCopyBtn = this.selectionInputWrapper.querySelector('.selection-container-copy');
+        this.selectionDownloadBtn = this.selectionInputWrapper.querySelector('.selection-container-download');
         this.selectionInputWrapper.style.opacity = '0';
         this.input.inputContainer.append(this.selectionInputWrapper);
         void this.selectionInputWrapper.offsetLeft; // reflow
         this.selectionInputWrapper.style.opacity = '';
       }
     };
-    this.onUpdateContainer = (cantForward, cantDelete, cantSend) => {
+    this.onUpdateContainer = (cantForward, cantDelete, cantSend, extra) => {
       if(!this.selectionBarController) {
         return;
       }
@@ -212,7 +236,8 @@ export default class ChatSelection extends AppSelection {
         length: this.length(),
         cantForward,
         cantDelete,
-        cantSend
+        cantSend,
+        ...(extra || {})
       });
     };
     this.onCancelSelection = async() => {
@@ -265,13 +290,129 @@ export default class ChatSelection extends AppSelection {
     super.cleanup();
   }
 
+  async getSafeSelectedMessages() {
+    if(typeof this.managers?.appMessagesManager?.getMessageFromStorage !== 'function') {
+      return [];
+    }
+    const messages = await this.getSelectedMessages();
+    return messages.filter(Boolean);
+  }
+
+  isSelectionNoForwards(messages) {
+    const allEphemeral = messages.length > 0 && messages.every((message) => Boolean(message?.isEphemeral));
+    return allEphemeral ? false : Boolean(this.chat?.noForwards);
+  }
+
+  async updateSelectionActionState() {
+    if(!this.selectionBarController) {
+      return;
+    }
+    const seq = ++this.selectionActionSeq;
+    const messages = await this.getSafeSelectedMessages();
+    if(seq !== this.selectionActionSeq || !this.selectionBarController) {
+      return;
+    }
+    const noForwards = this.isSelectionNoForwards(messages);
+    const hasCopyableText = !noForwards && messages.some((message) => Boolean(message?.message) && !message.pFlags?.noforwards);
+    const downloadableCount = messages.reduce((count, message) => (
+      count + (isDownloadableSelectionMessage(message, noForwards) ? 1 : 0)
+    ), 0);
+    this.selectionBarController.update({
+      cantCopy: !hasCopyableText,
+      downloadableCount
+    });
+    this.selectionDownloadBtn = this.selectionInputWrapper?.querySelector('.selection-container-download') || null;
+  }
+
+  async copySelected() {
+    const rawMessages = await this.getSafeSelectedMessages();
+    const noForwards = this.isSelectionNoForwards(rawMessages);
+    if(noForwards) {
+      return false;
+    }
+    const messages = rawMessages
+      .filter((message) => Boolean(message?.message) && !message.pFlags?.noforwards)
+      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+    if(!messages.length) {
+      return false;
+    }
+    const [
+      {copyTextToClipboard},
+      {default: prepareTextWithEntitiesForCopying},
+      {default: getPeerTitle},
+      {getFullDate},
+      {toastNew}
+    ] = await Promise.all([
+      import('@helpers/clipboard'),
+      import('@helpers/prepareTextWithEntitiesForCopying'),
+      import('@components/wrappers/getPeerTitle'),
+      import('@helpers/date/getFullDate'),
+      import('@components/toast')
+    ]);
+    const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
+      const peerTitle = message.fromId ? await getPeerTitle({
+        peerId: message.fromId,
+        plainText: true
+      }).catch(() => '') : '';
+      const date = message.date ? getFullDate(new Date(message.date * 1000), {
+        noSeconds: true,
+        monthAsNumber: true,
+        timeJoiner: ' ',
+        leadingZero: true
+      }) : '';
+      if(peerTitle && date) {
+        return `${peerTitle}, [${date}]`;
+      }
+      return peerTitle || (date ? `[${date}]` : '');
+    })) : [];
+    const {text, html} = prepareTextWithEntitiesForCopying(messages.map((message) => ({
+      text: message.message,
+      entities: message.totalEntities || message.entities
+    })), meta);
+    await copyTextToClipboard(text, html);
+    toastNew({langPackKey: 'TextCopied'});
+    this.cancelSelection();
+    return true;
+  }
+
+  async downloadSelectedMedia() {
+    const rawMessages = await this.getSafeSelectedMessages();
+    const noForwards = this.isSelectionNoForwards(rawMessages);
+    const downloadable = rawMessages
+      .filter((message) => isDownloadableSelectionMessage(message, noForwards))
+      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+    if(!downloadable.length) {
+      return 0;
+    }
+    const {default: appDownloadManager} = await import('@lib/appDownloadManager');
+    const queueId = this.bubbles?.lazyLoadQueue?.queueId;
+    let started = 0;
+    for(const message of downloadable) {
+      const media = getMediaFromMessage(message, true);
+      if(!media) {
+        continue;
+      }
+      appDownloadManager.downloadToDisc({
+        media,
+        ...(queueId !== undefined ? {queueId} : {})
+      });
+      started += 1;
+    }
+    if(started > 0) {
+      this.cancelSelection();
+    }
+    return started;
+  }
+
   async updateContainer(forceSelection = false) {
     if(this.isReportSelection) {
       // * no forward/delete state to compute — only the count matters here
-      this.onUpdateContainer(true, true, true);
+      this.onUpdateContainer(true, true, true, {cantCopy: true, downloadableCount: 0});
       return;
     }
-    return super.updateContainer(forceSelection);
+    const ret = await super.updateContainer(forceSelection);
+    await this.updateSelectionActionState();
+    return ret;
   }
 
   toggleSelection(toggleCheckboxes = true, forceSelection = false) {
@@ -383,6 +524,7 @@ export default class ChatSelection extends AppSelection {
       this.selectionBarController =
         null;
     this.selectionInputWrapper?.remove();
+    this.selectionActionSeq += 1;
     this.selectionInputWrapper =
       this.selectionContainer =
         this.selectionCountEl =
@@ -390,7 +532,9 @@ export default class ChatSelection extends AppSelection {
             this.selectionForwardBtn =
               this.selectionDeleteBtn =
                 this.selectionReportBtn =
-                  null;
+                  this.selectionCopyBtn =
+                    this.selectionDownloadBtn =
+                      null;
     this.selectionContainerForReport = undefined;
   }
 }

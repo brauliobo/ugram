@@ -1,8 +1,8 @@
 // ChatRecording — the voice + round-video-note recording collaborator extracted
 // out of ChatInput. Owns all recording state (recorders, waveform analysers, the
-// voice + video panels, playback) and every method that drives a recording
-// session. ChatInput keeps the send button / input row and delegates the
-// recording branches here.
+// voice + video panels, playback, pre-send trim ranges) and every method that
+// drives a recording session. ChatInput keeps the send button / input row and
+// delegates the recording branches here.
 import {getAppWindow, getOverlayRoot} from '@helpers/appWindow';
 import {ChatType} from '@components/chat/chatType';
 import opusDecodeController from '@lib/opusDecodeController';
@@ -17,6 +17,14 @@ import {attachClickEvent} from '@helpers/dom/clickEvent';
 import contextMenuController from '@helpers/contextMenuController';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import cancelEvent from '@helpers/dom/cancelEvent';
+import {ObjectURLScope} from '@helpers/objectUrl';
+import {normalizeTrimRange} from '@helpers/audio/trimAudioBlob';
+import {
+  applyVideoTrimMetadata,
+  applyVoiceTrimBeforeSend,
+  computeMinTrimSpanRatio,
+  getTrimBoundsSec
+} from '@components/chat/recording/parts/trimUtils';
 import {
   RECORD_MIN_TIME,
   cleanupRecordingGuards,
@@ -37,6 +45,8 @@ export default class ChatRecording {
     this.videoLimitReached = false;
     this.isStartingRecording = false;
     this.recordModeLongPressed = false;
+    this.trimRange = {startRatio: 0, endRatio: 1, isTrimmed: false};
+    this.playbackUrlScope = undefined;
     this.clearRecordPressGesture = () => {};
     this.recordPressTimer = 0;
     this.onCancelRecordClick = (e) => {
@@ -46,6 +56,7 @@ export default class ChatRecording {
       this.recordCanceled = true;
       this.stopPlayback();
       this.stopVideoPlayback();
+      this.resetTrimRange();
       this.getActiveRecorder()?.stop();
       if(this.recordingType === 'voice') {
         opusDecodeController.setKeepAlive(false);
@@ -64,6 +75,7 @@ export default class ChatRecording {
       }
       if(this.recordPaused) {
         this.stopPlayback();
+        this.resetTrimRange();
         if(typeof this.recorder.resume === 'function') {
           this.recorder.resume();
         }
@@ -86,9 +98,11 @@ export default class ChatRecording {
         if(fullPeaks && fullPeaks.length) {
           this.voiceRecordingPanel?.setPeaks(fullPeaks);
         }
+        this.voiceRecordingPanel?.setTrimMinSpanRatio(computeMinTrimSpanRatio(this.recordAccumulatedMs));
         this.voiceRecordingPanel?.setMode('paused');
         this.voiceRecordingPanel?.setPlaybackProgress(undefined);
         this.voiceRecordingPanel?.setSeekable(true);
+        this.updateVoiceTrimTimer();
         Promise.resolve(this.recorder.pause()).catch(() => {});
       }
     };
@@ -104,7 +118,14 @@ export default class ChatRecording {
         this.playbackAudio.pause();
         return;
       }
-      if(this.playbackAudio && this.playbackAudio.currentTime > 0 && this.playbackAudio.currentTime < this.playbackAudio.duration) {
+      if(this.playbackAudio && this.playbackAudio.duration && !isNaN(this.playbackAudio.duration)) {
+        const bounds = getTrimBoundsSec(this.getTrimRange(), this.playbackAudio.duration);
+        if(
+          this.playbackAudio.currentTime < bounds.startSec ||
+          this.playbackAudio.currentTime >= bounds.endSec - 0.03
+        ) {
+          this.playbackAudio.currentTime = bounds.startSec;
+        }
         this.playbackAudio.play().catch(() => {});
         return;
       }
@@ -115,14 +136,51 @@ export default class ChatRecording {
       onCancel: () => this.onCancelRecordClick(),
       onPauseToggle: () => this.onPauseToggleClick(),
       onPlayToggle: () => this.onPlayToggleClick(),
-      onSeek: (progress) => this.onPlaybackSeek(progress)
+      onSeek: (progress) => this.onPlaybackSeek(progress),
+      onTrimChange: (range) => this.onTrimRangeChange(range)
     });
     this.input.newMessageWrapper.insertBefore(this.voiceRecordingPanel.element, this.input.btnSendContainer);
     if(this.videoRecorder) {
-      this.videoRecordingPanel = createVideoRecordingPanel();
+      this.videoRecordingPanel = createVideoRecordingPanel({
+        onSeek: (progress) => this.onVideoPlaybackSeek(progress),
+        onTrimChange: (range) => this.onTrimRangeChange(range)
+      });
       getOverlayRoot().append(this.videoRecordingPanel.element);
     }
     this.setupRecordingModeMenu();
+  }
+
+  getPlaybackUrlScope() {
+    if(!this.playbackUrlScope) {
+      this.playbackUrlScope = new ObjectURLScope();
+    }
+    return this.playbackUrlScope;
+  }
+
+  getTrimRange() {
+    return this.trimRange || {startRatio: 0, endRatio: 1, isTrimmed: false};
+  }
+
+  resetTrimRange() {
+    this.trimRange = {startRatio: 0, endRatio: 1, isTrimmed: false};
+    this.voiceRecordingPanel?.resetTrimRange({silent: true});
+    this.videoRecordingPanel?.resetTrimRange({silent: true});
+  }
+
+  onTrimRangeChange(range) {
+    if(!this.active || !this.recordPaused) {
+      return;
+    }
+    const minSpanRatio = computeMinTrimSpanRatio(this.recordAccumulatedMs);
+    const normalized = normalizeTrimRange(range?.startRatio, range?.endRatio, minSpanRatio);
+    this.trimRange = normalized;
+    this.voiceRecordingPanel?.setTrimRange(normalized.startRatio, normalized.endRatio, {silent: true});
+    if(this.recordingType === 'video') {
+      this.videoRecordingPanel?.setTrimRange(normalized.startRatio, normalized.endRatio, {silent: true});
+      this.onVideoTrimRangeChanged(normalized, range?.activeEdge);
+      return;
+    }
+    this.onVoiceTrimRangeChanged(normalized, range?.activeEdge);
   }
 
   constructRecorder() {
@@ -176,11 +234,14 @@ export default class ChatRecording {
       }
       this.teardownLiveWaveform();
       this.stopPlayback();
+      this.resetTrimRange();
       this.setVoiceRecordingMenuGuard(false);
     };
     this.recorder.ondataavailable = async(typedArray) => {
+      const capturedTrim = {...this.getTrimRange()};
+      const totalDurationMs = this.getRecordingElapsedMs();
       cleanupRecordingGuards(this);
-      const waveform = this.waveformAnalyser?.finish();
+      const rawWaveform = this.waveformAnalyser?.finish();
       this.waveformAnalyser = undefined;
       if(this.recordCanceled) {
         return;
@@ -190,22 +251,44 @@ export default class ChatRecording {
         return;
       }
       const {sendingParams, isEphemeral} = prepared;
-      const duration = this.getRecordingElapsedMs() / 1000 | 0;
+      const totalDurationSec = totalDurationMs / 1000;
       const dataBlob = new Blob([typedArray], {type: 'audio/ogg'});
-      opusDecodeController.decode(typedArray, false).then((result) => {
+      let decoded;
+      try {
+        decoded = await opusDecodeController.decode(typedArray, false);
+      } finally {
         opusDecodeController.setKeepAlive(false);
-        this.input.managers.appMessagesManager.sendFile({
-          ...sendingParams,
-          file: dataBlob,
-          isVoiceMessage: true,
-          isMedia: true,
-          duration,
-          waveform,
-          objectURLBlob: result.blob,
-          clearDraft: true
-        });
-        this.input.onMessageSent(false, true, isEphemeral);
+      }
+      let sendAudio = {
+        file: dataBlob,
+        objectURLBlob: decoded.blob,
+        duration: totalDurationSec | 0,
+        waveform: rawWaveform
+      };
+      if(capturedTrim.isTrimmed && totalDurationSec > 0) {
+        try {
+          sendAudio = await applyVoiceTrimBeforeSend({
+            dataBlob,
+            decodedBlob: decoded.blob,
+            rawWaveform,
+            trimRange: capturedTrim,
+            totalDurationSec
+          });
+        } catch(err) {
+          console.error('[ChatRecording] voice trim error, sending untrimmed:', err);
+        }
+      }
+      this.input.managers.appMessagesManager.sendFile({
+        ...sendingParams,
+        file: sendAudio.file,
+        isVoiceMessage: true,
+        isMedia: true,
+        duration: sendAudio.duration,
+        waveform: sendAudio.waveform,
+        objectURLBlob: sendAudio.objectURLBlob,
+        clearDraft: true
       });
+      this.input.onMessageSent(false, true, isEphemeral);
     };
     if(this.videoRecorder) {
       this.videoRecorder.onstop = () => {
@@ -214,6 +297,7 @@ export default class ChatRecording {
         this.input.chatInput.classList.remove('is-locked');
         this.stopVideoPlayback();
         this.teardownVideoWaveform();
+        this.resetTrimRange();
         this.voiceRecordingPanel?.setMode('recording');
         this.voiceRecordingPanel?.clearPeaks();
         this.videoRecordingPanel?.reset();
@@ -221,6 +305,8 @@ export default class ChatRecording {
         this.setVoiceRecordingMenuGuard(false);
       };
       this.videoRecorder.ondataavailable = async(blob) => {
+        const capturedTrim = {...this.getTrimRange()};
+        const totalDurationMs = this.getRecordingElapsedMs();
         cleanupRecordingGuards(this);
         if(this.recordCanceled) {
           return;
@@ -231,20 +317,20 @@ export default class ChatRecording {
           return;
         }
         const {sendingParams, isEphemeral} = prepared;
-        const duration = this.getRecordingElapsedMs() / 1000 | 0;
+        const totalDurationSec = totalDurationMs / 1000;
         const thumb = await thumbPromise;
-        this.input.managers.appMessagesManager.sendFile({
+        const sendPayload = applyVideoTrimMetadata({
           ...sendingParams,
           file: blob,
           isRoundMessage: true,
           isMedia: true,
-          duration,
           width: 400,
           height: 400,
           objectURLBlob: blob,
           thumb,
           clearDraft: true
-        });
+        }, capturedTrim, totalDurationSec);
+        this.input.managers.appMessagesManager.sendFile(sendPayload);
         this.input.onMessageSent(false, true, isEphemeral);
       };
     }
@@ -327,6 +413,7 @@ export default class ChatRecording {
       this.onCancelRecordClick();
     } else {
       this.stopPlayback();
+      this.stopVideoPlayback();
       this.getActiveRecorder()?.stop();
     }
   }
@@ -471,12 +558,17 @@ export default class ChatRecording {
 
   destroy() {
     this.teardownVideoWaveform();
+    this.stopPlayback();
     this.stopVideoPlayback();
+    this.playbackUrlScope?.dispose();
+    this.playbackUrlScope = undefined;
     this.videoRecorder?.releaseStream();
     if(this.recordingNavigationItem) {
       appNavigationController.removeItem(this.recordingNavigationItem);
       this.recordingNavigationItem = undefined;
     }
+    this.voiceRecordingPanel?.destroy();
+    this.voiceRecordingPanel = undefined;
     this.videoRecordingPanel?.destroy();
     this.videoRecordingPanel = undefined;
   }

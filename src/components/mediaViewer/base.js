@@ -28,6 +28,7 @@ import Icon from '@components/icon';
 import {MediaSize} from '@helpers/mediaSize';
 import {i18n} from '@lib/langPack';
 import overlayAvatarVideoOnMover from '@components/mediaViewer/avatarVideo';
+import contextMenuController from '@helpers/contextMenuController';
 import {
   computeEffectiveCornerRadii,
   FLOATING_CONTEXTS,
@@ -42,8 +43,14 @@ import {
   ZOOM_STEP
 } from '@components/mediaViewer/base/constants';
 import {
+  buildMediaViewerContextMenuButtons,
   buildMoversTransform,
   calculateOffsetBoundaries,
+  canCopyCurrentImage,
+  copyCurrentImage,
+  flipMedia,
+  flipMediaHorizontal,
+  flipMediaVertical,
   getDisplayRect,
   getMediaCenter,
   getRotationFitScale,
@@ -52,9 +59,12 @@ import {
   onSwipeFirst,
   onSwipeReset,
   onZoom,
+  resetFlip,
   rotateMedia,
+  setupMediaViewerContextMenu,
   setupSwipeHandler,
   setZoomValue,
+  showCurrentMediaInFolder,
   toggleZoom
 } from '@components/mediaViewer/base/zoomAndRotate';
 import {
@@ -103,6 +113,8 @@ class AppMediaViewerBase extends EventListenerBase {
     this.zoomElements = {};
     this.transform = {x: 0, y: 0, scale: ZOOM_INITIAL_VALUE};
     this.rotation = 0;
+    this.flipX = false;
+    this.flipY = false;
     this.lastTransform = this.transform;
     this.lastZoomCenter = this.transform;
     this.lastDragOffset = this.transform;
@@ -157,6 +169,7 @@ class AppMediaViewerBase extends EventListenerBase {
       const isZooming = this.isZooming && false;
       const classNames = [
         'admin-popup-container',
+        'btn-menu',
         'ckin__player',
         'media-viewer-buttons',
         'media-viewer-author',
@@ -346,6 +359,7 @@ class AppMediaViewerBase extends EventListenerBase {
       }
     };
     setupSwipeHandler(this);
+    this.setupContextMenu();
   }
 
   changeZoomByPosition(x, y, scale) {
@@ -431,15 +445,55 @@ class AppMediaViewerBase extends EventListenerBase {
     rotateMedia(this);
   }
 
+  flipMedia(axis) {
+    flipMedia(this, axis);
+  }
+
+  flipMediaHorizontal() {
+    flipMediaHorizontal(this);
+  }
+
+  flipMediaVertical() {
+    flipMediaVertical(this);
+  }
+
+  resetFlip(noTransition = true) {
+    resetFlip(this, noTransition);
+  }
+
   isRotated() {
     return normalizeRotation(this.rotation) !== 0;
+  }
+
+  isFlipped() {
+    return !!(this.flipX || this.flipY);
   }
 
   updateVideoControlsLock() {
     if(!this.videoPlayer) {
       return;
     }
-    this.videoPlayer.lockControls(this.isZooming || this.isRotated() ? false : undefined);
+    this.videoPlayer.lockControls(this.isZooming || this.isRotated() || this.isFlipped() ? false : undefined);
+  }
+
+  canCopyCurrentImage() {
+    return canCopyCurrentImage(this);
+  }
+
+  copyCurrentImage(e) {
+    copyCurrentImage(this, e);
+  }
+
+  showCurrentMediaInFolder() {
+    return showCurrentMediaInFolder(this);
+  }
+
+  getContextMenuButtons() {
+    return buildMediaViewerContextMenuButtons(this);
+  }
+
+  setupContextMenu() {
+    setupMediaViewerContextMenu(this);
   }
 
   setBtnMenuToggle(buttons) {
@@ -478,6 +532,10 @@ class AppMediaViewerBase extends EventListenerBase {
       return Promise.reject();
     }
     this.closing = true;
+    contextMenuController.close();
+    this.contextMenu?.destroy();
+    this.contextMenu = undefined;
+    this.resetFlip(true);
     this.swipeHandler?.removeListeners();
     if(this.navigationItem) {
       appNavigationController.removeItem(this.navigationItem);
@@ -785,6 +843,9 @@ class AppMediaViewerBase extends EventListenerBase {
   }
 
   _openMedia(args) {
+    if(!this.setMoverPromise) {
+      this.resetFlip(true);
+    }
     return openMediaBase(this, args);
   }
 }
