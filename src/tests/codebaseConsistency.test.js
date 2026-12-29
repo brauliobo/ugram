@@ -174,8 +174,8 @@ describe('Codebase consistency regressions', () => {
       const tokensScss = read('src/scss/components/_tokens.scss');
       const ugramScss = read('src/ugram/scss/ugram.scss');
 
-      expect(tokensScss).toMatch(/body\.animation-level-0\s*\{\s*--ds-duration-fast:\s*0ms;\s*--ds-duration-normal:\s*0ms;\s*\}/);
-      expect(tokensScss).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root\s*\{\s*--ds-duration-fast:\s*0ms;\s*--ds-duration-normal:\s*0ms;\s*\}\s*\}/);
+      expect(tokensScss).toMatch(/body\.animation-level-0\s*\{[^}]*--ds-duration-fast:\s*0ms;[^}]*--ds-duration-normal:\s*0ms;[^}]*\}/);
+      expect(tokensScss).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root\s*\{[^}]*--ds-duration-fast:\s*0ms;[^}]*--ds-duration-normal:\s*0ms;[^}]*\}\s*\}/);
       expect(ugramScss).not.toMatch(/transition:[^;]*\b1[24]0ms\s+ease/);
     });
 
@@ -208,9 +208,9 @@ describe('Codebase consistency regressions', () => {
       expect(sidebarSource).not.toContain('morethanwords/tweb');
     });
 
-    it('uses getIconContent(\'close\') in PaymentCardPopup instead of a raw icon codepoint', () => {
+    it('uses DsIcon(\'close\') in PaymentCardPopup instead of a raw icon codepoint', () => {
       const source = read('src/components/popups/PaymentCardPopup.vue');
-      expect(source).toContain('getIconContent(\'close\')');
+      expect(source).toContain('DsIcon(name="close"');
       expect(source).not.toContain('\\ue8b3');
     });
 

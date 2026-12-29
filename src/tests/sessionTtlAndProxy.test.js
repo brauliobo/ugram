@@ -166,18 +166,21 @@ describe('Active Sessions Auto-Terminate TTL', () => {
 
     const select = host.querySelector('[data-testid="active-sessions-ttl-select"]');
     expect(select).not.toBeNull();
-    expect(select.value).toBe('90');
+    expect(select.getAttribute('data-value')).toBe('90');
 
-    const optionValues = [...select.querySelectorAll('option')].map((opt) => Number(opt.value));
+    select.click();
+    await flushMicrotasks();
+
+    const optionValues = [...document.body.querySelectorAll('.standard-select-menu .standard-select-option')]
+      .map((opt) => Number(opt.getAttribute('data-value')));
     expect(optionValues).toEqual(AUTHORIZATION_TTL_OPTIONS.map((opt) => opt.days));
     expect(optionValues).toEqual([7, 30, 90, 180, 365]);
 
-    select.value = '365';
-    select.dispatchEvent(new Event('change', {bubbles: true}));
+    document.body.querySelector('.standard-select-menu [data-value="365"]').click();
     await flushMicrotasks();
 
     expect(setAuthorizationTTL).toHaveBeenCalledWith(365);
-    expect(select.value).toBe('365');
+    expect(select.getAttribute('data-value')).toBe('365');
 
     handle.unmount();
   });
@@ -309,8 +312,10 @@ describe('ProxySettingsTab.vue', () => {
     await flushMicrotasks();
 
     const typeSelect = host.querySelector('[data-testid="proxy-form-type"]');
-    typeSelect.value = 'http';
-    typeSelect.dispatchEvent(new Event('change', {bubbles: true}));
+    typeSelect.click();
+    await flushMicrotasks();
+    document.body.querySelector('.standard-select-menu [data-value="http"]').click();
+    await flushMicrotasks();
 
     const hostInput = host.querySelector('[data-testid="proxy-form-host"]');
     hostInput.value = 'proxy.example.com';

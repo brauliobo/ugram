@@ -50,6 +50,46 @@ const SKIP_PROPS = new Set([
   'font-variation-settings'
 ]);
 
+// Font-weight literal / keyword -> --ds-weight-*
+const FONT_WEIGHT_TO_TOKEN = new Map([
+  ['100', 'var(--ds-weight-extralight)'],
+  ['200', 'var(--ds-weight-extralight)'],
+  ['300', 'var(--ds-weight-light)'],
+  ['400', 'var(--ds-weight-regular)'],
+  ['normal', 'var(--ds-weight-regular)'],
+  ['500', 'var(--ds-weight-medium)'],
+  ['600', 'var(--ds-weight-semibold)'],
+  ['700', 'var(--ds-weight-bold)'],
+  ['bold', 'var(--ds-weight-bold)'],
+  ['800', 'var(--ds-weight-extrabold)'],
+  ['900', 'var(--ds-weight-black)']
+]);
+
+const FONT_WEIGHT_TOKEN_RE = /\b(100|200|300|400|500|600|700|800|900|normal|bold)\b/gi;
+
+function transformFontWeightDeclarationValue(lowerProp, working, {fix = false} = {}) {
+  if(lowerProp !== 'font-weight') {
+    return {nextValue: working, hadViolation: false, replacements: 0};
+  }
+  let hadViolation = false;
+  let replacements = 0;
+  const nextValue = working.replace(FONT_WEIGHT_TOKEN_RE, (match, token, offset) => {
+    // Do not match inside custom property names like --font-weight-bold
+    const before = offset > 0 ? working[offset - 1] : '';
+    const after = working[offset + match.length] || '';
+    if(before === '-' || after === '-') {
+      return match;
+    }
+    const mapped = FONT_WEIGHT_TO_TOKEN.get(token.toLowerCase());
+    if(!mapped) return match;
+    hadViolation = true;
+    if(!fix) return match;
+    replacements++;
+    return mapped;
+  });
+  return {nextValue, hadViolation, replacements};
+}
+
 // Fine-grained spacing scale (0.5px .. 64px) -> --ds-space-*
 const SPACE_PX_TO_TOKEN = new Map([
   [0.5, 'var(--ds-space-0-25)'],
@@ -479,6 +519,14 @@ function transformDeclarationValue(prop, rawValue, {fix = false, isHtmlBlock = f
     hadViolation = true;
     replacements += pctRes.replacements;
     working = pctRes.nextValue;
+  }
+
+  // 6. Replace raw font-weight numbers/keywords with --ds-weight-* tokens
+  const weightRes = transformFontWeightDeclarationValue(lowerProp, working, {fix});
+  if(weightRes.hadViolation) {
+    hadViolation = true;
+    replacements += weightRes.replacements;
+    working = weightRes.nextValue;
   }
 
   return {

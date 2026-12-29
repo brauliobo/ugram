@@ -180,7 +180,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 	.chat-join {
 		width: auto;
 		height: var(--ds-space-9);
-		font-weight: 400;
+		font-weight: var(--ds-weight-regular);
 		font-size: var(--type-caption-size);
 		line-height: var(--type-caption-leading);
 		margin-inline-end: var(--ds-space-2);

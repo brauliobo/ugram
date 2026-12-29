@@ -86,7 +86,7 @@
       font-size: var(--type-body-size);
       border-radius: 0;
       margin: 0;
-      font-weight: 400;
+      font-weight: var(--ds-weight-regular);
       transform: none !important;
 
       &-icon {
@@ -549,7 +549,7 @@
     border-bottom-right-radius: inherit;
     font-size: var(--ds-text-md);
     color: var(--input-placeholder-color);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
     font-size: var(--ds-text-xs);
     // cursor: default;
 

@@ -71,7 +71,7 @@
   &-title {
     font-size: var(--ds-text-3xl);
     line-height: 1;
-    font-weight: 600;
+    font-weight: var(--ds-weight-semibold);
     margin-top: var(--ds-space-4);
     z-index: 1;
   }

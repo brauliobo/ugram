@@ -39,7 +39,7 @@
 }
 
 [data-markup*="bold"] {
-  font-weight: bold;
+  font-weight: var(--ds-weight-bold);
 }
 
 [data-markup*="italic"] {

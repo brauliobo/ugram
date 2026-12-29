@@ -475,11 +475,13 @@ describe('SpeakersAndCameraTab Push-to-Talk UI (Pure Vapor)', () => {
 
     // Release delay selector has 0, 100, 200, 500 ms and persists
     const delaySelect = host.querySelector('[data-testid="speakers-camera-ptt-delay"]');
-    const optionLabels = [...delaySelect.querySelectorAll('option')].map((opt) => opt.textContent.trim());
+    delaySelect.click();
+    await nextTick();
+    const optionLabels = [...document.body.querySelectorAll('.standard-select-menu .standard-select-option-label')]
+      .map((opt) => opt.textContent.trim());
     expect(optionLabels).toEqual(['0 ms', '100 ms', '200 ms', '500 ms']);
 
-    delaySelect.value = '500';
-    delaySelect.dispatchEvent(new Event('change', {bubbles: true}));
+    document.body.querySelector('.standard-select-menu [data-value="500"]').click();
     await nextTick();
     expect(getPushToTalkSettings(prefs).releaseDelayMs).toBe(500);
 

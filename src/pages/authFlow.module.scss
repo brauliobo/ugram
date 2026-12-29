@@ -243,7 +243,7 @@ $corner-button-size: var(--ds-space-10);
   display: inline-block;
   margin-inline: var(--ds-space-1-5);
   color: var(--secondary-text-color);
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
 }
 
 .qrContainer {

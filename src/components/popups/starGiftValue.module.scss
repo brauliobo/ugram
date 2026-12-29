@@ -34,7 +34,7 @@
   padding: var(--ds-space-2) var(--ds-space-4);
   border-radius: var(--ds-radius-pill);
   font-size: var(--ds-text-3xl);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   font-family: var(--font-rounded);
   margin-top: var(--ds-space-4);
 }

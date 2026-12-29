@@ -44,7 +44,7 @@
     font-size: var(--ds-text-xl);
     line-height: var(--ds-leading-relaxed);
     color: var(--ds-color-white);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
     opacity: 0;
     transform: translateY(100%);
     animation: accounts-limit-pin-count-animation var(--ds-duration-fast) forwards var(--ds-duration-xl);
@@ -58,7 +58,7 @@
 
     font-size: var(--ds-text-xl);
     line-height: var(--ds-leading-relaxed);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
 
     --radius: var(--ds-radius-md-lg);
   }
@@ -88,7 +88,7 @@
     padding: var(--ds-space-4) var(--ds-space-3);
 
     b {
-      font-weight: 700;
+      font-weight: var(--ds-weight-bold);
     }
   }
 

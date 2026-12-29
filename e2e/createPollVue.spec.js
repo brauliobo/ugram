@@ -60,7 +60,8 @@ test('serializes duration and mutual exclusions deterministically', async({page,
   await page.getByTestId('create-poll-option-1').fill('B');
   await page.getByTestId('poll-show-who-voted').uncheck();
   await page.evaluate(() => window.__createPollE2E.getModel().update({durationLimited: true}));
-  await page.getByTestId('poll-duration').selectOption('10800');
+  await page.getByTestId('poll-duration').click();
+  await page.locator('.standard-select-menu [data-value="10800"]').click();
   await page.getByTestId('create-poll-submit').click();
   const payload = await page.evaluate(() => window.__createPollE2E.calls[0]);
   expect(payload).toMatchObject({

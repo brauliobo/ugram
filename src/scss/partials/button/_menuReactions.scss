@@ -299,7 +299,7 @@
 }
 
 .btn-menu-item-auxiliary-text {
-  font-weight: 400;
+  font-weight: var(--ds-weight-regular);
   opacity: 0.5;
 }
 
@@ -326,7 +326,7 @@
     &-date {
       color: var(--secondary-text-color);
       font-size: var(--type-caption-size);
-      font-weight: 400;
+      font-weight: var(--ds-weight-regular);
       line-height: var(--type-caption-leading);
     }
   }

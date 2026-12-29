@@ -30,7 +30,7 @@
 .from {
   font-size: var(--type-secondary-size);
   line-height: var(--type-body-leading);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -72,7 +72,7 @@
   background: var(--message-highlighting-color);
   font-size: var(--ds-text-2xs);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   display: block;
 }
 
@@ -119,7 +119,7 @@
 
 .uniqueGiftPropValue {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   flex: 1 0 auto;
 }
 

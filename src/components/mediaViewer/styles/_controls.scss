@@ -46,7 +46,7 @@
     height: var(--ds-space-3);
 
     font-size: var(--ds-text-md);
-    font-weight: 600;
+    font-weight: var(--ds-weight-semibold);
     line-height: var(--ds-leading-tight);
     padding-left: var(--ds-space-px);
     // letter-spacing: -0.67px;
@@ -101,7 +101,7 @@
   &__speed-tip-description {
     font-size: var(--ds-text-md);
     line-height: var(--ds-leading-normal);
-    font-weight: 400;
+    font-weight: var(--ds-weight-regular);
     text-align: center;
   }
 
@@ -216,7 +216,7 @@
     font-size: var(--ds-text-xs);
     line-height: var(--ds-leading-tight);
     color: var(--ds-color-white);
-    font-weight: 400;
+    font-weight: var(--ds-weight-regular);
 
     display: none;
     pointer-events: none;

@@ -80,7 +80,7 @@
   overflow: hidden;
   margin-top: var(--ds-space-3-5);
   font-size: var(--ds-text-xl);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   transition: background var(--transition-standard-in);
 }
 

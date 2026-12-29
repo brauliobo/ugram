@@ -59,7 +59,7 @@
 
   &:focus-within .Label, &.forceFocused .Label {
     color: var(--primary-color);
-    font-weight: bold;
+    font-weight: var(--ds-weight-bold);
   }
 
   &.hoverEnabled:hover:not(.error) .Label {

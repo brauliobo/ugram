@@ -157,7 +157,7 @@ html.is-ugram-ux-swift {
 
   .bubbles-date-group .is-date .bubble-content {
     font-size: var(--ds-text-base);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
     letter-spacing: var(--ds-tracking-subtle);
   }
 
@@ -646,7 +646,7 @@ html.is-ugram-ux-swift.is-ugram-settings-open {
       padding: var(--ds-space-8);
       color: var(--secondary-text-color);
       font-size: var(--type-secondary-size);
-      font-weight: 500;
+      font-weight: var(--ds-weight-medium);
       letter-spacing: var(--ds-tracking-tight);
       text-align: center;
       pointer-events: none;

@@ -29,7 +29,7 @@
   font-size: var(--ds-text-md);
   line-height: var(--ds-leading-normal);
   color: var(--secondary-text-color);
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   white-space: nowrap;
   display: flex;
   align-items: center;

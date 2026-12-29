@@ -26,7 +26,7 @@
 .title {
   color: var(--primary-text-color);
   font-size: var(--type-caption-size);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   line-height: var(--type-caption-leading);
 }
 
@@ -56,7 +56,7 @@
   cursor: pointer;
   font-family: inherit;
   font-size: var(--type-caption-size);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   line-height: var(--type-caption-leading);
 
   &:disabled {

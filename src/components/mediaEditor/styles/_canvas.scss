@@ -234,7 +234,7 @@
     bottom: calc(100% + var(--ds-space-1));
     transform: translateX(var(--ds-pct-neg-50));
     font-size: var(--ds-text-base);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
     text-shadow: 0 0 var(--ds-space-1) var(--ds-black-50);
   }
 

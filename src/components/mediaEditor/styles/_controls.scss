@@ -13,7 +13,7 @@
       margin-bottom: var(--ds-space-5);
 
       font-size: var(--ds-text-xl);
-      font-weight: 500;
+      font-weight: var(--ds-weight-medium);
     }
 
 
@@ -167,7 +167,7 @@
 
     font-size: var(--ds-text-xl);
     line-height: var(--ds-leading-relaxed);
-    font-weight: 600;
+    font-weight: var(--ds-weight-semibold);
     padding: var(--ds-space-3-5) var(--ds-space-4);
   }
 
@@ -182,7 +182,7 @@
     gap: var(--ds-space-4);
 
     color: var(--ds-color-white);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
 
     cursor: pointer;
     transition: var(--ds-duration-xs);

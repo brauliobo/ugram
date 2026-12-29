@@ -33,7 +33,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--ds-text-2xl);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .balance {
@@ -56,7 +56,7 @@
   margin: 0 var(--ds-space-4) var(--ds-space-1);
   text-align: center;
   font-size: var(--ds-text-2xl);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .sectionSubtitle {
@@ -104,7 +104,7 @@
 
 .premiumDuration {
   font-size: var(--ds-text-md);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   line-height: 1.25;
 }
 
@@ -116,7 +116,7 @@
 .premiumPrice {
   margin-top: var(--ds-space-0-5);
   font-size: var(--ds-text-md);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .premiumStars {
@@ -137,7 +137,7 @@
   border-radius: var(--ds-radius-pill);
   background: var(--ds-surface-chip);
   color: var(--primary-text-color);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .tabs {
@@ -155,7 +155,7 @@
   background: transparent;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
 
@@ -198,7 +198,7 @@
 
 .previewTitle {
   font-size: var(--ds-text-xl);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .previewPrice {
@@ -210,7 +210,7 @@
   background: var(--ds-surface-chip);
   color: var(--primary-text-color);
   font-size: var(--ds-text-md);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .field,

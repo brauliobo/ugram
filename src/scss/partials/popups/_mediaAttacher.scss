@@ -193,7 +193,7 @@
 
     &-ico {
       font-size: var(--ds-text-xl);
-      font-weight: normal;
+      font-weight: var(--ds-weight-regular);
       line-height: var(--ds-leading-tight);
       letter-spacing: 0;
       border-radius: #{math.div($border-radius-big, 2)};
@@ -269,7 +269,7 @@
       cursor: pointer;
       pointer-events: initial !important;
       font-size: var(--ds-text-md);
-      font-weight: 500;
+      font-weight: var(--ds-weight-medium);
       padding: var(--ds-space-0-5) var(--ds-space-1-5);
 
       &:hover {

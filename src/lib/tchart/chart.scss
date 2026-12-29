@@ -97,7 +97,7 @@
     left: var(--ds-space-4);
     top: 0px;
     letter-spacing: var(--tchart-letter-spacing-small);
-    font-weight: 700;
+    font-weight: var(--ds-weight-bold);
     z-index: 11;
     margin: 0;
     padding: 0;
@@ -130,7 +130,7 @@
     left: var(--ds-space-4);
     top: var(--ds-space-0-5);
     letter-spacing: var(--tchart-letter-spacing-small);
-    font-weight: 700;
+    font-weight: var(--ds-weight-bold);
     z-index: 11;
     height: var(--ds-space-4);
     line-height: var(--ds-leading-tight);
@@ -402,7 +402,7 @@
 
     &-header {
       position: relative;
-      font-weight: 700;
+      font-weight: var(--ds-weight-bold);
       letter-spacing: var(--tchart-letter-spacing-small);
       font-size: var(--ds-text-base);
       color: var(--tchart-text-color);
@@ -473,7 +473,7 @@
         position: absolute;
         left: 0;
         top: 0;
-        font-weight: 700;
+        font-weight: var(--ds-weight-bold);
         letter-spacing: var(--tchart-letter-spacing-small);
         font-size: var(--ds-text-base);
         color: var(--tchart-text-color);
@@ -499,7 +499,7 @@
         right: 0;
         text-align: right;
         font-size: var(--ds-text-base);
-        font-weight: 700;
+        font-weight: var(--ds-weight-bold);
         letter-spacing: var(--tchart-letter-spacing-small);
         white-space: nowrap;
       }
@@ -638,7 +638,7 @@
       letter-spacing: var(--tchart-letter-spacing-large);
       transition: left $d-switcher, color $d-switcher;
       color: currentcolor;
-      font-weight: 500;
+      font-weight: var(--ds-weight-medium);
     }
   }
 

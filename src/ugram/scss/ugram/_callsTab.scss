@@ -116,7 +116,7 @@
 
 .calls-row__title {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -65,7 +65,7 @@
   padding: 0 var(--ds-space-4);
   height: $button-height;
   text-transform: unset;
-  font-weight: normal;
+  font-weight: var(--ds-weight-regular);
   line-height: var(--line-height); // * it centers the text
 
   @include hover-background-effect();
@@ -148,7 +148,7 @@
 .btn-menu-toggle {
   position: relative;
   overflow: visible !important;
-  font-weight: normal !important;
+  font-weight: var(--ds-weight-regular) !important;
   cursor: pointer !important;
   pointer-events: all !important;
 
@@ -291,5 +291,5 @@
   font-size: var(--ds-text-xl);
 
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }

@@ -83,7 +83,7 @@
     .title {
       font-size: var(--type-heading-size);
       line-height: var(--type-heading-leading);
-      font-weight: 500;
+      font-weight: var(--ds-weight-medium);
       margin-bottom: var(--ds-space-1);
     }
   }

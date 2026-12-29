@@ -198,7 +198,7 @@
       display: inline-flex;
       align-items: center;
       vertical-align: calc(var(--ds-em-sm) * -1);
-      font-weight: 600;
+      font-weight: var(--ds-weight-semibold);
       // line-height: 1em;
       height: var(--ds-em-1);
     }

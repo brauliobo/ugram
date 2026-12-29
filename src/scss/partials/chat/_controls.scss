@@ -197,7 +197,7 @@
         &-subtitle {
           font-size: var(--type-caption-size);
           line-height: var(--type-caption-leading);
-          font-weight: 400;
+          font-weight: var(--ds-weight-regular);
         }
       }
     }

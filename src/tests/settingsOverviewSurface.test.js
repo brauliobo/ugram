@@ -19,9 +19,10 @@ describe('settings overview surface', () => {
         expectPugTemplateToCompile(settingsOverviewSource, 'SettingsOverviewTab.vue');
         expectPugTemplateToCompile(settingsOverviewPopupSource, 'SettingsOverviewActionPopup.vue');
     });
-    it('imports the icon renderer used by the Pug template', () => {
+    it('imports the icon renderer and StandardSearchInput used by the Pug template', () => {
         expect(settingsOverviewSource).toMatch(/import\s+\{\s*getIconContent\s*\}\s+from\s+['"]@components\/icon['"];?/);
-        expect(settingsOverviewSource).toContain('{{ getIconContent(\'search\') }}');
+        expect(settingsOverviewSource).toContain('{{ getIconContent(row.icon) }}');
+        expect(settingsOverviewSource).toContain('StandardSearchInput(');
     });
     it('owns its profile header in Vue without Solid or imperative widget mounting', () => {
         expect(settingsOverviewSource).toMatch(/SettingsOverviewProfileHeader/);

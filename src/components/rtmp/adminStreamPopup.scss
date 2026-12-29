@@ -43,7 +43,7 @@
 .rtmp-player-empty-text-inner {
   color: var(--ds-color-white);
   font-size: var(--ds-text-xl);
-  font-weight: 400;
+  font-weight: var(--ds-weight-regular);
   line-height: var(--ds-leading-heading);
   margin-bottom: var(--ds-space-0-5);
 }

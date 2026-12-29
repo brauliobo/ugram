@@ -68,9 +68,15 @@ function setInputValue(el, value) {
   el.dispatchEvent(new Event('input', {bubbles: true}));
 }
 
-function setSelectValue(el, value) {
-  el.value = value;
-  el.dispatchEvent(new Event('change', {bubbles: true}));
+async function setSelectValue(el, value) {
+  el.click();
+  await nextTick();
+  const option = document.body.querySelector(`.standard-select-menu [data-value="${String(value)}"]`);
+  if(!option) {
+    throw new Error(`StandardSelect option not found for value: ${value}`);
+  }
+  option.click();
+  await nextTick();
 }
 
 function setCheckbox(el, checked) {
@@ -313,7 +319,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
 
     await flushUi();
 
-    setSelectValue(host.querySelector('[data-testid="business-hours-timezone"]'), 'UTC');
+    await setSelectValue(host.querySelector('[data-testid="business-hours-timezone"]'), 'UTC');
     setInputValue(host.querySelector('[data-testid="business-hours-start-mon-0"]'), '08:30');
     setInputValue(host.querySelector('[data-testid="business-hours-end-mon-0"]'), '18:00');
     await nextTick();
@@ -395,7 +401,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
 
     setCheckbox(host.querySelector('[data-testid="business-greeting-enabled"]'), true);
     await nextTick();
-    setSelectValue(host.querySelector('[data-testid="business-greeting-days"]'), '14');
+    await setSelectValue(host.querySelector('[data-testid="business-greeting-days"]'), '14');
     await nextTick();
     host.querySelector('[data-testid="business-greeting-save"]').click();
     await flushUi();
@@ -410,7 +416,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     await nextTick();
     setCheckbox(host.querySelector('[data-testid="business-away-enabled"]'), true);
     await nextTick();
-    setSelectValue(host.querySelector('[data-testid="business-away-schedule"]'), 'outsideWorkingHours');
+    await setSelectValue(host.querySelector('[data-testid="business-away-schedule"]'), 'outsideWorkingHours');
     setCheckbox(host.querySelector('[data-testid="business-away-offline-only"]'), true);
     await nextTick();
     host.querySelector('[data-testid="business-away-save"]').click();

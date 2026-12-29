@@ -191,10 +191,14 @@
   --ds-em-2: 2em;
 
   // Font weights
+  --ds-weight-extralight: 200;
+  --ds-weight-light: 300;
   --ds-weight-regular: 400;
   --ds-weight-medium: 500;
   --ds-weight-semibold: 600;
   --ds-weight-bold: 700;
+  --ds-weight-extrabold: 800;
+  --ds-weight-black: 900;
 
   // Brand accents
   --ds-accent-telegram: var(--primary-color, #3390ec);

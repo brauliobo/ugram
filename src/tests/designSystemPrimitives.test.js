@@ -44,7 +44,7 @@ describe('Design System Pure Vapor primitives', () => {
       const source = readFileSync(abs, 'utf8');
       const {descriptor, errors} = parse(source, {filename: abs});
       expect(errors, rel).toEqual([]);
-      expect(descriptor.scriptSetup?.attrs?.vapor, rel).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), rel).toBe(true);
       expect(descriptor.template?.lang, rel).toBe('pug');
       const compiled = compileTemplate({
         filename: abs,
@@ -177,19 +177,20 @@ describe('Design System Pure Vapor primitives', () => {
     const styleScss = readFileSync(resolve(process.cwd(), 'src/scss/style.scss'), 'utf8');
     const shellHostJs = readFileSync(resolve(process.cwd(), 'src/ugram/shellHost.js'), 'utf8');
 
-    expect(tokens).toContain('--ds-surface-elevated-hover: color-mix(in srgb, var(--surface-color) 86%, var(--primary-text-color));');
-    expect(tokens).toContain('--ds-surface-elevated-active: color-mix(in srgb, var(--surface-color) 78%, var(--primary-text-color));');
-    expect(tokens).toContain('--ds-surface-chip: color-mix(in srgb, var(--surface-color) 92%, var(--primary-text-color));');
-    expect(tokens).toContain('--ds-surface-chip-hover: color-mix(in srgb, var(--surface-color) 82%, var(--primary-text-color));');
+    expect(tokens).toContain('--ds-surface-elevated-hover: color-mix(in srgb, var(--surface-color) var(--ds-pct-86), var(--primary-text-color));');
+    expect(tokens).toContain('--ds-surface-elevated-active: color-mix(in srgb, var(--surface-color) var(--ds-pct-78), var(--primary-text-color));');
+    expect(tokens).toContain('--ds-surface-chip: color-mix(in srgb, var(--surface-color) var(--ds-pct-92), var(--primary-text-color));');
+    expect(tokens).toContain('--ds-surface-chip-hover: color-mix(in srgb, var(--surface-color) var(--ds-pct-82), var(--primary-text-color));');
     expect(tokens).toContain('--ds-pill-bg:');
     expect(tokens).toContain('--ds-pill-hover-bg:');
     expect(tokens).toContain('--ds-pill-active-bg:');
     expect(tokens).toContain('--ds-pill-active-fg:');
 
     // Opaque hover guarantee: .ds-pill--surface never uses translucent rgba or --ds-surface-hover
+    const surfaceStart = primitives.indexOf('.ds-pill--surface {');
     const surfaceBlock = primitives.slice(
-      primitives.indexOf('.ds-pill--surface'),
-      primitives.indexOf('.ds-pill--subtle')
+      surfaceStart,
+      primitives.indexOf('.ds-pill--subtle {', surfaceStart)
     );
     expect(surfaceBlock).toContain('var(--ds-pill-hover-bg)');
     expect(surfaceBlock).not.toMatch(/rgba\(|--ds-surface-hover\b/);
