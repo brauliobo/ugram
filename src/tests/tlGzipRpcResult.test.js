@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {gzipSync} from 'fflate';
 import {TLDeserialization, TLSerialization} from '@lib/mtproto/tl_utils';
 import Schema from '@lib/mtproto/schema';
+import abridgedPacketCodec from '@lib/mtproto/transports/abridged';
 
 const GZIP_PACKED_ID = Schema.MTProto.constructors.find((c) => c.predicate === 'gzip_packed').id;
 const RPC_RESULT_ID = Schema.MTProto.constructors.find((c) => c.predicate === 'rpc_result').id;
@@ -97,5 +98,24 @@ describe('TLDeserialization gzip_packed rpc_result', () => {
     expect(parsed._).toBe('rpc_result');
     expect(parsed.result._).toBe('stats.broadcastStats');
     expect(parsed.result.followers.current).toBe(552);
+  });
+
+  it('decodes single and coalesced abridged MTProto packets accurately for short and >=127-word payloads', () => {
+    const shortPayload = new Uint8Array(16).fill(0x11);
+    const largePayload = new Uint8Array(600).fill(0x22); // 150 words >= 127
+    const encodedShort = abridgedPacketCodec.encodePacket(shortPayload);
+    const encodedLarge = abridgedPacketCodec.encodePacket(largePayload);
+
+    expect(Array.from(abridgedPacketCodec.readPacket(encodedShort))).toEqual(Array.from(shortPayload));
+    expect(Array.from(abridgedPacketCodec.readPacket(encodedLarge))).toEqual(Array.from(largePayload));
+
+    const combined = new Uint8Array(encodedShort.length + encodedLarge.length);
+    combined.set(encodedShort, 0);
+    combined.set(encodedLarge, encodedShort.length);
+
+    const packets = abridgedPacketCodec.readPackets(combined);
+    expect(packets).toHaveLength(2);
+    expect(Array.from(packets[0])).toEqual(Array.from(shortPayload));
+    expect(Array.from(packets[1])).toEqual(Array.from(largePayload));
   });
 });

@@ -124,8 +124,12 @@ export const cryptoMethods = {
   },
 
   async onTransportData(data, packetTime = Date.now()) {
-    const response = await this.parseResponse(data);
-    this.processMessage(response.response, response.messageId, response.sessionId, packetTime);
+    try {
+      const response = await this.parseResponse(data);
+      this.processMessage(response.response, response.messageId, response.sessionId, packetTime);
+    } catch(e) {
+      this.log.error('onTransportData parse error', e?.message || e, e?.stack);
+    }
   },
 
   async parseResponse(responseBuffer) {

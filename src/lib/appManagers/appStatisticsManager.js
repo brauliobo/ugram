@@ -39,7 +39,7 @@ export default class AppStatisticsManager extends AppManager {
                 dark: params.dark
             },
             processResult: (stats) => {
-                stats.recent_posts_interactions.forEach((postInteractionCounters) => {
+                stats.recent_posts_interactions?.forEach((postInteractionCounters) => {
                     if (postInteractionCounters._ === 'postInteractionCountersMessage') {
                         postInteractionCounters.msg_id = this.appMessagesIdsManager.generateMessageId(postInteractionCounters.msg_id, params.peerId.toChatId());
                     }
@@ -49,7 +49,11 @@ export default class AppStatisticsManager extends AppManager {
                     dcId: options.dcId
                 };
             },
-            options
+            options: {
+                ...options,
+                overwrite: true,
+                timeoutMs: 45000
+            }
         });
     }
     loadAsyncGraph(token, x, dcId) {
@@ -77,7 +81,11 @@ export default class AppStatisticsManager extends AppManager {
                     dcId: options.dcId
                 };
             },
-            options
+            options: {
+                ...options,
+                overwrite: true,
+                timeoutMs: 45000
+            }
         });
     }
     async getMessagePublicForwards(params) {

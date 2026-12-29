@@ -79,14 +79,17 @@ export default class TcpObfuscated {
         this.onMessage = async (buffer) => {
             // networkStats.addReceived(this.dcId, buffer.byteLength);
             const time = Date.now();
-            let data = await this.obfuscation.decode(new Uint8Array(buffer));
-            data = this.codec.readPacket(data);
+            const decoded = await this.obfuscation.decode(new Uint8Array(buffer));
             if (this.networker) { // authenticated!
-                // this.pending = this.pending.filter((p) => p.body); // clear pending
-                this.networker.onTransportData(data, time);
-                // this.dd();
+                const packets = typeof this.codec.readPackets === 'function' ?
+                    this.codec.readPackets(decoded) :
+                    [this.codec.readPacket(decoded)];
+                for(const packet of packets) {
+                    void this.networker.onTransportData(packet, time);
+                }
                 return;
             }
+            const data = this.codec.readPacket(decoded);
             // console.log('got hex:', data.hex);
             const pending = this.pending.shift();
             if (!pending) {
