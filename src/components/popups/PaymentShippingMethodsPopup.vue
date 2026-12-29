@@ -1,7 +1,7 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import accumulate from '@helpers/array/accumulate';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import styles from './paymentShippingMethodsPopup.module.scss';
@@ -19,7 +19,7 @@ function t(key) {
 }
 
 function price(option) {
-  return paymentsWrapCurrencyAmount(
+  return formatCurrencyPlain(
     accumulate(option.prices.map(({amount}) => +amount), 0),
     currency.value
   );

@@ -1,5 +1,5 @@
 <script setup vapor>
-import {onBeforeUnmount, onMounted, onUpdated, ref} from 'vue';
+import {onBeforeUnmount, onMounted, onUpdated, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {AvatarNew} from '@components/avatarNew';
@@ -111,7 +111,7 @@ function limitedBadge(item) {
   if(isPremium(item))
     return {key: 'StarGiftPremiumBadge', class: styles.badgePremium};
   if(props.view === 'list' && gift.availability_remains === 0)
-    return {key: 'StarGiftSoldoutBadge', class: styles.badgeSoldout};
+    return {key: 'StarGiftSoldOutBadge', class: styles.badgeSoldout};
   if(gift.availability_total)
     return {text: props.view === 'list' ? t('StarGiftLimitedBadge') : t('StarGiftLimitedBadgeNum', [gift.availability_total])};
 }
@@ -232,7 +232,7 @@ function hydrateItems() {
     const sticker = element.querySelector('[data-stargift-sticker]');
     if(sticker && !sticker.dataset.rendered && item.sticker) {
       sticker.dataset.rendered = 'true';
-      renderer.renderSticker(item.sticker, sticker);
+      renderer.renderSticker(toRaw(item.sticker), sticker);
       renderer.observeAnimated(sticker);
     }
     const avatarMount = element.querySelector('[data-stargift-avatar]');
@@ -247,6 +247,12 @@ function hydrateItems() {
     if(!itemMenus.has(key))
       buildGiftMenu(item, element, key);
   });
+}
+
+function handleItemKeydown(event, item) {
+  if(event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  props.onClick?.(item);
 }
 
 onMounted(hydrateItems);
@@ -274,6 +280,7 @@ div(ref="gridRef" :class="[styles.grid, props.class]" data-testid="stargifts-gri
     data-testid="stargift-grid-item"
     tabindex="0"
     @click="props.onClick?.(item)"
+    @keydown="handleItemKeydown($event, item)"
   )
     span(v-if="props.selected" :class="styles.checkbox" :data-selected="isSelected(item)" aria-hidden="true") {{ isSelected(item) ? '✓' : '' }}
     div(v-if="isPremium(item)" :class="styles.itemPremiumBackground")

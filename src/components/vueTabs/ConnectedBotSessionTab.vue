@@ -9,7 +9,7 @@ import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfi
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createConnectedBotSessionController, getConnectedBotPeerId} from '@components/vueTabs/connectedBotSessionModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, toPlainText} from '@/vue/adapters';
 
 const props = defineProps({
   botTitle: {type: String, required: false},
@@ -54,7 +54,7 @@ const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = next
 const botPeerId = computed(() => getConnectedBotPeerId(snapshot.value.connectedBot));
 const sessionDate = computed(() => {
   const date = snapshot.value.connectedBot.date;
-  return date ? formatDate(new Date(date * 1000), {withTime: true, shortMonth: true}) : '';
+  return date ? toPlainText(formatDate(new Date(date * 1000), {withTime: true, shortMonth: true})) : '';
 });
 
 function openAutomation() {

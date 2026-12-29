@@ -10,7 +10,7 @@ import {
   updateDateRange
 } from '@components/popups/popupBatch2Model';
 import {formatTime, earliestSelectableMinuteMs} from '@helpers/date';
-import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
 
 const props = defineProps({
@@ -362,7 +362,7 @@ onBeforeUnmount(() => {
       :value="minutes"
       @input="minutes = normalizeTime($event.target.value, 59)"
     )
-  .date-picker-min-time(v-if="options.minTimeDate && minCaptionVisible") {{ t(options.minSendDateLangKey || 'SuggestedPosts.PublishingTime.MinSendTime', [formatTime(effectiveMinTime)]) }}
+  .date-picker-min-time(v-if="options.minTimeDate && minCaptionVisible") {{ t(options.minSendDateLangKey || 'SuggestedPosts.PublishingTime.MinSendTime', [toPlainText(formatTime(effectiveMinTime))]) }}
   label.date-picker-repeat(v-if="options.repeat" @pointerdown="openRepeat")
     span {{ t(options.repeat.labelLangKey) }}
     select(:value="repeat" @change="updateRepeat($event.target.value)")

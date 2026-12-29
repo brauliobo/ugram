@@ -90,7 +90,7 @@ export default class SortedDialogList {
         this.list = this.virtualList.list;
         this.list.classList.add('chatlist', 'virtual-chatlist');
     }
-    async getIndexForKey(key) {
+    async getIndexForKey(key, dialog) {
             var _a;
             if(key instanceof CustomPinnedDialog)
                 return 0;
@@ -105,18 +105,24 @@ export default class SortedDialogList {
             if(key === this.virtualFilterId && key !== rootScope.myId)
                 return 0;
             if(this.monoforumParentPeerId) {
-                const dialog = await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
-                return getDialogIndex(dialog);
+                const monoforumDialog = dialog || await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
+                return getDialogIndex(monoforumDialog);
+            }
+            if(dialog) {
+                const directIndex = getDialogIndex(dialog, this.indexKey);
+                if(directIndex !== undefined) {
+                    return directIndex;
+                }
             }
             if(!this.virtualFilterId) {
-                const dialog = getDialog(key);
-                if(dialog) return getDialogIndex(dialog, this.indexKey);
+                const cachedDialog = getDialog(key);
+                if(cachedDialog) return getDialogIndex(cachedDialog, this.indexKey);
             }
             return this.managers.dialogsStorage.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
     }
-    async createItemForKey(key) {
+    async createItemForKey(key, dialog) {
             const {index, value} = await namedPromises({
-                index: this.getIndexForKey(key),
+                index: this.getIndexForKey(key, dialog),
                 value: this.createElementForKey(key)
             });
             return {id: key, index, value};
@@ -188,8 +194,8 @@ export default class SortedDialogList {
         this.virtualList.addItems(items);
         this.updateTotalCount();
     }
-    async add(key, canFinish = () => true) {
-            const item = await this.createItemForKey(key);
+    async add(key, canFinish = () => true, dialog) {
+            const item = await this.createItemForKey(key, dialog);
             if(!canFinish()) {
                 return;
             }
@@ -254,12 +260,24 @@ export default class SortedDialogList {
     getSortedItems() {
         return this.virtualList.sortedItems();
     }
-    async update(key, canFinish = () => true) {
-            const index = await this.getIndexForKey(key);
+    async update(key, canFinish = () => true, dialog) {
+            const index = await this.getIndexForKey(key, dialog);
             if(!canFinish()) {
                 return;
             }
             this.virtualList.updateItem(key, index);
+    }
+    updateItems(entries) {
+        if(!entries?.length) {
+            return;
+        }
+        if(typeof this.virtualList.updateItems === 'function') {
+            this.virtualList.updateItems(entries);
+            return;
+        }
+        for(let i = 0; i < entries.length; ++i) {
+            this.virtualList.updateItem(entries[i][0], entries[i][1]);
+        }
     }
     itemsLength() {
         return this.virtualList.itemsLength();

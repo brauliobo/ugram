@@ -4,7 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
-import paymentsWrapCurrencyAmount, {formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain, formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import useStars from '@stores/stars';
 import styles from '@components/popups/floatingStarsBalance.module.scss';
@@ -44,7 +44,7 @@ const formattedAmount = computed(() => (
 const convertedUsd = computed(() => {
   if(!props.ton) return '';
   if(tonUsdRate.value && balanceValue.value !== undefined) {
-    return `~${paymentsWrapCurrencyAmount(nanotonToJsNumber(balanceValue.value) * tonUsdRate.value * 100, 'USD')}`;
+    return `~${formatCurrencyPlain(nanotonToJsNumber(balanceValue.value) * tonUsdRate.value * 100, 'USD')}`;
   }
   return '~...';
 });
@@ -61,7 +61,7 @@ onMounted(() => {
   i18n.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);
-  rootScope.managers.apiManager.getAppConfig().then((config) => {
+  rootScope.managers?.apiManager?.getAppConfig?.().then((config) => {
     tonUsdRate.value = config?.latest?.ton_usd_rate ?? config?.ton_usd_rate;
   }).catch(() => {});
 });

@@ -193,6 +193,24 @@ export const createDeferredSortedVirtualList = (args) => {
       refresh();
     }
   };
+  const updateItems = (entries) => {
+    if(!entries?.length) {
+      return;
+    }
+    const byId = new Map(items.map((value) => [value.id, value]));
+    let changed = false;
+    for(let i = 0; i < entries.length; ++i) {
+      const [id, index] = entries[i];
+      const item = byId.get(id);
+      if(item && item.index !== index) {
+        item.index = index;
+        changed = true;
+      }
+    }
+    if(changed) {
+      refresh();
+    }
+  };
   const clear = () => {
     const discarded = [...pinnedItems, ...items];
     items = [];
@@ -254,6 +272,7 @@ export const createDeferredSortedVirtualList = (args) => {
     ensurePinnedItems,
     removePinnedItem,
     updateItem,
+    updateItems,
     removeItem,
     setWasAtLeastOnceFetched: (value) => {
       if(wasAtLeastOnceFetched === value) {

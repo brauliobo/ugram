@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import styles from './starGiftWearPopup.module.scss';
 
@@ -26,7 +27,7 @@ div(:class="styles.popup" data-testid="star-gift-wear-popup-content")
   header(:class="styles.header")
     button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
       span.tgico(aria-hidden="true") {{ closeIcon }}
-    div(:class="styles.gift" aria-hidden="true") 🎁
+    StarGiftSticker(:class="styles.gift" :gift="props.popupProps.gift" :size="108" :show-backdrop="true")
     h2(:class="styles.peer") {{ peerName }}
     p(:class="styles.status") {{ t('Online') }}
   section(:class="styles.body")

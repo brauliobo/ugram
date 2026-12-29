@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import styles from './starGiftUpgradePopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -34,7 +35,7 @@ div(:class="styles.popup" data-testid="star-gift-upgrade-popup-content")
   header(:class="styles.header")
     button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
       span.tgico(aria-hidden="true") {{ closeIcon }}
-    div(:class="styles.sticker" aria-hidden="true") ✨
+    StarGiftSticker(:class="styles.sticker" :gift="props.popupProps.gift" :size="104" :show-backdrop="true")
     h2 {{ t(titleKey) }}
     p {{ t(subtitleKey, [props.popupProps.peerName || '']) }}
   section(:class="styles.body")

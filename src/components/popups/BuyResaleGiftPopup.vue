@@ -7,7 +7,7 @@ import PopupPayment from '@components/popups/payment';
 import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPreview.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import styles from '@components/popups/buyResaleGift.module.scss';
 
@@ -33,15 +33,11 @@ function t(key, args) {
 
 const confirmPriceLabel = computed(() => (
   ton.value ?
-    paymentsWrapCurrencyAmount(gift.value.resellPriceTon, TON_CURRENCY) :
-    paymentsWrapCurrencyAmount(gift.value.resellPriceStars, STARS_CURRENCY)
+    formatCurrencyPlain(gift.value.resellPriceTon, TON_CURRENCY) :
+    formatCurrencyPlain(gift.value.resellPriceStars, STARS_CURRENCY)
 ));
 
-const bodyPriceLabel = computed(() => (
-  ton.value ?
-    paymentsWrapCurrencyAmount(gift.value.resellPriceTon, TON_CURRENCY, false, false, true) :
-    paymentsWrapCurrencyAmount(gift.value.resellPriceStars, STARS_CURRENCY, false, false, true)
-));
+const bodyPriceLabel = confirmPriceLabel;
 
 const giftDisplayTitle = computed(() => (
   `${rawGift.value.title || ''}\u00a0#${numberThousandSplitter(rawGift.value.num)}`

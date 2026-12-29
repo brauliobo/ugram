@@ -39,6 +39,7 @@ export class AutonomousDialogListBase {
     constructor({ appDialogsManager }) {
         this.cursorFetcher = new SequentialCursorFetcher((cursor) => this.loadDialogs(cursor));
         this.hasReachedTheEnd = false;
+        this.needsRefreshOnActivate = false;
         this.skipMigrated = true;
         this.requestItemForIdx = (idx, itemsLength) => {
             this.cursorFetcher.fetchUntil(idx + 1, itemsLength);
@@ -77,7 +78,7 @@ export class AutonomousDialogListBase {
             return false;
         }
         if (!this.sortedList.has(key)) {
-            this.sortedList.add(key);
+            this.sortedList.add(key, undefined, dialog);
             return true;
         }
         return false;
@@ -95,7 +96,7 @@ export class AutonomousDialogListBase {
             dialogElement,
             setUnread: true
         });
-        this.sortedList.update(key);
+        this.sortedList.update(key, undefined, dialog);
     }
     canUpdateDialog(dialog) {
         const sortedItems = this.sortedList.getSortedItems();
@@ -169,13 +170,69 @@ export class AutonomousDialogListBase {
         const dialogs = this.getLocalDialogs().slice(0, this.guessLoadCount());
         if (dialogs.length) {
             this.loadedDialogsAtLeastOnce = true;
+            this.needsRefreshOnActivate = true;
             for (const dialog of dialogs) {
-                void this.sortedList.add(this.getDialogKey(dialog));
+                void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
             }
         }
         else {
             this.checkForDialogsPlaceholder();
         }
+    }
+    reconcileFetchedDialogs(dialogs, count) {
+        if(!this.sortedList || !Array.isArray(dialogs) || !dialogs.length) {
+            return;
+        }
+        const indexUpdates = [];
+        const existingIndexById = new Map(
+            this.sortedList.getSortedItems().map((item) => [item.id, item.index])
+        );
+        for(let i = 0; i < dialogs.length; ++i) {
+            const dialog = dialogs[i];
+            if(!dialog) {
+                continue;
+            }
+            const key = this.getDialogKey(dialog);
+            const nextIndex = getDialogIndex(dialog, this.indexKey);
+            if(this.sortedList.has(key)) {
+                if(nextIndex !== undefined && existingIndexById.get(key) !== nextIndex) {
+                    indexUpdates.push([key, nextIndex]);
+                }
+                const dialogElement = this.getDialogElement(key);
+                if(dialogElement) {
+                    this.appDialogsManager.setLastMessageN({
+                        dialog,
+                        dialogElement,
+                        setUnread: true
+                    });
+                }
+            } else if(this.canUpdateDialog(dialog)) {
+                void this.sortedList.add(key, undefined, dialog);
+            }
+        }
+        if(indexUpdates.length) {
+            this.sortedList.updateItems(indexUpdates);
+        }
+        if(typeof count === 'number' && count >= 0) {
+            this.sortedList.totalCount = count;
+            this.sortedList.updateTotalCount();
+        }
+    }
+    async refreshFromStorage() {
+        this.needsRefreshOnActivate = false;
+        if(!this.sortedList) {
+            return;
+        }
+        if(typeof this.validateListForFilter === 'function') {
+            await this.validateListForFilter();
+        }
+        const limit = Math.max(this.guessLoadCount(), this.sortedList.itemsLength());
+        const result = await this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(undefined, limit));
+        if(!result?.dialogs) {
+            return;
+        }
+        this.reconcileFetchedDialogs(result.dialogs, result.count);
+        this.hasReachedTheEnd = !!result.isEnd;
     }
     getDialogsOptions(offsetIndex, limit) {
         return {
@@ -192,7 +249,13 @@ export class AutonomousDialogListBase {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
         const folderLoaded = isFolderLoaded(this.getFilterId());
         if(local?.dialogs.length && (folderLoaded || local.dialogs.length >= limit)) {
-            void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
+            void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit))
+                .then((fresh) => {
+                    if(fresh?.dialogs?.length && this.isActive !== false) {
+                        this.reconcileFetchedDialogs(fresh.dialogs, fresh.count);
+                    }
+                })
+                .catch(() => {});
             return {
                 ...local,
                 isEnd: folderLoaded ? local.isEnd : false
@@ -203,7 +266,7 @@ export class AutonomousDialogListBase {
         if(local?.dialogs.length && !offsetIndex) {
             this.loadedDialogsAtLeastOnce = true;
             for(const dialog of local.dialogs) {
-                void this.sortedList.add(this.getDialogKey(dialog));
+                void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
             }
         }
         return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
@@ -274,7 +337,7 @@ export class AutonomousDialogListBase {
         };
         await Promise.all(result.dialogs.map(async(dialog) => {
             const key = this.getDialogKey(dialog);
-            const item = await this.sortedList.createItemForKey(key);
+            const item = await this.sortedList.createItemForKey(key, dialog);
             if(!canFinish()) {
                 return;
             }

@@ -1,10 +1,16 @@
 <script setup vapor>
-import {computed, onBeforeUnmount, ref} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import styles from './chooseGiftPopup.module.scss';
 
-const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
+const props = defineProps({
+  controller: {type: Object, required: true},
+  popupProps: {type: Object, required: true}
+});
+
+const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const items = computed(() => props.popupProps.items || []);
@@ -17,20 +23,20 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-function label(item) {
-  return item.raw?.title || item.raw?.slug || `#${item.raw?.id || ''}`;
-}
-
 function isSelected(item) {
   const inCollection = props.popupProps.selectedCollectionId && item.saved?.collection_id?.includes(props.popupProps.selectedCollectionId);
   return inCollection ? !deselected.value.includes(item) : selected.value.includes(item);
 }
 
-function initials(item) {
-  return label(item).slice(0, 2).toUpperCase();
-}
+onMounted(() => {
+  i18n.subscribe(() => {
+    languageVersion.value++;
+  }, lifecycle);
+});
 
-onBeforeUnmount(() => i18n.dispose?.());
+onBeforeUnmount(() => {
+  lifecycle.dispose();
+});
 </script>
 
 <template lang="pug">
@@ -41,11 +47,14 @@ div(:class="styles.popup" data-testid="choose-gift-popup-content")
     h2 {{ t('StarGiftChoose') }}
   div(v-if="props.popupProps.loading" :class="styles.empty") {{ t('Loading') }}
   div(v-else-if="!items.length" :class="styles.empty") {{ t('StarGiftCollectionsEmptyOther') }}
-  div(v-else :class="styles.grid")
-    button(v-for="item in items" :key="item.raw?.id" type="button" :class="[styles.item, isSelected(item) && styles.selected]" @click="props.popupProps.onToggle(item)")
-      span(:class="styles.icon") {{ initials(item) }}
-      span(:class="styles.label") {{ label(item) }}
-      span(v-if="isSelected(item)" :class="styles.check" aria-hidden="true") ✓
+  div(v-else :class="styles.gridWrap")
+    StarGiftsGrid(
+      :items="items"
+      :view="'profile'"
+      :selected="isSelected"
+      :renderer-factory="props.popupProps.rendererFactory"
+      :on-click="props.popupProps.onToggle"
+    )
   footer(:class="styles.footer")
     button.btn-secondary(type="button" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
     button.btn-primary(type="button" @click="props.popupProps.onConfirm()") {{ t('Confirm') }}

@@ -637,7 +637,9 @@ export class AppDialogsManager {
             (_a = this.cancelChatlistUpdatesFetching) === null || _a === void 0 ? void 0 : _a.call(this);
             this.cancelChatlistUpdatesFetching = undefined;
             this.fetchChatlistUpdates = undefined;
-            const promise = isAlreadyLoaded ? Promise.resolve() : this.xd.onChatsScroll();
+            const promise = isAlreadyLoaded ?
+                (this.xd.needsRefreshOnActivate ? this.xd.refreshFromStorage() : Promise.resolve()) :
+                this.xd.onChatsScroll();
             if (!REAL_FOLDERS.has(filterId)) {
                 Promise.all([
                     this.managers.filtersStorage.getFilter(filterId),
@@ -2494,10 +2496,11 @@ export class AppDialogsManager {
                 }
             }
         }
-        const localPinned = isTopic || isSaved || REAL_FOLDERS.has(this.filterId) ?
+        const activeFilterId = dialogElement.isMainList ? FOLDER_ID_ALL : this.filterId;
+        const localPinned = isTopic || isSaved || REAL_FOLDERS.has(activeFilterId) ?
             !!dialog.pFlags?.pinned :
-            (this.filtersRendered[this.filterId]?.filter?.pinnedPeerIds ?
-                this.filtersRendered[this.filterId].filter.pinnedPeerIds.includes(peerId) :
+            (this.filtersRendered[activeFilterId]?.filter?.pinnedPeerIds ?
+                this.filtersRendered[activeFilterId].filter.pinnedPeerIds.includes(peerId) :
                 undefined);
         const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
         const promises = Promise.all([
@@ -2505,7 +2508,7 @@ export class AppDialogsManager {
                 localMuted :
                 this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
             !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
-            localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, this.filterId),
+            localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, activeFilterId),
             localUnread,
             shouldCheckForumUnread ? (() => {
                 if(resolvedForumUnreadCount !== undefined) {

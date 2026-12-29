@@ -2,7 +2,7 @@
 import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, toPlainText} from '@/vue/adapters';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {appImManager} from '@lib/appImManagerInstance';
 const props = defineProps({
@@ -36,7 +36,7 @@ function t(key, args) {
     return i18nAdapter.t(key, args);
 }
 function requestedAt(timestamp) {
-    return t('RequestedToJoinAt', [formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true})]);
+    return t('RequestedToJoinAt', [toPlainText(formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true}))]);
 }
 function openPeer(peerId) {
     if(props.navigation) {

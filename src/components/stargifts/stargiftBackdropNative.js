@@ -49,6 +49,7 @@ export function applyStarGiftBackdropStyle(element, backdrop) {
 }
 
 export async function renderStarGiftBackdropCanvas({backdrop, canvasClass, middleware, patternEmoji, small}) {
+  if(!patternEmoji) return;
   const canvas = await wrapEmojiPattern({
     canvasHeight: small ? SMALL_CANVAS_HEIGHT : CANVAS_HEIGHT,
     canvasWidth: small ? SMALL_CANVAS_WIDTH : CANVAS_WIDTH,
@@ -58,7 +59,7 @@ export async function renderStarGiftBackdropCanvas({backdrop, canvasClass, middl
     middleware,
     positions: small ? POSITIONS_SMALL : POSITIONS
   });
-  if(!middleware()) return;
+  if(!middleware() || !canvas) return;
   canvas.classList.add(styles.canvas);
   if(canvasClass) canvas.classList.add(canvasClass);
   return canvas;

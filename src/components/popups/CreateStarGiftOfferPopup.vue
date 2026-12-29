@@ -15,7 +15,7 @@ import {
   validateStarGiftPrice
 } from '@components/popups/floatingStarsBalance';
 import PopupStars from '@components/popups/stars';
-import paymentsWrapCurrencyAmount, {parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import {useAppConfig} from '@stores/appState';
 import styles from '@components/popups/createStarGiftOffer.module.scss';
@@ -72,8 +72,8 @@ const currencyIcon = computed(() => getIconContent(ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {
   const wrapped = ton.value ?
-    paymentsWrapCurrencyAmount(parseNanotonFromDecimal(offerAmount.value || '0').toString(), TON_CURRENCY) :
-    paymentsWrapCurrencyAmount(offerAmount.value || '0', STARS_CURRENCY);
+    formatCurrencyPlain(parseNanotonFromDecimal(offerAmount.value || '0').toString(), TON_CURRENCY) :
+    formatCurrencyPlain(offerAmount.value || '0', STARS_CURRENCY);
   return t('StarGiftOffer.CreateOfferSubmit', [wrapped]);
 });
 

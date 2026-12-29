@@ -32,6 +32,12 @@ import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {isDialog, isSavedDialog, isForumTopic} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import getDialogThreadId from '@appManagers/utils/dialogs/getDialogThreadId';
+import {
+    HIDDEN_GENERAL_TOPIC_PINNED_DATE,
+    extractPinnedOrderFromDialogs,
+    getPinnedDateByPosition,
+    normalizePinnedOrder
+} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {
@@ -54,6 +60,7 @@ export default class DialogsStorage extends AppManager {
         this.clear = (init = false) => {
             this.pendingMirroredDialogs?.clear();
             this.pendingMirroredDialogLists?.clear();
+            this.syncPinnedDialogsPromises?.clear();
             if(!init) {
                 this.storage.clear();
                 const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
@@ -131,16 +138,7 @@ export default class DialogsStorage extends AppManager {
                 folderId = this.appPeersManager.peerId;
                 dialog = this.getAnyDialog(this.appPeersManager.peerId, peerId);
             }
-            // этот код внизу никогда не сработает, в папках за пиннед отвечает updateDialogFilter
-            /* if(update.folder_id > 1) {
-              const filter = this.filtersStorage.filters[update.folder_id];
-              if(update.pFlags.pinned) {
-                filter.pinned_peers.unshift(peerId);
-              } else {
-                filter.pinned_peers.findAndSplice((p) => p === peerId);
-              }
-            } */
-            this.handleDialogTogglePinned(dialog, update.pFlags.pinned, folderId);
+            this.handleDialogTogglePinned(dialog, update.pFlags.pinned, folderId, peerId);
         };
         this.onUpdatePinnedForumTopic = (update) => {
             const peerId = this.appPeersManager.getPeerId(update.peer);
@@ -163,7 +161,7 @@ export default class DialogsStorage extends AppManager {
                 folderId = (_a = update.folder_id) !== null && _a !== void 0 ? _a : FOLDER_ID_ALL;
             }
             if(update.order) {
-                const order = update.order.flatMap((peer) => {
+                const order = normalizePinnedOrder(update.order.flatMap((peer) => {
                     if(peer._ === 'dialogPeer') {
                         return [this.appPeersManager.getPeerId(peer.peer)];
                     }
@@ -171,59 +169,12 @@ export default class DialogsStorage extends AppManager {
                         return [peer.community_id.toPeerId(true)];
                     }
                     return [];
-                });
+                }));
                 this.handleDialogsPinned(folderId, order);
-                this.appCommunitiesManager.handlePinnedDialogsOrder(folderId);
+                this.appCommunitiesManager?.handlePinnedDialogsOrder?.(folderId);
             }
             else {
-                let promise;
-                if(isSaved) {
-                    promise = this.apiManager.invokeApi('messages.getPinnedSavedDialogs');
-                }
-                else {
-                    promise = this.apiManager.invokeApi('messages.getPinnedDialogs', {
-                        folder_id: folderId
-                    });
-                }
-                const communityPinStateTokens = isSaved ?
-                    undefined :
-                    this.appCommunitiesManager.captureCommunityPinState();
-                promise.then((_result) => {
-                    // * for test reordering and rendering
-                    // dialogsResult.dialogs.reverse();
-                    let result = _result;
-                    // A Community whose local pin state changed while this request was in
-                    // flight outranks the server's view of it: drop it from the response,
-                    // then put it back into the order at its current local position.
-                    const changedCommunityIds = communityPinStateTokens ?
-                        this.appCommunitiesManager.getChangedCommunityIds(communityPinStateTokens, folderId) :
-                        new Set();
-                    if(changedCommunityIds.size) {
-                        const peerResult = result;
-                        result = Object.assign(Object.assign({}, peerResult), {dialogs: peerResult.dialogs.filter((dialog) => {
-                                return dialog._ !== 'dialogCommunity' ||
-                                    !changedCommunityIds.has(dialog.community_id.toChatId());
-                            }), chats: peerResult.chats.filter((chat) => {
-                                return (chat._ !== 'community' &&
-                                    chat._ !== 'communityForbidden') || !changedCommunityIds.has(chat.id.toChatId());
-                            })});
-                    }
-                    let order = result.dialogs.flatMap((dialog) => {
-                        if(dialog._ === 'dialog') {
-                            return [this.appPeersManager.getPeerId(dialog.peer)];
-                        }
-                        else if(dialog._ === 'dialogCommunity') {
-                            return [dialog.community_id.toPeerId(true)];
-                        }
-                        return [];
-                    });
-                    if(changedCommunityIds.size) {
-                        order = this.appCommunitiesManager.restoreCommunityPinPositions(order, changedCommunityIds);
-                    }
-                    this.applyDialogs(result);
-                    this.handleDialogsPinned(folderId, order);
-                    this.appCommunitiesManager.handlePinnedDialogsOrder(folderId);
-                });
+                void this.syncPinnedDialogs(folderId, {isSaved});
             }
         };
         this.onUpdatePinnedForumTopics = async(update) => {
@@ -271,25 +222,34 @@ export default class DialogsStorage extends AppManager {
         this.clear(true);
         const onFilterUpdate = (filter) => {
             const dialogs = this.getCachedDialogs(false);
+            let mirroredAny = false;
             for(let i = 0; i < dialogs.length; ++i) {
-                this.processDialogForFilter(dialogs[i], filter);
+                const dialog = dialogs[i];
+                if(this.processDialogForFilter(dialog, filter)) {
+                    this.mirrorDialog(dialog);
+                    this.persistDialogToLocalCache(dialog);
+                    mirroredAny = true;
+                }
+            }
+            if(mirroredAny) {
+                this.flushMirroredDialogs();
             }
         };
         this.rootScope.addEventListener('filter_order', () => {
             const dialogs = this.getCachedDialogs(false);
-            // const indexKeys: ReturnType<DialogsStorage['getDialogIndexKey']>[] = [];
             for(const filterId in this.folders) {
                 if(!this.isVirtualFilter(+filterId)) {
                     delete this.folders[filterId];
                 }
-                // indexKeys.push(this.getDialogIndexKey(+filterId));
             }
             for(let i = 0; i < dialogs.length; ++i) {
                 const dialog = dialogs[i];
-                // for(const indexKey of indexKeys) {
-                //   delete dialog[indexKey];
-                // }
                 this.processDialogForFilters(dialog);
+                this.mirrorDialog(dialog);
+                this.persistDialogToLocalCache(dialog);
+            }
+            if(dialogs.length) {
+                this.flushMirroredDialogs();
             }
         });
         this.rootScope.addEventListener('filter_update', onFilterUpdate);
@@ -297,11 +257,20 @@ export default class DialogsStorage extends AppManager {
         this.rootScope.addEventListener('filter_delete', (filter) => {
             const dialogs = this.getCachedDialogs(false);
             const indexKey = this.getDialogIndexKeyByFilterId(filter.id);
+            let mirroredAny = false;
             for(let i = 0; i < dialogs.length; ++i) {
                 const dialog = dialogs[i];
-                delete dialog[indexKey];
+                if(indexKey in dialog) {
+                    delete dialog[indexKey];
+                    this.mirrorDialog(dialog);
+                    this.persistDialogToLocalCache(dialog);
+                    mirroredAny = true;
+                }
             }
             delete this.folders[filter.id];
+            if(mirroredAny) {
+                this.flushMirroredDialogs();
+            }
         });
         this.rootScope.addEventListener('dialog_notify_settings', (dialog) => {
             this.processChangedUnreadOrUnmuted(dialog.peerId);
@@ -320,12 +289,19 @@ export default class DialogsStorage extends AppManager {
             }
             this.processChangedUnreadOrUnmuted(peerId);
         });
-        this.rootScope.addEventListener('user_auth', () => {
-            this.rootScope.addEventListener('premium_toggle', () => {
-                [FOLDER_ID_ALL, FOLDER_ID_ARCHIVE].forEach((folderId) => {
-                    this.apiUpdatesManager.processLocalUpdate({_: 'updatePinnedDialogs', folder_id: folderId});
-                });
+        this.rootScope.addEventListener('premium_toggle', () => {
+            [FOLDER_ID_ALL, FOLDER_ID_ARCHIVE].forEach((folderId) => {
+                this.apiUpdatesManager.processLocalUpdate({_: 'updatePinnedDialogs', folder_id: folderId});
             });
+        });
+        this.rootScope.addEventListener('state_synchronized', () => {
+            void this.syncPinnedDialogs(FOLDER_ID_ALL).catch(noop);
+            if(
+                this.getFolderDialogs(FOLDER_ID_ARCHIVE, false).length ||
+                this.getPinnedOrders(FOLDER_ID_ARCHIVE).length
+            ) {
+                void this.syncPinnedDialogs(FOLDER_ID_ARCHIVE).catch(noop);
+            }
         });
         this.apiUpdatesManager.addMultipleEventsListeners({
             updateFolderPeers: this.onUpdateFolderPeers,
@@ -359,10 +335,10 @@ export default class DialogsStorage extends AppManager {
                 if(!order) {
                     continue;
                 }
-                const filtered = order.filter((peerId) => {
+                const filtered = normalizePinnedOrder(order.filter((peerId) => {
                     const cachedFolderId = cachedFolderIds.get(peerId);
                     return cachedFolderId === undefined || cachedFolderId === folderId;
-                });
+                }));
                 hasForeignPinned || (hasForeignPinned = filtered.length !== order.length);
                 const _order = this.getPinnedOrders(folderId);
                 _order.splice(0, _order.length, ...filtered);
@@ -534,9 +510,10 @@ export default class DialogsStorage extends AppManager {
             if(dialog.topMessage) {
                 this.appMessagesManager.saveMessages([dialog.topMessage]);
             }
-            for(let i = 0; i <= 21; ++i) {
-                const indexKey = `index_${i}`;
-                delete dialog[indexKey];
+            for(const key in dialog) {
+                if(key.startsWith('index_')) {
+                    delete dialog[key];
+                }
             }
             // delete dialog.indexes;
             this.saveDialog({
@@ -794,7 +771,7 @@ export default class DialogsStorage extends AppManager {
             const pinnedKey = getDialogKey(dialog);
             const pinnedIndex = pinnedIds.indexOf(pinnedKey);
             if(pinnedIndex !== -1) {
-                index = this.generateDialogIndex(this.generateDialogPinnedDateByIndex(pinnedIds.length - 1 - pinnedIndex), true);
+                index = this.generateDialogIndex(getPinnedDateByPosition(pinnedIndex), true);
             }
             else if(((_a = dialog.pFlags) === null || _a === void 0 ? void 0 : _a.pinned) || isRealFolder) {
                 index = this.generateIndexForDialog(dialog, true, undefined, !isRealFolder);
@@ -1080,6 +1057,7 @@ export default class DialogsStorage extends AppManager {
         }
         this.processDialogForFilters(dialog);
         this.prepareDialogUnreadCountModifying(dialog)(); // * because counter won't be changed if only changed muted status
+        this.flushMirroredDialogs();
         this.rootScope.dispatchEvent('dialog_unread', {
             peerId,
             dialog
@@ -1093,7 +1071,7 @@ export default class DialogsStorage extends AppManager {
         const _isDialog = isDialog(dialog);
         let topDate = 0, isPinned;
         if(isTopic && dialog.pFlags.hidden && CAN_HIDE_TOPIC) { // general topic must be first
-            topDate = this.generateDialogPinnedDateByIndex(0xFFF);
+            topDate = HIDDEN_GENERAL_TOPIC_PINNED_DATE;
             isPinned = true;
         }
         else if(dialog.pFlags.pinned && !noPinnedOrderUpdate) {
@@ -1162,7 +1140,7 @@ export default class DialogsStorage extends AppManager {
         };
     }
     generateDialogPinnedDateByIndex(pinnedIndex) {
-        return 0x7fff0000 + (pinnedIndex & 0xFFFF); // 0xFFFF - потому что в папках может быть бесконечное число пиннедов
+        return getPinnedDateByPosition(pinnedIndex);
     }
     generateDialogPinnedDate(dialog) {
         const order = this.getPinnedOrdersByDialog(dialog);
@@ -1175,7 +1153,7 @@ export default class DialogsStorage extends AppManager {
                 this.savePinnedOrders();
             }
         }
-        return this.generateDialogPinnedDateByIndex(order.length - 1 - pinnedIndex);
+        return getPinnedDateByPosition(pinnedIndex);
     }
     /* public generateDialog(peerId: PeerId) {
       const dialog: Dialog = {
@@ -1211,6 +1189,29 @@ export default class DialogsStorage extends AppManager {
         }
         return incomingMessage;
     }
+    persistDialogToLocalCache(dialog, incomingMessage) {
+        if(!isDialog(dialog)) {
+            return;
+        }
+        const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+        if(!accountNumber) {
+            return;
+        }
+        const {peerId} = dialog;
+        const peer = typeof this.appPeersManager?.getPeer === 'function' ? this.appPeersManager.getPeer(peerId) : undefined;
+        persistDialogSnapshot({
+            accountNumber,
+            dialogs: [dialog],
+            peers: peer ? {[peerId]: peer} : undefined
+        });
+        if(incomingMessage) {
+            persistMessagesSnapshot({
+                accountNumber,
+                peerId,
+                messages: [incomingMessage]
+            });
+        }
+    }
     setDialogToState(dialog) {
         if(!isDialog(dialog)) {
             return;
@@ -1222,15 +1223,6 @@ export default class DialogsStorage extends AppManager {
             this.peersStorage.requestPeersForKey(peerIds, `topMessage_${peerId}`);
         }
         dialog.topMessage = incomingMessage;
-        // DO NOT TOUCH THESE LINES, SOME REAL MAGIC HERE.
-        // * Read service chat when refreshing page with outgoing & getting new service outgoing message
-        /* if(incomingMessage && dialog.read_inbox_max_id >= dialog.top_message) {
-          dialog.unread_count = 0;
-        }
-
-        dialog.read_inbox_max_id = this.appMessagesIdsManager.clearMessageId(dialog.read_inbox_max_id);
-        dialog.read_outbox_max_id = this.appMessagesIdsManager.clearMessageId(dialog.read_outbox_max_id); */
-        // CAN TOUCH NOW
         if(peerId.isAnyChat() && pts) {
             const newPts = this.apiUpdatesManager.getChannelState(peerId.toChatId(), pts).pts;
             dialog.pts = newPts;
@@ -1239,30 +1231,8 @@ export default class DialogsStorage extends AppManager {
             [peerId]: dialog
         });
         this.mirrorDialog(dialog);
-        const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
-        if(accountNumber) {
-            const peer = typeof this.appPeersManager?.getPeer === 'function' ? this.appPeersManager.getPeer(peerId) : undefined;
-            persistDialogSnapshot({
-                accountNumber,
-                dialogs: [dialog],
-                peers: peer ? {[peerId]: peer} : undefined
-            });
-            if(incomingMessage) {
-                persistMessagesSnapshot({
-                    accountNumber,
-                    peerId,
-                    messages: [incomingMessage]
-                });
-            }
-        }
+        this.persistDialogToLocalCache(dialog, incomingMessage);
         this.peersStorage.requestPeer(peerId, 'dialog');
-        /* for(let id in this.filtersStorage.filters) {
-          const filter = this.filtersStorage.filters[id];
-
-          if(this.filtersStorage.testDialogForFilter(dialog, filter)) {
-
-          }
-        } */
     }
     pushDialog({dialog, offsetDate, ignoreOffsetDate, saveGlobalOffset}) {
         const _isDialog = isDialog(dialog);
@@ -1487,23 +1457,15 @@ export default class DialogsStorage extends AppManager {
             }
         });
         if(updatedDialogs.size) {
+            this.flushMirroredDialogs();
             this.rootScope.dispatchEvent('dialogs_multiupdate', updatedDialogs);
         }
     }
-    filterDialogsForStorage(dialogs, onPinnedOrder) {
+    filterDialogsForStorage(dialogs, onPinnedOrder, folderId = FOLDER_ID_ALL) {
         if(onPinnedOrder) {
-            onPinnedOrder(dialogs.flatMap((dialog) => {
-                var _a;
-                if(!((_a = dialog.pFlags) === null || _a === void 0 ? void 0 : _a.pinned)) {
-                    return [];
-                }
-                else if(dialog._ === 'dialog') {
-                    return [this.appPeersManager.getPeerId(dialog.peer)];
-                }
-                else if(dialog._ === 'dialogCommunity') {
-                    return [dialog.community_id.toPeerId(true)];
-                }
-                return [];
+            onPinnedOrder(extractPinnedOrderFromDialogs(dialogs, {
+                folderId,
+                getPeerId: (peer) => this.appPeersManager.getPeerId(peer)
             }));
         }
         // Save pseudo-dialog settings before processing any linked dialog. The server does not
@@ -2234,55 +2196,156 @@ export default class DialogsStorage extends AppManager {
         });
     }
     // * SAVED SECTION END
-    handleDialogTogglePinned(dialog, pinned, folderId) {
-        if(dialog) {
-            if(!pinned) {
-                this.handleDialogUnpinning(dialog, folderId);
-            }
-            else { // means set
-                dialog.pFlags.pinned = true;
-            }
-            this.generateIndexForDialog(dialog);
+    syncPinnedDialogs(folderId = FOLDER_ID_ALL, {isSaved = false} = {}) {
+        const key = isSaved ? 'saved' : folderId;
+        this.syncPinnedDialogsPromises ??= new Map();
+        const existing = this.syncPinnedDialogsPromises.get(key);
+        if(existing) {
+            return existing;
         }
-        this.appMessagesManager.scheduleHandleNewDialogs(dialog.peerId, dialog);
+        const promise = (isSaved ?
+            this.apiManager.invokeApi('messages.getPinnedSavedDialogs') :
+            this.apiManager.invokeApi('messages.getPinnedDialogs', {
+                folder_id: folderId
+            }));
+        const communityPinStateTokens = isSaved || !this.appCommunitiesManager?.captureCommunityPinState ?
+            undefined :
+            this.appCommunitiesManager.captureCommunityPinState();
+        const task = promise.then((_result) => {
+            let result = _result;
+            // A Community whose local pin state changed while this request was in
+            // flight outranks the server's view of it: drop it from the response,
+            // then put it back into the order at its current local position.
+            const changedCommunityIds = communityPinStateTokens ?
+                this.appCommunitiesManager.getChangedCommunityIds(communityPinStateTokens, folderId) :
+                new Set();
+            if(changedCommunityIds.size) {
+                const peerResult = result;
+                result = Object.assign(Object.assign({}, peerResult), {dialogs: peerResult.dialogs.filter((dialog) => {
+                    return dialog._ !== 'dialogCommunity' ||
+                        !changedCommunityIds.has(dialog.community_id.toChatId());
+                }), chats: peerResult.chats.filter((chat) => {
+                    return (chat._ !== 'community' &&
+                        chat._ !== 'communityForbidden') || !changedCommunityIds.has(chat.id.toChatId());
+                })});
+            }
+            let order = extractPinnedOrderFromDialogs(result.dialogs, {
+                folderId: isSaved ? undefined : folderId,
+                isSaved,
+                getPeerId: (peer) => this.appPeersManager.getPeerId(peer)
+            });
+            if(changedCommunityIds.size) {
+                order = this.appCommunitiesManager.restoreCommunityPinPositions(order, changedCommunityIds);
+            }
+            this.applyDialogs(result);
+            this.handleDialogsPinned(folderId, order);
+            this.appCommunitiesManager?.handlePinnedDialogsOrder?.(folderId);
+            return order;
+        }).finally(() => {
+            if(this.syncPinnedDialogsPromises?.get(key) === task) {
+                this.syncPinnedDialogsPromises.delete(key);
+            }
+        });
+        this.syncPinnedDialogsPromises.set(key, task);
+        return task;
     }
-    handleDialogsPinned(folderId, order) {
+    reconcilePinnedOrderDialogs(folderId, {skipMissingReload = false} = {}) {
         const isForum = this.isFilterIdForForum(folderId);
-        const isSaved = folderId === this.appPeersManager.peerId;
+        const isSaved = folderId === this.appPeersManager?.peerId;
         const isVirtualFolder = isForum || isSaved;
-        order = folderId === FOLDER_ID_ALL ?
-            this.appCommunitiesManager.sanitizePinnedDialogsOrder(order) :
-            order.slice();
-        this.resetPinnedOrder(folderId);
-        this.getPinnedOrders(folderId).push(...order);
-        this.savePinnedOrders();
-        order.reverse(); // index must be higher
-        const newPinned = {};
-        order.forEach((id) => {
-            newPinned[id] = true;
-            if(!isVirtualFolder && this.appCommunitiesManager.isCommunity(id)) {
-                return;
+        const order = this.getPinnedOrders(folderId);
+        const pinnedSet = new Set(order);
+        const reindexDialog = (dialog) => {
+            this.pushDialog({dialog, ignoreOffsetDate: true});
+            this.appMessagesManager.scheduleHandleNewDialogs(dialog.peerId, dialog);
+        };
+        for(let i = 0; i < order.length; ++i) {
+            const id = order[i];
+            if(!isVirtualFolder && this.appCommunitiesManager?.isCommunity?.(id)) {
+                continue;
             }
             const peerId = isVirtualFolder ? folderId : id;
             const topicOrSavedId = isVirtualFolder ? id : undefined;
             const dialog = this.getAnyDialog(peerId, topicOrSavedId);
-            this.appMessagesManager.scheduleHandleNewDialogs(peerId, dialog);
             if(!dialog) {
-                return;
+                if(!skipMissingReload) {
+                    this.appMessagesManager.scheduleHandleNewDialogs(peerId, dialog);
+                }
+                continue;
             }
             dialog.pFlags.pinned = true;
-            this.generateIndexForDialog(dialog);
-        });
-        const dialogs = this.getFolderDialogs(folderId, false);
-        for(const dialog of dialogs) {
-            if(!dialog.pFlags.pinned) {
-                break;
+            if(isDialog(dialog) && REAL_FOLDERS.has(folderId)) {
+                dialog.folder_id = folderId;
             }
-            if(!newPinned[getDialogKey(dialog)]) {
-                delete dialog.pFlags.pinned;
-                this.generateIndexForDialog(dialog);
-                this.appMessagesManager.scheduleHandleNewDialogs(dialog.peerId, dialog);
+            reindexDialog(dialog);
+        }
+        const candidates = new Set(this.getFolderDialogs(folderId, false));
+        if(!isVirtualFolder && REAL_FOLDERS.has(folderId) && this.dialogs) {
+            for(const key in this.dialogs) {
+                const dialog = this.dialogs[key];
+                if(dialog?.pFlags?.pinned && (dialog.folder_id ?? FOLDER_ID_ALL) === folderId) {
+                    candidates.add(dialog);
+                }
             }
         }
+        for(const dialog of candidates) {
+            if(!dialog?.pFlags?.pinned) {
+                continue;
+            }
+            if(!pinnedSet.has(getDialogKey(dialog))) {
+                delete dialog.pFlags.pinned;
+                reindexDialog(dialog);
+            }
+        }
+        this.flushMirroredDialogs();
+    }
+    handleDialogTogglePinned(dialog, pinned, folderId, peerId) {
+        const targetPeerId = dialog ? dialog.peerId : peerId;
+        const dialogKey = dialog ? getDialogKey(dialog) : peerId;
+        if(dialog) {
+            if(!pinned) {
+                this.handleDialogUnpinning(dialog, folderId);
+                this.pushDialog({dialog, ignoreOffsetDate: true});
+                this.appMessagesManager.scheduleHandleNewDialogs(dialog.peerId, dialog);
+            }
+            else {
+                const order = this.getPinnedOrders(folderId);
+                indexOfAndSplice(order, dialogKey);
+                order.unshift(dialogKey);
+                dialog.pFlags.pinned = true;
+                if(isDialog(dialog)) {
+                    this.savePinnedOrders();
+                }
+            }
+            this.reconcilePinnedOrderDialogs(folderId, {skipMissingReload: true});
+            return;
+        }
+        if(dialogKey !== undefined) {
+            const order = this.getPinnedOrders(folderId);
+            if(!pinned) {
+                indexOfAndSplice(order, dialogKey);
+            }
+            else {
+                indexOfAndSplice(order, dialogKey);
+                order.unshift(dialogKey);
+            }
+            if(REAL_FOLDERS.has(folderId)) {
+                this.savePinnedOrders();
+            }
+            this.reconcilePinnedOrderDialogs(folderId, {skipMissingReload: true});
+        }
+        if(targetPeerId !== undefined) {
+            this.appMessagesManager.scheduleHandleNewDialogs(targetPeerId, dialog);
+        }
+    }
+    handleDialogsPinned(folderId, order, options = {}) {
+        const sanitized = folderId === FOLDER_ID_ALL && this.appCommunitiesManager?.sanitizePinnedDialogsOrder ?
+            this.appCommunitiesManager.sanitizePinnedDialogsOrder(order) :
+            order.slice();
+        const normalized = normalizePinnedOrder(sanitized);
+        this.resetPinnedOrder(folderId);
+        this.getPinnedOrders(folderId).push(...normalized);
+        this.savePinnedOrders();
+        this.reconcilePinnedOrderDialogs(folderId, options);
     }
 }

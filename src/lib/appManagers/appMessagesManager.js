@@ -374,6 +374,7 @@ export class AppMessagesManager extends AppManager {
             if (newMaxSeenId !== 0) {
                 this.incrementMaxSeenId(newMaxSeenId);
             }
+            this.dialogsStorage.flushMirroredDialogs?.();
             this.rootScope.dispatchEvent('dialogs_multiupdate', updateMap);
             this.newDialogsToHandle.clear();
         };
@@ -1758,6 +1759,7 @@ export class AppMessagesManager extends AppManager {
                     this.dialogsStorage.generateIndexForDialog(dialog);
                     this.dialogsStorage.pushDialog({ dialog });
                 }
+                this.dialogsStorage.flushMirroredDialogs?.();
                 this.rootScope.dispatchEvent('dialog_draft', {
                     peerId,
                     dialog,
@@ -5027,15 +5029,12 @@ export class AppMessagesManager extends AppManager {
                 return null;
             }
             log('result', result);
+            const pinnedFolderId = folderId === GLOBAL_FOLDER_ID ? FOLDER_ID_ALL : folderId;
             const shouldResetPinnedOrder = !peerId &&
                 !offsetId &&
                 !offsetDate &&
                 !offsetPeerId &&
-                folderId !== GLOBAL_FOLDER_ID;
-            if (shouldResetPinnedOrder && folderId !== FOLDER_ID_ALL) {
-                log('resetting pinned order', folderId);
-                this.dialogsStorage.resetPinnedOrder(folderId);
-            }
+                REAL_FOLDERS.has(pinnedFolderId);
             if (!peerId && !offsetDate) {
                 log('adding missed dialogs');
                 // telegramMeWebManager.setAuthorized(true);
@@ -5045,6 +5044,7 @@ export class AppMessagesManager extends AppManager {
             let maxSeenIdIncremented = !!offsetDate;
             let hasPrepend = false;
             const noIdsDialogs = new Map();
+            const updatedDialogs = new Map();
             const setFolderId = folderId === GLOBAL_FOLDER_ID ? FOLDER_ID_ALL : folderId;
             const saveGlobalOffset = (!!peerId && !isSearch) || folderId === GLOBAL_FOLDER_ID;
             let items;
@@ -5055,11 +5055,13 @@ export class AppMessagesManager extends AppManager {
                 items = result.dialogs;
             }
             else {
-                items = this.dialogsStorage.filterDialogsForStorage(result.dialogs, shouldResetPinnedOrder && folderId === FOLDER_ID_ALL ? (order) => {
-                    log('seeding pinned order', folderId, order);
-                    this.dialogsStorage.handleDialogsPinned(folderId, order);
-                    this.appCommunitiesManager.handlePinnedDialogsOrder(folderId);
-                } : undefined);
+                items = this.dialogsStorage.filterDialogsForStorage(result.dialogs, shouldResetPinnedOrder ? (order) => {
+                    log('seeding pinned order', pinnedFolderId, order);
+                    this.dialogsStorage.handleDialogsPinned(pinnedFolderId, order, {skipMissingReload: true});
+                    if(pinnedFolderId === FOLDER_ID_ALL) {
+                        this.appCommunitiesManager.handlePinnedDialogsOrder(pinnedFolderId);
+                    }
+                } : undefined, pinnedFolderId);
             }
             log('saving', { setFolderId, saveGlobalOffset, noIdsDialogs, isSearch });
             forEachReverse(items, (dialog, idx, arr) => {
@@ -5067,6 +5069,10 @@ export class AppMessagesManager extends AppManager {
                     arr.splice(idx, 1);
                     return;
                 }
+                const existingPeerId = isDialog(dialog) ? (dialog.peerId ?? this.dialogsStorage.getDialogPeerId(dialog)) : undefined;
+                const existingDialog = existingPeerId !== undefined ? this.dialogsStorage.getDialogOnly?.(existingPeerId) : undefined;
+                const prevIndex = existingDialog ? getDialogIndex(existingDialog) : undefined;
+                const prevPinned = !!existingDialog?.pFlags?.pinned;
                 // ! никогда не передавать сюда folderId: ответ по папке 1 содержит ещё и закреплённые
                 // ! диалоги папки 0 (см. комментарий у запроса), а folder_id сервер проставляет сам
                 this.dialogsStorage.saveDialog({
@@ -5079,6 +5085,9 @@ export class AppMessagesManager extends AppManager {
                     // this.log.error('bugged dialog?', dialog);
                     // debugger;
                     return;
+                }
+                if (isDialog(dialog) && (!existingDialog || getDialogIndex(dialog) !== prevIndex || !!dialog.pFlags?.pinned !== prevPinned)) {
+                    updatedDialogs.set(dialog.peerId, {dialog});
                 }
                 if (!maxSeenIdIncremented &&
                     !this.appPeersManager.isChannel(dialog.peerId || this.dialogsStorage.getDialogPeerId(dialog))) {
@@ -5161,7 +5170,8 @@ export class AppMessagesManager extends AppManager {
                 this.scheduleHandleNewDialogs();
             }
             else {
-                this.rootScope.dispatchEvent('dialogs_multiupdate', new Map());
+                this.dialogsStorage.flushMirroredDialogs?.();
+                this.rootScope.dispatchEvent('dialogs_multiupdate', updatedDialogs);
             }
             log('end', { isEnd, hasPrepend, offsetDate: this.dialogsStorage.getOffsetDate(folderId) });
             const dialogs = items;

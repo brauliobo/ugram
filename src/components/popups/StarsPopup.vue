@@ -1,7 +1,7 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {getIconContent} from '@components/icon';
 import styles from './starsPopup.module.scss';
@@ -48,6 +48,6 @@ div(:class="styles.popup" data-testid="stars-popup-content")
     div(:class="styles.grid")
       button(v-for="option in visibleOptions" :key="String(option.stars)" type="button" :class="styles.option" @click="choose(option)")
         strong +{{ numberThousandSplitterForStars(option.stars) }} ★
-        small {{ paymentsWrapCurrencyAmount(option.amount, option.currency) }}
+        small {{ formatCurrencyPlain(option.amount, option.currency) }}
     button(v-if="visibleOptions.length < options.length" type="button" :class="styles.more" @click="expanded = !expanded") {{ t(expanded ? 'ShowLess' : 'ShowMoreOptions') }}
 </template>

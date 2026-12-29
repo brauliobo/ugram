@@ -1,6 +1,6 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, ref} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {formatDaysDuration, formatFullSentTime} from '@helpers/date';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -79,12 +79,12 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
       dd {{ toId || t('BoostingNoRecipient') }}
     div.popup-gift-link-row
       dt {{ t('BoostingGift') }}
-      dd {{ t('BoostingTelegramPremiumFor', [formatDaysDuration(checkedGiftCode?.days || 0)]) }}
+      dd {{ t('BoostingTelegramPremiumFor', [toPlainText(formatDaysDuration(checkedGiftCode?.days || 0))]) }}
     div.popup-gift-link-row
       dt {{ t('BoostingDate') }}
-      dd {{ checkedGiftCode?.date ? formatFullSentTime(checkedGiftCode.date, undefined, true) : '' }}
+      dd {{ checkedGiftCode?.date ? toPlainText(formatFullSentTime(checkedGiftCode.date, undefined, true)) : '' }}
   p.popup-gift-link-share(v-if="!inChat || !isUsed")
-    button(type="button" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [formatFullSentTime(checkedGiftCode.used_date, undefined, true)]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
+    button(type="button" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
   p.popup-gift-link-error(v-if="displayError" role="alert") {{ displayError }}
   div.popup-gift-link-footer
     button.btn-icon.popup-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")

@@ -78,6 +78,12 @@ export function parseNanotonFromDecimal(decimal) {
     const fracPart = frac.padEnd(NANOTON_DECIMALS, '0').slice(0, NANOTON_DECIMALS);
     return bigInt(intPart).plus(bigInt(fracPart));
 }
+export function formatCurrencyPlain(amount, currency, {skipSymbol = false, useNative = false} = {}) {
+    if(amount === undefined || amount === null || !currency) {
+        return '';
+    }
+    return paymentsWrapCurrencyAmount(amount, currency, skipSymbol, useNative, true);
+}
 export default function paymentsWrapCurrencyAmount(amount, currency, skipSymbol, useNative, plain) {
     if (currency === TON_CURRENCY) {
         const str = formatNanoton(amount);

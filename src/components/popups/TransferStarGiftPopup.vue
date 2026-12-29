@@ -8,7 +8,7 @@ import {computeAfterCommission} from '@components/popups/floatingStarsBalance';
 import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPreview.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import paymentsWrapCurrencyAmount, {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain, formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import {useAppConfig} from '@stores/appState';
 import styles from '@components/popups/transferStarGift.module.scss';
 
@@ -48,7 +48,7 @@ const tableRows = computed(() => {
   if(raw.value_amount) {
     rows.push({
       key: 'StarGiftValue',
-      name: `~${paymentsWrapCurrencyAmount(raw.value_amount, raw.value_currency)}`
+      name: `~${formatCurrencyPlain(raw.value_amount, raw.value_currency)}`
     });
   }
   return rows;
@@ -87,14 +87,14 @@ const submitButtonText = computed(() => {
   if(fromOffer.value) {
     const isTon = fromOffer.value.price._ === 'starsTonAmount';
     return t('StarGiftOffer.AcceptOfferButton', [
-      paymentsWrapCurrencyAmount(fromOffer.value.price.amount, isTon ? TON_CURRENCY : STARS_CURRENCY)
+      formatCurrencyPlain(fromOffer.value.price.amount, isTon ? TON_CURRENCY : STARS_CURRENCY)
     ]);
   }
   if(isFreeTransfer.value) {
     return t('StarGiftTransferFull');
   }
   return t('StarGiftTransferFullFor', [
-    paymentsWrapCurrencyAmount(gift.value.saved?.transfer_stars, STARS_CURRENCY)
+    formatCurrencyPlain(gift.value.saved?.transfer_stars, STARS_CURRENCY)
   ]);
 });
 

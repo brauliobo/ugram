@@ -1,9 +1,9 @@
 <script setup vapor>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {formatMonthsDuration} from '@helpers/date';
-import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const model = props.popupProps.model;
@@ -45,7 +45,7 @@ header.popup-header
       h3 {{ t('BoostingStarsOptions') }}
       button.popup-boosts-option(v-for="option in snapshot.starsOptions" :key="option.stars" type="button" :class="{active: snapshot.starsOption === option}" @click="model.selectStarsOption(option)")
         span {{ option.stars }} {{ t('Stars') }}
-        strong {{ paymentsWrapCurrencyAmount(option.amount, option.currency) }}
+        strong {{ formatCurrencyPlain(option.amount, option.currency) }}
     section.popup-boosts-section
       h3 {{ snapshot.stars ? t('BoostingStarsQuantityPrizes') : t('BoostsViaGifts.Quantity') }}
       input.popup-boosts-range(type="range" :min="0" :max="Math.max(snapshot.rangeValues.length - 1, 0)" :value="snapshot.rangeIndex" :disabled="!snapshot.rangeValues.length" @input="snapshot.stars ? model.setStarsWinner(snapshot.rangeValues[$event.target.value]) : model.setSubscriptionsCount(snapshot.rangeValues[$event.target.value])")
@@ -56,8 +56,8 @@ header.popup-header
       h3 {{ t('BoostsViaGifts.Duration') }}
       .popup-boosts-options
         button.popup-boosts-option(v-for="option in snapshot.durationOptions" :key="option.months" type="button" :class="{active: snapshot.durationOption === option}" @click="model.setDurationOption(option)")
-          span {{ formatMonthsDuration(option.months, true) }}
-          strong {{ paymentsWrapCurrencyAmount(option.amount, option.currency) }}
+          span {{ toPlainText(formatMonthsDuration(option.months, true)) }}
+          strong {{ formatCurrencyPlain(option.amount, option.currency) }}
     section.popup-boosts-section
       h3 {{ t('BoostsViaGifts.Channels') }}
       .popup-boosts-channel(v-for="peerId in snapshot.peerIds" :key="peerId")

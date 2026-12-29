@@ -14,6 +14,7 @@ import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommun
 import isCollapsedCommunity from '@appManagers/utils/communities/isCollapsedCommunity';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
@@ -133,7 +134,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.processDialogForCallStatus(peerId);
         });
         this.listenerSetter.add(rootScope)('dialog_flush', ({ dialog }) => {
-            if (!this.isActive || !dialog) {
+            if (!dialog) {
+                return;
+            }
+            if (!this.isActive) {
+                this.needsRefreshOnActivate = true;
                 return;
             }
             this.updateDialog(dialog);
@@ -141,6 +146,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         this.listenerSetter.add(rootScope)('dialogs_multiupdate', async(dialogs) => {
             var _a, _b, _c, _d;
             if (!this.isActive) {
+                if (dialogs?.size) {
+                    this.needsRefreshOnActivate = true;
+                }
                 return;
             }
             for (const [peerId, { dialog, topics }] of dialogs) {
@@ -160,7 +168,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         });
         this.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
             var _a, _b;
-            if (!this.isActive || !isDialog(dialog)) {
+            if (!isDialog(dialog)) {
+                return;
+            }
+            if (!this.isActive) {
+                this.needsRefreshOnActivate = true;
                 return;
             }
             const key = this.getDialogKey(dialog);
@@ -175,7 +187,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             (_b = (_a = this.appDialogsManager).processContact) === null || _b === void 0 ? void 0 : _b.call(_a, dialog.peerId);
         });
         this.listenerSetter.add(rootScope)('dialog_unread', ({ dialog }) => {
-            if (!this.isActive || !isDialog(dialog)) {
+            if (!isDialog(dialog)) {
+                return;
+            }
+            if (!this.isActive) {
+                this.needsRefreshOnActivate = true;
                 return;
             }
             this.updateDialog(dialog);
@@ -212,7 +228,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         });
         this.listenerSetter.add(rootScope)('dialog_draft', ({ dialog, drop, peerId }) => {
             var _a, _b;
-            if (!this.isActive || isForumTopic(dialog)) {
+            if (isForumTopic(dialog)) {
+                return;
+            }
+            if (!this.isActive) {
+                this.needsRefreshOnActivate = true;
                 return;
             }
             if (drop) {
@@ -228,6 +248,9 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if (filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
                 this.filterPinnedPeerIds = new Set(filter.pinnedPeerIds);
                 await this.scheduleCommunityProjection();
+                if (!this.isActive) {
+                    this.needsRefreshOnActivate = true;
+                }
             }
             if (this.isActive && filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
                 const dialogs = await this.managers.dialogsStorage.getCachedDialogs(true);
@@ -586,11 +609,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 if (!dialog.pFlags.pinned) {
                     return dialog.sortDate * 0x10000;
                 }
-                const reversePinnedIndex = dialog.pinnedOrderIndex === -1 ?
-                    dialog.pinnedOrderLength :
-                    dialog.pinnedOrderLength - 1 - dialog.pinnedOrderIndex;
-                const pinnedDate = 0x7fff0000 + (reversePinnedIndex & 0xFFFF);
-                return pinnedDate * 0x10000;
+                return getPinnedIndexByPosition(dialog.pinnedOrderIndex >= 0 ? dialog.pinnedOrderIndex : 0);
             }
         });
     }

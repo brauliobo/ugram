@@ -187,7 +187,14 @@ function computeDialogSignature(dialog, indexKey) {
   const pFlags = dialog.pFlags;
   const topMsg = dialog.topMessage;
   const draft = dialog.draft;
-  return `${dialog.folder_id ?? 0}|${indexKey}|${dialog.top_message ?? 0}|${dialog.unread_count ?? 0}|${dialog.read_inbox_max_id ?? 0}|${dialog.read_outbox_max_id ?? 0}|${dialog.unread_mentions_count ?? 0}|${dialog.unread_reactions_count ?? 0}|${pFlags?.pinned ? 1 : 0}|${pFlags?.unread_mark ? 1 : 0}|${draft?.date ?? 0}|${draft?.message?.length ?? 0}|${topMsg?.mid ?? topMsg?.id ?? 0}|${topMsg?.date ?? 0}|${topMsg?.edit_date ?? 0}|${topMsg?.message?.length ?? 0}`;
+  const extraIndexes = [];
+  for(const key in dialog) {
+    if(key.startsWith('index_') && typeof dialog[key] === 'number') {
+      extraIndexes.push(`${key}=${dialog[key]}`);
+    }
+  }
+  extraIndexes.sort();
+  return `${dialog.folder_id ?? 0}|${indexKey}|${extraIndexes.join(',')}|${dialog.top_message ?? 0}|${dialog.unread_count ?? 0}|${dialog.read_inbox_max_id ?? 0}|${dialog.read_outbox_max_id ?? 0}|${dialog.unread_mentions_count ?? 0}|${dialog.unread_reactions_count ?? 0}|${pFlags?.pinned ? 1 : 0}|${pFlags?.unread_mark ? 1 : 0}|${draft?.date ?? 0}|${draft?.message?.length ?? 0}|${topMsg?.mid ?? topMsg?.id ?? 0}|${topMsg?.date ?? 0}|${topMsg?.edit_date ?? 0}|${topMsg?.message?.length ?? 0}`;
 }
 
 function computePeerSignature(peer) {
