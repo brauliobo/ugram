@@ -1,4 +1,5 @@
 const {DEFAULT_ACCOUNT_ID, EXTERNAL_SERVICE_CONFIG} = require('../multimodalConstants');
+const {buildSpellcheckContextMenuItems} = require('../spellcheck');
 
 function buildContextMenuTemplate({
   mode,
@@ -10,6 +11,10 @@ function buildContextMenuTemplate({
   getShareHandler = null
 }) {
   const template = [];
+  const spellcheckItems = buildSpellcheckContextMenuItems(webContents, params);
+  if(spellcheckItems.length > 0) {
+    template.push(...spellcheckItems);
+  }
   const selectionText = typeof params?.selectionText === 'string' ? params.selectionText.trim() : '';
   const linkURL = typeof params?.linkURL === 'string' ? params.linkURL : '';
   const srcURL = typeof params?.srcURL === 'string' ? params.srcURL : '';
@@ -34,7 +39,7 @@ function buildContextMenuTemplate({
     });
   }
 
-  if(template.length > 0) {
+  if(template.length > 0 && template[template.length - 1]?.type !== 'separator') {
     template.push({type: 'separator'});
   }
 

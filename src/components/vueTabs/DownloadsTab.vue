@@ -14,7 +14,9 @@ import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   tab: {type: Object, default: () => ({})},
-  navigation: {type: Object, default: () => ({})}
+  navigation: {type: Object, default: () => ({})},
+  registry: {type: Object, default: undefined},
+  nativeApi: {type: Object, default: undefined}
 });
 
 const lifecycle = createAdapterLifecycle();
@@ -24,11 +26,20 @@ i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
 
-const model = createDownloadsModel({
+const modelOptions = {
   onOpenMessage: (payload) => {
     props.navigation?.openMessage?.(payload);
-  }
-});
+  },
+  onFallbackDownload: props.navigation?.downloadFallback
+};
+if(props.registry !== undefined) {
+  modelOptions.registry = props.registry;
+}
+if(props.nativeApi !== undefined) {
+  modelOptions.nativeApi = props.nativeApi;
+}
+
+const model = createDownloadsModel(modelOptions);
 
 const snapshot = ref(model.getSnapshot());
 const unsubscribeModel = model.subscribe((next) => {
@@ -59,6 +70,8 @@ const retryIcon = getIconContent('rotate_left');
 const jumpIcon = getIconContent('message');
 const deleteIcon = getIconContent('delete');
 const downloadIcon = getIconContent('download');
+const folderIcon = getIconContent('folder');
+const openIcon = getIconContent('eye');
 
 function getFilterCount(filterId) {
   return snapshot.value.counts[filterId] || 0;
@@ -70,6 +83,18 @@ function onSearchInput(value) {
 
 function selectFilter(filterId) {
   model.setFilter(filterId);
+}
+
+function chooseFolder() {
+  void model.chooseDownloadsDir();
+}
+
+function openItem(item) {
+  void model.openDownload(item);
+}
+
+function showInFolderItem(item) {
+  void model.showDownloadInFolder(item);
 }
 
 function cancelItem(item) {
@@ -96,13 +121,59 @@ function isDownloading(item) {
   return item.status === DOWNLOAD_STATUS.DOWNLOADING;
 }
 
+function isCompleted(item) {
+  return item.status === DOWNLOAD_STATUS.COMPLETED;
+}
+
 function isFailed(item) {
   return item.status === DOWNLOAD_STATUS.FAILED || item.status === DOWNLOAD_STATUS.CANCELED;
+}
+
+function canOpenCompleted(item) {
+  if(!isCompleted(item)) {
+    return false;
+  }
+  return Boolean(
+    (item.filePath && snapshot.value.canOpenFile) ||
+    (item.peerId !== undefined && item.peerId !== null) ||
+    props.navigation?.downloadFallback ||
+    item.canRetry
+  );
+}
+
+function canShowCompletedInFolder(item) {
+  if(!isCompleted(item)) {
+    return false;
+  }
+  return Boolean(
+    (item.filePath && snapshot.value.canShowInFolder) ||
+    (item.peerId !== undefined && item.peerId !== null) ||
+    props.navigation?.downloadFallback
+  );
 }
 </script>
 
 <template lang="pug">
 div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
+  .downloads-folder-bar(
+    v-if="snapshot.canChooseFolder || snapshot.downloadsDir"
+    data-testid="downloads-folder-bar"
+  )
+    .downloads-folder-info
+      span.tgico.downloads-folder-icon(aria-hidden="true") {{ folderIcon }}
+      .downloads-folder-text
+        .downloads-folder-label Downloads folder
+        .downloads-folder-path(
+          :title="snapshot.downloadsDir"
+          data-testid="downloads-folder-path"
+        ) {{ snapshot.downloadsDir || 'Default Downloads' }}
+    button.downloads-folder-btn(
+      v-if="snapshot.canChooseFolder"
+      type="button"
+      data-testid="downloads-change-folder"
+      @click="chooseFolder"
+    ) Change Folder
+
   .downloads-toolbar
     .downloads-search
       StandardSearchInput(
@@ -147,11 +218,29 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
       .downloads-item-icon
         span.tgico(aria-hidden="true") {{ documentIcon }}
       .downloads-item-body
-        .downloads-item-name(:title="item.displayName") {{ item.displayName }}
+        .downloads-item-name(:title="item.filePath || item.displayName") {{ item.displayName }}
         .downloads-item-meta {{ formatDownloadStatusText(item) }}
         .downloads-progress-track(v-if="isDownloading(item)")
           .downloads-progress-fill(:style="{width: getDownloadProgressPercent(item) + '%'}")
       .downloads-item-actions
+        button.downloads-action-btn(
+          v-if="canOpenCompleted(item)"
+          type="button"
+          title="Open"
+          aria-label="Open"
+          data-testid="downloads-open-btn"
+          @click="openItem(item)"
+        )
+          span.tgico(aria-hidden="true") {{ openIcon }}
+        button.downloads-action-btn(
+          v-if="canShowCompletedInFolder(item)"
+          type="button"
+          title="Show in folder"
+          aria-label="Show in folder"
+          data-testid="downloads-show-in-folder-btn"
+          @click="showInFolderItem(item)"
+        )
+          span.tgico(aria-hidden="true") {{ folderIcon }}
         button.downloads-action-btn(
           v-if="item.canCancel"
           type="button"
@@ -173,6 +262,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           type="button"
           title="Show in chat"
           aria-label="Show in chat"
+          data-testid="downloads-show-in-chat-btn"
           @click="jumpItem(item)"
         )
           span.tgico(aria-hidden="true") {{ jumpIcon }}
@@ -193,6 +283,69 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   gap: var(--ds-space-3);
   padding: var(--ds-space-3);
   color: var(--ds-text-primary);
+}
+
+.downloads-folder-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-2-5) var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-elevated);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+}
+
+.downloads-folder-info {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  flex: 1;
+  min-width: var(--ds-space-0);
+}
+
+.downloads-folder-icon {
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-xl);
+  flex-shrink: 0;
+}
+
+.downloads-folder-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
+  min-width: var(--ds-space-0);
+  flex: 1;
+}
+
+.downloads-folder-label {
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
+  font-weight: var(--ds-weight-medium);
+}
+
+.downloads-folder-path {
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.downloads-folder-btn {
+  flex-shrink: 0;
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  background: var(--ds-surface-base);
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
+  border-radius: var(--ds-radius-md);
+  cursor: pointer;
+}
+
+.downloads-folder-btn:hover {
+  background: var(--ds-surface-hover);
 }
 
 .downloads-toolbar {

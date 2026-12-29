@@ -25,6 +25,7 @@ import clearHistoryWithConfirmation from '@components/clearHistory';
 import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import removeChatFromCommunityWithConfirmation from '@components/communities/removeChatFromCommunity';
 import { showCommunityMutePopup, unmuteCommunity } from '@components/communities/communityMute';
+import {canOpenPopout, openChatInNewWindow} from '@lib/popoutBridge';
 export default class DialogsContextMenu {
     constructor(managers) {
         this.managers = managers;
@@ -215,6 +216,19 @@ export default class DialogsContextMenu {
                 managers: this.managers
             });
         };
+        this.onOpenInNewWindowClick = (e) => {
+            const peerId = this.peerId;
+            const threadId = this.threadId;
+            const titleFromDom = this.li?.querySelector?.('.peer-title')?.textContent?.trim();
+            const peer = apiManagerProxy.getPeer?.(peerId);
+            const titleFromPeer = peer?.title ||
+                [peer?.first_name, peer?.last_name].filter(Boolean).join(' ').trim() ||
+                peer?.username ||
+                undefined;
+            const title = titleFromDom || titleFromPeer;
+            void openChatInNewWindow({peerId, threadId, title});
+            cancelEvent(e);
+        };
         this.onDeleteClick = () => {
             PopupElement.createPopup(PopupDeleteDialog, this.peerId, undefined, undefined, this.threadId, this.monoforumParentPeerId);
         };
@@ -302,6 +316,14 @@ export default class DialogsContextMenu {
                 },
                 verify: () => IS_SHARED_WORKER_SUPPORTED &&
                     !this.monoforumParentPeerId &&
+                    this.canOpenCommunityChat()
+            }, {
+                icon: 'newtab',
+                regularText: 'Open in New Window',
+                onClick: this.onOpenInNewWindowClick,
+                verify: () => canOpenPopout() &&
+                    !this.monoforumParentPeerId &&
+                    !this.isCommunityDialog &&
                     this.canOpenCommunityChat()
             }, {
                 icon: 'topics',

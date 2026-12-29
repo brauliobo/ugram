@@ -39,11 +39,20 @@ function clampProgress(loaded, size) {
   return Math.max(0, Math.min(1, loaded / size));
 }
 
+function normalizeFilePath(value) {
+  if(typeof value !== 'string') {
+    return null;
+  }
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
 function toPublicEntry(entry) {
   return {
     id: entry.id,
     fileName: entry.fileName,
     displayName: entry.displayName,
+    filePath: entry.filePath || null,
     mimeType: entry.mimeType,
     type: entry.type,
     size: entry.size,
@@ -116,6 +125,7 @@ export function createDownloadsRegistry({maxSize = DEFAULT_MAX_DOWNLOADS} = {}) 
       id,
       fileName,
       displayName: record.displayName || existing?.displayName || fileName,
+      filePath: normalizeFilePath(record.filePath) ?? existing?.filePath ?? null,
       mimeType: record.mimeType || existing?.mimeType || '',
       type: record.type || existing?.type || 'blob',
       size,
@@ -148,13 +158,19 @@ export function createDownloadsRegistry({maxSize = DEFAULT_MAX_DOWNLOADS} = {}) 
     const nextLoaded = Math.max(0, nextSize > 0 ? Math.min(rawLoaded, nextSize) : rawLoaded);
     const nextProgress = clampProgress(nextLoaded, nextSize);
 
-    if(entry.loaded === nextLoaded && entry.size === nextSize && entry.progress === nextProgress) {
+    const nextFilePath = normalizeFilePath(details.filePath);
+    const filePathChanged = Boolean(nextFilePath && nextFilePath !== entry.filePath);
+
+    if(entry.loaded === nextLoaded && entry.size === nextSize && entry.progress === nextProgress && !filePathChanged) {
       return false;
     }
 
     entry.size = nextSize;
     entry.loaded = nextLoaded;
     entry.progress = nextProgress;
+    if(nextFilePath) {
+      entry.filePath = nextFilePath;
+    }
     entry.updatedAt = Date.now();
     emit();
     return true;
@@ -166,6 +182,7 @@ export function createDownloadsRegistry({maxSize = DEFAULT_MAX_DOWNLOADS} = {}) 
       return false;
     }
     const finalSize = Number.isFinite(patch.size) && patch.size > 0 ? patch.size : (entry.size || entry.loaded);
+    const nextFilePath = normalizeFilePath(patch.filePath);
     entry.size = finalSize;
     entry.loaded = finalSize;
     entry.progress = 1;
@@ -176,8 +193,114 @@ export function createDownloadsRegistry({maxSize = DEFAULT_MAX_DOWNLOADS} = {}) 
     if(patch.displayName) {
       entry.displayName = patch.displayName;
     }
+    if(nextFilePath) {
+      entry.filePath = nextFilePath;
+    }
     emit();
     return true;
+  }
+
+  function findEntryByDisplayName(displayName) {
+    if(typeof displayName !== 'string' || !displayName.trim()) {
+      return undefined;
+    }
+    const target = displayName.trim().toLowerCase();
+    let bestMatch;
+    for(const entry of cache.values()) {
+      if((entry.displayName || '').trim().toLowerCase() !== target) {
+        continue;
+      }
+      if(!bestMatch || entry.updatedAt >= bestMatch.updatedAt) {
+        bestMatch = entry;
+      }
+    }
+    return bestMatch;
+  }
+
+  function setFilePath(idOrName, filePath) {
+    const normalized = normalizeFilePath(filePath);
+    if(!normalized) {
+      return false;
+    }
+    const entry = resolveEntry(idOrName) || findEntryByDisplayName(idOrName);
+    if(!entry) {
+      return false;
+    }
+    if(entry.filePath === normalized) {
+      return true;
+    }
+    entry.filePath = normalized;
+    entry.updatedAt = Date.now();
+    emit();
+    return true;
+  }
+
+  function syncNativeDownload(payload) {
+    if(!payload || typeof payload !== 'object') {
+      return null;
+    }
+    const filePath = normalizeFilePath(payload.filePath);
+    const displayName = payload.displayName || payload.fileName || (filePath ? filePath.split(/[\\/]/).pop() : '');
+    const fileName = payload.fileName || displayName || payload.id;
+    const id = payload.id || fileName;
+    if(!id) {
+      return null;
+    }
+
+    const totalSize = Number.isFinite(payload.size) && payload.size > 0
+      ? payload.size
+      : (Number.isFinite(payload.totalBytes) && payload.totalBytes > 0 ? payload.totalBytes : 0);
+    const loadedBytes = Number.isFinite(payload.receivedBytes) && payload.receivedBytes >= 0
+      ? payload.receivedBytes
+      : (Number.isFinite(payload.loaded) && payload.loaded >= 0 ? payload.loaded : 0);
+    const status = payload.status || (
+      payload.state === 'completed'
+        ? DOWNLOAD_STATUS.COMPLETED
+        : payload.state === 'cancelled'
+          ? DOWNLOAD_STATUS.CANCELED
+          : payload.state === 'interrupted'
+            ? DOWNLOAD_STATUS.FAILED
+            : DOWNLOAD_STATUS.DOWNLOADING
+    );
+
+    const existing = resolveEntry(id) || resolveEntry(fileName) || findEntryByDisplayName(displayName);
+    const targetId = existing ? existing.id : id;
+
+    if(!existing) {
+      start({
+        id: targetId,
+        fileName,
+        displayName: displayName || fileName,
+        filePath,
+        mimeType: payload.mimeType || '',
+        type: payload.type || 'disc',
+        size: totalSize,
+        loaded: loadedBytes,
+        peerId: payload.peerId,
+        mid: payload.mid,
+        timestamp: payload.timestamp
+      });
+    }
+
+    if(status === DOWNLOAD_STATUS.COMPLETED) {
+      complete(targetId, {
+        size: totalSize || loadedBytes,
+        displayName: displayName || undefined,
+        filePath
+      });
+    } else if(status === DOWNLOAD_STATUS.CANCELED) {
+      fail(targetId, 'DOWNLOAD_CANCELED');
+    } else if(status === DOWNLOAD_STATUS.FAILED) {
+      fail(targetId, payload.error || 'Download interrupted');
+    } else if(existing) {
+      updateProgress(targetId, {
+        done: loadedBytes,
+        total: totalSize,
+        filePath
+      });
+    }
+
+    return get(targetId);
   }
 
   function fail(idOrFileName, error) {
@@ -348,6 +471,8 @@ export function createDownloadsRegistry({maxSize = DEFAULT_MAX_DOWNLOADS} = {}) 
     retry,
     remove,
     clearCompleted,
+    setFilePath,
+    syncNativeDownload,
     get,
     getSnapshot,
     subscribe,

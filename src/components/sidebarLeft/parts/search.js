@@ -25,9 +25,121 @@ import pause from '@helpers/schedulers/pause';
 import ChatTypeMenu from '@components/chatTypeMenu';
 import EmptySearchPlaceholder from '@components/emptySearchPlaceholder';
 import isCommunity from '@appManagers/utils/communities/isCommunity';
+import Icon from '@components/icon';
+import downloadsRegistry, {DOWNLOAD_STATUS} from '@lib/downloadsRegistry';
+import {
+  filterDownloads,
+  formatDownloadStatusText,
+  getNativeDownloadsApi
+} from '@components/vueTabs/downloadsModel';
 
 const ARCHIVE_SEARCH_KEY = 'archive';
 let pickedTitleUid = 0;
+
+export function filterSearchDownloads(items, options = {}) {
+  return filterDownloads(items, options);
+}
+
+export function renderSearchDownloadsList({
+  container,
+  items,
+  onOpen,
+  onShowInFolder,
+  onShowInChat
+} = {}) {
+  if(!container) {
+    return 0;
+  }
+  container.replaceChildren();
+  if(!Array.isArray(items) || items.length === 0) {
+    return 0;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for(const item of items) {
+    const row = document.createElement('div');
+    row.className = 'search-super-item search-downloads-item row row-grid row-with-padding hover-effect';
+    row.dataset.downloadId = String(item.id);
+    row.dataset.testid = `search-download-item-${item.id}`;
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'row-media search-downloads-item-icon';
+    iconWrap.append(Icon('document'));
+
+    const title = document.createElement('div');
+    title.className = 'row-title';
+    title.textContent = item.displayName || item.fileName || '';
+    title.title = item.filePath || item.displayName || item.fileName || '';
+
+    const subtitle = document.createElement('div');
+    subtitle.className = 'row-subtitle';
+    subtitle.textContent = formatDownloadStatusText(item);
+
+    const actions = document.createElement('div');
+    actions.className = 'row-right search-downloads-item-actions';
+
+    const createActionButton = ({icon, label, testId, handler}) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-icon';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.dataset.testid = testId;
+      btn.append(Icon(icon));
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handler?.(item);
+      });
+      return btn;
+    };
+
+    const isCompleted = item.status === DOWNLOAD_STATUS.COMPLETED;
+    const hasPeer = item.peerId !== undefined && item.peerId !== null;
+
+    if(isCompleted) {
+      actions.append(createActionButton({
+        icon: 'eye',
+        label: 'Open',
+        testId: 'search-download-open',
+        handler: onOpen
+      }));
+      actions.append(createActionButton({
+        icon: 'folder',
+        label: 'Show in folder',
+        testId: 'search-download-show-in-folder',
+        handler: onShowInFolder
+      }));
+    }
+
+    if(hasPeer) {
+      actions.append(createActionButton({
+        icon: 'message',
+        label: 'Show in chat',
+        testId: 'search-download-show-in-chat',
+        handler: onShowInChat
+      }));
+    }
+
+    row.addEventListener('click', () => {
+      onOpen?.(item);
+    });
+    row.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onOpen?.(item);
+      }
+    });
+
+    row.append(iconWrap, title, subtitle, actions);
+    fragment.append(row);
+  }
+
+  container.append(fragment);
+  return items.length;
+}
 
 export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
   const checkChannelsVisiblity = async() => {
@@ -146,6 +258,9 @@ export function initSidebarSearch(sidebar) {
       inputFilter: 'inputMessagesFilterRoundVoice',
       name: 'SharedVoiceTab2',
       type: 'voice'
+    }, {
+      name: 'Downloads',
+      type: 'downloads'
     }],
     scrollable,
     searchGroups: sidebar.searchGroups,
@@ -157,6 +272,7 @@ export function initSidebarSearch(sidebar) {
   });
 
   let prevTab;
+  let renderDownloadsSearchTab = () => {};
   searchSuper.onChangeTab = (tab) => {
     if(prevTab === 'posts') {
       simulateClickEvent(sidebar.inputSearch.clearBtn);
@@ -165,7 +281,18 @@ export function initSidebarSearch(sidebar) {
     searchSuper.searchContext.chatType = 'all';
     if(tab.type === 'posts') {
       searchSuper.globalPostsSearch?.setQuery(sidebar.inputSearch.value);
+    } else if(tab.type === 'downloads') {
+      renderDownloadsSearchTab();
     }
+  };
+
+  const origLoadType = searchSuper.loadType.bind(searchSuper);
+  searchSuper.loadType = (options) => {
+    if(options?.mediaTab?.type === 'downloads') {
+      renderDownloadsSearchTab();
+      return Promise.resolve();
+    }
+    return origLoadType(options);
   };
 
   sidebar.watchChannelsTabVisibility(searchListenerSetter);
@@ -188,6 +315,76 @@ export function initSidebarSearch(sidebar) {
   let selectedMaxDate = 0;
   let selectedArchive = false;
   let describingIds = [];
+
+  const openDownloadChat = (item) => {
+    if(!item || item.peerId === undefined || item.peerId === null) {
+      return false;
+    }
+    close();
+    void appImManager.setInnerPeer({peerId: item.peerId, lastMsgId: item.mid});
+    return true;
+  };
+
+  const openDownloadItem = async(item) => {
+    if(!item) {
+      return;
+    }
+    const nativeApi = getNativeDownloadsApi();
+    if(item.filePath && typeof nativeApi?.openFile === 'function') {
+      try {
+        const res = await nativeApi.openFile(item.filePath);
+        if(res?.ok !== false) {
+          return;
+        }
+      } catch{}
+    }
+    openDownloadChat(item);
+  };
+
+  const showDownloadItemInFolder = async(item) => {
+    if(!item) {
+      return;
+    }
+    const nativeApi = getNativeDownloadsApi();
+    if(item.filePath && typeof nativeApi?.showInFolder === 'function') {
+      try {
+        const res = await nativeApi.showInFolder(item.filePath);
+        if(res?.ok !== false) {
+          return;
+        }
+      } catch{}
+    }
+    openDownloadChat(item);
+  };
+
+  renderDownloadsSearchTab = () => {
+    const downloadsTab = searchSuper.mediaTabsMap.get('downloads');
+    if(!downloadsTab?.itemsTab) {
+      return;
+    }
+    const query = searchSuper.searchContext?.query ?? sidebar.inputSearch.value ?? '';
+    const items = filterSearchDownloads(downloadsRegistry.getSnapshot().items, {
+      query,
+      peerId: selectedPeerId,
+      minDate: selectedMinDate,
+      maxDate: selectedMaxDate
+    });
+    renderSearchDownloadsList({
+      container: downloadsTab.itemsTab,
+      items,
+      onOpen: (item) => void openDownloadItem(item),
+      onShowInFolder: (item) => void showDownloadItemInFolder(item),
+      onShowInChat: openDownloadChat
+    });
+    searchSuper.loaded.downloads = true;
+    searchSuper.afterPerforming(items.length, downloadsTab);
+  };
+
+  const unsubscribeDownloads = downloadsRegistry.subscribe(() => {
+    if(sidebar.searchSuper === searchSuper && searchSuper.mediaTab?.type === 'downloads') {
+      renderDownloadsSearchTab();
+    }
+  });
 
   const describePicked = () => {
     const input = sidebar.inputSearch.input;
@@ -439,6 +636,7 @@ export function initSidebarSearch(sidebar) {
     sidebar.inputSearch.onChange = undefined;
     sidebar.inputSearch.onClear = undefined;
     searchSuper.destroy();
+    unsubscribeDownloads();
     helperMiddlewareHelper.destroy();
     searchContainer.replaceChildren();
     searchListenerSetter.removeAll();

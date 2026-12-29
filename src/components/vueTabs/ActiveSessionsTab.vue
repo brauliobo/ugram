@@ -6,13 +6,17 @@ import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import ActiveSessionsContextMenu from '@components/vueTabs/ActiveSessionsContextMenu.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
-import {createActiveSessionsController} from '@components/vueTabs/activeSessionsController';
+import {
+  AUTHORIZATION_TTL_OPTIONS,
+  createActiveSessionsController
+} from '@components/vueTabs/activeSessionsController';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createManagerAccess} from '@/vue/adapters/managers';
 import usePeers from '@/vue/composables/usePeers';
 
 const props = defineProps({
   authorizations: {type: Array, required: true},
+  authorizationTtlDays: {type: Number, required: false},
   connectedBot: {type: Object, required: false},
   eventSource: {type: Object, required: false},
   managers: {type: Object, required: false},
@@ -23,7 +27,13 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const snapshot = ref({isTerminatingAll: false, rows: []});
+const snapshot = ref({
+  authorizationTtlDays: null,
+  isLoadingTtl: false,
+  isSavingTtl: false,
+  isTerminatingAll: false,
+  rows: []
+});
 const dialog = ref({open: false});
 const dialogBusy = ref(false);
 const contextMenu = ref({open: false, position: {x: 0, y: 0}});
@@ -103,6 +113,12 @@ function terminateContextRow() {
   if(row) requestTerminate(row);
 }
 
+async function onTtlChange(event) {
+  if(!controller) return;
+  const days = Number(event?.target?.value);
+  await controller.setAuthorizationTtl(days);
+}
+
 const dialogTitle = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSessionsTitle' : 'AreYouSureSessionTitle'));
 const dialogDescription = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSessions' : 'TerminateSessionText'));
 const dialogTestId = computed(() => dialog.value.mode === 'all' ? 'active-sessions-terminate-all-dialog' : 'active-sessions-terminate-dialog');
@@ -112,12 +128,24 @@ const connectedBotCheckboxLabel = computed(() => {
   const title = getActiveSessionPeerTitle(connectedBotPeer.value, connectedBotPeerId.value, {t, username: true});
   return t('ChatAutomation.TerminateConnectedBot', [title]);
 });
+const ttlOptions = computed(() => {
+  const currentDays = snapshot.value.authorizationTtlDays;
+  if(currentDays && !AUTHORIZATION_TTL_OPTIONS.some((option) => option.days === currentDays)) {
+    return [...AUTHORIZATION_TTL_OPTIONS, {days: currentDays, label: `${currentDays} days`}];
+  }
+  return AUTHORIZATION_TTL_OPTIONS;
+});
+const selectedTtlValue = computed(() => {
+  return snapshot.value.authorizationTtlDays ? String(snapshot.value.authorizationTtlDays) : '';
+});
+const ttlDisabled = computed(() => snapshot.value.isLoadingTtl || snapshot.value.isSavingTtl);
 
 onMounted(() => {
   props.tab.container.classList.add('active-sessions-container');
   const managerAccess = props.managers ? undefined : createManagerAccess();
   controller = createActiveSessionsController({
     authorizations: props.authorizations,
+    authorizationTtlDays: props.authorizationTtlDays,
     connectedBot: props.connectedBot,
     eventSource: props.eventSource,
     managers: props.managers || {
@@ -177,6 +205,32 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
           )
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('SessionsListInfo') }}
 
+  .sidebar-left-section-container(data-testid="active-sessions-ttl-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name Automatically terminate old sessions
+          .row.no-subtitle.active-sessions-ttl-row
+            .row-title-row.row-row
+              label.row-title(for="active-sessions-ttl-select") If inactive for
+              .row-title.row-title-right
+                select#active-sessions-ttl-select.active-sessions-ttl-select(
+                  data-testid="active-sessions-ttl-select"
+                  aria-label="If inactive for"
+                  :value="selectedTtlValue"
+                  :disabled="ttlDisabled"
+                  :aria-busy="ttlDisabled"
+                  @change="onTtlChange"
+                )
+                  option(v-if="!selectedTtlValue" value="" disabled :selected="!selectedTtlValue") {{ t('Loading') }}
+                  option(
+                    v-for="option in ttlOptions"
+                    :key="option.days"
+                    :value="String(option.days)"
+                    :selected="String(option.days) === selectedTtlValue"
+                  ) {{ option.label }}
+    .sidebar-left-section-caption.sidebar-left-section-content Sessions inactive for longer than the selected period will be automatically logged out.
+
   ActiveSessionsContextMenu(
     :open="contextMenu.open"
     :position="contextMenu.position"
@@ -197,3 +251,39 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     @confirm="confirmTermination"
   )
 </template>
+
+<style lang="scss" scoped>
+.active-sessions-ttl-row {
+  padding-inline: var(--ds-space-4);
+}
+
+.active-sessions-ttl-select {
+  appearance: none;
+  background-color: var(--ds-surface-chip);
+  color: var(--ds-accent-telegram);
+  border: var(--ds-border-subtle-line);
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-space-1-5) var(--ds-space-3);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast) ease, border-color var(--ds-duration-fast) ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--ds-surface-chip-hover);
+    border-color: var(--ds-border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--ds-ring-accent);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+</style>

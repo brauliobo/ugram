@@ -15,19 +15,28 @@ const {
   net,
   Notification,
   protocol,
+  screen,
   session,
+  shell,
   Tray,
   WebContentsView
 } = require('electron');
+const {createAutostartManager} = require('./autostart');
+const {createDeepLinkManager, registerDeepLinkProtocols} = require('./deepLink');
 const {openExternal} = require('./serviceNavigation');
 const {configureDisplayBackend} = require('./displayBackend');
 const {hasDevControlFlag, resolveDevControlOptions, startDevControl} = require('./devControl');
-const {isPathInside, isWindowUsable} = require('./multimodalConstants');
+const {isPathInside, isWebContentsUsable, isWindowUsable} = require('./multimodalConstants');
 const {createAutomationEngine} = require('./automationEngine');
 const {configureDefaultSession, createMultimodalShell} = require('./multimodalShell');
+const {registerNativeDownloads} = require('./nativeDownloads');
+const {createPopoutWindowsManager} = require('./popoutWindows');
+const {createProxyManager} = require('./proxyManager');
 const {createShareBridge} = require('./shareBridge');
+const {createSpellcheckManager} = require('./spellcheck');
 const {startDistServer} = require('./distServer');
 const {createTrayManager, resolveIconPath} = require('./trayManager');
+const {createWindowStateManager, WINDOW_STATE_FILENAME} = require('./windowState');
 const {
   APP_TITLE,
   attachPipWindowSupport,
@@ -91,9 +100,54 @@ let currentMultimodal = null;
 let currentShareBridge = null;
 let currentAutomationEngine = null;
 let currentTray = null;
+let currentWindowState = null;
+let currentAutostart = null;
+let currentNativeDownloads = null;
+let currentSpellcheck = null;
+let currentProxyManager = null;
+let currentPopoutWindows = null;
+let currentWindowIconPath = null;
 let devControl = null;
 let devControlTransition = null;
 let distServer = null;
+
+function getActiveMainWindow() {
+  return isWindowUsable(currentMainWindow)
+    ? currentMainWindow
+    : BrowserWindow.getAllWindows().find((win) => isWindowUsable(win)) || null;
+}
+
+function focusWindowInstance(targetWindow) {
+  if(!isWindowUsable(targetWindow)) {
+    return false;
+  }
+
+  if(targetWindow.isMinimized()) {
+    targetWindow.restore();
+  }
+  if(!targetWindow.isVisible()) {
+    targetWindow.show();
+  }
+  targetWindow.focus();
+  return true;
+}
+
+const deepLinkManager = createDeepLinkManager({
+  getWindow:     getActiveMainWindow,
+  getMultimodal: () => currentMultimodal,
+  focusWindow:   () => focusWindowInstance(getActiveMainWindow())
+});
+
+deepLinkManager.handleArgv(process.argv);
+
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  deepLinkManager.handleUrl(url);
+
+  if(app.isReady() && !getActiveMainWindow()) {
+    void createMainWindow();
+  }
+});
 
 function getDevControlState() {
   return {
@@ -169,6 +223,33 @@ function isAllowedAppNavigation(urlString) {
   } catch(error) {
     return false;
   }
+}
+
+function routeOrOpenExternal(url) {
+  if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
+    void currentMultimodal.routeCrossLink(url).then((handled) => {
+      if(!handled) {
+        openExternal(url);
+      }
+    }).catch(() => {
+      openExternal(url);
+    });
+    return;
+  }
+  openExternal(url);
+}
+
+function resolveWindowIconPath() {
+  if(process.platform !== 'linux') {
+    return null;
+  }
+  const appPath = app.getAppPath();
+  return resolveIconPath([
+    path.join(appPath, 'dist/assets/img/android-chrome-192x192.png'),
+    path.join(appPath, 'dist/assets/img/favicon-32x32.png'),
+    path.join(appPath, 'public/assets/img/android-chrome-192x192.png'),
+    path.join(appPath, 'public/assets/img/favicon-32x32.png')
+  ]);
 }
 
 async function handleAppProtocol(request) {
@@ -274,6 +355,7 @@ function attachWindowServices(mainWindow, {telegramUrl, shellUrl = null, iconPat
   currentMultimodal = multimodal;
   currentShareBridge = shareBridge;
   currentAutomationEngine = automationEngine;
+  deepLinkManager.attachToMultimodal(multimodal);
 
   mainWindow.once('closed', () => {
     if(currentAutomationEngine === automationEngine) {
@@ -305,29 +387,36 @@ async function createMainWindow() {
     await waitForDevServer(shellUrl);
   }
 
+  currentWindowState?.destroy();
+  const windowStateManager = createWindowStateManager({
+    statePath: path.join(app.getPath('userData'), WINDOW_STATE_FILENAME),
+    screen
+  });
+  currentWindowState = windowStateManager;
+
   const windowOptions = getMainWindowOptions({
     platform:    process.platform,
     preloadPath: path.join(__dirname, 'preload.js'),
-    devTools:    isDev || initialDevControl.enabled
+    devTools:    isDev || initialDevControl.enabled,
+    windowState: windowStateManager.getState()
   });
 
-  let windowIconPath = null;
-  if(process.platform === 'linux') {
-    const appPath = app.getAppPath();
-    windowIconPath = resolveIconPath([
-      path.join(appPath, 'dist/assets/img/android-chrome-192x192.png'),
-      path.join(appPath, 'dist/assets/img/favicon-32x32.png'),
-      path.join(appPath, 'public/assets/img/android-chrome-192x192.png'),
-      path.join(appPath, 'public/assets/img/favicon-32x32.png')
-    ]);
-    if(windowIconPath) {
-      windowOptions.icon = windowIconPath;
-    }
+  const windowIconPath = currentWindowIconPath || resolveWindowIconPath();
+  currentWindowIconPath = windowIconPath;
+  if(windowIconPath) {
+    windowOptions.icon = windowIconPath;
   }
 
   const mainWindow = new BrowserWindow(windowOptions);
   mainWindow.setTitle?.(APP_TITLE);
   guardWindowTitle(mainWindow);
+  windowStateManager.manage(mainWindow);
+  mainWindow.once('closed', () => {
+    if(currentWindowState === windowStateManager) {
+      windowStateManager.destroy();
+      currentWindowState = null;
+    }
+  });
 
   installMacOSTitlebarDragRegion(mainWindow);
   attachWindowServices(mainWindow, {telegramUrl, shellUrl, iconPath: windowIconPath});
@@ -346,24 +435,10 @@ async function createMainWindow() {
     showWindow(mainWindow);
   });
 
-  const routeOrOpenExternal = (url) => {
-    if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
-      void currentMultimodal.routeCrossLink(url).then((handled) => {
-        if(!handled) {
-          openExternal(url);
-        }
-      }).catch(() => {
-        openExternal(url);
-      });
-      return;
-    }
-    openExternal(url);
-  };
-
   attachPipWindowSupport({
-    webContents: mainWindow.webContents,
+    webContents:  mainWindow.webContents,
     isDev,
-    iconPath:    windowIconPath,
+    iconPath:     windowIconPath,
     openExternal: routeOrOpenExternal
   });
 
@@ -402,10 +477,9 @@ app.on('second-instance', (_event, argv) => {
     });
   }
 
-  const noFocus = Array.isArray(argv) && argv.includes('--no-focus');
-  const targetWindow = isWindowUsable(currentMainWindow)
-    ? currentMainWindow
-    : BrowserWindow.getAllWindows().find((win) => isWindowUsable(win));
+  const deepLinkUrl = deepLinkManager.handleArgv(argv);
+  const noFocus = !deepLinkUrl && Array.isArray(argv) && argv.includes('--no-focus');
+  const targetWindow = getActiveMainWindow();
 
   if(!targetWindow) {
     if(app.isReady()) {
@@ -418,18 +492,13 @@ app.on('second-instance', (_event, argv) => {
     return;
   }
 
-  if(targetWindow.isMinimized()) {
-    targetWindow.restore();
-  }
-  if(!targetWindow.isVisible()) {
-    targetWindow.show();
-  }
-  targetWindow.focus();
+  focusWindowInstance(targetWindow);
 });
 
 if(hasSingleInstanceLock) {
 app.whenReady().then(async() => {
   await clearDevOriginStorage();
+  registerDeepLinkProtocols(app);
 
   if(!isDev) {
     distServer = await startDistServer({distPath: getDistPath()});
@@ -441,18 +510,74 @@ app.whenReady().then(async() => {
     desktopCapturer
   });
 
-  ipcMain.on('ugram-open-external', (_event, url) => {
-    if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
-      void currentMultimodal.routeCrossLink(url).then((handled) => {
-        if(!handled) {
-          openExternal(url);
+  currentWindowIconPath = resolveWindowIconPath();
+
+  currentNativeDownloads?.destroy();
+  currentNativeDownloads = registerNativeDownloads({
+    ipcMain,
+    session,
+    dialog,
+    shell,
+    app,
+    onEvent: (channel, payload, sourceWebContents = null) => {
+      const sent = new Set();
+      if(sourceWebContents) {
+        sent.add(sourceWebContents);
+      }
+      const sendOnce = (wc) => {
+        if(!isWebContentsUsable(wc) || sent.has(wc)) {
+          return;
         }
-      }).catch(() => {
-        openExternal(url);
-      });
-      return;
+        sent.add(wc);
+        try {
+          wc.send(channel, payload);
+        } catch(_error) {}
+      };
+      if(isWindowUsable(currentMainWindow)) {
+        sendOnce(currentMainWindow.webContents);
+      }
+      try {
+        sendOnce(currentMultimodal?.getWebContents?.('telegram', {createIfMissing: false}));
+      } catch(_error) {}
     }
-    openExternal(url);
+  });
+
+  currentSpellcheck?.destroy();
+  currentSpellcheck = createSpellcheckManager({
+    session,
+    ipcMain,
+    userDataDir: app.getPath('userData'),
+    app
+  });
+
+  currentProxyManager?.destroy();
+  currentProxyManager = createProxyManager({
+    session,
+    ipcMain,
+    userDataDir: app.getPath('userData'),
+    app
+  });
+  await currentProxyManager.initialApplyPromise;
+
+  app.on('session-created', (createdSession) => {
+    currentSpellcheck?.attachSession?.(createdSession);
+    void currentProxyManager?.attachSession?.(createdSession);
+  });
+
+  currentPopoutWindows?.destroy();
+  currentPopoutWindows = createPopoutWindowsManager({
+    BrowserWindow,
+    ipcMain,
+    getAppUrl:    () => (isDev ? DEV_SERVER_URL : `${getAppOrigin()}/index.html`),
+    preloadPath:  path.join(__dirname, 'preload.js'),
+    isDev,
+    iconPath:     currentWindowIconPath,
+    session:      session.defaultSession,
+    openExternal: routeOrOpenExternal
+  });
+
+  ipcMain.on('ugram-open-external', (_event, url) => {
+    routeOrOpenExternal(url);
   });
   ipcMain.on('ugram-content-protection', (event, enabled) => {
     BrowserWindow.fromWebContents(event.sender)?.setContentProtection(!!enabled);
@@ -464,14 +589,21 @@ app.whenReady().then(async() => {
 
   const mainWindow = await createMainWindow();
 
+  currentAutostart = createAutostartManager({
+    app,
+    platform: process.platform
+  });
+
   currentTray?.destroy();
   currentTray = createTrayManager({
     app,
     Tray,
     Menu,
     nativeImage,
+    ipcMain,
     mainWindow,
     multimodal: currentMultimodal,
+    autostart:  currentAutostart,
     prefsPath:  path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
     onQuit:     () => app.quit()
   });
@@ -481,14 +613,7 @@ app.whenReady().then(async() => {
   }
 
   app.on('activate', () => {
-    if(isWindowUsable(currentMainWindow)) {
-      if(currentMainWindow.isMinimized()) {
-        currentMainWindow.restore();
-      }
-      if(!currentMainWindow.isVisible()) {
-        currentMainWindow.show();
-      }
-      currentMainWindow.focus();
+    if(focusWindowInstance(currentMainWindow)) {
       return;
     }
     if(BrowserWindow.getAllWindows().length === 0) {
@@ -499,6 +624,18 @@ app.whenReady().then(async() => {
 }
 
 app.on('before-quit', () => {
+  currentPopoutWindows?.destroy();
+  currentPopoutWindows = null;
+  currentNativeDownloads?.destroy();
+  currentNativeDownloads = null;
+  currentSpellcheck?.destroy();
+  currentSpellcheck = null;
+  currentProxyManager?.destroy();
+  currentProxyManager = null;
+  currentWindowState?.flush();
+  currentWindowState?.destroy();
+  currentWindowState = null;
+  deepLinkManager.destroy();
   currentTray?.markQuitting();
   currentTray?.destroy();
   currentTray = null;

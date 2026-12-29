@@ -60,7 +60,12 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'multimodal',
       'bridge',
       'pip',
-      'automation'
+      'automation',
+      'desktopPrefs',
+      'downloads',
+      'spellcheck',
+      'proxy',
+      'popout'
     ]);
     expect(Object.keys(helpers.windowControls)).toEqual([
       'platform',
@@ -122,6 +127,43 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'sendTelegramResponse',
       'onStateChange'
     ]);
+    expect(Object.keys(helpers.desktopPrefs)).toEqual([
+      'get',
+      'set'
+    ]);
+    expect(Object.keys(helpers.downloads)).toEqual([
+      'getDownloadsDir',
+      'setDownloadsDir',
+      'chooseDownloadsDir',
+      'saveFileAs',
+      'openFile',
+      'showInFolder',
+      'getHistory',
+      'onProgress',
+      'onCompleted'
+    ]);
+    expect(Object.keys(helpers.spellcheck)).toEqual([
+      'getState',
+      'getAvailableLanguages',
+      'getLanguages',
+      'setLanguages',
+      'setEnabled',
+      'addWord'
+    ]);
+    expect(Object.keys(helpers.proxy)).toEqual([
+      'getState',
+      'setEnabled',
+      'setActive',
+      'saveProxy',
+      'deleteProxy',
+      'testProxy'
+    ]);
+    expect(Object.keys(helpers.popout)).toEqual([
+      'openChat',
+      'openMedia',
+      'closeAll',
+      'list'
+    ]);
     expect(helpers.pip.supported).toBe(true);
     expect(helpers.windowControls).toMatchObject({
       platform:       'linux',
@@ -178,6 +220,32 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.automation.deleteRule('r1');
     await helpers.automation.listTelegramPeers();
     await helpers.automation.triggerManual({url: 'https://example.com'});
+    await helpers.desktopPrefs.get();
+    await helpers.desktopPrefs.set({closeToTray: true, minimizeToTray: true, startOnLogin: true});
+    await helpers.downloads.getDownloadsDir();
+    await helpers.downloads.setDownloadsDir('/tmp/ugram-downloads');
+    await helpers.downloads.chooseDownloadsDir();
+    await helpers.downloads.saveFileAs({fileName: 'report.pdf', data: new Uint8Array([1, 2])});
+    await helpers.downloads.openFile('/tmp/ugram-downloads/report.pdf');
+    await helpers.downloads.showInFolder('/tmp/ugram-downloads/report.pdf');
+    await helpers.downloads.getHistory();
+    await helpers.spellcheck.getState();
+    await helpers.spellcheck.getAvailableLanguages();
+    await helpers.spellcheck.getLanguages();
+    await helpers.spellcheck.setLanguages(['en-US', 'pt-BR']);
+    await helpers.spellcheck.setEnabled(1);
+    await helpers.spellcheck.addWord('Ugram');
+    await helpers.proxy.getState();
+    await helpers.proxy.setEnabled(1);
+    await helpers.proxy.setActive('p1');
+    await helpers.proxy.saveProxy({type: 'socks5', host: '127.0.0.1', port: 1080});
+    await helpers.proxy.deleteProxy('p1');
+    await helpers.proxy.testProxy('p1');
+    await helpers.proxy.testProxy({type: 'http', host: '127.0.0.1', port: 8080}, {timeoutMs: 2000});
+    await helpers.popout.openChat({peerId: -10042, threadId: 7, title: 'General'});
+    await helpers.popout.openMedia({peerId: -10042, mid: 88, title: 'clip.mp4'});
+    await helpers.popout.list();
+    await helpers.popout.closeAll();
     helpers.automation.reportTelegramIncoming({peerId: 10, mid: 20});
     helpers.automation.sendTelegramResponse({requestId: 'req-1', ok: true, result: {}});
 
@@ -213,7 +281,33 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-automation-clear-seen', 'r1'],
       ['ugram-automation-delete-rule', 'r1'],
       ['ugram-automation-list-telegram-peers'],
-      ['ugram-automation-trigger-manual', {url: 'https://example.com'}]
+      ['ugram-automation-trigger-manual', {url: 'https://example.com'}],
+      ['ugram-desktop-get-prefs'],
+      ['ugram-desktop-set-prefs', {closeToTray: true, minimizeToTray: true, startOnLogin: true}],
+      ['ugram-downloads-get-dir'],
+      ['ugram-downloads-set-dir', '/tmp/ugram-downloads'],
+      ['ugram-downloads-choose-dir'],
+      ['ugram-downloads-save-as', {fileName: 'report.pdf', data: new Uint8Array([1, 2])}],
+      ['ugram-downloads-open-file', '/tmp/ugram-downloads/report.pdf'],
+      ['ugram-downloads-show-in-folder', '/tmp/ugram-downloads/report.pdf'],
+      ['ugram-downloads-get-history'],
+      ['ugram-spellcheck-get-state'],
+      ['ugram-spellcheck-get-available-languages'],
+      ['ugram-spellcheck-get-languages'],
+      ['ugram-spellcheck-set-languages', ['en-US', 'pt-BR']],
+      ['ugram-spellcheck-set-enabled', true],
+      ['ugram-spellcheck-add-word', 'Ugram'],
+      ['ugram-proxy-get-state'],
+      ['ugram-proxy-set-enabled', true],
+      ['ugram-proxy-set-active', 'p1'],
+      ['ugram-proxy-save-proxy', {type: 'socks5', host: '127.0.0.1', port: 1080}],
+      ['ugram-proxy-delete-proxy', 'p1'],
+      ['ugram-proxy-test-proxy', 'p1'],
+      ['ugram-proxy-test-proxy', {type: 'http', host: '127.0.0.1', port: 8080}, {timeoutMs: 2000}],
+      ['ugram-popout-open-chat', {peerId: -10042, threadId: 7, title: 'General'}],
+      ['ugram-popout-open-media', {peerId: -10042, mid: 88, title: 'clip.mp4'}],
+      ['ugram-popout-list'],
+      ['ugram-popout-close-all']
     ]);
     expect(sentMessages.slice(-2)).toEqual([
       ['ugram-automation-telegram-incoming', {peerId: 10, mid: 20}],
@@ -256,6 +350,23 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     expect(listeners.get('ugram-multimodal-state-changed').size).toBe(0);
     expect(listeners.get('ugram-bridge-incoming').size).toBe(0);
     expect(listeners.get('ugram-bridge-updated').size).toBe(0);
+
+    const downloadProgressEvents = [];
+    const downloadCompletedEvents = [];
+    const unsubDownloadProgress = helpers.downloads.onProgress((payload) => downloadProgressEvents.push(payload));
+    const unsubDownloadCompleted = helpers.downloads.onCompleted((payload) => downloadCompletedEvents.push(payload));
+
+    emit('ugram-downloads-progress', {id: 'dl-1', progress: 0.5});
+    emit('ugram-downloads-completed', {id: 'dl-1', filePath: '/tmp/report.pdf', progress: 1});
+
+    expect(downloadProgressEvents).toEqual([{id: 'dl-1', progress: 0.5}]);
+    expect(downloadCompletedEvents).toEqual([{id: 'dl-1', filePath: '/tmp/report.pdf', progress: 1}]);
+
+    unsubDownloadProgress();
+    unsubDownloadCompleted();
+
+    expect(listeners.get('ugram-downloads-progress').size).toBe(0);
+    expect(listeners.get('ugram-downloads-completed').size).toBe(0);
   });
 
   it('reports native macOS controls without enabling the custom shell', () => {
@@ -279,6 +390,16 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
 
   it('flags popover views and disables duplicate custom window controls', () => {
     const {helpers} = loadPreload('linux', ['electron', '--ugram-popover']);
+
+    expect(helpers.multimodal.isEmbeddedTelegramView).toBe(false);
+    expect(helpers.windowControls).toMatchObject({
+      platform:       'linux',
+      isCustomWindow: false
+    });
+  });
+
+  it('flags popout views and disables duplicate custom window controls', () => {
+    const {helpers} = loadPreload('linux', ['electron', '--ugram-popout']);
 
     expect(helpers.multimodal.isEmbeddedTelegramView).toBe(false);
     expect(helpers.windowControls).toMatchObject({

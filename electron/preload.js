@@ -61,9 +61,52 @@ const PIP_CHANNELS = {
   focusMain: 'ugram-pip-focus-main'
 };
 
+const DESKTOP_PREFS_CHANNELS = {
+  get: 'ugram-desktop-get-prefs',
+  set: 'ugram-desktop-set-prefs'
+};
+
+const NATIVE_DOWNLOADS_CHANNELS = {
+  getDownloadsDir:    'ugram-downloads-get-dir',
+  setDownloadsDir:    'ugram-downloads-set-dir',
+  chooseDownloadsDir: 'ugram-downloads-choose-dir',
+  saveFileAs:         'ugram-downloads-save-as',
+  openFile:           'ugram-downloads-open-file',
+  showInFolder:       'ugram-downloads-show-in-folder',
+  getHistory:         'ugram-downloads-get-history',
+  progress:           'ugram-downloads-progress',
+  completed:          'ugram-downloads-completed'
+};
+
+const SPELLCHECK_CHANNELS = {
+  getState:              'ugram-spellcheck-get-state',
+  getAvailableLanguages: 'ugram-spellcheck-get-available-languages',
+  getLanguages:          'ugram-spellcheck-get-languages',
+  setLanguages:          'ugram-spellcheck-set-languages',
+  setEnabled:            'ugram-spellcheck-set-enabled',
+  addWord:               'ugram-spellcheck-add-word'
+};
+
+const PROXY_CHANNELS = {
+  getState:    'ugram-proxy-get-state',
+  setEnabled:  'ugram-proxy-set-enabled',
+  setActive:   'ugram-proxy-set-active',
+  saveProxy:   'ugram-proxy-save-proxy',
+  deleteProxy: 'ugram-proxy-delete-proxy',
+  testProxy:   'ugram-proxy-test-proxy'
+};
+
+const POPOUT_CHANNELS = {
+  openChat:  'ugram-popout-open-chat',
+  openMedia: 'ugram-popout-open-media',
+  closeAll:  'ugram-popout-close-all',
+  list:      'ugram-popout-list'
+};
+
 const platform = process.platform;
 const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
 const isPopoverView = Array.isArray(process.argv) && process.argv.includes('--ugram-popover');
+const isPopoutView = Array.isArray(process.argv) && process.argv.includes('--ugram-popout');
 
 function subscribe(channel, listener) {
   if(typeof listener !== 'function') {
@@ -80,7 +123,7 @@ contextBridge.exposeInMainWorld('electronHelpers', {
   setContentProtection: (enabled) => ipcRenderer.send('ugram-content-protection', !!enabled),
   windowControls:       Object.freeze({
     platform,
-    isCustomWindow: platform !== 'darwin' && !isEmbeddedTelegramView && !isPopoverView,
+    isCustomWindow: platform !== 'darwin' && !isEmbeddedTelegramView && !isPopoverView && !isPopoutView,
     close:          () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.close),
     minimize:       () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.minimize),
     toggleMaximize: () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.toggleMaximize)
@@ -172,5 +215,50 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     onTelegramRequest:      (listener) => subscribe(AUTOMATION_CHANNELS.telegramRequest, listener),
     sendTelegramResponse:   (payload) => ipcRenderer.send(AUTOMATION_CHANNELS.telegramResponse, payload),
     onStateChange:          (listener) => subscribe(AUTOMATION_CHANNELS.stateChanged, listener)
+  }),
+  desktopPrefs: Object.freeze({
+    get: () => ipcRenderer.invoke(DESKTOP_PREFS_CHANNELS.get),
+    set: (patch) => ipcRenderer.invoke(
+      DESKTOP_PREFS_CHANNELS.set,
+      patch && typeof patch === 'object' ? patch : {}
+    )
+  }),
+  downloads: Object.freeze({
+    getDownloadsDir:    () => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.getDownloadsDir),
+    setDownloadsDir:    (dir) => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.setDownloadsDir, dir),
+    chooseDownloadsDir: () => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.chooseDownloadsDir),
+    saveFileAs:         (options) => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.saveFileAs, options),
+    openFile:           (filePath) => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.openFile, filePath),
+    showInFolder:       (filePath) => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.showInFolder, filePath),
+    getHistory:         () => ipcRenderer.invoke(NATIVE_DOWNLOADS_CHANNELS.getHistory),
+    onProgress:         (listener) => subscribe(NATIVE_DOWNLOADS_CHANNELS.progress, listener),
+    onCompleted:        (listener) => subscribe(NATIVE_DOWNLOADS_CHANNELS.completed, listener)
+  }),
+  spellcheck: Object.freeze({
+    getState:              () => ipcRenderer.invoke(SPELLCHECK_CHANNELS.getState),
+    getAvailableLanguages: () => ipcRenderer.invoke(SPELLCHECK_CHANNELS.getAvailableLanguages),
+    getLanguages:          () => ipcRenderer.invoke(SPELLCHECK_CHANNELS.getLanguages),
+    setLanguages:          (languages) => ipcRenderer.invoke(
+      SPELLCHECK_CHANNELS.setLanguages,
+      Array.isArray(languages) ? languages : []
+    ),
+    setEnabled:            (enabled) => ipcRenderer.invoke(SPELLCHECK_CHANNELS.setEnabled, !!enabled),
+    addWord:               (word) => ipcRenderer.invoke(SPELLCHECK_CHANNELS.addWord, word)
+  }),
+  proxy: Object.freeze({
+    getState:    () => ipcRenderer.invoke(PROXY_CHANNELS.getState),
+    setEnabled:  (enabled) => ipcRenderer.invoke(PROXY_CHANNELS.setEnabled, !!enabled),
+    setActive:   (proxyId) => ipcRenderer.invoke(PROXY_CHANNELS.setActive, proxyId),
+    saveProxy:   (proxy) => ipcRenderer.invoke(PROXY_CHANNELS.saveProxy, proxy),
+    deleteProxy: (proxyId) => ipcRenderer.invoke(PROXY_CHANNELS.deleteProxy, proxyId),
+    testProxy:   (target, options) => (options !== undefined
+      ? ipcRenderer.invoke(PROXY_CHANNELS.testProxy, target, options)
+      : ipcRenderer.invoke(PROXY_CHANNELS.testProxy, target))
+  }),
+  popout: Object.freeze({
+    openChat:  (payload) => ipcRenderer.invoke(POPOUT_CHANNELS.openChat, payload),
+    openMedia: (payload) => ipcRenderer.invoke(POPOUT_CHANNELS.openMedia, payload),
+    closeAll:  () => ipcRenderer.invoke(POPOUT_CHANNELS.closeAll),
+    list:      () => ipcRenderer.invoke(POPOUT_CHANNELS.list)
   })
 });

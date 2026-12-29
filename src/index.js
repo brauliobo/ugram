@@ -68,6 +68,7 @@ import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
 import { mountVueCoexistenceSmoke } from '@/vue/devSmoke';
 import installElectronWindowShell from '@helpers/electronWindowShell';
+import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {
@@ -400,6 +401,7 @@ window['showIconLibrary'] = async () => {
     listenForWindowPrint();
     cancelImageEvents();
     setRootClasses();
+    applyPopoutLayoutClass();
     setUgramUxRoot();
     installElectronWindowShell();
     initMultiModalShell();
@@ -587,5 +589,45 @@ window['showIconLibrary'] = async () => {
         else {
             await bootstrapIm();
         }
+        void routePopoutTarget();
     }
 });
+
+async function routePopoutTarget() {
+    const popout = getPopoutParams();
+    if(!popout?.peerId) {
+        return;
+    }
+    const peerId = popout.peerId.toPeerId();
+    const {default: appImManager} = await import('@lib/appImManager');
+    if(popout.kind === 'chat') {
+        await appImManager.setInnerPeer({
+            peerId,
+            threadId: popout.threadId
+        });
+        return;
+    }
+    if(popout.kind === 'media' && popout.mid) {
+        await appImManager.setInnerPeer({
+            peerId,
+            lastMsgId: popout.mid
+        });
+        const message = await rootScope.managers.appMessagesManager
+            .getMessageByPeer(peerId, popout.mid)
+            .catch(() => undefined);
+        if(message?.media) {
+            const {default: AppMediaViewer} = await import('@components/mediaViewer');
+            new AppMediaViewer()
+                .setSearchContext({
+                    peerId,
+                    inputFilter: {_: 'inputMessagesFilterPhotoVideo'},
+                    useSearch: true
+                })
+                .openMedia({
+                    message,
+                    fromRight: 0,
+                    reverse: false
+                });
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import formatBytesPure from '@helpers/formatBytesPure';
 import downloadsRegistry, {DOWNLOAD_STATUS} from '@lib/downloadsRegistry';
+import {getPlatformDownloads} from '@/ugram/platform';
 
 export const DOWNLOAD_FILTERS = Object.freeze({
   ALL: 'all',
@@ -9,6 +10,19 @@ export const DOWNLOAD_FILTERS = Object.freeze({
 });
 
 const VALID_FILTERS = new Set(Object.values(DOWNLOAD_FILTERS));
+
+export function getNativeDownloadsApi(win = typeof window !== 'undefined' ? window : undefined) {
+  const api = getPlatformDownloads(win);
+  if(!api || typeof api !== 'object') {
+    return null;
+  }
+  const hasCallable = typeof api.getDownloadsDir === 'function' ||
+    typeof api.chooseDownloadsDir === 'function' ||
+    typeof api.openFile === 'function' ||
+    typeof api.showInFolder === 'function' ||
+    typeof api.saveFileAs === 'function';
+  return hasCallable ? api : null;
+}
 
 export function formatDownloadSize(bytes) {
   if(!Number.isFinite(bytes) || bytes <= 0) {
@@ -73,30 +87,79 @@ function matchesQuery(item, normalizedQuery) {
   if(!normalizedQuery) {
     return true;
   }
-  const haystack = `${item.displayName || ''} ${item.fileName || ''} ${item.mimeType || ''}`.toLowerCase();
+  const haystack = `${item.displayName || ''} ${item.fileName || ''} ${item.mimeType || ''} ${item.filePath || ''}`.toLowerCase();
   return haystack.includes(normalizedQuery);
+}
+
+export function filterDownloads(items, {
+  filter = DOWNLOAD_FILTERS.ALL,
+  query = '',
+  peerId,
+  minDate = 0,
+  maxDate = 0
+} = {}) {
+  if(!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
+  const normalizedQuery = typeof query === 'string' ? query.trim().toLowerCase() : '';
+  const hasPeerFilter = peerId !== undefined && peerId !== null && peerId !== '' && peerId !== 0;
+
+  return items.filter((item) => {
+    if(!item) {
+      return false;
+    }
+    if(!matchesFilter(item, filter)) {
+      return false;
+    }
+    if(!matchesQuery(item, normalizedQuery)) {
+      return false;
+    }
+    if(hasPeerFilter && String(item.peerId) !== String(peerId)) {
+      return false;
+    }
+    if(minDate > 0 || maxDate > 0) {
+      const tsSeconds = Number.isFinite(item.timestamp) ? Math.floor(item.timestamp / 1000) : 0;
+      if(minDate > 0 && tsSeconds < minDate) {
+        return false;
+      }
+      if(maxDate > 0 && tsSeconds > maxDate) {
+        return false;
+      }
+    }
+    return true;
+  });
 }
 
 export function createDownloadsModel({
   registry = downloadsRegistry,
   onOpenMessage,
-  onRetry
+  onRetry,
+  onFallbackDownload,
+  nativeApi = getNativeDownloadsApi()
 } = {}) {
   let filter = DOWNLOAD_FILTERS.ALL;
   let query = '';
+  let downloadsDir = '';
   let disposed = false;
   let registrySnapshot = registry.getSnapshot();
   const listeners = new Set();
 
+  const canChooseFolder = Boolean(nativeApi && typeof nativeApi.chooseDownloadsDir === 'function');
+  const canOpenFile = Boolean(nativeApi && typeof nativeApi.openFile === 'function');
+  const canShowInFolder = Boolean(nativeApi && typeof nativeApi.showInFolder === 'function');
+  const isNativeDesktop = Boolean(nativeApi);
+
   function buildSnapshot() {
-    const normalizedQuery = query.trim().toLowerCase();
-    const items = registrySnapshot.items.filter(
-      (item) => matchesFilter(item, filter) && matchesQuery(item, normalizedQuery)
-    );
+    const items = filterDownloads(registrySnapshot.items, {filter, query});
     return {
       filter,
       query,
       items,
+      downloadsDir,
+      isNativeDesktop,
+      canChooseFolder,
+      canOpenFile,
+      canShowInFolder,
       counts: {
         all: registrySnapshot.totalCount,
         active: registrySnapshot.activeCount,
@@ -125,6 +188,64 @@ export function createDownloadsModel({
     registrySnapshot = next;
     emit();
   });
+
+  const nativeCleanups = [];
+  if(nativeApi && typeof registry.syncNativeDownload === 'function') {
+    if(typeof nativeApi.onProgress === 'function') {
+      const unsub = nativeApi.onProgress((payload) => {
+        registry.syncNativeDownload(payload);
+      });
+      if(typeof unsub === 'function') {
+        nativeCleanups.push(unsub);
+      }
+    }
+    if(typeof nativeApi.onCompleted === 'function') {
+      const unsub = nativeApi.onCompleted((payload) => {
+        registry.syncNativeDownload(payload);
+      });
+      if(typeof unsub === 'function') {
+        nativeCleanups.push(unsub);
+      }
+    }
+  }
+
+  async function refreshDownloadsDir() {
+    if(!nativeApi || typeof nativeApi.getDownloadsDir !== 'function') {
+      return '';
+    }
+    try {
+      const result = await nativeApi.getDownloadsDir();
+      const nextDir = typeof result === 'string' ? result : (result?.downloadsDir || '');
+      if(!disposed && nextDir !== downloadsDir) {
+        downloadsDir = nextDir;
+        emit();
+      }
+      return downloadsDir;
+    } catch{
+      return downloadsDir;
+    }
+  }
+
+  if(nativeApi && typeof nativeApi.getDownloadsDir === 'function') {
+    void refreshDownloadsDir();
+  }
+
+  async function chooseDownloadsDir() {
+    if(!canChooseFolder) {
+      return {ok: false, canceled: true, downloadsDir};
+    }
+    try {
+      const result = await nativeApi.chooseDownloadsDir();
+      const nextDir = typeof result === 'string' ? result : (result?.downloadsDir || '');
+      if(!disposed && !result?.canceled && nextDir) {
+        downloadsDir = nextDir;
+        emit();
+      }
+      return result || {ok: false, canceled: true, downloadsDir};
+    } catch(error) {
+      return {ok: false, canceled: false, downloadsDir, error: error?.message || 'Failed to choose folder'};
+    }
+  }
 
   function setFilter(nextFilter) {
     const resolved = VALID_FILTERS.has(nextFilter) ? nextFilter : DOWNLOAD_FILTERS.ALL;
@@ -177,6 +298,57 @@ export function createDownloadsModel({
     return true;
   }
 
+  async function openDownload(item) {
+    if(!item) {
+      return {ok: false, mode: 'none'};
+    }
+    if(item.filePath && canOpenFile) {
+      try {
+        const result = await nativeApi.openFile(item.filePath);
+        if(result?.ok !== false) {
+          return {ok: true, mode: 'native', filePath: item.filePath};
+        }
+      } catch{
+        // Fall through to web fallback when native open fails.
+      }
+    }
+    if(typeof onFallbackDownload === 'function') {
+      await onFallbackDownload(item);
+      return {ok: true, mode: 'fallback'};
+    }
+    if(jumpToMessage(item)) {
+      return {ok: true, mode: 'chat'};
+    }
+    if(item.canRetry && retryDownload(item.id)) {
+      return {ok: true, mode: 'retry'};
+    }
+    return {ok: false, mode: 'none'};
+  }
+
+  async function showDownloadInFolder(item) {
+    if(!item) {
+      return {ok: false, mode: 'none'};
+    }
+    if(item.filePath && canShowInFolder) {
+      try {
+        const result = await nativeApi.showInFolder(item.filePath);
+        if(result?.ok !== false) {
+          return {ok: true, mode: 'native', filePath: item.filePath};
+        }
+      } catch{
+        // Fall through to chat/web fallback.
+      }
+    }
+    if(jumpToMessage(item)) {
+      return {ok: true, mode: 'chat'};
+    }
+    if(typeof onFallbackDownload === 'function') {
+      await onFallbackDownload(item);
+      return {ok: true, mode: 'fallback'};
+    }
+    return {ok: false, mode: 'none'};
+  }
+
   function subscribe(listener) {
     listeners.add(listener);
     return () => {
@@ -194,6 +366,12 @@ export function createDownloadsModel({
     }
     disposed = true;
     unsubscribeRegistry();
+    for(const cleanup of nativeCleanups) {
+      try {
+        cleanup();
+      } catch{}
+    }
+    nativeCleanups.length = 0;
     listeners.clear();
   }
 
@@ -202,6 +380,10 @@ export function createDownloadsModel({
     subscribe,
     setFilter,
     setQuery,
+    refreshDownloadsDir,
+    chooseDownloadsDir,
+    openDownload,
+    showDownloadInFolder,
     cancelDownload,
     retryDownload,
     removeDownload,

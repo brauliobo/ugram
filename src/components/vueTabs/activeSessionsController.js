@@ -2,18 +2,44 @@ import {createActiveSessionsSnapshot} from '@components/vueTabs/activeSessionsMo
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 
+export const AUTHORIZATION_TTL_OPTIONS = Object.freeze([
+  Object.freeze({days: 7, label: '1 week'}),
+  Object.freeze({days: 30, label: '1 month'}),
+  Object.freeze({days: 90, label: '3 months'}),
+  Object.freeze({days: 180, label: '6 months'}),
+  Object.freeze({days: 365, label: '1 year'})
+]);
+
+export function normalizeAuthorizationTtlDays(value) {
+  const numeric = Number(value);
+  if(!Number.isFinite(numeric)) return null;
+  const days = Math.floor(numeric);
+  return days > 0 ? days : null;
+}
+
 export function createActiveSessionsController(options) {
   const lifecycle = createAdapterLifecycle();
   const listeners = new Set();
   const pendingRows = new Set();
-  let authorizations = options.authorizations.slice();
+  const rawAuthorizations = Array.isArray(options.authorizations) ?
+    options.authorizations :
+    (Array.isArray(options.authorizations?.authorizations) ? options.authorizations.authorizations : []);
+  let authorizations = rawAuthorizations.slice();
   let connectedBot = options.connectedBot;
   let isTerminatingAll = false;
+  let authorizationTtlDays = normalizeAuthorizationTtlDays(
+    options.authorizationTtlDays ?? options.authorizations?.authorization_ttl_days
+  );
+  let isLoadingTtl = false;
+  let isSavingTtl = false;
 
   const getSnapshot = () => {
     const snapshot = createActiveSessionsSnapshot(authorizations, connectedBot);
     return {
       ...snapshot,
+      authorizationTtlDays,
+      isLoadingTtl,
+      isSavingTtl,
       isTerminatingAll,
       rows: snapshot.rows.map((row) => ({
         ...row,
@@ -50,6 +76,59 @@ export function createActiveSessionsController(options) {
   };
 
   subscribeToRootScopeEvent('chat_automation_update', setConnectedBot, lifecycle, options.eventSource);
+
+  async function loadAuthorizationTtl() {
+    const accountManager = options.managers?.accountManager;
+    if(lifecycle.disposed || typeof accountManager?.getAuthorizations !== 'function') {
+      return authorizationTtlDays;
+    }
+    isLoadingTtl = true;
+    emit();
+    try {
+      const result = await accountManager.getAuthorizations();
+      if(lifecycle.disposed) return authorizationTtlDays;
+      const nextDays = normalizeAuthorizationTtlDays(result?.authorization_ttl_days);
+      if(nextDays !== null) {
+        authorizationTtlDays = nextDays;
+      }
+      if(!authorizations.length && Array.isArray(result?.authorizations) && result.authorizations.length) {
+        authorizations = result.authorizations.slice();
+      }
+      return authorizationTtlDays;
+    } catch(error) {
+      return authorizationTtlDays;
+    } finally {
+      isLoadingTtl = false;
+      emit();
+    }
+  }
+
+  async function setAuthorizationTtl(days) {
+    const normalized = normalizeAuthorizationTtlDays(days);
+    if(lifecycle.disposed || isSavingTtl || normalized === null) return false;
+    if(normalized === authorizationTtlDays) return true;
+    const previousDays = authorizationTtlDays;
+    authorizationTtlDays = normalized;
+    isSavingTtl = true;
+    emit();
+    try {
+      const value = await getManagers().accountManager.setAuthorizationTTL(normalized);
+      if(lifecycle.disposed) return false;
+      if(value === false) {
+        authorizationTtlDays = previousDays;
+        onError(undefined);
+        return false;
+      }
+      return true;
+    } catch(error) {
+      authorizationTtlDays = previousDays;
+      if(!lifecycle.disposed) onError(error);
+      return false;
+    } finally {
+      isSavingTtl = false;
+      emit();
+    }
+  }
 
   async function terminateAuthorization(row) {
     if(row.kind !== 'authorization' || !row.authorization || !beginRowMutation(row)) return false;
@@ -114,8 +193,14 @@ export function createActiveSessionsController(options) {
     }
   }
 
+  if(authorizationTtlDays === null && typeof options.managers?.accountManager?.getAuthorizations === 'function') {
+    void loadAuthorizationTtl();
+  }
+
   return {
     getSnapshot: () => snapshot,
+    loadAuthorizationTtl,
+    setAuthorizationTtl,
     subscribe(listener) {
       listeners.add(listener);
       listener(snapshot);

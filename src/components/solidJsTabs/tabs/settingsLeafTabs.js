@@ -287,6 +287,19 @@ export const AppAutoDownloadPhotoTab = createAutoDownloadTab('AutoDownloadPhotos
 export const AppAutoDownloadVideoTab = createAutoDownloadTab('AutoDownloadVideos', 'video');
 export const AppAutoDownloadFileTab = createAutoDownloadTab('AutoDownloadFiles', 'file');
 
+export const AppProxySettingsTab = scaffoldVueTab({
+  title: 'Proxy Settings',
+  vapor: true,
+  getComponentModule: () => import('@components/vueTabs/ProxySettingsTab.vue'),
+  getComponentProps: function() {
+    return {
+      tab: createTabBridge(this, {container: this.container})
+    };
+  }
+});
+AppProxySettingsTab.noSame = true;
+tabRegistry.AppProxySettingsTab = AppProxySettingsTab;
+
 export const AppDataAndStorageTab = scaffoldVueTab({
   title: 'DataSettings',
   vapor: true,
@@ -301,6 +314,9 @@ export const AppDataAndStorageTab = scaffoldVueTab({
           file: AppAutoDownloadFileTab
         };
         this.slider.createTab(constructors[kind]).open();
+      },
+      openProxySettings: () => {
+        this.slider.createTab(AppProxySettingsTab).open();
       }
     };
   }

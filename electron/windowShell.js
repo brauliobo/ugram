@@ -24,10 +24,21 @@ function getWindowShellState(platform) {
   };
 }
 
-function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true}) {
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true, windowState = null}) {
+  const width = isFiniteNumber(windowState?.width) && windowState.width > 0
+    ? Math.max(900, Math.round(windowState.width))
+    : 1280;
+  const height = isFiniteNumber(windowState?.height) && windowState.height > 0
+    ? Math.max(640, Math.round(windowState.height))
+    : 860;
+
   const options = {
-    width:           1280,
-    height:          860,
+    width,
+    height,
     minWidth:        900,
     minHeight:       640,
     show:            false,
@@ -43,6 +54,11 @@ function getMainWindowOptions({platform, preloadPath, devTools, darkMode = true}
       devTools:                    !!devTools
     }
   };
+
+  if(isFiniteNumber(windowState?.x) && isFiniteNumber(windowState?.y)) {
+    options.x = Math.round(windowState.x);
+    options.y = Math.round(windowState.y);
+  }
 
   if(isMacOS(platform)) {
     options.titleBarStyle = MACOS_TITLEBAR_STYLE;
