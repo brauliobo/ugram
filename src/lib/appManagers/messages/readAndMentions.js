@@ -698,6 +698,11 @@ export class MessagesReadAndMentionsMixin {
       });
   }
 
+  isMessageUnread(peerId, mid) {
+      const message = this.getMessageByPeer(peerId, mid);
+      return !!(message && message.pFlags && message.pFlags.unread);
+  }
+
   async notifyAboutMessage(message, options = {}) {
       const peerId = this.getMessagePeer(message);
       if(await this.appPeersManager.isPeerRestricted(peerId)) {

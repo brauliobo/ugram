@@ -411,15 +411,19 @@ export class MessagesStorageAndSavingMixin {
 
   setMessageUnreadByDialog(message, dialog = this.getDialogOnly(message.peerId)) {
       if(isSavedDialog(dialog)) {
-          return;
+          return false;
       }
       if(dialog && message.mid) {
           if(message.mid > dialog[message.pFlags.out ?
               'read_outbox_max_id' :
               'read_inbox_max_id']) {
-              message.pFlags.unread = true;
+              if(!message.pFlags.unread) {
+                  message.pFlags.unread = true;
+                  return true;
+              }
           }
       }
+      return false;
   }
 
   saveMessage(message, options = {}) {

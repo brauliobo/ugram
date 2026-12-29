@@ -308,6 +308,8 @@ function createMultimodalShell({
       drawerRightInset,
       drawerTopInset,
       isolatedShell:      hasIsolatedTelegramView,
+      windowFocused:      typeof mainWindow?.isFocused === 'function' ? Boolean(mainWindow.isFocused()) : true,
+      windowVisible:      typeof mainWindow?.isVisible === 'function' ? Boolean(mainWindow.isVisible()) : true,
       bounds:             getEffectiveBounds(),
       views:              viewSummaries
     };
@@ -341,6 +343,9 @@ function createMultimodalShell({
     const state = getState();
     syncMainWindowTitle(state);
     mainWindow.webContents?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
+    if(hasIsolatedTelegramView) {
+      getUsableWebContents(telegramView)?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
+    }
     getUsableWebContents(accountPopover.getView())?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
     if(typeof onStateChange === 'function') {
       try {
@@ -846,11 +851,15 @@ function createMultimodalShell({
     if(cmd === 'browser-backward') shortcutHandlers.triggerNavigationBack(activeMode);
     else if(cmd === 'browser-forward') shortcutHandlers.triggerNavigationForward(activeMode);
   };
-  const onWindowBlur = () => {
-    if(accountPopover.isOpen()) accountPopover.close();
-  };
+  const windowStateHandlers = ['blur', 'focus', 'hide', 'show', 'minimize', 'restore'].map((eventName) => {
+    const handler = () => {
+      if(eventName === 'blur' && accountPopover.isOpen()) accountPopover.close();
+      emitStateChange();
+    };
+    mainWindow?.on?.(eventName, handler);
+    return [eventName, handler];
+  });
   mainWindow?.on?.('app-command', onAppCommand);
-  mainWindow?.on?.('blur', onWindowBlur);
 
   if(hasIsolatedTelegramView) {
     if(mainWindow?.webContents) {
@@ -897,7 +906,9 @@ function createMultimodalShell({
     destroyed = true;
 
     mainWindow?.removeListener?.('app-command', onAppCommand);
-    mainWindow?.removeListener?.('blur', onWindowBlur);
+    for(const [eventName, handler] of windowStateHandlers) {
+      mainWindow?.removeListener?.(eventName, handler);
+    }
 
     for(const resolve of pendingDeliveries.values()) {
       resolve({delivered: false, method: 'aborted', reason: 'Multimodal shell destroyed'});

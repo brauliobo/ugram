@@ -56,6 +56,7 @@ import showChatToast from '@components/chat/chatToast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
 import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import useLockScreenShortcut from '@appManagers/utils/useLockScreenShortcut';
 import createChatAudio from '@components/chat/audio';
@@ -552,10 +553,15 @@ export class AppImManager extends EventListenerBase {
         const managers = createProxiedManagersForAccount(accountNumber);
         const isForum = await managers.appPeersManager.isForum(options.message.peerId);
         const threadId = getMessageThreadId(options.message, {isForum});
+        const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
+        const isForeground = !idleController.isIdle &&
+          !document.hidden &&
+          (typeof document.hasFocus !== 'function' || document.hasFocus());
         if(
-          this.chat.peerId === options.message.peerId &&
-          this.chat.threadId === threadId &&
-          !idleController.isIdle
+          isCurrentAccount &&
+          this.chat?.peerId === options.message.peerId &&
+          this.chat?.threadId === threadId &&
+          isForeground
         ) {
           return;
         }

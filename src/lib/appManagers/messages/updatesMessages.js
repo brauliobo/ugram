@@ -102,7 +102,7 @@ export class MessagesUpdatesMixin {
                   });
               }
               // }, timeout);
-          });
+          }).catch(noop);
       }
       this.notificationsToHandle = {};
   }
@@ -197,7 +197,11 @@ export class MessagesUpdatesMixin {
           else if(peerId === this.appPeersManager.peerId && !this.dialogsStorage.getAnyDialog(peerId, threadId)) {
               this.handleNewUpdateAfterReload(peerId, update, threadId);
           }
-          else if(threadStorage) {
+          else if(
+              threadStorage ||
+              ((this.appChatsManager.isForum(peerId.toChatId()) || this.appPeersManager.isBotforum(peerId)) &&
+                  this.dialogsStorage.getForumTopic(peerId, threadId))
+          ) {
               this.onUpdateNewMessage(update);
           }
       }
@@ -347,6 +351,9 @@ export class MessagesUpdatesMixin {
       const isSaved = isSavedDialog(dialog);
       if((isLocalThreadUpdate && !isTopic && !isSaved) || !dialog) {
           return;
+      }
+      if(isTopic) {
+          this.setMessageUnreadByDialog(message, dialog);
       }
       const inboxUnread = !message.pFlags.out && message.pFlags.unread;
       {

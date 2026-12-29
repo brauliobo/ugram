@@ -8,6 +8,7 @@ import {readUnreadFromDialog} from '@components/chat/localHistory';
 import {toastNew} from '@components/toast';
 import DEBUG from '@config/debug';
 import {FocusDirection} from '@helpers/fastSmoothScroll';
+import idleController from '@helpers/idleController';
 import liteMode from '@helpers/liteMode';
 import middlewarePromise from '@helpers/middlewarePromise';
 import {fastRaf} from '@helpers/schedulers';
@@ -655,14 +656,34 @@ export const BubblesPeerSetupMixin = {
           return;
       if(this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) {
           const {peerId, threadId, monoforumThreadId} = this.chat;
-          const historyMaxId = this.chat.getHistoryMaxId();
-          this.managers.appMessagesManager.readHistory({
-              peerId,
-              maxId: historyMaxId,
-              threadId,
-              monoforumThreadId,
-              force: true
-          });
+          const runRead = () => {
+              if(
+                  this.chat.peerId !== peerId ||
+                  this.chat.threadId !== threadId ||
+                  this.chat.monoforumThreadId !== monoforumThreadId
+              ) {
+                  return;
+              }
+              const historyMaxId = this.chat.getHistoryMaxId();
+              this.managers.appMessagesManager.readHistory({
+                  peerId,
+                  maxId: historyMaxId,
+                  threadId,
+                  monoforumThreadId,
+                  force: true
+              });
+          };
+          if(idleController.isIdle) {
+              const middleware = this.getMiddleware();
+              idleController.getFocusPromise().then(() => {
+                  if(!middleware()) {
+                      return;
+                  }
+                  runRead();
+              });
+              return;
+          }
+          runRead();
       }
   },
   async setPeerSettings(peerId, peerSettings) {

@@ -2,6 +2,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import { FontFamily } from '@config/font';
 import { APP_TITLE, sanitizeAppTitle } from '@config/app';
+import {MOUNT_CLASS_TO} from '@config/debug';
 import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from '@config/notifications';
 import { IS_MOBILE } from '@environment/userAgent';
 import IS_VIBRATE_SUPPORTED from '@environment/vibrateSupport';
@@ -388,7 +389,10 @@ export class UiNotificationsManager {
         const peerId = message.peerId;
         const isAnyChat = peerId.isAnyChat();
         const notification = {};
-        const account = this.accounts.get(accountNumber);
+        const account = this.getOrCreateAccount(accountNumber);
+        if(!account) {
+            return;
+        }
         const [peerString, isForum = false] = await Promise.all([
             account.managers.appPeersManager.getPeerString(peerId),
             isAnyChat && account.managers.appPeersManager.isForum(peerId)
@@ -462,8 +466,10 @@ export class UiNotificationsManager {
         notification.message = notificationMessage;
         notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
         if (!peerReaction) { // ! WARNING, message can be already read
-            message = await account.managers.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
-            if (!message || !message.pFlags.unread)
+            const isUnread = typeof account.managers.appMessagesManager.isMessageUnread === 'function' ?
+                await account.managers.appMessagesManager.isMessageUnread(message.peerId, message.mid) :
+                !!(await account.managers.appMessagesManager.getMessageByPeer(message.peerId, message.mid))?.pFlags?.unread;
+            if (!isUnread)
                 return;
         }
         const result = await this.finishNotification({
@@ -486,7 +492,7 @@ export class UiNotificationsManager {
         }
     }
     async buildStoryNotification({ story: { peerId, storyId }, accountNumber, isOtherTabActive }) {
-        const account = this.accounts.get(accountNumber);
+        const account = this.getOrCreateAccount(accountNumber);
         if (!account) {
             return;
         }
@@ -525,7 +531,7 @@ export class UiNotificationsManager {
         });
     }
     async buildStoryReactionNotification({ storyReaction: { peerId, storyId, reaction, showPreview }, accountNumber, isOtherTabActive }) {
-        const account = this.accounts.get(accountNumber);
+        const account = this.getOrCreateAccount(accountNumber);
         if (!account) {
             return;
         }
@@ -628,6 +634,15 @@ export class UiNotificationsManager {
             const doc = await managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
             return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
         }
+    }
+    getOrCreateAccount(accountNumber) {
+        if(!this.accounts) {
+            this.accounts = new Map();
+        }
+        if(!this.accounts.has(accountNumber) && accountNumber) {
+            this.constructAndStartNotificationManagerFor(accountNumber);
+        }
+        return this.accounts.get(accountNumber);
     }
     constructAndStartNotificationManagerFor(accountNumber) {
         if (this.accounts.has(accountNumber)) {
@@ -806,8 +821,10 @@ export class UiNotificationsManager {
                 this.log.error('creating push error', err, data, notificationOptions);
             }
             if (!notification) {
-                this.notificationsUiSupport = false;
-                webPushApiManager.setLocalNotificationsDisabled();
+                if (!('Notification' in window) || Notification.permission !== 'granted') {
+                    this.notificationsUiSupport = false;
+                    webPushApiManager.setLocalNotificationsDisabled();
+                }
                 return;
             }
         }
@@ -888,4 +905,5 @@ export class UiNotificationsManager {
     }
 }
 const uiNotificationsManager = new UiNotificationsManager();
+MOUNT_CLASS_TO && (MOUNT_CLASS_TO.uiNotificationsManager = uiNotificationsManager);
 export default uiNotificationsManager;

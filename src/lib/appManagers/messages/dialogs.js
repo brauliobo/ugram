@@ -149,7 +149,9 @@ export class MessagesDialogsMixin {
               else if(dialog.top_message) { // * fix sending status
                   const topMessage = this.getMessageByPeer(dialog.peerId, dialog.top_message);
                   if(topMessage) {
-                      this.setMessageUnreadByDialog(topMessage, dialog);
+                      if(this.setMessageUnreadByDialog(topMessage, dialog)) {
+                          this.setMessageToStorage(this.getHistoryMessagesStorage(dialog.peerId), topMessage);
+                      }
                       this.dialogsStorage.setDialogToState(dialog);
                   }
               }

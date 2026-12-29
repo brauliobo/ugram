@@ -456,7 +456,7 @@ export class AppNotificationsManager extends AppManager {
     async getNotificationTab(peerId) {
         const settings = await commonStateStorage.get('settings', false);
         let tabs = appTabsManager.getTabs();
-        if (!settings.notifyAllAccounts)
+        if(settings && settings.notifyAllAccounts === false)
             tabs = tabs.filter((tab) => tab.state.accountNumber === this.getAccountNumber());
         tabs.sort((a, b) => a.state.idleStartTime - b.state.idleStartTime);
         let tab = tabs.find((tab) => {

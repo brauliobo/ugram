@@ -451,6 +451,7 @@ export const crudAndQueryMethods = {
     if(!isSaved && message && message.pFlags.is_outgoing) {
       const isOut = message.pFlags.out;
       const maxId = dialog[isOut ? 'read_outbox_max_id' : 'read_inbox_max_id'];
+      const wasUnread = !!message.pFlags.unread;
       if(mid > maxId) {
         message.pFlags.unread = true;
         if(!dialog.unread_count && !isOut) {
@@ -458,6 +459,9 @@ export const crudAndQueryMethods = {
         }
       } else {
         delete message.pFlags.unread;
+      }
+      if(wasUnread !== !!message.pFlags.unread && typeof this.appMessagesManager.setMessageToStorage === 'function' && typeof this.appMessagesManager.getHistoryMessagesStorage === 'function') {
+        this.appMessagesManager.setMessageToStorage(this.appMessagesManager.getHistoryMessagesStorage(peerId), message);
       }
     }
     const historyStorage = this.appMessagesManager.getHistoryStorage(peerId, topicId);
