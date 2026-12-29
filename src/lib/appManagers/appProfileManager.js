@@ -5,30 +5,29 @@
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
 import tsNow from '@helpers/tsNow';
-import SearchIndex from '@lib/searchIndex';
-import { AppManager } from '@appManagers/manager';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
-import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
-import filterParticipantsByQuery from '@appManagers/utils/chats/filterParticipantsByQuery';
+import applyMixins from '@helpers/applyMixins';
+import {AppManager} from '@appManagers/manager';
 import ctx from '@environment/ctx';
-import assumeType from '@helpers/assumeType';
 import makeError from '@helpers/makeError';
 import callbackify from '@helpers/callbackify';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
-import callbackifyAll from '@helpers/callbackifyAll';
-import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
-import { PEER_FULL_TTL } from '@appManagers/constants';
+import {PEER_FULL_TTL} from '@appManagers/constants';
 import cacheThenRevalidate from '@appManagers/utils/cacheThenRevalidate';
-import { isParticipantAdmin } from '@lib/appManagers/utils/chats/isParticipantAdmin';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
-const defaultGetChannelParticipantsOptions = {
-    filter: { _: 'channelParticipantsRecent' },
-    limit: 200,
-    offset: 0
-};
+import {ProfileParticipantsMixin} from '@appManagers/profile/participants';
+import {ProfileActionsAndSettingsMixin} from '@appManagers/profile/actionsAndSettings';
+
+function getCachedOrRevalidateFullPeer(manager, peerId, cached, override, fetchFull) {
+  if(cached !== undefined && !override) {
+    return cacheThenRevalidate({
+      apply: () => {},
+      cached,
+      fetch: fetchFull,
+      fresh: Date.now() >= manager.fullExpiration[peerId]
+    });
+  }
+  return fetchFull();
+}
 export class AppProfileManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -397,16 +396,7 @@ export class AppProfileManager extends AppManager {
     }
     getProfile(id, override) {
         const peerId = id.toPeerId(false);
-        const cached = this.usersFull[id];
-        if (cached && !override) {
-            return cacheThenRevalidate({
-                apply: () => { },
-                cached,
-                fetch: () => this.fetchFullUser(id, peerId),
-                fresh: Date.now() >= this.fullExpiration[peerId]
-            });
-        }
-        return this.fetchFullUser(id, peerId);
+        return getCachedOrRevalidateFullPeer(this, peerId, this.usersFull[id], override, () => this.fetchFullUser(id, peerId));
     }
     async hasBussinesIntro(id, override) {
         const profile = await this.getProfile(id, override);
@@ -627,30 +617,14 @@ export class AppProfileManager extends AppManager {
         if (this.appChatsManager.isCommunity(id)) {
             const peerId = id.toPeerId(true);
             const fullCommunity = this.chatsFull[id];
-            if ((fullCommunity === null || fullCommunity === void 0 ? void 0 : fullCommunity._) === 'communityFull' && !override) {
-                return cacheThenRevalidate({
-                    apply: () => { },
-                    cached: fullCommunity,
-                    fetch: () => this.fetchCommunityFull(id, peerId, override),
-                    fresh: Date.now() >= this.fullExpiration[peerId]
-                });
-            }
-            return this.fetchCommunityFull(id, peerId, override);
+            const cached = (fullCommunity === null || fullCommunity === void 0 ? void 0 : fullCommunity._) === 'communityFull' ? fullCommunity : undefined;
+            return getCachedOrRevalidateFullPeer(this, peerId, cached, override, () => this.fetchCommunityFull(id, peerId, override));
         }
         if (this.appChatsManager.isChannel(id)) {
             return this.getChannelFull(id, override);
         }
         const peerId = id.toPeerId(true);
-        const fullChat = this.chatsFull[id];
-        if (fullChat && !override) {
-            return cacheThenRevalidate({
-                apply: () => { },
-                cached: fullChat,
-                fetch: () => this.fetchChatFull(id, peerId),
-                fresh: Date.now() >= this.fullExpiration[peerId]
-            });
-        }
-        return this.fetchChatFull(id, peerId);
+        return getCachedOrRevalidateFullPeer(this, peerId, this.chatsFull[id], override, () => this.fetchChatFull(id, peerId));
     }
     fetchChatFull(id, peerId) {
         return this.apiManager.invokeApiSingleProcess({
@@ -683,159 +657,9 @@ export class AppProfileManager extends AppManager {
             return exportedInvite.link;
         });
     }
-    filterParticipantsByQuery(participants, q) {
-        return filterParticipantsByQuery(participants, q, {
-            appPeersManager: this.appPeersManager,
-            appUsersManager: this.appUsersManager
-        });
-    }
-    getParticipants(options) {
-        options = Object.assign(Object.assign({}, defaultGetChannelParticipantsOptions), options);
-        const { id, filter } = options;
-        if (this.appChatsManager.isChannel(id) || this.appChatsManager.isCommunity(id)) {
-            return this.getChannelParticipants(options);
-        }
-        return callbackify(this.getChatFull(id), (chatFull) => {
-            const chatParticipants = chatFull.participants;
-            if (chatParticipants._ !== 'chatParticipants') {
-                throw makeError('CHAT_PRIVATE');
-            }
-            let { participants } = chatParticipants;
-            if (filter._ === 'channelParticipantsAdmins') {
-                participants = participants.filter((participant) => {
-                    return isParticipantAdmin(participant);
-                });
-            }
-            const query = filter.q;
-            if (query === null || query === void 0 ? void 0 : query.trim()) {
-                participants = this.filterParticipantsByQuery(participants, query);
-            }
-            return Object.assign(Object.assign({}, chatParticipants), { participants });
-        });
-    }
-    getParticipant(id, peerId) {
-        if (this.appChatsManager.isChannel(id) || this.appChatsManager.isCommunity(id)) {
-            return this.getChannelParticipant(id, peerId);
-        }
-        return Promise.resolve(this.getParticipants({ id })).then((chatParticipants) => {
-            assumeType(chatParticipants);
-            const found = chatParticipants.participants.find((chatParticipant) => {
-                if (getParticipantPeerId(chatParticipant) === peerId) {
-                    return chatParticipant;
-                }
-            });
-            if (!found) {
-                throw makeError('USER_NOT_PARTICIPANT');
-            }
-            return found;
-        });
-    }
-    getChannelParticipants(options) {
-        options = Object.assign(Object.assign({}, defaultGetChannelParticipantsOptions), options);
-        const { id, filter, offset, limit } = options;
-        if (!this.appChatsManager.hasRights(id, 'view_participants')) {
-            throw makeError('CHAT_ADMIN_REQUIRED');
-        }
-        if (this.appPeersManager.isMonoforum(id === null || id === void 0 ? void 0 : id.toPeerId(true))) {
-            return {
-                _: 'channels.channelParticipants',
-                chats: [],
-                count: 0,
-                participants: [],
-                users: []
-            };
-        }
-        const MANUALLY_FILTER = new Set([
-            'channelParticipantsAdmins'
-        ]);
-        const result = this.apiManager.invokeApiCacheable('channels.getParticipants', {
-            channel: this.appChatsManager.getChannelInput(id),
-            filter,
-            offset,
-            limit,
-            hash: '0'
-        }, { cacheSeconds: 60, syncIfHasResult: true });
-        let sendAsPeersResult;
-        if (options.forMessagesSearch) {
-            try {
-                sendAsPeersResult = this.appChatsManager.getSendAs(id);
-                if (sendAsPeersResult instanceof Promise) {
-                    sendAsPeersResult = sendAsPeersResult.catch(() => undefined);
-                }
-            }
-            catch (err) {
-            }
-        }
-        return callbackifyAll([result, sendAsPeersResult], ([result, sendAsPeers]) => {
-            this.appPeersManager.saveApiPeers(result);
-            const q = filter.q;
-            if (sendAsPeers) { // * insert group and self if have send as peers
-                const sendAsParticipants = sendAsPeers.map((sendAsPeer) => {
-                    return {
-                        _: 'channelParticipant',
-                        date: 0,
-                        user_id: 0,
-                        peer: sendAsPeer.peer
-                    };
-                });
-                const peerId = id.toPeerId(true);
-                const channelParticipant = {
-                    _: 'channelParticipant',
-                    date: 0,
-                    user_id: 0,
-                    peer: this.appPeersManager.getOutputPeer(peerId)
-                };
-                const myPeerId = this.appPeersManager.peerId;
-                const myParticipant = {
-                    _: 'channelParticipant',
-                    date: 0,
-                    user_id: myPeerId.toUserId()
-                };
-                sendAsParticipants.unshift(channelParticipant, myParticipant);
-                const participants = result.participants.slice();
-                const sendAsFiltered = this.filterParticipantsByQuery(sendAsParticipants, q);
-                if ((sendAsFiltered.includes(channelParticipant) || !(q === null || q === void 0 ? void 0 : q.trim())) &&
-                    !participants.some((p) => getParticipantPeerId(p) === peerId)) {
-                    indexOfAndSplice(sendAsFiltered, channelParticipant);
-                    participants.unshift(channelParticipant);
-                }
-                for (const participant of sendAsFiltered) {
-                    const peerId = getParticipantPeerId(participant);
-                    if (!participants.some((p) => getParticipantPeerId(p) === peerId) ||
-                        !participants.some((p) => getParticipantPeerId(p) === myPeerId)) {
-                        participants.unshift(myParticipant);
-                        break;
-                    }
-                }
-                return Object.assign(Object.assign({}, result), { participants });
-            }
-            if (MANUALLY_FILTER.has(filter._) && (q === null || q === void 0 ? void 0 : q.trim())) {
-                return Object.assign(Object.assign({}, result), { participants: this.filterParticipantsByQuery(result.participants, q) });
-            }
-            return result;
-        });
-    }
-    getChannelParticipant(id, peerId) {
-        return this.apiManager.invokeApiSingle('channels.getParticipant', {
-            channel: this.appChatsManager.getChannelInput(id),
-            participant: this.appPeersManager.getInputPeerById(peerId)
-        }).then((channelParticipant) => {
-            this.appUsersManager.saveApiUsers(channelParticipant.users);
-            return channelParticipant.participant;
-        });
-    }
     getChannelFull(id, override) {
         const peerId = id.toPeerId(true);
-        const cached = this.chatsFull[id];
-        if (cached !== undefined && !override) {
-            return cacheThenRevalidate({
-                apply: () => { },
-                cached,
-                fetch: () => this.fetchChannelFull(id, peerId),
-                fresh: Date.now() >= this.fullExpiration[peerId]
-            });
-        }
-        return this.fetchChannelFull(id, peerId);
+        return getCachedOrRevalidateFullPeer(this, peerId, this.chatsFull[id], override, () => this.fetchChannelFull(id, peerId));
     }
     fetchChannelFull(id, peerId) {
         const chat = this.appChatsManager.getChat(id);
@@ -873,78 +697,6 @@ export class AppProfileManager extends AppManager {
             }
         });
     }
-    getMentions(chatId, query, threadId, global, includeGuestBots) {
-        const processUserIds = (topPeers) => {
-            const startsWithAt = query.charAt(0) === '@';
-            if (startsWithAt)
-                query = query.slice(1);
-            const hasQuery = !!query.trim();
-            if (!hasQuery) {
-                return Array.from(new Set(topPeers.map((peer) => peer.id)));
-            }
-            const index = new SearchIndex({
-                ignoreCase: true
-            });
-            const ratingMap = new Map();
-            topPeers.forEach((peer) => {
-                index.indexObject(peer.id, this.appUsersManager.getUserSearchText(peer.id));
-                ratingMap.set(peer.id, peer.rating);
-            });
-            const peerIds = Array.from(index.search(query));
-            peerIds.sort((a, b) => ratingMap.get(b) - ratingMap.get(a));
-            return peerIds;
-        };
-        let promise;
-        if (this.appChatsManager.isChannel(chatId)) {
-            promise = Promise.resolve(this.getChannelParticipants({
-                id: chatId,
-                filter: {
-                    _: 'channelParticipantsMentions',
-                    q: query,
-                    top_msg_id: getServerMessageId(threadId)
-                },
-                limit: 50,
-                offset: 0
-            })).then((cP) => {
-                return cP.participants.map((p) => getParticipantPeerId(p));
-            });
-        }
-        else if (chatId) {
-            promise = Promise.resolve(this.getChatFull(chatId)).then((chatFull) => {
-                return chatFull.participants.participants.map((p) => p.user_id.toPeerId());
-            });
-        }
-        return Promise.all([
-            // [],
-            global ? [] : this.appUsersManager.getTopPeers('bots_inline').catch(() => []),
-            promise,
-            global && this.appUsersManager.getContactsPeerIds(query, false, 'rating', 30),
-            // * guest bots (bot_guestchat) are offered like inline bots when the @username is at the very
-            // * start of the message, so the user can send a guest-chat message to them
-            includeGuestBots ? this.appUsersManager.getTopPeers('bots_guestchat').catch(() => []) : []
-        ]).then(([botsInlineTopPeers, chatMembers, searchResults, guestChatBots]) => {
-            if (searchResults) {
-                searchResults = searchResults.filter((peerId) => {
-                    const peer = this.appPeersManager.getPeer(peerId);
-                    return !!getPeerActiveUsernames(peer)[0];
-                });
-            }
-            guestChatBots = guestChatBots.filter((topPeer) => {
-                const user = this.appUsersManager.getUser(topPeer.id);
-                return !!(user && user.pFlags.bot && user.pFlags.bot_guestchat);
-            });
-            const convertPeerIds = (peerIds) => peerIds ? peerIds.map((peerId) => ({ id: peerId, rating: 0 })) : [];
-            const peers = botsInlineTopPeers.concat(guestChatBots, convertPeerIds(chatMembers), convertPeerIds(searchResults));
-            return processUserIds(peers);
-        });
-    }
-    invalidateChannelParticipants(id) {
-        this.apiManager.clearCache('channels.getParticipants', (params) => params.channel.channel_id === id);
-        if (!this.getCachedFullChat(id)) {
-            return;
-        }
-        this.refreshFullPeer(id.toPeerId(true));
-    }
     refreshFullPeer(peerId) {
         if (peerId.isUser()) {
             const userId = peerId.toUserId();
@@ -966,367 +718,6 @@ export class AppProfileManager extends AppManager {
             this.refreshFullPeer(peerId);
         }
     }
-    updateProfile(first_name, last_name, about) {
-        return this.apiManager.invokeApi('account.updateProfile', {
-            first_name,
-            last_name,
-            about
-        }).then((user) => {
-            this.appUsersManager.saveApiUser(user);
-            this.modifyCachedFullUser(user.id, (userFull) => {
-                userFull.about = about;
-            });
-        });
-    }
-    getAdminedPersonalChannels() {
-        return this.appChatsManager.getAdminedPublicChannels({
-            for_personal: true
-        }).then((chats) => chats.map((chat) => chat.id));
-    }
-    updatePersonalChannel(channelId) {
-        const channel = channelId ?
-            this.appChatsManager.getChannelInput(channelId) :
-            { _: 'inputChannelEmpty' };
-        return this.apiManager.invokeApi('account.updatePersonalChannel', {
-            channel
-        }).then(() => {
-            const myId = this.rootScope.myId;
-            if (!channelId) {
-                this.modifyCachedFullUser(myId.toUserId(), (userFull) => {
-                    delete userFull.personal_channel_id;
-                    delete userFull.personal_channel_message;
-                    return true;
-                });
-                return;
-            }
-            const dialog = this.dialogsStorage.getDialogOnly(channelId.toPeerId(true));
-            if (dialog) {
-                this.modifyCachedFullUser(myId.toUserId(), (userFull) => {
-                    userFull.personal_channel_id = channelId;
-                    userFull.personal_channel_message = dialog.top_message;
-                    return true;
-                });
-            }
-            else {
-                this.refreshFullPeer(myId);
-            }
-        });
-    }
-    setBotInfo(botId, name, about) {
-        return this.apiManager.invokeApi('bots.setBotInfo', {
-            lang_code: '',
-            bot: this.appUsersManager.getUserInput(botId),
-            name,
-            about
-        }).then(() => {
-            const user = this.appUsersManager.getUser(botId);
-            if (name !== undefined) {
-                this.appUsersManager.saveApiUser(Object.assign(Object.assign({}, user), { first_name: name }));
-            }
-            this.modifyCachedFullUser(botId, (userFull) => {
-                userFull.about = about;
-            });
-        });
-    }
-    getBotInfo(botId) {
-        return this.apiManager.invokeApiSingle('bots.getBotInfo', {
-            bot: this.appUsersManager.getUserInput(botId),
-            lang_code: ''
-        });
-    }
-    uploadProfilePhoto(opts, legacyBotId) {
-        // Backwards-compatible signature: old callers pass (inputFile, botId).
-        const isLegacy = !opts || opts._ === 'inputFile' || opts._ === 'inputFileBig';
-        const { file, video, videoStartTs, fallback, botId } = isLegacy ?
-            { file: opts, video: undefined, videoStartTs: undefined, fallback: false, botId: legacyBotId } :
-            opts;
-        return this.apiManager.invokeApi('photos.uploadProfilePhoto', {
-            file,
-            video,
-            video_start_ts: videoStartTs,
-            bot: botId ? this.appUsersManager.getUserInput(botId) : undefined,
-            fallback: fallback || undefined
-        }).then((updateResult) => {
-            var _a;
-            const photo = updateResult.photo;
-            const hasVideo = !!video || !!((_a = photo.video_sizes) === null || _a === void 0 ? void 0 : _a.length);
-            if (!updateResult.users.length) {
-                const strippedThumb = photo.sizes.find((size) => size._ === 'photoStrippedSize');
-                updateResult.users.push(Object.assign(Object.assign({}, (botId ? this.appUsersManager.getUser(botId) : this.appUsersManager.getSelf())), { photo: {
-                        _: 'userProfilePhoto',
-                        dc_id: photo.dc_id,
-                        photo_id: photo.id,
-                        stripped_thumb: strippedThumb === null || strippedThumb === void 0 ? void 0 : strippedThumb.bytes,
-                        pFlags: hasVideo ? { has_video: true } : {}
-                    } }));
-            }
-            this.appUsersManager.saveApiUsers(updateResult.users);
-            const peerId = botId ? botId.toPeerId() : this.appPeersManager.peerId;
-            this.appPhotosManager.savePhoto(updateResult.photo, {
-                type: 'profilePhoto',
-                peerId
-            });
-            const userId = peerId.toUserId();
-            this.apiUpdatesManager.processLocalUpdate({
-                _: 'updateUser',
-                user_id: userId
-            });
-        });
-    }
-    uploadContactProfilePhoto(opts) {
-        return this.apiManager.invokeApi('photos.uploadContactProfilePhoto', {
-            user_id: this.appUsersManager.getUserInput(opts.userId),
-            file: opts.file,
-            video: opts.video,
-            video_start_ts: opts.videoStartTs,
-            suggest: opts.suggest || undefined,
-            save: opts.save || undefined
-        }).then((updateResult) => {
-            const photo = updateResult.photo;
-            if ((photo === null || photo === void 0 ? void 0 : photo._) === 'photo') {
-                this.appPhotosManager.savePhoto(photo, {
-                    type: 'profilePhoto',
-                    peerId: opts.userId.toPeerId()
-                });
-            }
-            this.appUsersManager.saveApiUsers(updateResult.users);
-            // Refresh user_full so personal_photo / fallback_photo come through.
-            delete this.usersFull[opts.userId];
-            this.apiUpdatesManager.processLocalUpdate({
-                _: 'updateUser',
-                user_id: opts.userId
-            });
-            return updateResult;
-        });
-    }
-    updateProfilePhoto(photoId, fallback) {
-        const photo = this.appPhotosManager.getPhoto(photoId);
-        return this.apiManager.invokeApi('photos.updateProfilePhoto', {
-            id: getPhotoInput(photo),
-            fallback: fallback || undefined
-        }).then(() => {
-            this.apiManager.clearCache('photos.getUserPhotos', () => true);
-            const userId = this.rootScope.myId.toUserId();
-            delete this.usersFull[userId];
-            return this.appUsersManager.getApiUsers([userId]);
-        });
-    }
-    clearFallbackProfilePhoto() {
-        return this.apiManager.invokeApi('photos.updateProfilePhoto', {
-            id: { _: 'inputPhotoEmpty' },
-            fallback: true
-        }).then(() => {
-            const userId = this.rootScope.myId.toUserId();
-            delete this.usersFull[userId];
-            return this.appUsersManager.getApiUsers([userId]);
-        });
-    }
-    deletePhotos(photoIds) {
-        return this.apiManager.invokeApiSingle('photos.deletePhotos', {
-            id: photoIds.map((photoId) => {
-                const photo = this.appPhotosManager.getPhoto(photoId);
-                return getPhotoInput(photo);
-            })
-        }).then((deletedList) => {
-            this.apiManager.clearCache('photos.getUserPhotos', () => true);
-            return this.appUsersManager.getApiUsers([this.rootScope.myId.toUserId()]).then(() => deletedList);
-        });
-    }
-    verifyParticipantForOnlineCount(participant) {
-        const user = this.appUsersManager.getUser(participant.user_id);
-        return !!(user && user.status && user.status._ === 'userStatusOnline');
-    }
-    reduceParticipantsForOnlineCount(participants) {
-        return participants.reduce((acc, participant) => {
-            return acc + +this.verifyParticipantForOnlineCount(participant);
-        }, 0);
-    }
-    getOnlines(id) {
-        const minOnline = 1;
-        if (this.appChatsManager.isBroadcast(id)) {
-            return minOnline;
-        }
-        return callbackify(this.getChatFull(id), (chatFull) => {
-            if (getParticipantsCount(chatFull) < 2) {
-                return minOnline;
-            }
-            if (this.appChatsManager.isMegagroup(id)) {
-                if (chatFull.participants_count <= 100) {
-                    const channelParticipantsResult = this.getChannelParticipants({
-                        id,
-                        filter: { _: 'channelParticipantsRecent' },
-                        limit: 100
-                    });
-                    return callbackify(channelParticipantsResult, (channelParticipants) => {
-                        return this.reduceParticipantsForOnlineCount(channelParticipants.participants);
-                    });
-                }
-                const chatOnlinesResult = this.apiManager.invokeApiCacheable('messages.getOnlines', {
-                    peer: this.appChatsManager.getChannelInputPeer(id)
-                }, { cacheSeconds: 60, syncIfHasResult: true });
-                return callbackify(chatOnlinesResult, (chatOnlines) => {
-                    var _a;
-                    const onlines = (_a = chatOnlines.onlines) !== null && _a !== void 0 ? _a : minOnline;
-                    return onlines;
-                });
-            }
-            const _participants = chatFull.participants;
-            if (_participants === null || _participants === void 0 ? void 0 : _participants.participants) {
-                return this.reduceParticipantsForOnlineCount(_participants.participants);
-            }
-            else {
-                return minOnline;
-            }
-        });
-    }
-    getTypingsKey(peerId, threadId) {
-        return peerId + (threadId ? `_${threadId}` : '');
-    }
-    getPeerTypings(peerId, threadId) {
-        return this.typingsInPeer[this.getTypingsKey(peerId, threadId)];
-    }
-    canGiftPremium(userId) {
-        var _a, _b;
-        const user = this.appUsersManager.getUser(userId);
-        if (((_a = user === null || user === void 0 ? void 0 : user.pFlags) === null || _a === void 0 ? void 0 : _a.premium) || ((_b = user === null || user === void 0 ? void 0 : user.pFlags) === null || _b === void 0 ? void 0 : _b.bot_forum_view)) {
-            return false;
-        }
-        return callbackify(this.appPaymentsManager.getPremiumGiftCodeOptions(), (premiumGiftCodeOptions) => {
-            var _a;
-            const user = this.appUsersManager.getUser(userId);
-            return premiumGiftCodeOptions.some((p) => p.users === 1) && !((_a = user === null || user === void 0 ? void 0 : user.pFlags) === null || _a === void 0 ? void 0 : _a.premium);
-        });
-    }
-    canViewStatistics(peerId) {
-        if (peerId.isUser())
-            return false;
-        const chatId = peerId.toChatId();
-        const chatFull = this.getCachedFullChat(chatId);
-        if (!chatFull)
-            return false;
-        return !!(chatFull.stats_dc &&
-            chatFull.pFlags.can_view_stats
-        /*  && this.appChatsManager.hasRights(chatId, 'view_statistics') */
-        );
-    }
-    refreshPeerSettings(peerId) {
-        delete this.peerSettings[peerId];
-        return callbackify(this.getPeerSettings(peerId, true), (peerSettings) => {
-            this.apiUpdatesManager.processLocalUpdate({
-                _: 'updatePeerSettings',
-                peer: this.appPeersManager.getOutputPeer(peerId),
-                settings: peerSettings
-            });
-        });
-    }
-    refreshPeerSettingsIfNeeded(peerId) {
-        if (this.peerSettings[peerId]) {
-            return this.refreshPeerSettings(peerId);
-        }
-    }
-    modifyCachedPeerSettings(peerId, modify) {
-        const settings = this.peerSettings[peerId];
-        if (!settings)
-            return false;
-        modify(settings);
-        this.apiUpdatesManager.processLocalUpdate({
-            _: 'updatePeerSettings',
-            peer: this.appPeersManager.getOutputPeer(peerId),
-            settings
-        });
-        return true;
-    }
-    getPeerSettings(peerId, overwrite) {
-        var _a;
-        var _b;
-        if (this.appPeersManager.isMonoforum(peerId))
-            return (_a = (_b = this.peerSettings)[peerId]) !== null && _a !== void 0 ? _a : (_b[peerId] = {
-                _: 'peerSettings',
-                pFlags: {}
-            });
-        if (this.peerSettings[peerId])
-            return this.peerSettings[peerId];
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getPeerSettings',
-            params: {
-                peer: this.appPeersManager.getInputPeerById(peerId)
-            },
-            options: overwrite ? { overwrite: true } : undefined,
-            processResult: (messagesPeerSettings) => {
-                this.appChatsManager.saveApiChats(messagesPeerSettings.chats, true);
-                this.appUsersManager.saveApiUsers(messagesPeerSettings.users);
-                return this.peerSettings[peerId] = messagesPeerSettings.settings;
-            }
-        });
-    }
-    hidePeerSettingsBar(peerId) {
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.hidePeerSettingsBar',
-            params: {
-                peer: this.appPeersManager.getInputPeerById(peerId)
-            },
-            processResult: () => {
-                this.refreshPeerSettingsIfNeeded(peerId);
-            }
-        });
-    }
-    setMyBirthday(date) {
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'account.updateBirthday',
-            params: {
-                birthday: date !== null && date !== void 0 ? date : undefined
-            },
-            processResult: (result) => {
-                this.modifyCachedFullUser(this.rootScope.myId, (userFull) => {
-                    userFull.birthday = date !== null && date !== void 0 ? date : undefined;
-                    return true;
-                });
-            }
-        });
-    }
-    suggestUserBirthday(userId, date) {
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'users.suggestBirthday',
-            params: {
-                id: this.appUsersManager.getUserInput(userId),
-                birthday: date
-            },
-            processResult: (updates) => {
-                if (!updates)
-                    return;
-                this.apiUpdatesManager.processUpdateMessage(updates);
-            }
-        });
-    }
-    updateUserNote(userId, note) {
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'contacts.updateContactNote',
-            params: {
-                id: this.appUsersManager.getUserInput(userId),
-                note: note
-            },
-            processResult: (result) => {
-                if (!result)
-                    return;
-                this.modifyCachedFullUser(userId, (userFull) => {
-                    userFull.note = note.text === '' ? undefined : note;
-                    return true;
-                });
-            }
-        });
-    }
-    toggleNoForwards(peerId, enabled, requestMsgId) {
-        return this.apiManager.invokeApi('messages.toggleNoForwards', {
-            peer: this.appPeersManager.getInputPeerById(peerId),
-            enabled,
-            request_msg_id: requestMsgId ? getServerMessageId(requestMsgId) : undefined
-        }).then((updates) => {
-            if (peerId.isAnyChat()) {
-                this.appChatsManager.onChatUpdated(peerId.toChatId(), updates);
-            }
-            else {
-                this.apiUpdatesManager.processUpdateMessage(updates);
-            }
-        });
-    }
 }
+
+applyMixins(AppProfileManager, [ProfileParticipantsMixin, ProfileActionsAndSettingsMixin]);

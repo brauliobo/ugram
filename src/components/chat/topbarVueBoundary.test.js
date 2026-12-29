@@ -4,6 +4,7 @@ import {compileTemplate, parse} from '@vue/compiler-sfc';
 import {mountChatTopbarShell} from '@components/chat/topbarVue';
 import {createTopbarShellModel} from '@components/chat/topbarShellModel';
 import I18n from '@lib/langPack';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import {describe, expect, it} from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -93,9 +94,8 @@ describe('chat topbar Vue source boundary', () => {
   });
 
   it('imports and re-exports shared topbar tab constructors from the neutral owner', () => {
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     const navigation = read('../vueTabs/chatTopbarNavigation.js');
-    expect(registry).toContain('import {AppAdminRecentActionsTab, AppEditContactTab} from \'@components/vueTabs/chatTopbarNavigation\'');
     expect(registry).toContain('export {AppAdminRecentActionsTab, AppEditContactTab} from \'@components/vueTabs/chatTopbarNavigation\'');
     expect(navigation.match(/export const AppAdminRecentActionsTab/g)).toHaveLength(1);
     expect(navigation.match(/export const AppEditContactTab/g)).toHaveLength(1);

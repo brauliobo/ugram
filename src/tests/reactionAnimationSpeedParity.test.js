@@ -423,7 +423,7 @@ describe('Reaction animation speed & tdesktop parity', () => {
     });
 
     test('bubbles.js hover reaction uses tdesktop 300ms show delay and 120ms toggle duration', () => {
-      const source = readFileSync(resolve(process.cwd(), 'src/components/chat/bubbles.js'), 'utf8');
+      const source = readFileSync(resolve(process.cwd(), 'src/components/chat/bubbles/interactions.js'), 'utf8');
       expect(source).toContain('kButtonShowDelay = 300ms');
       expect(source).toContain('pause(300)');
       expect(source).toContain('duration: 120');

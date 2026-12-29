@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -23,7 +24,7 @@ describe('privacy feature flows Vue boundary', () => {
   it('removes every reverse-Solid production edge reachable from Privacy', () => {
     const privacy = read('./PrivacyAndSecurityTab.vue');
     const passkeys = read('./PasskeysTab.vue');
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     const ageAction = read('../popups/ageVerification.js');
     const passkeyAction = read('../popups/passkey.js');
 

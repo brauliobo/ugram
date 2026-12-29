@@ -7,40 +7,33 @@ import noop from '@helpers/noop';
 import copy from '@helpers/object/copy';
 import pause from '@helpers/schedulers/pause';
 import tsNow from '@helpers/tsNow';
-import { AppManager } from '@appManagers/manager';
+import applyMixins from '@helpers/applyMixins';
+import {AppManager} from '@appManagers/manager';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import availableReactionToReaction from '@appManagers/utils/reactions/availableReactionToReaction';
-import filterReactionsAtUniqCap, { DEFAULT_REACTIONS_UNIQ_MAX, isMessageAtUniqReactionCap } from '@appManagers/utils/reactions/filterReactionsAtUniqCap';
-import { NULL_PEER_ID, SEND_PAID_REACTION_ANONYMOUS_PEER_ID } from '@appManagers/constants';
+import filterReactionsAtUniqCap, {DEFAULT_REACTIONS_UNIQ_MAX, isMessageAtUniqReactionCap} from '@appManagers/utils/reactions/filterReactionsAtUniqCap';
+import {NULL_PEER_ID, SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
-import { md5 } from 'js-md5';
-import bytesFromHex from '@helpers/bytes/bytesFromHex';
-import { bigIntFromBytes } from '@helpers/bigInt/bigIntConversion';
 import bigInt from 'big-integer';
 import forEachReverse from '@helpers/array/forEachReverse';
-import fixEmoji from '@lib/richTextProcessor/fixEmoji';
-import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import removeParticipantReactions from '@appManagers/utils/reactions/removeParticipantReactions';
+import {ReactionsParticipantMixin} from '@appManagers/reactions/participantReactions';
+import {ReactionsSavedTagsAndEffectsMixin} from '@appManagers/reactions/savedTagsAndEffects';
+
 const SAVE_DOC_KEYS = [
-    'static_icon',
-    'appear_animation',
-    'select_animation',
-    'activate_animation',
-    'effect_animation',
-    'around_animation',
-    'center_icon'
+  'static_icon',
+  'appear_animation',
+  'select_animation',
+  'activate_animation',
+  'effect_animation',
+  'around_animation',
+  'center_icon'
 ];
 const REFERENCE_CONTEXT = {
-    type: 'reactions'
-};
-const AVAILABLE_EFFECTS_REFERENCE_CONTEXT = {
-    type: 'availableEffects'
+  type: 'reactions'
 };
 const REFRESH_TAGS_INTERVAL = 10 * 60e3;
-const DELETE_PARTICIPANT_REACTIONS_REFRESH_LIMIT = 100;
 export class AppReactionsManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -369,147 +362,6 @@ export class AppReactionsManager extends AppManager {
             return this.getReactionCached(reaction);
         });
     }
-    getMessagesReactions(peerId, mids) {
-        mids = mids.filter((mid) => (!this.appMessagesManager.isEphemeralMessageId(mid) &&
-            !this.appMessagesManager.isEphemeralMessage(this.appMessagesManager.getMessageByPeer(peerId, mid))));
-        if (!mids.length) {
-            return Promise.resolve();
-        }
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getMessagesReactions',
-            params: {
-                id: mids.map((mid) => getServerMessageId(mid)),
-                peer: this.appPeersManager.getInputPeerById(peerId)
-            },
-            processResult: (updates) => {
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                // const update = (updates as Updates.updates).updates.find((update) => update._ === 'updateMessageReactions') as Update.updateMessageReactions;
-                // return update.reactions;
-            }
-        });
-    }
-    getMessageReactionsList(peerId, mid, limit, reaction, offset) {
-        if (isEphemeralMessageId(mid)) {
-            return Promise.reject({ type: 'MESSAGE_ID_INVALID' });
-        }
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getMessageReactionsList',
-            params: {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                id: getServerMessageId(mid),
-                limit,
-                reaction,
-                offset
-            },
-            processResult: (messageReactionsList) => {
-                this.appPeersManager.saveApiPeers(messageReactionsList);
-                return messageReactionsList;
-            }
-        });
-    }
-    canDeleteParticipantReactions(peerId) {
-        return peerId.isAnyChat() && this.appChatsManager.hasRights(peerId.toChatId(), 'delete_messages');
-    }
-    reportParticipantReaction({ peerId, mid, participantPeerId }) {
-        if (isEphemeralMessageId(mid)) {
-            return Promise.reject({ type: 'MESSAGE_ID_INVALID' });
-        }
-        return this.apiManager.invokeApiSingle('messages.reportReaction', {
-            peer: this.appPeersManager.getInputPeerById(peerId),
-            id: getServerMessageId(mid),
-            reaction_peer: this.appPeersManager.getInputPeerById(participantPeerId)
-        });
-    }
-    removeParticipantReactionsLocally({ peerId, participantPeerId, mid, originMid, knownReaction }) {
-        const storage = this.appMessagesManager.getHistoryMessagesStorage(peerId);
-        const messages = mid !== undefined ? [storage.get(mid)] : Array.from(storage.values());
-        const isForum = this.appPeersManager.isForum(peerId);
-        const isBotforum = this.appPeersManager.isBotforum(peerId);
-        const reactionMids = [];
-        for (const message of messages) {
-            if (!(message === null || message === void 0 ? void 0 : message.reactions)) {
-                continue;
-            }
-            if (getServerMessageId(message.mid) > 0) {
-                reactionMids.push(message.mid);
-            }
-            const reactions = removeParticipantReactions({
-                reactions: message.reactions,
-                participantPeerId,
-                knownReaction: message.mid === (mid !== null && mid !== void 0 ? mid : originMid) ? knownReaction : undefined
-            });
-            if (reactions === message.reactions) {
-                continue;
-            }
-            const threadId = (isForum || isBotforum) ? getMessageThreadId(message, { isForum, isBotforum }) : undefined;
-            this.apiUpdatesManager.processLocalUpdate({
-                _: 'updateMessageReactions',
-                peer: this.appPeersManager.getOutputPeer(peerId),
-                msg_id: getServerMessageId(message.mid),
-                top_msg_id: threadId ? getServerMessageId(threadId) : undefined,
-                saved_peer_id: message.saved_peer_id,
-                reactions,
-                local: true
-            });
-        }
-        return reactionMids;
-    }
-    deleteParticipantReaction({ peerId, mid, participantPeerId, knownReaction }) {
-        if (isEphemeralMessageId(mid)) {
-            return Promise.reject({ type: 'MESSAGE_ID_INVALID' });
-        }
-        this.removeParticipantReactionsLocally({ peerId, participantPeerId, mid, knownReaction });
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.deleteParticipantReaction',
-            params: {
-                peer: this.appPeersManager.getInputPeerById(peerId),
-                msg_id: getServerMessageId(mid),
-                participant: this.appPeersManager.getInputPeerById(participantPeerId)
-            },
-            processResult: (updates) => {
-                this.apiUpdatesManager.processUpdateMessage(updates);
-                return updates;
-            }
-        });
-    }
-    deleteParticipantReactions({ peerId, participantPeerId, originMid, knownReaction }) {
-        const reactionMids = this.removeParticipantReactionsLocally({
-            peerId,
-            participantPeerId,
-            mid: undefined,
-            originMid,
-            knownReaction
-        });
-        return this.apiManager.invokeApiSingle('messages.deleteParticipantReactions', {
-            peer: this.appPeersManager.getInputPeerById(peerId),
-            participant: this.appPeersManager.getInputPeerById(participantPeerId)
-        }).then((result) => {
-            // The bulk method returns Bool instead of reaction updates. Optimistic
-            // cleanup can only identify participants present in the truncated local
-            // lists, so refresh a bounded set of the newest loaded reaction counters.
-            const mids = reactionMids
-                .sort((a, b) => getServerMessageId(b) - getServerMessageId(a))
-                .slice(0, DELETE_PARTICIPANT_REACTIONS_REFRESH_LIMIT);
-            if (mids.length) {
-                this.getMessagesReactions(peerId, mids).catch(noop);
-            }
-            return result;
-        });
-    }
-    setDefaultReaction(reaction) {
-        return this.apiManager.invokeApi('messages.setDefaultReaction', { reaction }).then(async(value) => {
-            if (value) {
-                const appConfig = await this.apiManager.getConfig();
-                if (appConfig) {
-                    appConfig.reactions_default = reaction;
-                } /*  else { // if no config or loading it - overwrite
-                  this.apiManager.getAppConfig(true);
-                } */
-                this.rootScope.dispatchEvent('quick_reaction', reaction);
-            }
-            return value;
-        });
-    }
     async sendReaction({ message, reaction, 
         // onlyLocal,
         onlyLocalWithUpdate, onlyReturn, sendAsPeerId, count }) {
@@ -796,228 +648,6 @@ export class AppReactionsManager extends AppManager {
         });
         this.sendReactionPromises.set(promiseKey, promise);
     }
-    preloadGenericAnimations(count = 2) {
-        return Promise.resolve(this.appStickersManager.getLocalStickerSet('inputStickerSetEmojiGenericAnimations')).then((messagesStickerSet) => {
-            const documents = messagesStickerSet.documents.slice();
-            const promises = [];
-            for (let i = 0; i < count && documents.length; ++i) {
-                const [document] = documents.splice(Math.floor(Math.random() * documents.length), 1);
-                promises.push(this.apiFileManager.downloadMediaURL({ media: document }).catch(noop));
-            }
-            return Promise.all(promises);
-        });
-    }
-    getRandomGenericAnimation() {
-        return callbackify(this.appStickersManager.getLocalStickerSet('inputStickerSetEmojiGenericAnimations'), (messagesStickerSet) => {
-            const documents = messagesStickerSet.documents;
-            if (!documents.length) {
-                return;
-            }
-            const pickRandom = (documents) => documents[Math.floor(Math.random() * documents.length)];
-            const isDownloaded = (document) => {
-                const cacheContext = this.thumbsStorage.getCacheContext(document);
-                return !!(cacheContext.downloaded || cacheContext.url);
-            };
-            const downloaded = documents.filter(isDownloaded);
-            const notDownloaded = documents.filter((document) => !isDownloaded(document));
-            // * prefer an animation that can be played instantly, while warming up
-            // * another random one to keep the variety
-            const warmingUp = notDownloaded.length ? pickRandom(notDownloaded) : undefined;
-            if (warmingUp) {
-                this.apiFileManager.downloadMediaURL({ media: warmingUp }).catch(noop);
-            }
-            return downloaded.length ? pickRandom(downloaded) : warmingUp;
-        });
-    }
-    setSavedReactionTags(savedPeerId, tags) {
-        this.savedReactionsTags.set(savedPeerId, tags);
-        this.rootScope.dispatchEvent('saved_tags', { savedPeerId, tags });
-    }
-    getSavedReactionTags(savedPeerId, overwrite) {
-        const { savedReactionsTags } = this;
-        const cache = savedReactionsTags.get(savedPeerId);
-        if (cache && !overwrite) {
-            return cache;
-        }
-        const promise = this.apiManager.invokeApi('messages.getSavedReactionTags', {
-            peer: savedPeerId ? this.appPeersManager.getInputPeerById(savedPeerId) : undefined,
-            hash: 0
-        }).then((messagesSavedReactionTags) => {
-            const tags = messagesSavedReactionTags.tags || [];
-            if (savedReactionsTags.get(savedPeerId) === promise) {
-                // for(const tag of tags) {
-                //   const {historyStorage} = this.appMessagesManager.processRequestHistoryOptions({
-                //     peerId: peerId || this.appPeersManager.peerId,
-                //     savedReaction: [tag.reaction as Reaction.reactionCustomEmoji]
-                //   });
-                //   historyStorage.count = tag.count;
-                // }
-                this.setSavedReactionTags(savedPeerId, tags);
-            }
-            return this.getSavedReactionTags(savedPeerId);
-        });
-        savedReactionsTags.set(savedPeerId, promise);
-        return promise;
-    }
-    async updateSavedReactionTag(reaction, title) {
-        await this.apiManager.invokeApi('messages.updateSavedReactionTag', { reaction, title });
-        const tags = await this.getSavedReactionTags();
-        const tag = tags.find((tag) => reactionsEqual(tag.reaction, reaction));
-        if (title)
-            tag.title = title;
-        else
-            delete tag.title;
-        this.apiUpdatesManager.processLocalUpdate({ _: 'updateSavedReactionTags', tags });
-    }
-    getAvailableEffects(overwrite) {
-        var _a;
-        if (this.availableEffects && overwrite) {
-            this.availableEffects = undefined;
-        }
-        return (_a = this.availableEffects) !== null && _a !== void 0 ? _a : (this.availableEffects = this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getAvailableEffects',
-            processResult: (availableEffects) => {
-                assumeType(availableEffects);
-                availableEffects.documents.forEach((doc, idx, arr) => {
-                    arr[idx] = this.appDocsManager.saveDoc(doc, AVAILABLE_EFFECTS_REFERENCE_CONTEXT);
-                });
-                availableEffects.effects.forEach((availableEffect) => {
-                    availableEffect.emoticon = fixEmoji(availableEffect.emoticon);
-                });
-                return this.availableEffects = availableEffects.effects;
-            }
-        }));
-    }
-    getAvailableEffect(effect) {
-        return callbackify(this.getAvailableEffects(), (effects) => {
-            return effects.find((availableEffect) => availableEffect.id === effect);
-        });
-    }
-    async searchAvailableEffects({ q, emoticon }) {
-        const [emojis, availableEffects] = await Promise.all([
-            (q === null || q === void 0 ? void 0 : q.trim()) ? (await this.appEmojiManager.prepareAndSearchEmojis({ q, limit: Infinity })).map((emoji) => emoji.emoji) : emoticon,
-            this.getAvailableEffects()
-        ]);
-        const set = new Set(emojis);
-        return availableEffects.filter((availableEffect) => set.has(availableEffect.emoticon));
-    }
-    processMessageReactionsChanges({ message, changedResults, removedResults, savedPeerId }) {
-        if (message.peerId !== this.appPeersManager.peerId) {
-            return;
-        }
-        const { reactions } = message;
-        if (reactions && !reactions.pFlags.reactions_as_tags) {
-            return;
-        }
-        if (savedPeerId === undefined) {
-            this.processMessageReactionsChanges({
-                message,
-                changedResults,
-                removedResults,
-                savedPeerId: this.appPeersManager.getPeerId(message.saved_peer_id)
-            });
-        }
-        const tags = this.savedReactionsTags.get(savedPeerId);
-        if (!tags) {
-            return;
-        }
-        if (tags instanceof Promise) {
-            this.apiUpdatesManager.processLocalUpdate({ _: 'updateSavedReactionTags', savedPeerId });
-            return;
-        }
-        assumeType(tags);
-        const getTagLongId = (tag) => {
-            const docId = tag.reaction.document_id;
-            if (docId) {
-                return bigInt('' + docId, 10);
-            }
-            return bigIntFromBytes(bytesFromHex(md5(tag.reaction.emoticon).slice(0, 16)));
-        };
-        const insert = (tag) => {
-            const cmp = (tag1, tag2) => {
-                const diff = tag1.count - tag2.count;
-                if (diff) {
-                    return diff;
-                }
-                const tag1LongId = getTagLongId(tag1);
-                const tag2LongId = getTagLongId(tag2);
-                return tag1LongId.compare(tag2LongId);
-            };
-            insertInDescendSortedArray(tags, tag, ((tag) => tag), undefined, cmp);
-        };
-        for (const reactionCount of removedResults) {
-            const index = tags.findIndex((tag) => reactionsEqual(tag.reaction, reactionCount.reaction));
-            const tag = tags[index];
-            if (!tag) {
-                continue;
-            }
-            if (!--tag.count) {
-                tags.splice(index, 1);
-            }
-            else {
-                insert(tag);
-            }
-        }
-        for (const reactionCount of changedResults) {
-            let tag = tags.find((tag) => reactionsEqual(tag.reaction, reactionCount.reaction));
-            if (!tag) {
-                tag = {
-                    _: 'savedReactionTag',
-                    count: 0,
-                    reaction: reactionCount.reaction
-                };
-            }
-            ++tag.count;
-            insert(tag);
-        }
-        this.apiUpdatesManager.processLocalUpdate({
-            _: 'updateSavedReactionTags',
-            tags,
-            savedPeerId
-        });
-    }
-    async getPaidReactionPrivacy() {
-        if (!this.paidReactionPrivacy) {
-            const response = await this.apiManager.invokeApiSingleProcess({
-                method: 'messages.getPaidReactionPrivacy',
-                params: {}
-            });
-            if (!this.paidReactionPrivacy) { // (good) if not set in another request or update
-                const update = response.updates[0];
-                this.onUpdatePaidReactionPrivacy(update);
-            }
-        }
-        return this.paidReactionPrivacy;
-    }
-    peerIdToPaidReactionPrivacy(peerId) {
-        let privacy;
-        if (peerId === SEND_PAID_REACTION_ANONYMOUS_PEER_ID) {
-            privacy = { _: 'paidReactionPrivacyAnonymous' };
-        }
-        else if (peerId === this.appPeersManager.peerId) {
-            privacy = { _: 'paidReactionPrivacyDefault' };
-        }
-        else if (peerId) {
-            privacy = { _: 'paidReactionPrivacyPeer', peer: this.appPeersManager.getInputPeerById(peerId) };
-        }
-        return privacy;
-    }
-    togglePaidReactionPrivacy(peerId, mid, sendAsPeerId) {
-        if (isEphemeralMessageId(mid)) {
-            return Promise.reject({ type: 'MESSAGE_ID_INVALID' });
-        }
-        return this.apiManager.invokeApi('messages.togglePaidReactionPrivacy', {
-            peer: this.appPeersManager.getInputPeerById(peerId),
-            msg_id: getServerMessageId(mid),
-            private: this.peerIdToPaidReactionPrivacy(sendAsPeerId)
-        }).then(() => {
-            this.sendReaction({
-                message: this.appMessagesManager.getMessageByPeer(peerId, mid),
-                count: 0,
-                onlyLocalWithUpdate: true,
-                reaction: { _: 'reactionPaid' },
-                sendAsPeerId
-            });
-        });
-    }
 }
+
+applyMixins(AppReactionsManager, [ReactionsParticipantMixin, ReactionsSavedTagsAndEffectsMixin]);

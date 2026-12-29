@@ -1,6 +1,7 @@
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const root = resolve(dirname(new URL(import.meta.url).pathname), '../../..');
@@ -164,6 +165,7 @@ describe('emoticons dropdown Vue boundary', () => {
   });
 
   it('keeps the live dropdown integration free of legacy mount and Solid cleanup owners', () => {
+    const mediaViewerBase = readFileOrBundle('src/components/mediaViewer/base.js');
     const sources = [
       './index.js',
       './tab.js',
@@ -173,15 +175,15 @@ describe('emoticons dropdown Vue boundary', () => {
       '../../lib/customEmoji/renderer.js',
       '../../lib/lottie/lottiePlayer.js',
       '../wrappers/webPageDescription.js',
-      '../mediaViewer/base.js',
       '../mediaViewer/storyboard.js'
     ].map(read);
+    sources.push(mediaViewerBase);
     const joined = sources.join('\n');
     expect(joined).not.toMatch(/from ['"]solid-js(?:\/web)?['"]/);
     expect(joined).not.toMatch(/\bmountVue\s*\(/);
     expect(joined).not.toMatch(/\b(?:createRoot|createResource|createMemo|createSignal|createEffect|onCleanup|untrack)\s*\(/);
     expect(read('../emojiDropdownButton.js')).toContain('new ListenerSetter()');
     expect(read('../wrappers/webPageDescription.js')).toContain('getAppState');
-    expect(read('../mediaViewer/base.js')).toContain('async function prepareStoryboard');
+    expect(mediaViewerBase).toContain('async function prepareStoryboard');
   });
 });

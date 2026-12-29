@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -59,7 +60,7 @@ describe('pick user Vue boundary', () => {
 
   it('retains search, pagination, stale suppression, avatars, and topic selection through existing owners', () => {
     const owner = read('./pickUser.js');
-    const selector = read('../appSelectPeers.js');
+    const selector = readFileOrBundle('src/components/appSelectPeers.js');
     const selectorSearch = read('../selectorSearch.js');
     expect(owner).toContain('new AppSelectPeers');
     expect(owner).toContain('getDialogIndex');

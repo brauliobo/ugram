@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -22,7 +23,7 @@ describe('Edit Profile Vue boundary', () => {
     it('keeps avatar conversion and username mutations behind neutral actions', () => {
         const avatar = read('./EditProfileAvatar.vue');
         const model = read('./editProfileModel.js');
-        const registry = read('../solidJsTabs/tabs.js');
+        const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
         expect(avatar).toContain("from '@components/avatarPayload'");
         expect(model).toContain('createEditProfileUsernameController');
         expect(model).toContain('createEditProfileUsernamesController');

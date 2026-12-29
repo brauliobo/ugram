@@ -1,0 +1,314 @@
+@use "sass:string";
+@use "../shared" as *;
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; // + disable overscroll behavior on macOS
+
+  @include respond-to(handhelds) {
+    // Pin to the JS-tracked viewport so the iOS URL bar collapsing doesn't
+    // leave a gap below body.
+    height: var(--100vh);
+  }
+
+  /* @include respond-to(handhelds) {
+    //overflow-y: auto;
+    height: 100%;
+    min-height: 100%;
+    min-width: 100%;
+  }
+
+  @include respond-to(not-handhelds) {
+    width: 100%;
+    height: 100%;
+  } */
+}
+
+html.is-ios {
+  //&, body {
+    position: fixed; // fix iOS fullscreen scroll
+  //}
+
+  // disable image longtapping
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html.no-backdrop {
+  --menu-background-color: var(--surface-color);
+  --menu-backdrop-filter: none;
+  --blur-off: none;
+}
+
+@supports(padding: string.unquote('max(0px)')) {
+  html {
+    padding: 0 string.unquote('min(var(--ds-space-4), env(safe-area-inset-right))') 0 string.unquote('min(var(--ds-space-4), env(safe-area-inset-left))');
+  }
+
+  // Mirror the inline-end padding above into a var so layout math can slide a
+  // column past the *real* screen edge, not just past html's content box.
+  // On `:root` (not `html`) to match --reflect's specificity, so the .is-rtl
+  // override wins; for RTL the inline-end side is physical-left. The value must
+  // go through `#{}` interpolation — Sass passes custom-property values through
+  // literally and would otherwise emit the `min(...)` text unevaluated, making
+  // the var (and any calc() consuming it) invalid.
+  :root {
+    --safe-area-inset-inline-end: #{'min(16px, env(safe-area-inset-right))'};
+  }
+
+  :root.is-rtl {
+    --safe-area-inset-inline-end: #{'min(16px, env(safe-area-inset-left))'};
+  }
+}
+
+html {
+  font-size: var(--ds-root-font-size);
+  //overflow: hidden;
+  overscroll-behavior: auto;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  //text-rendering: optimizeSpeed;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+body {
+  //touch-action: pan-x pan-y;
+  background-color: var(--body-background-color);
+  color: var(--primary-text-color);
+  user-select: none;
+
+  transition: background-color var(--motion-duration-standard) var(--motion-easing-standard);
+}
+
+
+
+body.deactivated {
+  animation: grayscale-in var(--transition-standard-in) forwards;
+}
+
+body.deactivated-backwards {
+  animation: grayscale-out var(--transition-standard-out) forwards;
+}
+
+@keyframes grayscale-in {
+  0% {
+    filter: grayscale(0);
+  }
+
+  100% {
+    filter: grayscale(1);
+  }
+}
+
+@keyframes grayscale-out {
+  0% {
+    filter: grayscale(1);
+  }
+
+  100% {
+    filter: grayscale(0);
+  }
+}
+
+a {
+  color: var(--link-color);
+}
+
+.link-color {
+  color: var(--link-color);
+}
+
+button,
+input,
+optgroup,
+select,
+textarea,
+html {
+  font-family: var(--font-regular);
+}
+
+input,
+textarea,
+button,
+select,
+a,
+div {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+pre,
+code,
+kbd,
+samp {
+  font-family: var(--font-monospace);
+}
+
+.whole {
+  min-height: 100%;
+  width: 100%;
+  //min-width: 100%;
+  margin: 0 auto;
+
+  //@include respond-to(not-handhelds) {
+    height: 100%;
+  //}
+}
+
+@include respond-to(not-handhelds) {
+  .only-handhelds {
+    display: none !important;
+  }
+}
+
+.container {
+  margin: 0 auto;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--font-weight-bold);
+}
+
+h4 {
+  font-size: var(--ds-text-5xl);
+  //margin: 1.5rem 0 1rem 0;
+  margin: var(--ds-space-5-5) 0 var(--ds-space-3-5);
+  line-height: 110%;
+
+  @include respond-to(handhelds) {
+    font-size: var(--ds-text-2xl);
+    margin: var(--ds-space-0-5) 0 var(--ds-space-2);
+  }
+}
+
+input,
+[contenteditable=true] {
+  caret-color: var(--primary-color);
+  color: var(--primary-text-color);
+  background-color: transparent;
+}
+
+// [contenteditable] [style*="bold"] {
+//   font-weight: var(--font-weight-bold) !important;
+// }
+
+input,
+textarea {
+	-webkit-appearance: none;
+  font-size: inherit;
+}
+
+// Possible fix Safari's password autocomplete
+input::-webkit-contacts-auto-fill-button,
+input::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  position: absolute;
+  right: 0;
+}
+
+input:-webkit-autofill::first-line {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Ubuntu, Arial, sans-serif;
+  font-size: var(--ds-text-xl)
+}
+
+/* input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  transition: background-color 5000s ease-in-out 0s;
+} */
+
+.secondary {
+  color: var(--secondary-text-color);
+}
+
+.subtitle {
+  /* font-weight: 500; */
+  color: var(--secondary-text-color);
+  line-height: var(--line-height);
+}
+
+.danger {
+  color: var(--danger-color) !important;
+
+  .c-ripple__circle {
+    background-color: var(--light-danger-color);
+  }
+}
+
+.blue,
+.primary {
+  color: var(--primary-color) !important;
+
+  .c-ripple__circle {
+    background-color: var(--light-primary-color);
+  }
+}
+
+.primary-text {
+  color: var(--primary-text-color) !important;
+}
+
+.color-premium {
+  background: var(--premium-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.blue,
+.primary,
+.danger {
+  .button-icon,
+  .btn-menu-item-icon {
+    color: inherit !important;
+  }
+}
+
+.green {
+  color: var(--green-color) !important;
+}
+
+.bg-warning {
+  background: #fed85a !important;
+}
+
+.contextmenu {
+	position: fixed !important;
+	right: auto !important;
+  bottom: auto !important;
+  width: auto !important;
+  z-index: 4 !important;
+  max-width: calc(100vw - var(--ds-space-4));
+}
+
+.preloader {
+  width: var(--ds-space-12-5);
+  height: var(--ds-space-12-5);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  // ! do not change it to &-path
+  .preloader-path {
+    stroke: var(--primary-color);
+  }
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}

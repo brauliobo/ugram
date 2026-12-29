@@ -1,0 +1,90 @@
+@use "../../shared" as *;
+
+.search-super-container-gifts.tabs-tab,
+.search-super-container-stories.tabs-tab {
+  position: static;
+  overflow: initial!important;
+}
+
+.profile-music {
+  cursor: pointer;
+}
+
+.saved-music-container {
+  .saved-music-content {
+    .audio {
+      padding: var(--ds-space-1) var(--ds-space-4);
+
+      &:not(.audio-show-progress) {
+        .audio-time,
+        .audio-description:before {
+          display: none;
+        }
+      }
+    }
+  }
+}
+
+.search-super-content-gifts {
+  height: 100%;
+}
+
+.search-super-content-stories {
+  background-color: var(--background-color) !important;
+  display: flex;
+  flex-direction: column;
+
+  &-albums {
+    .stories-album-chip {
+      max-width: var(--ds-size-128);
+    }
+
+    .stories-album-chip {
+      max-width: var(--ds-size-128);
+    }
+
+    .my-stories-container & {
+      top: 0;
+    }
+  }
+
+  .stories-album-chip-title,
+  .stories-album-title {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    @include text-overflow(true);
+
+    .emoji {
+      max-width: none;
+    }
+  }
+
+  .stories-album-wrapper {
+    position: relative;
+    overflow: clip;
+    flex: 1;
+    display: grid;
+
+    > .stories-album-content {
+      grid-area: 1 / 1;
+    }
+  }
+
+  .grid-album-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ds-space-8) 0;
+    height: calc(var(--100vh-inset) - var(--ds-size-96));
+    position: relative;
+
+    .title {
+      font-size: var(--type-heading-size);
+      line-height: var(--type-heading-leading);
+      font-weight: 500;
+      margin-bottom: var(--ds-space-1);
+    }
+  }
+}

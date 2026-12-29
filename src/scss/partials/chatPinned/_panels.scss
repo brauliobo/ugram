@@ -1,0 +1,131 @@
+@use "../../shared" as *;
+
+.pinned-requests {
+  color: var(--primary-color);
+  justify-content: center;
+
+  // Stretched and centred exactly like the translation plate's pill.
+  &-primary-button {
+    width: var(--pc-centered-button-width);
+  }
+
+  // The faces take the start slot exactly the way the close button takes the
+  // end one — out of flow, so neither of them shifts the centred label. Same
+  // .25rem inset: an avatar is `--pc-button-height` tall, like that button.
+  .stacked-avatars {
+    position: absolute;
+    inset-inline-start: var(--ds-space-1);
+    pointer-events: none;
+
+    // A phone's plate is too narrow for the full-size stack: the label is
+    // centred on the plate, so it would run under the faces. Same trade-off as
+    // `.pinned-group-call` — shrink the stack (the avatars are still rendered
+    // at full size, so they stay sharp) rather than give up the centring.
+    // `!important` because StackedAvatars writes the var as an inline style.
+    @include respond-to(handhelds) {
+      --avatar-size: var(--ds-space-8) !important;
+    }
+  }
+
+  &-close {
+    position: absolute;
+    inset-inline-end: var(--ds-space-1);
+  }
+}
+
+.pinned-actions {
+  &-button {
+    flex: 0 0 auto;
+    text-transform: uppercase;
+    font-weight: var(--font-weight-bold);
+    height: 100%;
+    width: 100%;
+    cursor: pointer;
+    line-height: var(--container-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &.half {
+      @include respond-to(not-large-screens) {
+        flex: 1 1 auto;
+      }
+
+      @include respond-to(large-screens) {
+        width: 50%;
+      }
+    }
+
+    &-text {
+      display: block;
+      pointer-events: none;
+    }
+  }
+
+  &-wrapper {
+    align-items: center;
+    padding: 0 !important;
+    opacity: 1;
+
+    @include animation-level(2) {
+      transition: opacity var(--transition-standard-in);
+    }
+
+    &-utils {
+      margin-inline-end: var(--ds-space-4);
+
+      @include respond-to(handhelds) {
+        margin-inline-end: var(--ds-space-2);
+      }
+
+      @include respond-to(large-screens) {
+        // 2.5rem = button size, 1rem = container padding
+        margin-inline: calc(var(--ds-space-14) * -1) 0;
+      }
+    }
+
+    &.is-disabled {
+      pointer-events: none;
+      opacity: var(--disabled-opacity);
+    }
+  }
+}
+
+.pinned-automation {
+  &-wrapper {
+    gap: 0;
+    padding: 0;
+    cursor: default;
+  }
+
+  &-action-button {
+    flex: 0 0 auto;
+    margin-inline-end: var(--ds-space-1);
+  }
+
+  &-menu {
+    flex: 0 0 auto;
+    color: var(--secondary-text-color);
+  }
+}
+
+.pinned-translation {
+  height: var(--pinned-translation-height) !important;
+  color: var(--primary-color);
+  font-size: var(--font-size);
+  justify-content: center;
+
+  &-primary-button {
+    width: var(--pc-centered-button-width);
+    gap: var(--ds-space-1-5);
+
+    &-icon {
+      font-size: var(--ds-text-2xl);
+    }
+  }
+
+  &-menu {
+    position: absolute;
+    inset-inline-end: var(--ds-space-1);
+  }
+}

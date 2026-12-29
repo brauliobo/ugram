@@ -343,7 +343,10 @@ describe('tdesktop parity: YouTube & video webpage thumbnail play button and emb
   });
 
   it('wires webpage video decoration & styles in bubbles.js and _chatBubble.scss', () => {
-    const bubblesSrc = readFileSync(path.join(rootDir, 'src/components/chat/bubbles.js'), 'utf8');
+    const bubblesSrc = [
+      readFileSync(path.join(rootDir, 'src/components/chat/bubbles/renderWebPage.js'), 'utf8'),
+      readFileSync(path.join(rootDir, 'src/components/chat/bubbles/interactions.js'), 'utf8')
+    ].join('\n');
     expect(bubblesSrc).toContain('decorateWebPageVideoPreview');
     expect(bubblesSrc).toContain('playWebPageVideo');
     expect(bubblesSrc).toContain('is-playable-video');

@@ -67,7 +67,7 @@ describe('folders sidebar presentation', () => {
     });
     expect(fixture.body.classList.contains('has-folders-sidebar')).toBe(true);
 
-    fixture.resize(925);
+    fixture.resize(640);
     expect(fixture.source.getSnapshot()).toMatchObject({
       foldersSidebarShown: false,
       hasFoldersSidebar: true,

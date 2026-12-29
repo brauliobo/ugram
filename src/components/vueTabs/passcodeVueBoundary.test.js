@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it, vi} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -36,7 +37,7 @@ describe('Passcode Vue boundary', () => {
   it('removes bridge ownership from production wiring', () => {
     const lock = read('./PasscodeLockTab.vue');
     const enter = read('./PasscodeEnterPasswordTab.vue');
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     expect(lock + enter + registry).not.toContain('passcodeActionsBridge');
     expect(lock + enter).not.toMatch(/solid-js|passcodeActions\.ready|passcodeActions\.dispose/);
     expect(existsSync(new URL('./passcodeActionsBridge.js', import.meta.url))).toBe(false);

@@ -1,6 +1,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import {
   createPrivacyAndSecurityNavigationController,
   PRIVACY_NAVIGATION_TARGETS
@@ -103,7 +104,7 @@ describe('privacy and security navigation controller', () => {
     const directory = path.resolve('src/components/vueTabs');
     const bridge = path.join(directory, 'privacyAndSecurityBridge.js');
     const vue = readFileSync(path.join(directory, 'PrivacyAndSecurityTab.vue'), 'utf8');
-    const tabs = readFileSync(path.join(directory, '../solidJsTabs/tabs.js'), 'utf8');
+    const tabs = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     expect(existsSync(bridge)).toBe(false);
     expect(vue).toContain('createPrivacyAndSecurityNavigationController');
     expect(vue).toContain('navigationController.openPasskeys(passkeysController)');

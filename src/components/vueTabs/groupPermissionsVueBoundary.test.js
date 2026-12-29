@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -28,7 +29,7 @@ describe('Group Permissions Vue boundary', () => {
   it('keeps data and mutations behind managers and a framework-neutral controller', () => {
     const model = read('./groupPermissionsModel.js');
     const registration = read('./groupPermissionsRegistration.js');
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     expect(model).not.toMatch(/from ['"]vue['"]|solid-js|invokeApi/);
     expect(model).toContain('createRestrictionPermissionFields');
     expect(model).toContain('editChatDefaultBannedRights');

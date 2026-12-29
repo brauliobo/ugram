@@ -1,7 +1,7 @@
-import {readFileSync} from 'node:fs';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 function read(path) {
-  return readFileSync(`${process.cwd()}/src/${path}`, 'utf8');
+  return readFileOrBundle(`src/${path}`);
 }
 
 describe('community and sidebar Vapor routes', () => {

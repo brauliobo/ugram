@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const resolve = (file) => path.resolve(__dirname, file);
 const read = (file) => fs.readFileSync(resolve(file), 'utf8');
@@ -21,9 +22,9 @@ describe('privacy profile photo and quick reaction Vue boundary', () => {
   });
 
   it('routes production tabs through Vue and removes zero-consumer Solid owners', () => {
-    const registry = read('../solidJsTabs/tabs.js');
-    expect(registry).toContain("import('../vueTabs/PrivacyProfilePhotoTab.vue')");
-    expect(registry).toContain("import('../vueTabs/QuickReactionTab.vue')");
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
+    expect(registry).toContain("import('@components/vueTabs/PrivacyProfilePhotoTab.vue')");
+    expect(registry).toContain("import('@components/vueTabs/QuickReactionTab.vue')");
     expect(fs.existsSync(resolve('../sidebarLeft/tabs/privacy/profilePhoto.jsx'))).toBe(false);
     expect(fs.existsSync(resolve('../sidebarLeft/tabs/quickReaction.jsx'))).toBe(false);
   });

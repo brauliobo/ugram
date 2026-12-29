@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -45,10 +46,10 @@ describe('creation tabs Vue boundary', () => {
     expect(existsSync(new URL('../sidebarLeft/tabs/newGroup.jsx', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../sidebarLeft/tabs/newChannel.jsx', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../communities/createCommunity.jsx', import.meta.url))).toBe(false);
-    const tabs = read('../solidJsTabs/tabs.js');
-    expect(tabs).toContain("getComponentModule: () => import('../vueTabs/NewGroupTab.vue')");
-    expect(tabs).toContain("getComponentModule: () => import('../vueTabs/NewChannelTab.vue')");
-    expect(tabs).toContain("getComponentModule: () => import('../vueTabs/CreateCommunityTab.vue')");
+    const tabs = readFileOrBundle('src/components/solidJsTabs/tabs.js');
+    expect(tabs).toContain("getComponentModule: () => import('@components/vueTabs/NewGroupTab.vue')");
+    expect(tabs).toContain("getComponentModule: () => import('@components/vueTabs/NewChannelTab.vue')");
+    expect(tabs).toContain("getComponentModule: () => import('@components/vueTabs/CreateCommunityTab.vue')");
   });
 
   it('keeps shared creation behavior in one avatar host and focused neutral controllers', () => {

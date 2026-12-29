@@ -1,0 +1,722 @@
+import {copyTextToClipboard} from '@helpers/clipboard';
+import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
+import {i18n} from '@lib/langPack';
+import assumeType from '@helpers/assumeType';
+import {getAppWindow} from '@helpers/appWindow';
+import appDownloadManager from '@lib/appDownloadManager';
+import {SERVICE_PEER_ID} from '@appManagers/constants';
+import {wrapEmojiTextWithEntities} from '@lib/richTextProcessor/wrapEmojiText';
+import showStickersPopup from '@components/popups/stickers';
+import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import PopupElement from '@components/popups';
+import confirmationPopup from '@components/confirmationPopup';
+import {makeFullMid} from '@components/chat/bubbles';
+import {ChatType} from '@components/chat/chatType';
+import PopupToggleReadDate from '@components/popups/toggleReadDate';
+import InputField from '@components/inputField';
+import {showAdReport, showMessageReport} from '@components/popups/reportAd';
+import createSubmenuTrigger from '@components/createSubmenuTrigger';
+import noop from '@helpers/noop';
+import {canEditMessageMediaWithEditor, getEditMediaLangKey} from '@components/chat/editMessageMedia';
+import {useIsFrozen} from '@stores/appState';
+import {ContextMenuDeleteOptionText} from '@components/chat/contextMenuDeleteOptionText';
+import getMarkupInSelection from '@helpers/dom/getMarkupInSelection';
+import isNodeFullyInsideRange from '@helpers/dom/isNodeFullyInsideRange';
+import {truncateTextWithEntities} from '@lib/richTextProcessor/truncateTextWithEntities';
+import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import {
+  canCopyMessageMedia,
+  canDownloadMessage,
+  downloadMessageMedia,
+  getSponsoredMessageButtons,
+  isTranscribableAudioMessage
+} from '@components/chat/contextMenu/helpers';
+import {
+  createShareToSubmenuTrigger,
+  createUgramSubmenuTrigger
+} from '@components/chat/contextMenu/ugramActions';
+
+export function buildLogButtons(ctx) {
+  return [
+    {
+      icon: 'copy',
+      text: 'Copy',
+      onClick: ctx.onCopyClick,
+      verify: () => !!ctx.selectedMessagesText
+    },
+    {
+      icon: 'download',
+      text: 'DownloadMedia',
+      onClick: () => {
+        const media = getMediaFromMessage(ctx.messageFromLog, true);
+        if(!media) {
+          return;
+        }
+        appDownloadManager.downloadToDisc({media, queueId: ctx.chat.bubbles.lazyLoadQueue.queueId});
+      },
+      verify: () => ctx.messageFromLog && !!getMediaFromMessage(ctx.messageFromLog)
+    }
+  ];
+}
+
+export function buildTagButtons(ctx) {
+  const tagTitle = ctx.reactionElement.findTitle();
+  const reactionCount = ctx.reactionElement.reactionCount;
+  const renameTitle = tagTitle ? 'SavedTagRenameTag' : 'SavedTagLabelTag';
+  return [
+    {
+      icon: 'tag_filter',
+      text: 'SavedTagFilterByTag',
+      onClick: () => {
+        ctx.chat.initSearch({reaction: reactionCount.reaction});
+      },
+      verify: () => true
+    },
+    {
+      icon: 'tag_name',
+      text: renameTitle,
+      onClick: async() => {
+        const inputField = new InputField({
+          maxLength: 12,
+          label: 'SavedTagLabelPlaceholder'
+        });
+        tagTitle && inputField.setOriginalValue(tagTitle);
+        await confirmationPopup({
+          titleLangKey: renameTitle,
+          descriptionLangKey: 'SavedTagLabelTagText',
+          button: {
+            langKey: 'Save'
+          },
+          inputField
+        });
+        ctx.managers.appReactionsManager.updateSavedReactionTag(reactionCount.reaction, inputField.value);
+      },
+      verify: () => true
+    },
+    {
+      icon: 'tag_crossed',
+      text: 'SavedTagRemoveTag',
+      onClick: () => {
+        ctx.chat.sendReaction({message: ctx.message, reaction: reactionCount.reaction});
+      },
+      verify: () => true,
+      danger: true
+    },
+    {
+      text: 'Loading',
+      onClick: () => {
+        ctx.emojiInputsPromise.then((inputs) => {
+          showStickersPopup(inputs, true, ctx.chat.input);
+        });
+      },
+      verify: () => reactionCount.reaction._ === 'reactionCustomEmoji',
+      localName: 'emojis'
+    }
+  ];
+}
+
+export function buildAvatarButtons(ctx) {
+  const openPeer = () => {
+    ctx.chat.appImManager.setInnerPeer({
+      peerId: ctx.avatarPeerId,
+      stack: ctx.chat.appImManager.getStackFromElement(ctx.target)
+    });
+  };
+  return [
+    {
+      icon: 'message',
+      text: 'SendMessage',
+      onClick: openPeer,
+      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && ctx.avatarPeerId.isUser()
+    },
+    {
+      icon: 'newgroup',
+      text: 'OpenGroup2',
+      onClick: openPeer,
+      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && ctx.managers.appPeersManager.isAnyGroup(ctx.avatarPeerId)
+    },
+    {
+      icon: 'newchannel',
+      text: 'OpenChannel2',
+      onClick: openPeer,
+      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && ctx.managers.appPeersManager.isBroadcast(ctx.avatarPeerId)
+    },
+    {
+      icon: 'mention',
+      text: 'Mention',
+      onClick: () => {
+        ctx.chat.input.mentionUser(ctx.avatarPeerId, false);
+      },
+      verify: () => ctx.chat.canSend('send_plain')
+    },
+    {
+      icon: 'search',
+      text: 'Search',
+      onClick: () => {
+        ctx.chat.initSearch({filterPeerId: ctx.avatarPeerId});
+      },
+      verify: () => ctx.chat.isAnyGroup
+    }
+  ];
+}
+
+export function buildMessageButtons(ctx) {
+  const isGif = ctx.message.media?.document?.type === 'gif';
+  const verifyFavoriteSticker = async(toAdd) => {
+    const doc = ctx.message.media?.document;
+    if(!doc?.sticker && !isGif) {
+      return false;
+    }
+    const favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
+    if(!favedStickers) {
+      void (isGif ? savedGifsStore.request() : favedStickersStore.request());
+      return false;
+    }
+    const found = favedStickers.some((_doc) => _doc.id === doc.id);
+    return toAdd ? !found : found;
+  };
+
+  const pollVoteRestrictionsButton = {
+    onClick: noop,
+    keepOpen: true,
+    secondary: true,
+    separatorDown: true,
+    className: 'is-static',
+    verify: async() => {
+      const textElement = await ctx.getPollVoteRestrictionsText();
+      if(!textElement) {
+        return false;
+      }
+      pollVoteRestrictionsButton.textElement = textElement;
+      return true;
+    }
+  };
+
+  const copyMediaButton = ctx.copyMediaButton = {
+    icon: 'copy',
+    text: 'MediaViewer.Context.Copy',
+    onClick: ctx.onCopyMediaClick,
+    verify: () => canCopyMessageMedia(ctx.message, ctx.target, ctx.noForwards, ctx.chat.container),
+    keepOpen: true
+  };
+
+  return [
+    pollVoteRestrictionsButton,
+    {
+      onClick: () => {
+        if(ctx.canViewReadTime === false) {
+          PopupElement.createPopup(PopupToggleReadDate, ctx.peerId, 'readTime');
+        }
+      },
+      verify: () => ctx.peerId.isUser() && ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message),
+      notDirect: () => true,
+      localName: 'views',
+      checkForClose: () => ctx.canViewReadTime !== undefined
+    },
+    createSubmenuTrigger({
+      options: {
+        icon: 'more',
+        get regularText() {
+          return ctx.checklistItem ? wrapEmojiTextWithEntities(ctx.checklistItem.item.title) : undefined;
+        },
+        verify: () => ctx.checklistItem !== undefined,
+        separatorDown: true
+      },
+      createSubmenu: ctx.createChecklistItemSubmenu
+    }),
+    createSubmenuTrigger({
+      options: {
+        icon: 'more',
+        get regularText() {
+          if(!ctx.pollAnswer) {
+            return undefined;
+          }
+          const truncated = truncateTextWithEntities(ctx.pollAnswer.value.text.text, ctx.pollAnswer.value.text.entities, 24);
+          return wrapEmojiTextWithEntities({_: 'textWithEntities', ...truncated});
+        },
+        verify: () => ctx.pollAnswer !== undefined,
+        separatorDown: true
+      },
+      createSubmenu: ctx.createPollAnswerSubmenu
+    }),
+    {
+      icon: 'send2',
+      text: 'MessageScheduleSend',
+      onClick: ctx.onSendScheduledClick,
+      verify: () => ctx.chat.type === ChatType.Scheduled && !ctx.message.pFlags.is_outgoing
+    },
+    {
+      icon: 'send2',
+      text: 'Message.Context.Selection.SendNow',
+      onClick: ctx.onSendScheduledClick,
+      verify: () => ctx.chat.type === ChatType.Scheduled &&
+        ctx.isSelected &&
+        !ctx.chat.selection.selectionSendNowBtn.hasAttribute('disabled'),
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      icon: 'schedule',
+      text: 'MessageScheduleEditTime',
+      onClick: () => {
+        ctx.chat.input.scheduleSending(() => {
+          assumeType(ctx.message);
+          ctx.managers.appMessagesManager.editMessage(ctx.message, ctx.message.message, {
+            scheduleDate: ctx.chat.input.scheduleDate,
+            scheduleRepeatPeriod: ctx.chat.input.scheduleRepeatPeriod,
+            entities: ctx.message.entities
+          });
+          ctx.chat.input.onMessageSent(false, false);
+        }, new Date(ctx.message.date * 1000), ctx.message.schedule_repeat_period);
+      },
+      verify: () => ctx.chat.type === ChatType.Scheduled
+    },
+    {
+      icon: 'message_quote',
+      text: 'Quote',
+      onClick: ctx.onQuoteClick,
+      verify: async() => {
+        return !isEphemeralMessage(ctx.message) &&
+          !ctx.message.pFlags.is_outgoing &&
+          !!ctx.chat.input.messageInput &&
+          !!ctx.message.message &&
+          ctx.isTextSelected &&
+          !ctx.isTextFromMultipleMessagesSelected &&
+          (!ctx.chat.peerTranslation.enabled() || ctx.message.pFlags.out) &&
+          (ctx.chat.bubbles.canForward(ctx.message) || ctx.chat.canSend()) &&
+          (() => {
+            const {date} = getMarkupInSelection(['date'], true);
+            return !date.elements[0] || isNodeFullyInsideRange(getAppWindow().getSelection().getRangeAt(0), date.elements[0].firstChild);
+          })();
+      }
+    },
+    {
+      icon: 'reply',
+      text: 'Reply',
+      onClick: ctx.onReplyClick,
+      verify: async() => {
+        return !ctx.isLegacy &&
+          !(isEphemeralMessage(ctx.message) && ctx.message.pFlags.out) &&
+          !ctx.message.pFlags.is_outgoing &&
+          !!ctx.chat.input.messageInput &&
+          ctx.chat.type !== ChatType.Scheduled &&
+          (ctx.chat.bubbles.canForward(ctx.message) || ctx.chat.canSend());
+      }
+    },
+    {
+      icon: 'bubblereply',
+      text: 'ViewReplies',
+      textArgs: [ctx.message?.replies?.replies],
+      onClick: () => {
+        ctx.chat.appImManager.openThread({
+          peerId: ctx.message.peerId,
+          threadId: ctx.message.mid,
+          lastMsgId: 0
+        });
+      },
+      verify: () => {
+        if(ctx.chat.threadId) {
+          return false;
+        }
+        const replies = ctx.message?.replies;
+        return !!(replies && !replies.pFlags.comments && replies.replies);
+      }
+    },
+    {
+      icon: 'bubblereply',
+      text: 'ViewAllReplies',
+      onClick: () => {
+        ctx.chat.appImManager.openThread({
+          peerId: ctx.message.peerId,
+          threadId: ctx.message.reply_to.reply_to_top_id,
+          lastMsgId: ctx.message.mid
+        });
+      },
+      verify: () => {
+        if(ctx.chat.threadId) {
+          return false;
+        }
+        const replies = ctx.message?.replies;
+        const replyTo = ctx.message?.reply_to;
+        return !!(!replies && replyTo?.reply_to_top_id);
+      }
+    },
+    {
+      icon: 'edit',
+      text: 'Edit',
+      onClick: ctx.onEditClick,
+      verify: async() => {
+        return (await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'text')) &&
+          !!ctx.chat.input.messageInput ||
+          (ctx.message._ === 'message' && ctx.message.pFlags?.out && ctx.message.suggested_post && !ctx.message.suggested_post.pFlags?.accepted && !ctx.message.suggested_post.pFlags?.rejected);
+      }
+    },
+    {
+      icon: 'brush',
+      text: getEditMediaLangKey(ctx.message),
+      onClick: ctx.onEditMediaClick,
+      verify: async() => canEditMessageMediaWithEditor(ctx.message) &&
+        !!ctx.chat.input.messageInput &&
+        await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'text')
+    },
+    {
+      icon: 'plusround',
+      text: 'ChecklistAddTasks',
+      onClick: ctx.onAddTaskClick,
+      verify: async() => {
+        if(ctx.message._ !== 'message' || ctx.message.media?._ !== 'messageMediaToDo') {
+          return false;
+        }
+        if(ctx.message.pFlags.is_outgoing) {
+          return false;
+        }
+        return ctx.message.pFlags.out || ctx.message.media.todo.pFlags.others_can_append;
+      }
+    },
+    {
+      icon: 'factcheck',
+      text: ctx.mainMessage?.factcheck ? 'EditFactCheck' : 'AddFactCheck',
+      onClick: ctx.onEditFactCheckClick,
+      verify: () => ctx.mainMessage && ctx.managers.appMessagesManager.canUpdateFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
+    },
+    {
+      icon: 'pin',
+      text: 'Message.Context.Pin',
+      onClick: ctx.onPinClick,
+      verify: async() => {
+        return !isEphemeralMessage(ctx.message) &&
+          !ctx.isLegacy &&
+          !ctx.chat.isMonoforum &&
+          !ctx.message.pFlags.is_outgoing &&
+          ctx.message._ !== 'messageService' &&
+          !ctx.message.pFlags.pinned &&
+          (await ctx.managers.appPeersManager.canPinMessage(ctx.message.peerId)) &&
+          ctx.chat.type !== ChatType.Scheduled &&
+          !useIsFrozen();
+      }
+    },
+    {
+      icon: 'unpin',
+      text: 'Message.Context.Unpin',
+      onClick: ctx.onUnpinClick,
+      verify: async() => {
+        return !isEphemeralMessage(ctx.message) &&
+          ctx.message.pFlags.pinned &&
+          (await ctx.managers.appPeersManager.canPinMessage(ctx.message.peerId)) &&
+          !useIsFrozen();
+      }
+    },
+    {
+      icon: 'copy',
+      text: 'Copy',
+      onClick: ctx.onCopyClick,
+      verify: () => (isEphemeralMessage(ctx.message) || !ctx.noForwards) &&
+        !!ctx.message.message &&
+        !ctx.isTextSelected &&
+        (!ctx.isAnchorTarget || ctx.message.message !== ctx.target.innerText)
+    },
+    {
+      icon: 'copy',
+      text: 'Chat.CopySelectedText',
+      onClick: ctx.onCopyClick,
+      verify: () => (isEphemeralMessage(ctx.message) || !ctx.noForwards) &&
+        !!ctx.message.message &&
+        ctx.isTextSelected
+    },
+    copyMediaButton,
+    {
+      icon: 'copy',
+      text: 'Message.Context.Selection.Copy',
+      onClick: ctx.onCopyClick,
+      verify: async() => {
+        if(!ctx.isSelected || (ctx.noForwards && !ctx.selectedMessages?.every(isEphemeralMessage))) {
+          return false;
+        }
+        for(const [peerId, mids] of ctx.chat.selection.selectedMids) {
+          const storageKey = `${peerId}_${ctx.chat.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
+          for(const mid of mids) {
+            const message = await ctx.managers.appMessagesManager.getMessageFromStorage(storageKey, mid);
+            if(message?.message) {
+              return true;
+            }
+          }
+        }
+        return false;
+      },
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      icon: 'copy',
+      text: ctx.isEmailTarget ? 'Text.Context.Copy.Email' : 'CopyLink',
+      onClick: ctx.onCopyAnchorLinkClick,
+      verify: () => ctx.isAnchorTarget,
+      withSelection: true
+    },
+    {
+      icon: 'copy',
+      text: 'Text.Context.Copy.Username',
+      onClick: () => {
+        copyTextToClipboard(ctx.target.textContent);
+      },
+      verify: () => ctx.isUsernameTarget,
+      withSelection: true
+    },
+    {
+      icon: 'copy',
+      text: 'Text.Context.Copy.Hashtag',
+      onClick: () => {
+        copyTextToClipboard(ctx.target.textContent);
+      },
+      verify: () => ctx.target.classList.contains('anchor-hashtag'),
+      withSelection: true
+    },
+    {
+      icon: 'search',
+      text: 'Chat.SearchSelected',
+      onClick: () => {
+        const selection = getAppWindow().getSelection();
+        ctx.chat.initSearch({query: selection.toString()});
+      },
+      verify: () => !!ctx.message.message && ctx.isTextSelected
+    },
+    {
+      icon: isGif ? 'gifs' : 'favourites',
+      text: isGif ? 'SaveToGIFs' : 'AddToFavorites',
+      onClick: ctx.onFaveStickerClick.bind(ctx, false),
+      verify: () => verifyFavoriteSticker(true)
+    },
+    {
+      icon: isGif ? 'crossgif' : 'crossstar',
+      text: isGif ? 'Message.Context.RemoveGif' : 'DeleteFromFavorites',
+      onClick: ctx.onFaveStickerClick.bind(ctx, true),
+      verify: () => verifyFavoriteSticker(false)
+    },
+    {
+      icon: 'forward',
+      text: 'Forward',
+      onClick: ctx.onForwardClick,
+      verify: () => !isEphemeralMessage(ctx.message) &&
+        !ctx.noForwards &&
+        ctx.chat.type !== ChatType.Scheduled &&
+        (!ctx.message.pFlags.is_outgoing || ctx.message.fromId === SERVICE_PEER_ID) &&
+        ctx.message._ !== 'messageService'
+    },
+    {
+      icon: 'forward',
+      text: 'Message.Context.Selection.Forward',
+      onClick: ctx.onForwardClick,
+      verify: () => ctx.chat.selection.selectionForwardBtn &&
+        ctx.isSelected &&
+        !ctx.chat.selection.selectionForwardBtn.hasAttribute('disabled'),
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      icon: 'premium_translate',
+      text: 'TranslateMessage',
+      onClick: ctx.onTranslateClick,
+      verify: () => !!ctx.messageLanguage
+    },
+    createSubmenuTrigger({
+      options: {
+        icon: 'transcribe',
+        text: 'Chat.AudioTranscription.Rate',
+        localName: 'rateTranscription',
+        verify: async() => {
+          if(!ctx.message || !isTranscribableAudioMessage(ctx.message)) {
+            return false;
+          }
+          const state = await ctx.managers.appMessagesManager.getTranscriptionState(ctx.message);
+          return Boolean(state?.transcriptionId && !state.rated);
+        }
+      },
+      createSubmenu: ctx.createTranscriptionRatingSubmenu
+    }),
+    {
+      icon: 'link',
+      text: 'MessageContext.CopyMessageLink1',
+      onClick: ctx.onCopyLinkClick,
+      verify: async() => {
+        return !isEphemeralMessage(ctx.message) &&
+          !ctx.isLegacy &&
+          (await ctx.managers.appPeersManager.isChannel(ctx.peerId)) &&
+          !ctx.chat.isMonoforum &&
+          !ctx.message.pFlags.is_outgoing;
+      }
+    },
+    {
+      icon: 'download',
+      text: 'MediaViewer.Context.Download',
+      onClick: () => downloadMessageMedia(ctx.message, isEphemeralMessage(ctx.message) ? false : ctx.noForwards, ctx.chat.container),
+      verify: () => canDownloadMessage(ctx.message, ctx.target, isEphemeralMessage(ctx.message) ? false : ctx.noForwards, ctx.chat.container)
+    },
+    {
+      icon: 'download',
+      text: 'Message.Context.Selection.Download',
+      onClick: () => downloadMessageMedia(ctx.selectedMessages, ctx.selectedMessages?.every(isEphemeralMessage) ? false : ctx.noForwards, ctx.chat.container),
+      verify: () => ctx.selectedMessages && canDownloadMessage(ctx.selectedMessages, undefined, ctx.selectedMessages.every(isEphemeralMessage) ? false : ctx.noForwards, ctx.chat.container),
+      withSelection: true
+    },
+    {
+      icon: 'checkretract',
+      text: 'Chat.Poll.Unvote',
+      onClick: ctx.onRetractVote,
+      verify: () => {
+        const poll = ctx.message.media?.poll;
+        if(poll?.pFlags.closed || !poll?.chosenIndexes?.length) {
+          return false;
+        }
+        return !poll.pFlags.revoting_disabled;
+      }
+    },
+    {
+      icon: 'stop',
+      text: 'Chat.Poll.Stop',
+      onClick: ctx.onStopPoll,
+      verify: async() => {
+        const poll = ctx.message.media?.poll;
+        return (await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'poll')) &&
+          poll &&
+          !poll.pFlags.closed &&
+          !ctx.message.pFlags.is_outgoing;
+      }
+    },
+    {
+      icon: 'statistics',
+      text: 'ViewStatistics',
+      onClick: ctx.onStatisticsClick,
+      verify: ctx.canViewMessageStatistics
+    },
+    {
+      icon: 'statistics',
+      text: 'PollStats.View',
+      onClick: ctx.onPollStatisticsClick,
+      verify: async() => ctx.canViewPollStatistics() && !(await ctx.canViewMessageStatistics())
+    },
+    {
+      icon: 'user',
+      text: 'ChatMessageAuthor',
+      onClick: ctx.onMessageAuthorClick,
+      verify: async() => {
+        const message = ctx.message;
+        return !!ctx.chat.isMonoforum &&
+          !!ctx.chat.canManageDirectMessages &&
+          message?._ === 'message' &&
+          !!message.fromId?.isAnyChat() &&
+          await ctx.managers.appPeersManager.isChannel(message.fromId);
+      }
+    },
+    createShareToSubmenuTrigger(ctx),
+    createUgramSubmenuTrigger(ctx),
+    {
+      icon: 'select',
+      text: 'Message.Context.Select',
+      onClick: ctx.onSelectClick,
+      verify: () => !ctx.message.action && !ctx.isSelected && ctx.isSelectable,
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      icon: 'select',
+      text: 'Message.Context.Selection.Clear',
+      onClick: ctx.onClearSelectionClick,
+      verify: () => ctx.isSelected,
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      icon: 'flag',
+      text: 'ReportChat',
+      onClick: () => {
+        const {selection} = ctx.chat;
+        const selectedMids = selection.isSelecting && ctx.isSelected ? selection.selectedMids.get(ctx.messagePeerId) : undefined;
+        showMessageReport(
+          ctx.messagePeerId,
+          selectedMids?.size ? [...selectedMids] : [ctx.mid],
+          selectedMids?.size ? () => selection.cancelSelection() : undefined
+        );
+      },
+      verify: () => !ctx.message.pFlags.out &&
+        ctx.message._ === 'message' &&
+        !ctx.message.pFlags.is_outgoing &&
+        (isEphemeralMessage(ctx.message) ? !ctx.chat.selection.isSelecting : ctx.managers.appPeersManager.isChannel(ctx.messagePeerId)),
+      notDirect: () => true,
+      withSelection: true
+    },
+    {
+      onClick: ctx.onViewsClick,
+      verify: () => !ctx.peerId.isUser() &&
+        !isEphemeralMessage(ctx.message) &&
+        (!!ctx.message.reactions?.recent_reactions?.length || ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message)),
+      notDirect: () => true,
+      localName: 'views'
+    },
+    {
+      icon: 'rotate_right',
+      text: 'Resend',
+      onClick: () => ctx.handleRepay(),
+      verify: () => 'repayRequest' in ctx.message && !!ctx.message.repayRequest
+    },
+    {
+      icon: 'delete',
+      get className() {
+        if(ctx.message?.ttl_period) {
+          return 'danger with-subtitle';
+        }
+        return 'danger';
+      },
+      get regularText() {
+        const content = new ContextMenuDeleteOptionText();
+        content.feedProps({
+          dateTimestamp: ctx.message.date,
+          ttlPeriod: ctx.message.ttl_period || 0
+        });
+        return content;
+      },
+      onClick: ctx.onDeleteClick,
+      verify: async() => ctx.managers.appMessagesManager.canDeleteMessage(ctx.message)
+    },
+    {
+      regularText: i18n('Ephemeral.About'),
+      className: 'ephemeral-context-about',
+      separator: true,
+      secondary: true,
+      onClick: noop,
+      verify: () => isEphemeralMessage(ctx.message)
+    },
+    {
+      icon: 'delete',
+      className: 'danger',
+      text: 'Message.Context.Selection.Delete',
+      onClick: ctx.onDeleteClick,
+      verify: () => !!ctx.chat.selection.selectionDeleteBtn &&
+        ctx.isSelected &&
+        !ctx.chat.selection.selectionDeleteBtn.hasAttribute('disabled'),
+      notDirect: () => true,
+      withSelection: true
+    },
+    ...getSponsoredMessageButtons({
+      message: ctx.sponsoredMessage,
+      extraVerify: () => ctx.isSponsored,
+      handleReportAd: () => {
+        const {peerId, mid} = ctx.message;
+        showAdReport(ctx.sponsoredMessage, () => {
+          ctx.chat.bubbles.deleteMessagesByIds([makeFullMid(peerId, mid)], true);
+        });
+      },
+      handleCopy: ctx.onCopyClick
+    }),
+    {
+      text: 'Loading',
+      onClick: () => {
+        ctx.emojiInputsPromise.then((inputs) => {
+          showStickersPopup(inputs, true, ctx.chat.input);
+        });
+      },
+      verify: () => !!ctx.getUniqueCustomEmojisFromMessage().length,
+      notDirect: () => true,
+      localName: 'emojis'
+    }
+  ];
+}

@@ -4,6 +4,22 @@ import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {matchesShadowHide} from '@/ugram/features/shadowHide';
+import {
+  applyScheduledBubbleCollapse,
+  clearCollapsedBubbleBar,
+  ensureCollapsedBubbleBar,
+  setBubbleUgramSenderId,
+  setInvalidateSummaryCacheCallback,
+  syncGroupedDeletedBubbles
+} from '@components/chat/bubbles/ugramCollapsedBars';
+
+export {
+  applyScheduledBubbleCollapse,
+  clearCollapsedBubbleBar,
+  ensureCollapsedBubbleBar,
+  setBubbleUgramSenderId,
+  syncGroupedDeletedBubbles
+};
 
 let activeHistoryTooltip = null;
 let activeHistoryTooltipOwner = null;
@@ -22,6 +38,8 @@ export function invalidateUgramHistorySummaryCache(peerId) {
     const key = String(peerId);
     peerInvalidationVersions.set(key, (peerInvalidationVersions.get(key) || 0) + 1);
 }
+
+setInvalidateSummaryCacheCallback(invalidateUgramHistorySummaryCache);
 
 function ensureSummaryInvalidationListeners() {
     if(summaryInvalidationListenersInited || !rootScope?.addEventListener) {
@@ -276,306 +294,26 @@ function upsertBadge(target, summary, className, context) {
     }
 }
 
-const COLLAPSED_PREVIEW_MAX_LEN = 60;
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const COLLAPSED_BAR_META = {
-    error: {icon: 'sendingerror', label: 'Failed to send'},
-    deleted: {icon: 'delete', label: 'Deleted message'},
-    scheduled: {icon: 'schedule', label: 'Scheduled'}
-};
-
-function truncateCollapsedPreview(raw) {
-    if(typeof raw !== 'string') {
-        return '';
-    }
-    const normalized = raw.replace(/\s+/g, ' ').trim();
-    if(!normalized) {
-        return '';
-    }
-    if(normalized.length <= COLLAPSED_PREVIEW_MAX_LEN) {
-        return normalized;
-    }
-    return `${normalized.slice(0, COLLAPSED_PREVIEW_MAX_LEN - 1).trimEnd()}…`;
-}
-
-function formatScheduledDateLabel(dateValue) {
-    const num = Number(dateValue);
-    if(!Number.isFinite(num) || num <= 0) {
-        return '';
-    }
-    const ms = num > 1e12 ? num : num * 1000;
-    const date = new Date(ms);
-    if(Number.isNaN(date.getTime())) {
-        return '';
-    }
-    const month = SHORT_MONTHS[date.getMonth()];
-    const day = date.getDate();
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${month} ${day}, ${hours}:${minutes}`;
-}
-
-function extractMediaPreviewLabel(media) {
-    if(!media || typeof media !== 'object') {
-        return '';
-    }
-    switch(media._) {
-        case 'messageMediaPhoto':
-            return 'Photo';
-        case 'messageMediaDocument': {
-            const attributes = media.document?.attributes || [];
-            let fileName = '';
-            for(const attr of attributes) {
-                if(attr?._ === 'documentAttributeSticker') {
-                    return 'Sticker';
-                }
-                if(attr?._ === 'documentAttributeAnimated') {
-                    return 'GIF';
-                }
-                if(attr?._ === 'documentAttributeVideo') {
-                    return attr.pFlags?.round_message ? 'Video message' : 'Video';
-                }
-                if(attr?._ === 'documentAttributeAudio') {
-                    return attr.pFlags?.voice ? 'Voice message' : 'Audio';
-                }
-                if(attr?._ === 'documentAttributeFilename' && attr.file_name) {
-                    fileName = attr.file_name;
-                }
-            }
-            return truncateCollapsedPreview(fileName) || 'File';
-        }
-        case 'messageMediaPoll': {
-            const question = media.poll?.question;
-            const questionText = typeof question === 'string' ? question : question?.text;
-            return truncateCollapsedPreview(questionText) || 'Poll';
-        }
-        case 'messageMediaContact':
-            return 'Contact';
-        case 'messageMediaGeo':
-        case 'messageMediaGeoLive':
-        case 'messageMediaVenue':
-            return 'Location';
-        case 'messageMediaDice':
-            return truncateCollapsedPreview(media.emoticon) || 'Dice';
-        case 'messageMediaStory':
-            return 'Story';
-        case 'messageMediaGiveaway':
-        case 'messageMediaGiveawayResults':
-            return 'Giveaway';
-        case 'messageMediaEmpty':
-        case 'messageMediaWebPage':
-            return '';
-        default:
-            return 'Media';
-    }
-}
-
-function extractMessagePreviewText(input) {
-    if(typeof input === 'string') {
-        return truncateCollapsedPreview(input);
-    }
-    if(!input || typeof input !== 'object') {
-        return '';
-    }
-    if(typeof input.previewText === 'string') {
-        const direct = truncateCollapsedPreview(input.previewText);
-        if(direct) {
-            return direct;
-        }
-    }
-    if(typeof input.message === 'string') {
-        const text = truncateCollapsedPreview(input.message);
-        if(text) {
-            return text;
-        }
-    }
-    if(input.media) {
-        return extractMediaPreviewLabel(input.media);
-    }
-    return '';
-}
-
-function extractBubbleDomPreviewText(bubble) {
-    if(!bubble) {
-        return '';
-    }
-    const messageEl = bubble.querySelector?.('.message');
-    if(messageEl) {
-        let text = '';
-        for(const node of messageEl.childNodes) {
-            if(node.nodeType === 3) {
-                text += node.textContent || '';
-            } else if(node.nodeType === 1) {
-                const cls = node.classList;
-                if(
-                    cls?.contains('time') ||
-                    cls?.contains('time-inner') ||
-                    cls?.contains('clearfix') ||
-                    cls?.contains('reactions-block') ||
-                    cls?.contains('ugram-collapsed-bar')
-                ) {
-                    continue;
-                }
-                text += node.textContent || '';
-            }
-        }
-        const truncated = truncateCollapsedPreview(text);
-        if(truncated) {
-            return truncated;
-        }
-    }
-    if(bubble.classList?.contains('is-round')) return 'Video message';
-    if(bubble.classList?.contains('video')) return 'Video';
-    if(bubble.classList?.contains('photo')) return 'Photo';
-    if(bubble.classList?.contains('voice-message')) return 'Voice message';
-    if(bubble.classList?.contains('audio-message')) return 'Audio';
-    if(bubble.classList?.contains('document-message')) return 'File';
-    if(bubble.classList?.contains('sticker')) return 'Sticker';
-    if(bubble.classList?.contains('poll')) return 'Poll';
-    return '';
-}
-
-function updateCollapsedBarToggleState(bar, isExpanded) {
-    if(!bar) {
-        return;
-    }
-    bar.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-    bar.title = isExpanded ? 'Hide message' : 'Show message';
-    const toggleText = bar.querySelector('.ugram-collapsed-bar__toggle-text');
-    if(toggleText) {
-        toggleText.textContent = isExpanded ? 'Hide' : 'Show';
-    }
-}
-
-export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
-    const meta = COLLAPSED_BAR_META[kind];
-    if(!bubble || !meta || bubble.classList?.contains('is-date')) {
-        return null;
-    }
-    const doc = bubble.ownerDocument || document;
-    const container =
-        bubble.querySelector?.(':scope > .bubble-content-wrapper > .bubble-content') ||
-        bubble.querySelector?.('.bubble-content') ||
-        bubble;
-
-    const preview = extractMessagePreviewText(previewText) || extractBubbleDomPreviewText(bubble);
-    const scheduledDate = options?.scheduledDate ?? (
-        previewText && typeof previewText === 'object' ?
-            (previewText.scheduledDate ?? previewText.date) :
-            undefined
-    );
-    let labelText = meta.label;
-    if(kind === 'scheduled') {
-        const formattedDate = formatScheduledDateLabel(scheduledDate);
-        if(formattedDate) {
-            labelText = `${meta.label} · ${formattedDate}`;
-        }
-    }
-
-    bubble.classList.add('is-ugram-collapsed');
-
-    let bar = container.querySelector?.(':scope > .ugram-collapsed-bar') || bubble.querySelector?.('.ugram-collapsed-bar');
-    if(!bar) {
-        bar = doc.createElement('button');
-        bar.type = 'button';
-        bar.className = 'ugram-collapsed-bar';
-        container.prepend(bar);
-    } else if(bar.parentElement !== container) {
-        container.prepend(bar);
-    }
-
-    bar.classList.remove(
-        'ugram-collapsed-bar--error',
-        'ugram-collapsed-bar--deleted',
-        'ugram-collapsed-bar--scheduled'
-    );
-    bar.classList.add(`ugram-collapsed-bar--${kind}`);
-    bar.dataset.ugramCollapsedKind = kind;
-
-    const labelEl = doc.createElement('span');
-    labelEl.className = 'ugram-collapsed-bar__label';
-    labelEl.textContent = labelText;
-
-    const toggleEl = doc.createElement('span');
-    toggleEl.className = 'ugram-collapsed-bar__toggle';
-    const toggleTextEl = doc.createElement('span');
-    toggleTextEl.className = 'ugram-collapsed-bar__toggle-text';
-    toggleEl.append(toggleTextEl, Icon('down', 'ugram-collapsed-bar__chevron'));
-
-    const children = [Icon(meta.icon, 'ugram-collapsed-bar__icon'), labelEl];
-    if(preview) {
-        const previewEl = doc.createElement('span');
-        previewEl.className = 'ugram-collapsed-bar__preview';
-        previewEl.textContent = preview;
-        children.push(previewEl);
-    }
-    children.push(toggleEl);
-    bar.replaceChildren(...children);
-
-    updateCollapsedBarToggleState(bar, bubble.classList.contains('is-ugram-collapsed-expanded'));
-
-    if(bar.dataset.ugramCollapsedBound !== '1') {
-        bar.dataset.ugramCollapsedBound = '1';
-        bar.addEventListener('click', (event) => {
-            event.stopPropagation();
-            event.preventDefault();
-            const expanded = bubble.classList.toggle('is-ugram-collapsed-expanded');
-            updateCollapsedBarToggleState(bar, expanded);
-        });
-    }
-
-    return bar;
-}
-
-export function clearCollapsedBubbleBar(bubble, kind) {
-    if(!bubble) {
-        return;
-    }
-    const bar = bubble.querySelector?.('.ugram-collapsed-bar');
-    if(kind && bar?.dataset?.ugramCollapsedKind && bar.dataset.ugramCollapsedKind !== kind) {
-        return;
-    }
-    if(kind) {
-        if(kind !== 'error' && bubble.classList.contains('is-error')) {
-            ensureCollapsedBubbleBar(bubble, 'error');
-            return;
-        }
-        if(kind !== 'deleted' && bubble.classList.contains('is-ugram-deleted')) {
-            ensureCollapsedBubbleBar(bubble, 'deleted');
-            return;
-        }
-        if(kind !== 'scheduled' && bubble.classList.contains('is-ugram-scheduled')) {
-            ensureCollapsedBubbleBar(bubble, 'scheduled');
-            return;
-        }
-    }
-    bar?.remove();
-    bubble.classList.remove('is-ugram-collapsed', 'is-ugram-collapsed-expanded');
-}
-
-export function applyScheduledBubbleCollapse(bubble, message) {
-    if(!bubble) {
-        return;
-    }
-    if(message?.pFlags?.is_scheduled) {
-        bubble.classList.add('is-ugram-scheduled');
-        if(!bubble.classList.contains('is-error') && !bubble.classList.contains('is-ugram-deleted')) {
-            ensureCollapsedBubbleBar(bubble, 'scheduled', message);
-        }
-        return;
-    }
-    bubble.classList.remove('is-ugram-scheduled');
-    clearCollapsedBubbleBar(bubble, 'scheduled');
-}
-
 export function applyUgramHistoryBadge(bubble, timeSpan, summary, context) {
     if(!bubble || !(summary?.edits || summary?.deletions)) {
         return;
+    }
+    if(context) {
+        bubble._ugramContext = context;
+        if(context.message) {
+            setBubbleUgramSenderId(bubble, context.message);
+        }
     }
     bubble.classList.add('has-ugram-history');
     if(summary.deletions) {
         bubble.classList.add('has-ugram-deletion', 'is-ugram-deleted');
         ensureCollapsedBubbleBar(bubble, 'deleted', context?.message);
+        if(bubble.isConnected) {
+            const groupRoot = bubble.closest?.('.bubbles-date-group') || bubble.parentElement;
+            if(groupRoot) {
+                syncGroupedDeletedBubbles(groupRoot);
+            }
+        }
     }
     if(!timeSpan) {
         return;
@@ -587,8 +325,9 @@ export function applyUgramHistoryBadge(bubble, timeSpan, summary, context) {
     }
 }
 
-export function markBubbleUgramDeleted(bubble) {
-    applyUgramHistoryBadge(bubble, bubble?.timeSpan, {edits: 0, deletions: 1});
+export function markBubbleUgramDeleted(bubble, message) {
+    const context = message ? {message} : bubble?._ugramContext;
+    applyUgramHistoryBadge(bubble, bubble?.timeSpan, {edits: 0, deletions: 1}, context);
 }
 
 function formatSlowModeQueueText({sendAtMs, position}) {
@@ -767,6 +506,9 @@ export function applySlowModeQueueBadge(bubble, timeSpan, info) {
 
 export function decorateUgramHistoryBadge(options) {
     const {managers, bubble, message, timeSpan, middleware} = options;
+    if(bubble && message) {
+        setBubbleUgramSenderId(bubble, message);
+    }
     const historySettings = appSettings.ugram?.history;
     if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
         return;
@@ -803,14 +545,13 @@ export function decorateUgramShadowHide(bubble, message) {
     bubble.classList.toggle('is-ugram-shadow-hidden', !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, text));
 }
 function getMessageText(message) {
-    var _a, _b, _c, _d;
-    if (message._ === 'message') {
-        return message.message || `[${(_b = (_a = message.media) === null || _a === void 0 ? void 0 : _a._) !== null && _b !== void 0 ? _b : 'message'}]`;
+    if(message._ === 'message') {
+        return message.message || `[${message.media?._ ?? 'message'}]`;
     }
-    if (message._ === 'messageEmpty') {
+    if(message._ === 'messageEmpty') {
         return '[empty message]';
     }
-    return `[${(_d = (_c = message.action) === null || _c === void 0 ? void 0 : _c._) !== null && _d !== void 0 ? _d : 'service message'}]`;
+    return `[${message.action?._ ?? 'service message'}]`;
 }
 class PopupUgramMessageHistory extends PopupElement {
     constructor(ugramManagers, peerId, mid) {
@@ -820,7 +561,7 @@ class PopupUgramMessageHistory extends PopupElement {
             scrollable: true,
             overlayClosable: true,
             closable: true,
-            buttons: [{ langKey: 'OK', isCancel: true }]
+            buttons: [{langKey: 'OK', isCancel: true}]
         });
         this.ugramManagers = ugramManagers;
         this.peerId = peerId;
@@ -829,11 +570,11 @@ class PopupUgramMessageHistory extends PopupElement {
     }
     async render() {
         const records = await this.ugramManagers.appUgramManager.getMessageHistory(this.peerId, this.mid);
-        if (!records.length) {
+        if(!records.length) {
             this.body.append(i18n('Ugram.History.Show'));
             return;
         }
-        for (const record of records) {
+        for(const record of records) {
             const item = document.createElement('div');
             item.classList.add('row', 'no-subtitle');
             item.style.display = 'block';

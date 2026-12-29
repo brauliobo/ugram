@@ -1,0 +1,248 @@
+@use "../../shared" as *;
+
+.pinned-container {
+  --container-height: var(--pinned-container-height);
+  --pc-button-height: var(--ds-space-10);
+  // Width of a pill centred between two button slots — one at each end of the
+  // plate, whether or not both actually carry a button (`.pinned-translation`,
+  // `.pinned-requests`).
+  --pc-centered-button-width: calc(100% - var(--pc-button-height) * 2 - var(--ds-space-4));
+  position: relative;
+  inset-inline: 0;
+  margin: 0;
+  width: auto;
+  height: var(--container-height);
+  max-height: var(--container-height);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 0 0 auto;
+  background-color: var(--surface-color) !important;
+  padding: var(--ds-space-1);
+
+  // &.is-first {
+  //   border-top-left-radius: $border-radius-big;
+  //   border-top-right-radius: $border-radius-big;
+  // }
+
+  // &.is-last {
+  //   border-bottom-left-radius: $border-radius-big;
+  //   border-bottom-right-radius: $border-radius-big;
+  // }
+
+  &-content {
+    flex: 1 1 auto;
+    overflow: hidden;
+    position: relative;
+    pointer-events: none;
+    margin-inline-end: var(--ds-space-2);
+  }
+
+  .btn-icon {
+    font-size: var(--ds-text-3xl);
+    display: flex;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  &-wrapper {
+    display: flex;
+    flex: 1 1 auto;
+    overflow: hidden;
+    align-items: center;
+    order: 0;
+    padding: 0 var(--ds-space-4);
+    height: 100%;
+    border-radius: 0;
+    z-index: 0;
+    max-width: 100%;
+    cursor: pointer;
+
+    &-utils {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+  }
+
+  &-action-button {
+    --font-size: var(--type-body-size);
+    --custom-emoji-size: calc(var(--font-size) + var(--ds-space-1));
+    height: var(--pc-button-height);
+    border-radius: calc(var(--pc-button-height) / 2);
+    padding: 0 var(--ds-space-4);
+    background-color: var(--primary-color);
+    color: #fff;
+    border: none;
+    outline: none;
+    font-weight: var(--font-weight-bold);
+    line-height: var(--pc-button-height);
+    cursor: pointer;
+    text-decoration: none;
+    max-width: var(--ds-size-160);
+    transition: opacity var(--ds-duration-md) ease;
+
+    @include hover() {
+      background-color: var(--dark-primary-color);
+    }
+
+    &.is-leaving {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &-primary-button {
+    font-size: var(--type-body-size);
+    font-weight: var(--font-weight-bold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(100%);
+    height: var(--pc-button-height);
+    border-radius: calc(var(--pc-button-height) / 2);
+  }
+}
+
+.pinned-message {
+  --pm-item-height: var(--ds-space-10);
+  --pm-row-height: var(--ds-space-5);
+  --pm-media-offset: var(--pm-item-height) + var(--ds-space-1-5);
+  --container-height: var(--pinned-message-height);
+  display: flex;
+  cursor: initial;
+
+  &-wrapper {
+    --ripple-color: var(--light-primary-color);
+    height: var(--ds-space-11);
+    padding: var(--ds-space-0-5) var(--ds-space-1);
+    border-radius: var(--ds-radius-md);
+  }
+
+  &-action {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+
+    &-button {
+      position: absolute;
+      inset-inline-end: 0;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+  }
+
+  &.has-custom-action-button .pinned-message-wrapper {
+    padding-inline-end: var(--action-button-width, var(--ds-space-16));
+  }
+
+  &-content {
+    overflow: visible !important; // * fix blinking in Safari iOS, transform overflow
+    justify-content: flex-end;
+    height: var(--pm-item-height);
+  }
+
+  &-media {
+    width: inherit !important;
+    height: inherit !important;
+
+    &-container {
+      width: var(--pm-item-height);
+      height: var(--pm-item-height);
+      position: absolute;
+      margin-inline-start: calc(var(--ds-space-1) * -1);
+
+      @include animation-level(2) {
+        transition: transform var(--pm-transition);
+      }
+    }
+  }
+
+  &:not(.is-media) &-media-container {
+    transform: scale(0);
+  }
+
+  &-title,
+  &-subtitle {
+    position: relative;
+    height: var(--pm-row-height);
+    min-height: var(--pm-row-height);
+    overflow: visible;
+    transform: translateX(0);
+
+    .is-media & {
+      width: calc(100% - var(--pm-media-offset));
+      transform: translateX(calc(var(--pm-media-offset) * var(--reflect)));
+    }
+
+    @include animation-level(2) {
+      transition: transform var(--pm-transition);
+    }
+  }
+
+  &-title {
+    font-weight: var(--font-weight-bold);
+    margin-bottom: calc(var(--ds-space-0-5) * -1);
+  }
+
+  &-subtitle {
+    .animated-super-row {
+      font-size: var(--type-caption-size);
+      line-height: var(--ds-leading-snug);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .animated-counter {
+    transition: transform var(--pm-transition), opacity var(--pm-transition);
+
+    body.animation-level-0 & {
+      transition: none;
+    }
+
+    &:before {
+      content: "#";
+    }
+
+    &.is-last {
+      transform: scale(0.68);
+      opacity: 0;
+    }
+  }
+
+  .animated-super-row {
+    --translateY: var(--pm-row-height);
+  }
+
+  .pinned-message-media {
+    --translateY: var(--pm-item-height);
+  }
+
+  &.hide ~ .chat-pinlist,
+  &:not(.is-many) ~ .chat-pinlist {
+    display: none;
+  }
+
+  &.is-many {
+    .pinned-message-close {
+      display: none;
+    }
+  }
+
+  &:not(.is-many) {
+    .pinned-message-pinlist {
+      display: none;
+    }
+  }
+
+  .chat[data-type="discussion"] & {
+    .pinned-container-close {
+      display: none !important;
+    }
+  }
+}

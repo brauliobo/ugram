@@ -1,0 +1,267 @@
+@use "sass:string";
+@use "sass:math";
+@use "../../shared" as *;
+@use "../chatVariables" as *;
+
+#column-center {
+	position: absolute;
+	inset: var(--page-chats-padding);
+
+	// `--page-chats-padding` is a JS signal (helpers/updateColumnWidths.ts);
+	// the handheld value (8px) already gives the chat its breathing room
+	// without a SCSS @media override here.
+
+	// #column-center spans the whole middle area; the chat-content plates inside
+	// it (topbar / pinned / chat-input) are capped to --chat-width and centred
+	// via max-width + margin:auto. The macOS/Swift shell upgrades those plates
+	// to --detail-chrome-width while the bubbles align within the responsive
+	// --message-lane-width. (The bubbles scroll container instead fills
+	// the full middle zone so it scrolls edge-to-edge — see .bubbles — but its
+	// messages are likewise centred at --chat-width.) Centre that content in the
+	// space to the right of the docked left bar — at every width above the
+	// floating-drawer range.
+	// #column-center is inset by --page-chats-padding on its right edge, which
+	// alone would centre the chat in [bar, viewport − inset] and leave the right
+	// gap a padding wider than the left; the extra + --page-chats-padding in the
+	// shift compensates so the chat sits symmetrically between the bar and the
+	// viewport edge. JS clamps --chat-width to the same space so it never spills
+	// past the edge. --folders-sidebar-offset (0 normally, 80px when folders
+	// panel is shown) is folded into the left side so chat content stays centered
+	// past the panel too.
+	@include respond-to(no-floating-left-sidebar) {
+		transform: translateX(calc((var(--folders-sidebar-offset) + var(--left-column-width) + var(--page-chats-padding)) / 2 * var(--reflect)));
+		transition: transform var(--transition-standard-out);
+	}
+
+	@include respond-to(no-floating-left-sidebar) {
+		body.is-right-column-shown:not(.right-column-floats) & {
+			transform: translateX(calc((var(--folders-sidebar-offset) + var(--left-column-width) - var(--right-column-width)) / 2 * var(--reflect)));
+			transition: transform var(--transition-standard-in);
+		}
+	}
+
+	// While the user is dragging a sidebar resize handle, the chat should
+	// track the sidebar edge instantly — animating the transform makes the
+	// chat lag behind the pointer.
+	body.resizing-left-sidebar &,
+	body.resizing-right-sidebar & {
+		transition: none !important;
+	}
+
+	@include respond-to(handhelds) {
+		body.is-left-column-shown & {
+			transform: translate3d(100vw, 0, 0);
+			opacity: 0;
+		}
+
+		body.is-right-column-shown & {
+			transform: translate3d(-25vw, 0, 0);
+			opacity: 0;
+		}
+	}
+
+	@include respond-to(floating-left-sidebar) {
+		body.is-left-column-shown & {
+			//transform: translate3d(26.5rem, 0, 0);
+			transform: translate3d(var(--ds-size-420), 0, 0); // + 1px to show left border
+
+			.sidebar-close-button {
+        &:before {
+          transform: rotate(180deg);
+        }
+			}
+		}
+	}
+}
+
+.chats-container {
+	height: 100%;
+}
+
+.chat {
+  --chat-topbar-height: var(--ds-space-12);
+  --chat-input-height-surplus: 0px;
+  --pinned-floating-height: 0px;
+  --chat-padding-top: calc(var(--chat-topbar-height) + var(--chat-chrome-inset, var(--page-chats-padding)) + var(--pinned-floating-height));
+  --chat-padding-bottom: calc(var(--chat-input-height) + var(--chat-chrome-inset, var(--page-chats-padding)) + var(--chat-input-height-surplus));
+  --chat-input-background: var(--surface-color);
+	display: flex !important;
+	width: 100%;
+	align-items: center;
+	flex-direction: column;
+	transition: transform var(--tabs-transition), opacity var(--tabs-transition);
+
+	@include animation-level(0) {
+		transition: none !important;
+	}
+
+  &:not(.active) {
+    opacity: 0;
+    transform: translate3d(calc(var(--ds-size-200) * -1), 0, 0);
+
+    &:last-child {
+      transform: translate3d(var(--ds-size-200), 0, 0);
+    }
+  }
+
+  .drops-container {
+    --padding: var(--ds-space-5);
+    --pinned-floating-height: 0px;
+    top: calc(var(--ds-space-14) + var(--pinned-floating-height) + var(--padding));
+
+    body.is-right-column-shown:not(.right-column-floats) & {
+      inset-inline-end: calc(var(--right-column-width));
+    }
+
+    @include respond-to(handhelds) {
+      --padding: var(--ds-space-2-5);
+    }
+  }
+
+  .drop {
+    max-width: var(--ds-size-696);
+    --wrapper-padding: var(--ds-space-3-5);
+  }
+
+  &.is-search-active {
+    .bubbles-inner:before {
+      content: " ";
+      height: var(--ds-space-15);
+    }
+
+    .is-date {
+      top: calc(var(--chat-padding-top) + var(--ds-space-15));
+    }
+  }
+}
+
+.chat-input-wrapper {
+	--padding-vertical: var(--ds-space-1);
+	--padding-horizontal: var(--ds-space-1);
+	--padding: var(--padding-vertical) var(--padding-horizontal);
+  --button-size: var(--ds-space-10);
+  --button-horizontal-margin: var(--ds-space-1);
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+	width: 100%;
+	max-width: 100%;
+	justify-content: center;
+  background: var(--chat-input-background);
+	border-radius: var(--chat-input-border-radius);
+	min-height: var(--chat-input-height);
+	max-height: var(--ds-size-480);
+	flex: 0 0 auto;
+	position: relative;
+	z-index: 3;
+  box-shadow: $chat-input-box-shadow;
+}
+
+.chat-input-control {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--chat-input-height);
+  z-index: 3;
+  visibility: hidden;
+
+  &:before {
+    opacity: 0;
+  }
+}
+
+.chat-input-control-button {
+  &::before {
+    margin-inline-end: var(--ds-space-2-5);
+  }
+}
+
+// Unified footer plate — `Button.Icon + Button + Button.Icon`, same spacing
+// and sizes as the topbar translation plate. See `controlPlate.tsx`.
+.chat-input-plate {
+  flex: 0 0 auto;
+  // Visible, primary-tinted ripple on the plate buttons, matching the
+  // topbar plates — the inherited global ripple is barely visible.
+  --ripple-color: var(--light-primary-color);
+
+  &-side {
+    flex: 0 0 var(--button-size);
+    height: var(--button-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-center {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-button {
+    width: 100%;
+    max-width: 100%;
+    height: var(--button-size);
+    border-radius: calc(var(--button-size) / 2);
+    padding: 0 var(--ds-space-4);
+    justify-content: center;
+    font-weight: var(--font-weight-bold);
+    @include text-overflow();
+  }
+
+  .btn-icon {
+    flex: 0 0 auto;
+    font-size: var(--ds-text-3xl);
+    width: var(--button-size);
+    height: var(--button-size);
+    color: var(--secondary-text-color);
+
+    &.danger {
+      color: var(--danger-color);
+      --ripple-color: var(--light-danger-color);
+    }
+  }
+}
+
+.selection-wrapper,
+.fake-selection-wrapper {
+	position: absolute;
+	max-width: 100%;
+}
+
+.fake-selection-wrapper {
+  top: 0;
+  inset-inline-start: var(--padding-horizontal);
+  width: calc(100% - (var(--padding-horizontal) * 2));
+}
+
+.selection-wrapper {
+  bottom: 0;
+}
+
+.selection-wrapper,
+.chat-input-control {
+	opacity: 0;
+}
+
+.selection-wrapper {
+  &:before {
+    content: none;
+  }
+
+  // The selection plate now uses the unified `chat-input-plate` layout
+  // (delete icon · "N selected" transparent button · forward icon).
+  .selection-container-count {
+    color: var(--primary-text-color);
+    font-weight: var(--font-weight-bold);
+    white-space: nowrap;
+  }
+
+  // The centre button is neutral here (plain-text count/report label with a
+  // gray hover), so the plate's primary-tinted ripple doesn't match it.
+  .chat-input-plate-button {
+    --ripple-color: var(--original-ripple-color);
+  }
+}

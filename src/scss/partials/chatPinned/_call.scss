@@ -1,0 +1,254 @@
+@use "../../shared" as *;
+
+// Animatable color slots for the call panel's center gradient.
+// Registering them via @property lets the browser interpolate the colors,
+// which means switching state classes cross-fades the gradient (the old
+// TopbarWeave used to animate this over ~250ms).
+@property --pc-c1 {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #0976E3;
+}
+
+@property --pc-c2 {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #2BCEFF;
+}
+
+@property --pc-c3 {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #2BCEFF;
+}
+
+.pinned-call {
+  --container-height: var(--topbar-call-height);
+  --pinned-call-side-btn-width: var(--ds-space-11);
+  --pinned-call-item-radius: var(--ds-radius-3xl);
+  --pc-transition: var(--ds-duration-slow) ease;
+  height: var(--container-height) !important;
+  max-height: var(--container-height) !important;
+  position: absolute;
+  top: 0 !important;
+  // No explicit `width` — see `.pinned-audio`: inherit `.pinned-container`'s
+  // `width: auto` so the plate fills the inset #column-center (capped + centred
+  // by max-width + margin-inline:auto, like `.topbar`). An explicit width spills
+  // past the screen edge on handhelds.
+  max-width: var(--chat-width);
+  margin-inline: auto !important;
+  z-index: 3;
+  color: #fff;
+  cursor: pointer !important;
+  padding: 0 !important;
+  font-size: var(--type-caption-size);
+  background-color: var(--surface-color) !important;
+  border-radius: var(--ds-radius-lg);
+  overflow: hidden;
+
+  transform: translateY(calc(-1 * (var(--topbar-call-height) + var(--chat-chrome-inset, var(--page-chats-padding)))));
+
+  body.is-calling.forwards & {
+    transform: translateY(0);
+  }
+
+  &-wrapper {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-0-5);
+    padding: var(--ds-space-0-5) !important;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .topbar-call {
+    &-side-btn {
+      flex: 0 0 auto;
+      width: var(--pinned-call-side-btn-width) !important;
+      height: 100% !important;
+      padding: 0 !important;
+      margin: 0;
+      border-radius: var(--pinned-call-item-radius) !important;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--ds-text-xl-lg);
+      line-height: 1;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    &-mic-btn {
+      // Default (muted / connecting / etc.) — primary blue.
+      // Overridden to green on `.is-unmuted` below.
+      background-color: var(--primary-color);
+      transition: background-color var(--pc-transition);
+
+      @include hover() {
+        background-color: var(--dark-primary-color) !important;
+      }
+    }
+
+    &-end-btn {
+      background-color: var(--danger-color);
+      transition: background-color var(--pc-transition);
+
+      &.btn-icon {
+        color: #fff;
+      }
+
+      @include hover() {
+        background-color: var(--dark-danger-color) !important;
+      }
+
+      &.endcall {
+        font-size: var(--ds-text-3xl);
+      }
+    }
+
+    &-center {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      border-radius: var(--pinned-call-item-radius);
+      overflow: hidden;
+      font-weight: var(--font-weight-bold);
+      line-height: 1;
+      color: #fff;
+
+      display: flex;
+      align-items: center;
+      padding-inline-start: var(--ds-space-0-5);
+      padding-inline-end: var(--ds-space-2);
+
+      // Default (no state class yet) — blue, same as `.is-muted`.
+      --pc-c1: #0976E3;
+      --pc-c2: #2BCEFF;
+      --pc-c3: #2BCEFF;
+      background: linear-gradient(90deg, var(--pc-c1), var(--pc-c2), var(--pc-c3));
+      transition:
+        --pc-c1 var(--pc-transition),
+        --pc-c2 var(--pc-transition),
+        --pc-c3 var(--pc-transition);
+    }
+
+    &-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin-inline-start: var(--ds-space-1);
+      display: flex;
+      align-items: baseline;
+      gap: var(--ds-space-1);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    &-title,
+    &-status {
+      @include text-overflow();
+      min-width: 0;
+    }
+
+    &-status {
+      opacity: .8;
+      font-weight: var(--font-weight-normal);
+    }
+
+    &-extra {
+      flex: 0 0 auto;
+      margin-inline-start: var(--ds-space-1);
+      display: flex;
+      align-items: center;
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  // Avatar stack inside the gradient bar — borderless so the gradient shows through.
+  .stacked-avatars {
+    --border-color: transparent;
+    --avatar-size: var(--ds-space-4);
+    flex: 0 0 auto;
+  }
+
+  // State-driven gradient colors on the center bar — colors from the old
+  // TopbarWeave. We swap individual color slots (registered via @property
+  // above) so the browser cross-fades between gradients instead of cutting.
+  // Order matters: `.is-rtmp` overrides muted/unmuted; `.is-connecting`
+  // overrides everything.
+  &.is-unmuted .topbar-call-center {
+    --pc-c1: #52CE5D;
+    --pc-c2: #00B1C0;
+    --pc-c3: #00B1C0;
+  }
+
+  &.is-muted .topbar-call-center {
+    --pc-c1: #0976E3;
+    --pc-c2: #2BCEFF;
+    --pc-c3: #2BCEFF;
+  }
+
+  &.is-muted-by-admin .topbar-call-center {
+    --pc-c1: #F05459;
+    --pc-c2: #766EE9;
+    --pc-c3: #57A4FE;
+  }
+
+  &.is-rtmp .topbar-call-center {
+    --pc-c1: #4588E3;
+    --pc-c2: #976FFF;
+    --pc-c3: #E46ACE;
+  }
+
+  &.is-connecting .topbar-call-center {
+    --pc-c1: #8599aa;
+    --pc-c2: #8599aa;
+    --pc-c3: #8599aa;
+  }
+
+  // Mic button color: green when actively unmuted, primary otherwise.
+  &.is-unmuted .topbar-call-mic-btn {
+    background-color: #54B655;
+
+    @include hover() {
+      background-color: #4D9F4C !important;
+    }
+  }
+
+  .peer-title {
+    white-space: nowrap;
+  }
+
+  .group-call-description,
+  .call-description,
+  .rtmp-description {
+    white-space: nowrap;
+    opacity: .8;
+    font-weight: var(--font-weight-normal);
+  }
+
+  .call-description-duration {
+    font-weight: var(--font-weight-bold);
+    opacity: 1;
+  }
+}
+
+.pinned-remove-fee {
+  --container-height: var(--pinned-fee-height);
+
+  &-text {
+    font-size: var(--type-caption-size);
+    text-align: center;
+    color: var(--secondary-text-color);
+    margin-bottom: var(--ds-space-0-5);
+  }
+
+  &-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    height: 100%;
+  }
+}

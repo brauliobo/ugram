@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-const read = (path) => readFileSync(resolve(process.cwd(), path), 'utf8');
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
+const read = (path) => readFileOrBundle(path);
 const baseSource = read('src/scss/base.scss');
+const tokensSource = read('src/scss/components/_tokens.scss');
 const transitionSource = read('src/scss/partials/_transition.scss');
 const rowSource = read('src/scss/partials/_row.scss');
 const checkboxSource = read('src/scss/partials/_checkbox.scss');
@@ -10,12 +10,16 @@ const switchSource = read('src/components/staticSwitch.module.scss');
 describe('shared visual contracts', () => {
     it('centralizes faster motion and quarter-rem spacing tokens', () => {
         expect(baseSource).toContain('--motion-easing-standard:');
-        expect(baseSource).toContain('--motion-duration-fast: 120ms;');
-        expect(baseSource).toContain('--motion-duration-standard: 160ms;');
+        expect(baseSource).toContain('--motion-duration-fast: var(--ds-duration-fast);');
+        expect(tokensSource).toContain('--ds-duration-fast: 120ms;');
+        expect(baseSource).toContain('--motion-duration-standard: var(--ds-duration-normal);');
+        expect(tokensSource).toContain('--ds-duration-normal: 140ms;');
         expect(baseSource).toContain('--transition-standard-in-time: var(--motion-duration-standard);');
         expect(baseSource).toContain('--transition-standard-out-time: var(--motion-duration-fast);');
-        expect(baseSource).toContain('--spacing-1: .25rem;');
-        expect(baseSource).toContain('--spacing-4: 1rem;');
+        expect(baseSource).toContain('--spacing-1: var(--ds-space-1);');
+        expect(tokensSource).toContain('--ds-space-1: .25rem;');
+        expect(baseSource).toContain('--spacing-4: var(--ds-space-4);');
+        expect(tokensSource).toContain('--ds-space-4: 1rem;');
         expect(rowSource).toContain('padding-block: var(--spacing-2);');
         expect(rowSource).toContain('padding-inline: var(--spacing-4);');
     });

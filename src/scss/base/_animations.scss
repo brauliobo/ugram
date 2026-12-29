@@ -1,0 +1,448 @@
+@use "sass:string";
+@use "../shared" as *;
+
+@keyframes thumbnail-fade-in-opacity {
+  0% {
+    opacity: 0;
+  }
+
+  to {
+    opacity: .8;
+  }
+}
+
+@keyframes fade-in-opacity {
+  0% {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out-opacity {
+  0% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in-backwards-opacity {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out-backwards-opacity {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-opacity-fade-out-opacity {
+  0% {
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.toasts-container {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  padding: var(--ds-space-2) var(--ds-space-4);
+  background-color: rgba(0, 0, 0, .66);
+  color: #fff;
+  font-size: var(--ds-text-xl);
+  border-radius: $border-radius-medium;
+  max-width: string.unquote('min(var(--ds-size-480), calc(100vw - var(--ds-space-8)))');
+  opacity: 0;
+  backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
+  pointer-events: all;
+  word-break: break-word;
+
+  &.is-visible {
+    opacity: 1;
+  }
+
+  @include animation-level(2) {
+    transition: opacity var(--transition-standard-in);
+  }
+
+  b {
+    color: inherit;
+  }
+
+  a {
+    color: #60a5e9!important;
+    cursor: pointer;
+  }
+}
+
+hr {
+  width: 100%;
+  border: none;
+  border-top: var(--ds-border);
+  margin: 0;
+  padding-bottom: var(--ds-space-2);
+}
+
+b {
+  // color: var(--primary-text-color);
+  font-weight: var(--font-weight-bold);
+}
+
+.avatar-edit {
+  position: relative;
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+
+  &.is-forum {
+    border-radius: var(--avatar-border-radius-forum);
+  }
+
+  &-canvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(var(--avatar-color-top), var(--avatar-color-bottom));
+  }
+
+  html.no-touch body.animation-level-2 & {
+    .avatar-edit-icon {
+      transform: translateY(-50%) translateX(-50%) scale(1);
+      transition: transform var(--ds-duration-md) ease-in-out;
+    }
+
+    &:hover {
+      .avatar-edit-icon {
+        transform: translateY(-50%) translateX(-50%) scale(1.2);
+      }
+    }
+  }
+
+  &-icon {
+    position: absolute;
+    font-size: var(--ds-text-7xl);
+	  line-height: 1;
+    width: var(--ds-space-12);
+    height: var(--ds-space-12);
+    top: 50%;
+    left: 50%;
+    transform: translateY(-50%) translateX(-50%);
+    z-index: 2;
+    color: #fff;
+  }
+
+  .avatar-placeholder {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    filter: brightness(0.7);
+  }
+}
+
+.missing-icon {
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+
+  &-path {
+    fill: currentColor;
+  }
+}
+
+.select-wrapper {
+  max-height: var(--ds-size-384);
+  /* height: auto; */
+  position: absolute;
+  width: 100%;
+  top: calc(100% + var(--ds-space-2));
+  left: 0;
+  overflow: hidden;
+  background-color: var(--surface-color);
+  z-index: 3;
+  border-radius: $border-radius-medium;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  transition: opacity var(--ds-duration-md) ease-out, transform var(--ds-duration-md) ease-out;
+  transform: scale(.95);
+  transform-origin: top center;
+  opacity: 0;
+
+  &.active {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  ul {
+    margin: var(--ds-space-2) 0;
+  }
+
+  li {
+    /* display: flex; */
+    align-items: center;
+    padding: 0 var(--ds-space-4);
+    justify-content: space-between;
+    height: var(--ds-space-12);
+    cursor: pointer;
+    /* font-weight: 500; */
+
+    text-align: start;
+    display: grid;
+    grid-template-columns: calc(var(--ds-space-6-5) + var(--ds-space-8)) 1fr var(--ds-size-80);
+
+    @include hover-background-effect();
+  }
+
+  // +2 px bc of whitespace
+  .emoji {
+    height: var(--ds-space-6-5);
+    width: var(--ds-space-6-5);
+    font-size: var(--ds-text-3xl);
+    line-height: 1;
+  }
+
+  .scrollable {
+    position: relative;
+  }
+}
+
+.phone-code {
+  color: $placeholder-color;
+  text-align: end;
+}
+
+// `.auth-image`, `.phone-edit`, `.phone-wrapper` used to live here; they're now
+// scoped to the auth flow in `src/pages/authFlow.module.scss`.
+
+.emoji-native {
+  display: inline !important;
+  //line-height: 1em;
+  //font-size: 1em;
+
+  font-family: apple color emoji,segoe ui emoji,noto color emoji,android emoji,emojisymbols,emojione mozilla,twemoji mozilla,segoe ui symbol;
+  vertical-align: unset !important;
+  line-height: 1 !important;
+  // vertical-align: text-top !important;
+}
+
+// non-Retina device
+@media
+not screen and (-webkit-min-device-pixel-ratio: 2),
+not screen and (   min--moz-device-pixel-ratio: 2),
+not screen and (     -o-min-device-pixel-ratio: 2/1),
+not screen and (        min-device-pixel-ratio: 2),
+not screen and (                min-resolution: 192dpi),
+not screen and (                min-resolution: 2dppx) {
+  html:not(.is-safari) {
+    .emoji-native {
+      margin-inline-end: var(--ds-space-1-25) !important;
+    }
+
+    avatar-element .emoji-native {
+      margin-inline-end: 0 !important;
+    }
+  }
+}
+
+.emoji-image {
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
+  // margin: 0 .125rem;
+
+  display: inline-block;
+  /* width: 100%;
+  height: 100%; */
+  max-width: 100%;
+  max-height: 100%;
+  vertical-align: middle;
+}
+
+[contenteditable=true] {
+  user-select: text;
+  outline: none;
+  cursor: text;
+  white-space: pre-wrap;
+  // * Blink/WebKit set this on editables in their UA stylesheet, Gecko doesn't:
+  // * without it an unbreakable run (a long digit sequence, a word) overflows the
+  // * field in Firefox instead of wrapping (bugs.telegram.org/c/63932)
+  overflow-wrap: break-word;
+
+  .custom-emoji {
+    display: inline-block;
+    margin-bottom: calc(var(--ds-space-0-5) * -1); // compensate difference in sizes
+    // color: transparent;
+
+    &:before {
+      content: none;
+      // display: inline;
+    }
+  }
+}
+
+.sticky_sentinel {
+  position: absolute;
+  left: 0;
+  right: 0; /* needs dimensions */
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.super-stickers {
+  width: 100%;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, var(--esg-sticker-size)); // 64px
+	// grid-column-gap: 1px;
+	justify-content: space-between;
+}
+
+.super-sticker {
+  @include hover-background-effect() {
+    border-radius: $border-radius-medium;
+  }
+
+  /* &:nth-child(5n+5) {
+    margin-inline-end: 0;
+  } */
+
+  /* > img, > .lottie {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  > img {
+    object-fit: contain;
+
+    @include animation-level(2) {
+      animation: fade-in-opacity .2s ease forwards;
+    }
+  } */
+}
+
+.fade-in-transition {
+  opacity: 1;
+
+  @include animation-level(2) {
+    transition: opacity var(--ds-duration-md) ease-in-out;
+  }
+}
+
+/* .fade-in-new {
+  opacity: 1;
+  transition: opacity .2s ease-in-out;
+
+  &.not-yet {
+    opacity: 0;
+  }
+} */
+
+// .message .audio .preloader-container {
+// 	@include respond-to(handhelds) {
+// 		width: 30px;
+// 		height: 30px;
+// 		left: 2px;
+// 	}
+// }
+
+.content-empty {
+  color: var(--secondary-text-color);
+}
+
+// .message,
+// [contenteditable],
+// input {
+//   &::selection {
+//     background: var(--selection-background-color);
+//   }
+// }
+
+.selection:after {
+  content: " ";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.input-something {
+  display: inline-block;
+}
+
+.input-selectable {
+  position: relative;
+}
+
+@keyframes grow-icon {
+  0% {
+    transform: scale(.5);
+    opacity: .8;
+  }
+
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hide-icon {
+  from {
+    transform: scale(1);
+    opacity: .4;
+  }
+
+  to {
+    transform: scale(.5);
+    opacity: 0;
+  }
+}
+
+.popup-disable-password,
+.popup-skip-email {
+  .popup-description {
+    max-width: var(--ds-size-280);
+  }
+}

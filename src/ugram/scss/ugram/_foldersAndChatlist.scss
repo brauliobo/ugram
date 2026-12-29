@@ -1,0 +1,125 @@
+html.is-ugram-ux-swift {
+  #folders-sidebar {
+    --folders-sidebar-surface: var(--ugram-shell-sidebar-background);
+  }
+
+  #folders-sidebar .folders-sidebar__scrollable {
+    padding-block: var(--ds-space-1-5);
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item {
+    --size: var(--ds-space-6-5);
+    width: calc(100% - var(--ds-space-2-5));
+    height: var(--ds-space-14-5);
+    min-height: var(--ds-space-14-5);
+    margin: var(--ds-space-0-5) var(--ds-space-1);
+    padding-block: var(--ds-space-1);
+    gap: var(--ds-space-0-5);
+    border-radius: var(--ds-radius-lg);
+    font-size: var(--ds-text-2xs);
+    line-height: var(--ds-leading-tight);
+    font-weight: 500;
+    letter-spacing: var(--ds-tracking-tight);
+    transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item-name {
+    max-width: calc(100% - var(--ds-space-2));
+  }
+
+  #folders-sidebar .folders-sidebar__folder-item-badge {
+    top: var(--ds-space-0-75);
+    inset-inline-end: var(--ds-space-0-5);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--ds-space-4-5);
+    height: var(--ds-space-4-5);
+    padding: 0 var(--ds-space-1);
+    border-radius: var(--ds-radius-pill);
+    font-size: var(--ds-text-2xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1 !important;
+    box-shadow: 0 0 0 var(--ds-space-0-5) var(--folders-sidebar-surface);
+  }
+
+  #folders-sidebar .folders-sidebar__menu-button {
+    width: calc(100% - var(--ds-space-2-5));
+    height: var(--ds-space-10-5);
+    min-height: var(--ds-space-10-5);
+    margin: var(--ds-space-1) var(--ds-space-1) var(--ds-space-1-5);
+    border-radius: var(--ds-radius-lg);
+  }
+
+  .chatlist-chat {
+    border-radius: var(--ds-radius-lg);
+    contain: layout style;
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+  }
+
+  .chatlist-chat .message-time {
+    font-size: var(--ds-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.ugram-shell-list-pane, #column-left) .main-search-sidebar-header {
+    box-sizing: border-box;
+    min-height: var(--ugram-shell-toolbar-height);
+    height: var(--ugram-shell-toolbar-height);
+    padding: 0 var(--ds-space-3) !important;
+    gap: var(--ds-space-2);
+
+    > .input-search {
+      --height: var(--ugram-shell-search-height);
+      min-width: 0;
+      margin-inline: 0;
+    }
+
+    > .input-search .input-search-input {
+      border: var(--ds-border-width-hairline) solid rgba(var(--primary-text-color-rgb), .07);
+      border-radius: var(--ds-radius-pill);
+      background-color: rgba(var(--primary-text-color-rgb), .06);
+      font-size: var(--ds-text-lg);
+      line-height: var(--ds-leading-relaxed);
+      transition: border-color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard);
+
+      &:focus {
+        border-color: rgba(var(--primary-color-rgb), .55);
+        background-color: rgba(var(--primary-text-color-rgb), .09);
+      }
+    }
+
+    > .sidebar-emoji-status,
+    > .sidebar-lock-button,
+    > .sidebar-header__avatar {
+      display: inline-flex;
+      flex: 0 0 var(--ugram-shell-search-height);
+      align-items: center;
+      justify-content: center;
+      width: var(--ugram-shell-search-height);
+      height: var(--ugram-shell-search-height);
+      margin: 0 !important;
+      padding: 0;
+      line-height: 1;
+    }
+
+    > .sidebar-emoji-status .sidebar-emoji-status-emoji,
+    > .sidebar-header__avatar .avatar {
+      position: static;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      top: auto;
+      left: auto;
+      inset: auto;
+      transform: none;
+    }
+  }
+
+  #column-right .sidebar-header {
+    min-height: var(--ugram-shell-toolbar-height);
+    height: var(--ugram-shell-toolbar-height);
+    border-block-end: var(--ds-border-divider);
+  }
+}

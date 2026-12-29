@@ -12,7 +12,11 @@ describe('chat-open SWR contract', () => {
     const dialogs = readFileSync(resolve('src/lib/appDialogsManager.js'), 'utf8');
     expect(input).toContain('readChatChromeSnapshot');
     expect(chat).toContain('applyChatPeerSnapshot');
-    const bubbles = readFileSync(resolve('src/components/chat/bubbles.js'), 'utf8');
+    const bubbles = [
+      readFileSync(resolve('src/components/chat/bubbles.js'), 'utf8'),
+      readFileSync(resolve('src/components/chat/bubbles/historyLoader.js'), 'utf8'),
+      readFileSync(resolve('src/components/chat/bubbles/peerSetup.js'), 'utf8')
+    ].join('\n');
     expect(bubbles).toContain('readLocalHistoryForRequest');
     expect(bubbles).toContain('paintHistoryResult');
     expect(bubbles).toContain('attachHistorySkeleton');

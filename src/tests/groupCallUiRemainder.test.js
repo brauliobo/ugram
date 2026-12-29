@@ -1,7 +1,6 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
-const read = (file) => readFileSync(resolve(process.cwd(), file), 'utf8');
+const read = (file) => readFileOrBundle(file);
 
 describe('group call UI remainder contracts', () => {
   it('keeps join-as selection in a dedicated Vapor popup and forwards the saved identity', () => {

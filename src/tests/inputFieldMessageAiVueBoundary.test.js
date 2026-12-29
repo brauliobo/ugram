@@ -75,11 +75,13 @@ describe('inputFieldMessage native Vue AI-button boundary', () => {
   it('uses native keyboard semantics and logical RTL placement', () => {
     const component = read('src/components/chat/inputState/AiEditorButton.vue');
     const styles = read('src/scss/partials/_simpleMessageInput.scss');
+    const tokens = read('src/scss/components/_tokens.scss');
 
     expect(component).toContain('button.chat-input-ai-editor-button.btn-icon(');
     expect(component).toContain('type="button"');
     expect(component).toContain('aria-hidden="true"');
-    expect(styles).toContain('inset-inline-end: 1rem');
+    expect(styles).toContain('inset-inline-end: var(--ds-space-4)');
+    expect(tokens).toContain('--ds-space-4: 1rem;');
     expect(styles).toContain('display: contents');
   });
 });

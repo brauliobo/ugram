@@ -1,8 +1,9 @@
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const root = process.cwd();
-const read = file => readFileSync(resolve(root, file), 'utf8');
+const read = (file) => readFileOrBundle(file);
 const components = [
   'src/components/vueTabs/AutoDownloadSettingsTab.vue',
   'src/components/vueTabs/DataStorageTab.vue',
@@ -35,14 +36,21 @@ describe('Data and Storage pure Vapor ownership', () => {
 
   it('registers all four routes as pure Vapor leaves', () => {
     const registry = read('src/components/solidJsTabs/tabs.js');
-    const start = registry.indexOf('export const AppAutoDownloadPhotoTab');
-    const end = registry.indexOf('export const AppRemovedUsersTab', start);
-    const routes = registry.slice(start, end);
+    const helperStart = registry.indexOf('function createAutoDownloadTab');
+    const helperEnd = registry.indexOf('export const AppNotificationsTab', helperStart);
+    const helper = registry.slice(helperStart, helperEnd);
+    const routesStart = registry.indexOf('export const AppAutoDownloadPhotoTab');
+    const routes = registry.slice(routesStart);
 
-    expect(routes.match(/vapor: true/g)).toHaveLength(4);
-    expect(routes.match(/AutoDownloadSettingsTab\.vue/g)).toHaveLength(3);
-    expect(routes).toContain('import(\'../vueTabs/DataStorageTab.vue\')');
-    expect(routes).not.toMatch(/dataAndStorage\/(?:index|storageQuota)|\.jsx\b|\bmountVue\b/);
+    expect(helper).toContain('vapor: true');
+    expect(helper).toContain("import('@components/vueTabs/AutoDownloadSettingsTab.vue')");
+    expect(routes).toContain("export const AppAutoDownloadPhotoTab = createAutoDownloadTab('AutoDownloadPhotos', 'photo');");
+    expect(routes).toContain("export const AppAutoDownloadVideoTab = createAutoDownloadTab('AutoDownloadVideos', 'video');");
+    expect(routes).toContain("export const AppAutoDownloadFileTab = createAutoDownloadTab('AutoDownloadFiles', 'file');");
+    expect(routes).toContain('export const AppDataAndStorageTab = scaffoldVueTab({');
+    expect(routes).toContain('vapor: true');
+    expect(routes).toContain("import('@components/vueTabs/DataStorageTab.vue')");
+    expect(helper + routes).not.toMatch(/dataAndStorage\/(?:index|storageQuota)|\.jsx\b|\bmountVue\b/);
   });
 
   it('has no files or registry consumers for the removed Solid owners', () => {

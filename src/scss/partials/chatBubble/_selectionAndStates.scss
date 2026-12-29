@@ -1,0 +1,658 @@
+@use "sass:string";
+@use "sass:math";
+@use "../../shared" as *;
+@use "../chatVariables" as *;
+@use "../mediaSizing" as *;
+
+.bubble {
+  &.is-gesturing-reply {
+    transform: translateX(0);
+
+    &.animating.backwards {
+      transition: transform var(--transition-standard-out);
+    }
+
+    .bubble-gesture-reply-icon {
+      width: var(--message-beside-button-size);
+      height: var(--message-beside-button-size);
+      position: absolute;
+      top: 50%;
+      right: var(--message-beside-button-margin);
+      transform: translateY(-50%);
+      color: #fff;
+      border-radius: 50%;
+      background-color: var(--message-highlighting-color);
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-50%) scale(0.6);
+      visibility: hidden;
+      font-size: var(--ds-text-xl-lg) !important;
+
+      @include animation-level(2) {
+        transition: transform var(--ds-duration-xs) ease-in-out;
+      }
+
+      &.is-visible {
+        visibility: visible;
+        // opacity: 1;
+        transform: translateY(-50%) scale(1);
+      }
+
+      // fade the icon out on release instead of dropping it in a single frame (it fades IN via the
+      // inline opacity ramp during the swipe, so match that on the way out)
+      &.is-hiding {
+        opacity: 0 !important;
+
+        @include animation-level(2) {
+          transition: opacity var(--transition-standard-out);
+        }
+      }
+    }
+  }
+
+  &.is-highlighted,
+  &.is-selected,
+  /* .bubbles.is-selecting */ & {
+    &:after {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      /* top: 0;
+      bottom: 0; */
+      top: -#{$bubble-overflow};
+      bottom: -#{$bubble-overflow};
+      content: " ";
+      z-index: -1;
+    }
+  }
+
+  /* &.is-highlighted, &.is-selected {
+    &:not(.is-group-last):after {
+      height: calc(100% + #{$bubble-overflow}) !important;
+    }
+
+    & + &:not(.is-group-last) {
+      &:after {
+        top: .125rem !important;
+        height: calc(100% - #{$bubble-overflow}) !important;
+      }
+    }
+  } */
+
+  // ! if turn this on, there will be an empty space
+  /* &.is-highlighted, &.is-selected {
+    &.is-group-last:after {
+      bottom: #{$bubble-overflow} !important;
+    }
+  } */
+
+  &.is-highlighted:after {
+    //background-color: rgba(0, 132, 255, .3);
+    background-color: var(--message-highlighting-color);
+
+    body:not(.animation-level-0) & {
+      animation: bubbleSelected var(--ds-duration-ambient) linear;
+    }
+  }
+
+  &.is-first-unread {
+    @include respond-to(handhelds) {
+      max-width: unset;
+    }
+
+    &:before {
+      content: var(--unread-messages-text);
+      height: var(--ds-space-7-5);
+      margin-bottom: $bubble-overflow-big;
+      margin-left: -50%;
+      margin-right: -50%;
+      width: 200vw;
+      text-align: center;
+      color: var(--primary-color);
+      line-height: var(--ds-space-7-5);
+      font-weight: var(--font-weight-bold);
+      font-size: var(--type-secondary-size);
+      background-color: var(--surface-color);
+      z-index: 2;
+      position: relative;
+    }
+
+    &.is-highlighted,
+    &.is-selected {
+      &:after {
+        top: calc(#{$bubble-overflow} + 30px);
+      }
+    }
+  }
+
+  &.is-selected {
+    &:after {
+      background-color: var(--message-highlighting-color);
+    }
+
+    body:not(.animation-level-0) & {
+      &:after {
+        animation: fade-in-opacity var(--ds-duration-md) linear forwards;
+      }
+
+      &.backwards:after {
+        animation: fade-in-backwards-opacity var(--ds-duration-md) linear forwards;
+      }
+    }
+  }
+
+  //&.is-highlighted:after, &.is-first-unread:before, &.is-selected:after {
+  &:after,
+  &:before {
+    width: 100vw;
+    display: block;
+  }
+
+  &.is-multiple-documents {
+    &:before,
+    &:after {
+      display: none;
+    }
+
+    .user-avatar {
+      z-index: 2;
+    }
+  }
+
+  .replies-footer + .poll-message .poll-footer-button {
+    border-radius: 0 !important;
+  }
+
+  &-select-checkbox {
+    z-index: 3;
+    position: absolute;
+    inset-inline-start: 0;
+    display: flex;
+    margin: 0;
+
+    .checkbox-box-border {
+      border-color: var(--message-checkbox-border-color);
+    }
+
+    .checkbox-box-background {
+      background-color: var(--message-checkbox-color);
+    }
+
+    .checkbox-box-check {
+      use {
+        stroke-width: 3.5;
+      }
+    }
+  }
+
+  & > &-select-checkbox {
+    //bottom: .75rem; // * by avatar
+    bottom: var(--ds-space-1-25); // * by middle of one-line message
+    /* left: 0;
+    top: 50%;
+    transform: translateY(-50%); */
+    .checkbox-box {
+      box-shadow: 0px 0px var(--ds-space-0-75) 0px rgba(0, 0, 0, .4);
+    }
+  }
+
+  .bubbles.is-selecting &:not(.is-album) {
+    .audio,
+    .document,
+    .attachment,
+    poll-element {
+      pointer-events: none !important;
+    }
+  }
+
+  // ! hide context menu for media on android
+  .bubbles.is-selecting & {
+    img,
+    video,
+    a {
+      pointer-events: none;
+    }
+  }
+
+  &-content {
+    //min-width: 60px;
+    min-width: 0;
+    max-width: 100%;
+    border-start-start-radius: var(--border-start-start-radius);
+    border-start-end-radius: var(--border-start-end-radius);
+    border-end-start-radius: var(--border-end-start-radius);
+    border-end-end-radius: var(--border-end-end-radius);
+    box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 rgba(16, 35, 47, .15);
+    position: relative;
+    // display: flex;
+    // flex-direction: column-reverse;
+    // align-items: flex-start;
+    z-index: 2;
+    user-select: none;
+    background-color: var(--message-background-color);
+
+    body.animation-level-0 & {
+      transition: none;
+    }
+
+    /* html.no-touch .bubbles:not(.is-selecting) &,
+    html.is-touch .bubbles.is-selecting:not(.no-select) & {
+      user-select: text;
+    } */
+    html.no-touch body:not(.no-select) .bubbles:not(.is-selecting) &,
+    html.is-touch body:not(.no-select) .bubbles.is-selecting & { // * need no-select on body because chat-input transforms in channels
+      user-select: text;
+    }
+
+    &.hover-reaction-visible {
+      .bubble-beside-button {
+        transform: translateX(calc(var(--ds-space-4-5) * var(--reflect)));
+
+        .bubble.is-out & {
+          transform: translateX(calc(calc(var(--ds-space-4-5) * -1) * var(--reflect)));
+
+          &.goto-original {
+            transform: translateX(calc(calc(var(--ds-space-4-5) * -1) * var(--reflect))) rotate(180deg);
+          }
+        }
+      }
+    }
+
+    &.is-clickable {
+      cursor: pointer;
+    }
+
+    &-background {
+      background-color: inherit;
+      border-radius: inherit;
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+  }
+
+  &-hover-reaction {
+    --size: var(--ds-space-7-5);
+    --offset: calc(var(--size) * -.75);
+    position: absolute;
+    inset-inline-end: var(--offset);
+    // bottom: -.0625rem;
+    bottom: 0;
+    width: var(--size);
+    height: var(--ds-space-6-5);
+    border-radius: var(--size);
+    z-index: 2;
+    background-color: var(--surface-color);
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--menu-box-shadow);
+
+    @include animation-level(2) {
+      transition: opacity var(--btn-corner-transition), transform var(--btn-corner-transition);
+    }
+
+    &.is-visible {
+      &.forwards {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    &-sticker {
+      width: var(--ds-space-4-5);
+      height: var(--ds-space-4-5);
+      position: relative;
+    }
+  }
+
+  &-slot {
+    &-part {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  /* &.with-beside-button &-content {
+    @include respond-to(handhelds) {
+      max-width: calc(100% - var(--message-handhelds-margin)) !important;
+    }
+  } */
+
+  /* &.with-beside-button &-content {
+    margin-right: calc(var(--message-beside-button-margin) * -1);
+  } */
+
+  &.service {
+    max-width: var(--chat-width);
+
+    .bubble-content {
+      margin: 0 auto;
+      max-width: 100%;
+      box-shadow: none;
+    }
+  }
+
+  &.is-date {
+    position: sticky;
+    top: calc(var(--chat-padding-top) + #{$bubble-overflow-big});
+    padding-bottom: #{$bubble-overflow-big + $bubble-margin};
+    z-index: 2;
+    transition: opacity var(--ds-duration-slower) ease;
+    opacity: .99999; // for safari
+    pointer-events: none;
+    font-weight: var(--font-weight-bold);
+
+    &:before,
+    &:after {
+      display: none;
+    }
+
+    body.animation-level-0 & {
+      transition: none;
+    }
+
+    &.is-sticky {
+      opacity: .00001; // for safari
+
+      .bubbles-inner:not(.is-scrolling) & {
+        .bubble-content {
+          cursor: default;
+        }
+      }
+    }
+
+    .can-click-date & .bubble-content {
+      cursor: pointer;
+      pointer-events: all;
+    }
+
+    .bubbles:not(.has-sticky-dates) & {
+      visibility: hidden;
+    }
+
+    .bubbles.has-sticky-dates &.is-fake {
+      display: none;
+    }
+
+    &.is-fake {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100%;
+      transform: translateX(-50%);
+      opacity: 1 !important;
+      transition: none !important;
+      visibility: visible !important;
+    }
+  }
+
+  &-beside-button {
+    position: absolute;
+    inset-inline-end: var(--message-beside-button-margin);
+    bottom: 0;
+    width: var(--message-beside-button-size);
+    height: var(--message-beside-button-size);
+    font-size: var(--ds-text-3xl);
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    color: var(--badge-text-color);
+    border-radius: 50%;
+    //background: rgba(0, 0, 0, .16);
+    background: var(--message-highlighting-color);
+    cursor: pointer;
+    transform: translateX(0);
+    user-select: none;
+
+    &--not-last {
+      transform: unset !important;
+    }
+
+    &-top {
+      inset-block: var(--ds-space-1-5) auto;
+    }
+
+    html.no-touch &.with-hover {
+      opacity: 0;
+    }
+
+    html.no-touch body.animation-level-2 & {
+      transition: opacity var(--ds-duration-md) ease-in-out, transform var(--ds-duration-md) ease-in-out;
+    }
+
+    &--transcribe {
+      font-size: var(--ds-text-2xl);
+    }
+
+    &--lifted {
+      bottom: calc(var(--message-beside-button-size) + var(--ds-space-1));
+    }
+
+    .with-beside-replies &--lifted {
+      bottom: 0;
+      inset-inline-end: calc(var(--message-beside-button-margin) - var(--message-beside-button-size) - var(--ds-space-1));
+    }
+  }
+
+  &-view-button {
+    --ripple-color: rgba(var(--peer-color-rgb), .1);
+    border-radius: var(--ds-radius-sm);
+    // color: var(--message-primary-color);
+    color: rgb(var(--peer-color-rgb));
+    height: var(--ds-space-10);
+    margin: 0 var(--ds-space-2) var(--ds-space-1);
+    width: calc(100% - var(--ds-space-4-5));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none !important;
+    padding: 0 var(--ds-space-1-5);
+    background-color: rgba(var(--peer-color-rgb), .1);
+
+    &-text {
+      @include text-overflow(true);
+    }
+
+    @include hover() {
+      background-color: rgba(var(--peer-color-rgb), .2);
+    }
+
+    .message & {
+      margin: var(--ds-space-1-5) 0 calc(var(--ds-space-1-5) * -1);
+      width: 100%;
+      max-width: 100%;
+
+      @include text-overflow(true);
+    }
+  }
+
+  @include hover() {
+    .bubble-beside-button {
+      opacity: 1;
+    }
+  }
+
+  .forward {
+    font-size: var(--ds-text-2xl);
+  }
+
+  .summarize {
+    position: sticky;
+    // --chat-padding-top clears the topbar + floating plates so the sticky button
+    // isn't hidden behind them (same baseline as sticky .is-date labels).
+    top: calc(var(--chat-padding-top) + var(--ds-space-2));
+    // bottom: calc(var(--message-beside-button-size) + var(--message-beside-button-margin));
+    // inset-inline-end: var(--message-beside-button-margin);
+
+    &-container {
+      position: absolute;
+      top: 0;
+      bottom: calc(var(--message-beside-button-margin) * -1);
+      inset-inline-end: var(--message-beside-button-margin);
+
+      &.is-last-button {
+        bottom: 0;
+      }
+    }
+  }
+
+  &.is-group-last {
+    margin-bottom: #{$bubble-margin-big};
+
+    &:after {
+      bottom: -#{$bubble-overflow-big};
+    }
+
+    .bubbles-inner.is-chat &.is-in {
+      > .bubble-select-checkbox {
+        bottom: var(--ds-space-0-75);
+      }
+    }
+  }
+
+  &.is-group-first {
+    &:after {
+      top: -#{$bubble-overflow-big};
+    }
+  }
+
+  &:not(.forwarded):not(.must-have-name) {
+    &:not(.is-group-first) {
+      .name {
+      // .bubble-content > .name,
+      // .document-wrapper > .name {
+        display: none;
+      }
+    }
+  }
+
+  &:not(.forwarded) {
+    &:not(.is-group-first) {
+      .name-first-line {
+        display: none;
+      }
+    }
+  }
+
+  &.photo,
+  &.video {
+    .bubble-content {
+      max-width: 100%;
+    }
+  }
+
+  &.emoji-big .emoji-image {
+    height: var(--ds-space-4-5);
+    width: var(--ds-space-4-5);
+    vertical-align: bottom;
+  }
+
+  .thumbnail {
+    position: absolute;
+  }
+
+  .canvas-thumbnail {
+    border-radius: inherit;
+  }
+
+  .canvas-dots {
+    z-index: 1;
+  }
+
+  &.emoji-big {
+    --emoji-size: var(--ds-space-4);
+    font-size: 0;
+
+    .bubble-content {
+      line-height: 1;
+    }
+
+    .attachment {
+      --custom-emoji-size: var(--emoji-size);
+      border-radius: 0 !important;
+
+      .emoji-image {
+        width: var(--emoji-size);
+        height: var(--emoji-size);
+        max-width: var(--ds-space-16);
+        max-height: var(--ds-space-16);
+      }
+
+      .custom-emoji,
+      .emoji {
+        display: inline-block;
+      }
+    }
+
+    &:not(.sticker) {
+      .attachment {
+        padding-top: var(--ds-space-1);
+        padding-bottom: var(--ds-space-5);
+        //max-width: fit-content!important;
+        max-height: fit-content!important;
+
+        display: block;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: var(--emoji-size);
+
+        .emoji-native {
+          height: auto;
+          width: auto;
+        }
+      }
+
+      .message {
+        margin-top: calc(var(--ds-space-4-5) * -1);
+      }
+
+      .bubble-content {
+        max-width: string.unquote('min(#{$media-message-max-width}, 100%)');
+      }
+    }
+  }
+
+  &.just-media {
+    --message-time-background: var(--message-highlighting-color);
+
+    .bubble-content {
+      background: none!important;
+      box-shadow: none;
+    }
+
+    img {
+      object-fit: contain;
+    }
+
+    .time {
+      inset-inline-end: 0;
+    }
+  }
+
+  &.sticker,
+  &.emoji-big:not(.sticker) {
+    .bubble-content {
+      align-self: flex-start;
+    }
+
+    .message {
+      position: relative !important;
+      margin-left: auto;
+      right: 0 !important;
+    }
+  }
+
+  &.sticker {
+    .attachment {
+      position: absolute;
+      border-radius: 0;
+      z-index: 1;
+    }
+  }
+}

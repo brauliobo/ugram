@@ -132,7 +132,10 @@ describe('Chat SWR and ChatInput regression coverage', () => {
     const starGiftSource = readFileSync(resolve('src/components/chat/bubbles/starGiftNative.js'), 'utf8');
     expect(starGiftSource).toContain("import Icon from '@components/icon';");
 
-    const bubblesSource = readFileSync(resolve('src/components/chat/bubbles.js'), 'utf8');
+    const bubblesSource = [
+      readFileSync(resolve('src/components/chat/bubbles.js'), 'utf8'),
+      readFileSync(resolve('src/components/chat/bubbles/renderService.js'), 'utf8')
+    ].join('\n');
     expect(bubblesSource).not.toContain('callbackify(result.result, (storyItem)');
     expect(bubblesSource).toContain('callbackify(story, (storyItem)');
   });

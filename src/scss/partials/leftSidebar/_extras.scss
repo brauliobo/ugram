@@ -1,0 +1,267 @@
+@use "../../shared" as *;
+
+.is-forum-visible {
+  // .item-main,
+  .can-have-forum {
+    .row-row,
+    .input-search,
+    .sidebar-header__title {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    // * the bot's button takes the pointer back from the row it sits in, and is a tab stop of its
+    // * own: it gives up both with the row, and is gone once the row has faded out
+    .dialog-subtitle-badge-bot-app {
+      visibility: hidden;
+      pointer-events: none;
+    }
+  }
+
+  .folders-tabs-scrollable {
+    opacity: var(--disabled-opacity);
+    pointer-events: none;
+  }
+
+  &.backwards {
+    // .item-main,
+    .can-have-forum {
+      .row-row,
+      .input-search,
+      .sidebar-header__title {
+        opacity: 1;
+      }
+
+      .dialog-subtitle-badge-bot-app {
+        visibility: visible;
+      }
+    }
+
+    .folders-tabs-scrollable {
+      opacity: 1;
+    }
+  }
+
+  &.animating {
+    // .item-main,
+    .can-have-forum {
+      .row-row,
+      .input-search,
+      .sidebar-header__title {
+        transition: opacity var(--transition-standard-in);
+      }
+
+      // * kept until the row has faded out - and back at once when it fades in again
+      .dialog-subtitle-badge-bot-app {
+        transition: visibility var(--transition-standard-in);
+      }
+    }
+
+    .folders-tabs-scrollable {
+      transition: opacity var(--transition-standard-in);
+    }
+
+    &.backwards {
+      // .item-main,
+      .can-have-forum {
+        .row-row,
+        .input-search,
+        .sidebar-header__title {
+          transition: opacity var(--transition-standard-out);
+        }
+      }
+
+      .folders-tabs-scrollable {
+        transition: opacity var(--transition-standard-out);
+      }
+    }
+  }
+}
+
+.my-stories-container {
+  .my-stories-placeholder {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+  }
+
+  .sticker-container {
+    width: var(--ds-size-100);
+    height: var(--ds-size-100);
+  }
+
+  .search-super-content-container {
+    min-height: calc(var(--100vh-inset) - var(--ds-space-14));
+  }
+}
+
+.animations-icon-off {
+  position: relative;
+  --amount: 8.4%;
+  --shift: 5.8%;
+  --opposite: calc(100% - var(--amount));
+  clip-path: polygon(
+    calc(var(--amount) - var(--shift)) 0,
+    100% 0%,
+    100% calc(var(--opposite) + var(--shift)),
+    calc(var(--amount) - var(--shift)) 0,
+    0% 0%,
+    0 calc(var(--amount) + var(--shift)),
+    calc(var(--opposite) - var(--shift)) 100%,
+    0% 100%,
+    0 0
+  );
+  // clip-path: polygon(15% 0, 100% 0%, 100% 85%, 15% 0, 0% 0%, 0 15%, 85% 100%, 0% 100%, 0 0);
+
+  &::after {
+    content: '';
+    display: block;
+
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-47%, -111%) rotate(45deg);
+
+    width: 115%;
+    height: 8.4%;
+
+    border-radius: var(--ds-radius-md-lg);
+    background-color: currentColor;
+  }
+}
+
+.sidebar-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--ds-space-1-25);
+
+  z-index: 3;
+
+  background-color: var(--primary-color);
+  opacity: 0;
+
+  transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
+  cursor: col-resize;
+
+  box-shadow: 0 0 var(--ds-space-px) var(--ds-space-0-25) rgba(255, 255, 255, 1);
+  .night & {
+    box-shadow: 0 0 0px var(--ds-space-0-25) rgba(128, 128, 128, 1);
+  }
+
+  // Left column: handle sits on its right edge. Right column: handle on its
+  // left edge.
+  &-left {
+    right: calc(var(--ds-space-0-75) * -1);
+  }
+
+  &-right {
+    left: calc(var(--ds-space-0-75) * -1);
+  }
+
+  html:has(.btn-menu.active) &,
+  #column-left.is-collapsed.has-open-tabs &-left {
+    display: none;
+  }
+
+  @include respond-to(until-floating-left-sidebar) {
+    display: none;
+  }
+
+  // Right column stays resizable on non-touch devices even when the left
+  // sidebar is floating (601–925px). Handhelds (≤600px) keep it hidden:
+  // the right column is full-width there and html.no-touch usually isn't
+  // set anyway.
+  html.no-touch &-right {
+    @include respond-to(floating-left-sidebar) {
+      display: block;
+    }
+  }
+
+  &:hover,
+  &.is-active {
+    opacity: 1;
+  }
+
+  // Make the primary color a bit lighter / darker
+  &::before {
+    content: '';
+    display: block;
+    position: absolute;
+
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    background-color: rgba(255, 255, 255, 0.375);
+
+    .night & {
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+  }
+
+  &.is-active {
+    &::after {
+      content: '';
+      display: block;
+      position: absolute;
+
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, 0);
+      width: var(--ds-space-8);
+      height: 100%;
+    }
+  }
+}
+
+.settings-slider-popup {
+  --popup-width: var(--ds-size-400) !important;
+  --popup-height: calc(var(--vh) * 100 - var(--ds-space-8)) !important;
+
+  .popup-header {
+    display: none;
+  }
+
+  &__height-limit,
+  .sidebar-slider {
+    height: 100%;
+  }
+}
+
+.sidebar-lock-button {
+  margin-inline-start: 0 !important;
+  &-icon {
+    position: relative;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+  }
+}
+
+.sponsored-peer-chip {
+  display: flex;
+  align-items: center;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  background: rgba(var(--primary-color-rgb), 0.1);
+  padding-block: var(--ds-space-0-5);
+  padding-inline: var(--ds-space-1) var(--ds-space-0-5);
+  border-radius: var(--ds-radius-pill) !important;
+  color: var(--primary-color);
+
+  .btn-menu {
+    height: fit-content;
+  }
+
+  html.no-touch &:hover {
+    background: rgba(var(--primary-color-rgb), 0.15);
+  }
+}
+
+#contacts-container,
+#chats-archived-container {
+  background-color: var(--surface-color);
+}

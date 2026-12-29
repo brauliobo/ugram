@@ -1,0 +1,263 @@
+import {APP_TABS} from '@lib/appImManager';
+import rootScope from '@lib/rootScope';
+import appSidebarRight from '@components/sidebarRight';
+import ChatBubbles from '@components/chat/bubbles';
+import ChatContextMenu from '@components/chat/contextMenu';
+import ChatInput from '@components/chat/input';
+import ChatSelection from '@components/chat/selection';
+import ChatTopbar from '@components/chat/topbar';
+import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
+import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
+import animationIntersector from '@components/animationIntersector';
+import deferredPromise from '@helpers/cancellablePromise';
+import {isDialog} from '@appManagers/utils/dialogs/isDialog';
+import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
+import TopbarSearch from '@components/chat/topbarSearch';
+import liteMode from '@helpers/liteMode';
+import namedPromises from '@helpers/namedPromises';
+import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
+import debounce from '@helpers/schedulers/debounce';
+import {ChatType} from '@components/chat/chatType';
+
+function evictIfInactiveWarmChat(chat) {
+  if(chat !== chat.appImManager.chat) {
+    chat.appImManager.evictWarmChat?.(chat);
+    return true;
+  }
+  return false;
+}
+
+export const initMethods = {
+  init() {
+    this.topbar = new ChatTopbar(this, appSidebarRight, this.managers);
+    this.bubbles = new ChatBubbles(this, this.managers);
+    this.input = new ChatInput(this, this.appImManager, this.managers, 'chat-input-main');
+    this.contextMenu = new ChatContextMenu(this, this.managers);
+    this.selection = new ChatSelection(this, this.bubbles, this.input, this.managers);
+    this.priceChangedInterceptor = new PriceChangedInterceptor({
+      chat: this,
+      listenerSetter: this.bubbles.listenerSetter,
+      managers: this.managers
+    });
+    this.topbar.constructUtils();
+    this.topbar.constructPeerHelpers();
+    this.topbar.construct();
+    this.input.construct();
+    this.bubbles.constructPeerHelpers();
+    this.input.constructPeerHelpers();
+    this.priceChangedInterceptor.init();
+    if(!IS_TOUCH_SUPPORTED) {
+      this.bubbles.setReactionsHoverListeners();
+    }
+    this.bubbles.attachContainerListeners();
+    this.bubblesViewport = document.createElement('div');
+    this.bubblesViewport.classList.add('bubbles-viewport', 'disable-hover');
+    this.container.append(this.topbar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
+    this.bubbles.listenerSetter.add(rootScope)('dialog_migrate', ({migrateFrom, migrateTo}) => {
+      if(this.peerId === migrateFrom) {
+        if(evictIfInactiveWarmChat(this)) {
+          return;
+        }
+        this.setPeer({peerId: migrateTo});
+      }
+    });
+    // Spacer heights depend on the screen (desktop reserves a wider floating-plate buffer
+    // than handheld), so recompute them when crossing the mobile boundary. See recomputePaddings().
+    this.bubbles.listenerSetter.add(mediaSizes)('changeScreen', () => {
+      this.recomputePaddings();
+    });
+    if(!this.isPreview) {
+      // Preview popup owns its own lifecycle — these callbacks talk to the main appImManager
+      // and would close the *real* chat behind the popup if the previewed dialog got dropped.
+      this.bubbles.listenerSetter.add(rootScope)('dialog_drop', (dialog) => {
+        if(dialog.peerId === this.peerId && (isDialog(dialog) || this.threadId === getDialogKey(dialog))) {
+          if(evictIfInactiveWarmChat(this)) {
+            return;
+          }
+          this.appImManager.setPeer({isDeleting: true});
+        }
+      });
+      this.bubbles.listenerSetter.add(rootScope)('monoforum_dialogs_drop', ({ids, parentPeerId}) => {
+        if(parentPeerId === this.peerId && ids.includes(this.monoforumThreadId)) {
+          if(evictIfInactiveWarmChat(this)) {
+            return;
+          }
+          this.appImManager.setPeer({isDeleting: true});
+        }
+      });
+    }
+    this.bubbles.listenerSetter.add(rootScope)('chat_update', async(chatId) => {
+      const {peerId} = this;
+      if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
+        const {starsAmount, isAnonymousSending, canManageDirectMessages} = await namedPromises({
+          starsAmount: this.managers.appChatsManager.getStarsAmount(chatId),
+          isAnonymousSending: this.managers.appMessagesManager.isAnonymousSending(peerId),
+          canManageDirectMessages: this.managers.appPeersManager.canManageDirectMessages(peerId)
+        });
+        if(peerId === this.peerId) {
+          this.canManageDirectMessages = canManageDirectMessages;
+          this.isAnonymousSending = isAnonymousSending;
+          this.updateStarsAmount(starsAmount);
+        }
+      }
+    });
+    this.bubbles.listenerSetter.add(rootScope)('botforum_pending_topic_created', ({peerId, tempId, newId}) => {
+      if(peerId !== this.peerId || (this.threadId && this.threadId !== tempId)) {
+        return;
+      }
+      !newId && this.input.clearInput();
+      this.setPeer({
+        peerId,
+        threadId: newId || tempId,
+        fromTemporaryThread: !!newId
+      });
+    });
+    const freezeObservers = (freeze) => {
+      const cb = () => {
+        this.bubbles.observer?.toggleObservingNew(freeze);
+        animationIntersector.toggleIntersectionGroup(this.animationGroup, freeze);
+        if(freeze) {
+          animationIntersector.checkAnimations(freeze, this.animationGroup);
+        }
+      };
+      if(!freeze) {
+        if(this.appImManager.chats.length <= 1) {
+          cb();
+        } else {
+          setTimeout(() => {
+            cb();
+          }, 400);
+        }
+      } else {
+        cb();
+      }
+    };
+    this.bubbles.listenerSetter.add(this.appImManager)('chat_changing', ({to}) => {
+      freezeObservers(to !== this);
+    });
+    this.bubbles.listenerSetter.add(this.appImManager)('tab_changing', (tabId) => {
+      const offScreenOnMobile = tabId !== APP_TABS.CHAT && mediaSizes.activeScreen === ScreenSize.mobile;
+      freezeObservers(this.appImManager.chat !== this || offScreenOnMobile);
+      this.setBackgroundHidden(offScreenOnMobile);
+    });
+    const setInChatQueryDebounced = debounce((query) => {
+      this.bubbles.setInChatQuery(query);
+    }, 300, false, true);
+    const hasInChatQuery = () => this.type === ChatType.Logs;
+    let searchState;
+    let searchElement;
+    let renderSearch = () => {};
+    this.searchSignal = (...args) => {
+      if(!args.length) {
+        return searchState;
+      }
+      searchState = args[0];
+      renderSearch(searchState);
+      return searchState;
+    };
+    const animateElements = async(topbarSearch, visible) => {
+      const animate = liteMode.isAvailable('animations');
+      const keyframes = visible ? [{opacity: 0}, {opacity: 1}] : [{opacity: 1}, {opacity: 0}];
+      const options = {fill: 'forwards', duration: animate ? 200 : 0, easing: 'ease-in-out'};
+      const elements = this.topbar.container.querySelectorAll('.content, .chat-utils');
+      const animations = [topbarSearch, ...elements].map((element) => element.animate(keyframes, options).finished);
+      return Promise.all(animations);
+    };
+    renderSearch = (state) => {
+      if(!state) {
+        if(!searchElement) {
+          return;
+        }
+        const oldElement = searchElement;
+        searchElement = undefined;
+        animateElements(oldElement, false).then(() => oldElement.remove());
+        return;
+      }
+      searchElement?.remove();
+      searchElement = TopbarSearch({
+        chat: this,
+        chatType: this.type,
+        peerId: this.peerId,
+        threadId: this.threadId,
+        canFilterSender: this.type !== ChatType.Logs && this.isAnyGroup,
+        query: () => state.query,
+        filterPeerId: () => state.filterPeerId,
+        reaction: () => state.reaction,
+        noList: hasInChatQuery(),
+        onValueChange: hasInChatQuery() ? setInChatQueryDebounced : undefined,
+        onClose: () => {
+          this.searchSignal(undefined);
+          this.bubbles.setInChatQuery('');
+        },
+        onDatePick: this.type === ChatType.Logs ? undefined : (timestamp) => this.bubbles.onDatePick(timestamp),
+        onActive: (active, showingReactions, isSmallScreen) => {
+          const className = 'is-search-active';
+          const isActive = !!(active && (showingReactions || isSmallScreen));
+          const wasActive = this.container.classList.contains(className);
+          if(wasActive === isActive) {
+            return;
+          }
+          const scrollSaver = this.bubbles.createScrollSaver();
+          scrollSaver.save();
+          this.container.classList.toggle(className, !isSmallScreen && isActive);
+          this.topbar.setFloating();
+          this.topbar.container.classList.toggle('hide-pinned', isSmallScreen);
+          scrollSaver.restore();
+        },
+        onSearchTypeChange: () => {
+          this.ignoreSearchCleaning = true;
+        }
+      });
+      this.topbar.container.append(searchElement);
+      void animateElements(searchElement, true);
+    };
+    this.middlewareHelper.get().onClean(() => {
+      searchElement?.remove();
+      searchElement = undefined;
+      searchState = undefined;
+    });
+  },
+
+  beforeDestroy() {
+    this.destroyPromise = deferredPromise();
+    this.bubbles.cleanup();
+    this.searchSignal?.(undefined);
+  },
+
+  destroy() {
+    clearTimeout(this.deferredChromeTimer);
+    this.deferredChromeTimer = undefined;
+    this.deferredSidebarHydrateCleanup?.();
+    this.deferredSidebarHydrateCleanup = undefined;
+    this.unbindChatChrome?.();
+    this.unbindChatChrome = undefined;
+    this.destroyPromise?.resolve();
+    this.destroySharedMediaTab();
+    this.topbar?.destroy();
+    this.bubbles?.destroy();
+    this.input?.destroy();
+    this.contextMenu?.destroy();
+    this.selection?.attachListeners(undefined, undefined);
+    this.destroyMiddlewareHelper.destroy();
+    this.topbar =
+      this.bubbles =
+        this.input =
+          this.contextMenu =
+            this.selection =
+              undefined;
+    this.container?.remove();
+    this.changeHistoryStorageKey(undefined, undefined);
+  },
+
+  cleanup(helperToo = true) {
+    this.input?.cleanup(helperToo);
+    this.topbar?.cleanup();
+    this.selection?.cleanup();
+    this.priceChangedInterceptor?.cleanup();
+    if(this.ignoreSearchCleaning) {
+      this.ignoreSearchCleaning = undefined;
+    } else {
+      this.searchSignal?.(undefined);
+    }
+  }
+};

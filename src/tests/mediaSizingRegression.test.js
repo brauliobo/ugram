@@ -1,13 +1,12 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import prepareAlbum from '@components/prepareAlbum';
 import {makeMediaSize} from '@helpers/mediaSize';
 import mediaSizes, {MEDIA_SIZE_LIMITS} from '@helpers/mediaSizes';
 import setAttachmentSize, {setAttachmentAspectRatio} from '@helpers/setAttachmentSize';
 
-const chatBubbleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chatBubble.scss'), 'utf8');
-const chatSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_chat.scss'), 'utf8');
-const photoWrapperSource = readFileSync(resolve(process.cwd(), 'src/components/wrappers/photo.js'), 'utf8');
+const chatBubbleSource = readFileOrBundle('src/scss/partials/_chatBubble.scss');
+const chatSource = readFileOrBundle('src/scss/partials/_chat.scss');
+const photoWrapperSource = readFileOrBundle('src/components/wrappers/photo.js');
 
 describe('media sizing regression', () => {
   test('setAttachmentAspectRatio sets positive aspect ratio and ignores invalid dimensions', () => {
@@ -74,7 +73,7 @@ describe('media sizing regression', () => {
   });
 
   test('chat bubble SCSS adapts single media, albums, and webpage previews to bubble width without cropping', () => {
-    expect(chatSource).toContain('--message-media-max-height: min(540px, 65vh)');
+    expect(chatSource).toContain('--message-media-max-height: min(var(--ds-size-360), 48vh)');
 
     // Single photo/video adaptive full-width rules + portrait height cap + contain framing
     expect(chatBubbleSource).toMatch(/&\.photo:not\(\.story\):not\(\.is-album\),\s*&\.video:not\(\.round\):not\(\.is-album\)\s*\{\s*\.attachment\s*\{[\s\S]*?min-width:\s*100%;[\s\S]*?max-width:\s*100%;[\s\S]*?aspect-ratio:\s*var\(--message-attachment-aspect-ratio\);[\s\S]*?height:\s*auto !important;[\s\S]*?max-height:\s*var\(--message-media-max-height,\s*#\{\$media-max-width\}\);/);

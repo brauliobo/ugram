@@ -2,6 +2,7 @@ import '@helpers/peerIdPolyfill';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import {
   AppUserPermissionsTab,
   getUserPermissionsTitle,
@@ -67,17 +68,13 @@ describe('user permissions navigation', () => {
   });
 
   it('shares one eventable constructor and both openers across every registry binding', () => {
-    const registry = readFileSync(resolve('src/components/solidJsTabs/tabs.js'), 'utf8');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     const provided = readFileSync(resolve('src/components/solidJsTabs/providedTabs.js'), 'utf8');
-    expect(registry).toContain(`import {
-    AppUserPermissionsTab,
-    openCommunityUserPermissionsTab,
-    openUserPermissionsTab
-} from '@components/vueTabs/userPermissionsNavigation'`);
+    expect(registry).toContain("import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation'");
     expect(registry).toContain(`export {
-    AppUserPermissionsTab,
-    openCommunityUserPermissionsTab,
-    openUserPermissionsTab
+  AppUserPermissionsTab,
+  openCommunityUserPermissionsTab,
+  openUserPermissionsTab
 } from '@components/vueTabs/userPermissionsNavigation'`);
     expect(registry).not.toMatch(/export const AppUserPermissionsTab|function openUserPermissionsTab|function openCommunityUserPermissionsTab/);
     expect(provided).toContain(`import {AppUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation'`);

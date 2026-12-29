@@ -326,6 +326,94 @@ export default class AppUgramManager extends AppManager {
         messages.sort((a, b) => (b.mid ?? 0) - (a.mid ?? 0));
         return messages;
     }
+    async clearMessageDeletions(peerId, mids) {
+        if(Array.isArray(mids) && !mids.length) {
+            return 0;
+        }
+        await this.ensureMessageHistoryIndex();
+        const peerKey = String(peerId);
+        const midSet = mids !== undefined && mids !== null ?
+            new Set((Array.isArray(mids) ? mids : [mids]).map((mid) => String(mid))) :
+            null;
+
+        const idsToDelete = [];
+        const clearedMids = new Set();
+        const peerKeys = this.peerMessageHistoryKeys.get(peerKey);
+
+        if(peerKeys && peerKeys.size) {
+            const prefix = `${peerKey}:`;
+            for(const key of [...peerKeys]) {
+                const midStr = key.startsWith(prefix) ? key.slice(prefix.length) : key.split(':')[1];
+                if(midSet && !midSet.has(midStr)) {
+                    continue;
+                }
+                const records = this.messageHistoryIndex.get(key);
+                if(!records || !records.length) {
+                    continue;
+                }
+                for(const record of records) {
+                    if(record.type === 'messageDeletion') {
+                        idsToDelete.push(record.id);
+                        const numMid = Number(record.payload?.mid ?? midStr);
+                        clearedMids.add(Number.isFinite(numMid) ? numMid : midStr);
+                    }
+                }
+            }
+        } else {
+            const allRecords = await this.getRecords();
+            for(const record of allRecords) {
+                if(record.type !== 'messageDeletion' || String(record.payload?.peerId) !== peerKey) {
+                    continue;
+                }
+                const midStr = String(record.payload?.mid);
+                if(midSet && !midSet.has(midStr)) {
+                    continue;
+                }
+                idsToDelete.push(record.id);
+                const numMid = Number(record.payload?.mid);
+                clearedMids.add(Number.isFinite(numMid) ? numMid : midStr);
+            }
+        }
+
+        if(idsToDelete.length) {
+            await Promise.all(idsToDelete.map((id) => this.deleteRecord(id)));
+        }
+
+        const midsToPurge = clearedMids.size ?
+            [...clearedMids] :
+            (midSet ? [...midSet].map((m) => (Number.isFinite(Number(m)) ? Number(m) : m)) : []);
+
+        if(midsToPurge.length && this.appMessagesManager) {
+            try {
+                const storage = this.appMessagesManager.getHistoryMessagesStorage?.(peerId);
+                if(storage) {
+                    for(const mid of midsToPurge) {
+                        this.appMessagesManager.deleteMessageFromStorage?.(storage, mid);
+                    }
+                }
+                const historyStorage = this.appMessagesManager.getHistoryStorage?.(peerId);
+                if(historyStorage?.history?.delete) {
+                    for(const mid of midsToPurge) {
+                        historyStorage.history.delete(mid);
+                    }
+                }
+                const peerThreads = this.appMessagesManager.threadsStorage?.[peerId];
+                if(peerThreads) {
+                    for(const threadId of Object.keys(peerThreads)) {
+                        const threadHistory = this.appMessagesManager.getHistoryStorage?.(peerId, +threadId);
+                        if(threadHistory?.history?.delete) {
+                            for(const mid of midsToPurge) {
+                                threadHistory.history.delete(mid);
+                            }
+                        }
+                    }
+                }
+            } catch(_err) {}
+        }
+
+        this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+        return idsToDelete.length;
+    }
     getForwardMode() {
         return this.settings.messageTools.forwardMode;
     }

@@ -293,7 +293,7 @@ export default class BubbleGroups {
         this.itemsArr = []; // descend sorted
         this.itemsMap = new Map();
         this.groups = []; // descend sorted
-        this.newGroupDiff = 121; // * 121 in scheduled messages
+        this.newGroupDiff = chat.type === ChatType.Scheduled ? 121 : 900; // * tdesktop parity: kAttachMessageToPreviousSecondsDelta = 900s (15m)
         if (chat.type !== ChatType.Search) {
             this.sortItemsKey = chat.type === ChatType.Scheduled ? 'timestamp' : 'mid';
             this.sortGroupsKey = chat.type === ChatType.Scheduled ? 'lastTimestamp' : 'lastMid';

@@ -1,0 +1,76 @@
+@use "../../../scss/shared" as *;
+
+.ugram-shell-e2e-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: var(--ugram-shell-window-background);
+
+  :is(.ugram-shell-frame, #main-columns) {
+    width: 100%;
+    height: 100%;
+  }
+
+  :is(.ugram-shell-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :is(.ugram-shell-right-pane, #column-right) {
+    position: absolute;
+    width: var(--right-column-width);
+  }
+
+  .sidebar-header__avatar {
+    border: 0;
+    color: var(--primary-text-color);
+    background: transparent;
+  }
+
+  .sidebar-emoji-status-emoji {
+    width: var(--ds-space-7);
+    height: var(--ds-space-7);
+    border-radius: 50%;
+    background: var(--primary-color);
+  }
+
+  .input-search-input {
+    width: 100%;
+  }
+
+  .ugram-sidebar-bottom-bar {
+    display: flex;
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  .topbar,
+  .topbar-floating-plates,
+  .chat-input-main {
+    position: absolute;
+  }
+
+  .topbar-floating-plates {
+    height: var(--ds-space-12);
+  }
+
+  .chat-input-wrapper {
+    width: 100%;
+  }
+
+  .shell-badge-row {
+    display: flex;
+    gap: var(--ugram-shell-pane-gap);
+    margin: auto;
+  }
+}
+
+@include respond-to(handhelds) {
+  .ugram-shell-e2e-root {
+    :is(.ugram-shell-list-pane, #column-left),
+    :is(.ugram-shell-right-pane, #column-right),
+    :is(.ugram-shell-folders-pane, #folders-sidebar) {
+      display: none;
+    }
+  }
+}

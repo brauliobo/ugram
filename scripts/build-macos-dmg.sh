@@ -91,12 +91,10 @@ const minimal = {
 process.stdout.write(JSON.stringify(minimal, null, 2) + '\n');
 " > "${APP_RES_DIR}/package.json"
 
-for file in electron/*.js; do
-  case "$file" in
-    *.test.js) continue ;;
-  esac
+while IFS= read -r file; do
+  mkdir -p "${APP_RES_DIR}/$(dirname "$file")"
   cp "$file" "${APP_RES_DIR}/${file}"
-done
+done < <(find electron -type f -name '*.js' ! -name '*.test.js' | sort)
 
 cp scripts/ugram-cli.mjs "${APP_RES_DIR}/scripts/ugram-cli.mjs"
 chmod +x "${APP_RES_DIR}/scripts/ugram-cli.mjs"

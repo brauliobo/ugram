@@ -1,0 +1,526 @@
+import filterUnique from '@helpers/array/filterUnique';
+import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
+import deferredPromise from '@helpers/cancellablePromise';
+import tsNow from '@helpers/tsNow';
+import parseEntities from '@lib/richTextProcessor/parseEntities';
+import wrapUrl from '@lib/richTextProcessor/wrapUrl';
+import SearchIndex from '@lib/searchIndex';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
+import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import callbackify from '@helpers/callbackify';
+
+const SEARCH_OPTIONS = {
+  clearBadChars: true,
+  ignoreCase: true,
+  latinize: true,
+  includeTag: true
+};
+
+const TOP_PEER_CATEGORIES = new Set([
+  'bots_pm',
+  'bots_inline',
+  'correspondents',
+  'groups',
+  'channels',
+  'phone_calls',
+  'forward_users',
+  'forward_chats',
+  'bots_app',
+  'bots_guestchat'
+]);
+
+export class UsersContactsMixin {
+  onContactsModified(fromServer) {
+    if(fromServer) {
+      this.appStateManager.pushToState('contactsListCachedTime', tsNow(true));
+    }
+  }
+
+  pushRecentSearch(peerId) {
+    return this.appStateManager.getState().then((state) => {
+      const recentSearch = state.recentSearch || [];
+      if(recentSearch[0] !== peerId) {
+        indexOfAndSplice(recentSearch, peerId);
+        recentSearch.unshift(peerId);
+        if(recentSearch.length > 20) {
+          recentSearch.length = 20;
+        }
+        this.appStateManager.pushToState('recentSearch', recentSearch);
+        for(const peerId of recentSearch) {
+          this.peersStorage.requestPeer(peerId, 'recentSearch');
+        }
+      }
+    });
+  }
+
+  clearRecentSearch() {
+    return this.appStateManager.getState().then((state) => {
+      const recentSearch = state.recentSearch || [];
+      for(const peerId of recentSearch) {
+        this.peersStorage.releasePeer(peerId, 'recentSearch');
+      }
+      recentSearch.length = 0;
+      this.appStateManager.pushToState('recentSearch', recentSearch);
+    });
+  }
+
+  fillContacts() {
+    var _a;
+    if(this.contactsFillPromise && this.updatedContactsList) {
+      return {
+        cached: this.contactsFillPromise.isFulfilled,
+        promise: this.contactsFillPromise
+      };
+    }
+    this.updatedContactsList = true;
+    const promise = deferredPromise();
+    this.apiManager.invokeApi('contacts.getContacts').then((result) => {
+      if(result._ === 'contacts.contacts') {
+        this.contactsList.clear();
+        this.saveApiUsers(result.users);
+        result.contacts.forEach((contact) => {
+          this.pushContact(contact.user_id);
+        });
+        this.onContactsModified(true);
+        this.contactsFillPromise = promise;
+      }
+      promise.resolve(this.contactsList);
+    }, () => {
+      this.updatedContactsList = false;
+    });
+    return {
+      cached: (_a = this.contactsFillPromise) === null || _a === void 0 ? void 0 : _a.isFulfilled,
+      promise: this.contactsFillPromise || (this.contactsFillPromise = promise)
+    };
+  }
+
+  resolveUsername(username) {
+    if(username[0] === '@') {
+      username = username.slice(1);
+    }
+    username = username.toLowerCase();
+    const peerId = this.usernames[username];
+    const peer = peerId && this.appPeersManager.getPeer(peerId);
+    if(peer && !peer.pFlags.min) {
+      return peer;
+    }
+    return this.apiManager.invokeApiSingleProcess({
+      method: 'contacts.resolveUsername',
+      params: {username},
+      processResult: (resolvedPeer) => this.processResolvedPeer(resolvedPeer)
+    });
+  }
+
+  resolveUserByUsername(username) {
+    return callbackify(this.resolveUsername(username), (peer) => {
+      return (peer === null || peer === void 0 ? void 0 : peer._) === 'user' ? peer : undefined;
+    });
+  }
+
+  processResolvedPeer(resolvedPeer) {
+    this.saveApiUsers(resolvedPeer.users);
+    this.appChatsManager.saveApiChats(resolvedPeer.chats);
+    return this.appPeersManager.getPeer(getPeerId(resolvedPeer.peer));
+  }
+
+  resolvePhone(phone) {
+    return this.apiManager.invokeApi('contacts.resolvePhone', {phone}).then((resolvedPeer) => {
+      return this.processResolvedPeer(resolvedPeer);
+    });
+  }
+
+  // One-time `t.me/contact/<token>` link to add the current user as a contact —
+  // used by the My QR popup when you have no username (mirrors iOS).
+  exportContactToken() {
+    return this.apiManager.invokeApiSingle('contacts.exportContactToken', {});
+  }
+
+  importContactToken(token) {
+    return this.apiManager.invokeApi('contacts.importContactToken', {token}).then((user) => {
+      this.saveApiUser(user);
+      this.onContactUpdated(user.id, true);
+      return user;
+    });
+  }
+
+  acceptContact(userId) {
+    return this.apiManager.invokeApi('contacts.acceptContact', {
+      id: this.getUserInput(userId)
+    }).then((updates) => {
+      this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
+      this.onContactUpdated(userId, true);
+      return updates;
+    });
+  }
+
+  getStatuses() {
+    return this.apiManager.invokeApiSingle('contacts.getStatuses').then((statuses) => {
+      statuses.forEach(({user_id: userId, status}) => {
+        const user = this.getUser(userId);
+        if(!user) {
+          return;
+        }
+        user.status = status;
+        this.saveUserStatus(status);
+        this.rootScope.dispatchEvent('user_update', userId);
+        this.setUserToStateIfNeeded(user);
+      });
+      return statuses;
+    });
+  }
+
+  getSavedContacts() {
+    return this.apiManager.invokeApiSingle('contacts.getSaved');
+  }
+
+  resetSavedContacts() {
+    return this.apiManager.invokeApiSingle('contacts.resetSaved');
+  }
+
+  deleteContactsByPhones(phones) {
+    return this.apiManager.invokeApi('contacts.deleteByPhones', {phones});
+  }
+
+  getContactIds(hash = 0) {
+    return this.apiManager.invokeApiSingle('contacts.getContactIDs', {hash});
+  }
+
+  setBlocked(peerIds, limit = 0, blockMyStoriesFrom) {
+    const ids = peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+    return this.apiManager.invokeApi('contacts.setBlocked', {
+      flags: blockMyStoriesFrom === undefined ? 0 : 1,
+      my_stories_from: blockMyStoriesFrom === undefined ? undefined : !!blockMyStoriesFrom,
+      id: ids,
+      limit
+    }).then((result) => {
+      peerIds.forEach((peerId) => {
+        this.apiUpdatesManager.processLocalUpdate({
+          _: 'updatePeerBlocked',
+          peer_id: this.appPeersManager.getOutputPeer(peerId),
+          pFlags: {blocked: true}
+        });
+      });
+      return result;
+    });
+  }
+
+  pushContact(id) {
+    this.contactsList.add(id);
+    this.contactsIndex.indexObject(id, this.getUserSearchText(id));
+    this.peersStorage.requestPeer(id.toPeerId(), 'contact');
+  }
+
+  popContact(id) {
+    this.contactsList.delete(id);
+    this.contactsIndex.indexObject(id, ''); // delete search index
+    this.peersStorage.releasePeer(id.toPeerId(), 'contact');
+  }
+
+  getUserSearchText(id) {
+    const user = this.users[id];
+    if(!user) {
+      return '';
+    }
+    const arr = [
+      user.first_name,
+      user.last_name,
+      user.phone,
+      ...getPeerActiveUsernames(user),
+      user.pFlags.self ? 'Saved Messages' : ''
+    ];
+    return arr.filter(Boolean).join(' ');
+  }
+
+  getContacts(query, includeSaved = false, sortBy = 'name') {
+    const contactListPromise = this.fillContacts().promise;
+    return Promise.all([
+      contactListPromise,
+      sortBy === 'rating' && this.getTopPeers('correspondents')
+    ]).then(([_contactsList, topPeers]) => {
+      let contactsList = [..._contactsList];
+      if(query) {
+        const results = this.contactsIndex.search(query);
+        const filteredContactsList = [...contactsList].filter((id) => results.has(id));
+        contactsList = filteredContactsList;
+      }
+      if(sortBy === 'name') {
+        contactsList.sort((userId1, userId2) => {
+          const sortName1 = (this.users[userId1] || {}).sortName || '';
+          const sortName2 = (this.users[userId2] || {}).sortName || '';
+          return sortName1.localeCompare(sortName2);
+        });
+      } else if(sortBy === 'online') {
+        contactsList.sort((userId1, userId2) => {
+          const status1 = this.getUserStatusForSort(this.getUser(userId1).status);
+          const status2 = this.getUserStatusForSort(this.getUser(userId2).status);
+          return status2 - status1;
+        });
+      } else if(sortBy === 'rating') {
+        if(!query.trim().replace(/@/g, ''))
+          contactsList = topPeers.map((peer) => peer.id.toUserId());
+        else {
+          const ratingMap = new Map(topPeers.map((peer) => [peer.id.toUserId(), peer.rating]));
+          contactsList.sort((userId1, userId2) => {
+            const rating1 = ratingMap.get(userId1) || 0;
+            const rating2 = ratingMap.get(userId2) || 0;
+            return rating2 - rating1;
+          });
+        }
+      }
+      const myUserId = this.userId;
+      indexOfAndSplice(contactsList, myUserId);
+      if(includeSaved) {
+        if(this.testSelfSearch(query)) {
+          contactsList.unshift(myUserId);
+        }
+      }
+      return contactsList;
+    });
+  }
+
+  getContactsPeerIds(query, includeSaved, sortBy, limit) {
+    return this.getContacts(query, includeSaved, sortBy).then((userIds) => {
+      const peerIds = userIds.map((userId) => userId.toPeerId(false));
+      if(limit) {
+        return peerIds.slice(0, limit);
+      }
+      return peerIds;
+    });
+  }
+
+  toggleBlock(peerId, block, blockMyStoriesFrom) {
+    return this.apiManager.invokeApiSingle(block ? 'contacts.block' : 'contacts.unblock', {
+      id: this.appPeersManager.getInputPeerById(peerId),
+      my_stories_from: blockMyStoriesFrom === undefined ? undefined : true
+    }).then(() => {
+      this.apiUpdatesManager.processLocalUpdate({
+        _: 'updatePeerBlocked',
+        peer_id: this.appPeersManager.getOutputPeer(peerId),
+        pFlags: {
+          blocked: block || undefined,
+          blocked_my_stories_from: blockMyStoriesFrom || undefined
+        }
+      });
+      this.appProfileManager.refreshPeerSettingsIfNeeded(peerId);
+    });
+  }
+
+  testSelfSearch(query) {
+    const user = this.getSelf();
+    const index = this.createSearchIndex();
+    index.indexObject(user.id, this.getUserSearchText(user.id));
+    return index.search(query).has(user.id);
+  }
+
+  createSearchIndex() {
+    return new SearchIndex(SEARCH_OPTIONS);
+  }
+
+  importContact(first_name, last_name, phone) {
+    return this.importContacts([{
+      first_name,
+      last_name,
+      phones: [phone]
+    }]).then((userIds) => {
+      if(!userIds.length) {
+        const error = new Error();
+        error.type = 'NO_USER';
+        throw error;
+      }
+      return userIds[0];
+    });
+  }
+
+  importContacts(contacts) {
+    const inputContacts = [];
+    for(let i = 0; i < contacts.length; ++i) {
+      for(let j = 0; j < contacts[i].phones.length; ++j) {
+        inputContacts.push({
+          _: 'inputPhoneContact',
+          client_id: (i << 16 | j).toString(10),
+          phone: contacts[i].phones[j],
+          first_name: contacts[i].first_name,
+          last_name: contacts[i].last_name
+        });
+      }
+    }
+    return this.apiManager.invokeApi('contacts.importContacts', {
+      contacts: inputContacts
+    }).then((importedContactsResult) => {
+      this.saveApiUsers(importedContactsResult.users);
+      const userIds = importedContactsResult.imported.map((importedContact) => {
+        this.onContactUpdated(importedContact.user_id, true);
+        return importedContact.user_id;
+      });
+      return userIds;
+    });
+  }
+
+  getTopPeers(type) {
+    if(this.getTopPeersPromises[type])
+      return this.getTopPeersPromises[type];
+    return this.getTopPeersPromises[type] = this.appStateManager.getState().then((state) => {
+      const cached = state.topPeersCache[type];
+      if(cached && (cached.cachedTime + 86400e3) > Date.now() && cached.peers) { // * fix deleted peer
+        return cached.peers.filter((topPeer) => this.appPeersManager.getPeer(topPeer.id));
+      }
+      return this.apiManager.invokeApi('contacts.getTopPeers', {
+        [type]: true,
+        offset: 0,
+        limit: 30,
+        hash: '0'
+      }).then((result) => {
+        let topPeers = [];
+        if(result._ === 'contacts.topPeers') {
+          this.saveApiUsers(result.users);
+          this.appChatsManager.saveApiChats(result.chats);
+          if(result.categories.length) {
+            topPeers = result.categories[0].peers.map((topPeer) => {
+              const peerId = getPeerId(topPeer.peer);
+              this.peersStorage.requestPeer(peerId, 'topPeer');
+              return {id: peerId, rating: topPeer.rating};
+            });
+          }
+        }
+        state.topPeersCache[type] = {
+          peers: topPeers,
+          cachedTime: Date.now()
+        };
+        this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+        return topPeers;
+      });
+    });
+  }
+
+  editCloseFriends(userIds) {
+    const id = userIds.map((userId) => typeof userId === 'object' ? userId.id : userId);
+    return this.apiManager.invokeApi('contacts.editCloseFriends', {id}).then((result) => {
+      if(result._ !== 'boolFalse') {
+        this.rootScope.dispatchEvent('close_friends_update', id);
+      }
+      return result;
+    });
+  }
+
+  resetTopPeerRating(category, peerId) {
+    const categoryType = typeof category === 'string' ? category : category?._;
+    const categoryName = categoryType && categoryType.replace(/^topPeerCategory/, '').replace(/[A-Z]/g, (letter) => '_' + letter.toLowerCase()).replace(/^_/, '');
+    if(!TOP_PEER_CATEGORIES.has(categoryName)) {
+      throw new Error('Unsupported top-peer category');
+    }
+    const topPeerCategory = typeof category === 'string' ? {
+      _: category.startsWith('topPeerCategory') ? category : 'topPeerCategory' + categoryName.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join('')
+    } : category;
+    return this.apiManager.invokeApi('contacts.resetTopPeerRating', {
+      category: topPeerCategory,
+      peer: this.appPeersManager.getInputPeerById(peerId)
+    }).then((result) => {
+      if(result._ !== 'boolFalse') {
+        this.getTopPeersPromises = {};
+        this.rootScope.dispatchEvent('top_peers_update', {category: categoryName, peerId});
+      }
+      return result;
+    });
+  }
+
+  async toggleTopPeers(enabled) {
+    const result = await this.apiManager.invokeApi('contacts.toggleTopPeers', {enabled});
+    if(result._ !== 'boolFalse') {
+      this.getTopPeersPromises = {};
+      const state = await this.appStateManager.getState();
+      state.topPeersCache = {};
+      await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+      this.rootScope.dispatchEvent('top_peers_toggle', enabled);
+    }
+    return result;
+  }
+
+  getBlocked(offset = 0, limit = 0) {
+    return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit}).then((contactsBlocked) => {
+      this.saveApiUsers(contactsBlocked.users);
+      this.appChatsManager.saveApiChats(contactsBlocked.chats);
+      const count = contactsBlocked._ === 'contacts.blocked' ? contactsBlocked.users.length + contactsBlocked.chats.length : contactsBlocked.count;
+      const peerIds = contactsBlocked.users.map((u) => u.id.toPeerId()).concat(contactsBlocked.chats.map((c) => c.id.toPeerId(true)));
+      return {count, peerIds};
+    });
+  }
+
+  getLocated(lat, long, accuracy_radius, background = false, self_expires = 0) {
+    const geo_point = {
+      _: 'inputGeoPoint',
+      lat,
+      long,
+      accuracy_radius
+    };
+    return this.apiManager.invokeApi('contacts.getLocated', {
+      geo_point,
+      background
+    }).then((updates) => {
+      this.apiUpdatesManager.processUpdateMessage(updates);
+      return updates;
+    });
+  }
+
+  searchContacts(query, limit = 20) {
+    // handle 't.me/username' as 'username'
+    const entities = parseEntities(query);
+    if(entities.length && entities[0].length === query.trim().length && entities[0]._ === 'messageEntityUrl') {
+      try {
+        const url = new URL(wrapUrl(query).url);
+        const path = url.pathname.slice(1);
+        if(path) {
+          query = path;
+        }
+      } catch(err) { }
+    }
+    return this.apiManager.invokeApiCacheable('contacts.search', {
+      q: query,
+      limit
+    }, {cacheSeconds: 60}).then((peers) => {
+      this.saveApiUsers(peers.users);
+      this.appChatsManager.saveApiChats(peers.chats);
+      const out = {
+        my_results: filterUnique(peers.my_results.map((p) => getPeerId(p))), // ! contacts.search returns duplicates in my_results
+        results: peers.results.map((p) => getPeerId(p))
+      };
+      return out;
+    });
+  }
+
+  onContactUpdated(userId, isContact, curIsContact = this.isContact(userId)) {
+    if(isContact !== curIsContact) {
+      if(isContact) {
+        this.pushContact(userId);
+      } else {
+        this.popContact(userId);
+      }
+      this.onContactsModified();
+      this.rootScope.dispatchEvent('contacts_update', userId);
+    }
+  }
+
+  addContact(userId, first_name, last_name, phone, addPhonePrivacyException) {
+    return this.apiManager.invokeApi('contacts.addContact', {
+      id: this.getUserInput(userId),
+      first_name,
+      last_name,
+      phone,
+      add_phone_privacy_exception: addPhonePrivacyException
+    }).then((updates) => {
+      this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
+      this.appProfileManager.refreshPeerSettingsIfNeeded(userId.toPeerId(false));
+      this.onContactUpdated(userId, true);
+    });
+  }
+
+  deleteContacts(userIds) {
+    return this.apiManager.invokeApi('contacts.deleteContacts', {
+      id: userIds.map((userId) => this.getUserInput(userId))
+    }).then((updates) => {
+      this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
+      userIds.forEach((userId) => {
+        this.onContactUpdated(userId, false);
+      });
+    });
+  }
+}

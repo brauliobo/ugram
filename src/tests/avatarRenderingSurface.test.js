@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 const avatarSource = readFileSync(resolve(process.cwd(), 'src/components/avatarNew.js'), 'utf8');
 const avatarStyleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_avatar.scss'), 'utf8');
 const identityStyleSource = readFileSync(resolve(process.cwd(), 'src/scss/partials/_identityGeometry.scss'), 'utf8');
+const tokensSource = readFileSync(resolve(process.cwd(), 'src/scss/components/_tokens.scss'), 'utf8');
 describe('avatar rendering surface', () => {
     it('covers image avatars inside their circular bounds', () => {
         expect(avatarStyleSource).toContain('width: 100% !important;');
@@ -16,7 +17,8 @@ describe('avatar rendering surface', () => {
         expect(identityStyleSource).toContain('align-items: center;');
         expect(identityStyleSource).toContain('justify-content: center;');
         expect(avatarStyleSource).toContain('&-icon {');
-        expect(avatarStyleSource).toContain('font-size: calc(32px / var(--multiplier));');
+        expect(avatarStyleSource).toContain('font-size: calc(var(--ds-text-5xl) / var(--multiplier));');
+        expect(tokensSource).toContain('--ds-text-5xl: 2rem;');
     });
     it('centers the Saved Messages icon through the shared identity primitive', () => {
         const savedRule = avatarStyleSource.slice(

@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const ROOT = path.resolve(__dirname, '../..');
 const readRepoFile = (relPath) => readFileSync(path.join(ROOT, relPath), 'utf8');
@@ -106,12 +107,15 @@ describe('design system tokens & chatlist hygiene', () => {
   });
 
   it('keeps unread count badge on the subtitle row below the timestamp and calibrates chatlist typography', () => {
-    const dialogsJs = readRepoFile('src/lib/appDialogsManager.js');
+    const dialogsJs = readFileOrBundle('src/lib/appDialogsManager.js');
     const chatlistCss = stripScssComments(readRepoFile('src/scss/partials/_chatlist.scss'));
 
     const createUnreadMatch = dialogsJs.match(/createUnreadBadge\s*\(\)\s*\{[\s\S]*?\n\s*\}/);
+    const createBadgeElMatch = dialogsJs.match(/function createBadgeEl\s*\([^)]*\)\s*\{[\s\S]*?\n\}/);
     expect(createUnreadMatch).toBeTruthy();
-    expect(createUnreadMatch[0]).toContain('this.dom.subtitleEl.append(badge)');
+    expect(createBadgeElMatch).toBeTruthy();
+    expect(createBadgeElMatch[0]).toContain('parent.append(badge)');
+    expect(createUnreadMatch[0]).toContain('this.dom.subtitleEl');
     expect(createUnreadMatch[0]).not.toContain('this.titleRow.insertBefore');
 
     expect(chatlistCss).not.toMatch(/\.dialog-title\s+\.dialog-subtitle-badge-unread/);

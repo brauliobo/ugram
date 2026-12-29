@@ -1,0 +1,223 @@
+@use "../../../scss/shared" as *;
+@use "variables" as *;
+
+.zoom-container {
+  width: var(--ds-size-280);
+  height: var(--ds-space-13-5);
+  background-color: rgba(0, 0, 0, .4);
+  border-radius: $border-radius-big;
+  padding: var(--ds-space-2);
+  opacity: 1;
+  
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  
+  position: absolute;
+  bottom: var(--ds-space-5);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+
+  @include animation-level(2) {
+    transition: opacity var(--open-duration);
+  }
+  
+  .btn-icon {
+    color: #fff;
+
+    &.inactive {
+      pointer-events: none;
+      opacity: $inactive-opacity;
+    }
+  }
+
+  .progress-line {
+    --color: #fff;
+    --height: var(--ds-space-0-5);
+    flex: 1 1 auto;
+    margin: 0 var(--ds-space-px);
+
+    &:before {
+      opacity: 1;
+    }
+  }
+
+  &:not(.is-visible),
+  .media-viewer-whole:not(.active) & {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.is-visible {
+    opacity: 1;
+
+    & ~ .media-viewer-caption,
+    & ~ .media-viewer-album-thumbs {
+      opacity: 0 !important;
+      pointer-events: none;
+      @include album-thumbs-hidden;
+    }
+
+    & ~ .media-viewer-movers {
+      .default__button--big {
+        opacity: 0 !important;
+      }
+    }
+  }
+}
+
+.overlays {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  position: fixed!important;
+  background-color: rgba(0, 0, 0, .2);
+  z-index: 4;
+  //display: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--open-duration) 0s, visibility 0s var(--open-duration);
+}
+
+// "X of Y" (or the avatar viewer's "Public Photo") before the date, separated by
+// a large dot — "2 of 5 • 1 Jan 2024" / "Public Photo • 1 Jan 2024" (setDateExtra).
+.media-viewer-date-dot::before {
+  content: '•';
+  margin: 0 var(--ds-space-1-5);
+  font-size: var(--ds-text-xl-lg);
+  vertical-align: middle;
+  line-height: 0;
+}
+
+.media-viewer-whole.live {
+
+  .media-viewer-topbar {
+    padding: 0 var(--ds-space-3);
+  }
+
+  .media-viewer-userpic {
+    margin-right: var(--ds-space-4-5);
+    --size: var(--ds-space-10-5);
+  }
+
+  .media-viewer-topbar .btn-icon,
+  .media-viewer-topbar .media-viewer-author {
+    opacity: 1;
+  }
+
+  .media-viewer-author-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .media-viewer-name {
+    margin: 0;
+  }
+
+  .media-viewer-date {
+    color: rgba(255, 255, 255, .5);
+    line-height: var(--ds-leading-relaxed);
+  }
+
+  .media-viewer-buttons {
+    padding: var(--ds-space-2);
+  }
+
+  // The loading thumb (1:1 streamer avatar on first open, blurred 16:9 stream
+  // snapshot on reopen) must end up PIXEL-IDENTICAL in size to the video that
+  // replaces it, so there's no resize jump when the first frame arrives. The
+  // video aspect-fits the stream's rectangle (MediaSize 1080×608 in openMedia),
+  // so the thumb covers that same rectangle — see the handhelds override below
+  // for the mobile case where the rectangle is smaller than the mover.
+  .thumbnail-avatar {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    border-radius: inherit !important;
+    pointer-events: none;
+
+    img {
+      object-fit: cover;
+    }
+  }
+
+  .canvas-thumbnail {
+    object-fit: cover;
+    position: relative;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  // On handhelds the mover fills the whole viewport (so the player controls
+  // reach the screen edge), but the stream is a 1080×608 rectangle that
+  // aspect-fits to a centered horizontal strip — exactly where the <video>
+  // lands via object-fit: contain. Pin the thumb to that SAME strip
+  // (aspect-ratio + width: 100% sizes it identically; max-height guards
+  // landscape) and cover-fill it, so a square avatar or an off-ratio snapshot
+  // occupies the video's rectangle rather than the tall viewport. Keep
+  // 1080/608 in sync with the MediaSize in AppMediaViewerBase.openMedia.
+  @include respond-to(handhelds) {
+    .media-viewer-mover.center {
+      .canvas-thumbnail,
+      img.thumbnail,
+      .thumbnail-avatar {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1080 / 608;
+        max-height: 100%;
+        object-fit: cover;
+      }
+
+      .thumbnail-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      // The buffering preloader (the "running" shimmer + bezel + blur scrim) is
+      // position: absolute / inset: 0, so by default it spans the whole
+      // viewport-sized player. Confine it to the same 16:9 stream strip as the
+      // thumb/video, so the running animation sits over the stream rectangle
+      // rather than the black bars around it.
+      .preloader-template {
+        inset: auto;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1080 / 608;
+        max-height: 100%;
+      }
+    }
+  }
+}
+
+.checkable-button-menu {
+  .btn-menu-item {
+    padding-left: var(--ds-space-2);
+  }
+  .btn-menu-item-icon {
+    margin-right: var(--ds-space-3);
+  }
+}
+
+.playback-rate-button-menu {
+  .btn-menu {
+    min-width: var(--ds-size-140);
+  }
+}
+
+.playback-speed-icon-floating {
+  display: inline-flex;
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+
+  font-size: var(--ds-text-xs);
+}

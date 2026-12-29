@@ -1,0 +1,371 @@
+import appDialogsManager from '@lib/appDialogsManager';
+import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
+import Row from '@components/row';
+import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
+import setInnerHTML from '@helpers/dom/setInnerHTML';
+import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
+import wrapWebPageDescription from '@components/wrappers/webPageDescription';
+import wrapWebPageTitle from '@components/wrappers/webPageTitle';
+import wrapAbbreviation from '@richTextProcessor/wrapAbbreviation';
+import matchUrl from '@richTextProcessor/matchUrl';
+import wrapPlainText from '@richTextProcessor/wrapPlainText';
+import wrapRichText from '@richTextProcessor/wrapRichText';
+import wrapSenderToPeer from '@components/wrappers/senderToPeer';
+import wrapSentTime from '@components/wrappers/sentTime';
+import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import wrapDocument from '@components/wrappers/document';
+import wrapPhoto from '@components/wrappers/photo';
+import wrapVideo from '@components/wrappers/video';
+import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
+import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
+import setBlankToAnchor from '@richTextProcessor/setBlankToAnchor';
+import SetTransition from '@components/singleTransition';
+import liteMode from '@helpers/liteMode';
+
+export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab}) {
+  const isSaved = mediaTab.type === 'saved';
+  let peerId = isSaved ? message.fromId : message.peerId;
+  peerId = (await searchSuper.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
+  const middleware = searchSuper.middleware.get();
+  const loadPromises = [];
+  const dialogElement = appDialogsManager.addDialogNew({
+    dontSetActive: true,
+    peerId,
+    container: searchGroup?.list || false,
+    avatarSize: 'bigger',
+    loadPromises,
+    wrapOptions: {middleware},
+    withStories: true,
+    meAsSaved: !isSaved,
+    autonomous: isSaved,
+    fromName: !peerId ? getFwdFromName(message.fwd_from) : undefined
+  });
+  const setLastMessagePromise = appDialogsManager.setLastMessageN({
+    dialog: {
+      _: 'dialog',
+      peerId
+    },
+    lastMessage: message,
+    dialogElement,
+    highlightWord: searchSuper.searchContext.query,
+    noForwardIcon: isSaved
+  });
+  loadPromises.push(setLastMessagePromise);
+  return Promise.all(loadPromises).then(() => {
+    if(searchGroup) {
+      return;
+    }
+    return {element: dialogElement.container, message};
+  });
+}
+
+export async function processPhotoVideoFilter(searchSuper, {message, promises, middleware}) {
+  const media = getMediaFromMessage(message, true);
+  const div = document.createElement('div');
+  div.classList.add('grid-item');
+  let wrapped;
+  const size = choosePhotoSize(media, 200, 200);
+  if(media._ !== 'photo') {
+    wrapped = (await wrapVideo({
+      doc: media,
+      message,
+      container: div,
+      boxWidth: 0,
+      boxHeight: 0,
+      lazyLoadQueue: searchSuper.lazyLoadQueue,
+      middleware,
+      onlyPreview: true,
+      withoutPreloader: true,
+      noPlayButton: true,
+      photoSize: size
+    })).thumb;
+  } else {
+    wrapped = await wrapPhoto({
+      photo: media,
+      message,
+      container: div,
+      boxWidth: 0,
+      boxHeight: 0,
+      lazyLoadQueue: searchSuper.lazyLoadQueue,
+      middleware,
+      withoutPreloader: true,
+      noBlur: true,
+      size
+    });
+  }
+  const sensitive = searchSuper.isMessageSensitive(message);
+  if(message.media.pFlags.spoiler || sensitive) {
+    const mediaSpoiler = await wrapMediaSpoiler({
+      animationGroup: 'chat',
+      media,
+      middleware,
+      sensitive,
+      width: 140,
+      height: 140,
+      multiply: 0.3
+    });
+    div.append(mediaSpoiler);
+  }
+  [wrapped.images.thumb, wrapped.images.full].filter(Boolean).forEach((image) => {
+    image.classList.add('grid-item-media');
+  });
+  promises.push(wrapped.loadPromises.thumb);
+  return {element: div, message};
+}
+
+export async function processDocumentFilter(searchSuper, {message, inputFilter, middleware}) {
+  const document = getMediaFromMessage(message, true);
+  const showSender = searchSuper.showSender || ['voice', 'round'].includes(document.type);
+  const div = await wrapDocument({
+    message,
+    middleware,
+    withTime: !showSender,
+    fontWeight: 400,
+    voiceAsMusic: true,
+    showSender,
+    searchContext: searchSuper.copySearchContext(inputFilter, searchSuper.nextRates.files, false),
+    lazyLoadQueue: searchSuper.lazyLoadQueue,
+    autoDownloadSize: 0,
+    getSize: () => 320
+  });
+  if(['audio', 'voice', 'round'].includes(document.type)) {
+    div.classList.add('audio-48');
+  }
+  return {message, element: div};
+}
+
+export async function processUrlFilter(searchSuper, {message, promises, middleware}) {
+  let webPage = message.media?.webpage;
+  if(!webPage) {
+    const entity = message.totalEntities ?
+      message.totalEntities.find((e) => e._ === 'messageEntityUrl' || e._ === 'messageEntityTextUrl') :
+      null;
+    let url;
+    let display_url;
+    let sliced;
+    if(!entity) {
+      const match = matchUrl(message.message);
+      if(!match) {
+        return;
+      }
+      url = match[0];
+    } else {
+      sliced = message.message.slice(entity.offset, entity.offset + entity.length);
+    }
+    url = entity?._ === 'messageEntityTextUrl' ? entity.url : (url || sliced);
+    display_url = url;
+    const same = message.message === url;
+    if(!url.match(/^(ftp|http|https):\/\//)) {
+      display_url = 'https://' + url;
+      url = url.includes('@') ? url : 'https://' + url;
+    }
+    display_url = new URL(display_url).hostname;
+    webPage = {
+      _: 'webPage',
+      pFlags: {},
+      url,
+      display_url,
+      id: '',
+      hash: 0
+    };
+    if(!same) {
+      webPage.description = message.message;
+    }
+  }
+  if(webPage._ === 'webPageEmpty') {
+    return;
+  }
+  const previewDiv = document.createElement('div');
+  previewDiv.classList.add('preview');
+  if(webPage.photo) {
+    wrapPhoto({
+      container: previewDiv,
+      message: null,
+      photo: webPage.photo,
+      boxWidth: 0,
+      boxHeight: 0,
+      withoutPreloader: true,
+      lazyLoadQueue: searchSuper.lazyLoadQueue,
+      middleware,
+      size: choosePhotoSize(webPage.photo, 60, 60, false),
+      loadPromises: promises,
+      noBlur: true
+    });
+  } else {
+    previewDiv.classList.add('empty');
+    setInnerHTML(
+      previewDiv,
+      wrapAbbreviation(webPage.title || webPage.display_url || webPage.description || webPage.url, true)
+    );
+  }
+  const title = wrapWebPageTitle(webPage);
+  const subtitleFragment = wrapWebPageDescription(webPage);
+  const aFragment = htmlToDocumentFragment(wrapRichText(webPage.url || ''));
+  const a = aFragment.firstElementChild;
+  const aIsAnchor = a instanceof HTMLAnchorElement;
+  if(aIsAnchor) {
+    try {
+      a.innerText = decodeURIComponent(a.href);
+    } catch{}
+  }
+  if(subtitleFragment.firstChild) {
+    subtitleFragment.append('\n');
+  }
+  subtitleFragment.append(a);
+  if(searchSuper.showSender) {
+    subtitleFragment.append('\n', await wrapSenderToPeer(message));
+  }
+  if(!title.textContent) {
+    title.append(wrapPlainText(webPage.display_url.split('/', 1)[0]));
+  }
+  const row = new Row({
+    title,
+    titleRight: wrapSentTime(message),
+    subtitle: subtitleFragment,
+    havePadding: true,
+    clickable: true,
+    noRipple: true,
+    asLink: aIsAnchor
+  });
+  if(aIsAnchor) {
+    row.container.href = a.href;
+    const onClick = a.getAttribute('onclick');
+    onClick && row.container.setAttribute('onclick', onClick);
+    if(a.target === '_blank') {
+      setBlankToAnchor(row.container);
+    }
+  }
+  row.applyMediaElement(previewDiv, 'big');
+  if(row.container.innerText.trim().length) {
+    return {message, element: row.container};
+  }
+}
+
+export async function performSearchResult(searchSuper, {messages, mediaTab, canAnimateIn = false, append = true}) {
+  const elemsToAppend = [];
+  const sharedMediaDiv = mediaTab.contentTab;
+  const promises = [];
+  const middleware = searchSuper.middleware.get();
+  const isSaved = mediaTab.type === 'saved';
+  let inputFilter = mediaTab.inputFilter;
+  await getHeavyAnimationPromise();
+  let searchGroup;
+  if(inputFilter === 'inputMessagesFilterPhotoVideo' && !!searchSuper.searchContext.query.trim()) {
+    inputFilter = 'inputMessagesFilterEmpty';
+    searchGroup = searchSuper.searchGroupMedia;
+    sharedMediaDiv.append(searchGroup.container);
+  } else if(inputFilter === 'inputMessagesFilterEmpty' && !isSaved) {
+    searchGroup = searchSuper.searchGroups.messages;
+  }
+  if(canAnimateIn && liteMode.isAvailable('animations') && searchGroup?.container) {
+    searchGroup.container.classList.add('is-hidden');
+    setTimeout(() => SetTransition({
+      element: searchGroup.container,
+      className: 'is-visible',
+      forwards: true,
+      duration: 250,
+      onTransitionEnd: () => {
+        searchGroup.container.classList.remove('is-hidden');
+        searchGroup.container.classList.remove('is-visible');
+      }
+    }), 100);
+  }
+  const options = {
+    elemsToAppend,
+    inputFilter,
+    message: undefined,
+    middleware,
+    promises,
+    searchGroup,
+    mediaTab
+  };
+  let processCallback;
+  switch(inputFilter) {
+    case 'inputMessagesFilterEmpty':
+      processCallback = searchSuper.processEmptyFilter;
+      break;
+    case 'inputMessagesFilterPhotos':
+    case 'inputMessagesFilterPhotoVideo':
+    case 'inputMessagesFilterVideo':
+      processCallback = searchSuper.processPhotoVideoFilter;
+      break;
+    case 'inputMessagesFilterVoice':
+    case 'inputMessagesFilterRoundVoice':
+    case 'inputMessagesFilterMusic':
+    case 'inputMessagesFilterDocument':
+      processCallback = searchSuper.processDocumentFilter;
+      break;
+    case 'inputMessagesFilterUrl':
+      processCallback = searchSuper.processUrlFilter;
+      break;
+    default:
+      break;
+  }
+  if(processCallback) {
+    processCallback = processCallback.bind(searchSuper);
+    const results = messages.map(async(message) => {
+      try {
+        options.message = message;
+        return await processCallback(options);
+      } catch(err) {
+        searchSuper.log.error('error rendering filter', inputFilter, options, message, err);
+      }
+    });
+    const awaited = (await Promise.all(results)).filter(Boolean);
+    elemsToAppend.push(...awaited);
+  }
+  const showSearchGroupAnyway = mediaTab.type === 'chats' && searchGroup.createPlaceholder;
+  if(searchGroup && (searchGroup.list.childElementCount || showSearchGroupAnyway)) {
+    searchGroup.setActive();
+    if(!searchGroup.list?.childElementCount && searchGroup.createPlaceholder) {
+      searchGroup.addPlaceholder(searchGroup.createPlaceholder());
+    }
+  }
+  if(searchSuper.loadMutex) {
+    promises.push(searchSuper.loadMutex);
+  }
+  if(promises.length) {
+    await Promise.all(promises);
+    if(!middleware()) {
+      return 0;
+    }
+  }
+  const length = elemsToAppend.length;
+  if(length) {
+    const method = append ? 'append' : 'prepend';
+    const threadId = isSaved ? searchSuper.searchContext.peerId : undefined;
+    const container = searchSuper.tabs[inputFilter];
+    elemsToAppend.forEach((details) => {
+      const {element, message} = details;
+      element.classList.add('search-super-item');
+      element.dataset.mid = '' + message.mid;
+      element.dataset.peerId = '' + message.peerId;
+      element.dataset.timestamp = '' + message.date;
+      threadId && (element.dataset.threadId = '' + threadId);
+      container[method](element);
+      if(searchSuper.selection?.isSelecting) {
+        searchSuper.selection.toggleElementCheckbox(element, true);
+      }
+    });
+    if(isSaved) {
+      let chatlist = sharedMediaDiv.querySelector('.chatlist');
+      if(!chatlist) {
+        chatlist = appDialogsManager.createChatList({new: true});
+        container.append(chatlist);
+        appDialogsManager.setListClickListener({
+          list: chatlist,
+          onFound: () => {
+            if(searchSuper.selection.isSelecting) {
+              return false;
+            }
+          },
+          withContext: undefined,
+          autonomous: true,
+          openInner: true
+        });
+      }
+    }
+  }
+  searchSuper.afterPerforming(inputFilter === 'inputMessagesFilterEmpty' ? 1 : length, mediaTab);
+  return length;
+}

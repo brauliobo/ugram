@@ -1,0 +1,211 @@
+@use "mixins" as *;
+
+.media-editor {
+  &__toolbar {
+    --current-scroll-top: var(--ds-space-2);
+
+    background-color: #212121;
+    flex: var(--ds-size-400) 0 0;
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    transition: opacity var(--ds-duration-md);
+
+    &-draggable {
+      display: none;
+      height: var(--ds-space-1-75);
+      width: 100%;
+      align-items: end;
+      justify-content: center;
+
+      &::before {
+        content: '';
+        display: block;
+        height: var(--ds-space-0-75);
+        border-radius: var(--ds-radius-2xs);
+        width: 25%;
+        background-color: #aaaaaa;
+      }
+    }
+
+    @include media-editor-mobile {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0px;
+      width: 100vw;
+      max-width: var(--ds-size-400);
+      height: 50vh;
+
+      border-top-left-radius: var(--ds-radius-xl);
+      border-top-right-radius: var(--ds-radius-xl);
+
+      &-draggable {
+        display: flex;
+      }
+    }
+  }
+
+  &__tabs {
+    position: relative;
+    display: flex;
+    padding: 0 var(--ds-space-3);
+    justify-content: space-between;
+
+    flex-shrink: 0;
+
+    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-1) rgba(0, 0, 0, .1);
+  }
+
+  &__tabs-item {
+    padding: var(--ds-space-1);
+    pointer-events: none;
+
+    .btn-icon {
+      pointer-events: auto;
+    }
+
+    &--active .btn-icon {
+      color: var(--primary-color);
+    }
+  }
+
+  &__tabs-underline {
+    --left: var(--ds-space-9);
+
+    position: absolute;
+    left: var(--left);
+    bottom: 0;
+    transform: translateX(-50%);
+
+    width: var(--ds-space-6);
+    height: var(--ds-space-0-75);
+    border-top-left-radius: var(--ds-radius-2xs);
+    border-top-right-radius: var(--ds-radius-2xs);
+
+    background-color: var(--primary-color);
+    transition: var(--ds-duration-md);
+
+    &--no-transition {
+      transition: none;
+    }
+
+    &--vapor {
+      --tab-progress: 0;
+      left: auto;
+      inset-inline-start: calc(var(--ds-space-9) + (100% - var(--ds-size-72)) * var(--tab-progress));
+    }
+  }
+
+  &__chrome[dir='rtl'] &__tabs-underline--vapor {
+    transform: translateX(50%);
+  }
+
+  &__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-6);
+    flex-shrink: 0;
+    position: relative;
+
+    height: var(--ds-space-14);
+    padding: 0 var(--ds-space-4);
+
+    font-weight: 500;
+    font-size: var(--ds-text-2xl);
+  }
+
+  &__topbar-title {
+    flex: 1;
+
+    @include media-editor-mobile {
+      display: none;
+    }
+  }
+
+  &__topbar-history-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-4);
+
+    @include media-editor-mobile {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  &__topbar-done {
+    display: none;
+    color: var(--primary-color);
+
+    font-size: var(--ds-text-xl);
+    text-transform: uppercase;
+
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-radius-md-lg);
+    overflow: hidden;
+
+    cursor: pointer;
+
+    &--disabled {
+      color: rgba(var(--primary-color-rgb), .2);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    @include media-editor-mobile {
+      display: block;
+    }
+  }
+
+  &__topbar button,
+  &__finish-button,
+  &__large-button {
+    border: 0;
+    font: inherit;
+  }
+
+  &__tab-content {
+    position: relative;
+    flex: 1;
+
+    >* {
+      position: relative;
+      height: 100%;
+      transition: var(--ds-duration-md);
+    }
+
+    &-scrollable-content {
+      height: 100%;
+      padding: var(--ds-space-2);
+
+      @include media-editor-desktop {
+        &::after {
+          content: '';
+          display: block;
+          padding-top: var(--ds-space-14);
+        }
+      }
+    }
+
+    &--exit {
+      position: absolute;
+      top: 0;
+      width: 100%;
+    }
+
+    &--go-left {
+      transform: translateX(-100%);
+    }
+
+    &--go-right {
+      transform: translateX(100%);
+    }
+  }
+}

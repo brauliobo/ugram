@@ -1,0 +1,31 @@
+.chat-contextmenu,
+.chat-contextmenu-submenu {
+  --btn-menu-padding: var(--ds-space-1);
+
+  .btn-menu-item {
+    --padding-vertical: var(--ds-space-0-75);
+    --padding-left: var(--ds-space-3);
+    --padding-right: var(--ds-space-3);
+    --icon-margin: var(--ds-space-4);
+    height: var(--ds-space-8);
+
+    &.submenu-trigger {
+      padding-inline-end: var(--ds-space-1-5);
+    }
+
+    &.with-subtitle {
+      height: var(--ds-space-10);
+    }
+  }
+
+  hr {
+    margin: var(--ds-space-1) 0;
+  }
+}
+
+.is-mobile .chat-contextmenu,
+.is-mobile .chat-contextmenu-submenu {
+  .btn-menu-item {
+    height: var(--ds-space-10);
+  }
+}

@@ -13,6 +13,7 @@
     "serve": "pnpm run build && node server.js --dist",
     "build": "node ./src/scripts/generate_changelog.js && vite build && node scripts/post-build-checks.mjs dist",
     "check-font-assets": "node scripts/check-font-assets.mjs dist",
+    "check-file-lines": "node scripts/check-file-lines.mjs",
     "check-bundle": "node scripts/check-bundle-mangling.mjs dist",
     "api-registry": "node scripts/api-registry.mjs --json",
     "api-registry:contexts": "node scripts/api-registry.mjs --contexts",

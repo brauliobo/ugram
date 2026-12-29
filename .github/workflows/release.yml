@@ -1,10 +1,15 @@
-name: Release Artifacts
+name: Release
 
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag (e.g. v1.0.0)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -45,7 +50,7 @@ jobs:
 
   build-android-apk:
     name: Android APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -91,7 +96,11 @@ jobs:
         run: |
           bash scripts/build-android.sh
           mkdir -p release
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="${{ inputs.tag || github.ref_name }}"
+          VERSION="${VERSION#v}"
+          if [[ -z "$VERSION" || "$VERSION" == "master" ]]; then
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
           cp android/ugram-android-debug.apk "release/Ugram-${VERSION}-android.apk"
 
       - name: Upload Android APK artifact
@@ -100,9 +109,9 @@ jobs:
           name: ugram-android-apk
           path: release/*.apk
 
-  build-linux-bundle:
-    name: Linux App Bundle
-    runs-on: ubuntu-latest
+  build-linux-packages:
+    name: Linux Packages (.tar.gz, .deb, .rpm, .pkg.tar.zst)
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -121,43 +130,106 @@ jobs:
 
       - name: Install dependencies
         env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD:    '1'
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Resolve version
+        id: meta
+        run: |
+          RAW="${{ inputs.tag || github.ref_name }}"
+          VERSION="${RAW#v}"
+          if [[ -z "$VERSION" || "$VERSION" == "master" ]]; then
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build production web bundle
         env:
           NO_SOURCEMAP: '1'
         run: pnpm run build
 
-      - name: Package Linux app bundle
+      - name: Install nFPM
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
-          STAGE="release/ugram-${VERSION}-linux"
-          mkdir -p "$STAGE/electron" "$STAGE/scripts/lib" "$STAGE/scripts/ugram-cli"
-          cp package.json LICENSE "$STAGE/"
-          for f in electron/*.js; do
-            case "$f" in *.test.js) continue ;; esac
-            cp "$f" "$STAGE/$f"
-          done
-          cp scripts/ugram-cli.mjs "$STAGE/scripts/"
-          cp scripts/lib/electronControlClient.mjs "$STAGE/scripts/lib/"
-          cp scripts/ugram-cli/*.mjs "$STAGE/scripts/ugram-cli/"
-          cp -r dist "$STAGE/dist"
-          find "$STAGE/dist" -type f -name '*.map' -delete
+          NFPM_VER="2.41.2"
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VER}/nfpm_${NFPM_VER}_Linux_x86_64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin nfpm
+          nfpm --version
+
+      - name: Stage Linux app payload and build packages
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          STAGE_APP="release/nfpm-stage/app"
+          rm -rf release/nfpm-stage
+          mkdir -p "$STAGE_APP/scripts/lib"
+          cp package.json LICENSE "$STAGE_APP/"
+          cp -r electron "$STAGE_APP/electron"
+          find "$STAGE_APP/electron" -type f -name '*.test.js' -delete
+          cp scripts/ugram-cli.mjs "$STAGE_APP/scripts/"
+          chmod +x "$STAGE_APP/scripts/ugram-cli.mjs"
+          cp scripts/lib/electronControlClient.mjs "$STAGE_APP/scripts/lib/"
+          cp -r scripts/ugram-cli "$STAGE_APP/scripts/ugram-cli"
+          cp -r dist "$STAGE_APP/dist"
+          find "$STAGE_APP/dist" -type f -name '*.map' -delete
+
+          # Bundle ws runtime dependency for dev-control / CLI socket
+          WS_SRC="$(node -e "console.log(require('node:path').dirname(require.resolve('ws/package.json')))")"
+          if [[ -d "$WS_SRC" ]]; then
+            mkdir -p "$STAGE_APP/node_modules/ws"
+            cp -R "${WS_SRC}/." "$STAGE_APP/node_modules/ws/"
+          fi
+
+          # 1. Lightweight Arch Linux package & tarball (uses system electron + nodejs)
+          nfpm package --config packaging/nfpm/nfpm.yaml --packager archlinux \
+            --target "release/ugram-${VERSION}-1-any.pkg.tar.zst"
+
+          TAR_ROOT="release/ugram-${VERSION}-linux"
+          rm -rf "$TAR_ROOT"
+          mkdir -p "$TAR_ROOT/usr/bin" "$TAR_ROOT/usr/share/applications" "$TAR_ROOT/usr/share/pixmaps"
+          cp -r "$STAGE_APP" "$TAR_ROOT/app"
+          cp LICENSE "$TAR_ROOT/"
+          install -m755 packaging/linux/ugram.sh "$TAR_ROOT/usr/bin/ugram"
+          install -m644 packaging/linux/ugram.desktop "$TAR_ROOT/usr/share/applications/ugram.desktop"
+          install -Dm644 public/assets/img/ugram-logo.svg "$TAR_ROOT/usr/share/icons/hicolor/scalable/apps/ugram.svg"
+          install -Dm644 public/assets/img/favicon-16x16.png "$TAR_ROOT/usr/share/icons/hicolor/16x16/apps/ugram.png"
+          install -Dm644 public/assets/img/favicon-32x32.png "$TAR_ROOT/usr/share/icons/hicolor/32x32/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-48x48.png "$TAR_ROOT/usr/share/icons/hicolor/48x48/apps/ugram.png"
+          install -Dm644 public/assets/img/icon_square_64.png "$TAR_ROOT/usr/share/icons/hicolor/64x64/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-72x72.png "$TAR_ROOT/usr/share/icons/hicolor/72x72/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-96x96.png "$TAR_ROOT/usr/share/icons/hicolor/96x96/apps/ugram.png"
+          install -Dm644 public/assets/img/icon_square_128.png "$TAR_ROOT/usr/share/icons/hicolor/128x128/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-144x144.png "$TAR_ROOT/usr/share/icons/hicolor/144x144/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-192x192.png "$TAR_ROOT/usr/share/icons/hicolor/192x192/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-256x256.png "$TAR_ROOT/usr/share/icons/hicolor/256x256/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-384x384.png "$TAR_ROOT/usr/share/icons/hicolor/384x384/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-512x512.png "$TAR_ROOT/usr/share/icons/hicolor/512x512/apps/ugram.png"
+          install -Dm644 public/assets/img/android-chrome-192x192.png "$TAR_ROOT/usr/share/pixmaps/ugram.png"
           tar -C release -czf "release/Ugram-${VERSION}-linux-bundle.tar.gz" "ugram-${VERSION}-linux"
 
-      - name: Upload Linux bundle artifact
+          # 2. Self-contained .deb and .rpm packages (bundle Electron Linux runtime)
+          node node_modules/electron/install.js
+          cp -r node_modules/electron/dist "$STAGE_APP/electron-runtime"
+          nfpm package --config packaging/nfpm/nfpm.yaml --packager deb \
+            --target "release/ugram_${VERSION}_amd64.deb"
+          nfpm package --config packaging/nfpm/nfpm.yaml --packager rpm \
+            --target "release/ugram-${VERSION}-1.x86_64.rpm"
+
+      - name: Upload Linux package artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ugram-linux-bundle
-          path: release/*.tar.gz
+          name: ugram-linux-packages
+          path: |
+            release/*.tar.gz
+            release/*.deb
+            release/*.rpm
+            release/*.pkg.tar.zst
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build-macos-dmg, build-android-apk, build-linux-bundle]
+    needs: [build-macos-dmg, build-android-apk, build-linux-packages]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Download all artifacts

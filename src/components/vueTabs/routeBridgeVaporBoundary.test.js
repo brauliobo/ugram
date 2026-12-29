@@ -1,7 +1,7 @@
-import {readFileSync} from 'node:fs';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
-function readSource(relativePath) {
-    return readFileSync(`${process.cwd()}/src/${relativePath}`, 'utf8');
+function readSource(relativePath, extraDir) {
+    return readFileOrBundle(`src/${relativePath}`, extraDir);
 }
 
 describe('route/runtime Vapor bridge', () => {
@@ -47,7 +47,7 @@ describe('route/runtime Vapor bridge', () => {
     });
 
     it('keeps sidebar state subscriptions framework-neutral', () => {
-        const source = readSource('components/sidebarLeft/index.js');
+        const source = readSource('components/sidebarLeft/index.js', 'src/components/sidebarLeft/parts');
 
         expect(source).not.toMatch(/from ['"]solid-js['"]/);
         expect(source).not.toMatch(/\bcreateRoot\b|\bcreateEffect\b/);

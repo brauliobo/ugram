@@ -96,15 +96,24 @@ function dataUrlToFile(fileDescriptor) {
   return new File([bytes], name, {type: mime});
 }
 
-function findFocusedTweetInfo() {
+const REDDIT_POST_SELECTOR = 'shreddit-post, article, [data-testid="post-container"], .thing.link';
+
+function getSelectionAnchorEl() {
   const selection = window.getSelection();
   const anchorNode = selection?.anchorNode || document.activeElement;
-  const anchorEl = anchorNode && anchorNode.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
-  const article = anchorEl?.closest?.('article');
+  return anchorNode && anchorNode.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
+}
 
-  if(!article) {
-    return {url: window.location.href, author: ''};
+function addBoundedKey(set, key, maxSize = 1000) {
+  set.add(key);
+  if(set.size > maxSize) {
+    set.delete(set.values().next().value);
   }
+}
+
+function findFocusedTweetInfo() {
+  const article = getSelectionAnchorEl()?.closest?.('article');
+  if(!article) return {url: window.location.href, author: ''};
 
   const permalink = article.querySelector('a[href*="/status/"]');
   const handleLink = article.querySelector('[data-testid="User-Name"] a[href^="/"]');
@@ -116,15 +125,8 @@ function findFocusedTweetInfo() {
 }
 
 function findFocusedRedditInfo() {
-  const selection = window.getSelection();
-  const anchorNode = selection?.anchorNode || document.activeElement;
-  const anchorEl = anchorNode && anchorNode.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
-  const post = anchorEl?.closest?.('shreddit-post, article, [data-testid="post-container"], .thing.link') ||
-    document.querySelector('shreddit-post');
-
-  if(!post) {
-    return {url: window.location.href, title: document.title || '', author: ''};
-  }
+  const post = getSelectionAnchorEl()?.closest?.(REDDIT_POST_SELECTOR) || document.querySelector('shreddit-post');
+  if(!post) return {url: window.location.href, title: document.title || '', author: ''};
 
   const rawPermalink = post.getAttribute?.('permalink') ||
     post.querySelector?.('a[slot="full-post-link"], a[data-click-id="body"], a[href*="/comments/"]')?.getAttribute?.('href') ||
@@ -133,7 +135,7 @@ function findFocusedRedditInfo() {
   if(rawPermalink) {
     try {
       url = new URL(rawPermalink, window.location.origin).toString();
-    } catch(error) {}
+    } catch(_error) {}
   }
 
   const postTitle = (
@@ -287,44 +289,26 @@ function attachFilesToComposer(element, fileDescriptors) {
 
 function deliverToComposer(composer, composeText, files) {
   const attachedCount = attachFilesToComposer(composer, files);
-  if(composeText) {
-    insertTextIntoComposer(composer, composeText);
-  }
+  if(composeText) insertTextIntoComposer(composer, composeText);
+  return {delivered: true, method: attachedCount > 0 ? 'composer+files' : 'composer', reason: null};
+}
 
-  return {
-    delivered: true,
-    method:    attachedCount > 0 ? 'composer+files' : 'composer',
-    reason:    null
-  };
+function deliverToServiceWithIntent(item, {selector, fallbackReason, getIntentUrl}) {
+  const composeText = buildShareText(item);
+  const files = Array.isArray(item?.files) ? item.files : [];
+  const composer = document.querySelector(selector);
+  if(composer) return deliverToComposer(composer, composeText, files);
+  if(files.length > 0) return {delivered: false, method: 'clipboard-fallback', reason: fallbackReason};
+  window.location.assign(getIntentUrl(item, composeText));
+  return {delivered: true, method: 'intent-url', reason: null};
 }
 
 function deliverToX(item) {
-  const composeText = buildShareText(item);
-  const files = Array.isArray(item?.files) ? item.files : [];
-  const composer = document.querySelector(
-    '[data-testid="tweetTextarea_0"], [role="textbox"][data-testid*="tweet"], [data-testid="dmComposerTextInput"]'
-  );
-
-  if(composer) {
-    return deliverToComposer(composer, composeText, files);
-  }
-
-  if(files.length > 0) {
-    return {
-      delivered: false,
-      method:    'clipboard-fallback',
-      reason:    'No X composer is visible. Open a post composer and paste from clipboard.'
-    };
-  }
-
-  const intentUrl = `https://x.com/intent/post?text=${encodeURIComponent(composeText)}`;
-  window.location.assign(intentUrl);
-
-  return {
-    delivered: true,
-    method:    'intent-url',
-    reason:    null
-  };
+  return deliverToServiceWithIntent(item, {
+    selector:       '[data-testid="tweetTextarea_0"], [role="textbox"][data-testid*="tweet"], [data-testid="dmComposerTextInput"]',
+    fallbackReason: 'No X composer is visible. Open a post composer and paste from clipboard.',
+    getIntentUrl:   (_item, composeText) => `https://x.com/intent/post?text=${encodeURIComponent(composeText)}`
+  });
 }
 
 function deliverToWhatsApp(item) {
@@ -333,15 +317,9 @@ function deliverToWhatsApp(item) {
   const composer = document.querySelector(
     'footer [contenteditable="true"][role="textbox"], [data-testid="conversation-compose-box-input"], div[contenteditable="true"][data-tab="10"]'
   );
-
   if(!composer) {
-    return {
-      delivered: false,
-      method:    'none',
-      reason:    'No active WhatsApp chat is selected. Open a chat and paste from clipboard or retry.'
-    };
+    return {delivered: false, method: 'none', reason: 'No active WhatsApp chat is selected. Open a chat and paste from clipboard or retry.'};
   }
-
   return deliverToComposer(composer, composeText, files);
 }
 
@@ -354,16 +332,10 @@ function buildRedditSubmitUrl(item) {
   if(cleanUrl) {
     params.set('url', cleanUrl);
     const titleVal = cleanTitle || cleanText;
-    if(titleVal) {
-      params.set('title', titleVal);
-    }
+    if(titleVal) params.set('title', titleVal);
   } else {
-    if(cleanTitle) {
-      params.set('title', cleanTitle);
-    }
-    if(cleanText) {
-      params.set('text', cleanText);
-    }
+    if(cleanTitle) params.set('title', cleanTitle);
+    if(cleanText) params.set('text', cleanText);
   }
 
   const qs = params.toString();
@@ -371,54 +343,19 @@ function buildRedditSubmitUrl(item) {
 }
 
 function deliverToReddit(item) {
-  const composeText = buildShareText(item);
-  const files = Array.isArray(item?.files) ? item.files : [];
-  const composer = document.querySelector(
-    'shreddit-composer [contenteditable="true"], [data-testid="comment-submission-form-richtext"] [contenteditable="true"], div[contenteditable="true"][role="textbox"], textarea[name="body"], textarea[name="text"]'
-  );
-
-  if(composer) {
-    return deliverToComposer(composer, composeText, files);
-  }
-
-  if(files.length > 0) {
-    return {
-      delivered: false,
-      method:    'clipboard-fallback',
-      reason:    'No Reddit composer is visible. Open a post or comment box and paste from clipboard.'
-    };
-  }
-
-  const intentUrl = buildRedditSubmitUrl(item);
-  window.location.assign(intentUrl);
-
-  return {
-    delivered: true,
-    method:    'intent-url',
-    reason:    null
-  };
+  return deliverToServiceWithIntent(item, {
+    selector:       'shreddit-composer [contenteditable="true"], [data-testid="comment-submission-form-richtext"] [contenteditable="true"], div[contenteditable="true"][role="textbox"], textarea[name="body"], textarea[name="text"]',
+    fallbackReason: 'No Reddit composer is visible. Open a post or comment box and paste from clipboard.',
+    getIntentUrl:   (shareItem) => buildRedditSubmitUrl(shareItem)
+  });
 }
 
 function handleIncomingShare({mode, item}) {
   const resolvedMode = mode || detectServiceMode(window.location.href);
-
-  if(resolvedMode === 'x') {
-    return deliverToX(item);
-  }
-
-  if(resolvedMode === 'whatsapp') {
-    return deliverToWhatsApp(item);
-  }
-
-  if(resolvedMode === 'reddit') {
-    return deliverToReddit(item);
-  }
-
-  return {
-    delivered: false,
-    method:    'none',
-    reason:    `Unsupported share target mode: ${resolvedMode}`
-  };
+  if(resolvedMode === 'x') return deliverToX(item);
+  if(resolvedMode === 'whatsapp') return deliverToWhatsApp(item);
+  if(resolvedMode === 'reddit') return deliverToReddit(item);
+  return {delivered: false, method: 'none', reason: `Unsupported share target mode: ${resolvedMode}`};
 }
 
 function installTitleObserver() {
@@ -823,11 +760,7 @@ function installAutomationListeners() {
       if(!payload || seenLikesPageKeys.has(payload.itemKey)) {
         continue;
       }
-      seenLikesPageKeys.add(payload.itemKey);
-      if(seenLikesPageKeys.size > 1000) {
-        const first = seenLikesPageKeys.values().next().value;
-        seenLikesPageKeys.delete(first);
-      }
+      addBoundedKey(seenLikesPageKeys, payload.itemKey);
       emitAutomationEvent({...payload, fromLikesPage: true});
     }
   };
@@ -888,11 +821,9 @@ function installAutomationListeners() {
           upvoteBtn.classList?.contains('upmod') ||
           (upvoteBtn.hasAttribute?.('pressed') && upvoteBtn.getAttribute('pressed') !== 'false');
         if(!alreadyUpvoted) {
-          const post = upvoteBtn.closest('shreddit-post, article, [data-testid="post-container"], .thing.link');
+          const post = upvoteBtn.closest(REDDIT_POST_SELECTOR);
           const payload = extractRedditAutomationPayload(post, 'reddit.upvote', window.location.href, window.location.origin);
-          if(payload) {
-            emitAutomationEvent(payload);
-          }
+          if(payload) emitAutomationEvent(payload);
         }
         return;
       }
@@ -901,11 +832,9 @@ function installAutomationListeners() {
       if(saveBtn) {
         const label = `${saveBtn.getAttribute?.('aria-label') || ''} ${saveBtn.textContent || ''}`;
         if(!/unsave|remove/i.test(label)) {
-          const post = saveBtn.closest('shreddit-post, article, [data-testid="post-container"], .thing.link');
+          const post = saveBtn.closest(REDDIT_POST_SELECTOR);
           const payload = extractRedditAutomationPayload(post, 'reddit.save', window.location.href, window.location.origin);
-          if(payload) {
-            emitAutomationEvent(payload);
-          }
+          if(payload) emitAutomationEvent(payload);
         }
       }
     }
@@ -954,11 +883,7 @@ function installAutomationListeners() {
             if(!dataId || seenWaIds.has(dataId)) {
               continue;
             }
-            seenWaIds.add(dataId);
-            if(seenWaIds.size > 1000) {
-              const first = seenWaIds.values().next().value;
-              seenWaIds.delete(first);
-            }
+            addBoundedKey(seenWaIds, dataId);
             const text = (msgEl.querySelector?.('span.selectable-text, .copyable-text')?.textContent || '').trim();
             const linkEl = msgEl.querySelector?.('a[href^="http"]');
             const url = linkEl?.href || '';

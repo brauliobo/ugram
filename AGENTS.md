@@ -307,6 +307,7 @@ import {Message, Chat, User, InputPeer} from '@layer';
 
 ## Agent Workflow
 
+- **1,000-line maximum per source file.** Every non-generated, non-vendor, non-test source file (`.js`, `.ts`, `.tsx`, `.mjs`, `.vue`, `.scss`, `.css`, `.kt`) MUST stay at or under 1,000 lines (`pnpm run check-file-lines`). Split cohesive responsibilities into context subfolders (e.g. `foo/bar.js`) rather than growing monoliths.
 - **Never duplicate code.** Before adding logic, helpers, components, styles, or
   constants, search the codebase for an existing implementation and reuse or
   extend it. Every final review must explicitly check the completed change for

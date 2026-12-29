@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (file) => fs.readFileSync(path.resolve(__dirname, file), 'utf8');
 const tabs = ['./AddMembersTab.vue', './ChatMembersTab.vue', './IncludedChatsTab.vue'];
@@ -38,9 +39,9 @@ describe('member tabs Vue boundary', () => {
   });
 
   it('keeps registry wiring on Vue components', () => {
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     expect(registry).toContain("import('../vueTabs/AddMembersTab.vue')");
-    expect(registry).toContain("import('../vueTabs/ChatMembersTab.vue')");
-    expect(registry).toContain("import('../vueTabs/IncludedChatsTab.vue')");
+    expect(registry).toContain("import('@components/vueTabs/ChatMembersTab.vue')");
+    expect(registry).toContain("import('@components/vueTabs/IncludedChatsTab.vue')");
   });
 });

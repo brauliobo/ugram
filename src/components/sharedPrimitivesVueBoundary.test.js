@@ -1,5 +1,5 @@
-import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import Button from '@components/buttonTsx';
 import {ButtonIconTsx} from '@components/buttonIconTsx';
 import {IconTsx} from '@components/iconTsx';
@@ -8,7 +8,7 @@ import {StaticCheckbox} from '@components/staticCheckbox';
 import ProgressRing, {getProgressRingCircumference} from '@components/progressRing';
 import VerticalVirtualList from '@components/verticalVirtualList';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readFileOrBundle(new URL(path, import.meta.url).pathname);
 
 describe('shared primitive DOM contracts', () => {
   it('renders icons and buttons without a framework owner', () => {
@@ -55,7 +55,7 @@ describe('shared primitive DOM contracts', () => {
     expect(skeleton.classList.contains('loading-dialog-skeleton')).toBe(true);
   });
 
-  it('reconciles virtual rows and notifies cleanup exactly once', () => {
+  it('reconciles virtual rows and notifies cleanup exactly once', async() => {
     const host = document.createElement('div');
     Object.defineProperty(host, 'clientHeight', {value: 100, configurable: true});
     const unmounted = [];
@@ -77,6 +77,7 @@ describe('shared primitive DOM contracts', () => {
     expect(list.style.height).toBe('120px');
     host.scrollTop = 20;
     host.dispatchEvent(new Event('scroll'));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     list.destroy();
     expect(unmounted).toContain('a');
     expect(unmounted).toContain('f');

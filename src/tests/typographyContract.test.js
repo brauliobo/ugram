@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const ROOT = process.cwd();
 const TYPOGRAPHY_FILE = path.join(ROOT, 'src/scss/components/_typography.scss');
@@ -25,26 +26,27 @@ const CORE_FILES = [
   'src/scss/partials/popups/_peer.scss'
 ];
 
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => readFileOrBundle(file);
 
 describe('centralized typography contract', () => {
   it('defines the complete desktop and responsive semantic role scale', () => {
     const source = fs.readFileSync(TYPOGRAPHY_FILE, 'utf8');
     const tokens = fs.readFileSync(TOKENS_FILE, 'utf8');
     const expectedTokens = {
-      'text-xs': '.75rem',
-      'text-base': '.875rem',
-      'text-md': '.9375rem',
-      'text-lg': '1rem',
-      'text-xl': '1.125rem',
-      'text-2xl': '1.375rem',
-      'leading-tight': '1rem',
-      'leading-snug': '1.25rem',
-      'leading-normal': '1.3125rem',
-      'leading-relaxed': '1.375rem',
-      'leading-message': '1.4375rem',
-      'leading-heading': '1.5rem',
-      'leading-display': '1.75rem'
+      'text-xs': '.71875rem',
+      'text-sm': '.78125rem',
+      'text-base': '.8125rem',
+      'text-md': '.875rem',
+      'text-lg': '.8125rem',
+      'text-xl': '1rem',
+      'text-2xl': '1.25rem',
+      'leading-tight': '.9375rem',
+      'leading-snug': '1.125rem',
+      'leading-normal': '1.1875rem',
+      'leading-relaxed': '1.25rem',
+      'leading-message': '1.28125rem',
+      'leading-heading': '1.375rem',
+      'leading-display': '1.5625rem'
     };
     for(const [name, value] of Object.entries(expectedTokens)) {
       expect(tokens).toContain(`--ds-${name}: ${value};`);
@@ -65,7 +67,8 @@ describe('centralized typography contract', () => {
       expect(source).toContain(`--type-${role}-size: ${size}`);
       expect(source).toContain(`--type-${role}-leading: ${leading}`);
     }
-    expect(source).toContain('font-size: 16px');
+    expect(tokens).toContain('--ds-root-font-size: 16px;');
+    expect(source).toContain('font-size: var(--ds-root-font-size)');
     expect(source).toContain('@include respond-to(handhelds)');
     expect(source).toContain('--messages-text-size: var(--type-message-size)');
     expect(source).toContain('small {\n  font-size: var(--type-caption-size)');

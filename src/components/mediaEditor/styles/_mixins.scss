@@ -1,0 +1,10 @@
+@mixin media-editor-mobile {
+  @media (max-width: 800px) {
+    @content;
+  }
+}
+@mixin media-editor-desktop {
+  @media (min-width: 801px) {
+    @content;
+  }
+}

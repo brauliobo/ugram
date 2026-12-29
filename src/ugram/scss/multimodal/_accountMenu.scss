@@ -1,0 +1,247 @@
+.ugram-account-menu {
+  position: fixed;
+  top: calc(var(--ugram-multimodal-bar-height, var(--ds-bar-height)) + var(--ds-space-1-5));
+  left: var(--ds-menu-offset-left);
+  z-index: var(--ds-z-menu);
+  width: var(--ds-menu-width);
+  max-width: calc(100vw - var(--ds-space-4));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  box-shadow: var(--ds-shadow-lg);
+  overflow: hidden;
+  box-sizing: border-box;
+  contain: layout style paint;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &--popover {
+    position: relative;
+    top: var(--ds-space-0);
+    left: var(--ds-space-0);
+    margin: var(--ds-space-1) var(--ds-space-3) var(--ds-space-4);
+    max-width: calc(100vw - var(--ds-space-6));
+  }
+}
+
+html.is-ugram-popover-host,
+html.is-ugram-popover-host body {
+  background: transparent;
+  overflow: hidden;
+}
+
+.ugram-account-menu__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ds-space-2) var(--ds-space-2-5) var(--ds-space-2) var(--ds-space-3);
+  border-bottom: var(--ds-space-px) solid var(--ds-border-default);
+}
+
+.ugram-account-menu__title {
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-primary);
+}
+
+.ugram-account-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
+  padding: var(--ds-space-1-5);
+  max-height: var(--ds-menu-list-max-height);
+  overflow-y: auto;
+}
+
+.ugram-account-item {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  border-radius: var(--ds-radius-md);
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover {
+    background: var(--ds-surface-hover);
+  }
+
+  &.is-active {
+    background: var(--ds-surface-accent-subtle);
+
+    .ugram-account-item__dot {
+      background: var(--ds-accent-telegram);
+      box-shadow: var(--ds-ring-accent);
+    }
+
+    .ugram-account-item__label {
+      color: var(--ds-accent-telegram);
+      font-weight: var(--ds-weight-semibold);
+    }
+  }
+}
+
+.ugram-account-item__select {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  flex: 1 1 auto;
+  min-width: var(--ds-space-0);
+  height: var(--ds-control-xl);
+  padding: var(--ds-space-0) var(--ds-space-2);
+  border: var(--ds-space-0);
+  background: transparent;
+  color: inherit;
+  font-size: var(--ds-text-xs);
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.ugram-account-item__dot {
+  width: var(--ds-dot-size);
+  height: var(--ds-dot-size);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-dot-inactive);
+  flex: 0 0 auto;
+}
+
+.ugram-account-item__label {
+  flex: 1 1 auto;
+  min-width: var(--ds-space-0);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ugram-account-item__subtitle {
+  opacity: var(--ds-opacity-muted);
+  font-size: var(--ds-text-2xs);
+  color: var(--ds-text-secondary);
+  flex-shrink: 0;
+  max-width: var(--ds-label-max-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ugram-account-item__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ds-badge-md);
+  height: var(--ds-badge-md);
+  padding: var(--ds-space-0) var(--ds-space-1);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-accent-telegram);
+  color: var(--ds-on-accent);
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ds-leading-none);
+}
+
+.ugram-account-item__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-0-5);
+  padding-right: var(--ds-space-1);
+  flex: 0 0 auto;
+}
+
+.ugram-account-item__action {
+  display: inline-grid;
+  place-items: center;
+  width: var(--ds-control-sm);
+  height: var(--ds-control-sm);
+  padding: var(--ds-space-0);
+  border: var(--ds-space-0);
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+
+  .ugram-multimodal-icon {
+    width: var(--ds-icon-xs);
+    height: var(--ds-icon-xs);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-surface-hover-strong);
+    color: var(--ds-text-primary);
+    outline: none;
+  }
+
+  &--danger:hover,
+  &--danger:focus-visible {
+    background: var(--ds-surface-danger-subtle);
+    color: var(--ds-danger);
+  }
+}
+
+.ugram-account-item__rename-form {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  width: 100%;
+  padding: var(--ds-space-1);
+}
+
+.ugram-account-item__input {
+  flex: 1 1 auto;
+  min-width: var(--ds-space-0);
+  height: var(--ds-control-md);
+  padding: var(--ds-space-0) var(--ds-space-2);
+  border: var(--ds-space-px) solid var(--ds-accent-telegram);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-base);
+  color: var(--ds-text-primary);
+  font: inherit;
+  font-size: var(--ds-text-xs);
+  user-select: text;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.ugram-account-menu__footer {
+  padding: var(--ds-space-1-5);
+  border-top: var(--ds-space-px) solid var(--ds-border-default);
+}
+
+.ugram-account-menu__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1-5);
+  width: 100%;
+  height: var(--ds-control-lg);
+  padding: var(--ds-space-0) var(--ds-space-2-5);
+  border: var(--ds-space-px) dashed var(--ds-border-accent-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--ds-duration-normal) var(--ds-ease-standard);
+
+  .ugram-multimodal-icon {
+    width: var(--ds-icon-sm);
+    height: var(--ds-icon-sm);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-surface-accent-hover);
+    outline: none;
+  }
+}

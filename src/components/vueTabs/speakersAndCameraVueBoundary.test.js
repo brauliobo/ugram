@@ -1,6 +1,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {compileTemplate, parse} from '@vue/compiler-sfc';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(resolve('src/components/vueTabs', path), 'utf8');
 
@@ -45,7 +46,7 @@ describe('Speakers and Camera native Vue boundary', () => {
     expect(existsSync(resolve('src/components/call/cameraSection.jsx'))).toBe(false);
     expect(existsSync(resolve('src/components/call/microphoneLevelMeter.jsx'))).toBe(false);
 
-    const registry = readFileSync(resolve('src/components/solidJsTabs/tabs.js'), 'utf8');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     expect(registry).toMatch(/AppSpeakersAndCameraTab = scaffoldVueTab/);
     expect(registry).toMatch(/SpeakersAndCameraTab\.vue/);
   });

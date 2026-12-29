@@ -1,0 +1,75 @@
+name: ugram
+arch: amd64
+platform: linux
+version: "${VERSION}"
+release: "1"
+section: net
+priority: optional
+maintainer: "Braulio Oliveira <brauliobo@gmail.com>"
+description: |
+  Multi-modal Telegram desktop client uniting Telegram, X, WhatsApp, and Reddit
+  with cross-platform automations, local privacy, and scriptable CLI.
+homepage: https://github.com/brauliobo/ugram
+license: GPL-3.0-only
+
+overrides:
+  deb:
+    recommends:
+      - nodejs
+      - libnotify4
+      - xdg-utils
+  rpm:
+    recommends:
+      - nodejs
+      - libnotify
+      - xdg-utils
+  archlinux:
+    depends:
+      - electron
+      - nodejs
+
+contents:
+  - src: packaging/linux/ugram.sh
+    dst: /usr/bin/ugram
+    file_info:
+      mode: 0755
+  - src: packaging/linux/ugram.desktop
+    dst: /usr/share/applications/ugram.desktop
+    file_info:
+      mode: 0644
+  - src: release/nfpm-stage/app/
+    dst: /usr/lib/ugram/
+  - src: public/assets/img/ugram-logo.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/ugram.svg
+  - src: public/assets/img/favicon-16x16.png
+    dst: /usr/share/icons/hicolor/16x16/apps/ugram.png
+  - src: public/assets/img/favicon-32x32.png
+    dst: /usr/share/icons/hicolor/32x32/apps/ugram.png
+  - src: public/assets/img/android-chrome-48x48.png
+    dst: /usr/share/icons/hicolor/48x48/apps/ugram.png
+  - src: public/assets/img/icon_square_64.png
+    dst: /usr/share/icons/hicolor/64x64/apps/ugram.png
+  - src: public/assets/img/android-chrome-72x72.png
+    dst: /usr/share/icons/hicolor/72x72/apps/ugram.png
+  - src: public/assets/img/android-chrome-96x96.png
+    dst: /usr/share/icons/hicolor/96x96/apps/ugram.png
+  - src: public/assets/img/icon_square_128.png
+    dst: /usr/share/icons/hicolor/128x128/apps/ugram.png
+  - src: public/assets/img/android-chrome-144x144.png
+    dst: /usr/share/icons/hicolor/144x144/apps/ugram.png
+  - src: public/assets/img/android-chrome-192x192.png
+    dst: /usr/share/icons/hicolor/192x192/apps/ugram.png
+  - src: public/assets/img/android-chrome-256x256.png
+    dst: /usr/share/icons/hicolor/256x256/apps/ugram.png
+  - src: public/assets/img/android-chrome-384x384.png
+    dst: /usr/share/icons/hicolor/384x384/apps/ugram.png
+  - src: public/assets/img/android-chrome-512x512.png
+    dst: /usr/share/icons/hicolor/512x512/apps/ugram.png
+  - src: public/assets/img/android-chrome-192x192.png
+    dst: /usr/share/pixmaps/ugram.png
+  - src: LICENSE
+    dst: /usr/share/licenses/ugram/LICENSE
+
+scripts:
+  postinstall: packaging/linux/postinstall.sh
+  postremove: packaging/linux/postinstall.sh

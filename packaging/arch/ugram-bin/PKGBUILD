@@ -1,0 +1,27 @@
+# Maintainer: Braulio Oliveira <brauliobo@gmail.com>
+
+pkgname=ugram-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Multi-modal Telegram desktop client uniting Telegram, X, WhatsApp, and Reddit (prebuilt bundle)'
+arch=('any')
+url='https://github.com/brauliobo/ugram'
+license=('GPL-3.0-only')
+depends=('electron' 'nodejs')
+provides=('ugram')
+conflicts=('ugram' 'ugram-git')
+install='ugram.install'
+source=("Ugram-${pkgver}-linux-bundle.tar.gz::${url}/releases/download/v${pkgver}/Ugram-${pkgver}-linux-bundle.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/ugram-${pkgver}-linux"
+
+  install -dm755 "${pkgdir}/usr/lib/ugram"
+  cp -r app/. "${pkgdir}/usr/lib/ugram/"
+  install -Dm755 usr/bin/ugram "${pkgdir}/usr/bin/ugram"
+  install -Dm644 usr/share/applications/ugram.desktop "${pkgdir}/usr/share/applications/ugram.desktop"
+  cp -r usr/share/icons "${pkgdir}/usr/share/icons"
+  install -Dm644 usr/share/pixmaps/ugram.png "${pkgdir}/usr/share/pixmaps/ugram.png"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

@@ -1,10 +1,12 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {readSourceBundleEntries} from '@/tests/helpers/readSourceBundle';
 
 const root = process.cwd();
 const registryPath = resolve(root, 'src/components/solidJsTabs/tabs.js');
-const registry = readFileSync(registryPath, 'utf8');
+const registryEntries = readSourceBundleEntries(registryPath);
+const registry = registryEntries.map(({source}) => source).join('\n');
 const groupStickersNavigationPath = resolve(root, 'src/components/vueTabs/groupStickersNavigation.js');
 const groupStickersNavigation = readFileSync(groupStickersNavigationPath, 'utf8');
 
@@ -83,8 +85,25 @@ function read(file) {
   return readFileSync(resolve(root, file), 'utf8');
 }
 
+function findRoute(name) {
+  const pattern = new RegExp(`export const ${name} = [\\s\\S]*?(?=export const |$)`);
+  for(const entry of registryEntries) {
+    const match = pattern.exec(entry.source)?.[0];
+    if(!match) {
+      continue;
+    }
+    const helperName = match.match(/^export const \w+ = (create[A-Za-z]+Tab)\(/)?.[1];
+    if(helperName) {
+      const helperMatch = new RegExp(`function ${helperName}\\([\\s\\S]*?\\n\\}`).exec(entry.source)?.[0] || '';
+      return {file: entry.file, block: `${helperMatch}\n${match}`};
+    }
+    return {file: entry.file, block: match};
+  }
+  return {file: registryPath, block: ''};
+}
+
 function routeBlock(name) {
-  return new RegExp(`export const ${name} = [\\s\\S]*?(?=export const |$)`).exec(registry)?.[0] || '';
+  return findRoute(name).block;
 }
 
 function resolveVueImport(importer, specifier) {
@@ -102,11 +121,11 @@ function resolveVueImport(importer, specifier) {
 function collectVueGraph() {
   const roots = [];
   for(const name of routeNames) {
-    const block = routeBlock(name);
+    const {file, block} = findRoute(name);
     expect(block, name).toContain('vapor: true');
     const specifier = block.match(/getComponentModule:\s*\(\)\s*=>\s*import\(['"]([^'"]+)['"]\)/)?.[1];
     expect(specifier, name).toBeTruthy();
-    roots.push(resolveVueImport(registryPath, specifier));
+    roots.push(resolveVueImport(file, specifier));
   }
   expect(groupStickersNavigation).toContain('vapor: true');
   const groupSpecifier = groupStickersNavigation.match(/getComponentModule:\s*\(\)\s*=>\s*import\(['"]([^'"]+)['"]\)/)?.[1];

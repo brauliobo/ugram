@@ -4,6 +4,7 @@ import {compileTemplate, parse} from '@vue/compiler-sfc';
 import {mountChatBubbleList} from '@components/chat/bubbleListVue';
 import {mountMessageBubbleShell} from '@components/chat/messageBubbleShellVue';
 import {collectSourceGraph} from '@/tests/helpers/sourceGraph';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 import {describe, expect, it, vi} from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -105,7 +106,7 @@ describe('native Vue chat bubble shells', () => {
       '../stories/storyMediaController.js',
       '../wrappers/webPage.js'
     ].map(read).join('\n') + checklistSources;
-    const bubbles = read('./bubbles.js');
+    const bubbles = readFileOrBundle('src/components/chat/bubbles.js');
 
     expect(sources).not.toMatch(/solid-js|@helpers\/solid|@lib\/solidjs|invokeApi/);
     expect(shellSources).not.toContain('__awaiter');
@@ -162,8 +163,9 @@ describe('native Vue chat bubble shells', () => {
     expect(violations).toEqual([]);
     expect(graph.has(resolve(sourceRoot, 'components/chat/bubbleParts/adminLogsResolver/copyTextHelpers.js'))).toBe(true);
     expect([...graph.keys()].some(file => file.endsWith('.jsx'))).toBe(false);
-    expect(read('./bubbles.js')).toContain("import('./bubbleParts/adminLogsResolver/index.js')");
-    expect(read('./bubbles.js')).not.toContain('adminLogsResolver/index.jsx');
+    const bubbles = readFileOrBundle('src/components/chat/bubbles.js');
+    expect(bubbles).toContain("import('@components/chat/bubbleParts/adminLogsResolver/index.js')");
+    expect(bubbles).not.toContain('adminLogsResolver/index.jsx');
   });
 
 });

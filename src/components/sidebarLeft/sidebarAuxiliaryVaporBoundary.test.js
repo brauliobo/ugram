@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -38,7 +39,7 @@ describe('sidebar auxiliary Vapor boundary', () => {
 
   it('routes search-flood requests through the messages manager', () => {
     const controller = read('src/components/sidebarLeft/globalPostsSearchController.js');
-    const manager = read('src/lib/appManagers/appMessagesManager.js');
+    const manager = readFileOrBundle('src/lib/appManagers/appMessagesManager.js', 'src/lib/appManagers/messages');
     expect(controller).toContain('appMessagesManager.checkSearchPostsFlood');
     expect(controller).not.toContain('apiManager.invokeApi');
     expect(manager).toContain('invokeApiSingle(\'channels.checkSearchPostsFlood\'');

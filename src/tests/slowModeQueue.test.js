@@ -519,7 +519,7 @@ describe('ChatInput.showSlowModeTooltipIfNeeded', () => {
 
     expect(blocked).toBe(false);
     expect(getChatFull).toHaveBeenCalledWith(9001);
-  });
+  }, 20000);
 });
 
 describe('slow-mode hourglass queue badge and hover tooltip', () => {

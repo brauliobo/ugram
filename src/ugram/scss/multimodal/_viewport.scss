@@ -1,0 +1,113 @@
+.ugram-service-viewport {
+  position: fixed;
+  top: var(--ugram-multimodal-bar-height, var(--ds-bar-height));
+  left: var(--ds-space-0);
+  right: var(--ds-space-0);
+  bottom: var(--ds-space-0);
+  z-index: var(--ds-z-viewport);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-surface-base);
+  color: var(--ds-text-primary);
+  overflow: auto;
+  contain: layout style;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ugram-service-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-7) var(--ds-space-8);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-elevated);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+  text-align: center;
+  max-width: var(--ds-placeholder-max-width);
+
+  .ugram-multimodal-icon {
+    width: var(--ds-icon-xl);
+    height: var(--ds-icon-xl);
+    color: var(--ds-accent-telegram);
+  }
+}
+
+.ugram-service-placeholder__title {
+  margin: var(--ds-space-0);
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.ugram-service-placeholder__subtitle {
+  margin: var(--ds-space-0);
+  font-size: var(--ds-text-xs);
+  color: var(--ds-text-secondary);
+  word-break: break-all;
+}
+
+.ugram-service-placeholder__actions {
+  display: flex;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-1-5);
+}
+
+.ugram-companion-workspace {
+  width: 100%;
+  max-width: var(--ds-workspace-max-width);
+  padding: var(--ds-space-6) var(--ds-space-4);
+  box-sizing: border-box;
+}
+
+.ugram-companion-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-5);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface-elevated);
+  border: var(--ds-space-px) solid var(--ds-border-default);
+}
+
+.ugram-companion-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-3);
+
+  .ugram-multimodal-icon {
+    width: var(--ds-icon-lg);
+    height: var(--ds-icon-lg);
+    color: var(--ds-accent-telegram);
+    margin-top: var(--ds-space-0-5);
+  }
+}
+
+.ugram-companion-card__title {
+  margin: var(--ds-space-0) var(--ds-space-0) var(--ds-space-1);
+  font-size: var(--ds-text-lg);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.ugram-companion-card__desc {
+  margin: var(--ds-space-0);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+  line-height: var(--ds-leading-snug);
+}
+
+.ugram-companion-card__launch,
+.ugram-companion-card__compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.ugram-companion-card__compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}

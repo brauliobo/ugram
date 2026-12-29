@@ -40,8 +40,7 @@ describe('residual route and custom-element compatibility graph', () => {
   });
 
   it('migrates custom-element routes off defineSolidElement to Pure Vapor', () => {
-    const factory = read('lib/solidjs/defineSolidElement.jsx');
-    expect(factory).toContain('customElements.define');
+    expect(existsSync(`${root}/src/lib/solidjs/defineSolidElement.jsx`)).toBe(false);
     expect(existsSync(`${root}/src/components/addToFolderDropdownMenu/index.jsx`)).toBe(false);
     expect(existsSync(`${root}/src/components/sidebarLeft/tabs/editFolderInput/index.jsx`)).toBe(false);
     expect(read('components/addToFolderDropdownMenu/index.js')).not.toContain('defineSolidElement');

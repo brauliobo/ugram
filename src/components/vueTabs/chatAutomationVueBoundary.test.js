@@ -1,5 +1,6 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
+import {readFileOrBundle} from '@/tests/helpers/readSourceBundle';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -19,7 +20,7 @@ describe('Chat Automation Vue boundary', () => {
 
   it('has no reverse-Solid bridge or dynamic registry ownership', () => {
     const tab = read('./ChatAutomationTab.vue');
-    const registry = read('../solidJsTabs/tabs.js');
+    const registry = readFileOrBundle('src/components/solidJsTabs/tabs.js');
     const editProfile = read('./EditProfileTab.vue');
     expect(existsSync(new URL('./chatAutomationBridge.js', import.meta.url))).toBe(false);
     expect(existsSync(new URL('../chat/chatAutomation.jsx', import.meta.url))).toBe(false);

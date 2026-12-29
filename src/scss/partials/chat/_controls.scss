@@ -1,0 +1,205 @@
+@use "sass:string";
+@use "sass:math";
+@use "../../shared" as *;
+@use "../chatVariables" as *;
+
+.bubbles-go-down {
+	--translateY: 0;
+	cursor: default;
+	opacity: 0;
+	visibility: hidden;
+	transform: none !important;
+	transition: opacity var(--layer-transition), transform var(--layer-transition), visibility 0s var(--ds-duration-md) !important;
+}
+
+.bubbles-go-mention {
+	--translateY: 0;
+	cursor: default;
+	opacity: 0;
+	visibility: hidden;
+  transition: transform var(--layer-transition), opacity var(--layer-transition), visibility 0s var(--ds-duration-md) !important;
+
+	&.is-visible {
+		cursor: pointer;
+		opacity: 1;
+		visibility: visible;
+		transition: transform var(--layer-transition), opacity var(--layer-transition), visibility 0s 0s !important;
+	}
+
+  &.is-visible + .bubbles-go-reaction {
+    --translateY: calc(var(--chat-input-height) * -1 + calc(var(--ds-space-2-5) * -1) * 1);
+  }
+}
+
+// 3rd corner button (poll votes): mention visible, reaction hidden -> shift by 1
+.bubbles-go-mention.is-visible + .bubbles-go-mention:not(.is-visible) + .bubbles-go-mention {
+  --translateY: calc(var(--chat-input-height) * -1 + calc(var(--ds-space-2-5) * -1) * 1);
+}
+
+// 3rd corner button (poll votes): both mention and reaction visible -> shift by 2
+.bubbles-go-mention.is-visible + .bubbles-go-mention.is-visible + .bubbles-go-mention {
+  --translateY: calc(var(--chat-input-height) * -2 + calc(var(--ds-space-2-5) * -1) * 2);
+}
+
+.chat-secondary-button {
+  position: absolute;
+	background-color: var(--surface-color) !important;
+	border-radius: 50%;
+	color: var(--secondary-text-color);
+	font-size: var(--ds-text-3xl);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+
+  box-shadow: $chat-input-box-shadow !important;
+
+	@include animation-level(0) {
+		transition: none !important;
+	}
+
+  &:before {
+    position: relative;
+  }
+
+  &:after {
+    content: " ";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+  }
+
+  @include hover() {
+    &:after {
+      background-color: var(--light-secondary-text-color);
+    }
+  }
+}
+
+.bubbles-corner-button {
+	inset-inline-end: 0;
+	bottom: calc(var(--chat-input-height) + var(--ds-space-2));
+	z-index: 2;
+	overflow: visible;
+  transform: translateY(var(--translateY)) translateY(calc(var(--chat-input-height-surplus) * -1)) !important;
+
+  @include animation-level(2) {
+    transition: transform var(--transition-standard-in);
+  }
+
+	.badge {
+		position: absolute;
+    top: calc(var(--ds-space-1) * -1);
+		inset-inline-end: calc(var(--ds-space-1) * -1);
+
+		&.badge-primary:not(.badge-gray) {
+			background-color: var(--primary-color);
+		}
+
+		@include respond-to(handhelds) {
+			top: calc(var(--ds-space-3) * -1);
+			inset-inline-end: var(--ds-space-0-75);
+		}
+	}
+}
+
+.popup {
+	&.popup-delete-message {
+		.popup-header {
+			margin-bottom: var(--ds-space-4);
+		}
+	}
+}
+
+.btn-send-effect {
+  width: var(--ds-space-3-5);
+  height: var(--ds-space-3-5);
+
+  &-container {
+    position: absolute;
+    width: var(--ds-space-5-5);
+    height: var(--ds-space-5-5);
+    align-self: flex-end;
+    inset-inline-end: calc(var(--ds-space-1) * -1);
+    z-index: 3;
+    bottom: calc(var(--bottom) + 0rem);
+    background-color: var(--surface-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+
+    @include animation-level(2) {
+      transition: opacity var(--transition-standard-in);
+    }
+
+    &.is-visible {
+      opacity: 1;
+    }
+  }
+}
+
+.avatar-for-suggested-reply-markup {
+  margin-bottom: var(--ds-space-16);
+}
+
+.suggested-post-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.reply.has-collectible {
+  padding-inline-end: var(--ds-space-7);
+}
+
+.reply-collectible {
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  position: absolute;
+  inset-inline-end: var(--ds-space-1);
+  top: var(--ds-space-1);
+}
+
+.new-message-send-as {
+  &-menu {
+    max-height: var(--ds-size-320) !important;
+    max-width: var(--ds-size-320) !important;
+    width: auto !important;
+    height: auto !important;
+
+    $parent: ".btn-menu";
+    #{$parent} {
+      &-item {
+        height: var(--ds-space-9);
+
+        &-header {
+          height: var(--ds-space-7-5);
+        }
+
+        &-icon {
+          margin-inline-end: calc(var(--icon-margin) - var(--ds-space-2));
+        }
+
+        &-text {
+          @include text-overflow();
+          // font-size: .875rem !important;
+          line-height: 1 !important;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+        }
+
+        &-subtitle {
+          font-size: var(--type-caption-size);
+          line-height: var(--type-caption-leading);
+          font-weight: 400;
+        }
+      }
+    }
+  }
+}

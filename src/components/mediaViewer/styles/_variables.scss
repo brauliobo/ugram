@@ -1,0 +1,10 @@
+@use "../../../scss/shared" as *;
+
+$inactive-opacity: .4;
+
+// * the album strip hidden with the caption: its thumbs stop taking presses, and with the keyboard
+// * layer leave the tab order (albumThumbs.module.scss reads these). Harmless on what hides with it
+@mixin album-thumbs-hidden {
+  --media-viewer-album-thumbs-events: none;
+  --media-viewer-album-thumbs-visibility: hidden;
+}

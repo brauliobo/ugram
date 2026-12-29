@@ -1,0 +1,155 @@
+@use "../../shared" as *;
+
+.background-container {
+  .background {
+    &-item {
+      &:after {
+        content: " ";
+        display: block;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        border: var(--ds-border-width-thick) solid var(--primary-color);
+        opacity: 0;
+        transition: opacity var(--ds-duration-md) ease-in-out;
+      }
+
+      $media-corner-radius: calc(#{$border-radius-big} - 4px);
+      &.is-corner-tl {
+        &:after { border-top-left-radius: $border-radius-big; }
+        .grid-item-media { border-top-left-radius: $media-corner-radius; }
+      }
+      &.is-corner-tr {
+        &:after { border-top-right-radius: $border-radius-big; }
+        .grid-item-media { border-top-right-radius: $media-corner-radius; }
+      }
+      &.is-corner-bl {
+        &:after { border-bottom-left-radius: $border-radius-big; }
+        .grid-item-media { border-bottom-left-radius: $media-corner-radius; }
+      }
+      &.is-corner-br {
+        &:after { border-bottom-right-radius: $border-radius-big; }
+        .grid-item-media { border-bottom-right-radius: $media-corner-radius; }
+      }
+
+      &.active {
+        &:after {
+          opacity: 1;
+        }
+
+        .grid-item-media {
+          transform: scale(.91);
+          overflow: hidden; // clip the canvas to the rounded corner
+        }
+      }
+
+      &-media {
+        transition: transform var(--ds-duration-md) ease-in-out;
+        transform: scale(1);
+      }
+    }
+
+    .preloader-container {
+      z-index: 1;
+    }
+  }
+}
+
+.background {
+  &-item {
+    cursor: pointer;
+
+    &-media {
+      border-radius: inherit;
+
+      &.is-pattern {
+        background-color: #000;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+
+        .media-photo {
+          mix-blend-mode: soft-light;
+        }
+      }
+    }
+
+    .media-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+    }
+  }
+
+  &-colors-canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    -webkit-mask-position: center;
+    -webkit-mask-size: cover;
+    border-radius: inherit;
+  }
+}
+
+.empty-placeholder {
+  // left: 50%;
+  // transform: translate(-50%, -50%);
+  // position: absolute;
+  top: 40%;
+  transform: translateY(-50%);
+  text-align: center;
+  line-height: var(--line-height);
+  margin: 0 auto;
+  padding: 0 var(--ds-space-4);
+  position: relative;
+
+  .media-sticker-wrapper {
+    width: var(--ds-size-128);
+    height: var(--ds-size-128);
+    margin: 0 auto var(--ds-space-8);
+    position: relative;
+  }
+
+  &-header {
+    font-size: var(--type-display-size);
+    line-height: var(--type-display-leading);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &-subtitle {
+    color: var(--secondary-text-color);
+    font-size: var(--type-secondary-size);
+    line-height: var(--type-secondary-leading);
+    margin-top: var(--ds-space-1-5);
+  }
+
+  .btn-control {
+    margin-top: var(--ds-space-7);
+    padding: 0 var(--ds-space-4) 0 var(--ds-space-5);
+
+    &:before {
+      margin-inline-end: var(--ds-space-2-5);
+    }
+  }
+
+  &-dialogs {
+    opacity: 0;
+
+    @include animation-level(2) {
+      transition: opacity var(--ds-duration-md) ease-in-out;
+    }
+
+    &-icon {
+      margin-bottom: var(--ds-space-4);
+    }
+
+    &.visible {
+      opacity: 1;
+    }
+  }
+}
