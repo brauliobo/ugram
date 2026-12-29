@@ -7,7 +7,7 @@ import loadFonts from '@helpers/dom/loadFonts';
 import {doubleRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import themeController from '@helpers/themeController';
-import {changeAccount} from '@lib/accounts/changeAccount';
+import {changeAccount, supportsNativeTelegramAccountSwitch} from '@lib/accounts/changeAccount';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {getValidatedAccount} from '@lib/accounts/getValidatedAccount';
 import sessionStorage from '@lib/sessionStorage';
@@ -37,12 +37,15 @@ async function back() {
   await sessionStorage.set({should_animate_main: 1});
   const previousAccount = getValidatedAccount(await sessionStorage.get('previous_account'));
   await sessionStorage.delete('previous_account');
-  const host = hostEl.value;
-  if(host) {
-    host.classList.add('is-host-exit');
-    await doubleRaf();
-    host.classList.add('is-host-exiting');
-    await pause(200);
+  const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();
+  if(!hasNativeAccountSwitch) {
+    const host = hostEl.value;
+    if(host) {
+      host.classList.add('is-host-exit');
+      await doubleRaf();
+      host.classList.add('is-host-exiting');
+      await pause(200);
+    }
   }
   changeAccount(previousAccount);
 }

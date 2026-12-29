@@ -1,8 +1,7 @@
 const path = require('node:path');
-const {bindServiceNavigation, createOfflineReloadManager, resolveCrossWorkspaceLink} = require('./serviceNavigation');
+const {bindServiceNavigation, createOfflineReloadManager} = require('./serviceNavigation');
 const {
   APP_TITLE,
-  attachPipWindowSupport,
   formatWindowTitle,
   parseTelegramNotificationCount,
   sanitizeAppTitle
@@ -50,6 +49,7 @@ const {createCrossLinkRouter} = require('./multimodal/crossLink');
 const {createAccountPopoverController} = require('./multimodal/accountPopover');
 const {createAccountManager} = require('./multimodal/accountManager');
 const {createNavigationActions} = require('./multimodal/navigationActions');
+const {createTelegramViewsManager} = require('./multimodal/telegramViews');
 const {refreshMultimodalConfig, registerMultimodalIpc} = require('./multimodal/ipcBindings');
 
 function createMultimodalShell({
@@ -84,16 +84,6 @@ function createMultimodalShell({
     acc[mode] = [];
     return acc;
   }, {[SHELL_TARGET]: []});
-  const telegramMeta = {
-    mode:        'telegram',
-    title:       APP_TITLE,
-    url:         hasIsolatedTelegramView ? telegramUrl : '',
-    unreadCount: 0,
-    loading:     false
-  };
-  let telegramView = null;
-  let telegramPipSupport = null;
-  let telegramMounted = false;
   const accountMeta = new Map();
 
   let activeMode = 'telegram';
@@ -228,26 +218,7 @@ function createMultimodalShell({
     }
 
     if(mode === 'telegram') {
-      const wc = hasIsolatedTelegramView
-        ? getUsableWebContents(telegramView)
-        : (isWindowUsable(mainWindow) ? mainWindow.webContents : null);
-      const nav = getNavigationFlags(wc);
-      const mounted = hasIsolatedTelegramView ? telegramMounted : true;
-
-      return {
-        target:       'telegram',
-        mode:         'telegram',
-        title:        sanitizeAppTitle(wc?.getTitle?.(), sanitizeAppTitle(telegramMeta.title, APP_TITLE)),
-        url:          wc?.getURL?.() || telegramMeta.url,
-        active:       activeMode === 'telegram',
-        mounted,
-        created:      hasIsolatedTelegramView ? !!wc : true,
-        unreadCount:  telegramMeta.unreadCount,
-        loading:      typeof wc?.isLoading === 'function' ? !!wc.isLoading() : telegramMeta.loading,
-        bounds:       mounted ? getEffectiveBounds() : {x: 0, y: 0, width: 0, height: 0},
-        canGoBack:    nav.canGoBack,
-        canGoForward: nav.canGoForward
-      };
+      return telegramViews.buildSummary(activeMode, getEffectiveBounds);
     }
 
     ensureModeAccountStore(mode);
@@ -343,9 +314,7 @@ function createMultimodalShell({
     const state = getState();
     syncMainWindowTitle(state);
     mainWindow.webContents?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
-    if(hasIsolatedTelegramView) {
-      getUsableWebContents(telegramView)?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
-    }
+    telegramViews.broadcastState(state);
     getUsableWebContents(accountPopover.getView())?.send?.(MULTIMODAL_CHANNELS.stateChanged, state);
     if(typeof onStateChange === 'function') {
       try {
@@ -381,14 +350,6 @@ function createMultimodalShell({
       ? makeViewKey(activeMode, getActiveAccountId(activeMode))
       : null;
 
-    if(hasIsolatedTelegramView && !shouldMountTelegram && telegramView) {
-      if(telegramMounted) {
-        contentView?.removeChildView?.(telegramView);
-        telegramMounted = false;
-      }
-      telegramView.setVisible?.(false);
-    }
-
     for(const [viewKey, view] of views.entries()) {
       if(!getUsableWebContents(view)) {
         mountedViews.delete(viewKey);
@@ -405,19 +366,11 @@ function createMultimodalShell({
       }
     }
 
-    let workspaceJustMounted = false;
-    if(shouldMountTelegram) {
-      const view = ensureTelegramView();
-      if(getUsableWebContents(view)) {
-        if(!telegramMounted) {
-          contentView?.addChildView?.(view);
-          telegramMounted = true;
-          workspaceJustMounted = true;
-        }
-        view.setVisible?.(true);
-        view.setBounds?.(effectiveBounds);
-      }
-    } else if(activeKey && !overlayVisible) {
+    let workspaceJustMounted = telegramViews.syncLayout(contentView, {
+      shouldMount: shouldMountTelegram,
+      effectiveBounds
+    });
+    if(!shouldMountTelegram && activeKey && !overlayVisible) {
       const activeView = views.get(activeKey);
       if(getUsableWebContents(activeView)) {
         if(!mountedViews.has(activeKey)) {
@@ -512,84 +465,60 @@ function createMultimodalShell({
     getWebContents: (target, opts) => getWebContents(target, opts)
   });
 
-  function ensureTelegramView() {
-    if(!hasIsolatedTelegramView) {
-      return null;
+  const telegramViews = createTelegramViewsManager({
+    mainWindow,
+    WebContentsView,
+    session,
+    isDev,
+    iconPath,
+    telegramUrl,
+    telegramPreloadPath,
+    isAllowedTelegramNavigation,
+    openExternal,
+    routeCrossLink,
+    attachConsoleCapture,
+    shortcutHandlers,
+    accountPopover,
+    attachMetaListeners
+  });
+
+  function ensureTelegramView(accountNumber, options) {
+    return telegramViews.ensureView(accountNumber, options);
+  }
+
+  async function switchTelegramAccount(accountNumber, options = {}) {
+    const slot = telegramViews.setActiveAccountNumber(accountNumber);
+    if(hasIsolatedTelegramView) {
+      telegramViews.ensureView(slot, options);
     }
 
-    if(getUsableWebContents(telegramView)) {
-      return telegramView;
+    if(options?.switchMode !== false) {
+      activeMode = 'telegram';
+    }
+    if(accountPopover.isOpen()) {
+      accountPopover.setOpenRaw(false);
     }
 
-    const view = new WebContentsView({
-      webPreferences: createBaseWebPreferences(isDev, {
-        session:             session?.defaultSession,
-        preload:             telegramPreloadPath,
-        additionalArguments: ['--ugram-embedded-telegram']
-      })
-    });
+    syncViewLayout();
 
-    const wc = view.webContents;
-    if(typeof wc.setAudioMuted === 'function') {
-      wc.setAudioMuted(false);
+    if(options?.focus !== false && activeMode === 'telegram' && !overlayVisible) {
+      telegramViews.getWebContents({createIfMissing: false, accountNumber: slot})?.focus?.();
     }
 
-    const lockTelegramZoom = () => {
-      wc.setZoomLevel?.(0);
-      wc.setZoomFactor?.(1);
-      wc.setVisualZoomLevelLimits?.(1, 1)?.catch?.(() => {});
+    emitStateChange();
+
+    return {
+      ...getState(),
+      activeAccountId:     String(slot),
+      activeAccountNumber: slot
     };
-    lockTelegramZoom();
-    wc.on?.('did-finish-load', lockTelegramZoom);
-    attachConsoleCapture('telegram', wc);
-    shortcutHandlers.bindWorkspaceShortcutInput(wc, 'telegram');
-    wc.on?.('focus', () => {
-      if(accountPopover.isOpen()) {
-        accountPopover.close();
-      }
-    });
+  }
 
-    const routeOrOpenExternal = (url) => {
-      if(!resolveCrossWorkspaceLink(url)) {
-        openExternal?.(url);
-        return;
-      }
-      void routeCrossLink(url, {sourceMode: 'telegram'}).then((handled) => {
-        if(!handled) {
-          openExternal?.(url);
-        }
-      }).catch(() => {
-        openExternal?.(url);
-      });
-    };
-
-    telegramPipSupport = attachPipWindowSupport({
-      webContents:  wc,
-      isDev,
-      iconPath,
-      openExternal: routeOrOpenExternal
-    });
-
-    wc.on?.('will-navigate', (event, url) => {
-      if(typeof isAllowedTelegramNavigation !== 'function' || isAllowedTelegramNavigation(url)) {
-        return;
-      }
-      event.preventDefault();
-      routeOrOpenExternal(url);
-    });
-
-    attachMetaListeners(wc, telegramMeta, {isTelegram: true});
-
-    telegramView = view;
-    view.setVisible?.(false);
-
-    if(typeof wc.loadURL === 'function') {
-      Promise.resolve(wc.loadURL(telegramUrl)).catch((error) => {
-        console.warn(`Failed to load Telegram view (${telegramUrl}):`, error);
-      });
-    }
-
-    return view;
+  function disposeTelegramAccountView(accountNumber) {
+    const result = telegramViews.disposeAccountView(accountNumber);
+    syncViewLayout();
+    emitStateChange();
+    return result;
   }
 
   function ensureView(mode, accountId) {
@@ -691,7 +620,7 @@ function createMultimodalShell({
     return null;
   }
 
-  function getWebContents(target = 'telegram', {createIfMissing = true, accountId} = {}) {
+  function getWebContents(target = 'telegram', {createIfMissing = true, accountId, accountNumber} = {}) {
     const normalizedTarget = normalizeTargetMode(target);
     if(isShellTarget(normalizedTarget)) {
       if(!isWindowUsable(mainWindow)) {
@@ -701,13 +630,7 @@ function createMultimodalShell({
     }
 
     if(normalizedTarget === 'telegram') {
-      if(hasIsolatedTelegramView) {
-        return getUsableWebContents(createIfMissing ? ensureTelegramView() : telegramView);
-      }
-      if(!isWindowUsable(mainWindow)) {
-        throw new Error('Main window is not available');
-      }
-      return mainWindow.webContents;
+      return telegramViews.getWebContents({createIfMissing, accountId, accountNumber});
     }
 
     if(!isExternalMode(normalizedTarget)) {
@@ -738,7 +661,8 @@ function createMultimodalShell({
     },
     syncViewLayout,
     saveAccountsStore,
-    emitStateChange
+    emitStateChange,
+    switchTelegramAccount
   });
 
   async function switchMode(mode) {
@@ -777,7 +701,8 @@ function createMultimodalShell({
     if(overlayVisible) overlayVisible = false;
     if(accountPopover.isOpen()) accountPopover.setOpenRaw(false);
 
-    const state = isExternalMode(normalizedMode) && accountId !== undefined && accountId !== null && accountId !== ''
+    const hasExplicitAccount = accountId !== undefined && accountId !== null && accountId !== '';
+    const state = hasExplicitAccount && (normalizedMode === 'telegram' || isExternalMode(normalizedMode))
       ? await switchAccount(normalizedMode, accountId, {switchMode: true})
       : await switchMode(normalizedMode);
 
@@ -890,6 +815,7 @@ function createMultimodalShell({
     openExternalView,
     addAccount,
     switchAccount,
+    switchTelegramAccount,
     renameAccount,
     removeAccount,
     findViewBySender,
@@ -919,16 +845,8 @@ function createMultimodalShell({
     unregisterIpc();
 
     const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
-    if(telegramPipSupport) {
-      telegramPipSupport.closeAll();
-      telegramPipSupport = null;
-    }
     accountPopover.dispose(contentView);
-    if(telegramView) {
-      disposeView(telegramView, telegramMounted, contentView);
-      telegramMounted = false;
-      telegramView = null;
-    }
+    telegramViews.disposeAll(contentView);
 
     for(const [viewKey, view] of views.entries()) {
       disposeView(view, mountedViews.has(viewKey), contentView);
@@ -943,6 +861,7 @@ function createMultimodalShell({
     cleanUserAgent,
     deliverShareToView,
     destroy,
+    disposeTelegramAccountView,
     ensureTelegramView,
     ensureView,
     focusWorkspace,
@@ -972,7 +891,8 @@ function createMultimodalShell({
     setOverlayVisible,
     setShareHandler,
     switchAccount,
-    switchMode
+    switchMode,
+    switchTelegramAccount
   };
 }
 

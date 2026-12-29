@@ -38,7 +38,7 @@ import limitSymbols from '@helpers/string/limitSymbols';
 import filterAsync from '@helpers/array/filterAsync';
 import pause from '@helpers/schedulers/pause';
 import AccountsLimitPopup from '@components/sidebarLeft/accountsLimitPopup';
-import {changeAccount} from '@lib/accounts/changeAccount';
+import {changeAccount, supportsNativeTelegramAccountSwitch} from '@lib/accounts/changeAccount';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {saveEncryptionKeyForHandoff} from '@lib/passcode/keyHandoff';
@@ -59,15 +59,20 @@ export async function addAccount(e) {
   localStorage.setItem('previous-account', getCurrentAccount() + '');
   const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
   const openTabs = apiManagerProxy.getOpenTabsCount();
-  const newTab = e.ctrlKey || e.metaKey || (openTabs <= 1 && isUsingPasscode);
+  const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();
+  const newTab = e.ctrlKey || e.metaKey || (!hasNativeAccountSwitch && openTabs <= 1 && isUsingPasscode);
   if(!newTab) {
-    appImManager.goOffline();
-    localStorage.setItem('should-animate-auth', 'true');
-    const chatsPageEl = document.querySelector('.page-chats');
-    chatsPageEl.classList.add('main-screen-exit');
-    await doubleRaf();
-    chatsPageEl.classList.add('main-screen-exiting');
-    await pause(200);
+    if(!hasNativeAccountSwitch) {
+      appImManager.goOffline();
+      localStorage.setItem('should-animate-auth', 'true');
+      const chatsPageEl = document.querySelector('.page-chats');
+      chatsPageEl.classList.add('main-screen-exit');
+      await doubleRaf();
+      chatsPageEl.classList.add('main-screen-exiting');
+      await pause(200);
+    } else {
+      await saveEncryptionKeyBeforeSwitchingAccounts();
+    }
   }
   changeAccount(totalAccounts + 1, newTab);
 }
@@ -448,12 +453,14 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
             onClick: async(e) => {
               const newTab = e.ctrlKey || e.metaKey;
               if(!newTab) {
-                appImManager.goOffline();
-                const chatListEl = document.querySelector('.chatlist-container')?.firstElementChild;
-                chatListEl.classList.add('chatlist-exit');
-                await doubleRaf();
-                chatListEl.classList.add('chatlist-exiting');
-                await pause(200);
+                if(!supportsNativeTelegramAccountSwitch()) {
+                  appImManager.goOffline();
+                  const chatListEl = document.querySelector('.chatlist-container')?.firstElementChild;
+                  chatListEl.classList.add('chatlist-exit');
+                  await doubleRaf();
+                  chatListEl.classList.add('chatlist-exiting');
+                  await pause(200);
+                }
                 await sidebar.saveEncryptionKeyBeforeSwitchingAccounts();
               }
               changeAccount(accountNumber, newTab);

@@ -1138,4 +1138,106 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('switches Telegram accounts with zero-reload warm WebContentsViews, updates getWebContents, and supports dispose', async() => {
+    const {
+      childViews,
+      createdViews,
+      ipcHandlers,
+      mainWebContents,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html',
+      shellUrl:    'http://localhost:18181/shell.html'
+    });
+
+    // Account 1 is created & mounted at index.html
+    expect(createdViews).toHaveLength(1);
+    const tg1View = createdViews[0];
+    expect(tg1View.webContents.loadURL).toHaveBeenCalledTimes(1);
+    expect(tg1View.webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html');
+    expect(childViews).toEqual([tg1View]);
+    expect(tg1View.visible).toBe(true);
+    expect(shell.getWebContents('telegram')).toBe(tg1View.webContents);
+    expect(shell.getState().views.telegram.activeAccountId).toBe('1');
+    expect(shell.getState().views.telegram.activeAccountNumber).toBe(1);
+
+    // Switch 1 -> 2 lazily creates Account 2 at ?account=2 using the SAME defaultSession
+    const switch2State = await shell.switchTelegramAccount(2);
+    expect(createdViews).toHaveLength(2);
+    const tg2View = createdViews[1];
+    expect(tg2View.options.webPreferences.session).toBe(tg1View.options.webPreferences.session);
+    expect(tg2View.webContents.loadURL).toHaveBeenCalledTimes(1);
+    expect(tg2View.webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html?account=2');
+    expect(tg1View.visible).toBe(false);
+    expect(tg2View.visible).toBe(true);
+    expect(childViews).toEqual([tg2View]);
+    expect(tg2View.webContents.focus).toHaveBeenCalledOnce();
+    expect(switch2State.activeAccountId).toBe('2');
+    expect(switch2State.views.telegram.activeAccountId).toBe('2');
+    expect(shell.getWebContents('telegram')).toBe(tg2View.webContents);
+    expect(shell.getWebContents('telegram', {accountId: '1'})).toBe(tg1View.webContents);
+    expect(shell.getWebContents('telegram', {accountNumber: 1})).toBe(tg1View.webContents);
+
+    // Unread counts aggregate across warm Telegram views
+    tg1View.webContents.emit('page-title-updated', {}, '(2) Telegram');
+    tg2View.webContents.emit('page-title-updated', {}, '(5) Telegram');
+    expect(shell.getState().views.telegram.unreadCount).toBe(7);
+
+    // Switch 2 -> 1 reuses warm Account 1 WITHOUT calling loadURL or reload again!
+    tg1View.webContents.focus.mockClear();
+    const switch1State = await shell.switchTelegramAccount(1);
+    expect(createdViews).toHaveLength(2);
+    expect(tg1View.webContents.loadURL).toHaveBeenCalledTimes(1);
+    expect(tg1View.webContents.reload).not.toHaveBeenCalled();
+    expect(tg2View.webContents.reload).not.toHaveBeenCalled();
+    expect(tg1View.visible).toBe(true);
+    expect(tg2View.visible).toBe(false);
+    expect(childViews).toEqual([tg1View]);
+    expect(tg1View.webContents.focus).toHaveBeenCalledOnce();
+    expect(switch1State.views.telegram.activeAccountId).toBe('1');
+    expect(shell.getWebContents('telegram')).toBe(tg1View.webContents);
+
+    // switchAccount('telegram', 'tg-2' | '2' | 2) and IPC channel all route cleanly to warm views
+    await shell.switchMode('x');
+    expect(shell.getState().activeMode).toBe('x');
+
+    const switchedViaGeneric = await shell.switchAccount('telegram', 'tg-2');
+    expect(switchedViaGeneric.activeMode).toBe('telegram');
+    expect(switchedViaGeneric.views.telegram.activeAccountId).toBe('2');
+    expect(childViews).toEqual([tg2View]);
+    expect(tg2View.webContents.loadURL).toHaveBeenCalledTimes(1);
+
+    const ipcHandler = ipcHandlers.get(MULTIMODAL_CHANNELS.switchTelegramAccount);
+    expect(typeof ipcHandler).toBe('function');
+    const ipcState = await ipcHandler({}, {accountNumber: 1});
+    expect(ipcState.views.telegram.activeAccountId).toBe('1');
+    expect(childViews).toEqual([tg1View]);
+    expect(mainWebContents.send).toHaveBeenCalledWith(
+      MULTIMODAL_CHANNELS.stateChanged,
+      expect.objectContaining({
+        activeMode: 'telegram',
+        views:      expect.objectContaining({
+          telegram: expect.objectContaining({activeAccountId: '1', activeAccountNumber: 1})
+        })
+      })
+    );
+    // Both warm Telegram views receive stateChanged notifications
+    expect(tg1View.webContents.send).toHaveBeenCalledWith(MULTIMODAL_CHANNELS.stateChanged, expect.any(Object));
+    expect(tg2View.webContents.send).toHaveBeenCalledWith(MULTIMODAL_CHANNELS.stateChanged, expect.any(Object));
+
+    // Invalid account numbers reject cleanly
+    await expect(shell.switchTelegramAccount(0)).rejects.toThrow(/Invalid Telegram account number/);
+    await expect(shell.switchTelegramAccount(5)).rejects.toThrow(/Invalid Telegram account number/);
+    await expect(shell.switchAccount('telegram', 'acc-9')).rejects.toThrow(/Invalid Telegram account number/);
+
+    // Disposing Account 2 closes its view cleanly while preserving Account 1
+    const disposed = shell.disposeTelegramAccountView(2);
+    expect(disposed).toEqual({disposed: true, accountNumber: 2, activeAccountNumber: 1});
+    expect(tg2View.webContents.close).toHaveBeenCalledOnce();
+    expect(shell.getWebContents('telegram', {createIfMissing: false, accountNumber: 2})).toBeNull();
+    expect(shell.getWebContents('telegram')).toBe(tg1View.webContents);
+
+    shell.destroy();
+  });
 });

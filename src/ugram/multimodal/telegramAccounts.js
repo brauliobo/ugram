@@ -301,12 +301,35 @@ export async function listTelegramAccounts() {
   };
 }
 
-export async function switchTelegramAccount(accountNumberOrId, options = {}) {
-  const constants = await safeGetConstants();
-  const accountNumber = Number(accountNumberOrId);
-  if(!Number.isInteger(accountNumber) || accountNumber < 1 || accountNumber > constants.MAX_ACCOUNTS_PREMIUM) {
+export function parseTelegramAccountNumber(accountNumberOrId, maxAccounts = FALLBACK_MAX_ACCOUNTS_PREMIUM) {
+  const limit = Number.isInteger(maxAccounts) && maxAccounts >= 1
+    ? maxAccounts
+    : FALLBACK_MAX_ACCOUNTS_PREMIUM;
+  if(typeof accountNumberOrId === 'number') {
+    if(Number.isInteger(accountNumberOrId) && accountNumberOrId >= 1 && accountNumberOrId <= limit) {
+      return accountNumberOrId;
+    }
     throw new Error(`Invalid Telegram account number: ${String(accountNumberOrId)}`);
   }
+  if(typeof accountNumberOrId === 'string') {
+    const trimmed = accountNumberOrId.trim().toLowerCase();
+    if(trimmed === 'default') {
+      return 1;
+    }
+    const stripped = trimmed.startsWith('tg-') ? trimmed.slice(3) : trimmed;
+    if(/^\d+$/.test(stripped)) {
+      const parsed = Number.parseInt(stripped, 10);
+      if(parsed >= 1 && parsed <= limit) {
+        return parsed;
+      }
+    }
+  }
+  throw new Error(`Invalid Telegram account number: ${String(accountNumberOrId)}`);
+}
+
+export async function switchTelegramAccount(accountNumberOrId, options = {}) {
+  const constants = await safeGetConstants();
+  const accountNumber = parseTelegramAccountNumber(accountNumberOrId, constants.MAX_ACCOUNTS_PREMIUM);
 
   const currentAccount = await safeGetCurrentAccount(constants.MAX_ACCOUNTS_PREMIUM);
   if(accountNumber === currentAccount) {

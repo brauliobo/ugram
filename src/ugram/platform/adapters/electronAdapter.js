@@ -62,7 +62,8 @@ function hasValidMultimodal(mm) {
   }
   return (typeof mm.getState === 'function' && typeof mm.switchMode === 'function') ||
     typeof mm.focusWorkspace === 'function' ||
-    typeof mm.switchMode === 'function';
+    typeof mm.switchMode === 'function' ||
+    typeof mm.switchTelegramAccount === 'function';
 }
 
 function hasValidBridge(bridge) {

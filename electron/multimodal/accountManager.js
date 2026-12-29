@@ -24,7 +24,8 @@ function createAccountManager({
   setActiveMode,
   syncViewLayout,
   saveAccountsStore,
-  emitStateChange
+  emitStateChange,
+  switchTelegramAccount
 }) {
   function listAccounts(mode) {
     if(mode !== undefined && mode !== null && mode !== '') {
@@ -93,6 +94,13 @@ function createAccountManager({
   }
 
   async function switchAccount(mode, accountId, options = {}) {
+    if(mode === 'telegram') {
+      if(typeof switchTelegramAccount === 'function') {
+        return await switchTelegramAccount(accountId, options);
+      }
+      throw new Error('Telegram account switching is not available');
+    }
+
     if(!isExternalMode(mode)) {
       throw new Error(`Unsupported external view mode: ${mode}`);
     }

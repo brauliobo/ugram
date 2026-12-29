@@ -1,3 +1,4 @@
+import {getCurrentAccountFromURL} from '@lib/accounts/getCurrentAccountFromURL';
 import {
   BRIDGE_CHANNEL_NAME,
   getElectronBridgeApi,
@@ -88,6 +89,22 @@ function respondTelegramAccountAction(channel, requestId, promise, fallbackError
   });
 }
 
+function isActiveEmbeddedTelegramView() {
+  if(!state.isEmbeddedTelegram) {
+    return false;
+  }
+  const activeAccountId = state.views?.telegram?.activeAccountId;
+  if(!activeAccountId || typeof window === 'undefined' || !window.location?.href) {
+    return true;
+  }
+  try {
+    const ownAccountNumber = getCurrentAccountFromURL(window.location.href);
+    return String(ownAccountNumber) === String(activeAccountId);
+  } catch(_err) {
+    return true;
+  }
+}
+
 export function setupBroadcastChannel({toggleBridge, showToast}) {
   cleanupBroadcastChannel();
   if(typeof BroadcastChannel !== 'function') {
@@ -102,7 +119,7 @@ export function setupBroadcastChannel({toggleBridge, showToast}) {
       }
 
       if(msg.type === 'deliver-telegram' && msg.item) {
-        if(state.isEmbeddedTelegram) {
+        if(isActiveEmbeddedTelegramView()) {
           emitIncoming(msg.item);
         }
         return;
@@ -130,7 +147,7 @@ export function setupBroadcastChannel({toggleBridge, showToast}) {
       }
 
       if(msg.type === 'tg-accounts-request') {
-        if(state.isEmbeddedTelegram) {
+        if(isActiveEmbeddedTelegramView()) {
           void listTelegramAccounts().then((summary) => {
             applyTelegramAccountsSummary(summary, {silent: true});
             try {
@@ -142,7 +159,7 @@ export function setupBroadcastChannel({toggleBridge, showToast}) {
       }
 
       if(msg.type === 'tg-account-switch' && msg.requestId) {
-        if(state.isEmbeddedTelegram) {
+        if(isActiveEmbeddedTelegramView()) {
           respondTelegramAccountAction(
             channel,
             msg.requestId,
@@ -154,7 +171,7 @@ export function setupBroadcastChannel({toggleBridge, showToast}) {
       }
 
       if(msg.type === 'tg-account-add' && msg.requestId) {
-        if(state.isEmbeddedTelegram) {
+        if(isActiveEmbeddedTelegramView()) {
           respondTelegramAccountAction(
             channel,
             msg.requestId,

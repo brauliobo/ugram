@@ -184,6 +184,7 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       const winMax = vi.fn();
       const mmGetState = vi.fn(async() => ({activeMode: 'telegram'}));
       const mmSwitchMode = vi.fn(async() => ({ok: true}));
+      const mmSwitchTelegramAccount = vi.fn(async() => ({activeMode: 'telegram', activeAccountId: '2'}));
       const bridgeShare = vi.fn(async() => ({ok: true}));
       const bridgeGetHistory = vi.fn(async() => []);
       const autoGetState = vi.fn(async() => ({masterEnabled: true, rules: []}));
@@ -231,7 +232,11 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
           minimize: winMin,
           toggleMaximize: winMax
         },
-        multimodal: {getState: mmGetState, switchMode: mmSwitchMode},
+        multimodal: {
+          getState: mmGetState,
+          switchMode: mmSwitchMode,
+          switchTelegramAccount: mmSwitchTelegramAccount
+        },
         bridge: {share: bridgeShare, getHistory: bridgeGetHistory},
         automation: {getState: autoGetState, saveRule: autoSaveRule},
         pip: {supported: true, focusMainWindow: pipFocusMain},
@@ -295,6 +300,8 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
 
       await getPlatformMultimodal().switchMode('x');
       expect(mmSwitchMode).toHaveBeenCalledWith('x');
+      await getPlatformMultimodal().switchTelegramAccount(2, {preserveHash: false, hash: ''});
+      expect(mmSwitchTelegramAccount).toHaveBeenCalledWith(2, {preserveHash: false, hash: ''});
       await getPlatformBridge().share({text: 'hi'});
       expect(bridgeShare).toHaveBeenCalledWith({text: 'hi'});
       await getPlatformAutomation().saveRule({id: 'r1'});

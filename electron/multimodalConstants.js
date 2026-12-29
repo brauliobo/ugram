@@ -11,6 +11,9 @@ const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
 const DEFAULT_ACCOUNT_ID = 'default';
 const DEFAULT_ACCOUNT_LABEL = 'Account 1';
+const DEFAULT_TELEGRAM_ACCOUNT_NUMBER = 1;
+const MIN_TELEGRAM_ACCOUNT_NUMBER = 1;
+const MAX_TELEGRAM_ACCOUNT_NUMBER = 4;
 const MAX_ACCOUNT_LABEL_LENGTH = 40;
 
 const EXTERNAL_SERVICE_CONFIG = {
@@ -60,11 +63,12 @@ const MULTIMODAL_CHANNELS = {
   goBack:            'ugram-multimodal-go-back',
   goForward:         'ugram-multimodal-go-forward',
   openExternalView:  'ugram-multimodal-open-external-view',
-  addAccount:        'ugram-multimodal-add-account',
-  switchAccount:     'ugram-multimodal-switch-account',
-  renameAccount:     'ugram-multimodal-rename-account',
-  removeAccount:     'ugram-multimodal-remove-account',
-  stateChanged:      'ugram-multimodal-state-changed'
+  addAccount:            'ugram-multimodal-add-account',
+  switchAccount:         'ugram-multimodal-switch-account',
+  switchTelegramAccount: 'ugram-multimodal-switch-telegram-account',
+  renameAccount:         'ugram-multimodal-rename-account',
+  removeAccount:         'ugram-multimodal-remove-account',
+  stateChanged:          'ugram-multimodal-state-changed'
 };
 
 const SERVICE_INTERNAL_CHANNELS = {
@@ -144,6 +148,58 @@ function makeViewKey(mode, accountId = DEFAULT_ACCOUNT_ID) {
     ? accountId.trim()
     : DEFAULT_ACCOUNT_ID;
   return `${mode}:${normalizedId}`;
+}
+
+function normalizeTelegramAccountNumber(value) {
+  if(typeof value === 'number') {
+    if(Number.isInteger(value) && value >= MIN_TELEGRAM_ACCOUNT_NUMBER && value <= MAX_TELEGRAM_ACCOUNT_NUMBER) {
+      return value;
+    }
+    throw new Error(`Invalid Telegram account number: ${String(value)}`);
+  }
+
+  if(typeof value === 'string') {
+    const trimmed = value.trim().toLowerCase();
+    if(trimmed === DEFAULT_ACCOUNT_ID) {
+      return DEFAULT_TELEGRAM_ACCOUNT_NUMBER;
+    }
+    const stripped = trimmed.startsWith('tg-') ? trimmed.slice(3) : trimmed;
+    if(/^\d+$/.test(stripped)) {
+      const parsed = Number.parseInt(stripped, 10);
+      if(parsed >= MIN_TELEGRAM_ACCOUNT_NUMBER && parsed <= MAX_TELEGRAM_ACCOUNT_NUMBER) {
+        return parsed;
+      }
+    }
+  }
+
+  throw new Error(`Invalid Telegram account number: ${String(value)}`);
+}
+
+function buildTelegramAccountUrl(baseUrl, accountNumber = DEFAULT_TELEGRAM_ACCOUNT_NUMBER, options = {}) {
+  const slot = normalizeTelegramAccountNumber(accountNumber);
+  if(typeof baseUrl !== 'string' || !baseUrl.trim()) {
+    return '';
+  }
+
+  const trimmedBase = baseUrl.trim();
+  const parsed = new URL(trimmedBase);
+  const hasExplicitHash = Boolean(options?.preserveHash && typeof options?.hash === 'string' && options.hash);
+
+  if(slot === DEFAULT_TELEGRAM_ACCOUNT_NUMBER && !hasExplicitHash && !parsed.searchParams.has('account')) {
+    return trimmedBase;
+  }
+
+  if(slot === DEFAULT_TELEGRAM_ACCOUNT_NUMBER) {
+    parsed.searchParams.delete('account');
+  } else {
+    parsed.searchParams.set('account', String(slot));
+  }
+
+  if(hasExplicitHash) {
+    parsed.hash = options.hash.startsWith('#') ? options.hash : `#${options.hash}`;
+  }
+
+  return parsed.toString();
 }
 
 function normalizeTargetMode(target = 'telegram') {
@@ -250,12 +306,14 @@ module.exports = {
   ACCOUNT_POPOVER_WIDTH,
   AUTOMATION_CHANNELS,
   BRIDGE_CHANNELS,
+  buildTelegramAccountUrl,
   clampBounds,
   createBaseWebPreferences,
   DEFAULT_ACCOUNT_ID,
   DEFAULT_ACCOUNT_LABEL,
   DEFAULT_DRAWER_WIDTH,
   DEFAULT_SHELL_BAR_HEIGHT,
+  DEFAULT_TELEGRAM_ACCOUNT_NUMBER,
   EXTERNAL_SERVICE_CONFIG,
   formatShareText,
   getServicePartition,
@@ -270,9 +328,12 @@ module.exports = {
   isWindowUsable,
   makeViewKey,
   MAX_ACCOUNT_LABEL_LENGTH,
+  MAX_TELEGRAM_ACCOUNT_NUMBER,
+  MIN_TELEGRAM_ACCOUNT_NUMBER,
   MULTIMODAL_CHANNELS,
   MULTIMODAL_MODES,
   normalizeTargetMode,
+  normalizeTelegramAccountNumber,
   parseHttpUrl,
   SERVICE_INTERNAL_CHANNELS,
   SHARE_TARGETS,

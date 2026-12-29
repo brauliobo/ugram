@@ -7,6 +7,7 @@ import {
 import {
   addTelegramAccount,
   listTelegramAccounts,
+  parseTelegramAccountNumber,
   switchTelegramAccount
 } from '@/ugram/multimodal/telegramAccounts';
 import {
@@ -216,6 +217,23 @@ export async function addAccountImpl(mode, labelOrOptions) {
 export async function switchAccountImpl(mode, accountId) {
   const targetMode = resolveAccountMode(mode);
   if(targetMode === 'telegram') {
+    const mmApi = getElectronMultimodalApi();
+    if(mmApi && typeof mmApi.switchTelegramAccount === 'function') {
+      const maxAccounts = Math.max(4, Number(state.views.telegram?.maxAccounts) || 4);
+      const accountNumber = parseTelegramAccountNumber(accountId, maxAccounts);
+      const res = await mmApi.switchTelegramAccount(accountNumber);
+      if(res && typeof res === 'object') {
+        applyExternalState(res, {silent: true});
+      }
+      emitState();
+      void refreshTelegramAccountsImpl();
+      return {
+        id: String(accountNumber),
+        accountNumber,
+        active: true,
+        switched: true
+      };
+    }
     if((state.isShellHost || state.isPopoverHost) && state.broadcastChannel) {
       return await sendTelegramAccountRpc('tg-account-switch', {accountId});
     }

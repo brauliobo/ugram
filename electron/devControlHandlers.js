@@ -221,7 +221,10 @@ function resolveTargetWebContents(window, multimodal, target = 'telegram', accou
 
   if(normalizedTarget === 'telegram') {
     if(multimodal && typeof multimodal.getWebContents === 'function') {
-      const telegramWebContents = multimodal.getWebContents('telegram', {createIfMissing: true});
+      const opts = accountId !== undefined && accountId !== null && accountId !== ''
+        ? {createIfMissing: true, accountId}
+        : {createIfMissing: true};
+      const telegramWebContents = multimodal.getWebContents('telegram', opts);
       if(telegramWebContents) {
         return {target: 'telegram', webContents: telegramWebContents};
       }

@@ -400,11 +400,26 @@ export function applyExternalState(remoteState, {silent = false} = {}) {
   if(remoteState.views && typeof remoteState.views === 'object') {
     for(const modeId of MULTIMODAL_MODE_IDS) {
       if(remoteState.views[modeId] && typeof remoteState.views[modeId] === 'object') {
+        const prevView = state.views[modeId];
+        const remoteView = remoteState.views[modeId];
         const nextView = {
-          ...state.views[modeId],
-          ...remoteState.views[modeId]
+          ...prevView,
+          ...remoteView
         };
-        if(!shallowEqualObject(state.views[modeId], nextView)) {
+        if(
+          modeId === 'telegram' &&
+          remoteView.activeAccountId &&
+          !Array.isArray(remoteView.accounts) &&
+          Array.isArray(prevView?.accounts)
+        ) {
+          const activeId = String(remoteView.activeAccountId);
+          nextView.activeAccountId = activeId;
+          nextView.accounts = prevView.accounts.map((acc) => ({
+            ...acc,
+            active: String(acc.id) === activeId
+          }));
+        }
+        if(!shallowEqualObject(prevView, nextView)) {
           state.views[modeId] = nextView;
           changed = true;
         }

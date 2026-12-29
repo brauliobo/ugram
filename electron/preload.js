@@ -20,11 +20,12 @@ const MULTIMODAL_CHANNELS = {
   goBack:            'ugram-multimodal-go-back',
   goForward:         'ugram-multimodal-go-forward',
   openExternalView:  'ugram-multimodal-open-external-view',
-  addAccount:        'ugram-multimodal-add-account',
-  switchAccount:     'ugram-multimodal-switch-account',
-  renameAccount:     'ugram-multimodal-rename-account',
-  removeAccount:     'ugram-multimodal-remove-account',
-  stateChanged:      'ugram-multimodal-state-changed'
+  addAccount:            'ugram-multimodal-add-account',
+  switchAccount:         'ugram-multimodal-switch-account',
+  switchTelegramAccount: 'ugram-multimodal-switch-telegram-account',
+  renameAccount:         'ugram-multimodal-rename-account',
+  removeAccount:         'ugram-multimodal-remove-account',
+  stateChanged:          'ugram-multimodal-state-changed'
 };
 
 const BRIDGE_CHANNELS = {
@@ -178,9 +179,21 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     goBack:            (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.goBack, target),
     goForward:         (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.goForward, target),
     openExternalView:  (target) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.openExternalView, target),
-    addAccount:        (mode, options) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.addAccount, {mode, ...(options || {})}),
-    switchAccount:     (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.switchAccount, {mode, accountId}),
-    renameAccount:     (mode, accountId, label) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.renameAccount, {mode, accountId, label}),
+    addAccount:            (mode, options) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.addAccount, {mode, ...(options || {})}),
+    switchAccount:         (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.switchAccount, {mode, accountId}),
+    switchTelegramAccount: (accountNumber, options) => ipcRenderer.invoke(
+      MULTIMODAL_CHANNELS.switchTelegramAccount,
+      {
+        accountNumber,
+        ...(options && typeof options === 'object' ? {
+          ...(options.preserveHash !== undefined ? {preserveHash: !!options.preserveHash} : {}),
+          ...(typeof options.hash === 'string' ? {hash: options.hash} : {}),
+          ...(options.switchMode !== undefined ? {switchMode: !!options.switchMode} : {}),
+          ...(options.focus !== undefined ? {focus: !!options.focus} : {})
+        } : {})
+      }
+    ),
+    renameAccount:         (mode, accountId, label) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.renameAccount, {mode, accountId, label}),
     removeAccount:     (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.removeAccount, {mode, accountId}),
     onStateChange:     (listener) => subscribe(MULTIMODAL_CHANNELS.stateChanged, listener)
   }),

@@ -91,6 +91,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'openExternalView',
       'addAccount',
       'switchAccount',
+      'switchTelegramAccount',
       'renameAccount',
       'removeAccount',
       'onStateChange'
@@ -210,6 +211,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.multimodal.openExternalView('whatsapp');
     await helpers.multimodal.addAccount('whatsapp', {label: 'Work'});
     await helpers.multimodal.switchAccount('whatsapp', 'acc-2');
+    await helpers.multimodal.switchTelegramAccount(2, {preserveHash: true, hash: '#@durov'});
     await helpers.multimodal.renameAccount('whatsapp', 'acc-2', 'Office');
     await helpers.multimodal.removeAccount('whatsapp', 'acc-2');
 
@@ -278,6 +280,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-multimodal-open-external-view', 'whatsapp'],
       ['ugram-multimodal-add-account', {mode: 'whatsapp', label: 'Work'}],
       ['ugram-multimodal-switch-account', {mode: 'whatsapp', accountId: 'acc-2'}],
+      ['ugram-multimodal-switch-telegram-account', {accountNumber: 2, preserveHash: true, hash: '#@durov'}],
       ['ugram-multimodal-rename-account', {mode: 'whatsapp', accountId: 'acc-2', label: 'Office'}],
       ['ugram-multimodal-remove-account', {mode: 'whatsapp', accountId: 'acc-2'}],
       ['ugram-bridge-share', {source: 'telegram', target: 'x', text: 'hi'}],

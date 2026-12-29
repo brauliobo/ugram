@@ -109,6 +109,7 @@ function registerMultimodalIpc({
   openExternalView,
   addAccount,
   switchAccount,
+  switchTelegramAccount,
   renameAccount,
   removeAccount,
   findViewBySender,
@@ -152,6 +153,12 @@ function registerMultimodalIpc({
   bindHandle(MULTIMODAL_CHANNELS.openExternalView, (_event, target) => openExternalView(target || getActiveMode()));
   bindHandle(MULTIMODAL_CHANNELS.addAccount, (_event, payload) => addAccount(payload?.mode || getActiveMode(), payload));
   bindHandle(MULTIMODAL_CHANNELS.switchAccount, (_event, payload) => switchAccount(payload?.mode || getActiveMode(), payload?.accountId, payload));
+  bindHandle(MULTIMODAL_CHANNELS.switchTelegramAccount, (_event, payload) => {
+    if(payload && typeof payload === 'object') {
+      return switchTelegramAccount(payload.accountNumber ?? payload.accountId, payload);
+    }
+    return switchTelegramAccount(payload);
+  });
   bindHandle(MULTIMODAL_CHANNELS.renameAccount, (_event, payload) => renameAccount(payload?.mode || getActiveMode(), payload?.accountId, payload?.label));
   bindHandle(MULTIMODAL_CHANNELS.removeAccount, (_event, payload) => removeAccount(payload?.mode || getActiveMode(), payload?.accountId));
 
