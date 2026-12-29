@@ -134,4 +134,30 @@ describe('contacts controller', () => {
         expect(getContactsPeerIds).toHaveBeenLastCalledWith('Ada', undefined, 'online');
         controller.dispose();
     }));
+    it('keeps previous contacts visible until the replacement query resolves', async() => {
+        const reload = deferred();
+        const getContactsPeerIds = vi.fn()
+            .mockResolvedValueOnce([1, 2])
+            .mockReturnValueOnce(reload.promise);
+        const {list, peerIds} = createList();
+        const controller = createContactsController({
+            getContactsPeerIds,
+            isContact: vi.fn(),
+            list,
+            getPageSize: () => 10
+        });
+        await controller.open();
+        expect(peerIds).toEqual([1, 2]);
+        expect(list.clear).toHaveBeenCalledTimes(1);
+
+        const nextOpen = controller.open('Ada');
+        expect(list.clear).toHaveBeenCalledTimes(1);
+        expect(peerIds).toEqual([1, 2]);
+
+        reload.resolve([3]);
+        await nextOpen;
+        expect(list.clear).toHaveBeenCalledTimes(2);
+        expect(peerIds).toEqual([3]);
+        controller.dispose();
+    });
 });

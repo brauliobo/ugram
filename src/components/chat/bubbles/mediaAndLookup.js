@@ -497,7 +497,7 @@ export const BubblesMediaAndLookupMixin = {
   ejectBubbles() {
       for(const bubble of this.bubblesToEject) {
           bubble.remove();
-          // this.bubbleGroups.removeAndUnmountBubble(bubble);
+          bubble.middlewareHelper?.destroy?.();
       }
       this.bubblesToEject.clear();
   },
@@ -742,7 +742,16 @@ export const BubblesMediaAndLookupMixin = {
   async safeRenderMessage({message, reverse, bubble, updatePosition = true, processResult, canAnimateLadder}) {
       var _b;
       const fullMid = this.makeFullMid(message);
-      if(!message || this.renderingMessages.has(fullMid) || (this.getBubble(fullMid) && !bubble)) {
+      if(!message) {
+          return;
+      }
+      if(this.renderingMessages.has(fullMid)) {
+          if(bubble || this.getBubble(fullMid)) {
+              this.pendingRenderMessages.set(fullMid, {message, reverse, updatePosition, processResult, canAnimateLadder});
+          }
+          return;
+      }
+      if(this.getBubble(fullMid) && !bubble) {
           return;
       }
       const middlewareHelper = getMiddleware();
@@ -760,28 +769,21 @@ export const BubblesMediaAndLookupMixin = {
               middlewareHelper.destroy();
           });
       });
+      const prevBubble = bubble;
+      let newBubble;
       let result;
       try {
           this.renderingMessages.add(fullMid);
-          // const groupedId = (message as Message.message).grouped_id;
-          const newBubble = document.createElement('div');
+          newBubble = document.createElement('div');
           newBubble.middlewareHelper = middlewareHelper;
           newBubble.dataset.mid = '' + (isMessage(message) ? message.mid : message.id);
           newBubble.dataset.peerId = '' + (isMessage(message) ? message.peerId : this.chat.peerId);
           newBubble.dataset.timestamp = '' + message.date;
-          // const bubbleNew: Bubble = this.bubblesNew[message.mid] ??= {
-          //   bubble: newBubble,
-          //   mids: new Set(),
-          //   groupedId
-          // };
-          // bubbleNew.mids.add(message.mid);
-          if(bubble) {
-              bubble.middlewareHelper.destroy();
+          if(prevBubble) {
+              // Keep prevBubble & its Vue shell mounted and intact until processBatch swaps
+              // newBubble into the DOM atomically, avoiding blank-frame flicker during async render.
               this.skippedMids.delete(fullMid);
-              this.bubblesToEject.add(bubble);
-              this.bubblesToReplace.delete(bubble);
-              this.bubblesToReplace.set(newBubble, bubble);
-              this.bubbleGroups.changeBubbleByBubble(bubble, newBubble);
+              this.bubblesToReplace.set(newBubble, prevBubble);
           }
           bubble = this.bubbles[fullMid] = newBubble;
           let originalPromise;
@@ -805,16 +807,40 @@ export const BubblesMediaAndLookupMixin = {
               return;
           }
           if(!result) {
+              if(prevBubble && this.bubblesToReplace.get(newBubble) === prevBubble) {
+                  this.bubblesToReplace.delete(newBubble);
+                  newBubble.middlewareHelper?.destroy?.();
+                  if(this.bubbles[fullMid] === newBubble) {
+                      this.bubbles[fullMid] = prevBubble;
+                  }
+              }
               this.skippedMids.add(fullMid);
           }
       }
       catch(err) {
+          if(prevBubble && newBubble && this.bubblesToReplace.get(newBubble) === prevBubble) {
+              this.bubblesToReplace.delete(newBubble);
+              newBubble.middlewareHelper?.destroy?.();
+              if(this.bubbles[fullMid] === newBubble) {
+                  this.bubbles[fullMid] = prevBubble;
+              }
+          }
           this.log.error('renderMessage error:', err);
+      }
+      finally {
+          this.renderingMessages.delete(fullMid);
       }
       if(!realMiddleware()) {
           return;
       }
-      this.renderingMessages.delete(fullMid);
+      const pending = this.pendingRenderMessages.get(fullMid);
+      if(pending) {
+          this.pendingRenderMessages.delete(fullMid);
+          const latestBubble = this.getBubble(fullMid);
+          if(latestBubble) {
+              return this.safeRenderMessage({...pending, bubble: latestBubble});
+          }
+      }
       return result;
   }
 };

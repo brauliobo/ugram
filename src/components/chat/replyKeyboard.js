@@ -8,6 +8,7 @@ import safeAssign from '@helpers/object/safeAssign';
 import Scrollable from '@components/scrollable';
 import wrapKeyboardButton from '@components/wrappers/keyboardButton';
 import classNames from '@helpers/string/classNames';
+import deepEqual from '@helpers/object/deepEqual';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
 
 class ReplyKeyboard extends DropdownHover {
@@ -62,6 +63,8 @@ class ReplyKeyboard extends DropdownHover {
 
   async render(replyMarkup) {
     if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
+    if(deepEqual(this.lastRenderedReplyMarkup, replyMarkup)) return;
+    this.lastRenderedReplyMarkup = replyMarkup;
     this.scrollable.replaceChildren();
     this.middlewareHelper.clean();
     if(!replyMarkup.rows?.length) return;

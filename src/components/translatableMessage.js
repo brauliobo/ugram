@@ -15,16 +15,17 @@ export function TranslatableMessageTsx(props) {
     const container = (_a = props.container) !== null && _a !== void 0 ? _a : document.createElement('span');
     const subscriptions = [];
     let requestRevision = 0;
+    let currentMessage = props.message;
     let originalText = props.textWithEntities;
     let hadText = false;
     const dontShowOriginalFirst = props.enabled;
     container.classList.add('translatable-message');
-    if(props.message) {
-        processMessageForTranslation(props.peerId, props.message.mid);
+    if(currentMessage) {
+        processMessageForTranslation(props.peerId, currentMessage.mid);
         originalText = {
             _: 'textWithEntities',
-            text: props.message.message,
-            entities: props.message.totalEntities
+            text: currentMessage.message,
+            entities: currentMessage.totalEntities
         };
     }
     if((_b = props.richTextOptions) === null || _b === void 0 ? void 0 : _b.loadPromises) {
@@ -34,7 +35,7 @@ export function TranslatableMessageTsx(props) {
     const renderText = (textWithEntities, loading = false, revision = requestRevision) => {
         if(!props.middleware() || revision !== requestRevision || !textWithEntities) return;
         let value = props.onTextWithEntities ? props.onTextWithEntities(textWithEntities) : textWithEntities;
-        if(value !== originalText || !props.message) value = wrapTextWithEntities(value);
+        if(value !== originalText || !currentMessage) value = wrapTextWithEntities(value);
         const loadPromises = [];
         let wrapped = wrapRichText(value.text, Object.assign(Object.assign({}, props.richTextOptions || {}), {
             loadPromises,
@@ -58,9 +59,9 @@ export function TranslatableMessageTsx(props) {
         renderText(originalText, loading, revision);
     };
     const translate = (lang, onlyCache) => {
-        const args = Object.assign(Object.assign({}, props.message ? {
-            peerId: props.message.peerId,
-            mid: props.message.mid
+        const args = Object.assign(Object.assign({}, currentMessage ? {
+            peerId: currentMessage.peerId,
+            mid: currentMessage.mid
         } : {
             text: props.textWithEntities
         }), {lang, onlyCache});
@@ -72,7 +73,7 @@ export function TranslatableMessageTsx(props) {
     };
     const summarize = (lang) => Promise.resolve(readSwrThenFetch(summarizedTextStore, {
         peerId: props.peerId,
-        mid: props.message.mid,
+        mid: currentMessage.mid,
         lang
     }));
     const refresh = async() => {
@@ -81,7 +82,7 @@ export function TranslatableMessageTsx(props) {
         if(
             (!summarizing && ((!translation.enabled() && !props.enabled))) ||
             // * a message on its way has no id on the server yet: its temporary one names the message before it
-            (props.message && isLocalMessage(props.message))
+            (currentMessage && isLocalMessage(currentMessage))
         ) {
             setOriginalText(false, revision);
             return;
@@ -112,6 +113,19 @@ export function TranslatableMessageTsx(props) {
         }
     };
 
+    container.updateMessage = (nextMessage) => {
+        if(!props.middleware() || !nextMessage) {
+            return;
+        }
+        currentMessage = nextMessage;
+        processMessageForTranslation(props.peerId, currentMessage.mid);
+        originalText = {
+            _: 'textWithEntities',
+            text: currentMessage.message,
+            entities: currentMessage.totalEntities
+        };
+        void refresh();
+    };
     subscriptions.push(translation.subscribe(refresh));
     if(props.summarizing?.subscribe) subscriptions.push(props.summarizing.subscribe(refresh));
     props.middleware.onDestroy(() => {

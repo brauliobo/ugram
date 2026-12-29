@@ -205,7 +205,7 @@ DsStack.group-permissions-tab(
   :aria-busy="snapshot.isLoading || snapshot.isSaving"
 )
   DsStateBlock(
-    v-if="snapshot.isLoading"
+    v-if="snapshot.isLoading && !snapshot.isReady"
     kind="loading"
     :message="t('Loading')"
     test-id="group-permissions-loading"

@@ -7,6 +7,7 @@ import {ChatType} from '@components/chat/chatType';
 import {MessageRender} from '@components/chat/messageRender';
 import {REACTIONS_ELEMENTS} from '@components/chat/reactions';
 import {applyScheduledBubbleCollapse, applySlowModeQueueBadge, clearSlowModeQueueBadge} from '@components/chat/ugramHistory';
+import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {activateConversationSenderAvatarFromKeyboard} from '@components/chat/userProfileRouting';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import StickyIntersector from '@components/stickyIntersector';
@@ -430,6 +431,12 @@ export const BubblesUpdatesMixin = {
             if(bubble.querySelector('.geo-container')) {
                 return;
             }
+            if(tryPatchMessageBubbleInPlace({bubbles: this, bubble, message})) {
+                if(wasScrolledDown && middleware()) {
+                    this.schedulePinToBottomIfAtEnd(middleware);
+                }
+                return {bubble, message};
+            }
             if(this.chat.isMonoforum && message._ === 'message' && !canHaveSuggestedPostReplyMarkup(message)) {
                 const group = bubble.closest('.bubbles-group');
                 const cls = 'avatar-for-suggested-reply-markup';
@@ -591,9 +598,15 @@ export const BubblesUpdatesMixin = {
             }
             const middleware = this.getMiddleware();
             const wasScrolledDown = this.isScrolledDownOrNear();
-            delete this.bubbles[wasFullMid];
             const mainMid = getMainMidForGrouped(mids);
             const message = messages.find((message) => message.mid === mainMid);
+            if(!message) {
+                return;
+            }
+            const nextFullMid = makeFullMid(peerId, mainMid);
+            if(wasFullMid !== nextFullMid && this.bubbles[wasFullMid] === bubble) {
+                delete this.bubbles[wasFullMid];
+            }
             await this.safeRenderMessage({
                 message,
                 reverse: true,

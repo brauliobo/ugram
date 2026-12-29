@@ -100,8 +100,16 @@ export default class RepliesElement extends HTMLElement {
         }
         else {
             this.classList.add('bubble-beside-button');
-            this.innerHTML = `<span class="replies-beside-text">${(replies === null || replies === void 0 ? void 0 : replies.replies) ? formatNumber(replies.replies, 0) : ''}</span>`;
-            this.prepend(Icon('commentssticker'));
+            const label = (replies === null || replies === void 0 ? void 0 : replies.replies) ? formatNumber(replies.replies, 0) : '';
+            let textEl = this.querySelector('.replies-beside-text');
+            if(!textEl) {
+                textEl = document.createElement('span');
+                textEl.className = 'replies-beside-text';
+                this.replaceChildren(Icon('commentssticker'), textEl);
+            }
+            if(textEl.textContent !== label) {
+                textEl.textContent = label;
+            }
         }
         if (replies && !this.updated && !this.message.pFlags.is_outgoing) {
             this.managers.appMessagesManager.subscribeRepliesThread(this.message.peerId, this.message.mid);

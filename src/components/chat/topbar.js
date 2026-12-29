@@ -624,14 +624,16 @@ export default class ChatTopbar {
   async setTitleManual(count) {
     const {peerId, threadId, monoforumThreadId} = this.chat;
     let titleEl;
-    this.titleMiddlewareHelper?.destroy();
-    const middlewareHelper = this.titleMiddlewareHelper = getMiddleware();
+    const prevTitleMiddlewareHelper = this.titleMiddlewareHelper;
+    const middlewareHelper = getMiddleware();
     const middleware = middlewareHelper.get();
+    const titleRequestId = (this.titleRequestId = (this.titleRequestId || 0) + 1);
+    const isStale = () => titleRequestId !== this.titleRequestId || !middleware();
     if(this.chat.type === ChatType.Pinned) {
       titleEl = count === undefined ? i18n('Loading') : i18n('PinnedMessagesCount', [count]);
       if(count === undefined) {
         this.managers.appMessagesManager.getSearchCounters(peerId, [{_: 'inputMessagesFilterPinned'}], false).then((result) => {
-          if(!middleware()) {
+          if(isStale()) {
             return;
           }
           const pinnedCount = result[0].count;
@@ -655,7 +657,8 @@ export default class ChatTopbar {
       });
       if(count === undefined) {
         const historyStorage = this.chat.getHistoryStorage();
-        if(!middleware()) {
+        if(isStale()) {
+          middlewareHelper.destroy();
           return;
         }
         el.compareAndUpdate(typeof historyStorage.count !== 'number' ?
@@ -675,17 +678,26 @@ export default class ChatTopbar {
           meAsNotes: this.chat.type === ChatType.Saved
         })
       ]);
-      if(!middleware()) {
+      if(isStale()) {
+        middlewareHelper.destroy();
         return;
       }
     }
     return () => {
+      if(isStale()) {
+        middlewareHelper.destroy();
+        return;
+      }
       replaceContent(this.title, titleEl);
+      if(prevTitleMiddlewareHelper && prevTitleMiddlewareHelper !== middlewareHelper) {
+        prevTitleMiddlewareHelper.destroy();
+      }
+      this.titleMiddlewareHelper = middlewareHelper;
     };
   }
 
   setTitle(count) {
-    this.setTitleManual(count).then((setTitleCallback) => setTitleCallback());
+    this.setTitleManual(count).then((setTitleCallback) => setTitleCallback?.());
   }
 
   messagesCounter({middleware, key, minusFirst, displayLoading}) {
@@ -736,51 +748,56 @@ export default class ChatTopbar {
         return () => replaceContent(this.subtitle, span);
       };
     } else if(this.chat.isMonoforum && this.chat.canManageDirectMessages && !this.chat.monoforumThreadId) {
+      const localInitial = getMonoforumDialogs(this.peerId);
+      const threadsEl = new I18n.IntlElement({
+        key: 'ChannelDirectMessages.ThreadsCount',
+        args: [localInitial.length || '~']
+      });
+      const refreshThreadsCount = () => {
+        const local = getMonoforumDialogs(this.peerId);
+        if(local.length) {
+          threadsEl.compareAndUpdate({key: 'ChannelDirectMessages.ThreadsCount', args: [local.length]});
+        }
+        void this.managers.monoforumDialogsStorage.getDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => {
+          if(!middleware()) {
+            return;
+          }
+          threadsEl.compareAndUpdate({
+            key: 'ChannelDirectMessages.ThreadsCount',
+            args: [count]
+          });
+        });
+      };
       listenerSetter.add(rootScope)('monoforum_dialogs_update', ({dialogs}) => {
         if(!dialogs.find((dialog) => dialog.parentPeerId === this.chat.peerId)) {
           return;
         }
-        setAuto();
+        refreshThreadsCount();
       });
       listenerSetter.add(rootScope)('monoforum_dialogs_drop', () => {
-        setAuto();
+        refreshThreadsCount();
       });
       prepare = async() => {
-        const local = getMonoforumDialogs(this.peerId);
-        const initialCount = local.length || '~';
-        const el = new I18n.IntlElement({
-          key: 'ChannelDirectMessages.ThreadsCount',
-          args: [initialCount]
-        });
-        void this.managers.monoforumDialogsStorage.getDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => el.compareAndUpdate({
-          key: 'ChannelDirectMessages.ThreadsCount',
-          args: [count]
-        }));
-        return () => replaceContent(this.subtitle, el.element);
+        refreshThreadsCount();
+        return () => replaceContent(this.subtitle, threadsEl.element);
       };
     } else if(this.chat.isMonoforum) {
-      listenerSetter.add(rootScope)('history_multiappend', (message) => {
-        if(message.peerId !== this.chat.peerId) {
-          return;
-        }
-        if(this.chat.monoforumThreadId && getPeerId(message?.saved_peer_id) !== this.chat.monoforumThreadId) {
-          return;
-        }
-        setAuto();
+      const initialCount = this.chat.getHistoryStorage()?.count;
+      const messagesEl = new I18n.IntlElement({
+        key: 'ChannelDirectMessages.MessagesCount',
+        args: [initialCount || '~']
       });
-      listenerSetter.add(rootScope)('history_delete', ({peerId}) => {
-        if(peerId !== this.chat.peerId) {
-          return;
-        }
-        setAuto();
-      });
-      prepare = async() => {
+      let monoforumCountTimer;
+      const refreshMessagesCount = () => {
         const count = this.chat.getHistoryStorage()?.count;
-        const el = new I18n.IntlElement({
-          key: 'ChannelDirectMessages.MessagesCount',
-          args: [count || '~']
-        });
-        const monoforumCountTimer = setTimeout(() => {
+        if(typeof count === 'number') {
+          messagesEl.compareAndUpdate({
+            key: 'ChannelDirectMessages.MessagesCount',
+            args: [count]
+          });
+        }
+        clearTimeout(monoforumCountTimer);
+        monoforumCountTimer = setTimeout(() => {
           if(!middleware()) {
             return;
           }
@@ -792,14 +809,32 @@ export default class ChatTopbar {
             if(!middleware()) {
               return;
             }
-            el.compareAndUpdate({
+            messagesEl.compareAndUpdate({
               key: 'ChannelDirectMessages.MessagesCount',
               args: [result.count]
             });
           });
         }, 80);
-        middleware.onDestroy(() => clearTimeout(monoforumCountTimer));
-        return () => replaceContent(this.subtitle, el.element);
+      };
+      middleware.onDestroy(() => clearTimeout(monoforumCountTimer));
+      listenerSetter.add(rootScope)('history_multiappend', (message) => {
+        if(message.peerId !== this.chat.peerId) {
+          return;
+        }
+        if(this.chat.monoforumThreadId && getPeerId(message?.saved_peer_id) !== this.chat.monoforumThreadId) {
+          return;
+        }
+        refreshMessagesCount();
+      });
+      listenerSetter.add(rootScope)('history_delete', ({peerId}) => {
+        if(peerId !== this.chat.peerId) {
+          return;
+        }
+        refreshMessagesCount();
+      });
+      prepare = async() => {
+        refreshMessagesCount();
+        return () => replaceContent(this.subtitle, messagesEl.element);
       };
     } else {
       const peerId = this.peerId;

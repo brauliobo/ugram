@@ -20,8 +20,10 @@ const props = defineProps({
 
 const stickerHost = ref();
 const rendered = ref(false);
-const middlewareHelper = getMiddleware();
+let activeMiddlewareHelper;
+let pendingMiddlewareHelper;
 let activeLottie;
+let renderSeq = 0;
 
 const resolvedDoc = computed(() => (
   props.doc ||
@@ -40,27 +42,51 @@ const patternDoc = computed(() => (
 
 const fallbackGlyph = computed(() => getIconContent(props.fallbackIcon || 'gift'));
 
-function clearMedia() {
+function disposePendingMedia() {
+  pendingMiddlewareHelper?.destroy();
+  pendingMiddlewareHelper = undefined;
+}
+
+function disposeActiveMedia() {
   activeLottie?.remove?.();
   activeLottie = undefined;
-  middlewareHelper.clean();
+  activeMiddlewareHelper?.destroy();
+  activeMiddlewareHelper = undefined;
+}
+
+function clearMedia() {
+  renderSeq++;
+  disposePendingMedia();
+  disposeActiveMedia();
   stickerHost.value?.replaceChildren();
   rendered.value = false;
 }
 
 async function renderMedia() {
-  clearMedia();
   const host = stickerHost.value;
   if(!host) return;
-  const middleware = middlewareHelper.get();
+  const seq = ++renderSeq;
+  disposePendingMedia();
   const doc = resolvedDoc.value;
 
+  if(!doc && !props.lottieName) {
+    disposeActiveMedia();
+    host.replaceChildren();
+    rendered.value = false;
+    return;
+  }
+
+  const nextMiddlewareHelper = getMiddleware();
+  pendingMiddlewareHelper = nextMiddlewareHelper;
+  const middleware = nextMiddlewareHelper.get();
+  const stage = document.createElement('span');
+  stage.className = 'stargift-sticker-stage';
+
   if(doc) {
-    rendered.value = true;
     try {
-      await wrapSticker({
+      const result = await wrapSticker({
         doc: toRaw(doc),
-        div: host,
+        div: stage,
         middleware,
         width: props.size,
         height: props.size,
@@ -68,30 +94,74 @@ async function renderMedia() {
         loop: props.loop,
         withoutPreloader: true
       });
+      if(result?.render) {
+        await result.render;
+      }
+      if(seq !== renderSeq || !middleware() || !stickerHost.value) {
+        if(pendingMiddlewareHelper === nextMiddlewareHelper) {
+          pendingMiddlewareHelper = undefined;
+        }
+        nextMiddlewareHelper.destroy();
+        return;
+      }
+      pendingMiddlewareHelper = undefined;
+      const previousLottie = activeLottie;
+      const previousMiddlewareHelper = activeMiddlewareHelper;
+      activeLottie = undefined;
+      activeMiddlewareHelper = nextMiddlewareHelper;
+      stickerHost.value.replaceChildren(stage);
+      rendered.value = true;
+      previousLottie?.remove?.();
+      previousMiddlewareHelper?.destroy();
     } catch{
-      if(middleware()) rendered.value = false;
+      if(pendingMiddlewareHelper === nextMiddlewareHelper) {
+        pendingMiddlewareHelper = undefined;
+      }
+      nextMiddlewareHelper.destroy();
+      if(seq === renderSeq) {
+        disposeActiveMedia();
+        stickerHost.value?.replaceChildren();
+        rendered.value = false;
+      }
     }
     return;
   }
 
-  if(props.lottieName) {
-    try {
-      const animation = await lottieLoader.loadAnimationAsAsset({
-        container: host,
-        loop: props.loop,
-        autoplay: props.play,
-        width: props.size,
-        height: props.size,
-        middleware
-      }, props.lottieName);
-      if(!middleware()) {
-        animation?.remove?.();
-        return;
+  try {
+    const animation = await lottieLoader.loadAnimationAsAsset({
+      container: stage,
+      loop: props.loop,
+      autoplay: props.play,
+      width: props.size,
+      height: props.size,
+      middleware
+    }, props.lottieName);
+    if(seq !== renderSeq || !middleware() || !stickerHost.value) {
+      if(pendingMiddlewareHelper === nextMiddlewareHelper) {
+        pendingMiddlewareHelper = undefined;
       }
-      activeLottie = animation;
-      rendered.value = true;
-    } catch{
-      if(middleware()) rendered.value = false;
+      animation?.remove?.();
+      nextMiddlewareHelper.destroy();
+      return;
+    }
+    pendingMiddlewareHelper = undefined;
+    const previousLottie = activeLottie;
+    const previousMiddlewareHelper = activeMiddlewareHelper;
+    activeLottie = animation;
+    activeMiddlewareHelper = nextMiddlewareHelper;
+    stickerHost.value.replaceChildren(stage);
+    rendered.value = true;
+    previousLottie?.remove?.();
+    previousMiddlewareHelper?.destroy();
+  } catch{
+    if(pendingMiddlewareHelper === nextMiddlewareHelper) {
+      pendingMiddlewareHelper = undefined;
+    }
+    nextMiddlewareHelper.destroy();
+    if(seq === renderSeq) {
+      disposeActiveMedia();
+      stickerHost.value?.replaceChildren();
+      rendered.value = false;
     }
   }
 }
@@ -101,7 +171,13 @@ onMounted(() => {
 });
 
 watch(
-  () => [resolvedDoc.value, props.lottieName, props.size, props.play, props.loop],
+  [
+    () => resolvedDoc.value?.id ?? resolvedDoc.value,
+    () => props.lottieName,
+    () => props.size,
+    () => props.play,
+    () => props.loop
+  ],
   () => {
     void renderMedia();
   }
@@ -109,7 +185,6 @@ watch(
 
 onBeforeUnmount(() => {
   clearMedia();
-  middlewareHelper.destroy();
 });
 </script>
 
@@ -153,6 +228,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
+
+  :deep(.stargift-sticker-stage) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .stargift-sticker-fallback {

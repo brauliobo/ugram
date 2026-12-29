@@ -25,6 +25,13 @@ function isArchivedDialog(dialog) {
   return dialog?.folder_id === FOLDER_ID_ARCHIVE;
 }
 
+function getChangedPeerKeys(change) {
+  if(!change) return undefined;
+  if(change.peerId !== undefined) return [String(change.peerId)];
+  if(Array.isArray(change.peerIds)) return change.peerIds.map(String);
+  return undefined;
+}
+
 function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   let dialogs = [];
   let ready = false;
@@ -32,6 +39,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   let disposed = false;
   let storiesSegments;
   let totalUnreadCount = 0;
+  let lastProjectedKey;
   const listeners = new Set();
   const listenerSetter = [];
 
@@ -51,11 +59,25 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     totalUnreadCount
   });
   const hasArchiveDialog = () => Boolean(appSettingsSource.get().showArchiveInChatList && getVisibleDialogs().length > 0);
+  const getProjectedSnapshotKey = (snapshot, visible) => {
+    const peers = getPeers();
+    const previewKey = snapshot.dialogs.slice(0, limit).map((dialog) => {
+      const peer = peers[dialog.peerId];
+      return `${dialog.peerId}:${dialog.unread_count || 0}:${peer?.first_name || peer?.title || ''}`;
+    }).join('\x01');
+    const segmentsKey = (snapshot.segments || [])
+      .map((item) => `${item.peerId}:${item.segment?.type || ''}:${item.segment?.length || 0}`)
+      .join(',');
+    return `${snapshot.ready ? 1 : 0}|${visible ? 1 : 0}|${snapshot.totalUnreadCount}|${snapshot.dialogs.length}|${previewKey}|${segmentsKey}`;
+  };
   const emit = () => {
     if(disposed) return;
     const snapshot = getSnapshot();
+    const visible = Boolean(appSettingsSource.get().showArchiveInChatList && snapshot.dialogs.length > 0);
+    const projectedKey = getProjectedSnapshotKey(snapshot, visible);
+    if(projectedKey === lastProjectedKey) return;
+    lastProjectedKey = projectedKey;
     listeners.forEach((listener) => listener(snapshot));
-    const visible = hasArchiveDialog();
     if(ready || !visible) onHasArchiveDialogChanged?.(visible);
   };
   const setDialogs = (next) => {
@@ -91,13 +113,40 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     if(!isDialog(dialog)) return;
     drop ? removeDialog(dialog) : updateDialog(dialog);
   });
+  const onStoryEvent = (payload) => {
+    if(disposed || !dialogs.length) return;
+    const eventPeerId = payload?.peerId ?? payload;
+    if(eventPeerId === undefined) return;
+    const matchesArchived = dialogs.some((dialog) => dialog.peerId === eventPeerId) ||
+      storiesSegments?.some((item) => item.peerId === eventPeerId);
+    if(!matchesArchived) return;
+    void refreshStoriesSegments();
+  };
   addListener('folder_unread', ({id}) => id === FOLDER_ID_ARCHIVE && refreshUnreadCount());
-  addListener('peer_stories', refreshStoriesSegments);
-  addListener('stories_read', refreshStoriesSegments);
-  addListener('story_deleted', refreshStoriesSegments);
-  addListener('story_new', refreshStoriesSegments);
-  addListener('story_update', refreshStoriesSegments);
-  const unsubscribePeers = peersSource.subscribe(() => emit());
+  addListener('peer_stories', onStoryEvent);
+  addListener('stories_read', onStoryEvent);
+  addListener('story_deleted', onStoryEvent);
+  addListener('story_new', onStoryEvent);
+  addListener('story_update', onStoryEvent);
+  const unsubscribePeers = peersSource.subscribe((peerSnapshot) => {
+    if(disposed || !dialogs.length) return;
+    const changedKeys = getChangedPeerKeys(peerSnapshot?.change);
+    if(changedKeys) {
+      const peers = getPeers();
+      const relevantKeys = new Set();
+      for(const dialog of dialogs) {
+        relevantKeys.add(String(dialog.peerId));
+        const communityId = getLinkedCommunityId(peers[dialog.peerId]);
+        if(communityId !== undefined) {
+          relevantKeys.add(String(communityId.toPeerId(true)));
+        }
+      }
+      if(!changedKeys.some((key) => relevantKeys.has(key))) {
+        return;
+      }
+    }
+    emit();
+  });
   const unsubscribeCommunities = communitiesStore.subscribe(() => emit());
   const unsubscribeAppSettings = appSettingsSource.subscribe(({keys}) => {
     if(!keys.length || keys[0] === 'showArchiveInChatList') {
@@ -114,8 +163,11 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   }
 
   async function refreshStoriesSegments() {
+    if(disposed) return;
     const peerIds = getVisibleDialogs().map(({peerId}) => peerId);
-    storiesSegments = (await rootScope.managers.appStoriesManager.getPeersStoriesSegments(peerIds))
+    const result = await rootScope.managers.appStoriesManager.getPeersStoriesSegments(peerIds);
+    if(disposed) return;
+    storiesSegments = result
       .flatMap(({peerId, segments}) => segments?.length ? [{peerId, segment: segments.find(({type}) => type === 'close') || segments.find(({type}) => type === 'unread') || segments[0]}] : []);
     emit();
   }

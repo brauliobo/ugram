@@ -76,12 +76,19 @@ export function createChatGroupCallPlateController(options) {
     void refresh();
   };
 
+  const matchesCurrentCallId = (callId) => {
+    if(!peerId || callId === undefined || callId === null) return false;
+    const fullPeer = getFullPeerAccessor(peerId).getSnapshot();
+    return fullPeer?.call?.id !== undefined && String(fullPeer.call.id) === String(callId);
+  };
+
   listeners.add(groupCallsController)('instance', () => void refresh());
   listeners.add(options.eventSource)('group_call_update', (call) => {
-    const fullPeer = peerId && getFullPeerAccessor(peerId).getSnapshot();
-    if(fullPeer?.call && String(fullPeer.call.id) === String(call.id)) void refresh();
+    if(matchesCurrentCallId(call?.id)) void refresh();
   });
-  listeners.add(options.eventSource)('group_call_participant', () => void refresh());
+  listeners.add(options.eventSource)('group_call_participant', (payload) => {
+    if(matchesCurrentCallId(payload?.groupCallId)) void refresh();
+  });
 
   return {
     dispose() {

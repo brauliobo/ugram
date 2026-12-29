@@ -211,4 +211,33 @@ describe('chatDiscussionModel', () => {
         expect(controller.getSnapshot()).toMatchObject({ linkedChatId: 205, busyAction: undefined, status: 'ready' });
         controller.dispose();
     }));
+    it('preserves ready state during background reload and reload errors', async() => {
+        const source = channel(100, 'News', {broadcast: true});
+        const group = channel(206, 'Discussion');
+        const {managers} = createManagers([source, group]);
+        const controller = createChatDiscussionController({
+            payload: payload(),
+            managers
+        });
+        expect(await controller.load()).toBe(true);
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+
+        let resolveReload;
+        vi.mocked(managers.appChatsManager.getGroupsForDiscussion).mockImplementationOnce(() => new Promise((resolve) => {
+            resolveReload = () => resolve([group]);
+        }));
+        const reloadPromise = controller.load();
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+        await Promise.resolve();
+        await Promise.resolve();
+        resolveReload();
+        expect(await reloadPromise).toBe(true);
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+
+        vi.mocked(managers.appChatsManager.getGroupsForDiscussion).mockRejectedValueOnce(new Error('refresh failed'));
+        expect(await controller.load()).toBe(false);
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+        expect(controller.getSnapshot().error).toBeInstanceOf(Error);
+        controller.dispose();
+    });
 });

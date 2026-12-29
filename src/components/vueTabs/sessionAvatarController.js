@@ -3,6 +3,7 @@ import {getPeerAvatarColorByPeer} from '@appManagers/utils/peers/getPeerColorByI
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import rootScope from '@lib/rootScope';
@@ -13,12 +14,8 @@ const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
 const MAX_LOAD_RETRY_ATTEMPTS = 2;
 const LOAD_RETRY_BASE_DELAY_MS = 1000;
 
-function getPeerName(peer) {
-  return peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ');
-}
-
 function getInitials(peer) {
-  return getAbbreviation(getPeerName(peer)).text;
+  return getAbbreviation(getPeerDisplayName(peer, {includeUsername: false})).text;
 }
 
 function resolvePhotoSize(options) {
@@ -117,10 +114,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function setVideoUrl(url, startTs) {
-    clearVideoPin();
-    if(url)
-      unpinVideo = pin(url);
-    publish({videoError: undefined, videoStartTs: startTs || 0, videoUrl: url});
+    const nextStartTs = startTs || 0;
+    if(url && url === snapshot.videoUrl && nextStartTs === snapshot.videoStartTs && !snapshot.videoError) {
+      return;
+    }
+    const previousUnpin = unpinVideo;
+    unpinVideo = url ? pin(url) : undefined;
+    publish({videoError: undefined, videoStartTs: nextStartTs, videoUrl: url});
+    previousUnpin?.();
   }
 
   function resolvePeer(preferLive = false) {
@@ -165,8 +166,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
         Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_video')),
         managers.appAvatarsManager.getAvatarVideoStartTs(options.peerId, photo, false)
       ]);
-      if(token !== generation || !middleware() || !url)
+      if(token !== generation || !middleware())
         return;
+      if(!url) {
+        if(snapshot.videoUrl) {
+          setVideoUrl(undefined, 0);
+        }
+        return;
+      }
       setVideoUrl(url, startTs);
     } catch(error) {
       if(token === generation && middleware())
@@ -176,6 +183,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
   async function refresh({isRetry = false, preferLivePeer = false} = {}) {
     const token = ++generation;
+    const isSamePeer = snapshot.peerId === options.peerId;
     clearRetryTimer();
     if(!isRetry) {
       loadRetryAttempts = 0;
@@ -186,30 +194,44 @@ export function createSessionAvatarController(options, dependencies = {}) {
     recoveringVideo = false;
     middlewareHelper.clean();
     const middleware = middlewareHelper.get();
-    clearVideoPin();
-    currentPhoto = undefined;
-    currentPhotoId = undefined;
-    snapshot = initialSnapshot(options);
+    if(!isSamePeer) {
+      clearVideoPin();
+      currentPhoto = undefined;
+      currentPhotoId = undefined;
+      snapshot = initialSnapshot(options);
+    }
 
     if(options.savedMessages && options.peerId === myId) {
-      publish({icon: options.meAsNotes ? 'mynotes' : 'saved', label: 'Saved Messages', loading: false});
+      clearVideoPin();
+      currentPhoto = undefined;
+      currentPhotoId = undefined;
+      publish({...initialSnapshot(options), icon: options.meAsNotes ? 'mynotes' : 'saved', label: 'Saved Messages', loading: false});
       return;
     }
     if(options.peerId === REPLIES_PEER_ID) {
-      publish({icon: 'reply_filled', label: 'Replies', loading: false});
+      clearVideoPin();
+      currentPhoto = undefined;
+      currentPhotoId = undefined;
+      publish({...initialSnapshot(options), icon: 'reply_filled', label: 'Replies', loading: false});
       return;
     }
     if(options.peerId === HIDDEN_PEER_ID) {
-      publish({color: 'violet', icon: 'author_hidden', label: 'Hidden Author', loading: false});
+      clearVideoPin();
+      currentPhoto = undefined;
+      currentPhotoId = undefined;
+      publish({...initialSnapshot(options), color: 'violet', icon: 'author_hidden', label: 'Hidden Author', loading: false});
       return;
     }
 
     const peer = resolvePeer(preferLivePeer);
-    const label = getPeerName(peer) || (options.deleted ? 'Deleted Account' : 'Avatar');
+    const label = getPeerDisplayName(peer, {fallback: options.deleted ? 'Deleted Account' : 'Avatar', includeUsername: false});
     const isDeletedPeer = !!options.deleted ||
       (!!options.peerId?.isUser?.() && (peer?._ === 'userEmpty' || !!peer?.pFlags?.deleted));
     if(isDeletedPeer) {
-      publish({color: 'archive', icon: 'deletedaccount', label, loading: false});
+      clearVideoPin();
+      currentPhoto = undefined;
+      currentPhotoId = undefined;
+      publish({...initialSnapshot(options), color: 'archive', icon: 'deletedaccount', label, loading: false});
       return;
     }
 
@@ -229,18 +251,37 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const photo = getPeerPhoto(photoPeer || peer);
     currentPhoto = photo;
     currentPhotoId = photo?.photo_id;
+    if(!photo) {
+      clearVideoPin();
+      publish({
+        ...initialSnapshot(options),
+        color: getPeerAvatarColorByPeer(peer),
+        forum: !!peer?.pFlags?.forum,
+        hasPhoto: false,
+        initials: getInitials(peer),
+        label,
+        loading: false,
+        monoforum,
+        subscribed: !!peer?.subscription_until_date
+      });
+      return;
+    }
+
+    const hasExistingImage = isSamePeer && !!snapshot.imageUrl && !snapshot.imageError;
     publish({
       color: getPeerAvatarColorByPeer(peer),
+      error: undefined,
       forum: !!peer?.pFlags?.forum,
-      hasPhoto: !!photo,
-      initials: photo ? '' : getInitials(peer),
+      hasPhoto: true,
+      icon: undefined,
+      initials: '',
       label,
-      loading: !!photo,
+      loading: !hasExistingImage,
       monoforum,
+      peerId: options.peerId,
+      size: options.size,
       subscribed: !!peer?.subscription_until_date
     });
-    if(!photo)
-      return;
 
     const photoSize = resolvePhotoSize(options);
     try {
@@ -250,8 +291,24 @@ export function createSessionAvatarController(options, dependencies = {}) {
       if(!url)
         throw new Error('Avatar photo returned no URL');
       loadRetryAttempts = 0;
-      publish({error: undefined, imageError: false, imageUrl: url, loading: false});
-      void loadVideo(photo, token, middleware);
+      const shouldKeepVideo = !!(options.withVideo && photo?.pFlags?.has_video);
+      if(!shouldKeepVideo && (snapshot.videoUrl || unpinVideo)) {
+        const previousUnpin = unpinVideo;
+        unpinVideo = undefined;
+        publish({
+          error: undefined,
+          imageError: false,
+          imageUrl: url,
+          loading: false,
+          videoError: undefined,
+          videoStartTs: 0,
+          videoUrl: undefined
+        });
+        previousUnpin?.();
+      } else {
+        publish({error: undefined, imageError: false, imageUrl: url, loading: false});
+        void loadVideo(photo, token, middleware);
+      }
     } catch(error) {
       if(token === generation && middleware()) {
         publish({error, loading: false});
@@ -380,6 +437,57 @@ export function createSessionAvatarController(options, dependencies = {}) {
     if(matchesPeer(value))
       void refresh({preferLivePeer: true});
   };
+  const onPeerMetadataUpdate = (value) => {
+    if(!matchesPeer(value)) {
+      return;
+    }
+    const peer = resolvePeer(true);
+    const photoPeer = peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id ?
+      (avatarProxy.getPeer?.(peer.linked_monoforum_id.toPeerId?.(true)) || peer) :
+      peer;
+    const nextPhoto = getPeerPhoto(photoPeer);
+    const nextPhotoId = nextPhoto?.photo_id;
+    const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);
+    if(photoChanged) {
+      void refresh({preferLivePeer: true});
+      return;
+    }
+    const isDeletedPeer = !!options.deleted ||
+      (!!options.peerId?.isUser?.() && (peer?._ === 'userEmpty' || !!peer?.pFlags?.deleted));
+    if(isDeletedPeer) {
+      if(snapshot.icon !== 'deletedaccount') {
+        void refresh({preferLivePeer: true});
+      }
+      return;
+    }
+    if(
+      (options.savedMessages && options.peerId === myId) ||
+      options.peerId === REPLIES_PEER_ID ||
+      options.peerId === HIDDEN_PEER_ID
+    ) {
+      return;
+    }
+    const nextLabel = getPeerDisplayName(peer, {fallback: options.deleted ? 'Deleted Account' : 'Avatar', includeUsername: false});
+    const nextInitials = nextPhoto ? '' : getInitials(peer);
+    const nextColor = getPeerAvatarColorByPeer(peer);
+    const nextForum = !!peer?.pFlags?.forum;
+    const nextSubscribed = !!peer?.subscription_until_date;
+    if(
+      nextLabel !== snapshot.label ||
+      nextInitials !== snapshot.initials ||
+      nextColor !== snapshot.color ||
+      nextForum !== snapshot.forum ||
+      nextSubscribed !== snapshot.subscribed
+    ) {
+      publish({
+        color: nextColor,
+        forum: nextForum,
+        initials: nextInitials,
+        label: nextLabel,
+        subscribed: nextSubscribed
+      });
+    }
+  };
   const onPeerCacheUpdate = (value) => {
     if(value !== undefined && !matchesPeer(value)) {
       return;
@@ -403,8 +511,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
   };
 
   listen('avatar_update', refreshMatchingPeer);
-  listen('peer_title_edit', refreshMatchingPeer);
-  listen('peer_full_update', refreshMatchingPeer);
+  listen('peer_title_edit', onPeerMetadataUpdate);
+  listen('peer_full_update', onPeerMetadataUpdate);
   listen('peer_cache_update', onPeerCacheUpdate);
   listen('connection_status_change', onConnectionStatusChange);
 

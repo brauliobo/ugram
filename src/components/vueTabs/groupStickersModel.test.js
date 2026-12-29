@@ -138,4 +138,43 @@ describe('groupStickersModel', () => {
         source.dispatch('chat_update', 10);
         expect(controller.getSnapshot().chat).toBe(currentChat);
     }));
+    it('preserves ready state during background reload and reload errors', async() => {
+        let resolveReload;
+        let rejectReload;
+        let getChatCalls = 0;
+        const controller = createGroupStickersController({
+            payload: {chatId: 10, isEmoji: false},
+            managers: managers({
+                appChatsManager: {
+                    getChat: vi.fn(() => {
+                        getChatCalls++;
+                        if(getChatCalls === 1) return Promise.resolve(channel(4));
+                        if(getChatCalls === 2) {
+                            return new Promise((resolve) => {
+                                resolveReload = () => resolve(channel(5));
+                            });
+                        }
+                        return new Promise((_, reject) => {
+                            rejectReload = () => reject(new Error('reload failed'));
+                        });
+                    })
+                }
+            })
+        });
+        expect(await controller.load()).toBe(true);
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+
+        const reloadPromise = controller.load();
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+        resolveReload();
+        expect(await reloadPromise).toBe(true);
+        expect(controller.getSnapshot().chat.level).toBe(5);
+
+        const failingReload = controller.load();
+        rejectReload();
+        expect(await failingReload).toBe(false);
+        expect(controller.getSnapshot()).toMatchObject({status: 'ready', isLoading: false});
+        expect(controller.getSnapshot().error).toBeInstanceOf(Error);
+        controller.dispose();
+    });
 });

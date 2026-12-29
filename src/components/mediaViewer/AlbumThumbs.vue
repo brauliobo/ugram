@@ -88,37 +88,29 @@ const visibleEntries = computed(() => {
 const stripAriaLabel = computed(() => I18n.format('AttachAlbum', true));
 
 const mediaBindings = new Map();
+let unmounted = false;
+
+function destroyBinding(binding) {
+  binding?.pendingMiddlewareHelper?.destroy();
+  binding?.activeMiddlewareHelper?.destroy();
+}
 
 function cleanupDisconnectedBindings() {
   for(const [el, binding] of mediaBindings) {
     if(!el.isConnected) {
-      binding.middlewareHelper.destroy();
+      destroyBinding(binding);
       mediaBindings.delete(el);
     }
   }
 }
 
-function bindThumbMedia(el, entry) {
-  if(!el) {
-    cleanupDisconnectedBindings();
-    return;
-  }
-
-  const prev = mediaBindings.get(el);
-  if(prev && prev.item === entry.item && prev.size === entry.size) {
-    return;
-  }
-  if(prev) {
-    prev.middlewareHelper.destroy();
-    el.replaceChildren();
-  }
-
-  const middlewareHelper = getMiddleware();
+async function stageThumbMedia(el, entry, version, middlewareHelper) {
   const middleware = middlewareHelper.get();
-  mediaBindings.set(el, {item: entry.item, size: entry.size, middlewareHelper});
+  const stage = document.createElement('div');
+  stage.className = 'album-thumbs__media-stage';
 
-  if(entry.isVideo) {
-    void wrapVideo({
+  try {
+    const result = entry.isVideo ? await wrapVideo({
       doc: entry.item.media,
       message: entry.item.message,
       boxWidth: 0,
@@ -127,11 +119,9 @@ function bindThumbMedia(el, entry) {
       withoutPreloader: true,
       noPlayButton: true,
       photoSize: entry.size,
-      container: el,
+      container: stage,
       middleware
-    });
-  } else {
-    void wrapPhoto({
+    }) : await wrapPhoto({
       photo: entry.item.media,
       message: entry.item.message,
       boxWidth: 0,
@@ -139,16 +129,72 @@ function bindThumbMedia(el, entry) {
       withoutPreloader: true,
       noBlur: true,
       size: entry.size,
-      container: el,
+      container: stage,
       middleware
     });
+    const readyPromise = entry.isVideo ?
+      (result?.loadPromise || result?.thumb?.loadPromises?.full || result?.thumb?.loadPromises?.thumb) :
+      (result?.loadPromises?.full || result?.loadPromises?.thumb);
+    if(readyPromise) {
+      await readyPromise;
+    }
+  } catch{
+    const current = mediaBindings.get(el);
+    if(current?.pendingMiddlewareHelper === middlewareHelper) {
+      current.pendingMiddlewareHelper = undefined;
+    }
+    middlewareHelper.destroy();
+    return;
   }
+
+  const current = mediaBindings.get(el);
+  if(unmounted || !current || current.version !== version || !middleware()) {
+    if(current?.pendingMiddlewareHelper === middlewareHelper) {
+      current.pendingMiddlewareHelper = undefined;
+    }
+    middlewareHelper.destroy();
+    return;
+  }
+
+  const previousMiddlewareHelper = current.activeMiddlewareHelper;
+  current.activeMiddlewareHelper = middlewareHelper;
+  current.pendingMiddlewareHelper = undefined;
+  el.replaceChildren(stage);
+  previousMiddlewareHelper?.destroy();
+}
+
+function bindThumbMedia(el, entry) {
+  if(!el) {
+    cleanupDisconnectedBindings();
+    return;
+  }
+
+  const mediaKey = entry.item.media?.id ?? entry.item.media;
+  const sizeKey = entry.size?.type ?? entry.size;
+  const prev = mediaBindings.get(el);
+  if(prev && prev.mediaKey === mediaKey && prev.sizeKey === sizeKey) {
+    return;
+  }
+  prev?.pendingMiddlewareHelper?.destroy();
+
+  const version = (prev?.version || 0) + 1;
+  const middlewareHelper = getMiddleware();
+  mediaBindings.set(el, {
+    mediaKey,
+    sizeKey,
+    version,
+    activeMiddlewareHelper: prev?.activeMiddlewareHelper,
+    pendingMiddlewareHelper: middlewareHelper
+  });
+
+  void stageThumbMedia(el, entry, version, middlewareHelper);
 }
 
 onBeforeUnmount(() => {
+  unmounted = true;
   mediaSizes.removeEventListener('changeScreen', onScreenChange);
   for(const binding of mediaBindings.values()) {
-    binding.middlewareHelper.destroy();
+    destroyBinding(binding);
   }
   mediaBindings.clear();
 });
@@ -248,6 +294,11 @@ function onStripClick(e) {
 .album-thumbs__media {
   position: absolute;
   inset: 0;
+
+  :deep(.album-thumbs__media-stage) {
+    position: absolute;
+    inset: 0;
+  }
 
   :deep(img),
   :deep(canvas),

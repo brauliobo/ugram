@@ -399,9 +399,75 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return ackedResult.result;
     }
     setupCommunityProjection() {
-        if (this.communityProjectionDispose) {
+        if(this.communityProjectionDispose) {
             return;
         }
+        const isCommunityPeer = (peer) => peer?._ === 'community' || peer?._ === 'communityForbidden';
+        const areProjectionsEqual = (prev, next) => {
+            if(prev.length !== next.length) return false;
+            for(let i = 0; i < prev.length; ++i) {
+                const a = prev[i];
+                const b = next[i];
+                if(
+                    a.communityId !== b.communityId ||
+                    a.pinned !== b.pinned ||
+                    a.pinnedOrderIndex !== b.pinnedOrderIndex ||
+                    a.pinnedOrderLength !== b.pinnedOrderLength ||
+                    a.sortDate !== b.sortDate ||
+                    a.dialogs.length !== b.dialogs.length
+                ) {
+                    return false;
+                }
+                for(let j = 0; j < a.dialogs.length; ++j) {
+                    const ad = a.dialogs[j];
+                    const bd = b.dialogs[j];
+                    if(
+                        ad.peerId !== bd.peerId ||
+                        ad.folderId !== bd.folderId ||
+                        ad.filterIndex !== bd.filterIndex
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        };
+        const isPeerChangeRelevant = (peerSnapshot) => {
+            const change = peerSnapshot?.change;
+            if(!change) return true;
+            const changedKeys = change.peerId !== undefined ?
+                [String(change.peerId)] :
+                (Array.isArray(change.peerIds) ? change.peerIds.map(String) : undefined);
+            if(!changedKeys) return true;
+            const peers = getPeers();
+            const communityDialogs = communitiesStore.getCommunityDialogs();
+            const trackedCommunityPeerIds = new Set();
+            const trackedDialogPeerIds = new Set();
+            for(const id of Object.keys(communityDialogs)) {
+                const communityId = id.toChatId();
+                trackedCommunityPeerIds.add(String(communityId.toPeerId(true)));
+                const dialog = communityDialogs[communityId];
+                if(dialog?.dialogs) {
+                    for(const child of dialog.dialogs) {
+                        trackedDialogPeerIds.add(String(child.peerId));
+                    }
+                }
+            }
+            for(const item of this.communityProjectionSnapshot) {
+                trackedCommunityPeerIds.add(String(item.communityId.toPeerId(true)));
+            }
+            return changedKeys.some((key) => {
+                const peer = peers[key];
+                if(isCommunityPeer(peer) || getLinkedCommunityId(peer) !== undefined) {
+                    return true;
+                }
+                if(trackedCommunityPeerIds.has(key) || trackedDialogPeerIds.has(key)) {
+                    return true;
+                }
+                const numericKey = Number(key);
+                return this.projectedPeerIds.has(numericKey) || this.projectedPeerFolderIds.has(numericKey);
+            });
+        };
         const rebuild = () => {
             const communityDialogs = communitiesStore.getCommunityDialogs();
             const communityIds = Object.keys(communityDialogs);
@@ -415,11 +481,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             }
             const peers = getPeers();
             const projection = [];
-            for (const id of communityIds) {
+            for(const id of communityIds) {
                 const communityId = id.toChatId();
                 const community = peers[communityId.toPeerId(true)];
                 const dialog = communityDialogs[communityId];
-                if (!dialog || !isCollapsedCommunity(community)) continue;
+                if(!dialog || !isCollapsedCommunity(community)) continue;
                 projection.push({
                     communityId,
                     dialogs: dialog.dialogs
@@ -443,10 +509,16 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             ) {
                 return;
             }
+            if(areProjectionsEqual(this.communityProjectionSnapshot, projection)) {
+                return;
+            }
             this.communityProjectionSnapshot = projection;
             void this.scheduleCommunityProjection().catch(noop);
         };
-        const unsubscribePeers = peersSource.subscribe(rebuild);
+        const unsubscribePeers = peersSource.subscribe((peerSnapshot) => {
+            if(!isPeerChangeRelevant(peerSnapshot)) return;
+            rebuild();
+        });
         const unsubscribeCommunities = communitiesStore.subscribe(rebuild);
         rebuild();
         this.communityProjectionDispose = () => {

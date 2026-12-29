@@ -12,11 +12,13 @@ const props = defineProps({
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const stickerMiddleware = getMiddleware();
 const languageVersion = ref(0);
 const snapshot = ref(props.controller.getSnapshot());
 const giftStickerHost = ref();
 const giftStickerFailed = ref(false);
+let activeStickerMiddleware;
+let pendingStickerMiddleware;
+let giftStickerSeq = 0;
 let unsubscribe;
 
 function t(key, args) {
@@ -92,21 +94,51 @@ function isRenderableStickerDocument(doc) {
   return Boolean(doc && Array.isArray(doc.attributes) && (doc._ === 'document' || doc.sticker || doc.mime_type));
 }
 
-function mountGiftSticker() {
-  stickerMiddleware.clean();
-  const host = giftStickerHost.value;
+function disposePendingSticker() {
+  pendingStickerMiddleware?.destroy();
+  pendingStickerMiddleware = undefined;
+}
+
+function disposeActiveSticker() {
+  activeStickerMiddleware?.destroy();
+  activeStickerMiddleware = undefined;
+}
+
+function resetGiftSticker() {
+  giftStickerSeq++;
+  disposePendingSticker();
+  disposeActiveSticker();
+  giftStickerHost.value?.replaceChildren();
+}
+
+async function mountGiftSticker() {
   const doc = snapshot.value.giftDocument;
-  if(!host) return;
-  host.replaceChildren();
+  const seq = ++giftStickerSeq;
+  disposePendingSticker();
+
   if(!isRenderableStickerDocument(doc)) {
+    disposeActiveSticker();
+    giftStickerHost.value?.replaceChildren();
     giftStickerFailed.value = true;
     return;
   }
-  giftStickerFailed.value = false;
-  const middleware = stickerMiddleware.get();
+
+  if(giftStickerFailed.value) {
+    giftStickerFailed.value = false;
+  }
+
+  const host = giftStickerHost.value;
+  if(!host) return;
+
+  const nextMiddlewareHelper = getMiddleware();
+  pendingStickerMiddleware = nextMiddlewareHelper;
+  const middleware = nextMiddlewareHelper.get();
+  const stage = document.createElement('div');
+  stage.className = 'profile-detail-viewer-gift-sticker-stage';
+
   try {
-    Promise.resolve(wrapSticker({
-      div: host,
+    const result = await wrapSticker({
+      div: stage,
       doc,
       height: 180,
       loop: true,
@@ -114,26 +146,47 @@ function mountGiftSticker() {
       play: true,
       static: false,
       width: 180
-    })).then((result) => result?.render).catch(() => {
-      if(middleware()) {
-        giftStickerFailed.value = true;
-      }
     });
+    if(result?.render) {
+      await result.render;
+    }
+    if(seq !== giftStickerSeq || !middleware() || !giftStickerHost.value) {
+      if(pendingStickerMiddleware === nextMiddlewareHelper) {
+        pendingStickerMiddleware = undefined;
+      }
+      nextMiddlewareHelper.destroy();
+      return;
+    }
+    pendingStickerMiddleware = undefined;
+    const previousMiddlewareHelper = activeStickerMiddleware;
+    activeStickerMiddleware = nextMiddlewareHelper;
+    giftStickerHost.value.replaceChildren(stage);
+    giftStickerFailed.value = false;
+    previousMiddlewareHelper?.destroy();
   } catch{
-    giftStickerFailed.value = true;
+    if(pendingStickerMiddleware === nextMiddlewareHelper) {
+      pendingStickerMiddleware = undefined;
+    }
+    nextMiddlewareHelper.destroy();
+    if(seq === giftStickerSeq) {
+      disposeActiveSticker();
+      giftStickerHost.value?.replaceChildren();
+      giftStickerFailed.value = true;
+    }
   }
 }
 
 watch(
-  () => [snapshot.value.kind, snapshot.value.giftDocument, giftStickerHost.value],
-  ([kind, doc]) => {
-    if(kind !== 'gift' || !doc) {
-      stickerMiddleware.clean();
+  [() => snapshot.value.kind, () => snapshot.value.giftDocument?.id ?? snapshot.value.giftDocument, giftStickerHost],
+  ([kind, docKey]) => {
+    if(kind !== 'gift' || !docKey) {
+      resetGiftSticker();
       giftStickerFailed.value = false;
       return;
     }
-    mountGiftSticker();
-  }
+    void mountGiftSticker();
+  },
+  {flush: 'post', immediate: true}
 );
 
 onMounted(() => {
@@ -143,15 +196,12 @@ onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
   document.addEventListener('keydown', onKeydown, true);
   void props.controller.refresh();
-  if(snapshot.value.kind === 'gift' && snapshot.value.giftDocument) {
-    mountGiftSticker();
-  }
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown, true);
   unsubscribe?.();
-  stickerMiddleware.destroy();
+  resetGiftSticker();
   lifecycle.dispose();
   props.controller.dispose();
 });
@@ -545,6 +595,13 @@ onBeforeUnmount(() => {
   width: var(--ds-size-180);
   height: var(--ds-size-180);
   place-items: center;
+
+  :deep(.profile-detail-viewer-gift-sticker-stage) {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+  }
 }
 
 .profile-detail-viewer-gift-art img {

@@ -42,6 +42,85 @@ function isUser(peer, peerId) {
   return peer?._ === 'user' || peerId?.isUser?.();
 }
 
+function getPeerIdIsUser(targetPeerId, currentPeer) {
+  if(typeof targetPeerId?.isUser === 'function') return targetPeerId.isUser();
+  if(typeof targetPeerId === 'number') return targetPeerId > 0;
+  if(currentPeer?._) return currentPeer._ === 'user';
+  return undefined;
+}
+
+function getTargetUserId(targetPeerId) {
+  if(typeof targetPeerId?.toUserId === 'function') return targetPeerId.toUserId();
+  if(typeof targetPeerId === 'number' && targetPeerId > 0) return targetPeerId;
+  return undefined;
+}
+
+function getTargetChatId(targetPeerId) {
+  if(typeof targetPeerId?.toChatId === 'function') return targetPeerId.toChatId();
+  if(typeof targetPeerId === 'number' && targetPeerId < 0) return Math.abs(targetPeerId);
+  return undefined;
+}
+
+export function matchesProfilePeerId(targetPeerId, candidatePeerId, currentPeer) {
+  if(candidatePeerId === undefined || candidatePeerId === null) return false;
+  if(candidatePeerId === targetPeerId) return true;
+  if(String(candidatePeerId) === String(targetPeerId)) return true;
+  const targetIsUser = getPeerIdIsUser(targetPeerId, currentPeer);
+  const candidateIsUser = getPeerIdIsUser(candidatePeerId);
+  if(targetIsUser !== undefined && candidateIsUser !== undefined && targetIsUser !== candidateIsUser) {
+    return false;
+  }
+  if(targetIsUser) {
+    const targetId = getTargetUserId(targetPeerId);
+    const candidateId = getTargetUserId(candidatePeerId);
+    return targetId !== undefined && candidateId !== undefined && String(targetId) === String(candidateId);
+  }
+  if(targetIsUser === false) {
+    const targetId = getTargetChatId(targetPeerId);
+    const candidateId = getTargetChatId(candidatePeerId);
+    return targetId !== undefined && candidateId !== undefined && String(targetId) === String(candidateId);
+  }
+  return false;
+}
+
+export function matchesProfilePeerEvent(eventName, payload, {currentPeer, myId, peerId}) {
+  if(eventName === 'chat_update') {
+    if(getPeerIdIsUser(peerId, currentPeer) !== false) return false;
+    const chatId = payload?.chatId ?? payload;
+    const targetChatId = getTargetChatId(peerId);
+    return chatId !== undefined && targetChatId !== undefined && String(chatId) === String(targetChatId);
+  }
+  if(eventName === 'user_update' || eventName === 'contacts_update') {
+    if(getPeerIdIsUser(peerId, currentPeer) === false) return false;
+    const userId = payload?.userId ?? payload;
+    const targetUserId = getTargetUserId(peerId);
+    return userId !== undefined && targetUserId !== undefined && String(userId) === String(targetUserId);
+  }
+  if(eventName === 'dialog_notify_settings') {
+    return matchesProfilePeerId(peerId, payload?.peerId, currentPeer);
+  }
+  if(
+    eventName === 'avatar_update' ||
+    eventName === 'peer_full_update' ||
+    eventName === 'peer_stories' ||
+    eventName === 'stories_read'
+  ) {
+    return matchesProfilePeerId(peerId, payload?.peerId ?? payload, currentPeer);
+  }
+  if(eventName === 'privacy_update') {
+    if(payload?.peerId !== undefined) {
+      return matchesProfilePeerId(peerId, payload.peerId, currentPeer);
+    }
+    if(isProfileSelf(peerId, myId)) return true;
+    if(getPeerIdIsUser(peerId, currentPeer) === false) return false;
+    const targetUserId = getTargetUserId(peerId);
+    return targetUserId !== undefined && !!payload?.rules?.some((rule) => (
+      Array.isArray(rule?.users) && rule.users.some((id) => String(id) === String(targetUserId))
+    ));
+  }
+  return false;
+}
+
 export function buildPeerProfileMoreItems(capabilities = {}) {
   const items = getUserProfileDialogMoreActions()
     .filter((item) => capabilities[item.capability])
@@ -214,6 +293,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   const listeners = new Set();
   const rootListeners = [];
   let disposed = false;
+  let hasLoaded = false;
   let requestVersion = 0;
   let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId);
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
@@ -423,11 +503,14 @@ export function createPeerProfileController(options, dependencies = {}) {
   async function refresh() {
     if(disposed) return;
     const version = ++requestVersion;
+    const showLoading = !hasLoaded;
     loadError = undefined;
     unavailable = false;
     peer = peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId) || peer;
     fullPeer = fullPeerSource?.() || getCachedFullPeer(peerId) || fullPeer;
-    updateSnapshot(true);
+    if(showLoading) {
+      updateSnapshot(true);
+    }
 
     const initiallyDeleted = isDeletedOrEmptyPeer(peer);
     try {
@@ -478,6 +561,9 @@ export function createPeerProfileController(options, dependencies = {}) {
       }
     } finally {
       if(!disposed && version === requestVersion) {
+        if(!loadError) {
+          hasLoaded = true;
+        }
         updateSnapshot(false);
       }
     }
@@ -490,8 +576,21 @@ export function createPeerProfileController(options, dependencies = {}) {
     rootListeners.push([name, callback]);
   }
 
-  const refreshOnEvent = () => void refresh();
-  ['avatar_update', 'chat_update', 'contacts_update', 'dialog_notify_settings', 'peer_full_update', 'peer_stories', 'privacy_update', 'stories_read', 'user_update'].forEach((name) => listen(name, refreshOnEvent));
+  [
+    'avatar_update',
+    'chat_update',
+    'contacts_update',
+    'dialog_notify_settings',
+    'peer_full_update',
+    'peer_stories',
+    'privacy_update',
+    'stories_read',
+    'user_update'
+  ].forEach((name) => listen(name, (payload) => {
+    if(matchesProfilePeerEvent(name, payload, {currentPeer: peer, myId, peerId})) {
+      void refresh();
+    }
+  }));
   listen('bot_recommendations_update', (update) => {
     const botUserId = peerId?.toUserId?.() || peerId;
     if(String(update?.botId) !== String(botUserId)) return;

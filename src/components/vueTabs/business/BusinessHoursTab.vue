@@ -37,10 +37,25 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 
+let nextIntervalKey = 1;
+
+function createInterval(start, end) {
+  return {id: `interval-${nextIntervalKey++}`, start, end};
+}
+
+function withStableIntervalKeys(daysList) {
+  return (daysList || []).map((day) => ({
+    ...day,
+    intervals: (day.intervals || []).map((interval) => (
+      interval.id ? interval : createInterval(interval.start, interval.end)
+    ))
+  }));
+}
+
 const initialModel = workHoursToDaysModel(props.payload?.workHours);
 const enabled = ref(initialModel.enabled);
 const timezoneId = ref(initialModel.timezoneId || detectLocalTimezone());
-const days = ref(initialModel.days);
+const days = ref(withStableIntervalKeys(initialModel.days));
 const saving = ref(false);
 const savedNotice = ref(false);
 
@@ -55,22 +70,22 @@ function applyWorkHours(workHours) {
   const model = workHoursToDaysModel(workHours);
   enabled.value = model.enabled;
   timezoneId.value = model.timezoneId;
-  days.value = model.days;
+  days.value = withStableIntervalKeys(model.days);
 }
 
 function toggleDay(dayIndex, isOpen) {
   days.value = days.value.map((day) => {
     if(day.dayIndex !== dayIndex) return day;
-    const intervals = day.intervals.length ? day.intervals : [{start: '09:00', end: '17:00'}];
+    const intervals = day.intervals.length ? day.intervals : [createInterval('09:00', '17:00')];
     return {...day, enabled: isOpen, intervals};
   });
 }
 
-function updateInterval(dayIndex, intervalIndex, field, value) {
+function updateInterval(dayIndex, intervalId, field, value) {
   days.value = days.value.map((day) => {
     if(day.dayIndex !== dayIndex) return day;
-    const nextIntervals = day.intervals.map((interval, idx) => (
-      idx === intervalIndex ? {...interval, [field]: value} : interval
+    const nextIntervals = day.intervals.map((interval) => (
+      interval.id === intervalId ? {...interval, [field]: value} : interval
     ));
     return {...day, intervals: nextIntervals};
   });
@@ -82,17 +97,17 @@ function addInterval(dayIndex) {
     return {
       ...day,
       enabled: true,
-      intervals: [...day.intervals, {start: '13:00', end: '18:00'}]
+      intervals: [...day.intervals, createInterval('13:00', '18:00')]
     };
   });
 }
 
-function removeInterval(dayIndex, intervalIndex) {
+function removeInterval(dayIndex, intervalId) {
   days.value = days.value.map((day) => {
     if(day.dayIndex !== dayIndex) return day;
-    const nextIntervals = day.intervals.filter((_, idx) => idx !== intervalIndex);
+    const nextIntervals = day.intervals.filter((interval) => interval.id !== intervalId);
     if(!nextIntervals.length) {
-      return {...day, enabled: false, intervals: [{start: '09:00', end: '17:00'}]};
+      return {...day, enabled: false, intervals: [createInterval('09:00', '17:00')]};
     }
     return {...day, intervals: nextIntervals};
   });
@@ -100,12 +115,12 @@ function removeInterval(dayIndex, intervalIndex) {
 
 function applyWeekdaysPreset() {
   enabled.value = true;
-  days.value = createDefaultWeekDays();
+  days.value = withStableIntervalKeys(createDefaultWeekDays());
 }
 
 function applyAlwaysOpenPreset() {
   enabled.value = true;
-  days.value = createFullWeekDays();
+  days.value = withStableIntervalKeys(createFullWeekDays());
 }
 
 async function saveHours() {
@@ -217,7 +232,7 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
       DsStack(v-if="day.enabled" gap="xs")
         DsStack(
           v-for="(interval, idx) in day.intervals"
-          :key="idx"
+          :key="interval.id"
           direction="row"
           gap="sm"
           align="center"
@@ -228,7 +243,7 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             :model-value="interval.start"
             :input-test-id="'business-hours-start-' + day.key + '-' + idx"
             :aria-label="day.label + ' start'"
-            @update:model-value="updateInterval(day.dayIndex, idx, 'start', $event)"
+            @update:model-value="updateInterval(day.dayIndex, interval.id, 'start', $event)"
           )
           span.business-interval-sep –
           StandardDateTimeInput.business-time-input(
@@ -236,7 +251,7 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             :model-value="interval.end"
             :input-test-id="'business-hours-end-' + day.key + '-' + idx"
             :aria-label="day.label + ' end'"
-            @update:model-value="updateInterval(day.dayIndex, idx, 'end', $event)"
+            @update:model-value="updateInterval(day.dayIndex, interval.id, 'end', $event)"
           )
           DsButton(
             v-if="day.intervals.length > 1"
@@ -244,7 +259,7 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             size="sm"
             icon="delete"
             :aria-label="t('Delete')"
-            @click="removeInterval(day.dayIndex, idx)"
+            @click="removeInterval(day.dayIndex, interval.id)"
           )
         DsStack(direction="row" gap="sm" align="center" wrap)
           DsButton(

@@ -14,17 +14,29 @@ vi.hoisted(() => {
 const mocks = vi.hoisted(() => ({
   loadAvatar: vi.fn(),
   isAvatarCached: vi.fn(),
-  peer: undefined
+  peer: undefined,
+  listeners: new Map(),
+  getAvatarVideoStartTs: vi.fn(async() => 0),
+  getUnreadType: vi.fn(async() => 'unread')
 }));
 
 vi.mock('@lib/rootScope', () => ({
   default: {
     myId: 1,
     managers: {
+      appAvatarsManager: {getAvatarVideoStartTs: mocks.getAvatarVideoStartTs},
       appChatsManager: {getChat: vi.fn()},
+      appStoriesManager: {getUnreadType: mocks.getUnreadType},
       dialogsStorage: {getForumTopic: vi.fn()}
     },
-    addEventListener: vi.fn()
+    addEventListener: vi.fn((name, listener) => {
+      const set = mocks.listeners.get(name) || new Set();
+      set.add(listener);
+      mocks.listeners.set(name, set);
+    }),
+    removeEventListener: vi.fn((name, listener) => {
+      mocks.listeners.get(name)?.delete(listener);
+    })
   }
 }));
 
@@ -32,6 +44,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
   default: {
     getPeer: () => mocks.peer,
     getUser: vi.fn(),
+    invokeVoid: vi.fn(),
     isAvatarCached: mocks.isAvatarCached,
     isMonoforum: vi.fn(() => false),
     loadAvatar: mocks.loadAvatar
@@ -130,6 +143,7 @@ let disposers;
 
 beforeEach(() => {
   disposers = [];
+  mocks.listeners.clear();
   mocks.isAvatarCached.mockReturnValue(false);
   mocks.peer = undefined;
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
@@ -239,5 +253,101 @@ describe('AvatarNew image precedence', () => {
     secondLoad.reject(new Error('download failed'));
     await rerender;
     expect(mounted.avatar.node.querySelector('.avatar-abbreviation')?.textContent).toBe('FS');
+  });
+
+  it('filters global story events by matching peerId and skips unchanged setStoriesSegments updates', async() => {
+    const peerId = 21..toPeerId();
+    const otherPeerId = 99..toPeerId();
+    const peer = makePeer(21, 'Hannah Story');
+    mocks.peer = peer;
+    mocks.loadAvatar.mockReturnValue('blob:hannah');
+    const onStoriesStatus = vi.fn();
+    const mounted = mountAvatar({
+      peerId,
+      peer,
+      storyId: 5,
+      withStories: true,
+      onStoriesStatus
+    });
+    disposers.push(() => {
+      mounted.avatar.dispose();
+      mounted.dispose();
+    });
+    await mounted.avatar.readyPromise;
+    mocks.getUnreadType.mockClear();
+
+    const emit = (name, payload) => {
+      mocks.listeners.get(name)?.forEach((listener) => listener(payload));
+    };
+
+    emit('peer_stories', {peerId: otherPeerId, available: true});
+    emit('stories_read', {peerId: otherPeerId, maxReadId: 1});
+    emit('story_deleted', {peerId: otherPeerId, id: 1});
+    emit('story_new', {peerId: otherPeerId, story: {id: 2}});
+    await flush();
+    expect(mocks.getUnreadType).not.toHaveBeenCalled();
+
+    emit('story_new', {peerId, story: {id: 5}});
+    await flush();
+    expect(mocks.getUnreadType).toHaveBeenCalledTimes(1);
+
+    onStoriesStatus.mockClear();
+    mounted.avatar.setStoriesSegments([{length: 1, type: 'unread'}]);
+    expect(onStoriesStatus).not.toHaveBeenCalled();
+
+    mounted.avatar.setStoriesSegments([{length: 1, type: 'read'}]);
+    expect(onStoriesStatus).toHaveBeenCalledTimes(1);
+    mounted.avatar.setStoriesSegments([{length: 1, type: 'read'}]);
+    expect(onStoriesStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('reconciles DOM incrementally without replacing identical img/video nodes or re-fading loaded images', async() => {
+    const peerId = 22..toPeerId();
+    const peer = makePeer(22, 'Ivan Video', 'photo-1');
+    peer.photo.pFlags = {has_video: true};
+    mocks.peer = peer;
+    mocks.loadAvatar.mockImplementation((_peerId, _photo, size) => (
+      size === 'photo_video' ? 'blob:ivan-video' : 'blob:ivan-photo-1'
+    ));
+
+    const mounted = mountAvatar({
+      peerId,
+      peer,
+      withVideoAvatar: true
+    });
+    disposers.push(() => {
+      mounted.avatar.dispose();
+      mounted.dispose();
+    });
+    await mounted.avatar.readyPromise;
+    await flush();
+
+    const initialImg = mounted.avatar.node.querySelector('img.avatar-photo');
+    const initialVideo = mounted.avatar.node.querySelector('video.avatar-video');
+    expect(initialImg).not.toBeNull();
+    expect(initialVideo).not.toBeNull();
+
+    // Toggling auto-delete timer must NOT replace existing img or video DOM nodes
+    mounted.avatar.setAutoDeletePeriod(86400);
+    expect(mounted.avatar.node.querySelector('img.avatar-photo')).toBe(initialImg);
+    expect(mounted.avatar.node.querySelector('video.avatar-video')).toBe(initialVideo);
+    expect(mounted.avatar.node.querySelector('.avatar-auto-delete-timer')).not.toBeNull();
+
+    // Updating to a new photo URL must NOT re-trigger fade-in on an already-loaded image
+    const nextPhotoLoad = deferred();
+    mocks.peer = makePeer(22, 'Ivan Video', 'photo-2');
+    mocks.peer.photo.pFlags = {has_video: true};
+    mocks.loadAvatar.mockImplementation((_peerId, _photo, size) => (
+      size === 'photo_video' ? 'blob:ivan-video' : nextPhotoLoad.promise
+    ));
+    mocks.listeners.get('avatar_update')?.forEach((listener) => listener({peerId}));
+    nextPhotoLoad.resolve('blob:ivan-photo-2');
+    await flush();
+
+    const photos = mounted.avatar.node.querySelectorAll('img.avatar-photo');
+    expect(photos).toHaveLength(1);
+    expect(photos[0].src).toBe('blob:ivan-photo-2');
+    expect(photos[0].classList.contains('fade-in')).toBe(false);
+    expect(mounted.avatar.node.querySelector('video.avatar-video')).toBe(initialVideo);
   });
 });

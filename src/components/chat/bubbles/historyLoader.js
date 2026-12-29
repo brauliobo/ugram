@@ -40,7 +40,9 @@ export const BubblesHistoryLoaderMixin = {
             const {firstGroup, lastGroup} = this.bubbleGroups;
             const firstMid = firstGroup === null || firstGroup === void 0 ? void 0 : firstGroup.firstMid;
             const lastMid = lastGroup === null || lastGroup === void 0 ? void 0 : lastGroup.lastMid;
-            const {groups, avatarPromises} = this.groupBubbles(loadQueue.filter((details) => details.updatePosition));
+            const {groups, avatarPromises} = this.groupBubbles(
+                loadQueue.filter((details) => details.updatePosition && !this.bubblesToReplace.has(details.bubble))
+            );
             const {firstGroup: newFirstGroup, lastGroup: newLastGroup} = this.bubbleGroups;
             const newFirstMid = newFirstGroup === null || newFirstGroup === void 0 ? void 0 : newFirstGroup.firstMid;
             let newLastMid = newLastGroup === null || newLastGroup === void 0 ? void 0 : newLastGroup.lastMid;
@@ -101,23 +103,39 @@ export const BubblesHistoryLoaderMixin = {
                 (_a = this.messagesQueueOnRenderAdditional) === null || _a === void 0 ? void 0 : _a.call(this);
             }
             this.ejectBubbles();
+            const replacedOldBubbles = [];
             for(const [bubble, oldBubble] of this.bubblesToReplace) {
+                const details = loadQueue.find((item) => item.bubble === bubble);
+                if(!details) {
+                    continue;
+                }
                 if(scrollSaver) {
                     scrollSaver.replaceSaved(oldBubble, bubble);
                 }
-                if(!loadQueue.find((details) => details.bubble === bubble)) {
-                    continue;
-                }
+                this.bubbleGroups.changeBubbleByBubble(oldBubble, bubble);
                 const item = this.bubbleGroups.getItemByBubble(bubble);
                 if(!item) {
-                    this.log.error('NO ITEM BY BUBBLE', bubble);
+                    const fallback = this.groupBubbles([details]);
+                    for(const g of fallback.groups) {
+                        if(!groups.includes(g)) {
+                            groups.push(g);
+                        }
+                    }
                 }
                 else {
-                    item.mounted = false;
-                    if(!groups.includes(item.group)) {
+                    item.message = details.message;
+                    if(oldBubble.isConnected) {
+                        oldBubble.replaceWith(bubble);
+                        item.mounted = true;
+                    }
+                    else {
+                        item.mounted = false;
+                    }
+                    if(item.group && !groups.includes(item.group)) {
                         groups.push(item.group);
                     }
                 }
+                replacedOldBubbles.push(oldBubble);
                 this.bubblesToReplace.delete(bubble);
             }
             if(this.chat.selection.isSelecting) {
@@ -132,6 +150,12 @@ export const BubblesHistoryLoaderMixin = {
                 }
             });
             this.bubbleGroups.mountUnmountGroups(groups);
+            for(const oldBubble of replacedOldBubbles) {
+                if(oldBubble.isConnected) {
+                    oldBubble.remove();
+                }
+                oldBubble.middlewareHelper?.destroy?.();
+            }
             syncGroupedDeletedBubbles(this.chatInner);
             if(this.chat.selection.isSelecting) {
                 this.chat.selection.refreshSelectionGroup();

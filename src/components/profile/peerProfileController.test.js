@@ -651,4 +651,96 @@ describe('peer profile controller', () => {
 
     mount.unmount();
   });
+
+  it('filters rootScope events by peerId and avoids pulsing loading on background refreshes', async() => {
+    const managers = {
+      ...state.managers,
+      appNotificationsManager: {isPeerLocalMuted: vi.fn(async() => false)},
+      appPeersManager: {isContact: vi.fn(async() => false)},
+      appProfileManager: {getProfileByPeerId: vi.fn(async() => state.fullPeer)}
+    };
+    const controller = createPeerProfileController({peerId: state.peerId}, {
+      eventSource: state.eventSource,
+      fullPeer: state.fullPeer,
+      fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
+      managers,
+      myId: state.eventSource.myId,
+      peer: state.peer,
+      peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}})
+    });
+    await controller.refresh();
+    managers.appNotificationsManager.isPeerLocalMuted.mockClear();
+
+    const loadingStates = [];
+    const unsubscribe = controller.subscribe((snap) => loadingStates.push(snap.loading));
+
+    // Unrelated events must not trigger refresh
+    state.eventSource.emit('user_update', 999);
+    state.eventSource.emit('contacts_update', 999);
+    state.eventSource.emit('chat_update', 7);
+    state.eventSource.emit('peer_full_update', 999);
+    state.eventSource.emit('avatar_update', {peerId: 999});
+    state.eventSource.emit('peer_stories', {peerId: 999});
+    state.eventSource.emit('stories_read', {peerId: 999});
+    state.eventSource.emit('dialog_notify_settings', {peerId: 999});
+    state.eventSource.emit('privacy_update', {rules: [{users: [999]}]});
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(managers.appNotificationsManager.isPeerLocalMuted).not.toHaveBeenCalled();
+
+    // Matching event refreshes without setting loading: true
+    state.eventSource.emit('user_update', 7);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(managers.appNotificationsManager.isPeerLocalMuted).toHaveBeenCalledTimes(1);
+    expect(loadingStates).not.toContain(true);
+
+    unsubscribe();
+    controller.dispose();
+  });
+
+  it('does not trigger a duplicate controller.refresh() when PeerProfile mounts', async() => {
+    const refreshSpy = vi.fn(async() => undefined);
+    const snap = {
+      about: '',
+      capabilities: {},
+      headerActions: [],
+      isDeleted: false,
+      isMe: false,
+      loading: false,
+      moreItems: [],
+      name: 'Aline',
+      peer: state.peer,
+      peerId: state.peerId,
+      pinnedGifts: [],
+      recommendedBots: [],
+      sharedMediaRows: [],
+      status: '',
+      stories: [],
+      unavailable: false,
+      usernames: []
+    };
+    const fakeController = {
+      dispose: vi.fn(),
+      getSnapshot: () => snap,
+      refresh: refreshSpy,
+      runAction: vi.fn(),
+      subscribe: () => () => {}
+    };
+
+    const host = createDomHost();
+    const mount = mountVueRegion({
+      component: PeerProfile,
+      mode: VueRegionMode.PURE_VAPOR,
+      target: host,
+      props: {
+        avatarControllerFactory: createFakeAvatarController,
+        controller: fakeController,
+        middleware: () => true
+      }
+    });
+    await nextTick();
+
+    expect(refreshSpy).not.toHaveBeenCalled();
+    mount.unmount();
+  });
 });

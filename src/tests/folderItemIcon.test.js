@@ -151,6 +151,34 @@ describe('native Vue folder animated icon', () => {
     await settle();
     expect(onFail).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the previous StickerMedia mounted while a replacement docId loads', async() => {
+    const replacement = deferred();
+    manager.getCustomEmojiDocument
+      .mockResolvedValueOnce({id: 'document-1'})
+      .mockReturnValueOnce(replacement.promise);
+    const mounted = mountReactive(FolderAnimatedIcon, {
+      color: 'primary-color',
+      docId: 1,
+      size: 30
+    });
+    await settle();
+
+    const initialMedia = mounted.host.querySelector('[data-testid="sticker-media"]');
+    expect(initialMedia?.getAttribute('data-document-id')).toBe('document-1');
+
+    mounted.props.docId = 2;
+    await settle();
+    // Previous media must remain live until replacement resolves
+    const pendingMedia = mounted.host.querySelector('[data-testid="sticker-media"]');
+    expect(pendingMedia).toBe(initialMedia);
+    expect(pendingMedia?.getAttribute('data-document-id')).toBe('document-1');
+
+    replacement.resolve({id: 'document-2'});
+    await settle();
+    expect(mounted.host.querySelector('[data-testid="sticker-media"]')?.getAttribute('data-document-id')).toBe('document-2');
+    mounted.app.unmount();
+  });
 });
 
 describe('native Vue folder item', () => {

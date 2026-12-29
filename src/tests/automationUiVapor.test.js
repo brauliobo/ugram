@@ -7,6 +7,8 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import multimodalController from '@/ugram/multimodal/controller';
 import BridgeDrawer from '@/ugram/multimodal/BridgeDrawer.vue';
 import ShellBar from '@/ugram/multimodal/ShellBar.vue';
+import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
+import AutomationRuleEditor from '@/ugram/multimodal/AutomationRuleEditor.vue';
 
 const MOCK_PEERS = [
   {peerId: 1001, title: 'Saved Messages', kind: 'saved', username: ''},
@@ -629,5 +631,103 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
       });
       expect(compiled.errors, rel).toEqual([]);
     }
+  });
+
+  it('coalesces forced refreshes in TelegramPeerPicker while loading instead of silently dropping them', async() => {
+    let resolveFirst;
+    let resolveSecond;
+    let callCount = 0;
+    const listPeersSpy = vi.spyOn(multimodalController, 'listTelegramPeers').mockImplementation(() => {
+      callCount++;
+      if(callCount === 1) {
+        return new Promise((resolve) => {
+          resolveFirst = () => resolve({peers: [MOCK_PEERS[0]], error: null});
+        });
+      }
+      return new Promise((resolve) => {
+        resolveSecond = () => resolve({peers: MOCK_PEERS, error: null});
+      });
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handle = mountVueRegion({
+      component: TelegramPeerPicker,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {mode: 'single', modelValue: null}
+    });
+    mountedHandles.push(handle);
+    await nextTick();
+
+    // Opening triggers initial fetch (in flight)
+    host.querySelector('[data-peer-picker-toggle]').click();
+    await nextTick();
+    expect(listPeersSpy).toHaveBeenCalledTimes(1);
+
+    // Triggering refresh while loading must coalesce a follow-up fetch instead of dropping it
+    const refreshBtn = host.querySelector('[data-peer-picker-refresh]');
+    refreshBtn.disabled = false;
+    refreshBtn.click();
+    refreshBtn.click();
+    await nextTick();
+    expect(listPeersSpy).toHaveBeenCalledTimes(1);
+
+    resolveFirst();
+    await vi.waitFor(() => {
+      expect(listPeersSpy).toHaveBeenCalledTimes(2);
+    });
+    resolveSecond();
+    await vi.waitFor(() => {
+      expect(host.querySelector('[data-peer-option="777001"]')).not.toBeNull();
+    });
+    expect(listPeersSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves stable action step DOM identity in AutomationRuleEditor without leaking internal keys', async() => {
+    const saved = [];
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handle = mountVueRegion({
+      component: AutomationRuleEditor,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {
+        peers: MOCK_PEERS,
+        rule: {
+          id: 'rule_steps',
+          name: 'Multi Step Rule',
+          enabled: true,
+          trigger: {type: 'x.like'},
+          filters: {dedupe: true},
+          actions: [
+            {type: 'clipboard.copy', template: '{{url}}'},
+            {type: 'notify', template: 'Second step'}
+          ]
+        },
+        onSave: (payload) => saved.push(payload)
+      }
+    });
+    mountedHandles.push(handle);
+    await nextTick();
+
+    const stepCardsBefore = host.querySelectorAll('.ugram-auto-step');
+    expect(stepCardsBefore.length).toBe(2);
+    const secondCardBefore = stepCardsBefore[1];
+
+    // Remove the first step; the second step card DOM node should be preserved by its stable key
+    stepCardsBefore[0].querySelector('[data-action-remove]').click();
+    await nextTick();
+
+    const stepCardsAfter = host.querySelectorAll('.ugram-auto-step');
+    expect(stepCardsAfter.length).toBe(1);
+    expect(stepCardsAfter[0]).toBe(secondCardBefore);
+
+    // Save and verify internal _key does not leak into payload
+    host.querySelector('[data-rule-action="save"]').click();
+    await nextTick();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].actions).toEqual([{type: 'notify', template: 'Second step'}]);
+    expect(Object.hasOwn(saved[0].actions[0], '_key')).toBe(false);
   });
 });

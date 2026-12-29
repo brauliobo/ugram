@@ -120,8 +120,8 @@ const rootClasses = computed(() => ({
 
 onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
+  snapshot.value = props.controller.getSnapshot();
   unsubscribeLanguage = i18n.subscribe(() => languageVersion.value++, lifecycle);
-  void props.controller.refresh();
 });
 
 onBeforeUnmount(() => {

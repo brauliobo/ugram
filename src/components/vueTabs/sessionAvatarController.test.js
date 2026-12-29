@@ -219,4 +219,79 @@ describe('session avatar controller', () => {
     });
     context.controller.dispose();
   });
+
+  it('keeps previous imageUrl, videoUrl, and video pin intact while reloading and releases old pin only after swap', async() => {
+    let resolveNextImage;
+    let resolveNextVideo;
+    const context = setup({peer: user(photo('v1', true)), withVideo: true});
+    await context.controller.refresh();
+    await flush();
+
+    expect(context.controller.getSnapshot()).toMatchObject({
+      imageUrl: 'blob:image',
+      videoUrl: 'blob:video'
+    });
+    expect(context.unpin).not.toHaveBeenCalled();
+
+    context.setPeer(user(photo('v2', true)));
+    context.avatarProxy.loadAvatar.mockImplementation((_peerId, _photo, size) => {
+      if(size === 'photo_video') {
+        return new Promise((resolve) => { resolveNextVideo = resolve; });
+      }
+      return new Promise((resolve) => { resolveNextImage = resolve; });
+    });
+
+    const reloadPromise = context.controller.refresh({preferLivePeer: true});
+    await flush();
+
+    // Must not clear imageUrl, videoUrl, or unpin while awaiting new media
+    expect(context.controller.getSnapshot()).toMatchObject({
+      imageUrl: 'blob:image',
+      loading: false,
+      videoUrl: 'blob:video'
+    });
+    expect(context.unpin).not.toHaveBeenCalled();
+
+    resolveNextImage('blob:image-v2');
+    await reloadPromise;
+    await flush();
+
+    expect(context.controller.getSnapshot()).toMatchObject({
+      imageUrl: 'blob:image-v2',
+      videoUrl: 'blob:video'
+    });
+    expect(context.unpin).not.toHaveBeenCalled();
+
+    resolveNextVideo('blob:video-v2');
+    await flush();
+
+    expect(context.controller.getSnapshot()).toMatchObject({
+      imageUrl: 'blob:image-v2',
+      videoUrl: 'blob:video-v2'
+    });
+    expect(context.dependencies.pinObjectURL).toHaveBeenCalledWith('blob:video-v2');
+    expect(context.unpin).toHaveBeenCalledOnce();
+    context.controller.dispose();
+  });
+
+  it.each(['peer_title_edit', 'peer_full_update'])('skips full refresh on %s when photo_id is unchanged and patches metadata in place', async(eventName) => {
+    const context = setup({peer: user(photo('same-photo', true)), withVideo: true});
+    await context.controller.refresh();
+    await flush();
+
+    context.avatarProxy.loadAvatar.mockClear();
+    context.setPeer({...user(photo('same-photo', true)), first_name: 'Clara', last_name: 'Renamed'});
+
+    context.eventSource.dispatch(eventName, eventName === 'peer_full_update' ? 42 : {peerId: 42});
+    await flush();
+
+    expect(context.avatarProxy.loadAvatar).not.toHaveBeenCalled();
+    expect(context.unpin).not.toHaveBeenCalled();
+    expect(context.controller.getSnapshot()).toMatchObject({
+      imageUrl: 'blob:image',
+      label: 'Clara Renamed',
+      videoUrl: 'blob:video'
+    });
+    context.controller.dispose();
+  });
 });

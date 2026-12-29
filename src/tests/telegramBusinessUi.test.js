@@ -571,4 +571,136 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
       })
     }));
   });
+
+  it('keeps loaded items visible without showing loading block during QuickRepliesTab and BusinessChatLinksTab refreshes', async() => {
+    let resolveQuickRepliesReload;
+    let quickCalls = 0;
+    let resolveLinksReload;
+    let linkCalls = 0;
+    const managers = createBusinessManagersMock({
+      appBusinessManager: {
+        getQuickReplies: vi.fn(() => {
+          quickCalls++;
+          if(quickCalls === 1) {
+            return Promise.resolve({
+              quick_replies: [{shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1}],
+              messages: [{id: 101, message: 'Hello!'}]
+            });
+          }
+          return new Promise((resolve) => {
+            resolveQuickRepliesReload = () => resolve({
+              quick_replies: [
+                {shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1},
+                {shortcut_id: 2, shortcut: 'thanks', top_message: 102, count: 1}
+              ],
+              messages: [{id: 101, message: 'Hello!'}, {id: 102, message: 'Thanks!'}]
+            });
+          });
+        }),
+        getBusinessChatLinks: vi.fn(() => {
+          linkCalls++;
+          if(linkCalls === 1) {
+            return Promise.resolve({
+              links: [{_: 'businessChatLink', link: 'https://t.me/m/abc123', title: 'Support', message: 'Hi!', views: 1}]
+            });
+          }
+          return new Promise((resolve) => {
+            resolveLinksReload = () => resolve({
+              links: [
+                {_: 'businessChatLink', link: 'https://t.me/m/abc123', title: 'Support', message: 'Hi!', views: 1},
+                {_: 'businessChatLink', link: 'https://t.me/m/def456', title: 'Sales', message: 'Yo!', views: 0}
+              ]
+            });
+          });
+        }),
+        createBusinessChatLink: vi.fn(async() => undefined)
+      }
+    });
+
+    const quickHost = document.createElement('div');
+    document.body.append(quickHost);
+    const quickHandle = mountVueRegion({
+      component: QuickRepliesTab,
+      target: quickHost,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {tab: {container: document.createElement('div')}, managers}
+    });
+    await flushUi();
+    expect(quickHost.querySelector('[data-testid="quick-reply-item-1"]')).not.toBeNull();
+
+    setInputValue(quickHost.querySelector('[data-testid="quick-reply-new-shortcut"]'), '/thanks');
+    setInputValue(quickHost.querySelector('[data-testid="quick-reply-new-message"]'), 'Thanks!');
+    await nextTick();
+    quickHost.querySelector('[data-testid="quick-reply-create-btn"]').click();
+    await flushUi();
+    expect(quickHost.querySelector('[data-testid="quick-replies-loading"]')).toBeNull();
+    expect(quickHost.querySelector('[data-testid="quick-reply-item-1"]')).not.toBeNull();
+    resolveQuickRepliesReload();
+    await flushUi();
+    expect(quickHost.querySelector('[data-testid="quick-reply-item-2"]')).not.toBeNull();
+    quickHandle.unmount();
+
+    const linksHost = document.createElement('div');
+    document.body.append(linksHost);
+    const linksHandle = mountVueRegion({
+      component: BusinessChatLinksTab,
+      target: linksHost,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {tab: {container: document.createElement('div')}, managers}
+    });
+    await flushUi();
+    expect(linksHost.querySelector('[data-testid="business-chat-link-item-abc123"]')).not.toBeNull();
+
+    setInputValue(linksHost.querySelector('[data-testid="business-chat-link-title-input"]'), 'Sales');
+    setInputValue(linksHost.querySelector('[data-testid="business-chat-link-message-input"]'), 'Yo!');
+    await nextTick();
+    linksHost.querySelector('[data-testid="business-chat-link-submit"]').click();
+    await flushUi();
+    expect(linksHost.querySelector('[data-testid="business-chat-links-loading"]')).toBeNull();
+    expect(linksHost.querySelector('[data-testid="business-chat-link-item-abc123"]')).not.toBeNull();
+    resolveLinksReload();
+    await flushUi();
+    expect(linksHost.querySelector('[data-testid="business-chat-link-item-def456"]')).not.toBeNull();
+    linksHandle.unmount();
+    guard.assertClean('BusinessRefreshNoShift');
+  });
+
+  it('uses stable interval keys in BusinessHoursTab when adding and removing intervals', async() => {
+    const managers = createBusinessManagersMock();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const handle = mountVueRegion({
+      component: BusinessHoursTab,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {
+        tab: {container: document.createElement('div')},
+        managers,
+        payload: {
+          workHours: {
+            timezone_id: 'UTC',
+            weekly_open: [
+              {start_minute: 540, end_minute: 720},
+              {start_minute: 780, end_minute: 1020}
+            ]
+          }
+        }
+      }
+    });
+    await flushUi();
+
+    const secondStartBefore = host.querySelector('[data-testid="business-hours-start-mon-1"]');
+    expect(secondStartBefore?.value).toBe('13:00');
+    const monCard = host.querySelector('[data-testid="business-hours-day-mon"]');
+    const deleteButtons = monCard.querySelectorAll('button[aria-label="Delete"]');
+    expect(deleteButtons.length).toBe(2);
+    deleteButtons[0].click();
+    await nextTick();
+
+    const remainingStart = host.querySelector('[data-testid="business-hours-start-mon-0"]');
+    expect(remainingStart).toBe(secondStartBefore);
+    expect(remainingStart?.value).toBe('13:00');
+    handle.unmount();
+    guard.assertClean('BusinessHoursStableKeys');
+  });
 });

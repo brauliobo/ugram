@@ -214,4 +214,35 @@ describe('groupPermissionsModel', () => {
     await harness.controller.openException(21);
     expect(harness.calls.opened).toEqual([[10, harness.participant]]);
   });
+
+  it('preserves ready state without flipping isLoading during background reload', async() => {
+    let resolveReload;
+    let calls = 0;
+    const harness = createHarness({
+      managers: {
+        appChatsManager: {
+          getChat: async(id) => {
+            calls++;
+            if(calls === 1) return createChannel(id);
+            return new Promise((resolve) => {
+              resolveReload = () => resolve(createChannel(id));
+            });
+          },
+          editChatDefaultBannedRights: async() => {},
+          updateChannelPaidMessagesPrice: async() => {},
+          toggleSlowMode: async() => {},
+          setBoostsToUnblockRestrictions: async() => {}
+        }
+      }
+    });
+    await harness.controller.start();
+    expect(harness.controller.getSnapshot()).toMatchObject({isReady: true, isLoading: false});
+
+    const reloadPromise = harness.controller.retry();
+    expect(harness.controller.getSnapshot()).toMatchObject({isReady: true, isLoading: false});
+
+    resolveReload();
+    await reloadPromise;
+    expect(harness.controller.getSnapshot()).toMatchObject({isReady: true, isLoading: false});
+  });
 });

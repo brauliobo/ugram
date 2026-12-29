@@ -54,10 +54,16 @@ const liveStatus = ref(''); // '' | 'pending' | 'saved'
 let isHydrating = false;
 let liveSaveTimer = null;
 let lastLiveSavedJson = '';
+let nextActionStepKey = 1;
 
-function createDefaultActionForType(type) {
+function createStepKey() {
+  return `step_${nextActionStepKey++}`;
+}
+
+function createDefaultActionForType(type, key = createStepKey()) {
   if(type === 'telegram.waitReplyAndForward') {
     return {
+      _key: key,
       type: 'telegram.waitReplyAndForward',
       botPeer: null,
       template: '{{url}}',
@@ -69,6 +75,7 @@ function createDefaultActionForType(type) {
   }
   if(type === 'telegram.forward') {
     return {
+      _key: key,
       type: 'telegram.forward',
       targetPeers: [],
       dropAuthor: false
@@ -76,6 +83,7 @@ function createDefaultActionForType(type) {
   }
   if(type === 'bridge.share') {
     return {
+      _key: key,
       type: 'bridge.share',
       target: 'telegram',
       template: '{{text}}\n{{url}}',
@@ -84,17 +92,20 @@ function createDefaultActionForType(type) {
   }
   if(type === 'clipboard.copy') {
     return {
+      _key: key,
       type: 'clipboard.copy',
       template: '{{url}}'
     };
   }
   if(type === 'notify') {
     return {
+      _key: key,
       type: 'notify',
       template: 'Automation triggered from {{source}}'
     };
   }
   return {
+    _key: key,
     type: 'telegram.send',
     peer: null,
     template: '{{url}}'
@@ -127,9 +138,11 @@ function serializeTargetPeers(list) {
 }
 
 function toEditorAction(raw) {
+  const _key = createStepKey();
   const type = raw?.type || 'telegram.send';
   if(type === 'telegram.waitReplyAndForward') {
     return {
+      _key,
       type,
       botPeer: raw.botPeerId !== null && raw.botPeerId !== undefined && raw.botPeerId !== ''
         ? {peerId: raw.botPeerId, title: raw.botPeerTitle || `Chat ${raw.botPeerId}`, kind: '', username: ''}
@@ -143,6 +156,7 @@ function toEditorAction(raw) {
   }
   if(type === 'telegram.send') {
     return {
+      _key,
       type,
       peer: raw.peerId !== null && raw.peerId !== undefined && raw.peerId !== ''
         ? {peerId: raw.peerId, title: raw.peerTitle || `Chat ${raw.peerId}`, kind: '', username: ''}
@@ -152,6 +166,7 @@ function toEditorAction(raw) {
   }
   if(type === 'telegram.forward') {
     return {
+      _key,
       type,
       targetPeers: toTargetPeerChips(raw),
       dropAuthor: Boolean(raw.dropAuthor)
@@ -159,6 +174,7 @@ function toEditorAction(raw) {
   }
   if(type === 'bridge.share') {
     return {
+      _key,
       type,
       target: raw.target || 'telegram',
       template: typeof raw.template === 'string' ? raw.template : '{{text}}\n{{url}}',
@@ -167,11 +183,13 @@ function toEditorAction(raw) {
   }
   if(type === 'clipboard.copy') {
     return {
+      _key,
       type,
       template: typeof raw.template === 'string' ? raw.template : '{{url}}'
     };
   }
   return {
+    _key,
     type: 'notify',
     template: typeof raw.template === 'string' ? raw.template : 'Automation triggered from {{source}}'
   };
@@ -430,7 +448,8 @@ function updateStep(idx, updater) {
 function onStepTypeChange(idx, event) {
   const nextType = event.target?.value || 'telegram.send';
   const next = actions.value.slice();
-  next[idx] = createDefaultActionForType(nextType);
+  const existingKey = next[idx]?._key || createStepKey();
+  next[idx] = createDefaultActionForType(nextType, existingKey);
   actions.value = next;
   revalidateIfNeeded();
 }
@@ -658,7 +677,7 @@ form.ugram-auto-editor(
 
       .ugram-auto-step.ds-card(
         v-for="(step, idx) in actions"
-        :key="idx"
+        :key="step._key"
         :data-action-step-idx="idx"
       )
         .ugram-auto-step__header
@@ -852,7 +871,7 @@ form.ugram-auto-editor(
               )
 
     .ugram-auto-errors(v-if="validationErrors.length > 0" role="alert" data-rule-errors="")
-      p.ugram-auto-errors__item(v-for="(err, errIdx) in validationErrors" :key="errIdx") {{ err }}
+      p.ugram-auto-errors__item(v-for="(err, errIdx) in validationErrors" :key="`${err}-${errIdx}`") {{ err }}
 
   .ugram-auto-editor__footer
     button.ugram-bridge-btn.ugram-bridge-btn--primary(

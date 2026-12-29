@@ -19,6 +19,7 @@ import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
+import {matchesProfilePeerEvent} from './peerProfileController';
 import {getProfilePeerName} from './profilePresentation';
 import showPeerBirthdayPopup from './profileBirthdayPopup';
 import showPeerReport from './profileReportPopup';
@@ -300,10 +301,14 @@ async function loadProductionSnapshot(peerId) {
   return loadProductionUserProfileSnapshot(peerId);
 }
 
-function subscribeToProductionProfile(refresh) {
+function subscribeToProductionProfile(peerId, refresh) {
   const listenerSetter = new ListenerSetter();
   for(const event of ['contacts_update', 'peer_full_update', 'user_update']) {
-    listenerSetter.add(rootScope)(event, refresh);
+    listenerSetter.add(rootScope)(event, (payload) => {
+      if(matchesProfilePeerEvent(event, payload, {peerId})) {
+        refresh();
+      }
+    });
   }
   const unsubscribeSettings = appSettingsSource.subscribe(() => refresh());
   return () => {
@@ -321,6 +326,6 @@ export function createProductionUserProfileDialogController({
     actionController: actionController || createProductionActionController(peerId, close),
     load: () => loadProductionSnapshot(peerId),
     peerId,
-    subscribe: subscribeToProductionProfile
+    subscribe: (refresh) => subscribeToProductionProfile(peerId, refresh)
   });
 }

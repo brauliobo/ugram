@@ -43,13 +43,11 @@ export function createContactsController(options) {
         isLoading = true;
         error = undefined;
         notify();
-        remaining = [];
-        listReady = false;
-        options.list.clear();
         try {
             const contacts = await options.getContactsPeerIds(currentQuery, undefined, 'online');
-            if (lifecycle.disposed || currentGeneration !== generation)
+            if(lifecycle.disposed || currentGeneration !== generation)
                 return;
+            options.list.clear();
             options.list.create();
             listReady = true;
             remaining = contacts.slice();
@@ -57,14 +55,14 @@ export function createContactsController(options) {
             hasLoaded = true;
             renderPage();
         }
-        catch (loadError) {
-            if (lifecycle.disposed || currentGeneration !== generation)
+        catch(loadError) {
+            if(lifecycle.disposed || currentGeneration !== generation)
                 return;
             error = loadError instanceof Error ? loadError : new Error('Could not load contacts');
             isEmpty = false;
         }
         finally {
-            if (!lifecycle.disposed && currentGeneration === generation) {
+            if(!lifecycle.disposed && currentGeneration === generation) {
                 isLoading = false;
                 notify();
             }

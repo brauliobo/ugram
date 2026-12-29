@@ -42,6 +42,7 @@ const isRTL = computed(() => {
 });
 let avatarGeneration = 0;
 let avatarMiddleware;
+let pendingAvatarMiddleware;
 let uploadPreloader;
 
 function t(key) {
@@ -49,18 +50,37 @@ function t(key) {
   return i18nAdapter.t(key);
 }
 
-function clearAvatar() {
-  avatarGeneration++;
+function disposePendingAvatar() {
+  pendingAvatarMiddleware?.destroy();
+  pendingAvatarMiddleware = undefined;
+}
+
+function disposeActiveAvatar() {
   avatarMiddleware?.destroy();
   avatarMiddleware = undefined;
+}
+
+function clearAvatar() {
+  avatarGeneration++;
+  disposePendingAvatar();
+  disposeActiveAvatar();
   avatarHost.value?.replaceChildren();
 }
 
 async function renderAvatar(photo) {
-  clearAvatar();
-  if(!photo || !avatarHost.value || lifecycle.disposed)
+  const generation = ++avatarGeneration;
+  disposePendingAvatar();
+  if(!photo || lifecycle.disposed) {
+    if(!photo) {
+      disposeActiveAvatar();
+      avatarHost.value?.replaceChildren();
+    }
     return;
-  const generation = avatarGeneration;
+  }
+  if(!avatarHost.value)
+    return;
+
+  let middleware;
   try {
     const [{avatarNew, wrapPhotoToAvatar}, {getMiddleware}] = await Promise.all([
       import('@components/avatarNew'),
@@ -68,12 +88,31 @@ async function renderAvatar(photo) {
     ]);
     if(lifecycle.disposed || generation !== avatarGeneration || !avatarHost.value)
       return;
-    const middleware = getMiddleware();
+    middleware = getMiddleware();
+    pendingAvatarMiddleware = middleware;
     const avatar = avatarNew({middleware: middleware.get(), size: 36, isDialog: false});
-    avatarMiddleware = middleware;
-    avatarHost.value.append(avatar.node);
     await wrapPhotoToAvatar(avatar, {...photo, video_sizes: undefined}, 36);
+    if(lifecycle.disposed || generation !== avatarGeneration || !avatarHost.value) {
+      if(pendingAvatarMiddleware === middleware)
+        pendingAvatarMiddleware = undefined;
+      middleware.destroy();
+      return;
+    }
+    pendingAvatarMiddleware = undefined;
+    const previousMiddleware = avatarMiddleware;
+    avatarMiddleware = middleware;
+    const host = avatarHost.value;
+    const preloaderNode = uploadPreloader?.preloader;
+    if(preloaderNode && preloaderNode.parentElement === host) {
+      host.replaceChildren(avatar.node, preloaderNode);
+    } else {
+      host.replaceChildren(avatar.node);
+    }
+    previousMiddleware?.destroy();
   } catch(error) {
+    if(pendingAvatarMiddleware === middleware)
+      pendingAvatarMiddleware = undefined;
+    middleware?.destroy();
     if(!lifecycle.disposed && generation === avatarGeneration)
       handleError(error);
   }
@@ -143,7 +182,11 @@ async function removeFallback() {
 }
 
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
-watch(() => snapshot.value.fallback, (photo) => void renderAvatar(photo), {flush: 'post'});
+watch(
+  [() => snapshot.value.fallback?.id ?? snapshot.value.fallback, avatarHost],
+  () => void renderAvatar(snapshot.value.fallback),
+  {flush: 'post', immediate: true}
+);
 watch(() => snapshot.value.uploadProgress, (progress) => void syncUploadProgress(progress), {flush: 'post'});
 
 onMounted(() => {

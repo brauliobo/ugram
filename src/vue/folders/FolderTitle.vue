@@ -1,20 +1,83 @@
-<script setup>import {onMounted, ref, watch} from 'vue';
+<script setup>
+import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
+import {getMiddleware} from '@helpers/middleware';
+
 const props = defineProps({
-    title: {type: Object, required: true},
-    middleware: {type: [Function, Object], required: true},
-    textColor: {type: String, required: false, default: 'primary-text-color'}
+  title: {type: Object, required: true},
+  middleware: {type: [Function, Object], required: true},
+  textColor: {type: String, required: false, default: 'primary-text-color'}
 });
+
 const host = ref();
-function renderTitle() {
-    if(!host.value)
-        return;
-    host.value.replaceChildren(wrapFolderTitle(props.title, props.middleware, true, {textColor: props.textColor}));
+let activeMiddlewareHelper;
+let lastSignature;
+
+function getTitleSignature(title, textColor) {
+  if(typeof title === 'string') {
+    return `${textColor}\0${title}`;
+  }
+  const text = title?.text || '';
+  const entities = Array.isArray(title?.entities) ? title.entities : [];
+  const entitySignature = entities.map((entity) => (
+    `${entity._ || ''}:${entity.offset ?? ''}:${entity.length ?? ''}:${entity.document_id ?? ''}:${entity.url ?? ''}`
+  )).join(',');
+  return `${textColor}\0${text}\0${entitySignature}`;
 }
-watch(() => [props.title, props.textColor], renderTitle, {deep: true});
+
+function createChildMiddleware() {
+  const parent = props.middleware;
+  if(typeof parent === 'function') {
+    if(!parent()) return null;
+    if(typeof parent.create === 'function') {
+      return parent.create();
+    }
+  } else if(typeof parent?.get === 'function') {
+    const mw = parent.get();
+    if(!mw()) return null;
+    if(typeof mw.create === 'function') {
+      return mw.create();
+    }
+  }
+  return getMiddleware();
+}
+
+function renderTitle() {
+  if(!host.value) {
+    return;
+  }
+  const signature = getTitleSignature(props.title, props.textColor);
+  if(signature === lastSignature && activeMiddlewareHelper) {
+    return;
+  }
+  const nextMiddlewareHelper = createChildMiddleware();
+  if(!nextMiddlewareHelper) {
+    return;
+  }
+  let fragment;
+  try {
+    fragment = wrapFolderTitle(props.title, nextMiddlewareHelper.get(), true, {textColor: props.textColor});
+  } catch(error) {
+    nextMiddlewareHelper.destroy();
+    throw error;
+  }
+  const previousMiddlewareHelper = activeMiddlewareHelper;
+  activeMiddlewareHelper = nextMiddlewareHelper;
+  lastSignature = signature;
+  host.value.replaceChildren(fragment);
+  previousMiddlewareHelper?.destroy();
+}
+
+watch(() => getTitleSignature(props.title, props.textColor), renderTitle);
 onMounted(renderTitle);
+onBeforeUnmount(() => {
+  activeMiddlewareHelper?.destroy();
+  activeMiddlewareHelper = undefined;
+  lastSignature = undefined;
+  host.value?.replaceChildren();
+});
 </script>
 
 <template lang="pug">
-span(ref="host") {{ props.title.text }}
+span(ref="host")
 </template>

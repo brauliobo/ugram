@@ -93,7 +93,12 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       subtree: true
     });
 
-    const setLabel = (key) => replaceContent(button, i18n(key));
+    let currentKey;
+    const setLabel = (key) => {
+      if(key === currentKey) return;
+      currentKey = key;
+      replaceContent(button, i18n(key));
+    };
     const refresh = async() => {
       try {
         const dialog = await getDialog();
@@ -109,7 +114,9 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
     listenerSetter.add(rootScope)('dialog_unread', ({peerId}) => {
       if(peerId === options.peerId) void refresh();
     });
-    listenerSetter.add(rootScope)('dialogs_multiupdate', () => void refresh());
+    listenerSetter.add(rootScope)('dialogs_multiupdate', (dialogs) => {
+      if(dialogs?.has?.(options.peerId)) void refresh();
+    });
     attachClickEvent(button, async() => {
       try {
         const dialog = await getDialog();

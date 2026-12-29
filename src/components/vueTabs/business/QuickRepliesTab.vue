@@ -46,6 +46,7 @@ const newMessage = ref('');
 
 const editingShortcutId = ref(null);
 const editingShortcutName = ref('');
+let loadGeneration = 0;
 
 function t(key, args) {
   languageVersion.value;
@@ -63,20 +64,21 @@ const filteredReplies = computed(() => {
 });
 
 async function loadQuickReplies(overwrite = false) {
+  const generation = ++loadGeneration;
   loading.value = true;
   errorText.value = '';
   try {
     const result = await businessManager?.getQuickReplies?.({overwrite});
-    if(lifecycle.disposed) return;
+    if(lifecycle.disposed || generation !== loadGeneration) return;
     const normalized = normalizeQuickRepliesResult(result);
     replies.value = normalized.replies;
     messagesById.value = normalized.messagesById;
   } catch{
-    if(!lifecycle.disposed) {
+    if(!lifecycle.disposed && generation === loadGeneration) {
       errorText.value = t('ChatAutomation.LoadFailed');
     }
   } finally {
-    if(!lifecycle.disposed) {
+    if(!lifecycle.disposed && generation === loadGeneration) {
       loading.value = false;
     }
   }
@@ -269,7 +271,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
     )
 
     DsStateBlock(
-      v-if="loading"
+      v-if="loading && !replies.length"
       kind="loading"
       :message="t('Loading')"
       test-id="quick-replies-loading"

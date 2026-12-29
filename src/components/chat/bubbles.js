@@ -83,6 +83,7 @@ export default class ChatBubbles {
         this.reflowWasAtEnd = true;
         this.appWindowUnsubs = [];
         this.renderingMessages = new Set();
+        this.pendingRenderMessages = new Map();
         this.bubblesToEject = new Set();
         this.bubblesToReplace = new Map(); // TO -> FROM
         this.setPeerTempId = 0;

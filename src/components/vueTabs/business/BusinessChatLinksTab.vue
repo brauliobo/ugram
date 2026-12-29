@@ -41,6 +41,7 @@ const links = shallowRef([]);
 const editingSlug = ref(null);
 const formTitle = ref('');
 const formMessage = ref('');
+let loadGeneration = 0;
 
 function t(key, args) {
   languageVersion.value;
@@ -48,18 +49,19 @@ function t(key, args) {
 }
 
 async function loadLinks(overwrite = false) {
+  const generation = ++loadGeneration;
   loading.value = true;
   errorText.value = '';
   try {
     const result = await businessManager?.getBusinessChatLinks?.(overwrite);
-    if(lifecycle.disposed) return;
+    if(lifecycle.disposed || generation !== loadGeneration) return;
     links.value = normalizeBusinessChatLinksResult(result);
   } catch{
-    if(!lifecycle.disposed) {
+    if(!lifecycle.disposed && generation === loadGeneration) {
       errorText.value = t('ChatAutomation.LoadFailed');
     }
   } finally {
-    if(!lifecycle.disposed) {
+    if(!lifecycle.disposed && generation === loadGeneration) {
       loading.value = false;
     }
   }
@@ -229,7 +231,7 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
     data-testid="business-chat-links-list"
   )
     DsStateBlock(
-      v-if="loading"
+      v-if="loading && !links.length"
       kind="loading"
       :message="t('Loading')"
       test-id="business-chat-links-loading"

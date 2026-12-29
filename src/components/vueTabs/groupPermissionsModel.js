@@ -1,5 +1,6 @@
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import deepEqual from '@helpers/object/deepEqual';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {
   createRestrictionPermissionFields,
   takeOutBannedRights
@@ -58,11 +59,6 @@ function cloneSnapshot(snapshot) {
       restrictionKeys: [...exception.restrictionKeys]
     }))
   };
-}
-
-function getUserTitle(user, fallback) {
-  if(!user) return fallback;
-  return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || fallback;
 }
 
 function isExceptionParticipant(participant) {
@@ -183,8 +179,8 @@ export function createGroupPermissionsController(options) {
     ]);
     return {
       peerId,
-      title: getUserTitle(user, String(peerId)),
-      restrictedByTitle: getUserTitle(restrictedBy, restrictedByPeerId ? String(restrictedByPeerId) : ''),
+      title: getPeerDisplayName(user, {fallback: String(peerId)}),
+      restrictedByTitle: getPeerDisplayName(restrictedBy, {fallback: restrictedByPeerId ? String(restrictedByPeerId) : ''}),
       restrictionKeys: restrictionKeys(participant)
     };
   };
@@ -258,7 +254,8 @@ export function createGroupPermissionsController(options) {
     });
   };
   const load = async() => {
-    update({isLoading: true, error: undefined});
+    const wasReady = snapshot.isReady;
+    update({isLoading: !wasReady, error: undefined});
     try {
       const [chat, chatFull, config, appConfig] = await Promise.all([
         options.managers.appChatsManager.getChat(currentChatId),
@@ -295,7 +292,7 @@ export function createGroupPermissionsController(options) {
         await loadMoreExceptions();
       }
     } catch(error) {
-      if(isAlive()) update({isLoading: false, isReady: false, error});
+      if(isAlive()) update({isLoading: false, isReady: wasReady, error});
     }
   };
 

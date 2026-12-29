@@ -52,9 +52,9 @@ export function createChatDiscussionController(options) {
     };
     const reportError = (error) => {
         var _a;
-        if (disposed)
+        if(disposed)
             return;
-        snapshot = Object.assign(Object.assign({}, snapshot), { status: 'error', isLoading: false, error });
+        snapshot = Object.assign(Object.assign({}, snapshot), {status: loaded ? 'ready' : 'error', isLoading: false, error});
         (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
         emit();
     };
@@ -107,10 +107,15 @@ export function createChatDiscussionController(options) {
     subscribeToRootScopeEvent('dialog_migrate', onDialogMigrate, lifecycle, options.eventSource);
     subscribeToRootScopeEvent('chat_full_update', onChatFullUpdate, lifecycle, options.eventSource);
     const load = async() => {
-        if (disposed)
+        if(disposed)
             return false;
-        snapshot = Object.assign(Object.assign({}, snapshot), { status: 'loading', isLoading: true, error: undefined });
-        emit();
+        if(!loaded) {
+            snapshot = Object.assign(Object.assign({}, snapshot), {status: 'loading', isLoading: true, error: undefined});
+            emit();
+        } else if(snapshot.error !== undefined) {
+            snapshot = Object.assign(Object.assign({}, snapshot), {error: undefined});
+            emit();
+        }
         try {
             const [isBroadcast, chat, linkedChat] = await Promise.all([
                 options.managers.appChatsManager.isBroadcast(options.payload.chatId),

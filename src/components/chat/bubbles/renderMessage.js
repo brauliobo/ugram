@@ -102,6 +102,9 @@ export const BubblesRenderMessageMixin = {
       const context = {
           bubble,
           bubbleContainer,
+          contentWrapper,
+          messageDiv,
+          message,
           bubbles: this,
           middleware,
           loadPromises
@@ -426,7 +429,23 @@ export const BubblesRenderMessageMixin = {
           bubble.classList.add('can-have-big-emoji');
       }
       if(needToSetHTML) {
-          setInnerHTML(messageDiv, richText);
+          context.needToSetHTML = true;
+          context.bigEmojis = bigEmojis;
+          context.isMessageEmpty = isMessageEmpty;
+          context.getRichTextOptions = getRichTextOptions;
+          context.hasOriginalMessage = Boolean(originalMessage);
+          if(canTranslate && richText) {
+              context.translatableElement = richText;
+              setInnerHTML(messageDiv, richText);
+          } else if(richText) {
+              const textNodesHost = document.createElement('span');
+              textNodesHost.className = 'message-text-content';
+              setInnerHTML(textNodesHost, richText);
+              context.textNodesHost = textNodesHost;
+              setInnerHTML(messageDiv, textNodesHost);
+          } else {
+              setInnerHTML(messageDiv, richText);
+          }
           const canShowPreviousMessage = ((originalMessage) => {
               if((originalMessage === null || originalMessage === void 0 ? void 0 : originalMessage._) !== 'message' || !originalMessage.message)
                   return false;

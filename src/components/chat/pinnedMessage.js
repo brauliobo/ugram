@@ -155,6 +155,23 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     // ────────────────────────────────────────────────────────────────────────
     // rootScope listeners
     // ────────────────────────────────────────────────────────────────────────
+    function triggerPinnedRefresh(anchorMid) {
+        loadedTop = loadedBottom = false;
+        pinnedMaxMid = 0;
+        if(anchorMid) {
+            const promise = getCurrentIndexPromise = getCurrentIndex(anchorMid, false);
+            promise.then(() => {
+                if(count)
+                    testMid(anchorMid);
+            });
+            return;
+        }
+        const el = chat.bubbles.getBubbleByPoint('bottom');
+        const bottomMid = el?.dataset?.mid !== undefined ? +el.dataset.mid : 0;
+        getCurrentIndexPromise = getCurrentIndex(bottomMid, true);
+    }
+    let pendingPinnedRefreshAnchor;
+    let hasPendingPinnedRefresh = false;
     listenerSetter.add(rootScope)('peer_pinned_messages', ({peerId}) => {
         if(peerId !== chat.peerId)
             return;
@@ -162,34 +179,13 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             userHidden = false;
             plateSetHidden(false);
         }
-        // Anchor the post-update display at the pin the user was looking at
-        // — `setCorrectIndex(0)` would derive the new pin from whatever bubble
-        // is at the viewport bottom, and after following a mid-list pin the
-        // bottom-visible bubble usually has a mid greater than every remaining
-        // pin, so the plate would snap to the newest pin (mids[0]) regardless
-        // of where the user was browsing.
         const anchorMid = pinnedMid;
-        loadedTop = loadedBottom = false;
-        pinnedIndex = -1;
-        pinnedMid = 0;
-        count = 0;
-        mids = [];
-        offsetIndex = 0;
-        pinnedMaxMid = 0;
-        if(anchorMid) {
-            // Fetch around the anchor so the new mids window contains its
-            // neighbours, then re-position at the anchor. If still pinned,
-            // testMid finds it exactly; if unpinned, it falls onto the
-            // next-older pin (the one now occupying the same slot).
-            const promise = getCurrentIndexPromise !== null && getCurrentIndexPromise !== void 0 ? getCurrentIndexPromise : (getCurrentIndexPromise = getCurrentIndex(anchorMid, false));
-            promise.then(() => {
-                if(count)
-                    testMid(anchorMid);
-            });
+        if(loading) {
+            hasPendingPinnedRefresh = true;
+            pendingPinnedRefreshAnchor = anchorMid;
+            return;
         }
-        else {
-            setCorrectIndex(0);
-        }
+        triggerPinnedRefresh(anchorMid);
     });
     listenerSetter.add(rootScope)('peer_pinned_hidden', ({peerId}) => {
         if(peerId !== chat.peerId)
@@ -336,13 +332,20 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             log.error('getCurrentIndex error', err);
         }
         loading = false;
+        getCurrentIndexPromise = undefined;
+        if(hasPendingPinnedRefresh) {
+            const nextAnchor = pendingPinnedRefreshAnchor;
+            hasPendingPinnedRefresh = false;
+            pendingPinnedRefreshAnchor = undefined;
+            triggerPinnedRefresh(nextAnchor);
+            return;
+        }
         if(locked) {
             testMid(mid);
         }
         else if(correctAfter) {
             setCorrectIndex(0);
         }
-        getCurrentIndexPromise = undefined;
     }
     function setScrollDownListener() {
         waitForScrollBottom = true;

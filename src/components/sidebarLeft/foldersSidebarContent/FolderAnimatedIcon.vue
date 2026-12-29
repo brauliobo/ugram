@@ -16,26 +16,36 @@ const props = defineProps({
 const emit = defineEmits(['fail']);
 const emojiManager = props.manager || createManagerAccess().get('appEmojiManager');
 const customEmojiDocument = shallowRef();
+const loadedDocId = shallowRef();
 let requestId = 0;
 
 async function loadDocument() {
   const currentRequest = ++requestId;
-  customEmojiDocument.value = undefined;
-  if(props.emoji || !props.docId)
+  if(props.emoji || !props.docId) {
+    customEmojiDocument.value = undefined;
+    loadedDocId.value = undefined;
     return;
+  }
 
+  const targetDocId = props.docId;
   try {
-    const document = await emojiManager.getCustomEmojiDocument(props.docId);
+    const document = await emojiManager.getCustomEmojiDocument(targetDocId);
     if(currentRequest !== requestId)
       return;
     if(!document) {
+      customEmojiDocument.value = undefined;
+      loadedDocId.value = undefined;
       emit('fail');
       return;
     }
+    loadedDocId.value = targetDocId;
     customEmojiDocument.value = document;
   } catch(error) {
-    if(currentRequest === requestId)
+    if(currentRequest === requestId) {
+      customEmojiDocument.value = undefined;
+      loadedDocId.value = undefined;
       emit('fail', error);
+    }
   }
 }
 
@@ -44,7 +54,7 @@ function handleMediaError(error) {
     emit('fail', error);
 }
 
-watch(() => [props.docId, props.emoji], () => void loadDocument(), {immediate: true});
+watch([() => props.docId, () => props.emoji], () => void loadDocument(), {immediate: true});
 onBeforeUnmount(() => requestId++);
 </script>
 
@@ -53,7 +63,7 @@ onBeforeUnmount(() => requestId++);
   span.folders-sidebar__folder-item-native-emoji(v-if="emoji" aria-hidden="true") {{ emoji }}
   StickerMedia(
     v-else-if="customEmojiDocument"
-    :key="String(docId)"
+    :key="String(loadedDocId ?? docId)"
     :autoplay="!dontAnimate"
     :controller-factory="controllerFactory"
     :document="customEmojiDocument"

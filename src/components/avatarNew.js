@@ -1,5 +1,6 @@
 import {getMiddleware} from '@helpers/middleware';
 import deferredPromise from '@helpers/cancellablePromise';
+import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {peerStoriesSegmentsStore} from '@stores/uiQueries';
@@ -80,10 +81,17 @@ export function StoriesSegments(props = {}) {
   const dashedCircle = new DashedCircle();
   if(!dashedCircle.prepare || !dashedCircle.canvas) {
     let segments;
+    let hasSetSegments = false;
     return {
       setStoriesSegments(next) {
-        segments = next;
+        const normalized = next?.length ? next.map((segment) => ({...segment})) : undefined;
+        if(hasSetSegments && deepEqual(segments, normalized)) {
+          return false;
+        }
+        hasSetSegments = true;
+        segments = normalized;
         props.onStatus?.(!!segments?.length);
+        return true;
       },
       storyDimensions: () => segments?.length ? dimensions : undefined,
       storiesCircle: () => undefined
@@ -101,6 +109,7 @@ export function StoriesSegments(props = {}) {
   const container = document.createElement('div');
   container.className = 'avatar-stories-container';
   let segments;
+  let hasSetSegments = false;
   let simple;
 
   const getStatus = () => {
@@ -145,8 +154,14 @@ export function StoriesSegments(props = {}) {
 
   return {
     setStoriesSegments(next) {
-      segments = next;
+      const normalized = next?.length ? next.map((segment) => ({...segment})) : undefined;
+      if(hasSetSegments && deepEqual(segments, normalized)) {
+        return false;
+      }
+      hasSetSegments = true;
+      segments = normalized;
       render();
+      return true;
     },
     storyDimensions: () => segments?.length ? dimensions : undefined,
     storiesCircle: () => segments?.length ? container : undefined
@@ -221,7 +236,17 @@ export function AvatarNew(inputProps = {}) {
   let strippedThumb;
   let renderedImageUrl;
   let renderedImageEl;
+  let previousImageEl;
   let renderedImageLoaded = false;
+  let renderedVideoUrl;
+  let renderedVideoEl;
+  let renderedIconName;
+  let renderedIconEl;
+  let renderedTopicEl;
+  let renderedAbbreviationEl;
+  let renderedStarEl;
+  let renderedTimerPeriod;
+  let renderedTimerEl;
   let manualIcon;
   let manualColor;
   let manualState = {};
@@ -237,7 +262,25 @@ export function AvatarNew(inputProps = {}) {
     readyThumbPromise.resolve();
   };
 
+  const insertBeforeAnchor = (node, anchor) => {
+    if(!node) return;
+    if(anchor && anchor.parentNode === element) {
+      if(node.parentNode !== element || node.nextSibling !== anchor) {
+        element.insertBefore(node, anchor);
+      }
+      return;
+    }
+    if(node.parentNode !== element) {
+      element.append(node);
+    }
+  };
+
+  const getPrimaryAnchor = () => renderedVideoEl || renderedStarEl || renderedTimerEl;
+
   const resetRenderedImage = () => {
+    previousImageEl?.remove();
+    previousImageEl = undefined;
+    renderedImageEl?.remove();
     renderedImageUrl = undefined;
     renderedImageEl = undefined;
     renderedImageLoaded = false;
@@ -245,26 +288,38 @@ export function AvatarNew(inputProps = {}) {
 
   const renderMedia = (url, token) => {
     if(!url || token !== activeImageToken || disposed) return;
+    const primaryAnchor = getPrimaryAnchor();
     if(renderedImageEl && renderedImageUrl === url) {
-      if(strippedThumb && !renderedImageLoaded) {
-        element.append(strippedThumb);
+      if(strippedThumb && !renderedImageLoaded && strippedThumb.parentNode !== element) {
+        insertBeforeAnchor(strippedThumb, renderedImageEl.parentNode === element ? renderedImageEl : primaryAnchor);
       }
-      element.append(renderedImageEl);
+      if(renderedImageEl.parentNode !== element) {
+        insertBeforeAnchor(renderedImageEl, primaryAnchor);
+      }
       if(renderedImageLoaded) {
         resolveReady();
       }
       return;
     }
+    const hadLoadedImage = renderedImageLoaded && !!renderedImageEl && renderedImageEl.parentNode === element;
+    if(hadLoadedImage) {
+      previousImageEl?.remove();
+      previousImageEl = renderedImageEl;
+    } else {
+      previousImageEl?.remove();
+      previousImageEl = undefined;
+      renderedImageEl?.remove();
+    }
     const image = document.createElement('img');
-    image.className = classNames('avatar-photo', 'identity-circle__fill', !props.noFadeIn && 'fade-in');
+    image.className = classNames('avatar-photo', 'identity-circle__fill', !props.noFadeIn && !hadLoadedImage && 'fade-in');
     image.alt = '';
     renderedImageUrl = url;
     renderedImageEl = image;
     renderedImageLoaded = false;
-    if(strippedThumb) {
-      element.append(strippedThumb);
+    if(strippedThumb && !hadLoadedImage && strippedThumb.parentNode !== element) {
+      insertBeforeAnchor(strippedThumb, primaryAnchor);
     }
-    element.append(image);
+    insertBeforeAnchor(image, primaryAnchor);
     let reportedFailure = false;
     const handleImageFailure = () => {
       if(reportedFailure || token !== activeImageToken || disposed || renderedImageEl !== image) return;
@@ -283,6 +338,8 @@ export function AvatarNew(inputProps = {}) {
       renderedImageLoaded = true;
       image.classList.remove('fade-in');
       strippedThumb?.remove();
+      previousImageEl?.remove();
+      previousImageEl = undefined;
       resolveReady();
     });
   };
@@ -319,27 +376,83 @@ export function AvatarNew(inputProps = {}) {
     element.classList.toggle('is-topic', !!topicIcon);
     element.classList.toggle('avatar-relative', relative);
     element.classList.toggle('has-avatar-media', hasMedia);
-    element.replaceChildren();
-    const target = element;
-    if(icon) {
-      resetRenderedImage();
-      target.append(Icon(icon, 'avatar-icon', 'identity-circle__content', `avatar-icon-${icon}`));
-    } else if(topicIcon) {
-      resetRenderedImage();
-      target.append(topicIcon);
-    } else if(snapshot.imageUrl && !snapshot.imageError) {
-      renderMedia(snapshot.imageUrl, activeImageToken);
-    } else if(strippedThumb) {
-      resetRenderedImage();
-      target.append(strippedThumb);
-    } else {
-      resetRenderedImage();
-      const abbreviation = document.createElement('span');
-      abbreviation.className = 'avatar-abbreviation identity-circle__content';
-      appendContent(abbreviation, manualState.abbreviature || getInitialsForAvatar(props, snapshot));
-      target.append(abbreviation);
+
+    const mode = icon ? 'icon' :
+      topicIcon ? 'topic' :
+      (snapshot.imageUrl && !snapshot.imageError) ? 'image' :
+      strippedThumb ? 'thumb' :
+      'abbreviation';
+
+    if(mode !== 'icon' && renderedIconEl) {
+      renderedIconEl.remove();
+      renderedIconEl = undefined;
+      renderedIconName = undefined;
     }
-    if(snapshot.videoUrl && !snapshot.imageError) {
+    if(mode !== 'topic' && renderedTopicEl) {
+      renderedTopicEl.remove();
+      renderedTopicEl = undefined;
+    }
+    if(mode !== 'image') {
+      resetRenderedImage();
+    }
+    if(mode !== 'thumb' && mode !== 'image') {
+      strippedThumb?.remove();
+    }
+    if(mode !== 'abbreviation' && renderedAbbreviationEl) {
+      renderedAbbreviationEl.remove();
+      renderedAbbreviationEl = undefined;
+    }
+
+    const primaryAnchor = getPrimaryAnchor();
+    if(mode === 'icon') {
+      if(renderedIconName !== icon || !renderedIconEl || renderedIconEl.parentNode !== element) {
+        renderedIconEl?.remove();
+        renderedIconName = icon;
+        renderedIconEl = Icon(icon, 'avatar-icon', 'identity-circle__content', `avatar-icon-${icon}`);
+        insertBeforeAnchor(renderedIconEl, primaryAnchor);
+      }
+    } else if(mode === 'topic') {
+      if(renderedTopicEl !== topicIcon || topicIcon.parentNode !== element) {
+        renderedTopicEl?.remove();
+        renderedTopicEl = topicIcon;
+        insertBeforeAnchor(renderedTopicEl, primaryAnchor);
+      }
+    } else if(mode === 'image') {
+      renderMedia(snapshot.imageUrl, activeImageToken);
+    } else if(mode === 'thumb') {
+      if(strippedThumb.parentNode !== element) {
+        insertBeforeAnchor(strippedThumb, primaryAnchor);
+      }
+    } else {
+      const content = manualState.abbreviature || getInitialsForAvatar(props, snapshot);
+      if(!renderedAbbreviationEl) {
+        renderedAbbreviationEl = document.createElement('span');
+        renderedAbbreviationEl.className = 'avatar-abbreviation identity-circle__content';
+      }
+      const isSingleString = Array.isArray(content) && content.length === 1 && typeof content[0] === 'string';
+      if(
+        !isSingleString ||
+        renderedAbbreviationEl.childNodes.length !== 1 ||
+        renderedAbbreviationEl.firstChild?.nodeType !== Node.TEXT_NODE ||
+        renderedAbbreviationEl.textContent !== content[0]
+      ) {
+        renderedAbbreviationEl.replaceChildren();
+        appendContent(renderedAbbreviationEl, content);
+      }
+      if(renderedAbbreviationEl.parentNode !== element) {
+        insertBeforeAnchor(renderedAbbreviationEl, primaryAnchor);
+      }
+    }
+
+    const wantVideo = !!(snapshot.videoUrl && !snapshot.imageError);
+    if(!wantVideo) {
+      if(renderedVideoEl) {
+        renderedVideoEl.remove();
+        renderedVideoEl = undefined;
+        renderedVideoUrl = undefined;
+      }
+    } else if(!renderedVideoEl || renderedVideoUrl !== snapshot.videoUrl || renderedVideoEl.parentNode !== element) {
+      renderedVideoEl?.remove();
       const video = document.createElement('video');
       video.className = 'avatar-photo avatar-video identity-circle__fill';
       video.src = snapshot.videoUrl;
@@ -351,12 +464,39 @@ export function AvatarNew(inputProps = {}) {
       video.addEventListener('error', () => {
         if(!disposed) controller?.videoFailed(new Error('Avatar video failed to play'));
       }, {once: true});
-      if(snapshot.videoStartTs) video.addEventListener('loadedmetadata', () => { video.currentTime = snapshot.videoStartTs; });
-      target.append(video);
+      if(snapshot.videoStartTs) {
+        const startTs = snapshot.videoStartTs;
+        video.addEventListener('loadedmetadata', () => {
+          video.currentTime = startTs;
+        });
+      }
+      renderedVideoEl = video;
+      renderedVideoUrl = snapshot.videoUrl;
+      insertBeforeAnchor(video, renderedStarEl || renderedTimerEl);
     }
-    if(snapshot.subscribed || manualState.isSubscribed) target.append(currencyStarIcon({class: 'avatar-star', stroke: true}));
+
+    const wantStar = !!(snapshot.subscribed || manualState.isSubscribed);
+    if(!wantStar) {
+      if(renderedStarEl) {
+        renderedStarEl.remove();
+        renderedStarEl = undefined;
+      }
+    } else if(!renderedStarEl || renderedStarEl.parentNode !== element) {
+      renderedStarEl = currencyStarIcon({class: 'avatar-star', stroke: true});
+      if(renderedStarEl) {
+        insertBeforeAnchor(renderedStarEl, renderedTimerEl);
+      }
+    }
+
     const period = props.autoDeletePeriod ?? manualState.autoDeletePeriod;
-    if(period) {
+    if(!period) {
+      if(renderedTimerEl) {
+        renderedTimerEl.remove();
+        renderedTimerEl = undefined;
+        renderedTimerPeriod = undefined;
+      }
+    } else if(!renderedTimerEl || renderedTimerPeriod !== period || renderedTimerEl.parentNode !== element) {
+      renderedTimerEl?.remove();
       const timer = document.createElement('div');
       timer.className = 'avatar-auto-delete-timer';
       const background = document.createElement('div');
@@ -365,8 +505,11 @@ export function AvatarNew(inputProps = {}) {
       iconElement.className = 'avatar-auto-delete-timer__icon';
       iconElement.append(createAutoDeleteIcon(period));
       timer.append(background, iconElement);
-      target.append(timer);
+      renderedTimerEl = timer;
+      renderedTimerPeriod = period;
+      element.append(timer);
     }
+
     if(snapshot.loading && !snapshot.imageUrl && !icon && !topicIcon) loadStrippedThumb();
     if((!snapshot.loading && !snapshot.imageUrl) || snapshot.error || icon || topicIcon) resolveReady();
   };
@@ -474,7 +617,7 @@ export function AvatarNew(inputProps = {}) {
       renderSnapshot();
     },
     setStoriesSegments(value) {
-      stories.setStoriesSegments(value);
+      if(!stories.setStoriesSegments(value)) return;
       renderSnapshot();
     },
     setIsSubscribed(value) {
@@ -501,7 +644,11 @@ export function AvatarNew(inputProps = {}) {
   };
 
   if(props.withStories) {
-    const storyListener = () => { void avatar.updateStoriesSegments(); };
+    const storyListener = (payload) => {
+      const eventPeerId = payload?.peerId ?? payload;
+      if(eventPeerId === undefined || eventPeerId !== props.peerId) return;
+      void avatar.updateStoriesSegments();
+    };
     ['peer_stories', 'stories_read', 'story_deleted', 'story_new'].forEach((name) => {
       rootScope.addEventListener(name, storyListener);
       listeners.push(() => rootScope.removeEventListener?.(name, storyListener));

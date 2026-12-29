@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import multimodalController from '@/ugram/multimodal/controller';
 import DsBadge from '@/vue/common/DsBadge.vue';
 import DsTogglePill from '@/vue/common/DsTogglePill.vue';
@@ -41,6 +41,8 @@ const loading = ref(false);
 const loadError = ref('');
 const loadedPeers = ref([]);
 const hasFetchedOnce = ref(false);
+let pendingForceRefresh = false;
+let unmounted = false;
 
 const isMulti = computed(() => props.mode === 'multi');
 
@@ -160,22 +162,35 @@ function isSelected(peerId) {
 }
 
 async function fetchPeers(force = false) {
-  if(loading.value) return;
+  if(loading.value) {
+    if(force) {
+      pendingForceRefresh = true;
+    }
+    return;
+  }
   if(hasFetchedOnce.value && !force && availablePeers.value.length > 0) return;
   loading.value = true;
   loadError.value = '';
   try {
-    const res = await multimodalController.listTelegramPeers();
-    const peers = Array.isArray(res?.peers) ? res.peers : [];
-    loadedPeers.value = peers;
-    hasFetchedOnce.value = true;
-    if(res?.error) {
-      loadError.value = String(res.error);
-    }
+    do {
+      pendingForceRefresh = false;
+      const res = await multimodalController.listTelegramPeers();
+      if(unmounted) return;
+      const peers = Array.isArray(res?.peers) ? res.peers : [];
+      loadedPeers.value = peers;
+      hasFetchedOnce.value = true;
+      loadError.value = res?.error ? String(res.error) : '';
+    } while(pendingForceRefresh && !unmounted);
   } catch(err) {
-    loadError.value = err?.message || 'Unable to load Telegram chats';
+    if(!unmounted) {
+      loadError.value = err?.message || 'Unable to load Telegram chats';
+    }
   } finally {
     loading.value = false;
+    if(pendingForceRefresh && !unmounted) {
+      pendingForceRefresh = false;
+      void fetchPeers(true);
+    }
   }
 }
 
@@ -274,6 +289,11 @@ onMounted(() => {
   if(Array.isArray(props.peers) && props.peers.length > 0) {
     loadedPeers.value = props.peers.slice();
   }
+});
+
+onBeforeUnmount(() => {
+  unmounted = true;
+  pendingForceRefresh = false;
 });
 </script>
 

@@ -692,7 +692,15 @@ export const BubblesLifecycleMixin = {
       // //console.timeEnd('appImManager cleanup');
       this.isTopPaddingSet = false;
       this.renderingMessages.clear();
+      this.pendingRenderMessages?.clear?.();
+      for(const bubble of this.bubblesToEject) {
+          bubble.middlewareHelper?.destroy?.();
+      }
       this.bubblesToEject.clear();
+      for(const [newBubble, oldBubble] of this.bubblesToReplace) {
+          newBubble.middlewareHelper?.destroy?.();
+          oldBubble.middlewareHelper?.destroy?.();
+      }
       this.bubblesToReplace.clear();
       // this.reactions.clear();
       if(this.isScrollingTimeout) {
