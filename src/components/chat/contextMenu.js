@@ -214,20 +214,24 @@ export default class ChatContextMenu {
         this.mid = groupedItem ? +groupedItem.dataset.mid : mid;
         this.isLegacy = this.messagePeerId && this.messagePeerId !== this.peerId;
         this.isSelected = this.chat.selection.isMidSelected(this.messagePeerId, this.mid);
-        this.message = avatar ? undefined : bubble.message || this.chat.getMessageByPeer(this.messagePeerId, this.mid);
+        const liveMessage = avatar ? undefined : (bubble.message || this.chat.getMessageByPeer(this.messagePeerId, this.mid));
+        this.isDeletedPreserved = !avatar && (bubble.classList.contains('is-ugram-deleted') || !liveMessage);
+        this.message = avatar ? undefined : (liveMessage || bubble._ugramContext?.message || bubble._ugramMessage);
         this.groupedMessages = this.message?.grouped_id ?
-          await this.managers.appMessagesManager.getMessagesByGroupedId(this.message.grouped_id) :
+          (await this.managers.appMessagesManager.getMessagesByGroupedId(this.message.grouped_id)) || bubble._ugramGroupedMessages :
           undefined;
-        if(!groupedItem && this.groupedMessages) {
+        if(!groupedItem && this.groupedMessages?.length) {
           this.message = getMainGroupedMessage(this.groupedMessages);
         }
-        this.mainMessage = this.groupedMessages ? getMainGroupedMessage(this.groupedMessages) : this.message;
+        this.mainMessage = this.groupedMessages?.length ? getMainGroupedMessage(this.groupedMessages) : this.message;
         this.selectedMessages = this.chat.selection.isSelecting && !avatar ?
           await this.chat.selection.getSelectedMessages() :
           undefined;
-        this.noForwards = this.message && !isSponsored && !(
-          await Promise.all((this.selectedMessages || [this.message]).map((message) => this.managers.appMessagesManager.canForward(message)))
-        ).every(Boolean);
+        this.noForwards = this.message && !isSponsored && (
+          this.isDeletedPreserved || !(
+            await Promise.all((this.selectedMessages || [this.message]).map((message) => this.managers.appMessagesManager.canForward(message)))
+          ).every(Boolean)
+        );
         this.viewerPeerId = undefined;
         this.canOpenReactedList = undefined;
         this.linkToMessage = await this.getUrlToMessage();

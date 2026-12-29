@@ -520,8 +520,8 @@ export const BubblesInteractionsMixin = {
               }
             } */
             if(bubble.classList.contains('sticker') && target.parentElement.classList.contains('attachment')) {
-                const message = this.chat.getMessage(bubbleFullMid);
-                const doc = (_c = message.media) === null || _c === void 0 ? void 0 : _c.document;
+                const message = this.resolveBubbleMessage(bubble, bubbleFullMid);
+                const doc = (_c = message === null || message === void 0 ? void 0 : message.media) === null || _c === void 0 ? void 0 : _c.document;
                 if(doc === null || doc === void 0 ? void 0 : doc.stickerSetInput) {
                     showStickersPopup(doc.stickerSetInput, undefined, this.chat.input);
                 }
@@ -586,7 +586,13 @@ export const BubblesInteractionsMixin = {
                     return;
                 }
                 else if(target.classList.contains('forward')) {
+                    if(bubble.classList.contains('is-ugram-deleted')) {
+                        return;
+                    }
                     const message = this.chat.getMessage(bubbleFullMid);
+                    if(!message) {
+                        return;
+                    }
                     showForwardPopup({
                         [this.peerId]: await this.managers.appMessagesManager.getMidsByMessage(message)
                     });
@@ -610,8 +616,11 @@ export const BubblesInteractionsMixin = {
                         replyTo = entry.message.reply_to;
                     }
                     else {
-                        message = this.chat.getMessage(bubbleFullMid);
-                        replyTo = message.reply_to;
+                        message = this.resolveBubbleMessage(bubble, bubbleFullMid);
+                        replyTo = message === null || message === void 0 ? void 0 : message.reply_to;
+                    }
+                    if(!replyTo) {
+                        return;
                     }
                     if(replyTo._ === 'messageReplyStoryHeader') {
                         const target = bubble.querySelector('.reply-media');

@@ -91,16 +91,20 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.albumThumbIndex = [albumThumbIndexGetter, albumThumbIndexSnapshot.setSnapshot];
         this.albumThumbCache = new Map();
         this.onPrevClick = async(target) => {
+            const msg = target.message || (this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid));
+            if(!msg) return;
             this.openMedia({
-                message: this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid),
+                message: msg,
                 index: target.index,
                 target: target.element,
                 fromRight: -1
             });
         };
         this.onNextClick = async(target) => {
+            const msg = target.message || (this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid));
+            if(!msg) return;
             this.openMedia({
-                message: this.local ? target.message : await this.getMessageByPeer(target.peerId, target.mid),
+                message: msg,
                 index: target.index,
                 target: target.element,
                 fromRight: 1
@@ -575,10 +579,10 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             var _a;
             if (((_a = this.target) === null || _a === void 0 ? void 0 : _a.message) !== message)
                 return;
-            const cantForward = !canForward;
-            const cantDownload = (isServiceMessage ? noForwards : cantForward && !isSponsored) || !canSaveMessageMedia(message, noForwards);
+            const cantForward = this.local || !canForward;
+            const cantDownload = (isServiceMessage || this.local ? noForwards : cantForward && !isSponsored) || !canSaveMessageMedia(message, noForwards);
             const cantCopy = cantDownload || !canCopyMediaToClipboard(media);
-            const cantDelete = !canDelete;
+            const cantDelete = this.local || !canDelete;
             this.deleteAsChatPhoto = isChatPhotoEdit && !cantDelete;
             this.setMessageActionVisibility({
                 cantForward,

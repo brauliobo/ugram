@@ -553,7 +553,13 @@ export const BubblesLifecycleMixin = {
           .forEach((fullMid) => {
           const bubble = this.getBubble(fullMid);
           if(keepDeleted && permanent) {
-              const msg = this.chat.getMessage?.(fullMid);
+              const msg = this.chat.getMessage?.(fullMid) ||
+                  bubble?._ugramContext?.message ||
+                  bubble?._ugramMessage ||
+                  bubble?.message;
+              if(msg && bubble) {
+                  bubble._ugramMessage = msg;
+              }
               markBubbleUgramDeleted(bubble, msg);
               return;
           }

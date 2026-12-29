@@ -40,6 +40,10 @@ html.ugram-ux-streamer {
 
 .bubble.is-ugram-deleted {
   opacity: 0.62;
+
+  .bubble-beside-button.forward {
+    display: none;
+  }
 }
 
 .bubble.has-ugram-edit .time-edited {

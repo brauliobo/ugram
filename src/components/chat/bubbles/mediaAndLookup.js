@@ -41,6 +41,23 @@ export const BubblesMediaAndLookupMixin = {
           showStickersPopup(inputStickerSet, true, this.chat.input);
       });
   },
+  resolveBubbleMessage(bubble, fullMid) {
+      const fromChat = fullMid ? this.chat.getMessage(fullMid) : undefined;
+      if(fromChat) {
+          return fromChat;
+      }
+      if(!bubble) {
+          return undefined;
+      }
+      if(fullMid && Array.isArray(bubble._ugramGroupedMessages)) {
+          const {mid} = splitFullMid(fullMid);
+          const groupedMatch = bubble._ugramGroupedMessages.find((item) => item?.mid === mid);
+          if(groupedMatch) {
+              return groupedMatch;
+          }
+      }
+      return bubble.message || bubble._ugramContext?.message || bubble._ugramMessage;
+  },
   checkTargetForMediaViewer(target, e, mediaTimestamp) {
       var _a, _b, _c;
       const bubble = findUpClassName(target, 'bubble');
@@ -102,14 +119,21 @@ export const BubblesMediaAndLookupMixin = {
           const groupedItemIndex = groupedItem ? +((_c = groupedItem.dataset.index) !== null && _c !== void 0 ? _c : -1) : -1;
           const fullMessageId = getBubbleFullMid(groupedItemIndex !== -1 ? bubble : groupedItem || bubble);
           let message = this.chat.getMessage(fullMessageId), isSponsored = false;
+          let isDeletedPreserved = bubble.classList.contains('is-ugram-deleted');
           if(!message) {
               if(splitFullMid(fullMessageId).mid < 0) {
                   message = bubble.message;
                   isSponsored = true;
               }
               else {
-                  this.log.warn('no message by messageId:', fullMessageId);
-                  return;
+                  message = this.resolveBubbleMessage(bubble, fullMessageId);
+                  if(message) {
+                      isDeletedPreserved = true;
+                  }
+                  else {
+                      this.log.warn('no message by messageId:', fullMessageId);
+                      return;
+                  }
               }
           }
           if(bubble.classList.contains('story')) {
@@ -124,7 +148,7 @@ export const BubblesMediaAndLookupMixin = {
               return;
           }
           const SINGLE_MEDIA_CLASSNAME = 'single-media';
-          const isSingleMedia = bubble.classList.contains(SINGLE_MEDIA_CLASSNAME);
+          const isSingleMedia = bubble.classList.contains(SINGLE_MEDIA_CLASSNAME) || isDeletedPreserved;
           const f = documentDiv ? (media) => {
               return AppMediaViewer.isMediaCompatibleForDocumentViewer(media);
           } : (media) => {
@@ -137,7 +161,7 @@ export const BubblesMediaAndLookupMixin = {
               if(!isSingleMedia && bubble.classList.contains(SINGLE_MEDIA_CLASSNAME)) {
                   return;
               }
-              const message = this.chat.getMessage(fullMid);
+              const message = this.resolveBubbleMessage(bubble, fullMid);
               const media = getMediaFromMessage(message);
               if(skipSensitive && isMessageSensitive(message)) {
                   return;
@@ -199,11 +223,13 @@ export const BubblesMediaAndLookupMixin = {
                           return;
                       parents.add(parent);
                       const _fullMid = groupedItemIndex !== -1 ? fullMid : getBubbleFullMid(albumItem || element) || fullMid;
+                      const targetMessage = this.resolveBubbleMessage(bubble, _fullMid);
                       targets.push({
                           element,
                           mid: splitFullMid(_fullMid).mid,
                           peerId: this.peerId,
                           fullMid: _fullMid,
+                          message: isDeletedPreserved ? targetMessage : undefined,
                           index: albumItem && +((_a = albumItem.dataset.index) !== null && _a !== void 0 ? _a : -1)
                       });
                   });
@@ -222,27 +248,41 @@ export const BubblesMediaAndLookupMixin = {
               this.log('open mediaViewer single with ids:', fullMids, idx, targets);
           }
           if(!targets[idx]) {
-              this.log('no target for media viewer!', target);
-              return;
+              if(isDeletedPreserved) {
+                  const fallbackElement = bubble.querySelector('video, img') || target;
+                  targets.push({
+                      element: fallbackElement,
+                      mid: splitFullMid(fullMessageId).mid,
+                      peerId: this.peerId,
+                      fullMid: fullMessageId,
+                      message,
+                      index: groupedItemIndex
+                  });
+              }
+              else {
+                  this.log('no target for media viewer!', target);
+                  return;
+              }
           }
-          new AppMediaViewer(undefined, isSponsored)
+          const resolvedIdx = idx >= 0 && targets[idx] ? idx : targets.length - 1;
+          new AppMediaViewer(undefined, isSponsored, isDeletedPreserved)
               .setSearchContext({
               threadId: this.chat.threadId,
               peerId: this.peerId,
               monoforumThreadId: this.chat.monoforumThreadId,
               inputFilter: {_: documentDiv ? 'inputMessagesFilterDocument' : 'inputMessagesFilterPhotoVideo'},
-              useSearch: this.chat.type !== ChatType.Scheduled && !isSingleMedia,
+              useSearch: this.chat.type !== ChatType.Scheduled && !isSingleMedia && !isDeletedPreserved,
               skipSensitive,
               isScheduled: this.chat.type === ChatType.Scheduled
           })
               .openMedia({
               message: message,
-              index: targets[idx].index,
-              target: targets[idx].element,
+              index: targets[resolvedIdx].index,
+              target: targets[resolvedIdx].element,
               fromRight: 0,
               reverse: true,
-              prevTargets: targets.slice(0, idx),
-              nextTargets: targets.slice(idx + 1),
+              prevTargets: targets.slice(0, resolvedIdx),
+              nextTargets: targets.slice(resolvedIdx + 1),
               mediaTimestamp
           });
           return true;
