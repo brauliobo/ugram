@@ -47,6 +47,9 @@
   position: relative;
 
   &-avatar {
+    --size: var(--ds-msg-avatar-size);
+    width: var(--ds-msg-avatar-size);
+    height: var(--ds-msg-avatar-size);
     position: sticky !important;
     flex: 0 0 auto;
     top: 0;
@@ -118,7 +121,7 @@
   // * guest-chat messages force the guest bot's avatar even in a 1-on-1 chat (which otherwise
   // * has no avatar column), so reserve room for it; group chats already indent via .is-chat
   &.is-guest-chat .bubble-content-wrapper {
-    margin-inline-start: var(--ds-space-12);
+    margin-inline-start: var(--ds-msg-avatar-skip);
   }
 
   .is-guest-chat-for {
@@ -179,7 +182,7 @@
   }
 
   &.is-sponsored {
-    --max-width: calc(80% - var(--message-beside-button-margin) * -1) !important;
+    --max-width: calc(var(--ds-pct-80) - var(--message-beside-button-margin) * -1) !important;
     width: 100%;
     order: 999999;
     margin-bottom: 0;

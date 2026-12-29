@@ -71,17 +71,17 @@
 	&.is-chat,
   &.with-message-avatars {
   	.is-in .bubble-content-wrapper {
-     	margin-inline-start: var(--ds-space-12);
+     	margin-inline-start: var(--ds-msg-avatar-skip);
    	}
 	}
 
   &.no-messages .placeholder-when-no-messages {
    	position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     width: var(--ds-size-420);
-    max-width: 80%;
+    max-width: var(--ds-pct-80);
   }
 
 	&.is-broadcast {

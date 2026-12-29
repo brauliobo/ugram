@@ -45,6 +45,22 @@ describe('UI size proportions & tdesktop reaction pill contract', () => {
     expect(reactionsScss).toContain('--margin-horizontal: var(--ds-space-1);');
   });
 
+  it('matches tdesktop message profile circle proportions (33px avatar / 40px skip)', () => {
+    const bubbleGroupsJs = read('src/components/chat/bubbleGroups.js');
+    const bubbleBaseScss = read('src/scss/partials/chatBubble/_base.scss');
+    const chatScss = read('src/scss/partials/_chat.scss');
+    const tokensScss = read('src/scss/components/_tokens.scss');
+
+    expect(tokensScss).toContain('--ds-msg-avatar-size: calc(var(--ds-unit) * 8.25);');
+    expect(tokensScss).toContain('--ds-msg-avatar-skip: calc(var(--ds-unit) * 10);');
+    expect(bubbleGroupsJs).toContain('size: 33');
+    expect(bubbleBaseScss).toContain('width: var(--ds-msg-avatar-size);');
+    expect(bubbleBaseScss).toContain('height: var(--ds-msg-avatar-size);');
+    expect(bubbleBaseScss).toContain('margin-inline-start: var(--ds-msg-avatar-skip);');
+    expect(chatScss).toContain('margin-inline-start: var(--ds-msg-avatar-skip);');
+    expect(PROPORTION_BOUNDS.bubbles.messageAvatar).toEqual([30, 36]);
+  });
+
   it('prevents corrupted calc() font-size and line-height deltas across all SCSS files', () => {
     const scssFiles = fs.readdirSync(path.join(ROOT, 'src'), {recursive: true})
       .filter((file) => typeof file === 'string' && file.endsWith('.scss'));
@@ -86,6 +102,7 @@ describe('UI size proportions & tdesktop reaction pill contract', () => {
         reactionBlock: stat(55, 28.5, 13, 18.7),
         reactionSticker: stat(20.9, 20.9, 13, 18.7),
         reactionCounter: stat(14, 17.1, 13.3, 17.1),
+        messageAvatar: stat(38, 38, 14, 38),
         repliesFooter: stat(494, 38, 15.2, 18.05),
         reply: stat(300, 57, 12.35, 18.05),
         replyTitle: stat(260, 26.6, 12.35, 26.6),
@@ -104,6 +121,7 @@ describe('UI size proportions & tdesktop reaction pill contract', () => {
     expect(metrics).toContain('reactionPillHeight (100% norm)');
     expect(metrics).toContain('reactionEmojiSize (100% norm)');
     expect(metrics).toContain('reactionCounterToMessageFontRatio');
+    expect(metrics).toContain('messageAvatar (100% norm)');
     expect(metrics).toContain('sendingStatusToMessageFontRatio');
     expect(metrics).toContain('replyLineHeightRatio');
     expect(metrics).toContain('replySingleHeight (100% norm)');
@@ -134,6 +152,7 @@ describe('UI size proportions & tdesktop reaction pill contract', () => {
         reactionSticker: stat(17.1, 17.1, 13, 18.7),
         reactionCounter: stat(12, 14.25, 11.88, 14.25),
         reactionAvatar: stat(19, 19, 12, 19),
+        messageAvatar: stat(31.35, 31.35, 12.2, 31.35),
         repliesFooter: stat(494, 38, 15.2, 18.05),
         repliesFooterIcon: stat(19, 19, 19, 19),
         reply: stat(300, 36.1, 12.35, 16.15),

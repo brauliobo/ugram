@@ -108,7 +108,7 @@ export class BubbleGroup {
         this.avatarContainer = document.createElement('div');
         this.avatarContainer.classList.add('bubbles-group-avatar-container');
         ++this.offset;
-        this.avatar = avatarNew(Object.assign({ middleware: this.middlewareHelper.get(), size: 40, lazyLoadQueue: this.chat.bubbles.lazyLoadQueue }, (options || this.getAvatarOptions(message))));
+        this.avatar = avatarNew(Object.assign({ middleware: this.middlewareHelper.get(), size: 33, lazyLoadQueue: this.chat.bubbles.lazyLoadQueue }, (options || this.getAvatarOptions(message))));
         configureConversationSenderAvatar(this.avatar.node, i18n('VoiceChat.OpenProfile').textContent);
         this.updateAvatarClassNames(message);
         // this.avatarLoadPromise = Promise.all([

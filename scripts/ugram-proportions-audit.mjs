@@ -20,6 +20,7 @@ export const PROPORTION_BOUNDS = Object.freeze({
     reactionEmojiSize: [16, 20],
     reactionCounterToMessageFontRatio: [0.7, 1.0],
     reactionAvatarSize: [16, 22],
+    messageAvatar: [30, 36],
     timestampToMessageFontRatio: [0.7, 0.95],
     senderNameToMessageFontRatio: [0.85, 1.15],
     commentsFooterHeight: [36, 42],
@@ -156,6 +157,7 @@ const TELEGRAM_PROBE_EXPRESSION = `(async () => {
     reactionSticker: measureList(queryVisible('.chat .bubble .reaction-block .reaction-sticker', bubblesRoot, true)),
     reactionCounter: measureList(queryVisible('.chat .bubble .reaction-block .reaction-counter', bubblesRoot, true)),
     reactionAvatar: measureList(queryVisible('.chat .bubble .reaction-block .stacked-avatars avatar-element', bubblesRoot, true)),
+    messageAvatar: measureList(queryVisible('.chat .bubbles-group-avatar', bubblesRoot, true)),
     repliesFooter: measureList(queryVisible('.chat .bubble .replies-footer', bubblesRoot, true)),
     repliesFooterIcon: measureList(queryVisible('.chat .bubble .replies-footer-icon', bubblesRoot, true)),
     repliesFooterText: measureList(queryVisible('.chat .bubble .replies-footer-text', bubblesRoot, true)),
@@ -363,6 +365,9 @@ export function evaluateProportions(telegram, shell) {
   }
   if(b.reactionAvatar) {
     checkRange(findings, 'bubbles', 'reactionAvatarSize (100% norm)', norm(b.reactionAvatar.h.avg), B.bubbles.reactionAvatarSize);
+  }
+  if(b.messageAvatar) {
+    checkRange(findings, 'bubbles', 'messageAvatar (100% norm)', norm(b.messageAvatar.h.avg), B.bubbles.messageAvatar);
   }
   if(b.time && msgFs) {
     checkRange(findings, 'bubbles', 'timestampToMessageFontRatio', b.time.fs.avg / msgFs, B.bubbles.timestampToMessageFontRatio, 'x');
