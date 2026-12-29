@@ -171,21 +171,27 @@ class CacheStorageController {
     async save({entryName, response, size, contentType}) {
         var _b;
         await this.waitToEnable();
+        const shouldEncrypt = ((_b = this.config) === null || _b === void 0 ? void 0 : _b.encryptable) && (await DeferredIsUsingPasscode.isUsingPasscode());
+        const headers = Object.assign(
+            Object.assign(
+                Object.assign({}, Object.fromEntries(response.headers)),
+                {
+                    [HTTPHeaderNames.cachedTime]: Math.floor(Date.now() / 1000 | 0).toString(),
+                    [HTTPHeaderNames.contentLength]: (size ?? 0).toString()
+                }
+            ),
+            contentType ? {[HTTPHeaderNames.contentType]: contentType} : {}
+        );
+        const body = shouldEncrypt ?
+            await CacheStorageController.encrypt(await response.blob()) :
+            response.body;
         // Avoids modifying read-only headers (e.g. the response returned from `fetch`)
-        let result = new Response(response.body, {
-            headers: Object.assign(Object.assign(Object.assign({}, Object.fromEntries(response.headers)), { [HTTPHeaderNames.cachedTime]: Math.floor(Date.now() / 1000 | 0).toString(), [HTTPHeaderNames.contentLength]: size.toString() }), (contentType ? { [HTTPHeaderNames.contentType]: contentType } : {})),
+        const result = new Response(body, {
+            headers,
             status: response.status,
             statusText: response.statusText
         });
-        if (((_b = this.config) === null || _b === void 0 ? void 0 : _b.encryptable) && (await DeferredIsUsingPasscode.isUsingPasscode())) {
-            result = new Response(await CacheStorageController.encrypt(await response.blob()), {
-                headers: result.headers,
-                status: result.status,
-                statusText: result.statusText
-            });
-        }
         return this.timeoutOperation((cache) => cache.put('/' + entryName, result));
-
     }
     getFile(fileName, method = 'blob') {
         // if(method === 'blob') {

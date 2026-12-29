@@ -27,10 +27,12 @@ import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
 import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
 import callbackify from '@helpers/callbackify';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
-import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
-import { setAppStateSilent } from '@stores/appState';
+import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
+import {touchSharedObjectURL} from '@helpers/objectUrl';
+import {isObjectURL} from '@helpers/objectUrlUtils';
+import {setAppStateSilent} from '@stores/appState';
 import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
-import { reconcilePeer, reconcilePeers } from '@stores/peers';
+import {getPeer as getStoredPeer, reconcilePeer, reconcilePeers} from '@stores/peers';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import { createProxiedManagersForAccount } from '@lib/getProxiedManagers';
 import noop from '@helpers/noop';
@@ -77,6 +79,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         this.pendingForumTopics = new Map();
         this.forumTopicCacheGeneration = 0;
         this.customEmojiDocCache = new Map();
+        this.avatarPhotoIds = {};
         this.onLanguageChange = (language) => {
             rootScope.managers.all.networkerFactory.setLanguage(language);
             rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
@@ -144,10 +147,44 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             stickerThumbs: reconcileObjectURLMirror,
             thumbs: reconcileObjectURLMirror,
             avatars: (payload) => {
+                // * snapshot mirror from worker (e.g. second tab connect): merge string URLs
+                // * without overwriting in-flight tab promises, and forget removed URLs.
+                if(!payload.key) {
+                    const next = payload.value || {};
+                    const current = this.mirrors.avatars;
+                    for(const peerId in current) {
+                        const saved = current[peerId];
+                        const nextSaved = next[peerId];
+                        for(const size in saved) {
+                            const existing = saved[size];
+                            if(typeof existing === 'string' && (!nextSaved || nextSaved[size] !== existing)) {
+                                forgetLoadedURL(existing);
+                                if(!nextSaved || !(size in nextSaved)) {
+                                    delete saved[size];
+                                    delete this.avatarPhotoIds[peerId]?.[size];
+                                }
+                            }
+                        }
+                        if(!Object.keys(saved).length) {
+                            delete current[peerId];
+                            delete this.avatarPhotoIds[peerId];
+                        }
+                    }
+                    for(const peerId in next) {
+                        const saved = current[peerId] || (current[peerId] = {});
+                        for(const size in next[peerId]) {
+                            if(!(saved[size] instanceof Promise)) {
+                                saved[size] = next[peerId][size];
+                            }
+                        }
+                    }
+                    return false;
+                }
                 // * deletions must prune emptied per-peer containers, and must not
                 // * create a container for a peer this tab never cached
-                if (payload.key && payload.value === undefined) {
+                if(payload.key && payload.value === undefined) {
                     deleteObjectURLMirrorValue(this.mirrors.avatars, payload.key);
+                    deleteObjectURLMirrorValue(this.avatarPhotoIds, payload.key);
                     return false;
                 }
             },
@@ -1615,11 +1652,39 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     }
     getCacheContext(media, thumbSize = THUMB_TYPE_FULL, key = getThumbKey(media)) {
         var _a;
-        return ((_a = this.mirrors.thumbs[key]) === null || _a === void 0 ? void 0 : _a[thumbSize]) || generateEmptyThumb(thumbSize);
+        const context = ((_a = this.mirrors.thumbs[key]) === null || _a === void 0 ? void 0 : _a[thumbSize]) || generateEmptyThumb(thumbSize);
+        if(isObjectURL(context.url)) {
+            touchSharedObjectURL(context.url);
+        }
+        return context;
     }
     getStickerCachedThumb(docId, toneIndex) {
         const key = getStickerThumbKey(docId, toneIndex);
-        return this.mirrors.stickerThumbs[key];
+        const thumb = this.mirrors.stickerThumbs[key];
+        if(isObjectURL(thumb?.url)) {
+            touchSharedObjectURL(thumb.url);
+        }
+        return thumb;
+    }
+    async invalidateThumbURL(media, thumbSize = THUMB_TYPE_FULL, failedUrl, options = {}) {
+        if(failedUrl) {
+            forgetLoadedURL(failedUrl);
+        }
+        if(media) {
+            const key = getThumbKey(media);
+            const current = this.mirrors.thumbs[key]?.[thumbSize];
+            if(current && (!failedUrl || current.url === failedUrl)) {
+                reconcileObjectURLMirrorValue(this.mirrors.thumbs, joinDeepPath(key, thumbSize), undefined);
+            }
+            if(typeof rootScope.managers?.apiFileManager?.invalidateMediaURL === 'function') {
+                await rootScope.managers.apiFileManager.invalidateMediaURL({
+                    media,
+                    thumb: thumbSize ? {type: thumbSize} : undefined,
+                    expectedUrl: failedUrl,
+                    ...options
+                });
+            }
+        }
     }
     getAvailableReactions() {
         var _a;
@@ -1685,7 +1750,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         return managers.appPeersManager.getPeer(peerId);
     }
     getPeer(peerId) {
-        return this.mirrors.peers[peerId];
+        return this.mirrors.peers[peerId] ?? getStoredPeer(peerId);
     }
     getDialog(peerId) {
         return this.mirrors.dialogs[peerId];
@@ -1785,26 +1850,80 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         }
         return !!(saved && saved[size] && !(saved[size] instanceof Promise));
     }
+    deleteMirroredAvatarEntry(peerId, size) {
+        const saved = this.mirrors.avatars[peerId];
+        if(saved && size in saved) {
+            delete saved[size];
+            if(!Object.keys(saved).length) {
+                delete this.mirrors.avatars[peerId];
+            }
+        }
+        const photoIds = this.avatarPhotoIds[peerId];
+        if(photoIds && size in photoIds) {
+            delete photoIds[size];
+            if(!Object.keys(photoIds).length) {
+                delete this.avatarPhotoIds[peerId];
+            }
+        }
+    }
+    async invalidateAvatar(peerId, size, failedUrl, options = {}) {
+        if(failedUrl) {
+            forgetLoadedURL(failedUrl);
+        }
+        const saved = this.mirrors.avatars[peerId];
+        if(saved && size in saved) {
+            const current = saved[size];
+            if(!failedUrl || current === failedUrl || !(current instanceof Promise)) {
+                this.deleteMirroredAvatarEntry(peerId, size);
+            }
+        }
+        if(typeof rootScope.managers?.appAvatarsManager?.invalidateAvatar === 'function') {
+            await rootScope.managers.appAvatarsManager.invalidateAvatar(peerId, size, failedUrl, options);
+        }
+    }
     loadAvatar(peerId, photo, size, accountNumber) {
         var _a;
         var _b;
-        if (accountNumber && accountNumber !== getCurrentAccount()) {
+        if(accountNumber && accountNumber !== getCurrentAccount()) {
             const managers = createProxiedManagersForAccount(accountNumber);
             return managers.appAvatarsManager.loadAvatar(peerId, photo, size);
         }
-        const saved = (_a = (_b = this.mirrors.avatars)[peerId]) !== null && _a !== void 0 ? _a : (_b[peerId] = {});
-        if (saved[size]) {
-            return saved[size];
+        const photoId = photo?.photo_id;
+        let saved = (_a = (_b = this.mirrors.avatars)[peerId]) !== null && _a !== void 0 ? _a : (_b[peerId] = {});
+        const cachedPhotoId = this.avatarPhotoIds[peerId]?.[size];
+        if(saved[size]) {
+            if(photoId !== undefined && cachedPhotoId !== undefined && cachedPhotoId !== photoId) {
+                if(typeof saved[size] === 'string') {
+                    forgetLoadedURL(saved[size]);
+                }
+                this.deleteMirroredAvatarEntry(peerId, size);
+                saved = this.mirrors.avatars[peerId] || (this.mirrors.avatars[peerId] = {});
+            }
+            else {
+                if(typeof saved[size] === 'string' && isObjectURL(saved[size])) {
+                    touchSharedObjectURL(saved[size]);
+                }
+                return saved[size];
+            }
+        }
+        if(photoId !== undefined) {
+            const photoIds = this.avatarPhotoIds[peerId] || (this.avatarPhotoIds[peerId] = {});
+            photoIds[size] = photoId;
         }
         const promise = saved[size] = rootScope.managers.appAvatarsManager.loadAvatar(peerId, photo, size);
-        // Don't permanently cache a failed load — allow a retry: any rejection
-        // (e.g. FILE_ID_INVALID for a stale photo_id), or a video load that
-        // resolved to nothing.
+        // Never leave a failed or empty resolution cached in the tab mirror —
+        // allow immediate retry on transient failures, stale photo_id, or invalidated requests.
         // (Successful loads overwrite this entry with the URL via the 'mirror' message.)
-        const isVideo = size === 'photo_video' || size === 'photo_video_full';
-        Promise.resolve(promise).then((url) => { if (isVideo && !url && saved[size] === promise)
-            delete saved[size]; }, () => { if (saved[size] === promise)
-            delete saved[size]; });
+        const cleanupIfSame = () => {
+            if(this.mirrors.avatars[peerId]?.[size] === promise) {
+                this.deleteMirroredAvatarEntry(peerId, size);
+            }
+        };
+        Promise.resolve(promise).then((url) => {
+            if(!url) {
+                cleanupIfSame();
+            }
+        }, cleanupIfSame);
         return promise;
     }
     getAppConfig(overwrite) {

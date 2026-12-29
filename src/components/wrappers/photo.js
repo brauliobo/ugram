@@ -13,6 +13,7 @@ import noop from '@helpers/noop';
 import { THUMB_TYPE_FULL } from '@appManagers/constants';
 import liteMode from '@helpers/liteMode';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
+import {isObjectURL} from '@helpers/objectUrlUtils';
 import apiManagerProxy from '@lib/apiManagerProxy';
 export default async function wrapPhoto({ photo, message, container, boxWidth, boxHeight, withTail, isOut, lazyLoadQueue, middleware, size, withoutPreloader, loadPromises, autoDownloadSize, noBlur, noThumb, noFadeIn, blurAfter, managers = rootScope.managers, processUrl, fadeInElement, onRender, onRenderFinish, useBlur, useRenderCache, canHaveVideoPlayer, uploadingFileName }) {
         var _b;
@@ -220,13 +221,13 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
                 useRenderCache
             });
         };
-        const onLoad = async(url) => {
-            if (middleware && !middleware())
+        const onLoad = async(url, retried = false) => {
+            if(middleware && !middleware())
                 return;
-            if (processUrl) {
+            if(processUrl) {
                 url = await processUrl(url);
             }
-            if (blurAfter) {
+            if(blurAfter) {
                 // downscale to a tiny thumbnail before blurring so the upscaled side-fill looks like
                 // frosted glass (matches the official clients), instead of a weak blur on the full image
                 const result = blur(url, 10, 2, 48);
@@ -235,7 +236,19 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
                     return renderOnLoad(result.canvas.toDataURL());
                 });
             }
-            return renderOnLoad(url);
+            const rendered = await renderOnLoad(url);
+            if(rendered === false && !retried && isObjectURL(url) && (!middleware || middleware())) {
+                if(typeof apiManagerProxy.invalidateThumbURL === 'function') {
+                    await apiManagerProxy.invalidateThumbURL(photo, size === null || size === void 0 ? void 0 : size.type, url);
+                }
+                if(middleware && !middleware())
+                    return;
+                const freshUrl = await getDownloadPromise();
+                if(freshUrl && freshUrl !== url) {
+                    return onLoad(freshUrl, true);
+                }
+            }
+            return rendered;
         };
         let loadPromise;
         const canAttachPreloader = (!isWebFile &&

@@ -1,76 +1,146 @@
-## Telegram Web K
-Based on Webogram, patched and improved. Available for everyone here: https://web.telegram.org/k/
+<p align="center">
+  <img src="docs/brand/ugram-logo.svg" alt="Ugram" width="88" height="88" />
+</p>
 
+<h1 align="center">Ugram</h1>
 
-### Developing
-Install dependencies with:
-```lang=bash
+<p align="center">
+  <a href="https://github.com/brauliobo/ugram/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/brauliobo/ugram/pages.yml?branch=master&amp;label=CI" alt="CI" /></a>
+  <a href="https://github.com/brauliobo/ugram/releases"><img src="https://img.shields.io/github/v/release/brauliobo/ugram?label=release" alt="Latest Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License: GPL-3.0" /></a>
+</p>
+
+<p align="center">
+  <strong>Multi-modal Telegram client for desktop, web, Android, and CLI — uniting Telegram, X, WhatsApp, and Reddit with cross-platform automations and local-first privacy.</strong>
+</p>
+
+---
+
+## Highlights
+
+- **Multi-Modal Workspaces:** Switch instantly between **Telegram**, **X**, **WhatsApp**, and **Reddit** (`Ctrl+1`–`4`) with isolated multi-account sessions, unified desktop notifications that focus the exact workspace and chat, and automatic cross-link routing (`t.me`, `x.com`, `wa.me`, `reddit.com`).
+- **Cross-Platform Automations & Share Bridge:** Side-by-side drawer for persistent trigger → filter → action rules (X likes/bookmarks, Reddit saves/upvotes, incoming messages, or clipboard URLs → send to chat, wait for reply & auto-forward, share bridge, or copy) with live timelines, per-destination delivery status, and deduplication.
+- **Scriptable CLI (`ugram`):** Reuses the active desktop session (or launches Ugram detached and returns once loaded) for Telegram, X, Reddit, WhatsApp, automation, and generic browser automation — with `--json` output everywhere.
+- **Local Privacy & Message History:** Ghost Mode (hide read receipts, typing, online status, and story views), local deleted-message and edit-history vault (`7d` / `30d` / `90d` / `Unlimited` retention), compact collapsed bars for deleted/errored/scheduled messages, shadow-hide filters, per-target forward memory (`Hide sender` / `Hide caption`), and automatic slow-mode queueing with live countdown badges.
+- **Desktop Media & Ergonomics:** Always-on-top Picture-in-Picture with full controls, quick playback speed menu, in-app YouTube thumbnail playback, WCAG 2.1 AA theme contrast, and full keyboard navigation.
+- **Android App:** Standalone Android client combining Ugram with persistent X, WhatsApp, and Reddit views, native Share Intents, file uploads, and Picture-in-Picture.
+
+---
+
+## Install & Run
+
+Pre-built packages (macOS DMG, Linux bundle, Android APK) are available on the [Releases](https://github.com/brauliobo/ugram/releases) page.
+
+### From Source (Web & Desktop)
+
+Requires **Node.js >= 22** and **pnpm**.
+
+```bash
+git clone https://github.com/brauliobo/ugram.git && cd ugram
 pnpm install
+
+# Web dev server (http://localhost:8080)
+pnpm start
+
+# Production web build (dist/)
+pnpm build
+
+# Desktop app (dev / production)
+pnpm electron
+pnpm electron:prod
 ```
-This will install all the needed dependencies.
 
+### Packaging (Android & macOS)
 
-#### Running web-server
-Just run `pnpm start` to start the web server and the livereload task.
-Open http://localhost:8080/ in your browser.
+```bash
+# Android APK (requires JDK 21 and Android SDK API 35)
+pnpm build && bash scripts/build-android.sh
+# Output: android/ugram-android-debug.apk
 
+# macOS DMG (run on macOS)
+bash scripts/build-macos-dmg.sh
+# Output: release/Ugram-<version>-<arch>.dmg
+```
 
-#### Running in production
+---
 
-Run `node build` to build the minimized production version of the app. Copy `public` folder contents to your web server.
+## CLI (`ugram`)
 
-### Running in docker
+Run via `pnpm ugram ...` or link globally with `pnpm link --global` to invoke `ugram` directly.
 
-#### Developing: 
-* Install dependencies `docker-compose up tweb.dependencies`.
-* Run develop container `docker-compose up tweb.develop `.
-* Open http://localhost:8080/ in your browser. 
+Running `ugram` with no arguments focuses the active window (or launches Ugram detached and returns to your prompt once loaded). Subcommands reuse the running session; pass `--json` to any command for machine-readable output.
 
-#### Production:
-* Run `docker-compose up tweb.production -d` nginx image and container to serve the build
-* Open http://localhost:80/ in your browser.
+```bash
+# Workspaces & status
+ugram status --json
+ugram switch x
+ugram screenshot telegram --out shot.png
 
-You can use `docker build -f ./.docker/Dockerfile_production -t {dockerhub-username}/{imageName}:{latest} .` to build your production ready image.
+# Telegram (smart peer lookup: me/saved, peerId, @username, or chat title)
+ugram tg me
+ugram chats --limit 10
+ugram messages "Saved Messages" --limit 5
+ugram send me "Hello from CLI"
+ugram send-file me ./build.zip --caption "Latest build"
+ugram tg forward "Source Chat" 12345 "Channel A,Channel B" --drop-author
+ugram tg react me 12345 👍
+ugram read "Design Team"
+ugram tg search "release notes"
 
-### Dependencies
-* [BigInteger.js](https://github.com/peterolson/BigInteger.js) ([Unlicense](https://github.com/peterolson/BigInteger.js/blob/master/LICENSE))
-* [fflate](https://github.com/101arrowz/fflate) ([MIT License](https://github.com/101arrowz/fflate/blob/master/LICENSE))
-* [cryptography](https://github.com/spalt08/cryptography) ([Apache License 2.0](https://github.com/spalt08/cryptography/blob/master/LICENSE))
-* [emoji-data](https://github.com/iamcal/emoji-data) ([MIT License](https://github.com/iamcal/emoji-data/blob/master/LICENSE))
-* [emoji-test-regex-pattern](https://github.com/mathiasbynens/emoji-test-regex-pattern) ([MIT License](https://github.com/mathiasbynens/emoji-test-regex-pattern/blob/main/LICENSE))
-* [tlottie](https://github.com/dkaraush/tlottie) (MIT License)
-* [fast-png](https://github.com/image-js/fast-png) ([MIT License](https://github.com/image-js/fast-png/blob/master/LICENSE))
-* [opus-recorder](https://github.com/chris-rudmin/opus-recorder) ([BSD License](https://github.com/chris-rudmin/opus-recorder/blob/master/LICENSE.md))
-* [Prism](https://github.com/PrismJS/prism) ([MIT License](https://github.com/PrismJS/prism/blob/master/LICENSE))
-* [Solid](https://github.com/solidjs/solid) ([MIT License](https://github.com/solidjs/solid/blob/main/LICENSE))
-* [TinyLD](https://github.com/komodojp/tinyld) ([MIT License](https://github.com/komodojp/tinyld/blob/develop/license))
-* [libwebp.js](https://libwebpjs.appspot.com/)
-* fastBlur
-* [Mediabunny](https://github.com/Vanilagy/mediabunny) ([Mozilla Public License 2.0](https://github.com/Vanilagy/mediabunny/blob/main/LICENSE))
-* [Temml](https://github.com/ronkok/Temml) ([MIT License](https://github.com/ronkok/Temml/blob/main/LICENSE))
+# X, Reddit, WhatsApp & Automations
+ugram x feed --limit 10
+ugram x likes --limit 10
+ugram reddit saved --limit 10
+ugram wa chats --limit 10
+ugram auto list
+ugram auto runs
 
-### Debugging
-You are welcome in helping to minimize the impact of bugs. There are classes, binded to global context. Look through the code for certain one and just get it by its name in developer tools.
-Source maps are included in production build for your convenience.
+# Generic browser & JS automation across any workspace
+ugram browser snapshot x --json
+ugram eval telegram "document.title" --json
+```
 
-#### Additional query parameters
-* **test=1**: to use test DCs
-* **debug=1**: to enable additional logging
-* **noSharedWorker=1**: to disable Shared Worker, can be useful for debugging
-* **http=1**: to force the use of HTTPS transport when connecting to Telegram servers
+---
 
-Should be applied like that: http://localhost:8080/?test=1
+## Keyboard Shortcuts
 
-#### Taking local storage snapshots
-You can also take and load snapshots of the local storage and indexed DB using the `./snapshot-server` [mini-app](/snapshot-server/README.md). Check the `README.md` under this folder for more details.
+### Workspaces & Navigation
 
-#### Preview all icons
-You can see all the available svg icons by calling the `showIconLibrary()` global function in the browser's console.
+| Shortcut | Action |
+|---|---|
+| `Ctrl+1` / `2` / `3` / `4` | Switch workspace (`Telegram`, `X`, `WhatsApp`, `Reddit`) |
+| `Alt+←` / `Alt+→` (macOS `Cmd+[` / `]`) | Back / Forward (also mouse Back/Forward buttons) |
+| `Ctrl+R` / `F5` (`Ctrl+Shift+R`) | Reload (Hard reload) active web workspace |
+| `Alt+Home` | Return to active workspace home |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Scale UI (Telegram) or Zoom In / Out / Reset (X, WhatsApp, Reddit) |
 
-### Troubleshooting & Suggesting
+### Telegram
 
-If you find an issue with this app or wish something to be added, let Telegram know using the [Suggestions Platform](https://bugs.telegram.org/c/4002).
+| Shortcut | Action |
+|---|---|
+| `Space` (outside inputs/media) | Open global search |
+| `Ctrl+F` | Search in current chat (or global search) |
+| `Ctrl+K` / `Ctrl+P` | Quick Switcher |
+| `Ctrl+0` (web) | Open Saved Messages |
+| `Ctrl+,` / `Ctrl+J` | Open Settings / Contacts |
+| `Ctrl+Tab` / `Alt+↑` / `Alt+↓` | Next / Previous chat |
+| `Alt+1`–`8` / `Alt+9` / `Ctrl+Shift+↑↓` | Switch chat folders |
+| `Ctrl+W` / `Esc` | Close active chat, search, or popup |
+| `?` | Show full Keyboard Shortcuts legend |
 
-### Licensing
+---
 
-The source code is licensed under GPL v3. License is available [here](/LICENSE).
+## Development
+
+```bash
+pnpm test    # Run test suite
+pnpm lint    # Run linter
+pnpm build   # Production build
+```
+
+---
+
+## License
+
+Licensed under the [GNU General Public License v3.0](LICENSE).
+Based on [Telegram Web K (tweb)](https://github.com/morethanwords/tweb).

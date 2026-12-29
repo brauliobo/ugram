@@ -112,6 +112,7 @@ function createInitialState() {
     activeMode: 'telegram',
     isElectronMultimodal: false,
     isShellHost: false,
+    isPopoverHost: false,
     isEmbeddedTelegram: false,
     isolatedShell: false,
     views: createDefaultViews(),
@@ -150,6 +151,9 @@ if(typeof state.accountMenuOpen !== 'boolean') {
 }
 if(typeof state.isShellHost !== 'boolean') {
   state.isShellHost = false;
+}
+if(typeof state.isPopoverHost !== 'boolean') {
+  state.isPopoverHost = false;
 }
 if(typeof state.isEmbeddedTelegram !== 'boolean') {
   state.isEmbeddedTelegram = false;
@@ -267,6 +271,10 @@ function supportsDrawerInset(mmApi) {
   return Boolean(mmApi && typeof mmApi.setDrawerInset === 'function');
 }
 
+function supportsAccountPopover(mmApi) {
+  return Boolean(mmApi && typeof mmApi.setAccountPopover === 'function');
+}
+
 function resolveDrawerWidth() {
   if(typeof document !== 'undefined') {
     const drawerEl = document.getElementById('ugram-bridge-drawer');
@@ -279,16 +287,17 @@ function resolveDrawerWidth() {
 }
 
 function shouldUseOverlay(mmApi = getElectronMultimodalApi()) {
+  const accountMenuNeedsOverlay = Boolean(state.accountMenuOpen) && !supportsAccountPopover(mmApi);
   if(supportsDrawerInset(mmApi)) {
     if(state.isShellHost || state.isolatedShell) {
-      return Boolean(state.accountMenuOpen);
+      return accountMenuNeedsOverlay;
     }
-    return state.activeMode !== 'telegram' && Boolean(state.accountMenuOpen);
+    return state.activeMode !== 'telegram' && accountMenuNeedsOverlay;
   }
   if(state.isShellHost || state.isolatedShell) {
-    return Boolean(state.bridgeOpen || state.accountMenuOpen);
+    return Boolean(state.bridgeOpen || accountMenuNeedsOverlay);
   }
-  return state.activeMode !== 'telegram' && (state.bridgeOpen || state.accountMenuOpen);
+  return state.activeMode !== 'telegram' && (state.bridgeOpen || accountMenuNeedsOverlay);
 }
 
 function cloneAutomationState(source) {
@@ -373,6 +382,7 @@ function getSnapshot() {
     activeMode: state.activeMode,
     isElectronMultimodal: state.isElectronMultimodal,
     isShellHost: state.isShellHost,
+    isPopoverHost: state.isPopoverHost,
     isEmbeddedTelegram: state.isEmbeddedTelegram,
     isolatedShell: state.isolatedShell,
     views: cloneViews(state.views),
@@ -423,6 +433,10 @@ function applyExternalState(remoteState, {silent = false} = {}) {
   }
   if(typeof remoteState.overlayVisible === 'boolean' && remoteState.overlayVisible !== state.overlayVisible) {
     state.overlayVisible = remoteState.overlayVisible;
+    changed = true;
+  }
+  if(typeof remoteState.accountPopoverOpen === 'boolean' && remoteState.accountPopoverOpen !== state.accountMenuOpen) {
+    state.accountMenuOpen = remoteState.accountPopoverOpen;
     changed = true;
   }
   if(typeof remoteState.drawerRightInset === 'number' && remoteState.drawerRightInset !== state.drawerRightInset) {
@@ -590,8 +604,15 @@ function setupBroadcastChannel() {
         return;
       }
 
-      if(msg.type === 'tg-accounts-snapshot' && msg.summary) {
+      if(msg.type === 'shell-toast' && msg.message) {
         if(state.isShellHost) {
+          showToastImpl(msg.message, msg.kind, msg.duration);
+        }
+        return;
+      }
+
+      if(msg.type === 'tg-accounts-snapshot' && msg.summary) {
+        if(state.isShellHost || state.isPopoverHost) {
           applyTelegramAccountsSummary(msg.summary);
         }
         return;
@@ -730,7 +751,7 @@ function bindKeyboardShortcuts() {
 }
 
 async function refreshTelegramAccountsImpl({silent = false} = {}) {
-  if(state.isShellHost) {
+  if(state.isShellHost || state.isPopoverHost) {
     if(state.broadcastChannel) {
       try {
         state.broadcastChannel.postMessage({type: 'tg-accounts-request'});
@@ -771,6 +792,9 @@ async function initImpl(options = {}) {
   state.isElectronMultimodal = Boolean(mmApi);
   if(typeof options?.shellHost === 'boolean') {
     state.isShellHost = options.shellHost;
+  }
+  if(typeof options?.popoverHost === 'boolean') {
+    state.isPopoverHost = options.popoverHost;
   }
   if(typeof options?.embeddedTelegram === 'boolean') {
     state.isEmbeddedTelegram = options.embeddedTelegram;
@@ -852,13 +876,15 @@ async function initImpl(options = {}) {
     state.automationState = loadLocalAutomationState();
   }
 
-  if(!state.isShellHost && automationApi) {
+  if(!state.isShellHost && !state.isPopoverHost && automationApi) {
     void initTelegramAutomationRuntime().catch((err) => {
       console.warn('[ugram-multimodal] failed to initialize Telegram automation runtime', err);
     });
   }
 
-  bindKeyboardShortcuts();
+  if(!state.isPopoverHost) {
+    bindKeyboardShortcuts();
+  }
   state.initialized = true;
   emitState();
   void refreshTelegramAccountsImpl();
@@ -1035,14 +1061,37 @@ function toggleBridgeImpl(force) {
   return next;
 }
 
-function toggleAccountMenuImpl(force) {
+function toggleAccountMenuImpl(force, anchor = null) {
   const next = typeof force === 'boolean' ? force : !state.accountMenuOpen;
+  const mmApi = getElectronMultimodalApi();
   if(next === state.accountMenuOpen) {
+    if(next && anchor && supportsAccountPopover(mmApi)) {
+      void mmApi.setAccountPopover({
+        open: true,
+        ...(Number.isFinite(Number(anchor.x)) ? {x: Math.round(Number(anchor.x))} : {}),
+        ...(Number.isFinite(Number(anchor.y)) ? {y: Math.round(Number(anchor.y))} : {}),
+        ...(Number.isFinite(Number(anchor.width)) && Number(anchor.width) > 0 ? {width: Math.round(Number(anchor.width))} : {}),
+        ...(Number.isFinite(Number(anchor.height)) && Number(anchor.height) > 0 ? {height: Math.round(Number(anchor.height))} : {})
+      });
+    }
     return next;
   }
   state.accountMenuOpen = next;
-  const mmApi = getElectronMultimodalApi();
-  if(supportsDrawerInset(mmApi)) {
+  if(supportsAccountPopover(mmApi)) {
+    if(next) {
+      const payload = {open: true};
+      if(anchor && typeof anchor === 'object') {
+        if(Number.isFinite(Number(anchor.x))) payload.x = Math.round(Number(anchor.x));
+        if(Number.isFinite(Number(anchor.y))) payload.y = Math.round(Number(anchor.y));
+        if(Number.isFinite(Number(anchor.width)) && Number(anchor.width) > 0) payload.width = Math.round(Number(anchor.width));
+        if(Number.isFinite(Number(anchor.height)) && Number(anchor.height) > 0) payload.height = Math.round(Number(anchor.height));
+      }
+      void mmApi.setAccountPopover(payload);
+    } else {
+      void mmApi.setAccountPopover({open: false});
+    }
+    emitState();
+  } else if(supportsDrawerInset(mmApi)) {
     void syncOverlayAndInsetImpl();
     emitState();
   } else {
@@ -1057,6 +1106,26 @@ function toggleAccountMenuImpl(force) {
     void refreshTelegramAccountsImpl();
   }
   return next;
+}
+
+function updateAccountPopoverBoundsImpl(rect) {
+  if(!rect || typeof rect !== 'object') {
+    return;
+  }
+  const mmApi = getElectronMultimodalApi();
+  if(!supportsAccountPopover(mmApi) || !state.accountMenuOpen) {
+    return;
+  }
+  const payload = {open: true};
+  if(Number.isFinite(Number(rect.width)) && Number(rect.width) > 0) {
+    payload.width = Math.round(Number(rect.width));
+  }
+  if(Number.isFinite(Number(rect.height)) && Number(rect.height) > 0) {
+    payload.height = Math.round(Number(rect.height));
+  }
+  if(payload.width || payload.height) {
+    void mmApi.setAccountPopover(payload);
+  }
 }
 
 function resolveAccountMode(mode) {
@@ -1101,7 +1170,7 @@ async function addAccountImpl(mode, labelOrOptions) {
     : (labelOrOptions && typeof labelOrOptions === 'object' ? {...labelOrOptions} : {});
 
   if(targetMode === 'telegram') {
-    if(state.isShellHost && state.broadcastChannel) {
+    if((state.isShellHost || state.isPopoverHost) && state.broadcastChannel) {
       return await sendTelegramAccountRpc('tg-account-add', {options});
     }
     const added = await addTelegramAccount(options);
@@ -1162,7 +1231,7 @@ async function addAccountImpl(mode, labelOrOptions) {
 async function switchAccountImpl(mode, accountId) {
   const targetMode = resolveAccountMode(mode);
   if(targetMode === 'telegram') {
-    if(state.isShellHost && state.broadcastChannel) {
+    if((state.isShellHost || state.isPopoverHost) && state.broadcastChannel) {
       return await sendTelegramAccountRpc('tg-account-switch', {accountId});
     }
     const switched = await switchTelegramAccount(accountId);
@@ -1345,6 +1414,13 @@ async function openExternalViewImpl(mode) {
 }
 
 function showToastImpl(message, kind = 'info', duration = 3200) {
+  if(state.isPopoverHost && message && state.broadcastChannel) {
+    try {
+      state.broadcastChannel.postMessage({type: 'shell-toast', message: String(message), kind, duration});
+    } catch(err) {
+      // Ignore broadcast errors
+    }
+  }
   if(state.toastTimer) {
     clearTimeout(state.toastTimer);
     state.toastTimer = null;
@@ -1846,6 +1922,7 @@ function resetForTestsImpl() {
   state.activeMode = 'telegram';
   state.isElectronMultimodal = false;
   state.isShellHost = false;
+  state.isPopoverHost = false;
   state.isEmbeddedTelegram = false;
   state.isolatedShell = false;
   state.views = createDefaultViews();
@@ -1882,8 +1959,9 @@ export const multimodalController = {
   openBridge: () => toggleBridgeImpl(true),
   closeBridge: () => toggleBridgeImpl(false),
   toggleAccountMenu: (...args) => toggleAccountMenuImpl(...args),
-  openAccountMenu: () => toggleAccountMenuImpl(true),
+  openAccountMenu: (anchor) => toggleAccountMenuImpl(true, anchor),
   closeAccountMenu: () => toggleAccountMenuImpl(false),
+  updateAccountPopoverBounds: (...args) => updateAccountPopoverBoundsImpl(...args),
   listAccounts: (...args) => listAccountsImpl(...args),
   refreshTelegramAccounts: (...args) => refreshTelegramAccountsImpl(...args),
   addAccount: (...args) => addAccountImpl(...args),

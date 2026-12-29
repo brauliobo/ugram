@@ -1,4 +1,4 @@
-import { ObjectUrlRegistry } from '@lib/mainWorker/objectUrlRegistry';
+import {OBJECT_URL_GRACE_LIMIT, ObjectUrlRegistry} from '@lib/mainWorker/objectUrlRegistry';
 const GRACE_TTL = 100;
 function makeRegistry(graceTTL = GRACE_TTL) {
     let nextUrl = 0;
@@ -149,8 +149,8 @@ describe('ObjectUrlRegistry', () => {
         expect(revokeObjectURL).toHaveBeenCalledWith(url);
     });
     it('bounds grace holds by count and revokes the oldest on overflow', () => {
-        const { registry, revokeObjectURL } = makeRegistry();
-        for (let i = 0; i < 257; i++) {
+        const {registry, revokeObjectURL} = makeRegistry();
+        for(let i = 0; i < OBJECT_URL_GRACE_LIMIT + 1; i++) {
             const owner = `thumb:pressure-${i}`;
             const url = `blob:test/pressure-${i}`;
             registry.setSharedOwnerURL(owner, url, 1);
@@ -158,9 +158,9 @@ describe('ObjectUrlRegistry', () => {
         }
         expect(revokeObjectURL).toHaveBeenCalledOnce();
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:test/pressure-0');
-        expect(vi.getTimerCount()).toBe(256);
+        expect(vi.getTimerCount()).toBe(OBJECT_URL_GRACE_LIMIT);
         vi.advanceTimersByTime(GRACE_TTL);
-        expect(revokeObjectURL).toHaveBeenCalledTimes(257);
+        expect(revokeObjectURL).toHaveBeenCalledTimes(OBJECT_URL_GRACE_LIMIT + 1);
     });
     it('bounds grace holds by retained bytes', () => {
         const { registry, revokeObjectURL } = makeRegistry();

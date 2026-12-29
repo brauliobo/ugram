@@ -224,7 +224,7 @@ function installMacOSTitlebarDragRegion(mainWindow) {
   });
 }
 
-function attachWindowServices(mainWindow, {telegramUrl, iconPath = null} = {}) {
+function attachWindowServices(mainWindow, {telegramUrl, shellUrl = null, iconPath = null} = {}) {
   currentAutomationEngine?.destroy();
   currentShareBridge?.destroy();
   currentMultimodal?.destroy();
@@ -241,6 +241,7 @@ function attachWindowServices(mainWindow, {telegramUrl, iconPath = null} = {}) {
     isDev,
     iconPath,
     telegramUrl,
+    shellUrl,
     telegramPreloadPath:         path.join(__dirname, 'preload.js'),
     isAllowedTelegramNavigation: isAllowedAppNavigation,
     servicePreloadPath:          path.join(__dirname, 'servicePreload.js'),
@@ -329,7 +330,7 @@ async function createMainWindow() {
   guardWindowTitle(mainWindow);
 
   installMacOSTitlebarDragRegion(mainWindow);
-  attachWindowServices(mainWindow, {telegramUrl, iconPath: windowIconPath});
+  attachWindowServices(mainWindow, {telegramUrl, shellUrl, iconPath: windowIconPath});
 
   const lockShellZoom = () => {
     mainWindow.webContents.setZoomLevel?.(0);

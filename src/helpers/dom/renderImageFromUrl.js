@@ -1,27 +1,33 @@
 import onMediaLoad from '@helpers/onMediaLoad';
-import { beginLoadedURLLoad, finishLoadedURLLoad, hasLoadedURL } from '@helpers/dom/loadedUrlCache';
+import {beginLoadedURLLoad, finishLoadedURLLoad, forgetLoadedURL, hasLoadedURL} from '@helpers/dom/loadedUrlCache';
+import {isObjectURL} from '@helpers/objectUrlUtils';
 const set = (elem, url) => {
-    if (elem instanceof HTMLImageElement || elem instanceof HTMLVideoElement)
+    if(elem instanceof HTMLImageElement || elem instanceof HTMLVideoElement)
         elem.src = url;
-    else if (elem instanceof SVGImageElement)
+    else if(elem instanceof SVGImageElement)
         elem.setAttributeNS(null, 'href', url);
     else
         elem.style.backgroundImage = 'url(' + url + ')';
 };
 // Intended for blob/data media. Ordinary network URLs need a fresh load event.
 export default function renderImageFromUrl(elem, url, callback, useCache, processImageOnLoad) {
-    if (processImageOnLoad)
+    if(processImageOnLoad)
         useCache = false;
     useCache !== null && useCache !== void 0 ? useCache : (useCache = processImageOnLoad === undefined);
-    if (!url) {
+    if(!url) {
         console.error('renderImageFromUrl: no url?', elem, url);
         callback === null || callback === void 0 ? void 0 : callback(false);
         return false;
     }
     const isVideo = elem instanceof HTMLVideoElement;
-    if (isVideo || (useCache && hasLoadedURL(url))) {
+    if(isVideo || (useCache && hasLoadedURL(url))) {
+        if(!isVideo && elem instanceof HTMLImageElement && isObjectURL(url)) {
+            elem.addEventListener('error', () => {
+                forgetLoadedURL(url);
+            }, {once: true});
+        }
         set(elem, url);
-        if (isVideo) {
+        if(isVideo) {
             return onMediaLoad(elem).then(() => {
                 callback === null || callback === void 0 ? void 0 : callback(true);
                 return true;
@@ -37,7 +43,7 @@ export default function renderImageFromUrl(elem, url, callback, useCache, proces
     const loader = isImage ? elem : new Image();
     const load = beginLoadedURLLoad(url);
     const onLoad = () => {
-        if (!isImage && elem) {
+        if(!isImage && elem) {
             set(elem, url);
         }
         finishLoadedURLLoad(load, true);
@@ -47,8 +53,10 @@ export default function renderImageFromUrl(elem, url, callback, useCache, proces
     };
     const onError = (err) => {
         finishLoadedURLLoad(load, false);
-        if (!err.message.includes('cannot be decoded')) {
-            console.error('Render image from url failed:', err, url, loader, err.message, loader.naturalWidth);
+        forgetLoadedURL(url);
+        const message = err?.message || '';
+        if(!message.includes('cannot be decoded')) {
+            console.error('Render image from url failed:', err, url, loader, message, loader.naturalWidth);
         }
         callback === null || callback === void 0 ? void 0 : callback(false);
         return false;

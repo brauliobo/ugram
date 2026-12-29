@@ -2,18 +2,33 @@ import DEBUG from '@config/debug';
 import formatBytesPure from '@helpers/formatBytesPure';
 import pause from '@helpers/schedulers/pause';
 import commonStateStorage from '@lib/commonStateStorage';
-import {HTTPHeaderNames, watchedCachedStorageNames} from '@lib/constants';
+import {HTTPHeaderNames, oneMonthInSeconds, watchedCachedStorageNames} from '@lib/constants';
 import CacheStorageController from '@lib/files/cacheStorage';
 import {logger} from '@lib/logger';
 export const log = logger('SW-clear-old-cache');
-async function clearOldCacheInWatchedStorages({onStorageError}) {
+export function isPersistentIconOrAvatarRequest(request) {
+    const rawUrl = typeof request === 'string' ? request : request?.url;
+    if(!rawUrl) {
+        return false;
+    }
+    let pathname = rawUrl;
+    try {
+        pathname = new URL(rawUrl, 'https://localhost').pathname;
+    } catch(_error) {
+        // Fallback to raw string check
+    }
+    return pathname.startsWith('/peerPhoto_') || pathname.startsWith('/stickerSetThumb_');
+}
+export async function clearOldCacheInWatchedStorages({onStorageError}) {
     var _b;
     const settings = await commonStateStorage.get('settings');
     const cacheTTLSeconds = settings === null || settings === void 0 ? void 0 : settings.cacheTTL;
     if(typeof cacheTTLSeconds !== 'number' || !cacheTTLSeconds)
         return;
-    const referenceTimeSeconds = Math.floor(Date.now() / 1000 - cacheTTLSeconds);
-    log({referenceTimeSeconds, cacheTTLSeconds});
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const referenceTimeSeconds = nowSeconds - cacheTTLSeconds;
+    const iconReferenceTimeSeconds = nowSeconds - Math.max(cacheTTLSeconds, oneMonthInSeconds);
+    log({referenceTimeSeconds, iconReferenceTimeSeconds, cacheTTLSeconds});
     const collectedResponses = [];
     let totalSize = 0;
     for(const storageName of watchedCachedStorageNames) {
@@ -24,16 +39,25 @@ async function clearOldCacheInWatchedStorages({onStorageError}) {
         try {
             await cacheStorage.minimalBlockingIterateResponses(async({request, cache, response}) => {
                 const cachedTimeSeconds = parseInt(response.headers.get(HTTPHeaderNames.cachedTime)) || 0;
-                if(cachedTimeSeconds < referenceTimeSeconds) { // drops existing entries with no time header
-                    log(`deleteing cache from ${storageName}:`, request.url, {cachedTimeSeconds, referenceTimeSeconds});
+                const isPersistentIcon = isPersistentIconOrAvatarRequest(request);
+                const cutoffSeconds = isPersistentIcon ? iconReferenceTimeSeconds : referenceTimeSeconds;
+                if(cachedTimeSeconds < cutoffSeconds) { // drops existing entries with no time header
+                    log(`deleteing cache from ${storageName}:`, request.url, {cachedTimeSeconds, cutoffSeconds});
                     await cache.delete(request);
                 }
                 else {
                     const contentLength = parseInt(response.headers.get(HTTPHeaderNames.contentLength)) || 0;
                     totalSize += contentLength;
-                    collectedForThisStorage.push({request, response, timeSeconds: cachedTimeSeconds, size: contentLength, storageName});
+                    collectedForThisStorage.push({
+                        request,
+                        response,
+                        timeSeconds: cachedTimeSeconds,
+                        size: contentLength,
+                        storageName,
+                        isPersistentIcon
+                    });
                 }
-});
+            });
             // Pushes when all operations we're successful, otherwise nukes the whole storage (onStorageError)
             collectedResponses.push(...collectedForThisStorage);
         }
@@ -54,7 +78,13 @@ async function clearOldCacheInWatchedStorages({onStorageError}) {
     if(!cacheMaxSize)
         return; // 0 => no limit
     log(`Total size before deletion: ${formatBytesPure(totalSize)}, Max size: ${formatBytesPure(cacheMaxSize)}`);
-    collectedResponses.sort((a, b) => a.timeSeconds - b.timeSeconds);
+    // Evict bulky regular media/stream chunks first; preserve tiny avatars and icon thumbs unless quota requires it.
+    collectedResponses.sort((a, b) => {
+        if(a.isPersistentIcon !== b.isPersistentIcon) {
+            return a.isPersistentIcon ? 1 : -1;
+        }
+        return a.timeSeconds - b.timeSeconds;
+    });
     const toBeDeleted = new Map([
         ['cachedFiles', []],
         ['cachedStreamChunks', []],
@@ -80,12 +110,12 @@ async function clearOldCacheInWatchedStorages({onStorageError}) {
         try {
             await cacheStorage.timeoutOperation(async(cache) => {
                 await Promise.all(collectedResponses.map(({request}) => cache.delete(request)));
-});
+            });
         }
         finally {
             cacheStorage.forget();
         }
-}));
+    }));
 }
 const seconds = 1000;
 const minutes = 60 * seconds;

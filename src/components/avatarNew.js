@@ -11,6 +11,7 @@ import getPeerInitials from '@components/wrappers/getPeerInitials';
 import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
 import getPreviewURLFromBytes from '@helpers/bytes/getPreviewURLFromBytes';
+import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import classNames from '@helpers/string/classNames';
 import Icon from '@components/icon';
@@ -218,6 +219,9 @@ export function AvatarNew(inputProps = {}) {
   let activeImageToken = 0;
   let strippedThumbToken = 0;
   let strippedThumb;
+  let renderedImageUrl;
+  let renderedImageEl;
+  let renderedImageLoaded = false;
   let manualIcon;
   let manualColor;
   let manualState = {};
@@ -233,19 +237,52 @@ export function AvatarNew(inputProps = {}) {
     readyThumbPromise.resolve();
   };
 
+  const resetRenderedImage = () => {
+    renderedImageUrl = undefined;
+    renderedImageEl = undefined;
+    renderedImageLoaded = false;
+  };
+
   const renderMedia = (url, token) => {
     if(!url || token !== activeImageToken || disposed) return;
+    if(renderedImageEl && renderedImageUrl === url) {
+      if(strippedThumb && !renderedImageLoaded) {
+        element.append(strippedThumb);
+      }
+      element.append(renderedImageEl);
+      if(renderedImageLoaded) {
+        resolveReady();
+      }
+      return;
+    }
     const image = document.createElement('img');
     image.className = classNames('avatar-photo', 'identity-circle__fill', !props.noFadeIn && 'fade-in');
     image.alt = '';
+    renderedImageUrl = url;
+    renderedImageEl = image;
+    renderedImageLoaded = false;
+    if(strippedThumb) {
+      element.append(strippedThumb);
+    }
     element.append(image);
+    let reportedFailure = false;
+    const handleImageFailure = () => {
+      if(reportedFailure || token !== activeImageToken || disposed || renderedImageEl !== image) return;
+      reportedFailure = true;
+      forgetLoadedURL(url);
+      resetRenderedImage();
+      controller?.imageFailed(new Error('Avatar image failed to render'));
+    };
+    image.addEventListener('error', handleImageFailure, {once: true});
     Promise.resolve(renderImageFromUrlPromise(image, url, props.useCache, props.processImageOnLoad)).then((rendered) => {
-      if(token !== activeImageToken || disposed) return;
+      if(token !== activeImageToken || disposed || renderedImageEl !== image) return;
       if(!rendered) {
-        controller?.imageFailed(new Error('Avatar image failed to render'));
+        handleImageFailure();
         return;
       }
+      renderedImageLoaded = true;
       image.classList.remove('fade-in');
+      strippedThumb?.remove();
       resolveReady();
     });
   };
@@ -262,7 +299,9 @@ export function AvatarNew(inputProps = {}) {
     Promise.resolve(renderImageFromUrlPromise(image, getPreviewURLFromBytes(photo.stripped_thumb), props.useCache, props.processImageOnLoad)).then((rendered) => {
       if(token !== activeImageToken || disposed) return;
       if(rendered) {
-        renderSnapshot();
+        if(!snapshot.imageUrl || snapshot.imageError || !renderedImageLoaded) {
+          renderSnapshot();
+        }
         if(!snapshot.imageUrl) resolveReady();
       }
     });
@@ -272,7 +311,7 @@ export function AvatarNew(inputProps = {}) {
     if(disposed) return;
     const color = manualColor || snapshot.color;
     const icon = manualIcon || snapshot.icon;
-    const hasMedia = !!snapshot.imageUrl || !!strippedThumb || !!snapshot.videoUrl || !!topicIcon;
+    const hasMedia = !!(snapshot.imageUrl && !snapshot.imageError) || !!strippedThumb || !!snapshot.videoUrl || !!topicIcon;
     const relative = hasMedia || !!manualState.abbreviature || !!snapshot.subscribed;
     element.dataset.color = color || '';
     element.classList.toggle('is-forum', !!(manualState.forum ?? snapshot.forum));
@@ -283,14 +322,18 @@ export function AvatarNew(inputProps = {}) {
     element.replaceChildren();
     const target = element;
     if(icon) {
+      resetRenderedImage();
       target.append(Icon(icon, 'avatar-icon', 'identity-circle__content', `avatar-icon-${icon}`));
     } else if(topicIcon) {
+      resetRenderedImage();
       target.append(topicIcon);
     } else if(snapshot.imageUrl && !snapshot.imageError) {
       renderMedia(snapshot.imageUrl, activeImageToken);
     } else if(strippedThumb) {
+      resetRenderedImage();
       target.append(strippedThumb);
     } else {
+      resetRenderedImage();
       const abbreviation = document.createElement('span');
       abbreviation.className = 'avatar-abbreviation identity-circle__content';
       appendContent(abbreviation, manualState.abbreviature || getInitialsForAvatar(props, snapshot));
@@ -305,6 +348,9 @@ export function AvatarNew(inputProps = {}) {
       video.muted = true;
       video.playsInline = true;
       video.preload = 'auto';
+      video.addEventListener('error', () => {
+        if(!disposed) controller?.videoFailed(new Error('Avatar video failed to play'));
+      }, {once: true});
       if(snapshot.videoStartTs) video.addEventListener('loadedmetadata', () => { video.currentTime = snapshot.videoStartTs; });
       target.append(video);
     }
@@ -347,10 +393,16 @@ export function AvatarNew(inputProps = {}) {
 
   const render = async(nextProps) => {
     if(disposed) return;
-    if(nextProps) Object.assign(props, nextProps);
+    if(nextProps) {
+      Object.assign(props, nextProps);
+      if('peerId' in nextProps) {
+        element.dataset.peerId = props.peerId === undefined ? '' : String(props.peerId);
+      }
+    }
     activeImageToken++;
     strippedThumb = undefined;
     strippedThumbToken = 0;
+    resetRenderedImage();
     if(props.asAllChats) {
       setManualState({icon: 'round_chats_filled'});
       resolveReady();

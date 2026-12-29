@@ -4,8 +4,14 @@ import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import rootScope from '@lib/rootScope';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
+
+const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
+const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
+const MAX_LOAD_RETRY_ATTEMPTS = 2;
+const LOAD_RETRY_BASE_DELAY_MS = 1000;
 
 function getPeerName(peer) {
   return peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ');
@@ -13,6 +19,20 @@ function getPeerName(peer) {
 
 function getInitials(peer) {
   return getAbbreviation(getPeerName(peer)).text;
+}
+
+function peerMatchesPeerId(peer, peerId) {
+  if(!peer || peerId === undefined || peerId === null) {
+    return false;
+  }
+  const numericId = peer.id;
+  if(numericId === undefined || numericId === null) {
+    return false;
+  }
+  if(peer._ === 'user') {
+    return typeof peerId.isUser === 'function' ? peerId.isUser() && peerId.toUserId() === numericId : peerId === numericId;
+  }
+  return typeof peerId.isUser === 'function' ? !peerId.isUser() && peerId.toChatId() === numericId : Math.abs(Number(peerId)) === Math.abs(Number(numericId));
 }
 
 function initialSnapshot(options) {
@@ -56,12 +76,21 @@ export function createSessionAvatarController(options, dependencies = {}) {
   const managers = dependencies.managers || rootScope.managers;
   const myId = dependencies.myId ?? rootScope.myId;
   const pin = dependencies.pinObjectURL || pinObjectURL;
+  const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
   const middlewareHelper = createChildMiddlewareHelper(options.middleware);
   const listeners = new Set();
   const rootListeners = [];
   let disposed = false;
   let generation = 0;
   let unpinVideo;
+  let currentPhoto;
+  let currentPhotoId;
+  let imageRecoveryAttempts = 0;
+  let videoRecoveryAttempts = 0;
+  let recoveringImage = false;
+  let recoveringVideo = false;
+  let loadRetryAttempts = 0;
+  let retryTimer;
   let snapshot = initialSnapshot(options);
 
   function publish(patch) {
@@ -69,6 +98,13 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     snapshot = {...snapshot, ...patch};
     listeners.forEach((listener) => listener(snapshot));
+  }
+
+  function clearRetryTimer() {
+    if(retryTimer !== undefined) {
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
+    }
   }
 
   function clearVideoPin() {
@@ -80,7 +116,15 @@ export function createSessionAvatarController(options, dependencies = {}) {
     clearVideoPin();
     if(url)
       unpinVideo = pin(url);
-    publish({videoStartTs: startTs || 0, videoUrl: url});
+    publish({videoError: undefined, videoStartTs: startTs || 0, videoUrl: url});
+  }
+
+  function resolvePeer(preferLive = false) {
+    const livePeer = avatarProxy.getPeer?.(options.peerId);
+    if(preferLive && peerMatchesPeerId(livePeer, options.peerId)) {
+      return livePeer;
+    }
+    return options.peer || livePeer;
   }
 
   function matchesPeer(value) {
@@ -91,6 +135,22 @@ export function createSessionAvatarController(options, dependencies = {}) {
   function listen(name, listener) {
     eventSource.addEventListener(name, listener);
     rootListeners.push([name, listener]);
+  }
+
+  function scheduleLoadRetry(token) {
+    if(disposed || loadRetryAttempts >= MAX_LOAD_RETRY_ATTEMPTS) {
+      return;
+    }
+    clearRetryTimer();
+    const attempt = ++loadRetryAttempts;
+    const delay = retryDelayMs * attempt;
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      if(disposed || token !== generation) {
+        return;
+      }
+      void refresh({isRetry: true});
+    }, delay);
   }
 
   async function loadVideo(photo, token, middleware) {
@@ -110,11 +170,21 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
   }
 
-  async function refresh() {
+  async function refresh({isRetry = false, preferLivePeer = false} = {}) {
     const token = ++generation;
+    clearRetryTimer();
+    if(!isRetry) {
+      loadRetryAttempts = 0;
+    }
+    imageRecoveryAttempts = 0;
+    videoRecoveryAttempts = 0;
+    recoveringImage = false;
+    recoveringVideo = false;
     middlewareHelper.clean();
     const middleware = middlewareHelper.get();
     clearVideoPin();
+    currentPhoto = undefined;
+    currentPhotoId = undefined;
     snapshot = initialSnapshot(options);
 
     if(options.savedMessages && options.peerId === myId) {
@@ -130,7 +200,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
 
-    const peer = options.peer || avatarProxy.getPeer(options.peerId);
+    const peer = resolvePeer(preferLivePeer);
     const label = getPeerName(peer) || 'Avatar';
     if(options.peerId?.isUser() && peer?.pFlags?.deleted) {
       publish({color: 'archive', icon: 'deletedaccount', label, loading: false});
@@ -147,6 +217,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     const photo = getPeerPhoto(photoPeer || peer);
+    currentPhoto = photo;
+    currentPhotoId = photo?.photo_id;
     publish({
       color: getPeerAvatarColorByPeer(peer),
       forum: !!peer?.pFlags?.forum,
@@ -166,11 +238,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
         return;
       if(!url)
         throw new Error('Avatar photo returned no URL');
-      publish({imageUrl: url, loading: false});
+      loadRetryAttempts = 0;
+      publish({error: undefined, imageError: false, imageUrl: url, loading: false});
       void loadVideo(photo, token, middleware);
     } catch(error) {
-      if(token === generation && middleware())
+      if(token === generation && middleware()) {
         publish({error, loading: false});
+        scheduleLoadRetry(token);
+      }
     }
   }
 
@@ -180,12 +255,100 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function imageFailed(error) {
-    publish({error: error instanceof Error ? error : new Error('Avatar image failed'), imageError: true});
+    const normalizedError = error instanceof Error ? error : new Error('Avatar image failed');
+    const failedUrl = snapshot.imageUrl;
+    const photo = currentPhoto;
+    const token = generation;
+    const middleware = middlewareHelper.get();
+    if(
+      !disposed &&
+      typeof avatarProxy.invalidateAvatar === 'function' &&
+      failedUrl &&
+      photo &&
+      !recoveringImage &&
+      imageRecoveryAttempts < MAX_IMAGE_RECOVERY_ATTEMPTS
+    ) {
+      const attempt = imageRecoveryAttempts++;
+      recoveringImage = true;
+      void (async() => {
+        try {
+          await avatarProxy.invalidateAvatar(options.peerId, 'photo_small', failedUrl, {
+            dropDiskCache: attempt > 0,
+            photo
+          });
+          if(disposed || token !== generation || !middleware()) {
+            return;
+          }
+          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_small'));
+          if(disposed || token !== generation || !middleware()) {
+            return;
+          }
+          recoveringImage = false;
+          if(nextUrl && nextUrl !== failedUrl) {
+            publish({error: undefined, imageError: false, imageUrl: nextUrl, loading: false});
+            return;
+          }
+          publish({error: normalizedError, imageError: true, loading: false});
+        } catch(recoveryError) {
+          recoveringImage = false;
+          if(!disposed && token === generation && middleware()) {
+            publish({
+              error: recoveryError instanceof Error ? recoveryError : normalizedError,
+              imageError: true,
+              loading: false
+            });
+            scheduleLoadRetry(token);
+          }
+        }
+      })();
+      return;
+    }
+    publish({error: normalizedError, imageError: true, loading: false});
   }
 
   function videoFailed(error) {
+    const normalizedError = error instanceof Error ? error : new Error('Avatar video failed');
+    const failedUrl = snapshot.videoUrl;
+    const photo = currentPhoto;
+    const token = generation;
+    const middleware = middlewareHelper.get();
     clearVideoPin();
-    publish({videoError: error instanceof Error ? error : new Error('Avatar video failed'), videoUrl: undefined});
+    if(
+      !disposed &&
+      typeof avatarProxy.invalidateAvatar === 'function' &&
+      failedUrl &&
+      photo &&
+      !recoveringVideo &&
+      videoRecoveryAttempts < MAX_VIDEO_RECOVERY_ATTEMPTS
+    ) {
+      videoRecoveryAttempts++;
+      recoveringVideo = true;
+      void (async() => {
+        try {
+          await avatarProxy.invalidateAvatar(options.peerId, 'photo_video', failedUrl, {photo});
+          if(disposed || token !== generation || !middleware()) {
+            return;
+          }
+          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_video'));
+          if(disposed || token !== generation || !middleware()) {
+            return;
+          }
+          recoveringVideo = false;
+          if(nextUrl && nextUrl !== failedUrl) {
+            setVideoUrl(nextUrl, snapshot.videoStartTs);
+            return;
+          }
+          publish({videoError: normalizedError, videoUrl: undefined});
+        } catch(recoveryError) {
+          recoveringVideo = false;
+          if(!disposed && token === generation && middleware()) {
+            publish({videoError: recoveryError instanceof Error ? recoveryError : normalizedError, videoUrl: undefined});
+          }
+        }
+      })();
+      return;
+    }
+    publish({videoError: normalizedError, videoUrl: undefined});
   }
 
   function dispose() {
@@ -193,6 +356,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     disposed = true;
     generation++;
+    clearRetryTimer();
     clearVideoPin();
     rootListeners.forEach(([name, listener]) => eventSource.removeEventListener(name, listener));
     rootListeners.length = 0;
@@ -202,11 +366,35 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
   const refreshMatchingPeer = (value) => {
     if(matchesPeer(value))
-      void refresh();
+      void refresh({preferLivePeer: true});
   };
+  const onPeerCacheUpdate = (value) => {
+    if(value !== undefined && !matchesPeer(value)) {
+      return;
+    }
+    const peer = resolvePeer(true);
+    const nextPhoto = getPeerPhoto(peer);
+    const nextPhotoId = nextPhoto?.photo_id;
+    const needsRecovery = snapshot.hasPhoto && (!snapshot.imageUrl || snapshot.imageError || !!snapshot.error);
+    const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);
+    if(photoChanged || needsRecovery) {
+      void refresh({preferLivePeer: true});
+    }
+  };
+  const onConnectionStatusChange = (status) => {
+    if(status?.status !== ConnectionStatus.Connected) {
+      return;
+    }
+    if(snapshot.hasPhoto && (!snapshot.imageUrl || snapshot.imageError || snapshot.error)) {
+      void refresh({preferLivePeer: true});
+    }
+  };
+
   listen('avatar_update', refreshMatchingPeer);
   listen('peer_title_edit', refreshMatchingPeer);
   listen('peer_full_update', refreshMatchingPeer);
+  listen('peer_cache_update', onPeerCacheUpdate);
+  listen('connection_status_change', onConnectionStatusChange);
 
   return {
     dispose,

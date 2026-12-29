@@ -103,6 +103,7 @@ function createHarness(options = {}) {
       this.setVisible = vi.fn((vis) => {
         this.visible = vis;
       });
+      this.setBackgroundColor = vi.fn();
       createdViews.push(this);
     }
   }
@@ -1079,6 +1080,61 @@ describe('Electron multi-modal shell', () => {
     });
     expect(homePrev).toHaveBeenCalledOnce();
     expect(xWc.loadURL).toHaveBeenCalledWith('https://x.com/home');
+
+    shell.destroy();
+  });
+
+  it('floats the account switcher popover over the active workspace without hiding or unmounting it', async() => {
+    const {childViews, createdViews, mainWebContents, shell} = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html',
+      shellUrl:    'http://localhost:18181/shell.html'
+    });
+
+    const tgView = createdViews[0];
+    expect(childViews).toEqual([tgView]);
+    expect(tgView.visible).toBe(true);
+
+    // Opening the account popover keeps Telegram mounted and visible underneath,
+    // mounts the transparent popover WebContentsView on top, and loads ?popover=accounts
+    const openedState = shell.setAccountPopover({open: true, x: 248, y: 38, width: 304, height: 196});
+    expect(openedState.accountPopoverOpen).toBe(true);
+    expect(openedState.overlayVisible).toBe(false);
+    expect(createdViews).toHaveLength(2);
+    const popoverView = createdViews[1];
+    expect(popoverView.setBackgroundColor).toHaveBeenCalledWith('#00000000');
+    expect(popoverView.webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/shell.html?popover=accounts');
+    expect(childViews).toEqual([tgView, popoverView]);
+    expect(tgView.visible).toBe(true);
+    expect(popoverView.visible).toBe(true);
+    expect(popoverView.bounds).toEqual({x: 248, y: 38, width: 304, height: 196});
+    expect(popoverView.webContents.focus).toHaveBeenCalledOnce();
+
+    // Resizing the popover updates height while preserving x/y and keeping Telegram mounted
+    shell.setAccountPopover({open: true, width: 304, height: 240});
+    expect(popoverView.bounds).toEqual({x: 248, y: 38, width: 304, height: 240});
+    expect(tgView.visible).toBe(true);
+
+    // Blurring popover when mainWindow.webContents (ShellBar) is focused does NOT prematurely close it
+    mainWebContents.isFocused = vi.fn(() => true);
+    popoverView.webContents.emit('blur');
+    expect(shell.getState().accountPopoverOpen).toBe(true);
+
+    // Focusing the Telegram workspace view closes the popover without affecting Telegram
+    tgView.webContents.emit('focus');
+    expect(shell.getState().accountPopoverOpen).toBe(false);
+    expect(childViews).toEqual([tgView]);
+    expect(popoverView.visible).toBe(false);
+    expect(tgView.visible).toBe(true);
+
+    // Reopening reuses the same popover WebContentsView without creating a new one
+    shell.setAccountPopover({open: true, x: 260, y: 38, width: 304, height: 180});
+    expect(createdViews).toHaveLength(2);
+    expect(childViews).toEqual([tgView, popoverView]);
+
+    // Switching mode auto-closes the popover cleanly
+    await shell.switchMode('x');
+    expect(shell.getState().accountPopoverOpen).toBe(false);
+    expect(popoverView.visible).toBe(false);
 
     shell.destroy();
   });

@@ -136,9 +136,13 @@ export class AppDownloadManager {
             return deferred;
         deferred = this.getNewDeferred(fileName, type);
         getPromise().then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
-        if (type === 'url') {
+        if(type === 'url') {
             const urlDeferred = deferred;
             urlDeferred.then((url) => {
+                if(!url) {
+                    this.clearDownload(fileName, type);
+                    return;
+                }
                 urlDeferred.resolvedObjectURL = url;
             }, noop);
         }

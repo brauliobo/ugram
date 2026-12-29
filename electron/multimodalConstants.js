@@ -4,6 +4,9 @@ const MULTIMODAL_MODES = ['telegram', 'x', 'whatsapp', 'reddit'];
 const SHELL_TARGET = 'shell';
 const DEFAULT_SHELL_BAR_HEIGHT = 38;
 const DEFAULT_DRAWER_WIDTH = 400;
+const ACCOUNT_POPOVER_WIDTH = 304;
+const ACCOUNT_POPOVER_MIN_HEIGHT = 120;
+const ACCOUNT_POPOVER_MAX_HEIGHT = 440;
 const SHARE_TARGETS = [...MULTIMODAL_MODES, 'bridge'];
 const VALID_SHARE_TARGETS = new Set(SHARE_TARGETS);
 const DEFAULT_ACCOUNT_ID = 'default';
@@ -51,6 +54,7 @@ const MULTIMODAL_CHANNELS = {
   setBounds:         'ugram-multimodal-set-bounds',
   setOverlayVisible: 'ugram-multimodal-set-overlay-visible',
   setDrawerInset:    'ugram-multimodal-set-drawer-inset',
+  setAccountPopover: 'ugram-multimodal-set-account-popover',
   navigate:          'ugram-multimodal-navigate',
   reload:            'ugram-multimodal-reload',
   goBack:            'ugram-multimodal-go-back',
@@ -241,6 +245,9 @@ function formatShareText(item) {
 }
 
 module.exports = {
+  ACCOUNT_POPOVER_MAX_HEIGHT,
+  ACCOUNT_POPOVER_MIN_HEIGHT,
+  ACCOUNT_POPOVER_WIDTH,
   AUTOMATION_CHANNELS,
   BRIDGE_CHANNELS,
   clampBounds,

@@ -26,7 +26,11 @@ import pushSingleManager from '@appManagers/pushSingleManager';
 import { createBroadcastChannelWrapper } from '@lib/broadcastChannelWrapper';
 import { unversionedMainBroadcastChannelName } from '@config/broadcastChannel';
 import objectUrlRegistry from '@lib/mainWorker/objectUrlRegistry';
-import SharedObjectUrlCache, { resetSharedObjectURLCaches } from '@lib/mainWorker/sharedObjectUrlCache';
+import SharedObjectUrlCache, {
+    resetSharedObjectURLCaches,
+    SHARED_OBJECT_URL_CACHE_LIMITS,
+    touchSharedObjectURLs
+} from '@lib/mainWorker/sharedObjectUrlCache';
 const log = logger('MTPROTO');
 // let haveState = false;
 // pass isMaster=false so the non-master singleton lookup is correct when this
@@ -35,10 +39,10 @@ const log = logger('MTPROTO');
 const port = new MTProtoMessagePort(false);
 const backgroundObjectURLCache = new SharedObjectUrlCache({
     getOwner: (owner) => owner,
-    maxBytes: 32 * 1024 * 1024,
-    maxURLs: 16,
+    maxBytes: SHARED_OBJECT_URL_CACHE_LIMITS.backgrounds.maxBytes,
+    maxURLs: SHARED_OBJECT_URL_CACHE_LIMITS.backgrounds.maxURLs,
     onEvict: (owner, url) => {
-        port.invokeExceptSource('sharedObjectURLUpdated', { owner, previousUrl: url });
+        port.invokeExceptSource('sharedObjectURLUpdated', {owner, previousUrl: url});
     }
 });
 const mainBroadcastChannel = createBroadcastChannelWrapper(unversionedMainBroadcastChannelName);
@@ -112,6 +116,9 @@ port.addMultipleEventsListeners({
     },
     updateObjectURLPins: (updates, source) => {
         objectUrlRegistry.updateObjectURLPins(updates, source);
+    },
+    touchSharedObjectURLs: (urls) => {
+        touchSharedObjectURLs(urls);
     },
     createSharedObjectURL: ({ blob, owner }) => {
         return backgroundObjectURLCache.getOrCreate(owner, blob);
@@ -262,6 +269,7 @@ const onTabConnect = (source) => {
                 const accountNumber = key;
                 try {
                     managers[accountNumber].thumbsStorage.mirrorAll(source);
+                    managers[accountNumber].appAvatarsManager.mirrorAll(source);
                     managers[accountNumber].appPeersManager.mirrorAllPeers(source);
                     managers[accountNumber].appMessagesManager.mirrorAllMessages(source);
                 } catch(err) {

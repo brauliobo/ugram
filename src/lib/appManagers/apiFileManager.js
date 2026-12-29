@@ -633,13 +633,13 @@ export class ApiFileManager extends AppManager {
         }
         getFile(cacheFileName).then(async(blob) => {
             checkCancel();
-            // if(blob.size < size) {
-            //   if(!options.onlyCache) {
-            //     await this.delete(cacheFileName);
-            //     checkCancel();
-            //   }
-            //   throw makeError('NO_ENTRY_FOUND');
-            // }
+            if(!blob || blob.size === 0) {
+                if(!options.onlyCache) {
+                    await this.delete(cacheFileName).catch(noop);
+                    checkCancel();
+                }
+                throw makeError('NO_ENTRY_FOUND');
+            }
             if (downloadPrepared) {
                 const writer = downloadPrepared.writer = downloadPrepared.getWriter();
                 checkCancel();
@@ -799,18 +799,43 @@ export class ApiFileManager extends AppManager {
         return promise;
     }
     downloadMediaURL(options) {
-        const { media, thumb } = options;
-        const cacheContext = this.thumbsStorage.getCacheContext(media, thumb === null || thumb === void 0 ? void 0 : thumb.type);
-        if ((thumb ? (cacheContext.downloaded >= ('size' in thumb ? thumb.size : 0)) : true) && cacheContext.url) {
+        const {media, thumb, forceReload, dropDiskCache} = options;
+        const thumbType = thumb === null || thumb === void 0 ? void 0 : thumb.type;
+        if(forceReload) {
+            this.thumbsStorage.invalidateMediaCacheContext(media, thumbType);
+        }
+        const cacheContext = this.thumbsStorage.getCacheContext(media, thumbType);
+        if(!forceReload && (thumb ? (cacheContext.downloaded >= ('size' in thumb ? thumb.size : 0)) : true) && cacheContext.url) {
             return Promise.resolve(cacheContext.url);
         }
-        return this.downloadMedia(options).then((blob) => {
-            let cacheContext = this.thumbsStorage.getCacheContext(media, thumb === null || thumb === void 0 ? void 0 : thumb.type);
-            if (!cacheContext.downloaded || !cacheContext.url || cacheContext.downloaded < blob.size) {
+        const prepare = dropDiskCache ?
+            this.delete(getDownloadMediaDetails(options).fileName).catch(noop) :
+            Promise.resolve();
+        return prepare.then(() => this.downloadMedia(options)).then((blob) => {
+            let cacheContext = this.thumbsStorage.getCacheContext(media, thumbType);
+            if(!cacheContext.downloaded || !cacheContext.url || cacheContext.downloaded < blob.size) {
                 cacheContext = this.thumbsStorage.setCacheContextBlob(media, cacheContext.type, blob, blob.size);
             }
             return cacheContext.url;
         });
+    }
+    async invalidateMediaURL(options) {
+        const {media, thumb, expectedUrl, dropDiskCache} = options || {};
+        if(!media) {
+            return;
+        }
+        const thumbType = thumb === null || thumb === void 0 ? void 0 : thumb.type;
+        this.thumbsStorage.invalidateMediaCacheContext(media, thumbType, expectedUrl);
+        if(dropDiskCache) {
+            try {
+                const {fileName} = getDownloadMediaDetails(options);
+                if(fileName) {
+                    await this.delete(fileName).catch(noop);
+                }
+            } catch(_error) {
+                // Ignore invalid media options when purging disk cache
+            }
+        }
     }
     downloadMediaVoid(options) {
         return this.downloadMedia(options).then(noop);

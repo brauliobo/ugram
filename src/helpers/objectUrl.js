@@ -3,15 +3,35 @@ import { isObjectURL } from '@helpers/objectUrlUtils';
 import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
 import Modes from '@config/modes';
 let pendingPinUpdates = [];
+let pendingTouchURLs = new Set();
+let touchFlushScheduled = false;
 function queuePinUpdate(update) {
     pendingPinUpdates.push(update);
-    if (pendingPinUpdates.length > 1) {
+    if(pendingPinUpdates.length > 1) {
         return;
     }
     queueMicrotask(() => {
         const updates = pendingPinUpdates;
         pendingPinUpdates = [];
         apiManagerProxy.invokeVoid('updateObjectURLPins', updates);
+    });
+}
+export function touchSharedObjectURL(url) {
+    if(!isObjectURL(url) || Modes.noObjectUrlRevoke || typeof apiManagerProxy.invokeVoid !== 'function') {
+        return;
+    }
+    pendingTouchURLs.add(url);
+    if(touchFlushScheduled) {
+        return;
+    }
+    touchFlushScheduled = true;
+    queueMicrotask(() => {
+        const urls = [...pendingTouchURLs];
+        pendingTouchURLs = new Set();
+        touchFlushScheduled = false;
+        if(urls.length) {
+            apiManagerProxy.invokeVoid('touchSharedObjectURLs', urls);
+        }
     });
 }
 export function createObjectURL(blob) {

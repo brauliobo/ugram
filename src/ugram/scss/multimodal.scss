@@ -300,6 +300,20 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   &[hidden] {
     display: none;
   }
+
+  &--popover {
+    position: relative;
+    top: var(--ds-space-0);
+    left: var(--ds-space-0);
+    margin: var(--ds-space-1) var(--ds-space-3) var(--ds-space-4);
+    max-width: calc(100vw - var(--ds-space-6));
+  }
+}
+
+html.is-ugram-popover-host,
+html.is-ugram-popover-host body {
+  background: transparent;
+  overflow: hidden;
 }
 
 .ugram-account-menu__header {

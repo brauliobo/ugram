@@ -14,6 +14,7 @@ const MULTIMODAL_CHANNELS = {
   setBounds:         'ugram-multimodal-set-bounds',
   setOverlayVisible: 'ugram-multimodal-set-overlay-visible',
   setDrawerInset:    'ugram-multimodal-set-drawer-inset',
+  setAccountPopover: 'ugram-multimodal-set-account-popover',
   navigate:          'ugram-multimodal-navigate',
   reload:            'ugram-multimodal-reload',
   goBack:            'ugram-multimodal-go-back',
@@ -62,6 +63,7 @@ const PIP_CHANNELS = {
 
 const platform = process.platform;
 const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
+const isPopoverView = Array.isArray(process.argv) && process.argv.includes('--ugram-popover');
 
 function subscribe(channel, listener) {
   if(typeof listener !== 'function') {
@@ -78,7 +80,7 @@ contextBridge.exposeInMainWorld('electronHelpers', {
   setContentProtection: (enabled) => ipcRenderer.send('ugram-content-protection', !!enabled),
   windowControls:       Object.freeze({
     platform,
-    isCustomWindow: platform !== 'darwin' && !isEmbeddedTelegramView,
+    isCustomWindow: platform !== 'darwin' && !isEmbeddedTelegramView && !isPopoverView,
     close:          () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.close),
     minimize:       () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.minimize),
     toggleMaximize: () => ipcRenderer.send(WINDOW_SHELL_CHANNELS.toggleMaximize)
@@ -105,6 +107,18 @@ contextBridge.exposeInMainWorld('electronHelpers', {
         : !!visibleOrOptions
     ),
     setDrawerInset:    (rightInset) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.setDrawerInset, Number(rightInset) || 0),
+    setAccountPopover: (options) => ipcRenderer.invoke(
+      MULTIMODAL_CHANNELS.setAccountPopover,
+      options && typeof options === 'object'
+        ? {
+          ...(options.open !== undefined ? {open: !!options.open} : {}),
+          ...(options.x !== undefined ? {x: Number(options.x) || 0} : {}),
+          ...(options.y !== undefined ? {y: Number(options.y) || 0} : {}),
+          ...(options.width !== undefined ? {width: Number(options.width) || 0} : {}),
+          ...(options.height !== undefined ? {height: Number(options.height) || 0} : {})
+        }
+        : {open: !!options}
+    ),
     navigate:          (target, url) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.navigate, {target, url}),
     reload:            (target, options) => ipcRenderer.invoke(
       MULTIMODAL_CHANNELS.reload,

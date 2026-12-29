@@ -5,12 +5,17 @@ import multimodalController from '@/ugram/multimodal/controller';
 
 const props = defineProps({
   snap: {type: Object, required: true},
-  anchorEl: {type: Object, default: null}
+  anchorEl: {type: Object, default: null},
+  popoverMode: {type: Boolean, default: false}
 });
+
+const POPOVER_PADDING_X = 24;
+const POPOVER_PADDING_Y = 20;
 
 const menuRef = ref(null);
 const editingAccountId = ref(null);
 const menuLeft = ref('');
+let resizeObserver = null;
 
 const isOpen = computed(() => Boolean(props.snap.accountMenuOpen));
 const activeMode = computed(() => props.snap.activeMode || 'telegram');
@@ -26,7 +31,7 @@ const activeAccountId = computed(() => (
 const canAddAccount = computed(() => (
   activeMode.value === 'telegram' ? viewInfo.value.canAddAccount !== false : true
 ));
-const menuStyle = computed(() => (menuLeft.value ? {left: menuLeft.value} : undefined));
+const menuStyle = computed(() => (!props.popoverMode && menuLeft.value ? {left: menuLeft.value} : undefined));
 
 function isRenamable(acc) {
   return acc.renamable !== false;
@@ -37,6 +42,7 @@ function isRemovable(acc) {
 }
 
 function updateMenuPosition() {
+  if(props.popoverMode) return;
   const rect = props.anchorEl?.getBoundingClientRect?.();
   if(rect && rect.width > 0) {
     const maxLeft = Math.max(8, (window.innerWidth || 1024) - 296);
@@ -44,11 +50,32 @@ function updateMenuPosition() {
   }
 }
 
+function syncPopoverSize() {
+  if(!props.popoverMode || !isOpen.value) return;
+  const el = menuRef.value;
+  if(!el) return;
+  const rect = el.getBoundingClientRect?.();
+  if(!rect || rect.width <= 0 || rect.height <= 0) return;
+  multimodalController.updateAccountPopoverBounds({
+    width: Math.ceil(rect.width) + POPOVER_PADDING_X,
+    height: Math.ceil(rect.height) + POPOVER_PADDING_Y
+  });
+}
+
 watch(isOpen, (open) => {
   if(open) {
     updateMenuPosition();
+    if(props.popoverMode) {
+      void nextTick(syncPopoverSize);
+    }
   } else {
     editingAccountId.value = null;
+  }
+});
+
+watch([visibleAccounts, editingAccountId, canAddAccount], () => {
+  if(props.popoverMode && isOpen.value) {
+    void nextTick(syncPopoverSize);
   }
 });
 
@@ -139,11 +166,20 @@ function onDocumentKeyDown(event) {
 onMounted(() => {
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('keydown', onDocumentKeyDown);
+  if(props.popoverMode && typeof ResizeObserver === 'function' && menuRef.value) {
+    resizeObserver = new ResizeObserver(() => syncPopoverSize());
+    resizeObserver.observe(menuRef.value);
+    void nextTick(syncPopoverSize);
+  }
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick);
   document.removeEventListener('keydown', onDocumentKeyDown);
+  if(resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
 });
 </script>
 
@@ -152,6 +188,7 @@ div#ugram-account-menu.ugram-account-menu(
   ref="menuRef"
   role="menu"
   aria-label="Platform Accounts"
+  :class="{'ugram-account-menu--popover': popoverMode}"
   :hidden="!isOpen"
   :style="menuStyle"
 )

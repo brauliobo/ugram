@@ -26,8 +26,12 @@ export function getPreviewBytesFromURL(url) {
 }
 export default function getPreviewURLFromBytes(bytes, isSticker = false) {
     let arr;
-    if (!isSticker && bytes[0] === 0x1) {
-        arr = new Uint8Array(JPEG_HEADER.concat(Array.from(bytes.slice(3)), JPEG_TAIL));
+    if(!isSticker && bytes[0] === 0x1) {
+        const body = bytes.slice(3);
+        arr = new Uint8Array(JPEG_HEADER.length + body.length + JPEG_TAIL.length);
+        arr.set(JPEG_HEADER, 0);
+        arr.set(body, JPEG_HEADER.length);
+        arr.set(JPEG_TAIL, JPEG_HEADER.length + body.length);
         arr[164] = bytes[1];
         arr[166] = bytes[2];
     }

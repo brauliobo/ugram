@@ -5,13 +5,9 @@ import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
 import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
 import getThumbKey from '@lib/storages/utils/thumbs/getThumbKey';
 import { AppManager } from '@appManagers/manager';
-import SharedObjectUrlCache from '@lib/mainWorker/sharedObjectUrlCache';
-import { isObjectURL, makeObjectUrlOwner, reconcileObjectURLCacheValue } from '@helpers/objectUrlUtils';
+import SharedObjectUrlCache, {SHARED_OBJECT_URL_CACHE_LIMITS} from '@lib/mainWorker/sharedObjectUrlCache';
+import {isObjectURL, makeObjectUrlOwner, reconcileObjectURLCacheValue} from '@helpers/objectUrlUtils';
 const thumbFullSize = THUMB_TYPE_FULL;
-const THUMB_OBJECT_URL_CACHE_LIMIT = 128;
-const THUMB_OBJECT_URL_CACHE_BYTES_LIMIT = 32 * 1024 * 1024;
-const STICKER_THUMB_OBJECT_URL_CACHE_LIMIT = 64;
-const STICKER_THUMB_OBJECT_URL_CACHE_BYTES_LIMIT = 8 * 1024 * 1024;
 export default class ThumbsStorage extends AppManager {
     constructor() {
         super(...arguments);
@@ -19,14 +15,14 @@ export default class ThumbsStorage extends AppManager {
         this.stickerCachedThumbs = {};
         this.objectURLCache = new SharedObjectUrlCache({
             getOwner: ({key, thumbSize} = {}) => this.getCacheContextOwner(key, thumbSize),
-            maxBytes: THUMB_OBJECT_URL_CACHE_BYTES_LIMIT,
-            maxURLs: THUMB_OBJECT_URL_CACHE_LIMIT,
+            maxBytes: SHARED_OBJECT_URL_CACHE_LIMITS.thumbs.maxBytes,
+            maxURLs: SHARED_OBJECT_URL_CACHE_LIMITS.thumbs.maxURLs,
             onEvict: ({key, thumbSize} = {}, url) => this.invalidateCacheContext(key, thumbSize, url)
         });
         this.stickerObjectURLCache = new SharedObjectUrlCache({
             getOwner: (key) => this.getStickerThumbOwner(key),
-            maxBytes: STICKER_THUMB_OBJECT_URL_CACHE_BYTES_LIMIT,
-            maxURLs: STICKER_THUMB_OBJECT_URL_CACHE_LIMIT,
+            maxBytes: SHARED_OBJECT_URL_CACHE_LIMITS.stickerThumbs.maxBytes,
+            maxURLs: SHARED_OBJECT_URL_CACHE_LIMITS.stickerThumbs.maxURLs,
             onEvict: (key, url) => this.invalidateStickerThumb(key, url)
         });
     }
@@ -122,8 +118,13 @@ export default class ThumbsStorage extends AppManager {
         return this.updateCacheContext(key, thumbSize, url, downloaded, previousUrl);
     }
     deleteCacheContext(media, thumbSize = thumbFullSize, key = getThumbKey(media)) {
-        if (!this.objectURLCache.delete({ key, thumbSize })) {
+        if(!this.objectURLCache.delete({key, thumbSize})) {
             this.invalidateCacheContext(key, thumbSize);
+        }
+    }
+    invalidateMediaCacheContext(media, thumbSize = thumbFullSize, expectedUrl, key = getThumbKey(media)) {
+        if(!this.objectURLCache.delete({key, thumbSize}, expectedUrl)) {
+            this.invalidateCacheContext(key, thumbSize, expectedUrl);
         }
     }
     moveCacheContext(fromMedia, toMedia, fromThumbSize = thumbFullSize, toThumbSize = thumbFullSize, fromKey = getThumbKey(fromMedia), toKey = getThumbKey(toMedia)) {

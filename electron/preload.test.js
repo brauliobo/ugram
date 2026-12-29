@@ -77,6 +77,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'setBounds',
       'setOverlayVisible',
       'setDrawerInset',
+      'setAccountPopover',
       'navigate',
       'reload',
       'goBack',
@@ -109,7 +110,11 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'setMasterEnabled',
       'testRule',
       'clearRuns',
+      'deleteRun',
+      'pruneRuns',
       'clearSeen',
+      'cancelPendingJob',
+      'openChat',
       'listTelegramPeers',
       'triggerManual',
       'reportTelegramIncoming',
@@ -147,6 +152,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.multimodal.setOverlayVisible(1);
     await helpers.multimodal.setOverlayVisible({open: false, rightInset: 400});
     await helpers.multimodal.setDrawerInset(420);
+    await helpers.multimodal.setAccountPopover({open: true, x: 240, y: 38, width: 304, height: 180});
     await helpers.multimodal.navigate('x', 'https://x.com/explore');
     await helpers.multimodal.reload('whatsapp', {ignoreCache: true});
     await helpers.multimodal.goBack('x');
@@ -184,6 +190,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-multimodal-set-overlay-visible', true],
       ['ugram-multimodal-set-overlay-visible', {open: false, rightInset: 400}],
       ['ugram-multimodal-set-drawer-inset', 420],
+      ['ugram-multimodal-set-account-popover', {open: true, x: 240, y: 38, width: 304, height: 180}],
       ['ugram-multimodal-navigate', {target: 'x', url: 'https://x.com/explore'}],
       ['ugram-multimodal-reload', {target: 'whatsapp', ignoreCache: true}],
       ['ugram-multimodal-go-back', 'x'],
@@ -264,6 +271,16 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     const {helpers} = loadPreload('linux', ['electron', '--ugram-embedded-telegram']);
 
     expect(helpers.multimodal.isEmbeddedTelegramView).toBe(true);
+    expect(helpers.windowControls).toMatchObject({
+      platform:       'linux',
+      isCustomWindow: false
+    });
+  });
+
+  it('flags popover views and disables duplicate custom window controls', () => {
+    const {helpers} = loadPreload('linux', ['electron', '--ugram-popover']);
+
+    expect(helpers.multimodal.isEmbeddedTelegramView).toBe(false);
     expect(helpers.windowControls).toMatchObject({
       platform:       'linux',
       isCustomWindow: false

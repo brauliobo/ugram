@@ -1,7 +1,8 @@
 <script setup vapor>
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {
   MULTIMODAL_MODES,
+  getElectronMultimodalApi,
   getElectronWindowControls,
   getModeMeta
 } from '@/ugram/multimodal/constants';
@@ -115,6 +116,9 @@ const toastMessage = computed(() => snap.value.lastToast?.message || '');
 const toastKind = computed(() => snap.value.lastToast?.kind || 'info');
 
 const electronWindowControls = computed(() => getElectronWindowControls());
+const usesNativeAccountPopover = computed(() => (
+  typeof getElectronMultimodalApi()?.setAccountPopover === 'function'
+));
 const showShellWindowControls = computed(() => (
   props.isShellHost && Boolean(electronWindowControls.value?.isCustomWindow)
 ));
@@ -149,8 +153,50 @@ function openExternalView(mode) {
 }
 
 function toggleAccountMenu() {
+  if(usesNativeAccountPopover.value) {
+    const rect = accountBtnRef.value?.getBoundingClientRect?.();
+    const popoverPadX = 12;
+    const menuWidth = 280;
+    const accountsCount = Math.max(1, activeAccounts.value.length);
+    const estimatedHeight = Math.min(440, 44 + accountsCount * 38 + 56 + 20);
+    const anchorX = rect ? Math.round(rect.left) - popoverPadX : 252;
+    const anchorY = rect ? Math.round(rect.bottom) : 38;
+    multimodalController.toggleAccountMenu(undefined, {
+      x: anchorX,
+      y: anchorY,
+      width: menuWidth + popoverPadX * 2,
+      height: estimatedHeight
+    });
+    return;
+  }
   multimodalController.toggleAccountMenu();
 }
+
+function onShellDocumentClick(event) {
+  if(!usesNativeAccountPopover.value || !snap.value.accountMenuOpen) return;
+  const target = event.target;
+  if(target instanceof Node && accountBtnRef.value?.contains(target)) {
+    return;
+  }
+  multimodalController.closeAccountMenu();
+}
+
+function onShellDocumentKeyDown(event) {
+  if(!usesNativeAccountPopover.value || !snap.value.accountMenuOpen) return;
+  if(event.key === 'Escape') {
+    multimodalController.closeAccountMenu();
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', onShellDocumentClick);
+  document.addEventListener('keydown', onShellDocumentKeyDown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onShellDocumentClick);
+  document.removeEventListener('keydown', onShellDocumentKeyDown);
+});
 
 function minimizeWindow() {
   getElectronWindowControls()?.minimize?.();
@@ -474,7 +520,7 @@ section#ugram-service-viewport.ugram-service-viewport(
               )
                 span Copy
 
-AccountMenu(:snap="snap" :anchor-el="accountBtnRef")
+AccountMenu(v-if="!usesNativeAccountPopover" :snap="snap" :anchor-el="accountBtnRef")
 BridgeDrawer(:snap="snap")
 
 div#ugram-multimodal-toast.ugram-multimodal-toast(

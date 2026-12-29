@@ -838,10 +838,63 @@ describe('ugram multimodal shell & bridge', () => {
     multimodalController.closeBridge();
     expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
 
-    // Opening Account menu on Telegram tab also sets overlayVisible(true)
+    // Opening Account menu on Telegram tab also sets overlayVisible(true) when native popover is unavailable
     multimodalController.openAccountMenu();
     expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(true);
     multimodalController.closeAccountMenu();
     expect(mmApi.setOverlayVisible).toHaveBeenLastCalledWith(false);
+  });
+
+  it('uses floating native account popover without hiding active workspace when setAccountPopover is supported', async() => {
+    let stateChangeCb = null;
+    const mmApi = {
+      isEmbeddedTelegramView: false,
+      getState: vi.fn().mockResolvedValue({
+        activeMode: 'telegram',
+        overlayVisible: false,
+        accountPopoverOpen: false,
+        isolatedShell: true,
+        views: {
+          telegram: {url: 'http://localhost:18181/', title: 'Telegram', unreadCount: 0, loading: false, canGoBack: false, canGoForward: false}
+        }
+      }),
+      switchMode: vi.fn(async(mode) => ({activeMode: mode, isolatedShell: true})),
+      setBounds: vi.fn(),
+      setOverlayVisible: vi.fn(),
+      setDrawerInset: vi.fn(),
+      setAccountPopover: vi.fn(async(opts) => ({accountPopoverOpen: Boolean(opts?.open)})),
+      onStateChange: vi.fn((cb) => {
+        stateChangeCb = cb;
+        return vi.fn();
+      })
+    };
+    window.electronHelpers = {multimodal: mmApi};
+
+    initMultiModalShell({shellHost: true});
+    await multimodalController.init({shellHost: true});
+
+    // Inline #ugram-account-menu is omitted when native popover is active
+    expect(document.getElementById('ugram-account-menu')).toBeNull();
+
+    const switcherBtn = document.getElementById('ugram-account-switcher-btn');
+    switcherBtn.getBoundingClientRect = () => ({left: 260, top: 6, right: 300, bottom: 32, width: 40, height: 26});
+    switcherBtn.click();
+    await nextTick();
+
+    expect(mmApi.setAccountPopover).toHaveBeenCalledWith(expect.objectContaining({
+      open: true,
+      x: 248,
+      y: 32
+    }));
+    // Must NEVER hide the underlying workspace view!
+    expect(mmApi.setOverlayVisible).not.toHaveBeenCalledWith(true);
+    expect(multimodalController.getState().overlayVisible).toBe(false);
+    expect(multimodalController.getState().accountMenuOpen).toBe(true);
+
+    // Remote state close (e.g. clicking inside Telegram view) syncs accountMenuOpen=false
+    stateChangeCb({accountPopoverOpen: false});
+    await nextTick();
+    expect(multimodalController.getState().accountMenuOpen).toBe(false);
+    expect(switcherBtn.getAttribute('aria-expanded')).toBe('false');
   });
 });
