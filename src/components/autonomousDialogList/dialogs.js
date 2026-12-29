@@ -747,6 +747,16 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
     getDialogFromElement(element) {
         return rootScope.managers.appMessagesManager.getDialogOnly(element.dataset.peerId.toPeerId());
     }
+    canAddFetchedDialog(dialog) {
+        if(!dialog || dialog.migratedTo !== undefined || !this.testDialogForFilter(dialog)) {
+            return false;
+        }
+        const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);
+        if(collapsedCommunityId && (REAL_FOLDERS.has(this.filterId) || !this.filterPinnedPeerIds.has(dialog.peerId))) {
+            return false;
+        }
+        return true;
+    }
     canUpdateDialog(dialog) {
         if (dialog.migratedTo !== undefined || !this.testDialogForFilter(dialog))
             return false;

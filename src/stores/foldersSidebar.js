@@ -5,9 +5,8 @@ import {setFoldersSidebarShown as updateFoldersSidebarWidth} from '@helpers/upda
 
 const UGRAM_SWIFT_PRESENTATION_CLASS = 'is-ugram-ux-swift';
 
-export function shouldShowFoldersSidebar(hasFoldersSidebar, isSwiftPresentation, isMobile, isLessThanFloatingLeftSidebar) {
-  const forceForSwiftDesktop = isSwiftPresentation && !isMobile && !isLessThanFloatingLeftSidebar;
-  return (hasFoldersSidebar || forceForSwiftDesktop) && !isLessThanFloatingLeftSidebar;
+export function shouldShowFoldersSidebar(hasFoldersSidebar, _isSwiftPresentation, _isMobile, isLessThanFloatingLeftSidebar) {
+  return Boolean(hasFoldersSidebar) && !isLessThanFloatingLeftSidebar;
 }
 
 function areSameSnapshot(previous, next) {

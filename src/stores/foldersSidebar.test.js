@@ -45,8 +45,9 @@ function createFixture(width = 1440) {
 }
 
 describe('folders sidebar presentation', () => {
-  test('forces the vertical rail for Swift desktop', () => {
-    expect(shouldShowFoldersSidebar(false, true, false, false)).toBe(true);
+  test('honors the user folders-view preference even on Swift desktop', () => {
+    expect(shouldShowFoldersSidebar(false, true, false, false)).toBe(false);
+    expect(shouldShowFoldersSidebar(true, true, false, false)).toBe(true);
   });
 
   test('does not force the rail on mobile', () => {
@@ -108,11 +109,19 @@ describe('folders sidebar presentation', () => {
     fixture.source.destroy();
   });
 
-  test('reacts to Swift presentation classes without a request path', () => {
+  test('keeps horizontal folders active on Swift desktop when user selects Folders above chats', () => {
     const fixture = createFixture();
     fixture.rootElement.classList.add('is-ugram-ux-swift');
     fixture.syncRootClass();
+    fixture.source.setHasFolders(true);
+    expect(fixture.source.getSnapshot().foldersSidebarShown).toBe(false);
+    expect(fixture.body.classList.contains('has-horizontal-folders')).toBe(true);
+    expect(fixture.body.classList.contains('has-folders-sidebar')).toBe(false);
+
+    fixture.source.setHasFoldersSidebar(true);
     expect(fixture.source.getSnapshot().foldersSidebarShown).toBe(true);
+    expect(fixture.body.classList.contains('has-folders-sidebar')).toBe(true);
+    expect(fixture.body.classList.contains('has-vertical-folders')).toBe(true);
 
     fixture.resize(600);
     expect(fixture.source.getSnapshot().foldersSidebarShown).toBe(false);
