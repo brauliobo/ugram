@@ -98,7 +98,7 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     expect(sharePanel.hidden).toBe(true);
   });
 
-  it('creates an X Likes -> Bot -> Forward Media to Channels rule from starter template using TelegramPeerPicker', async() => {
+  it('creates an X Like -> Send -> Forward Reply rule from the compact options builder using TelegramPeerPicker', async() => {
     const listPeersSpy = vi.spyOn(multimodalController, 'listTelegramPeers').mockResolvedValue({
       peers: MOCK_PEERS,
       error: null
@@ -121,69 +121,62 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     const drawer = host.querySelector('#ugram-bridge-drawer');
     expect(drawer).not.toBeNull();
 
-    // All 5 starter templates are shown when 0 rules exist, with x-likes-bot-forward highlighted first
-    const templateCards = drawer.querySelectorAll('[data-template-id]');
-    expect(templateCards.length).toBe(5);
-    expect(templateCards[0].dataset.templateId).toBe('x-likes-bot-forward');
-    expect(templateCards[0].classList.contains('is-featured')).toBe(true);
+    // Compact options-first builder is shown immediately when 0 rules exist (no verbose template cards)
+    const builder = drawer.querySelector('[data-automation-section="builder"]');
+    expect(builder).not.toBeNull();
+    expect(drawer.querySelectorAll('[data-quick-trigger]').length).toBe(5);
+    expect(drawer.querySelectorAll('[data-quick-action]').length).toBe(3);
+    expect(builder.querySelector('[data-quick-trigger="x.like"]').getAttribute('aria-pressed')).toBe('true');
+    expect(builder.querySelector('[data-quick-action="telegram.waitReplyAndForward"]').getAttribute('aria-pressed')).toBe('true');
 
-    // Click #1 starter template -> opens Rule Editor prefilled
-    templateCards[0].click();
+    // Submitting without picking target chat / channels shows validation errors and does not save
+    builder.querySelector('[data-automation-action="quick-save"]').click();
     await nextTick();
-
-    const editor = drawer.querySelector('[data-testid="automation-rule-editor"]');
-    expect(editor).not.toBeNull();
-    expect(editor.querySelector('[data-rule-field="triggerType"]').value).toBe('x.like');
-
-    // Submitting without picking bot/channels shows validation errors and does not save
-    editor.querySelector('[data-rule-action="save"]').click();
-    await nextTick();
-    expect(editor.querySelector('[data-rule-errors]')).not.toBeNull();
+    expect(builder.querySelector('[data-quick-errors]')).not.toBeNull();
     expect(saveRuleSpy).not.toHaveBeenCalled();
 
-    // Pick Media Downloader Bot in single-select TelegramPeerPicker
-    const botPicker = editor.querySelector('[data-testid="action-bot-peer-0"]');
-    expect(botPicker).not.toBeNull();
-    botPicker.querySelector('[data-peer-picker-toggle]').click();
+    // Pick target chat in single-select TelegramPeerPicker
+    const targetChatPicker = builder.querySelector('[data-testid="quick-bot-peer"]');
+    expect(targetChatPicker).not.toBeNull();
+    targetChatPicker.querySelector('[data-peer-picker-toggle]').click();
     await vi.waitFor(() => {
       expect(listPeersSpy).toHaveBeenCalled();
-      expect(botPicker.querySelector('[data-peer-option="777001"]')).not.toBeNull();
+      expect(targetChatPicker.querySelector('[data-peer-option="777001"]')).not.toBeNull();
     });
 
     // Filter by search
-    const botSearch = botPicker.querySelector('[data-peer-picker-search]');
-    botSearch.value = 'Media Downloader';
-    botSearch.dispatchEvent(new Event('input', {bubbles: true}));
+    const peerSearch = targetChatPicker.querySelector('[data-peer-picker-search]');
+    peerSearch.value = 'Media Downloader';
+    peerSearch.dispatchEvent(new Event('input', {bubbles: true}));
     await nextTick();
-    expect(botPicker.querySelectorAll('[data-peer-option]').length).toBe(1);
+    expect(targetChatPicker.querySelectorAll('[data-peer-option]').length).toBe(1);
 
-    botPicker.querySelector('[data-peer-option="777001"]').click();
+    targetChatPicker.querySelector('[data-peer-option="777001"]').click();
     await nextTick();
-    expect(botPicker.querySelector('[data-selected-peer="777001"]')?.textContent).toContain('Media Downloader Bot');
+    expect(targetChatPicker.querySelector('[data-selected-peer="777001"]')?.textContent).toContain('Media Downloader Bot');
 
-    // Pick 2 target channels in multi-select TelegramPeerPicker
-    const targetPicker = editor.querySelector('[data-testid="action-target-peers-0"]');
-    expect(targetPicker).not.toBeNull();
-    targetPicker.querySelector('[data-peer-picker-toggle]').click();
+    // Pick 2 destination channels in multi-select TelegramPeerPicker
+    const forwardPicker = builder.querySelector('[data-testid="quick-target-peers"]');
+    expect(forwardPicker).not.toBeNull();
+    forwardPicker.querySelector('[data-peer-picker-toggle]').click();
     await vi.waitFor(() => {
-      expect(targetPicker.querySelector('[data-peer-option="-100111111"]')).not.toBeNull();
+      expect(forwardPicker.querySelector('[data-peer-option="-100111111"]')).not.toBeNull();
     });
 
-    targetPicker.querySelector('[data-peer-option="-100111111"]').click();
+    forwardPicker.querySelector('[data-peer-option="-100111111"]').click();
     await nextTick();
-    targetPicker.querySelector('[data-peer-option="-100222222"]').click();
+    forwardPicker.querySelector('[data-peer-option="-100222222"]').click();
     await nextTick();
-    expect(targetPicker.querySelectorAll('[data-selected-peer]').length).toBe(2);
+    expect(forwardPicker.querySelectorAll('[data-selected-peer]').length).toBe(2);
 
-    // Save the rule
-    editor.querySelector('[data-rule-action="save"]').click();
+    // Save the rule directly from the options builder
+    builder.querySelector('[data-automation-action="quick-save"]').click();
     await vi.waitFor(() => {
       expect(saveRuleSpy).toHaveBeenCalledTimes(1);
     });
     await nextTick();
 
     const savedArg = saveRuleSpy.mock.calls[0][0];
-    expect(savedArg.templateId).toBe('x-likes-bot-forward');
     expect(savedArg.enabled).toBe(true);
     expect(savedArg.trigger.type).toBe('x.like');
     expect(savedArg.actions).toEqual([
@@ -203,8 +196,7 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
       }
     ]);
 
-    // Editor closes and saved rule appears in list + top bar shows active rule count pill & live dot
-    expect(drawer.querySelector('[data-testid="automation-rule-editor"]')).toBeNull();
+    // Saved rule appears in list + top bar shows active rule count pill & live dot
     const ruleCards = drawer.querySelectorAll('.ugram-auto-rule-card');
     expect(ruleCards.length).toBe(1);
     expect(ruleCards[0].textContent).toContain('Media Downloader Bot → 2 channels');
@@ -216,6 +208,14 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     const activeBadge = topBtn.querySelector('[data-automation-active-count]');
     expect(activeBadge.hidden).toBe(false);
     expect(activeBadge.textContent).toBe('1');
+
+    // Clicking Edit opens AutomationRuleEditor with DsSwitch controls and zero raw checkboxes
+    ruleCards[0].querySelector('[data-rule-action="edit"]').click();
+    await nextTick();
+    const editor = drawer.querySelector('[data-testid="automation-rule-editor"]');
+    expect(editor).not.toBeNull();
+    expect(editor.querySelectorAll('input[type="checkbox"]').length).toBe(0);
+    expect(editor.querySelectorAll('[role="switch"]').length).toBeGreaterThanOrEqual(3);
   });
 
   it('toggles Master Switch, toggles a rule ON/OFF, runs Test Run, and renders pending jobs + run log entries', async() => {

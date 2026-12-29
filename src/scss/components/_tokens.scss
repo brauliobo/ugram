@@ -196,12 +196,22 @@
 
   // Semantic surfaces, text & borders
   --ds-surface-base: var(--background-color-true, var(--surface-color));
+  --ds-surface-recessed: var(--background-color, var(--ds-surface-base));
   --ds-surface-elevated: var(--surface-color);
+  --ds-surface-elevated-hover: color-mix(in srgb, var(--surface-color) 86%, var(--primary-text-color));
+  --ds-surface-elevated-active: color-mix(in srgb, var(--surface-color) 78%, var(--primary-text-color));
+  --ds-surface-chip: color-mix(in srgb, var(--surface-color) 92%, var(--primary-text-color));
+  --ds-surface-chip-hover: color-mix(in srgb, var(--surface-color) 82%, var(--primary-text-color));
+  --ds-pill-bg: var(--ds-surface-elevated);
+  --ds-pill-hover-bg: var(--ds-surface-elevated-hover);
+  --ds-pill-active-bg: var(--primary-active-bg, var(--primary-color));
+  --ds-pill-active-fg: var(--on-primary-active-color, var(--ds-on-accent));
   --ds-surface-subtle: rgba(var(--primary-text-color-rgb, 128, 128, 128), .05);
   --ds-surface-hover: rgba(var(--primary-text-color-rgb, 128, 128, 128), .08);
   --ds-surface-hover-strong: rgba(var(--primary-text-color-rgb, 128, 128, 128), .12);
   --ds-surface-accent-subtle: var(--light-filled-message-primary-color, rgba(var(--ds-accent-telegram-rgb), .14));
   --ds-surface-accent-hover: rgba(var(--ds-accent-telegram-rgb), .18);
+  --ds-surface-success-subtle: rgba(var(--ds-accent-whatsapp-rgb), .14);
   --ds-surface-reddit-subtle: rgba(var(--ds-accent-reddit-rgb), .14);
   --ds-surface-danger-subtle: rgba(var(--ds-danger-rgb), .14);
   --ds-text-primary: var(--primary-text-color);

@@ -1,6 +1,8 @@
 <script setup vapor>
 import {computed, onMounted, ref, watch} from 'vue';
 import multimodalController from '@/ugram/multimodal/controller';
+import DsBadge from '@/vue/common/DsBadge.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const KIND_LABELS = {
   saved: 'Saved',
@@ -10,11 +12,17 @@ const KIND_LABELS = {
   user: 'User'
 };
 
+const KIND_TONES = {
+  bot: 'accent',
+  channel: 'success',
+  saved: 'warn'
+};
+
 const props = defineProps({
   mode: {type: String, default: 'single'},
   modelValue: {type: [Object, Array, String, Number], default: null},
   peers: {type: Array, default: null},
-  placeholder: {type: String, default: 'Search chats, bots, channels…'},
+  placeholder: {type: String, default: 'Search chats, groups, channels…'},
   emptyLabel: {type: String, default: 'No Telegram chats found'},
   selectLabel: {type: String, default: 'Select Telegram chat…'},
   addLabel: {type: String, default: '+ Add chat or channel'},
@@ -136,6 +144,10 @@ const filteredPeers = computed(() => {
 
 function kindLabel(kind) {
   return KIND_LABELS[kind] || 'Chat';
+}
+
+function kindTone(kind) {
+  return KIND_TONES[kind] || 'neutral';
 }
 
 function isSelected(peerId) {
@@ -264,19 +276,20 @@ onMounted(() => {
 .ugram-peer-picker(:data-testid="testId" :data-picker-mode="mode")
   .ugram-peer-picker__selected
     template(v-if="selectedList.length > 0")
-      span.ugram-peer-chip(
+      DsTogglePill(
         v-for="peer in selectedList"
         :key="String(peer.peerId)"
+        variant="subtle"
+        size="sm"
+        :removable="true"
+        :label="peer.title"
+        :remove-label="`Remove ${peer.title}`"
+        remove-test-id="peer-remove"
         :data-selected-peer="String(peer.peerId)"
+        @remove="removePeer(peer.peerId)"
       )
-        span.ugram-peer-chip__kind(v-if="peer.kind" :class="`ugram-peer-kind--${peer.kind}`") {{ kindLabel(peer.kind) }}
-        span.ugram-peer-chip__title {{ peer.title }}
-        button.ugram-peer-chip__remove(
-          type="button"
-          :aria-label="`Remove ${peer.title}`"
-          data-peer-remove=""
-          @click.stop="removePeer(peer.peerId)"
-        ) ×
+        template(#prefix)
+          DsBadge(v-if="peer.kind" :tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
 
     button.ugram-peer-picker__trigger(
       type="button"
@@ -286,16 +299,20 @@ onMounted(() => {
     )
       span {{ isMulti ? addLabel : (selectedList.length > 0 ? 'Change' : selectLabel) }}
 
-  .ugram-peer-picker__dropdown(v-if="isOpen" data-peer-picker-dropdown="")
+  .ugram-peer-picker__dropdown.ds-popover(v-if="isOpen" data-peer-picker-dropdown="")
     .ugram-peer-picker__toolbar
-      input.ugram-peer-picker__search(
-        type="search"
-        data-peer-picker-search=""
-        :value="searchQuery"
-        :placeholder="placeholder"
-        aria-label="Search Telegram peers"
-        @input="onSearchInput"
-      )
+      .ugram-peer-picker__search-wrap
+        svg.ugram-peer-picker__search-icon(viewBox="0 0 24 24" width="14" height="14" aria-hidden="true")
+          circle(cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2")
+          path(d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+        input.ugram-peer-picker__search(
+          type="search"
+          data-peer-picker-search=""
+          :value="searchQuery"
+          :placeholder="placeholder"
+          aria-label="Search Telegram peers"
+          @input="onSearchInput"
+        )
       button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--subtle(
         type="button"
         data-peer-picker-refresh=""
@@ -331,10 +348,10 @@ onMounted(() => {
         span.ugram-peer-option__main
           span.ugram-peer-option__title {{ peer.title }}
           span.ugram-peer-option__sub(v-if="peer.username") @{{ peer.username }}
-        span.ugram-peer-option__kind(:class="`ugram-peer-kind--${peer.kind || 'user'}`") {{ kindLabel(peer.kind) }}
+        DsBadge(:tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
 
     .ugram-peer-picker__manual
-      input.ugram-peer-picker__manual-input(
+      input.ds-field__control.ugram-peer-picker__manual-input(
         type="text"
         data-peer-manual-input=""
         :value="manualPeerInput"
@@ -343,7 +360,7 @@ onMounted(() => {
         @input="onManualIdInput"
         @keydown.enter.prevent="addManualPeer"
       )
-      input.ugram-peer-picker__manual-title(
+      input.ds-field__control.ugram-peer-picker__manual-title(
         type="text"
         data-peer-manual-title=""
         :value="manualPeerTitle"

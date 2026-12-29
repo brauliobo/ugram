@@ -1,10 +1,110 @@
 import PopupElement from '@components/popups';
 import Icon from '@components/icon';
 import {i18n} from '@lib/langPack';
+import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {matchesShadowHide} from '@/ugram/features/shadowHide';
 
 let activeHistoryTooltip = null;
+const managerSummaryCaches = new WeakMap();
+const peerInvalidationVersions = new Map();
+let globalInvalidationVersion = 0;
+let summaryInvalidationListenersInited = false;
+
+export function invalidateUgramHistorySummaryCache(peerId) {
+    if(peerId === undefined || peerId === null) {
+        ++globalInvalidationVersion;
+        peerInvalidationVersions.clear();
+        return;
+    }
+    const key = String(peerId);
+    peerInvalidationVersions.set(key, (peerInvalidationVersions.get(key) || 0) + 1);
+}
+
+function ensureSummaryInvalidationListeners() {
+    if(summaryInvalidationListenersInited || !rootScope?.addEventListener) {
+        return;
+    }
+    summaryInvalidationListenersInited = true;
+    rootScope.addEventListener('history_delete', (payload) => {
+        invalidateUgramHistorySummaryCache(payload?.peerId);
+    });
+    rootScope.addEventListener('history_edit', (payload) => {
+        invalidateUgramHistorySummaryCache(payload?.peerId ?? payload?.message?.peerId);
+    });
+    rootScope.addEventListener('message_edit', (payload) => {
+        invalidateUgramHistorySummaryCache(payload?.message?.peerId ?? payload?.peerId);
+    });
+    rootScope.addEventListener('ugram_history_updated', (payload) => {
+        invalidateUgramHistorySummaryCache(payload?.peerId);
+    });
+    rootScope.addEventListener('ugram_history_cleared', () => {
+        invalidateUgramHistorySummaryCache();
+    });
+    rootScope.addEventListener('state_cleared', () => {
+        invalidateUgramHistorySummaryCache();
+    });
+}
+
+function getManagerSummaryState(appUgramManager) {
+    let state = managerSummaryCaches.get(appUgramManager);
+    if(!state) {
+        state = {
+            cache: new Map(),
+            inFlight: new Map()
+        };
+        managerSummaryCaches.set(appUgramManager, state);
+    }
+    return state;
+}
+
+function getPeerHistorySummaryMapCached(appUgramManager, peerId) {
+    ensureSummaryInvalidationListeners();
+    const state = getManagerSummaryState(appUgramManager);
+    const peerKey = String(peerId);
+    const currentGlobalVersion = globalInvalidationVersion;
+    const currentPeerVersion = peerInvalidationVersions.get(peerKey) || 0;
+    const cached = state.cache.get(peerKey);
+    if(
+        cached &&
+        cached.globalVersion === currentGlobalVersion &&
+        cached.peerVersion === currentPeerVersion
+    ) {
+        return cached.data;
+    }
+    const pending = state.inFlight.get(peerKey);
+    if(
+        pending &&
+        pending.globalVersion === currentGlobalVersion &&
+        pending.peerVersion === currentPeerVersion
+    ) {
+        return pending.promise;
+    }
+    const promise = Promise.resolve(appUgramManager.getPeerHistorySummaryMap(peerId)).then((map) => {
+        const normalized = map || {};
+        if(
+            globalInvalidationVersion === currentGlobalVersion &&
+            (peerInvalidationVersions.get(peerKey) || 0) === currentPeerVersion
+        ) {
+            state.cache.set(peerKey, {
+                data: normalized,
+                globalVersion: currentGlobalVersion,
+                peerVersion: currentPeerVersion
+            });
+        }
+        return normalized;
+    }).finally(() => {
+        if(state.inFlight.get(peerKey)?.promise === promise) {
+            state.inFlight.delete(peerKey);
+        }
+    });
+    state.inFlight.set(peerKey, {
+        promise,
+        globalVersion: currentGlobalVersion,
+        peerVersion: currentPeerVersion
+    });
+    return promise;
+}
 
 function hideHistoryTooltip() {
     if(activeHistoryTooltip) {
@@ -191,11 +291,30 @@ export function decorateUgramHistoryBadge(options) {
     if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
         return;
     }
-    managers.appUgramManager.getMessageHistorySummary(message.peerId, message.mid).then((summary) => {
-        if(!middleware() || !(summary.edits || summary.deletions)) {
+    const appUgramManager = managers?.appUgramManager;
+    if(!appUgramManager) {
+        return;
+    }
+    const applyIfRelevant = (summary) => {
+        if(!middleware() || !(summary?.edits || summary?.deletions)) {
             return;
         }
         applyUgramHistoryBadge(bubble, timeSpan, summary, {managers, message});
+    };
+    if(typeof appUgramManager.getPeerHistorySummaryMap === 'function') {
+        const result = getPeerHistorySummaryMapCached(appUgramManager, message.peerId);
+        const midKey = String(message.mid);
+        if(result && typeof result.then === 'function') {
+            result.then((summaryMap) => {
+                applyIfRelevant(summaryMap?.[midKey]);
+            }).catch(() => {});
+        } else {
+            applyIfRelevant(result?.[midKey]);
+        }
+        return;
+    }
+    appUgramManager.getMessageHistorySummary(message.peerId, message.mid).then((summary) => {
+        applyIfRelevant(summary);
     }).catch(() => {});
 }
 export function decorateUgramShadowHide(bubble, message) {

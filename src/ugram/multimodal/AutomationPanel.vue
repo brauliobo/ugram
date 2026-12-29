@@ -1,29 +1,44 @@
 <script setup vapor>
 import {computed, ref} from 'vue';
 import {
-  AUTOMATION_STARTER_TEMPLATES,
   AUTOMATION_TRIGGER_TYPES,
-  createBlankAutomationRule,
   createEmptyAutomationState,
-  createRuleFromTemplate
+  normalizeAutomationRule,
+  validateAutomationRule
 } from '@/ugram/multimodal/automationTemplates';
 import {getModeMeta} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 import AutomationRuleEditor from '@/ugram/multimodal/AutomationRuleEditor.vue';
+import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
+import DsBadge from '@/vue/common/DsBadge.vue';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const props = defineProps({
   snap: {type: Object, required: true},
   formatTime: {type: Function, default: null}
 });
 
-function formatTimestamp(ts) {
-  if(typeof props.formatTime === 'function') {
-    return props.formatTime(ts);
-  }
-  return ts ? new Date(ts).toLocaleTimeString() : '';
-}
+const QUICK_TRIGGER_OPTIONS = [
+  {id: 'x.like', label: 'X Like'},
+  {id: 'x.bookmark', label: 'X Bookmark'},
+  {id: 'reddit.save', label: 'Reddit Save'},
+  {id: 'telegram.incoming', label: 'Telegram'},
+  {id: 'clipboard.url', label: 'Clipboard'}
+];
+
+const QUICK_ACTION_OPTIONS = [
+  {id: 'telegram.waitReplyAndForward', label: 'Send → Forward Reply'},
+  {id: 'telegram.send', label: 'Send to Chat'},
+  {id: 'telegram.forward', label: 'Auto-Forward'}
+];
 
 const TRIGGER_LABEL_MAP = AUTOMATION_TRIGGER_TYPES.reduce((acc, item) => {
+  acc[item.id] = item.label;
+  return acc;
+}, {});
+
+const ACTION_LABEL_MAP = QUICK_ACTION_OPTIONS.reduce((acc, item) => {
   acc[item.id] = item.label;
   return acc;
 }, {});
@@ -36,9 +51,29 @@ const STATUS_LABELS = {
   failed: 'Failed'
 };
 
+const STATUS_TONES = {
+  succeeded: 'success',
+  waiting_reply: 'warn',
+  running: 'warn',
+  failed: 'danger',
+  skipped: 'neutral'
+};
+
 const editingRule = ref(null);
-const templatesExpanded = ref(false);
+const builderExpanded = ref(false);
 const savingRule = ref(false);
+
+// Compact options-first builder state
+const quickTrigger = ref('x.like');
+const quickAction = ref('telegram.waitReplyAndForward');
+const quickSourcePeer = ref(null);
+const quickBotPeer = ref(null);
+const quickSendPeer = ref(null);
+const quickTargetPeers = ref([]);
+const quickDedupe = ref(true);
+const quickMediaOnly = ref(true);
+const quickDropAuthor = ref(false);
+const quickErrors = ref([]);
 
 const automationState = computed(() => props.snap.automationState || createEmptyAutomationState());
 const masterEnabled = computed(() => automationState.value.masterEnabled !== false);
@@ -48,7 +83,21 @@ const runs = computed(() => (Array.isArray(automationState.value.runs) ? automat
 const seenCount = computed(() => Number(automationState.value.seenCount) || 0);
 const activeRuleCount = computed(() => rules.value.filter((r) => r.enabled).length);
 const telegramPeers = computed(() => (Array.isArray(props.snap.telegramPeers) ? props.snap.telegramPeers : []));
-const showTemplates = computed(() => rules.value.length === 0 || templatesExpanded.value);
+const showBuilder = computed(() => rules.value.length === 0 || builderExpanded.value);
+
+const showMediaOnlyOption = computed(() => (
+  quickAction.value === 'telegram.waitReplyAndForward' || quickTrigger.value === 'telegram.incoming'
+));
+const showDropAuthorOption = computed(() => (
+  quickAction.value === 'telegram.waitReplyAndForward' || quickAction.value === 'telegram.forward'
+));
+
+function formatTimestamp(ts) {
+  if(typeof props.formatTime === 'function') {
+    return props.formatTime(ts);
+  }
+  return ts ? new Date(ts).toLocaleTimeString() : '';
+}
 
 function triggerLabel(type) {
   return TRIGGER_LABEL_MAP[type] || type || 'Trigger';
@@ -58,17 +107,142 @@ function statusLabel(status) {
   return STATUS_LABELS[status] || status || 'Done';
 }
 
+function statusTone(status) {
+  return STATUS_TONES[status] || 'neutral';
+}
+
+function serializeTargets(list) {
+  const targetPeers = Array.isArray(list)
+    ? list.map((p) => ({peerId: p.peerId, title: p.title || ''}))
+    : [];
+  return {
+    targetPeerIds: targetPeers.map((p) => p.peerId),
+    targetPeers
+  };
+}
+
+function defaultTemplateForQuickTrigger(triggerId, actionId) {
+  if(actionId === 'telegram.waitReplyAndForward' || triggerId === 'clipboard.url') {
+    return '{{url}}';
+  }
+  if(triggerId === 'reddit.save') {
+    return '{{title}}\n{{url}}';
+  }
+  return '{{text}}\n{{url}}';
+}
+
+function buildQuickRulePayload() {
+  const triggerId = quickTrigger.value;
+  const actionId = quickAction.value;
+  const triggerText = triggerLabel(triggerId);
+  const actionText = ACTION_LABEL_MAP[actionId] || 'Telegram';
+  const isX = triggerId === 'x.like' || triggerId === 'x.bookmark';
+
+  let action;
+  if(actionId === 'telegram.waitReplyAndForward') {
+    const targets = serializeTargets(quickTargetPeers.value);
+    action = {
+      type: 'telegram.waitReplyAndForward',
+      botPeerId: quickBotPeer.value?.peerId ?? null,
+      botPeerTitle: quickBotPeer.value?.title || '',
+      template: defaultTemplateForQuickTrigger(triggerId, actionId),
+      targetPeerIds: targets.targetPeerIds,
+      targetPeers: targets.targetPeers,
+      mediaOnly: Boolean(quickMediaOnly.value),
+      dropAuthor: Boolean(quickDropAuthor.value),
+      timeoutMs: 300000
+    };
+  } else if(actionId === 'telegram.forward') {
+    const targets = serializeTargets(quickTargetPeers.value);
+    action = {
+      type: 'telegram.forward',
+      targetPeerIds: targets.targetPeerIds,
+      targetPeers: targets.targetPeers,
+      dropAuthor: Boolean(quickDropAuthor.value)
+    };
+  } else {
+    action = {
+      type: 'telegram.send',
+      peerId: quickSendPeer.value?.peerId ?? null,
+      peerTitle: quickSendPeer.value?.title || '',
+      template: defaultTemplateForQuickTrigger(triggerId, actionId)
+    };
+  }
+
+  return normalizeAutomationRule({
+    name: `${triggerText} → ${actionText}`,
+    description: '',
+    enabled: true,
+    trigger: {
+      type: triggerId,
+      sourcePeerId: triggerId === 'telegram.incoming' ? (quickSourcePeer.value?.peerId ?? null) : null,
+      sourcePeerTitle: triggerId === 'telegram.incoming' ? (quickSourcePeer.value?.title || '') : '',
+      mediaFilter: triggerId === 'telegram.incoming' && quickMediaOnly.value ? 'media' : 'any',
+      scanLikesPage: false
+    },
+    filters: {
+      onlyWithLinks: triggerId === 'clipboard.url',
+      onlyWithMedia: false,
+      domains: isX ? ['x.com', 'twitter.com'] : [],
+      keywordIncludes: [],
+      keywordExcludes: [],
+      dedupe: Boolean(quickDedupe.value)
+    },
+    actions: [action]
+  });
+}
+
+function resetQuickBuilder() {
+  quickSourcePeer.value = null;
+  quickBotPeer.value = null;
+  quickSendPeer.value = null;
+  quickTargetPeers.value = [];
+  quickErrors.value = [];
+}
+
+function selectQuickTrigger(id) {
+  quickTrigger.value = id;
+  quickErrors.value = [];
+}
+
+function selectQuickAction(id) {
+  quickAction.value = id;
+  quickErrors.value = [];
+}
+
+async function saveQuickRule() {
+  const payload = buildQuickRulePayload();
+  const check = validateAutomationRule(payload);
+  quickErrors.value = check.errors;
+  if(!check.valid) return;
+
+  savingRule.value = true;
+  try {
+    await multimodalController.saveAutomationRule(payload);
+    resetQuickBuilder();
+    builderExpanded.value = false;
+  } catch(err) {
+    multimodalController.showToast(err?.message || 'Failed to save automation', 'warn');
+  } finally {
+    savingRule.value = false;
+  }
+}
+
+function openAdvancedFromQuick() {
+  editingRule.value = buildQuickRulePayload();
+}
+
 function formatActionSummary(rule) {
   const actions = Array.isArray(rule?.actions) ? rule.actions : [];
   if(actions.length === 0) return 'No actions configured';
   return actions.map((action) => {
     if(action.type === 'telegram.waitReplyAndForward') {
-      const botName = action.botPeerTitle || (action.botPeerId != null ? `Bot ${action.botPeerId}` : 'Bot');
+      const targetChat = action.botPeerTitle || (action.botPeerId != null ? `Chat ${action.botPeerId}` : 'Chat');
       const count = Array.isArray(action.targetPeerIds) ? action.targetPeerIds.length : 0;
       const targetText = count === 1
         ? (action.targetPeers?.[0]?.title || '1 chat')
         : `${count} ${count === 1 ? 'channel' : 'channels'}`;
-      return `${botName} → ${targetText}`;
+      return `${targetChat} → ${targetText}`;
     }
     if(action.type === 'telegram.send') {
       const dest = action.peerTitle || (action.peerId != null ? `Chat ${action.peerId}` : 'Telegram chat');
@@ -107,12 +281,13 @@ function toggleMaster() {
   void multimodalController.setAutomationMasterEnabled(!masterEnabled.value);
 }
 
-function openNewRule() {
-  editingRule.value = createBlankAutomationRule();
-}
-
-function openFromTemplate(templateId) {
-  editingRule.value = createRuleFromTemplate(templateId);
+function onNewRuleClick() {
+  if(rules.value.length > 0) {
+    builderExpanded.value = !builderExpanded.value;
+    quickErrors.value = [];
+  } else {
+    openAdvancedFromQuick();
+  }
 }
 
 function openEditRule(rule) {
@@ -142,7 +317,7 @@ async function handleSaveRule(rulePayload) {
   try {
     await multimodalController.saveAutomationRule(rulePayload);
     editingRule.value = null;
-    templatesExpanded.value = false;
+    builderExpanded.value = false;
   } catch(err) {
     multimodalController.showToast(err?.message || 'Failed to save automation', 'warn');
   } finally {
@@ -160,10 +335,6 @@ function testRule(rule) {
 
 function deleteRule(rule) {
   void multimodalController.deleteAutomationRule(rule.id);
-}
-
-function toggleTemplates() {
-  templatesExpanded.value = !templatesExpanded.value;
 }
 
 function clearRuns() {
@@ -188,16 +359,11 @@ function clearSeen() {
 
   template(v-else)
     .ugram-auto-toolbar
-      button.ugram-auto-master-btn(
-        type="button"
-        role="switch"
+      DsSwitch.ugram-auto-master-btn(
+        :checked="masterEnabled"
         data-automation-action="master-toggle"
-        :aria-checked="masterEnabled ? 'true' : 'false'"
-        :class="{'is-on': masterEnabled}"
-        @click="toggleMaster"
+        @change="toggleMaster"
       )
-        span.ugram-auto-switch-track(aria-hidden="true")
-          span.ugram-auto-switch-thumb
         span.ugram-auto-master-btn__text
           span.ugram-auto-master-btn__label {{ masterEnabled ? 'Automations ON' : 'Automations Paused' }}
           span.ugram-auto-master-btn__sub {{ activeRuleCount }} active {{ activeRuleCount === 1 ? 'rule' : 'rules' }}
@@ -205,23 +371,17 @@ function clearSeen() {
       button.ugram-bridge-btn.ugram-bridge-btn--primary(
         type="button"
         data-automation-action="new-rule"
-        @click="openNewRule"
+        @click="onNewRuleClick"
       )
-        span + New
+        span {{ rules.length > 0 && builderExpanded ? 'Close' : '+ New' }}
 
     .ugram-auto-scroll
       section.ugram-auto-block(v-if="rules.length > 0" data-automation-section="rules")
         .ugram-auto-block__header
           h3.ugram-bridge-feed-section__heading Active &amp; Saved Rules ({{ rules.length }})
-          button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--subtle(
-            type="button"
-            data-automation-action="toggle-templates"
-            @click="toggleTemplates"
-          )
-            span {{ templatesExpanded ? 'Hide Templates' : '+ From Template' }}
 
         .ugram-auto-rules-list
-          article.ugram-auto-rule-card(
+          article.ugram-auto-rule-card.ds-card(
             v-for="rule in rules"
             :key="rule.id"
             :data-rule-id="rule.id"
@@ -230,18 +390,13 @@ function clearSeen() {
             .ugram-auto-rule-card__top
               .ugram-auto-rule-card__info
                 h4.ugram-auto-rule-card__name {{ rule.name }}
-                span.ugram-auto-trigger-pill {{ triggerLabel(rule.trigger?.type) }}
-              button.ugram-auto-switch(
-                type="button"
-                role="switch"
+                DsBadge(tone="accent" :text="triggerLabel(rule.trigger?.type)")
+              DsSwitch(
+                :checked="Boolean(rule.enabled)"
                 data-rule-toggle=""
-                :aria-checked="rule.enabled ? 'true' : 'false'"
                 :aria-label="`Toggle ${rule.name}`"
-                :class="{'is-on': rule.enabled}"
-                @click="toggleRuleEnabled(rule)"
+                @change="toggleRuleEnabled(rule)"
               )
-                span.ugram-auto-switch-track(aria-hidden="true")
-                  span.ugram-auto-switch-thumb
 
             p.ugram-auto-rule-card__summary {{ formatActionSummary(rule) }}
 
@@ -269,27 +424,149 @@ function clearSeen() {
                 )
                   span Delete
 
-      section.ugram-auto-block(v-if="showTemplates" data-automation-section="templates")
+      section.ugram-auto-block(v-if="showBuilder" data-automation-section="builder")
         .ugram-auto-block__header
-          h3.ugram-bridge-feed-section__heading 1-Click Starter Templates
-        p.ugram-auto-intro(v-if="rules.length === 0") Pick a template below, choose your Telegram bot or channels, and save.
-        .ugram-auto-templates
-          button.ugram-auto-tpl-card(
-            v-for="(tpl, tplIdx) in AUTOMATION_STARTER_TEMPLATES"
-            :key="tpl.id"
+          h3.ugram-bridge-feed-section__heading New Automation
+          button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
             type="button"
-            :class="{'is-featured': tplIdx === 0}"
-            :data-template-id="tpl.id"
-            @click="openFromTemplate(tpl.id)"
+            data-automation-action="advanced-editor"
+            @click="openAdvancedFromQuick"
           )
-            .ugram-auto-tpl-card__top
-              span.ugram-auto-tpl-card__name {{ tpl.name }}
-              span.ugram-auto-tpl-card__badge(v-if="tpl.badge") {{ tpl.badge }}
-            p.ugram-auto-tpl-card__desc {{ tpl.description }}
+            span Advanced…
+
+        .ugram-auto-builder.ds-card
+          .ds-field(data-automation-group="trigger")
+            span.ds-field__label Trigger
+            .ugram-auto-pill-group
+              DsTogglePill(
+                v-for="opt in QUICK_TRIGGER_OPTIONS"
+                :key="opt.id"
+                variant="subtle"
+                size="sm"
+                :active="quickTrigger === opt.id"
+                :label="opt.label"
+                :data-quick-trigger="opt.id"
+                @click="selectQuickTrigger(opt.id)"
+              )
+
+          .ds-field(v-if="quickTrigger === 'telegram.incoming'")
+            span.ds-field__label Source chat
+            TelegramPeerPicker(
+              mode="single"
+              :model-value="quickSourcePeer"
+              :peers="telegramPeers"
+              select-label="Any chat (optional)…"
+              test-id="quick-source-peer"
+              @update:model-value="quickSourcePeer = $event"
+            )
+
+          .ds-field(data-automation-group="action")
+            span.ds-field__label Action
+            .ugram-auto-pill-group
+              DsTogglePill(
+                v-for="opt in QUICK_ACTION_OPTIONS"
+                :key="opt.id"
+                variant="subtle"
+                size="sm"
+                :active="quickAction === opt.id"
+                :label="opt.label"
+                :data-quick-action="opt.id"
+                @click="selectQuickAction(opt.id)"
+              )
+
+          template(v-if="quickAction === 'telegram.waitReplyAndForward'")
+            .ds-field
+              span.ds-field__label Target chat
+              TelegramPeerPicker(
+                mode="single"
+                :model-value="quickBotPeer"
+                :peers="telegramPeers"
+                select-label="Select chat…"
+                test-id="quick-bot-peer"
+                @update:model-value="quickBotPeer = $event"
+              )
+            .ds-field
+              span.ds-field__label Forward to
+              TelegramPeerPicker(
+                mode="multi"
+                kind-hint="channel"
+                :model-value="quickTargetPeers"
+                :peers="telegramPeers"
+                add-label="+ Add channel / chat"
+                test-id="quick-target-peers"
+                @update:model-value="quickTargetPeers = $event"
+              )
+
+          template(v-else-if="quickAction === 'telegram.send'")
+            .ds-field
+              span.ds-field__label Destination
+              TelegramPeerPicker(
+                mode="single"
+                :model-value="quickSendPeer"
+                :peers="telegramPeers"
+                select-label="Select chat…"
+                test-id="quick-send-peer"
+                @update:model-value="quickSendPeer = $event"
+              )
+
+          template(v-else)
+            .ds-field
+              span.ds-field__label Forward to
+              TelegramPeerPicker(
+                mode="multi"
+                kind-hint="channel"
+                :model-value="quickTargetPeers"
+                :peers="telegramPeers"
+                add-label="+ Add channel / chat"
+                test-id="quick-target-peers"
+                @update:model-value="quickTargetPeers = $event"
+              )
+
+          .ds-field(data-automation-group="options")
+            span.ds-field__label Options
+            .ugram-auto-pill-group
+              DsTogglePill(
+                variant="subtle"
+                size="sm"
+                :active="quickDedupe"
+                label="Remember processed"
+                data-quick-option="dedupe"
+                @click="quickDedupe = !quickDedupe"
+              )
+              DsTogglePill(
+                v-if="showMediaOnlyOption"
+                variant="subtle"
+                size="sm"
+                :active="quickMediaOnly"
+                label="Media only"
+                data-quick-option="mediaOnly"
+                @click="quickMediaOnly = !quickMediaOnly"
+              )
+              DsTogglePill(
+                v-if="showDropAuthorOption"
+                variant="subtle"
+                size="sm"
+                :active="quickDropAuthor"
+                label="Hide sender"
+                data-quick-option="dropAuthor"
+                @click="quickDropAuthor = !quickDropAuthor"
+              )
+
+          .ugram-auto-errors(v-if="quickErrors.length > 0" role="alert" data-quick-errors="")
+            p.ugram-auto-errors__item(v-for="(err, errIdx) in quickErrors" :key="errIdx") {{ err }}
+
+          .ugram-auto-builder__footer
+            button.ugram-bridge-btn.ugram-bridge-btn--primary(
+              type="button"
+              data-automation-action="quick-save"
+              :disabled="savingRule"
+              @click="saveQuickRule"
+            )
+              span {{ savingRule ? 'Saving…' : 'Add Automation' }}
 
       section.ugram-auto-block(v-if="pendingJobs.length > 0" data-automation-section="pending")
         .ugram-auto-block__header
-          h3.ugram-bridge-feed-section__heading Waiting for Bot Reply ({{ pendingJobs.length }})
+          h3.ugram-bridge-feed-section__heading Waiting for Reply ({{ pendingJobs.length }})
         .ugram-auto-pending-list
           .ugram-auto-pending-card(
             v-for="job in pendingJobs"
@@ -298,7 +575,7 @@ function clearSeen() {
           )
             .ugram-auto-pending-card__head
               span.ugram-auto-pulse-dot(aria-hidden="true")
-              span.ugram-auto-pending-card__title Waiting for reply from {{ job.botPeerTitle || `Bot ${job.botPeerId}` }}…
+              span.ugram-auto-pending-card__title Waiting for reply from {{ job.botPeerTitle || `Chat ${job.botPeerId}` }}…
               span.ugram-auto-time {{ formatTimestamp(job.createdAt) }}
             .ugram-auto-pending-card__meta
               span(v-if="formatPendingTargets(job)") → {{ formatPendingTargets(job) }}
@@ -326,15 +603,15 @@ function clearSeen() {
 
         p.ugram-bridge-feed__empty(v-if="runs.length === 0") No automation activity yet.
         .ugram-auto-runs-list(v-else)
-          article.ugram-auto-run-item(
+          article.ugram-auto-run-item.ds-card(
             v-for="run in runs"
             :key="run.id"
             :data-run-id="run.id"
           )
             .ugram-auto-run-item__top
-              span.ugram-auto-status-pill(:class="`ugram-auto-status-pill--${run.status || 'succeeded'}`") {{ statusLabel(run.status) }}
+              DsBadge(:tone="statusTone(run.status)" :text="statusLabel(run.status)")
               span.ugram-auto-run-item__name {{ run.ruleName || 'Automation' }}
-              span.ugram-auto-test-tag(v-if="run.isTest") Test
+              DsBadge(v-if="run.isTest" tone="neutral" text="Test")
               span.ugram-auto-time {{ formatTimestamp(run.startedAt || run.finishedAt) }}
             p.ugram-auto-run-item__summary(v-if="run.url || run.summary") {{ run.url || run.summary }}
             p.ugram-auto-run-item__error(v-if="run.error") {{ run.error }}

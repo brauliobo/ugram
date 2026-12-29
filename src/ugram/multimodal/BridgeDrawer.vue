@@ -38,6 +38,8 @@ import {
 import multimodalController from '@/ugram/multimodal/controller';
 import {blobToDataUrl} from '@/ugram/multimodal/telegramBridge';
 import AutomationPanel from '@/ugram/multimodal/AutomationPanel.vue';
+import DsBadge from '@/vue/common/DsBadge.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const DEFAULT_DRAWER_WIDTH_PX = 390;
 
@@ -199,8 +201,8 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
   aria-label="Automations and Share Bridge"
 )
   .ugram-bridge-drawer__header
-    .ugram-bridge-drawer__tabs(role="tablist" aria-label="Drawer sections")
-      button.ugram-bridge-drawer__tab(
+    .ds-segmented(role="tablist" aria-label="Drawer sections")
+      button.ds-segmented__item(
         type="button"
         role="tab"
         data-drawer-tab="automations"
@@ -209,9 +211,9 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
         @click="selectTab('automations')"
       )
         span Automations
-        span.ugram-bridge-drawer__tab-badge(v-if="activeRuleCount > 0") {{ activeRuleCount }}
-        span.ugram-bridge-drawer__tab-pending(v-if="pendingJobCount > 0") {{ pendingJobCount }}
-      button.ugram-bridge-drawer__tab(
+        DsBadge(v-if="activeRuleCount > 0" tone="accent" :compact="true" :text="activeRuleCount")
+        DsBadge(v-if="pendingJobCount > 0" tone="warn-solid" :compact="true" :text="pendingJobCount")
+      button.ds-segmented__item(
         type="button"
         role="tab"
         data-drawer-tab="bridge"
@@ -220,7 +222,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
         @click="selectTab('bridge')"
       )
         span Quick Share
-        span.ugram-bridge-drawer__tab-badge(v-if="historyCount > 0") {{ historyCount }}
+        DsBadge(v-if="historyCount > 0" tone="accent" :compact="true" :text="historyCount")
 
     .ugram-bridge-drawer__header-actions
       button.ugram-bridge-btn.ugram-bridge-btn--ghost(
@@ -248,7 +250,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
   )
     AutomationPanel(:snap="snap" :format-time="formatRelativeTime")
 
-  .ugram-bridge-drawer__pane(
+  .ugram-bridge-drawer__pane.ugram-bridge-drawer__pane--scrollable(
     role="tabpanel"
     data-drawer-panel="bridge"
     :hidden="activeTab !== 'bridge'"
@@ -297,16 +299,16 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
           @change="onFileChange"
         )
         .ugram-bridge-composer__file-chips
-          span.ugram-bridge-file-chip(
+          DsTogglePill(
             v-for="(fileObj, idx) in pendingFiles"
             :key="`${fileObj.name}-${idx}`"
+            variant="subtle"
+            size="sm"
+            :removable="true"
+            :label="fileObj.name"
+            :remove-label="`Remove ${fileObj.name}`"
+            @remove="removePendingFile(idx)"
           )
-            span {{ fileObj.name }}
-            button.ugram-bridge-file-chip__remove(
-              type="button"
-              :aria-label="`Remove ${fileObj.name}`"
-              @click="removePendingFile(idx)"
-            ) ×
 
       .ugram-bridge-composer__targets
         button.ugram-bridge-btn.ugram-bridge-btn--target(
@@ -347,7 +349,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
                   :src="f.dataUrl"
                   :alt="f.name || 'Shared image'"
                 )
-                span.ugram-bridge-file-chip(v-else) {{ f.name || 'File' }}
+                DsBadge(v-else tone="neutral" :text="f.name || 'File'")
             .ugram-bridge-card__actions
               button.ugram-bridge-btn.ugram-bridge-btn--mini(
                 type="button"

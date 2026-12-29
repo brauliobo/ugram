@@ -16,6 +16,7 @@ export default class AppUgramManager extends AppManager {
         this.uxPreset = getUgramUxPreset(this.settings);
         this.uxPolicy = getUgramUxPolicy(this.settings);
         this.messageHistoryIndex = new Map();
+        this.peerMessageHistoryKeys = new Map();
         this.messageHistoryLoaded = false;
         this.messageHistoryLoadPromise = undefined;
         this.recordSeq = 0;
@@ -157,6 +158,9 @@ export default class AppUgramManager extends AppManager {
                 before: snapshotMessage(before),
                 after: snapshotMessage(after)
             }
+        }).then((saved) => {
+            this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+            return saved;
         });
     }
     recordMessageDeletions(peerId, messages) {
@@ -173,7 +177,9 @@ export default class AppUgramManager extends AppManager {
                     message: snapshotMessage(message)
                 }
             });
-        })).then(() => { });
+        })).then(() => {
+            this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+        });
     }
     getRecord(id) {
         return this.vault.get(id);
@@ -208,6 +214,13 @@ export default class AppUgramManager extends AppManager {
         }
         records.sort((a, b) => a.createdAt - b.createdAt);
         this.messageHistoryIndex.set(key, records);
+        const peerKey = String(record.payload.peerId);
+        let peerKeys = this.peerMessageHistoryKeys.get(peerKey);
+        if(!peerKeys) {
+            peerKeys = new Set();
+            this.peerMessageHistoryKeys.set(peerKey, peerKeys);
+        }
+        peerKeys.add(key);
     }
     removeRecordFromIndexes(id) {
         for(const [key, records] of this.messageHistoryIndex) {
@@ -215,9 +228,18 @@ export default class AppUgramManager extends AppManager {
             if(idx === -1) {
                 continue;
             }
+            const removed = records[idx];
             records.splice(idx, 1);
             if(!records.length) {
                 this.messageHistoryIndex.delete(key);
+                const peerKey = removed?.payload?.peerId !== undefined ? String(removed.payload.peerId) : key.split(':')[0];
+                const peerKeys = this.peerMessageHistoryKeys.get(peerKey);
+                if(peerKeys) {
+                    peerKeys.delete(key);
+                    if(!peerKeys.size) {
+                        this.peerMessageHistoryKeys.delete(peerKey);
+                    }
+                }
             }
             return;
         }
@@ -249,6 +271,35 @@ export default class AppUgramManager extends AppManager {
             edits: records.filter((record) => record.type === 'messageEdit').length,
             deletions: records.filter((record) => record.type === 'messageDeletion').length
         };
+    }
+    async getPeerHistorySummaryMap(peerId) {
+        await this.ensureMessageHistoryIndex();
+        const peerKeys = this.peerMessageHistoryKeys.get(String(peerId));
+        if(!peerKeys || !peerKeys.size) {
+            return {};
+        }
+        const prefix = `${peerId}:`;
+        const summaryMap = {};
+        for(const key of peerKeys) {
+            const records = this.messageHistoryIndex.get(key);
+            if(!records || !records.length) {
+                continue;
+            }
+            let edits = 0;
+            let deletions = 0;
+            for(const record of records) {
+                if(record.type === 'messageEdit') {
+                    ++edits;
+                } else if(record.type === 'messageDeletion') {
+                    ++deletions;
+                }
+            }
+            if(edits || deletions) {
+                const mid = key.startsWith(prefix) ? key.slice(prefix.length) : key.split(':')[1];
+                summaryMap[mid] = {edits, deletions};
+            }
+        }
+        return summaryMap;
     }
     async hasMessageHistory(peerId, mid) {
         const summary = await this.getMessageHistorySummary(peerId, mid);
@@ -293,6 +344,7 @@ export default class AppUgramManager extends AppManager {
         if(expired.length) {
             this.messageHistoryLoaded = false;
             this.messageHistoryIndex.clear();
+            this.peerMessageHistoryKeys.clear();
         }
         return expired.length;
     }
@@ -311,8 +363,12 @@ export default class AppUgramManager extends AppManager {
     }
     clearRecords() {
         this.messageHistoryIndex.clear();
+        this.peerMessageHistoryKeys.clear();
         this.messageHistoryLoaded = false;
         this.messageHistoryLoadPromise = undefined;
-        return this.vault.clear();
+        return this.vault.clear().then((result) => {
+            this.rootScope?.dispatchEvent?.('ugram_history_cleared');
+            return result;
+        });
     }
 }

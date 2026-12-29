@@ -48,7 +48,10 @@ import CacheStorageController from '@lib/files/cacheStorage';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { _changeHistoryStorageKey, _deleteHistoryStorage, _iterateHistoryStorages, _useHistoryStorage } from '@stores/historyStorages';
 import { reconcileCommunityDialog, reconcileCommunityDialogs, reconcileCommunityFull, reconcileCommunityFulls, reconcileCommunityPeerLinkRequests, reconcileCommunityPeerLinkRequestsState } from '@stores/communities';
-import { parseDialogListKey, reconcileDialog, reconcileDialogList, reconcileDialogLists, reconcileDialogs } from '@stores/dialogs';
+import {getDialog as getMirroredDialog, getForumTopic as getMirroredForumTopic, parseDialogListKey, reconcileDialog, reconcileDialogList, reconcileDialogLists, reconcileDialogs} from '@stores/dialogs';
+import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
+import hasRights from '@appManagers/utils/chats/hasRights';
+import isObject from '@helpers/object/isObject';
 import SlicedArray from '@helpers/slicedArray';
 import { createHistoryStorageSearchSlicedArray } from '@appManagers/utils/messages/createHistoryStorage';
 import tabId from '@config/tabId';
@@ -66,6 +69,14 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         this.folderUnreadCountCache = new Map();
         this.folderUnreadCacheGeneration = 0;
         this.pendingFolderUnreadBatches = new Map();
+        this.inFlightFolderUnread = new Map();
+        this.peerLocalMutedCache = new Map();
+        this.pendingPeerLocalMuted = new Map();
+        this.peerLocalMutedCacheGeneration = 0;
+        this.forumTopicCache = new Map();
+        this.pendingForumTopics = new Map();
+        this.forumTopicCacheGeneration = 0;
+        this.customEmojiDocCache = new Map();
         this.onLanguageChange = (language) => {
             rootScope.managers.all.networkerFactory.setLanguage(language);
             rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
@@ -206,32 +217,61 @@ export class ApiManagerProxy extends MTProtoMessagePort {
                 }
             },
             dialogs: (payload) => {
-                if (payload.key) {
+                const notifySettingsChanged = (prev, next) => {
+                    const prevNs = prev?.notify_settings;
+                    const nextNs = next?.notify_settings;
+                    return prevNs?.mute_until !== nextNs?.mute_until || prevNs?.silent !== nextNs?.silent;
+                };
+                if(payload.batch) {
+                    const batchValue = payload.value || {};
+                    for(const batchKey in batchValue) {
+                        const prev = this.mirrors.dialogs[batchKey];
+                        const next = batchValue[batchKey];
+                        if(notifySettingsChanged(prev, next)) {
+                            this.invalidatePeerLocalMutedCache(payload.accountNumber, batchKey.toPeerId());
+                        }
+                    }
+                    reconcileDialogs(batchValue);
+                }
+                else if(payload.key) {
+                    const prev = this.mirrors.dialogs[payload.key];
+                    if(notifySettingsChanged(prev, payload.value)) {
+                        this.invalidatePeerLocalMutedCache(payload.accountNumber, payload.key.toPeerId());
+                    }
                     reconcileDialog(payload.key.toPeerId(), payload.value);
                 }
                 else {
+                    this.invalidatePeerLocalMutedCache(payload.accountNumber);
                     reconcileDialogs(payload.value || {});
                 }
             },
             dialogLists: (payload) => {
-                if (payload.batch) {
+                if(payload.batch) {
                     const batchValue = payload.value || {};
-                    for (const fullKey in batchValue) {
+                    for(const fullKey in batchValue) {
                         const {kind, key} = parseDialogListKey(fullKey);
+                        if(kind === 'topics') {
+                            this.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
+                        }
                         reconcileDialogList(kind, key, batchValue[fullKey]);
                     }
                 }
-                else if (payload.key) {
+                else if(payload.key) {
                     const {kind, key} = parseDialogListKey(payload.key);
+                    if(kind === 'topics') {
+                        this.invalidateForumTopicCacheByTopicKey(payload.accountNumber, key);
+                    }
                     reconcileDialogList(kind, key, payload.value);
                 }
                 else {
+                    this.invalidateForumTopicCache(payload.accountNumber);
                     reconcileDialogLists(payload.value || {});
                 }
             },
             communityFull: (payload) => {
                 this.invalidateFolderUnreadCountCache(payload.accountNumber);
-                if (payload.key) {
+                this.invalidatePeerLocalMutedCache(payload.accountNumber);
+                if(payload.key) {
                     reconcileCommunityFull(payload.key.toChatId(), payload.value);
                 }
                 else {
@@ -240,7 +280,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             },
             communityDialogs: (payload) => {
                 this.invalidateFolderUnreadCountCache(payload.accountNumber);
-                if (payload.key) {
+                this.invalidatePeerLocalMutedCache(payload.accountNumber);
+                if(payload.key) {
                     reconcileCommunityDialog(payload.key.toChatId(), payload.value);
                 }
                 else {
@@ -339,10 +380,10 @@ export class ApiManagerProxy extends MTProtoMessagePort {
                 const isDifferentAccount = accountNumber && accountNumber !== getCurrentAccount();
                 if (!commonEventNames.has(name) && isDifferentAccount)
                     return;
-                if (name === 'folder_unread') {
-                    this.invalidateFolderUnreadCountCache(accountNumber, args?.[0]?.id);
+                if(name === 'folder_unread') {
+                    this.primeFolderUnreadCountCache(accountNumber, args?.[0]);
                 }
-                else if (
+                else if(
                     name === 'dialog_unread' ||
                     name === 'dialog_drop' ||
                     name === 'dialog_flush' ||
@@ -353,6 +394,33 @@ export class ApiManagerProxy extends MTProtoMessagePort {
                     name === 'state_cleared'
                 ) {
                     this.invalidateFolderUnreadCountCache(accountNumber);
+                    if(name === 'dialog_unread' || name === 'dialog_drop' || name === 'dialog_flush') {
+                        const dialog = args?.[0]?.dialog ?? args?.[0];
+                        this.invalidateForumTopicCache(accountNumber, dialog?.peerId);
+                    }
+                    else if(name === 'dialogs_multiupdate' || name === 'state_cleared') {
+                        this.invalidateForumTopicCache(accountNumber);
+                    }
+                    if(name === 'state_cleared') {
+                        this.invalidatePeerLocalMutedCache(accountNumber);
+                        this.customEmojiDocCache?.clear();
+                    }
+                }
+                else if(name === 'dialog_notify_settings') {
+                    const dialog = args?.[0];
+                    this.invalidatePeerLocalMutedCache(accountNumber, dialog?.peerId);
+                    this.invalidateForumTopicCache(accountNumber, dialog?.peerId);
+                }
+                else if(
+                    name === 'notify_settings' ||
+                    name === 'notify_settings_reset' ||
+                    name === 'notify_peer_type_settings'
+                ) {
+                    this.invalidatePeerLocalMutedCache(accountNumber);
+                }
+                else if(name === 'dialog_topic_update' || name === 'botforum_pending_topic_created') {
+                    const payload = args?.[0];
+                    this.invalidateForumTopicCache(accountNumber, payload?.peerId);
                 }
                 // @ts-ignore
                 rootScope.dispatchEventSingle(name, ...args);
@@ -491,6 +559,9 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         rootScope.addEventListener('language_change', this.onLanguageChange);
         rootScope.addEventListener('state_cleared', () => {
             this.invalidateFolderUnreadCountCache();
+            this.invalidatePeerLocalMutedCache();
+            this.invalidateForumTopicCache();
+            this.customEmojiDocCache?.clear();
             _iterateHistoryStorages((key, value) => {
                 this.clearHistoryStorage(key, value, false);
             });
@@ -528,37 +599,445 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         this.updateTabStateIdle(idleController.isIdle);
         // this.sendState();
     }
+    primeFolderUnreadCountCache(accountNumber, folder) {
+        if(!folder || folder.id === undefined) {
+            this.invalidateFolderUnreadCountCache(accountNumber);
+            return;
+        }
+        const filterId = folder.id;
+        const accountKey = accountNumber ?? '';
+        const key0 = `${accountKey}:${filterId}:0`;
+        const key1 = `${accountKey}:${filterId}:1`;
+        this.folderUnreadCountCache?.delete(key1);
+        this.inFlightFolderUnread?.delete(key0);
+        this.inFlightFolderUnread?.delete(key1);
+        if(
+            folder.unreadPeerIds instanceof Set &&
+            folder.unreadUnmutedPeerIds instanceof Set &&
+            folder.unreadMentionsPeerIds instanceof Set
+        ) {
+            this.folderUnreadCountCache ??= new Map();
+            this.folderUnreadCountCache.set(key0, {
+                unreadUnmutedCount: folder.unreadUnmutedPeerIds.size,
+                unreadCount: folder.unreadPeerIds.size,
+                unreadMentionsCount: folder.unreadMentionsPeerIds.size
+            });
+            return;
+        }
+        this.invalidateFolderUnreadCountCache(accountNumber, filterId);
+    }
     invalidateFolderUnreadCountCache(accountNumber, filterId) {
         this.folderUnreadCacheGeneration = (this.folderUnreadCacheGeneration || 0) + 1;
-        if (!this.folderUnreadCountCache || !this.folderUnreadCountCache.size) {
+        const clearMap = (map) => {
+            if(!map || !map.size) {
+                return;
+            }
+            if(accountNumber === undefined) {
+                map.clear();
+                return;
+            }
+            const prefix = `${accountNumber}:`;
+            if(filterId !== undefined) {
+                map.delete(`${prefix}${filterId}:0`);
+                map.delete(`${prefix}${filterId}:1`);
+                return;
+            }
+            for(const key of map.keys()) {
+                if(key.startsWith(prefix)) {
+                    map.delete(key);
+                }
+            }
+        };
+        clearMap(this.folderUnreadCountCache);
+        clearMap(this.inFlightFolderUnread);
+    }
+    invalidatePeerLocalMutedCache(accountNumber, peerId) {
+        this.peerLocalMutedCacheGeneration = (this.peerLocalMutedCacheGeneration || 0) + 1;
+        const clearMap = (map) => {
+            if(!map || !map.size) {
+                return;
+            }
+            if(accountNumber === undefined && peerId === undefined) {
+                map.clear();
+                return;
+            }
+            const accountPrefix = accountNumber === undefined ? '' : `${accountNumber}:`;
+            const targetPrefix = peerId !== undefined ? `${accountPrefix}${peerId}:` : accountPrefix;
+            for(const key of map.keys()) {
+                if(accountNumber === undefined && peerId !== undefined) {
+                    if(key.includes(`:${peerId}:`)) {
+                        map.delete(key);
+                    }
+                }
+                else if(key.startsWith(targetPrefix)) {
+                    map.delete(key);
+                }
+            }
+        };
+        clearMap(this.peerLocalMutedCache);
+        clearMap(this.pendingPeerLocalMuted);
+    }
+    invalidateForumTopicCacheByTopicKey(accountNumber, topicKey) {
+        if(!topicKey) {
+            this.invalidateForumTopicCache(accountNumber);
             return;
         }
-        if (accountNumber === undefined) {
-            this.folderUnreadCountCache.clear();
+        const sep = topicKey.indexOf('_');
+        if(sep === -1) {
+            this.invalidateForumTopicCache(accountNumber);
             return;
         }
-        const prefix = `${accountNumber}:`;
-        if (filterId !== undefined) {
-            this.folderUnreadCountCache.delete(`${prefix}${filterId}:0`);
-            this.folderUnreadCountCache.delete(`${prefix}${filterId}:1`);
-            return;
+        const peerId = topicKey.slice(0, sep);
+        const topicId = topicKey.slice(sep + 1);
+        this.invalidateForumTopicCache(accountNumber, peerId, topicId);
+    }
+    invalidateForumTopicCache(accountNumber, peerId, topicId) {
+        this.forumTopicCacheGeneration = (this.forumTopicCacheGeneration || 0) + 1;
+        const clearMap = (map) => {
+            if(!map || !map.size) {
+                return;
+            }
+            if(accountNumber === undefined && peerId === undefined) {
+                map.clear();
+                return;
+            }
+            const accountPrefix = accountNumber === undefined ? '' : `${accountNumber}:`;
+            if(peerId !== undefined && topicId !== undefined) {
+                if(accountNumber === undefined) {
+                    const suffix = `:${peerId}:${topicId}`;
+                    for(const key of map.keys()) {
+                        if(key.endsWith(suffix)) {
+                            map.delete(key);
+                        }
+                    }
+                }
+                else {
+                    map.delete(`${accountPrefix}${peerId}:${topicId}`);
+                }
+                return;
+            }
+            const targetPrefix = peerId !== undefined ? `${accountPrefix}${peerId}:` : accountPrefix;
+            for(const key of map.keys()) {
+                if(accountNumber === undefined && peerId !== undefined) {
+                    if(key.includes(`:${peerId}:`)) {
+                        map.delete(key);
+                    }
+                }
+                else if(key.startsWith(targetPrefix)) {
+                    map.delete(key);
+                }
+            }
+        };
+        clearMap(this.forumTopicCache);
+        clearMap(this.pendingForumTopics);
+    }
+    tryResolveCachedManagerCall(payload) {
+        const {name, method, args, accountNumber} = payload;
+        const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
+        if(!isCurrentAccount) {
+            return undefined;
         }
-        for (const key of this.folderUnreadCountCache.keys()) {
-            if (key.startsWith(prefix)) {
-                this.folderUnreadCountCache.delete(key);
+        const peers = this.mirrors?.peers;
+        if(name === 'appPeersManager') {
+            const peerId = args?.[0];
+            if(peerId === undefined || peerId === null) {
+                return undefined;
+            }
+            const isUserPeer = typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
+            if(method === 'isForum' || method === 'isBroadcast' || method === 'isBroadcastGroup' || method === 'isMonoforum' || method === 'isChannel' || method === 'isMegagroup' || method === 'canManageDirectMessages' || method === 'isAnyGroup') {
+                if(isUserPeer) {
+                    return Promise.resolve(false);
+                }
+            }
+            else if(method === 'isBotforum' || method === 'isBot' || method === 'canManageBotforumTopics') {
+                if(!isUserPeer) {
+                    return Promise.resolve(false);
+                }
+            }
+            if(peers && Object.prototype.hasOwnProperty.call(peers, peerId)) {
+                const peer = peers[peerId];
+                if(peer === undefined) {
+                    return undefined;
+                }
+                switch(method) {
+                    case 'getPeer':
+                        return Promise.resolve(peer);
+                    case 'isForum':
+                        return Promise.resolve(this.isForum(peerId));
+                    case 'isBotforum':
+                        return Promise.resolve(this.isBotforum(peerId));
+                    case 'isMonoforum':
+                        return Promise.resolve(this.isMonoforum(peerId));
+                    case 'isBroadcast':
+                        return Promise.resolve(this.isBroadcast(peerId));
+                    case 'isBroadcastGroup':
+                        return Promise.resolve(this.isBroadcastGroup(peerId));
+                    case 'isChannel':
+                        return Promise.resolve(this.isChannel(peerId));
+                    case 'isMegagroup':
+                        return Promise.resolve(this.isMegagroup(peerId));
+                    case 'isBot':
+                        return Promise.resolve(this.isBot(peerId));
+                    case 'isAnyGroup':
+                        return Promise.resolve(this.isAnyGroup(peerId));
+                    case 'canManageBotforumTopics':
+                        return Promise.resolve(this.canManageBotforumTopics(peerId));
+                    case 'canManageDirectMessages': {
+                        const res = this.canManageDirectMessages(peerId);
+                        return res !== undefined ? Promise.resolve(res) : undefined;
+                    }
+                }
+            }
+            return undefined;
+        }
+        if(name === 'appChatsManager') {
+            const chatId = args?.[0];
+            if(chatId === undefined || chatId === null || typeof chatId.toPeerId !== 'function') {
+                return undefined;
+            }
+            const peerId = chatId.toPeerId(true);
+            if(!peers || !Object.prototype.hasOwnProperty.call(peers, peerId)) {
+                return undefined;
+            }
+            const chat = peers[peerId];
+            if(!chat) {
+                return undefined;
+            }
+            switch(method) {
+                case 'getChat':
+                    return Promise.resolve(chat);
+                case 'getStarsAmount':
+                    return Promise.resolve(chat._ === 'channel' ? (!chat.admin_rights && +chat.send_paid_messages_stars || undefined) : undefined);
+                case 'isForum':
+                    return Promise.resolve(this.isForum(peerId));
+                case 'isMonoforum':
+                    return Promise.resolve(this.isMonoforum(peerId));
+                case 'isBroadcast':
+                    return Promise.resolve(this.isBroadcast(peerId));
+                case 'isBroadcastGroup':
+                    return Promise.resolve(this.isBroadcastGroup(peerId));
+                case 'isChannel':
+                    return Promise.resolve(this.isChannel(peerId));
+                case 'isMegagroup':
+                    return Promise.resolve(this.isMegagroup(peerId));
+            }
+            return undefined;
+        }
+        if(name === 'appUsersManager' && method === 'getUser') {
+            const userId = args?.[0];
+            if(isObject(userId)) {
+                return Promise.resolve(userId);
+            }
+            if(userId === undefined || userId === null || typeof userId.toPeerId !== 'function') {
+                return undefined;
+            }
+            const peerId = userId.toPeerId(false);
+            if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
+                return Promise.resolve(peers[peerId]);
+            }
+            return undefined;
+        }
+        if(name === 'appMessagesManager' && method === 'isAnonymousSending') {
+            const peerId = args?.[0];
+            if(peerId === undefined || peerId === null) {
+                return undefined;
+            }
+            const isUserPeer = typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
+            if(isUserPeer) {
+                return Promise.resolve(false);
+            }
+            if(peers && Object.prototype.hasOwnProperty.call(peers, peerId)) {
+                return Promise.resolve(this.isAnonymousSending(peerId));
+            }
+            return undefined;
+        }
+        if(name === 'dialogsStorage') {
+            if(method === 'getDialogIndex') {
+                const [peerOrDialog, indexKey, topicOrSavedId] = args || [];
+                if(isObject(peerOrDialog)) {
+                    return Promise.resolve(getDialogIndex(peerOrDialog, indexKey));
+                }
+                if(topicOrSavedId !== undefined) {
+                    const topic = getMirroredForumTopic(peerOrDialog, topicOrSavedId);
+                    if(topic) {
+                        return Promise.resolve(getDialogIndex(topic, indexKey));
+                    }
+                    return undefined;
+                }
+                const dialog = this.getDialog?.(peerOrDialog) || getMirroredDialog(peerOrDialog);
+                if(dialog) {
+                    return Promise.resolve(getDialogIndex(dialog, indexKey));
+                }
+                return undefined;
+            }
+            if(method === 'getPinnedOrders') {
+                const folderId = args?.[0];
+                const orders = this.mirrors?.state?.pinnedOrders?.[folderId];
+                if(Array.isArray(orders)) {
+                    return Promise.resolve(orders.slice());
+                }
+                return undefined;
+            }
+            if(method === 'canManageTopic') {
+                const forumTopic = args?.[0];
+                if(!forumTopic) {
+                    return Promise.resolve(false);
+                }
+                if(forumTopic.pFlags?.my) {
+                    return Promise.resolve(true);
+                }
+                const peerId = forumTopic.peerId;
+                if(peerId === undefined || peerId === null) {
+                    return undefined;
+                }
+                if(peers && Object.prototype.hasOwnProperty.call(peers, peerId)) {
+                    if(this.isBotforum(peerId)) {
+                        return Promise.resolve(true);
+                    }
+                    const isUserPeer = typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
+                    if(isUserPeer) {
+                        return Promise.resolve(false);
+                    }
+                    const chat = peers[peerId];
+                    if(!chat) {
+                        return undefined;
+                    }
+                    return Promise.resolve(chat.admin_rights ? hasRights(chat, 'manage_topics') : false);
+                }
+                return undefined;
             }
         }
+        if(name === 'appEmojiManager' && method === 'getCachedCustomEmojiDocuments') {
+            const docIds = args?.[0];
+            if(!Array.isArray(docIds)) {
+                return undefined;
+            }
+            if(!docIds.length) {
+                return Promise.resolve([]);
+            }
+            this.customEmojiDocCache ??= new Map();
+            let allHit = true;
+            const cachedDocs = new Array(docIds.length);
+            for(let i = 0; i < docIds.length; ++i) {
+                const key = String(docIds[i]);
+                if(!this.customEmojiDocCache.has(key)) {
+                    allHit = false;
+                    break;
+                }
+                cachedDocs[i] = this.customEmojiDocCache.get(key);
+            }
+            if(allHit) {
+                return Promise.resolve(cachedDocs);
+            }
+            return super.invoke('manager', payload, false).then((docs) => {
+                if(Array.isArray(docs)) {
+                    for(let i = 0; i < docIds.length; ++i) {
+                        if(docs[i]) {
+                            this.customEmojiDocCache.set(String(docIds[i]), docs[i]);
+                        }
+                    }
+                }
+                return docs;
+            });
+        }
+        return undefined;
+    }
+    getPeerLocalMutedCached(payload) {
+        const options = payload.args?.[0] || {};
+        const peerId = options.peerId;
+        if(peerId === undefined || peerId === null) {
+            return super.invoke('manager', payload, false);
+        }
+        const accountKey = payload.accountNumber ?? '';
+        const threadId = options.threadId ?? '';
+        const respectType = options.respectType !== false ? 1 : 0;
+        const cacheKey = `${accountKey}:${peerId}:${threadId}:${respectType}`;
+        this.peerLocalMutedCache ??= new Map();
+        this.pendingPeerLocalMuted ??= new Map();
+        const now = Date.now();
+        const cached = this.peerLocalMutedCache.get(cacheKey);
+        if(cached && cached.expiresAt > now) {
+            return Promise.resolve(cached.value);
+        }
+        const pending = this.pendingPeerLocalMuted.get(cacheKey);
+        if(pending) {
+            return pending;
+        }
+        const generation = this.peerLocalMutedCacheGeneration || 0;
+        const promise = super.invoke('manager', payload, false).then((result) => {
+            if((this.peerLocalMutedCacheGeneration || 0) === generation) {
+                this.peerLocalMutedCache.set(cacheKey, {
+                    value: result,
+                    expiresAt: Date.now() + 30000
+                });
+            }
+            return result;
+        }).finally(() => {
+            if(this.pendingPeerLocalMuted.get(cacheKey) === promise) {
+                this.pendingPeerLocalMuted.delete(cacheKey);
+            }
+        });
+        this.pendingPeerLocalMuted.set(cacheKey, promise);
+        return promise;
+    }
+    getForumTopicCached(payload) {
+        const peerId = payload.args?.[0];
+        const topicId = payload.args?.[1];
+        if(peerId === undefined || topicId === undefined) {
+            return super.invoke('manager', payload, false);
+        }
+        const isCurrentAccount = !payload.accountNumber || payload.accountNumber === getCurrentAccount();
+        if(isCurrentAccount) {
+            const mirrored = getMirroredForumTopic(peerId, topicId);
+            if(mirrored) {
+                return Promise.resolve(mirrored);
+            }
+        }
+        const accountKey = payload.accountNumber ?? '';
+        const cacheKey = `${accountKey}:${peerId}:${topicId}`;
+        this.forumTopicCache ??= new Map();
+        this.pendingForumTopics ??= new Map();
+        const now = Date.now();
+        const cached = this.forumTopicCache.get(cacheKey);
+        if(cached && cached.expiresAt > now) {
+            return Promise.resolve(cached.value);
+        }
+        const pending = this.pendingForumTopics.get(cacheKey);
+        if(pending) {
+            return pending;
+        }
+        const generation = this.forumTopicCacheGeneration || 0;
+        const promise = super.invoke('manager', payload, false).then((result) => {
+            if((this.forumTopicCacheGeneration || 0) === generation) {
+                this.forumTopicCache.set(cacheKey, {
+                    value: result,
+                    expiresAt: Date.now() + (result ? 10000 : 500)
+                });
+            }
+            return result;
+        }).finally(() => {
+            if(this.pendingForumTopics.get(cacheKey) === promise) {
+                this.pendingForumTopics.delete(cacheKey);
+            }
+        });
+        this.pendingForumTopics.set(cacheKey, promise);
+        return promise;
     }
     invoke(type, payload, ack, ...rest) {
-        if (
-            type === 'manager' &&
-            !ack &&
-            payload &&
-            payload.name === 'dialogsStorage' &&
-            payload.method === 'getFolderUnreadCount' &&
-            rest.length === 0
-        ) {
-            return this.getFolderUnreadCountBatched(payload);
+        if(type === 'manager' && !ack && payload && rest.length === 0) {
+            if(payload.name === 'dialogsStorage' && payload.method === 'getFolderUnreadCount') {
+                return this.getFolderUnreadCountBatched(payload);
+            }
+            if(payload.name === 'appNotificationsManager' && payload.method === 'isPeerLocalMuted') {
+                return this.getPeerLocalMutedCached(payload);
+            }
+            if(payload.name === 'dialogsStorage' && payload.method === 'getForumTopic') {
+                return this.getForumTopicCached(payload);
+            }
+            const resolved = this.tryResolveCachedManagerCall(payload);
+            if(resolved !== undefined) {
+                return resolved;
+            }
         }
         return super.invoke(type, payload, ack, ...rest);
     }
@@ -568,11 +1047,18 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const excludeCollapsed = !!payload.args?.[1];
         const accountKey = accountNumber ?? '';
         const cacheKey = `${accountKey}:${filterId}:${excludeCollapsed ? 1 : 0}`;
-        if (this.folderUnreadCountCache?.has(cacheKey)) {
+        this.folderUnreadCountCache ??= new Map();
+        this.pendingFolderUnreadBatches ??= new Map();
+        this.inFlightFolderUnread ??= new Map();
+        if(this.folderUnreadCountCache.has(cacheKey)) {
             return Promise.resolve(this.folderUnreadCountCache.get(cacheKey));
         }
+        const inFlight = this.inFlightFolderUnread.get(cacheKey);
+        if(inFlight) {
+            return inFlight;
+        }
         let batch = this.pendingFolderUnreadBatches.get(accountKey);
-        if (!batch) {
+        if(!batch) {
             batch = {
                 accountNumber,
                 entries: new Map(),
@@ -581,7 +1067,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             this.pendingFolderUnreadBatches.set(accountKey, batch);
         }
         let entry = batch.entries.get(cacheKey);
-        if (!entry) {
+        if(!entry) {
             entry = {
                 cacheKey,
                 filterId,
@@ -593,7 +1079,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const promise = new Promise((resolve, reject) => {
             entry.waiters.push({resolve, reject});
         });
-        if (!batch.scheduled) {
+        if(!batch.scheduled) {
             batch.scheduled = true;
             queueMicrotask(() => this.flushFolderUnreadCountBatch(accountKey));
         }
@@ -601,72 +1087,83 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     }
     flushFolderUnreadCountBatch(accountKey) {
         const batch = this.pendingFolderUnreadBatches.get(accountKey);
-        if (!batch) {
+        if(!batch) {
             return;
         }
         this.pendingFolderUnreadBatches.delete(accountKey);
         const entries = Array.from(batch.entries.values());
-        if (!entries.length) {
+        if(!entries.length) {
             return;
         }
+        this.inFlightFolderUnread ??= new Map();
         const generation = this.folderUnreadCacheGeneration;
-        if (entries.length === 1) {
+        const settleEntry = (entry, result, err) => {
+            if(err !== undefined) {
+                for(const waiter of entry.waiters) {
+                    waiter.reject(err);
+                }
+                return;
+            }
+            if(this.folderUnreadCacheGeneration === generation && result !== undefined) {
+                this.folderUnreadCountCache.set(entry.cacheKey, result);
+            }
+            for(const waiter of entry.waiters) {
+                waiter.resolve(result);
+            }
+        };
+        if(entries.length === 1) {
             const entry = entries[0];
-            super.invoke('manager', {
+            const reqPromise = super.invoke('manager', {
                 name: 'dialogsStorage',
                 method: 'getFolderUnreadCount',
                 args: [entry.filterId, entry.excludeCollapsed],
                 accountNumber: batch.accountNumber
-            }, false).then((result) => {
-                if (this.folderUnreadCacheGeneration === generation) {
-                    this.folderUnreadCountCache.set(entry.cacheKey, result);
+            }, false);
+            this.inFlightFolderUnread.set(entry.cacheKey, reqPromise);
+            reqPromise.then((result) => {
+                if(this.inFlightFolderUnread.get(entry.cacheKey) === reqPromise) {
+                    this.inFlightFolderUnread.delete(entry.cacheKey);
                 }
-                for (const waiter of entry.waiters) {
-                    waiter.resolve(result);
-                }
+                settleEntry(entry, result);
             }, (err) => {
-                for (const waiter of entry.waiters) {
-                    waiter.reject(err);
+                if(this.inFlightFolderUnread.get(entry.cacheKey) === reqPromise) {
+                    this.inFlightFolderUnread.delete(entry.cacheKey);
                 }
+                settleEntry(entry, undefined, err);
             });
             return;
         }
         const requests = entries.map((entry) => [entry.filterId, entry.excludeCollapsed]);
-        super.invoke('manager', {
+        const batchPromise = super.invoke('manager', {
             name: 'dialogsStorage',
             method: 'getFoldersUnreadCounts',
             args: [requests],
             accountNumber: batch.accountNumber
-        }, false).then((results) => {
-            for (let i = 0; i < entries.length; ++i) {
+        }, false);
+        entries.forEach((entry, i) => {
+            const entryPromise = batchPromise.then((results) => results?.[i]);
+            this.inFlightFolderUnread.set(entry.cacheKey, entryPromise);
+            entryPromise.catch(noop);
+        });
+        batchPromise.then((results) => {
+            for(let i = 0; i < entries.length; ++i) {
                 const entry = entries[i];
-                const result = results?.[i];
-                if (this.folderUnreadCacheGeneration === generation && result !== undefined) {
-                    this.folderUnreadCountCache.set(entry.cacheKey, result);
-                }
-                for (const waiter of entry.waiters) {
-                    waiter.resolve(result);
-                }
+                this.inFlightFolderUnread.delete(entry.cacheKey);
+                settleEntry(entry, results?.[i]);
             }
         }, () => {
             // Graceful fallback to individual calls if worker doesn't support batch method
-            for (const entry of entries) {
+            for(const entry of entries) {
+                this.inFlightFolderUnread.delete(entry.cacheKey);
                 super.invoke('manager', {
                     name: 'dialogsStorage',
                     method: 'getFolderUnreadCount',
                     args: [entry.filterId, entry.excludeCollapsed],
                     accountNumber: batch.accountNumber
                 }, false).then((result) => {
-                    if (this.folderUnreadCacheGeneration === generation) {
-                        this.folderUnreadCountCache.set(entry.cacheKey, result);
-                    }
-                    for (const waiter of entry.waiters) {
-                        waiter.resolve(result);
-                    }
+                    settleEntry(entry, result);
                 }, (err) => {
-                    for (const waiter of entry.waiters) {
-                        waiter.reject(err);
-                    }
+                    settleEntry(entry, undefined, err);
                 });
             }
         });
@@ -1211,6 +1708,57 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     getCommunityPeerLinkRequests(communityId) {
         return this.mirrors.communityPeerLinkRequests[communityId];
     }
+    isChannel(peerId) {
+        const peer = this.getPeer(peerId);
+        return !!(peer && (peer._ === 'channel' || peer._ === 'channelForbidden'));
+    }
+    isMegagroup(peerId) {
+        const peer = this.getPeer(peerId);
+        return !!peer?.pFlags?.megagroup;
+    }
+    isBroadcast(peerId) {
+        return this.isChannel(peerId) && !this.isMegagroup(peerId);
+    }
+    isBroadcastGroup(peerId) {
+        const peer = this.getPeer(peerId);
+        return !!peer?.pFlags?.gigagroup;
+    }
+    isBot(peerId) {
+        const peer = this.getPeer(peerId);
+        return !!(peer?._ === 'user' && peer?.pFlags?.bot);
+    }
+    isAnyGroup(peerId) {
+        const peer = this.getPeer(peerId);
+        return !!(peer && peer._ !== 'user' && peer._ !== 'community' && peer._ !== 'communityForbidden' && !this.isBroadcast(peerId));
+    }
+    canManageDirectMessages(peerId) {
+        let chat = this.getPeer(peerId);
+        if(chat?._ !== 'channel') {
+            return false;
+        }
+        if(chat.pFlags?.monoforum && chat.linked_monoforum_id) {
+            const linkedPeerId = chat.linked_monoforum_id.toPeerId(true);
+            if(!Object.prototype.hasOwnProperty.call(this.mirrors?.peers || {}, linkedPeerId)) {
+                return undefined;
+            }
+            chat = this.getPeer(linkedPeerId);
+        }
+        if(chat?._ !== 'channel') {
+            return false;
+        }
+        return !!chat.admin_rights?.pFlags?.manage_direct_messages;
+    }
+    isAnonymousSending(peerId) {
+        const isUserPeer = typeof peerId?.isUser === 'function' ? peerId.isUser() : peerId > 0;
+        if(isUserPeer) {
+            return false;
+        }
+        const chat = this.getPeer(peerId);
+        if(!chat) {
+            return undefined;
+        }
+        return chat.admin_rights?.pFlags?.anonymous;
+    }
     isForum(peerId) {
         var _a;
         const peer = this.getPeer(peerId);
@@ -1222,9 +1770,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_view);
     }
     isMonoforum(peerId) {
-        var _a;
         const peer = this.getPeer(peerId);
-        return !!((_a = peer === null || peer === void 0 ? void 0 : peer.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum);
+        return !!(peer?._ === 'channel' && peer?.pFlags?.monoforum);
     }
     canManageBotforumTopics(peerId) {
         var _a;

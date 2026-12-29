@@ -10,6 +10,9 @@ import {
 } from '@/ugram/multimodal/automationTemplates';
 import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
+import DsBadge from '@/vue/common/DsBadge.vue';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const props = defineProps({
   rule: {type: Object, required: true},
@@ -125,7 +128,7 @@ function toEditorAction(raw) {
     return {
       type,
       botPeer: raw.botPeerId !== null && raw.botPeerId !== undefined && raw.botPeerId !== ''
-        ? {peerId: raw.botPeerId, title: raw.botPeerTitle || `Bot ${raw.botPeerId}`, kind: 'bot', username: ''}
+        ? {peerId: raw.botPeerId, title: raw.botPeerTitle || `Chat ${raw.botPeerId}`, kind: '', username: ''}
         : null,
       template: typeof raw.template === 'string' ? raw.template : '{{url}}',
       targetPeers: toTargetPeerChips(raw),
@@ -323,8 +326,8 @@ function onDescriptionInput(event) {
   description.value = event.target?.value || '';
 }
 
-function onEnabledChange(event) {
-  enabled.value = Boolean(event.target?.checked);
+function onEnabledToggle(next) {
+  enabled.value = Boolean(next);
 }
 
 function onTriggerTypeChange(event) {
@@ -340,8 +343,8 @@ function onMediaFilterChange(event) {
   triggerMediaFilter.value = event.target?.value || 'any';
 }
 
-function onScanLikesChange(event) {
-  triggerScanLikesPage.value = Boolean(event.target?.checked);
+function onScanLikesToggle(next) {
+  triggerScanLikesPage.value = Boolean(next);
 }
 
 function onSourceAuthorInput(event) {
@@ -387,6 +390,13 @@ function appendTemplateVar(idx, variable) {
   });
 }
 
+function actionTypeLabel(act) {
+  if(act.id === 'telegram.waitReplyAndForward') {
+    return 'Send → Forward Reply';
+  }
+  return act.label;
+}
+
 function submitRule() {
   submittedOnce.value = true;
   const payload = buildRulePayload();
@@ -411,14 +421,12 @@ form.ugram-auto-editor(
   .ugram-auto-editor__header
     .ugram-auto-editor__heading
       h3.ugram-auto-editor__title {{ isEditingExisting ? 'Edit Automation' : 'New Automation' }}
-      label.ugram-auto-checkbox.ugram-auto-checkbox--inline
-        input(
-          type="checkbox"
-          data-rule-field="enabled"
-          :checked="enabled"
-          @change="onEnabledChange"
-        )
-        span Enabled
+      DsSwitch(
+        :checked="enabled"
+        label="Enabled"
+        data-rule-field="enabled"
+        @change="onEnabledToggle"
+      )
     button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
       type="button"
       data-rule-action="cancel-top"
@@ -427,20 +435,20 @@ form.ugram-auto-editor(
       span Back
 
   .ugram-auto-editor__body
-    .ugram-auto-field
-      label.ugram-auto-label Name
-      input.ugram-bridge-composer__input(
+    .ds-field
+      label.ds-field__label Name
+      input.ds-field__control(
         type="text"
         maxlength="120"
         data-rule-field="name"
         :value="name"
-        placeholder="e.g. X Likes → Bot → My Channels"
+        placeholder="e.g. X Likes → Chat → My Channels"
         @input="onNameInput"
       )
 
-    .ugram-auto-field
-      label.ugram-auto-label Description (optional)
-      input.ugram-bridge-composer__input(
+    .ds-field
+      label.ds-field__label Description (optional)
+      input.ds-field__control(
         type="text"
         maxlength="400"
         data-rule-field="description"
@@ -451,8 +459,8 @@ form.ugram-auto-editor(
 
     section.ugram-auto-section
       h4.ugram-auto-section__title 1. When (Trigger)
-      .ugram-auto-field
-        select.ugram-bridge-composer__input(
+      .ds-field
+        select.ds-field__control(
           data-rule-field="triggerType"
           :value="triggerType"
           @change="onTriggerTypeChange"
@@ -462,11 +470,11 @@ form.ugram-auto-editor(
             :key="trig.id"
             :value="trig.id"
           ) {{ trig.label }}
-        p.ugram-auto-hint {{ activeTriggerMeta.description }}
+        p.ds-field__hint {{ activeTriggerMeta.description }}
 
       .ugram-auto-subfields(v-if="triggerType === 'telegram.incoming'")
-        .ugram-auto-field
-          label.ugram-auto-label Source Chat / Bot (optional — blank watches all)
+        .ds-field
+          label.ds-field__label Source chat (optional — blank watches all)
           TelegramPeerPicker(
             mode="single"
             :model-value="triggerSourcePeer"
@@ -475,9 +483,9 @@ form.ugram-auto-editor(
             test-id="trigger-source-peer"
             @update:model-value="onTriggerSourcePeerChange"
           )
-        .ugram-auto-field
-          label.ugram-auto-label Media filter
-          select.ugram-bridge-composer__input(
+        .ds-field
+          label.ds-field__label Media filter
+          select.ds-field__control(
             data-rule-field="mediaFilter"
             :value="triggerMediaFilter"
             @change="onMediaFilterChange"
@@ -489,19 +497,17 @@ form.ugram-auto-editor(
             ) {{ mf.label }}
 
       .ugram-auto-subfields(v-if="triggerType === 'x.like'")
-        label.ugram-auto-checkbox
-          input(
-            type="checkbox"
-            data-rule-field="scanLikesPage"
-            :checked="triggerScanLikesPage"
-            @change="onScanLikesChange"
-          )
-          span Also scan X Likes page when opened
+        DsSwitch.ugram-auto-switch-row(
+          :checked="triggerScanLikesPage"
+          label="Also scan X Likes page when opened"
+          data-rule-field="scanLikesPage"
+          @change="onScanLikesToggle"
+        )
 
       .ugram-auto-subfields(v-if="triggerType === 'whatsapp.incoming'")
-        .ugram-auto-field
-          label.ugram-auto-label Filter by sender name (optional)
-          input.ugram-bridge-composer__input(
+        .ds-field
+          label.ds-field__label Filter by sender name (optional)
+          input.ds-field__control(
             type="text"
             data-rule-field="sourceAuthor"
             :value="triggerSourceAuthor"
@@ -517,55 +523,49 @@ form.ugram-auto-editor(
         @click="toggleFilters"
       )
         span Optional Filters
-        span.ugram-auto-pill(v-if="activeFilterCount > 0") {{ activeFilterCount }}
+        DsBadge(v-if="activeFilterCount > 0" tone="accent" :compact="true" :text="activeFilterCount")
         span.ugram-auto-collapsible-btn__chev {{ filtersOpen ? '▾' : '▸' }}
 
       .ugram-auto-subfields(v-if="filtersOpen" data-rule-section="filters")
-        label.ugram-auto-checkbox
-          input(
-            type="checkbox"
-            data-rule-field="dedupe"
-            :checked="filterDedupe"
-            @change="filterDedupe = Boolean($event.target.checked)"
-          )
-          span Remember processed items (no duplicates)
-        label.ugram-auto-checkbox
-          input(
-            type="checkbox"
-            data-rule-field="onlyWithMedia"
-            :checked="filterOnlyWithMedia"
-            @change="filterOnlyWithMedia = Boolean($event.target.checked)"
-          )
-          span Only with media
-        label.ugram-auto-checkbox
-          input(
-            type="checkbox"
-            data-rule-field="onlyWithLinks"
-            :checked="filterOnlyWithLinks"
-            @change="filterOnlyWithLinks = Boolean($event.target.checked)"
-          )
-          span Only with links
-        .ugram-auto-field
-          label.ugram-auto-label Allowed domains (comma-separated)
-          input.ugram-bridge-composer__input(
+        DsSwitch.ugram-auto-switch-row(
+          :checked="filterDedupe"
+          label="Remember processed items (no duplicates)"
+          data-rule-field="dedupe"
+          @change="filterDedupe = Boolean($event)"
+        )
+        DsSwitch.ugram-auto-switch-row(
+          :checked="filterOnlyWithMedia"
+          label="Only with media"
+          data-rule-field="onlyWithMedia"
+          @change="filterOnlyWithMedia = Boolean($event)"
+        )
+        DsSwitch.ugram-auto-switch-row(
+          :checked="filterOnlyWithLinks"
+          label="Only with links"
+          data-rule-field="onlyWithLinks"
+          @change="filterOnlyWithLinks = Boolean($event)"
+        )
+        .ds-field
+          label.ds-field__label Allowed domains (comma-separated)
+          input.ds-field__control(
             type="text"
             data-rule-field="domains"
             :value="filterDomainsText"
             placeholder="e.g. x.com, twitter.com"
             @input="filterDomainsText = $event.target.value"
           )
-        .ugram-auto-field
-          label.ugram-auto-label Must include keywords
-          input.ugram-bridge-composer__input(
+        .ds-field
+          label.ds-field__label Must include keywords
+          input.ds-field__control(
             type="text"
             data-rule-field="keywordIncludes"
             :value="filterKeywordIncludesText"
             placeholder="e.g. video, release"
             @input="filterKeywordIncludesText = $event.target.value"
           )
-        .ugram-auto-field
-          label.ugram-auto-label Exclude keywords
-          input.ugram-bridge-composer__input(
+        .ds-field
+          label.ds-field__label Exclude keywords
+          input.ds-field__control(
             type="text"
             data-rule-field="keywordExcludes"
             :value="filterKeywordExcludesText"
@@ -583,14 +583,14 @@ form.ugram-auto-editor(
         )
           span + Add Step
 
-      .ugram-auto-step(
+      .ugram-auto-step.ds-card(
         v-for="(step, idx) in actions"
         :key="idx"
         :data-action-step-idx="idx"
       )
         .ugram-auto-step__header
-          span.ugram-auto-step__badge Step {{ idx + 1 }}
-          select.ugram-bridge-composer__input.ugram-auto-step__select(
+          DsBadge(tone="neutral" :text="`Step ${idx + 1}`")
+          select.ds-field__control.ugram-auto-step__select(
             data-action-field="type"
             :value="step.type"
             @change="onStepTypeChange(idx, $event)"
@@ -599,7 +599,7 @@ form.ugram-auto-editor(
               v-for="act in AUTOMATION_ACTION_TYPES"
               :key="act.id"
               :value="act.id"
-            ) {{ act.label }}
+            ) {{ actionTypeLabel(act) }}
           button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
             v-if="actions.length > 1"
             type="button"
@@ -610,21 +610,20 @@ form.ugram-auto-editor(
             span ×
 
         template(v-if="step.type === 'telegram.waitReplyAndForward'")
-          .ugram-auto-field
-            label.ugram-auto-label Bot / Chat to send link to
+          .ds-field
+            label.ds-field__label Target chat
             TelegramPeerPicker(
               mode="single"
-              kind-hint="bot"
               :model-value="step.botPeer"
               :peers="peers"
-              select-label="Select Telegram bot or chat…"
+              select-label="Select Telegram chat…"
               :test-id="`action-bot-peer-${idx}`"
               @update:model-value="updateStep(idx, {botPeer: $event})"
             )
 
-          .ugram-auto-field
-            label.ugram-auto-label Message template sent to bot
-            input.ugram-bridge-composer__input(
+          .ds-field
+            label.ds-field__label Message template
+            input.ds-field__control(
               type="text"
               data-action-field="template"
               :value="step.template"
@@ -632,15 +631,18 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              button.ugram-auto-var-chip(
+              DsTogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
-                type="button"
+                variant="subtle"
+                size="sm"
+                :mono="true"
+                :label="v"
                 @click="appendTemplateVar(idx, v)"
-              ) {{ v }}
+              )
 
-          .ugram-auto-field
-            label.ugram-auto-label Forward replied messages to
+          .ds-field
+            label.ds-field__label Forward replied messages to
             TelegramPeerPicker(
               mode="multi"
               kind-hint="channel"
@@ -651,26 +653,22 @@ form.ugram-auto-editor(
               @update:model-value="updateStep(idx, {targetPeers: $event})"
             )
 
-          label.ugram-auto-checkbox
-            input(
-              type="checkbox"
-              data-action-field="mediaOnly"
-              :checked="step.mediaOnly"
-              @change="updateStep(idx, {mediaOnly: Boolean($event.target.checked)})"
-            )
-            span Only forward media replies
-          label.ugram-auto-checkbox
-            input(
-              type="checkbox"
-              data-action-field="dropAuthor"
-              :checked="step.dropAuthor"
-              @change="updateStep(idx, {dropAuthor: Boolean($event.target.checked)})"
-            )
-            span Hide original sender (drop author)
+          DsSwitch.ugram-auto-switch-row(
+            :checked="Boolean(step.mediaOnly)"
+            label="Only forward media replies"
+            data-action-field="mediaOnly"
+            @change="updateStep(idx, {mediaOnly: Boolean($event)})"
+          )
+          DsSwitch.ugram-auto-switch-row(
+            :checked="Boolean(step.dropAuthor)"
+            label="Hide original sender (drop author)"
+            data-action-field="dropAuthor"
+            @change="updateStep(idx, {dropAuthor: Boolean($event)})"
+          )
 
         template(v-else-if="step.type === 'telegram.send'")
-          .ugram-auto-field
-            label.ugram-auto-label Destination Telegram Chat
+          .ds-field
+            label.ds-field__label Destination Telegram Chat
             TelegramPeerPicker(
               mode="single"
               :model-value="step.peer"
@@ -679,9 +677,9 @@ form.ugram-auto-editor(
               :test-id="`action-send-peer-${idx}`"
               @update:model-value="updateStep(idx, {peer: $event})"
             )
-          .ugram-auto-field
-            label.ugram-auto-label Message template
-            textarea.ugram-bridge-composer__textarea(
+          .ds-field
+            label.ds-field__label Message template
+            textarea.ds-field__control.ugram-auto-textarea(
               rows="2"
               data-action-field="template"
               :value="step.template"
@@ -689,16 +687,19 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              button.ugram-auto-var-chip(
+              DsTogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
-                type="button"
+                variant="subtle"
+                size="sm"
+                :mono="true"
+                :label="v"
                 @click="appendTemplateVar(idx, v)"
-              ) {{ v }}
+              )
 
         template(v-else-if="step.type === 'telegram.forward'")
-          .ugram-auto-field
-            label.ugram-auto-label Forward to chats / channels
+          .ds-field
+            label.ds-field__label Forward to chats / channels
             TelegramPeerPicker(
               mode="multi"
               kind-hint="channel"
@@ -708,19 +709,17 @@ form.ugram-auto-editor(
               :test-id="`action-forward-peers-${idx}`"
               @update:model-value="updateStep(idx, {targetPeers: $event})"
             )
-          label.ugram-auto-checkbox
-            input(
-              type="checkbox"
-              data-action-field="dropAuthor"
-              :checked="step.dropAuthor"
-              @change="updateStep(idx, {dropAuthor: Boolean($event.target.checked)})"
-            )
-            span Hide original sender (drop author)
+          DsSwitch.ugram-auto-switch-row(
+            :checked="Boolean(step.dropAuthor)"
+            label="Hide original sender (drop author)"
+            data-action-field="dropAuthor"
+            @change="updateStep(idx, {dropAuthor: Boolean($event)})"
+          )
 
         template(v-else-if="step.type === 'bridge.share'")
-          .ugram-auto-field
-            label.ugram-auto-label Target workspace
-            select.ugram-bridge-composer__input(
+          .ds-field
+            label.ds-field__label Target workspace
+            select.ds-field__control(
               data-action-field="target"
               :value="step.target"
               @change="updateStep(idx, {target: $event.target.value})"
@@ -730,46 +729,50 @@ form.ugram-auto-editor(
                 :key="mode.id"
                 :value="mode.id"
               ) {{ mode.label }}
-          .ugram-auto-field
-            label.ugram-auto-label Message template
-            textarea.ugram-bridge-composer__textarea(
+          .ds-field
+            label.ds-field__label Message template
+            textarea.ds-field__control.ugram-auto-textarea(
               rows="2"
               data-action-field="template"
               :value="step.template"
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              button.ugram-auto-var-chip(
+              DsTogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
-                type="button"
+                variant="subtle"
+                size="sm"
+                :mono="true"
+                :label="v"
                 @click="appendTemplateVar(idx, v)"
-              ) {{ v }}
-          label.ugram-auto-checkbox
-            input(
-              type="checkbox"
-              data-action-field="switchTab"
-              :checked="step.switchTab"
-              @change="updateStep(idx, {switchTab: Boolean($event.target.checked)})"
-            )
-            span Switch to target workspace after sharing
+              )
+          DsSwitch.ugram-auto-switch-row(
+            :checked="Boolean(step.switchTab)"
+            label="Switch to target workspace after sharing"
+            data-action-field="switchTab"
+            @change="updateStep(idx, {switchTab: Boolean($event)})"
+          )
 
         template(v-else)
-          .ugram-auto-field
-            label.ugram-auto-label {{ step.type === 'clipboard.copy' ? 'Clipboard text template' : 'Notification message template' }}
-            input.ugram-bridge-composer__input(
+          .ds-field
+            label.ds-field__label {{ step.type === 'clipboard.copy' ? 'Clipboard text template' : 'Notification message template' }}
+            input.ds-field__control(
               type="text"
               data-action-field="template"
               :value="step.template"
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              button.ugram-auto-var-chip(
+              DsTogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
-                type="button"
+                variant="subtle"
+                size="sm"
+                :mono="true"
+                :label="v"
                 @click="appendTemplateVar(idx, v)"
-              ) {{ v }}
+              )
 
     .ugram-auto-errors(v-if="validationErrors.length > 0" role="alert" data-rule-errors="")
       p.ugram-auto-errors__item(v-for="(err, errIdx) in validationErrors" :key="errIdx") {{ err }}

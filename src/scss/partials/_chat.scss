@@ -1358,13 +1358,13 @@
   }
 
 	&.is-broadcast {
-		--message-media-max-height: min(var(--ds-size-520), 65vh);
+		--message-media-max-height: min(var(--ds-size-360), 48vh);
 
 		.bubble {
-			--max-width: 100%;
+			--max-width: min(var(--ds-size-520), 100%);
 
 			&.with-beside-button {
-				--max-width: calc(100% - var(--message-beside-button-margin) * -1);
+				--max-width: min(var(--ds-size-520), calc(100% - var(--message-beside-button-margin) * -1));
 			}
 		}
 	}

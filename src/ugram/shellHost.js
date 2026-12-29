@@ -1,4 +1,5 @@
 import '@/scss/components/_tokens.scss';
+import '@/scss/components/_primitives.scss';
 import '@/ugram/scss/multimodal.scss';
 import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
 import {getElectronWindowControls} from '@/ugram/multimodal/constants';

@@ -792,7 +792,7 @@ export class AppDialogsManager {
         const managers = this.managers = getProxiedManagers();
         this.contextMenu = new DialogsContextMenu(managers);
         this.stateMiddlewareHelper = getMiddleware();
-        this.lazyLoadQueue = new LazyLoadQueue(5, true);
+        this.lazyLoadQueue = new LazyLoadQueue(1, true);
         // this.onListLengthChange = debounce(this._onListLengthChange, 100, false, true);
         this.onListLengthChange = () => void this._onListLengthChange();
         const bottomPart = this.bottomPart = document.createElement('div');
@@ -1171,17 +1171,58 @@ export class AppDialogsManager {
         return this.onTabChange();
     }
     initListeners() {
-        rootScope.addEventListener('folder_unread', async(folder) => {
-            if (folder.id < 0) {
-                const dialogElement = this.xd.getDialogElement(folder.id);
-                if (!dialogElement) {
+        const pendingForumUnreadIds = new Set();
+        let forumUnreadRaf = 0;
+        const flushForumUnread = () => {
+            forumUnreadRaf = 0;
+            const ids = Array.from(pendingForumUnreadIds);
+            pendingForumUnreadIds.clear();
+            for(const folderId of ids) {
+                const dialogElement = this.xd?.getDialogElement(folderId);
+                if(!dialogElement) {
+                    continue;
+                }
+                const cachedDialog = getDialog(folderId);
+                if(cachedDialog) {
+                    this.setUnreadMessagesN({
+                        dialog: cachedDialog,
+                        dialogElement
+                    });
+                } else {
+                    void this.managers.dialogsStorage.getDialogOnly(folderId).then((dialog) => {
+                        if(dialog) {
+                            this.setUnreadMessagesN({dialog, dialogElement});
+                        }
+                    });
+                }
+            }
+        };
+        rootScope.addEventListener('folder_unread', (folder) => {
+            if(folder.id < 0) {
+                if(!this.xd?.getDialogElement(folder.id)) {
                     return;
                 }
-                this.setUnreadMessagesN({
-                    dialog: await this.managers.dialogsStorage.getDialogOnly(folder.id),
-                    dialogElement
-                });
+                pendingForumUnreadIds.add(folder.id);
+                if(!forumUnreadRaf) {
+                    forumUnreadRaf = typeof requestAnimationFrame === 'function' ?
+                        requestAnimationFrame(flushForumUnread) :
+                        setTimeout(flushForumUnread, 0);
+                }
             }
+        });
+        let lazyUnlockTimer;
+        const unlockLazyLoadQueue = () => {
+            clearTimeout(lazyUnlockTimer);
+            lazyUnlockTimer = undefined;
+            this.lazyLoadQueue?.unlock();
+        };
+        appImManager.addEventListener('peer_changing', () => {
+            if(!this.lazyLoadQueue) {
+                return;
+            }
+            this.lazyLoadQueue.lock();
+            clearTimeout(lazyUnlockTimer);
+            lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 1500);
         });
         rootScope.addEventListener('contacts_update', (userId) => {
             var _a;
@@ -1225,6 +1266,10 @@ export class AppDialogsManager {
                     this.setDialogActive(element, true);
                 }
             });
+            if(this.lazyLoadQueue) {
+                clearTimeout(lazyUnlockTimer);
+                lazyUnlockTimer = setTimeout(unlockLazyLoadQueue, 250);
+            }
             // this.log('peer_changed total time:', performance.now() - perf);
         });
         rootScope.addEventListener('filter_update', async(filter) => {
@@ -2441,7 +2486,7 @@ export class AppDialogsManager {
             if (notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
                 localMuted = isMuted(notifySettings);
             }
-            else if (this.notifyPeerTypeSettings) {
+            else if (this.notifyPeerTypeSettings && !apiManagerProxy.getPeer(peerId)?.linked_community_id) {
                 const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
                 const typeSettings = this.notifyPeerTypeSettings[peerTypeKey];
                 if (typeSettings) {
@@ -2639,8 +2684,12 @@ export class AppDialogsManager {
                 div,
                 load: async() => {
                     await pause(200);
-                    if (!this.lazyLoadQueue.intersector.isVisible(div)) {
+                    if(!this.lazyLoadQueue.intersector.isVisible(div)) {
                         this.lazyLoadQueue.push(lazyLoadElement); // * to process again
+                        return;
+                    }
+                    if(appImManager.chat?.setPeerPromise) {
+                        this.lazyLoadQueue.push(lazyLoadElement);
                         return;
                     }
                     const getHistoryOptions = {

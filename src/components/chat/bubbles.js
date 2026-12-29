@@ -377,6 +377,100 @@ const getSponsoredPhoto = (sponsoredMessage) => {
     // }
     // return photo;
 };
+export function shouldShowBubbleSenderName({
+  chat,
+  message,
+  isOut,
+  isSponsored,
+  storyFromPeerId,
+  guestChatViaFromId,
+  replyTo,
+  showNameForVerificationCodes,
+  myId = rootScope.myId
+}) {
+  if(isSponsored) {
+    return false;
+  }
+  const isSavedMessages = chat.peerId === myId;
+  const iPostedAsSomeoneElse = message.fromId !== myId && !chat.isMonoforum;
+  const isIncomingOrAliasSender = (iPostedAsSomeoneElse || (!isOut && !isSavedMessages)) &&
+    !!message.fromId;
+  return Boolean(
+    isIncomingOrAliasSender ||
+    message.viaBotId ||
+    storyFromPeerId ||
+    guestChatViaFromId ||
+    (showNameForVerificationCodes && !replyTo)
+  );
+}
+export function shouldShowSenderNameAboveForward({
+  needName,
+  message,
+  isOut,
+  iPostedAsSomeoneElse,
+  isRegularSaved,
+  isForwardFromChannel,
+  chatPeerId
+}) {
+  if(!needName || !message?.fromId) {
+    return false;
+  }
+  if(isRegularSaved || isForwardFromChannel || chatPeerId === REPLIES_PEER_ID) {
+    return false;
+  }
+  return !isOut || !!iPostedAsSomeoneElse;
+}
+export function createForwardedHeader({
+  title,
+  titlePeerId,
+  savedFrom,
+  postAuthor,
+  storyFromPeerId,
+  isHidden,
+  avatarNode
+}) {
+  const header = document.createElement('div');
+  header.classList.add('forwarded-header');
+
+  const prefix = document.createElement('span');
+  prefix.classList.add('forwarded-header-prefix');
+  prefix.append(Icon('forward_filled', 'forwarded-header-icon'));
+
+  const label = i18n(storyFromPeerId ? 'ForwardedStoryFrom1' : 'ForwardedFrom', ['']);
+  label.classList.add('forwarded-header-label');
+  if(label.textContent) {
+    label.textContent = label.textContent.trim();
+  }
+  prefix.append(label);
+
+  const sourceChip = document.createElement('span');
+  sourceChip.classList.add('forwarded-header-source');
+  if(!avatarNode) {
+    sourceChip.classList.add('is-no-avatar');
+  }
+  if(isHidden) {
+    sourceChip.classList.add('is-hidden-source');
+  }
+  sourceChip.dataset.peerId = '' + (titlePeerId || NULL_PEER_ID);
+  if(savedFrom) {
+    sourceChip.dataset.savedFrom = savedFrom;
+  }
+
+  if(avatarNode) {
+    sourceChip.append(avatarNode);
+  }
+  sourceChip.append(title);
+
+  if(postAuthor) {
+    const authorSpan = document.createElement('span');
+    authorSpan.classList.add('forwarded-header-author');
+    authorSpan.append('· ', wrapEmojiText(postAuthor));
+    sourceChip.append(authorSpan);
+  }
+
+  header.append(prefix, sourceChip);
+  return header;
+}
 export function makeFullMid(peerId, mid) {
     if (typeof (peerId) === 'object') {
         mid = peerId.mid;
@@ -1104,6 +1198,7 @@ export default class ChatBubbles {
             }
             const peerIdentity = findUpClassName(target, 'peer-title') || findUpAvatar(target);
             const nameDiv = peerIdentity ||
+                findUpClassName(target, 'forwarded-header-source') ||
                 findUpClassName(target, 'selector-user') ||
                 findUpAttribute(target, 'data-saved-from') ||
                 findUpAttribute(target, 'data-follow');
@@ -6857,9 +6952,6 @@ export default class ChatBubbles {
                 case 'messageMediaPhoto': {
                     const photo = context.messageMedia.photo;
                     canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
-                    if (canHideNameIfMedia) {
-                        bubble.classList.add('hide-name');
-                    }
                     bubble.classList.add('photo');
                     if (groupedMustBeRenderedFull && groupedId && groupedMids.length !== 1) {
                         bubble.classList.add('is-album', 'is-grouped');
@@ -7452,7 +7544,7 @@ export default class ChatBubbles {
                         else {
                             canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
                         }
-                        if (canHideNameIfMedia) {
+                        if (isRound && canHideNameIfMedia) {
                             bubble.classList.add('hide-name');
                         }
                         bubble.classList.add(isRound ? 'round' : 'video');
@@ -7715,9 +7807,6 @@ export default class ChatBubbles {
                     const isNotPaid = ((_r = extendedMedia[0]) === null || _r === void 0 ? void 0 : _r._) === 'messageExtendedMediaPreview';
                     if (!isInvoice) {
                         bubble.classList.add('single-media');
-                        if (canHideNameIfMedia) {
-                            bubble.classList.add('hide-name');
-                        }
                         canHavePlainMediaTail = canPossiblyHavePlainMediaTail;
                     }
                     let innerMedia, videoTimes;
@@ -8126,20 +8215,25 @@ export default class ChatBubbles {
             });
         }
         const showNameForVerificationCodes = isMessageForVerificationBot(message) && !message.pFlags.local;
-        // const needName = ((peerId.isAnyChat() && (peerId !== message.fromId || our)) && message.fromId !== rootScope.myId) || message.viaBotId;
         const iPostedAsSomeoneElse = message.fromId !== rootScope.myId && !this.chat.isMonoforum;
         // * a guest-chat message shows "<bot> for <visitor>" and the bot's avatar, even in a 1-on-1
         const guestChatViaFromId = getGuestChatViaFromId(message);
-        const needName = ((iPostedAsSomeoneElse || !isOut) && this.chat.isLikeGroup) ||
-            message.viaBotId ||
-            storyFromPeerId ||
-            guestChatViaFromId ||
-            (showNameForVerificationCodes && !replyTo);
+        const needName = shouldShowBubbleSenderName({
+            chat: this.chat,
+            message,
+            isOut,
+            isSponsored,
+            storyFromPeerId,
+            guestChatViaFromId,
+            replyTo,
+            showNameForVerificationCodes
+        });
         let nameDiv;
         if (needName || fwdFrom || replyTo || topicNameButtonContainer) { // chat
             let title;
             let titleVia;
             let noColor;
+            let senderTitleElement;
             const peerIdForColor = message.fromId;
             const isForwardFromChannel = ((_v = message.from_id) === null || _v === void 0 ? void 0 : _v._) === 'peerChannel' && message.fromId === fwdFromId;
             const fwdFromName = getFwdFromName(fwdFrom);
@@ -8206,74 +8300,96 @@ export default class ChatBubbles {
                     title.dataset.savedFrom = savedFrom;
                 }
                 nameDiv = document.createElement('div');
-                nameDiv.classList.add('forwarded-header');
                 const titlePeerId = storyFromPeerId || fwdFromId;
-                title.dataset.peerId = '' + titlePeerId;
-                if ((isRegularSaved || this.peerId === REPLIES_PEER_ID || isForwardFromChannel) &&
+                title.dataset.peerId = '' + (titlePeerId || NULL_PEER_ID);
+                const isSimpleForwardTitle = (isRegularSaved || this.peerId === REPLIES_PEER_ID || isForwardFromChannel) &&
                     !context.isStandaloneMedia &&
                     !hasTwoTitles &&
                     !_isForwardOfForward &&
-                    !storyFromPeerId) {
+                    !storyFromPeerId;
+                if (isSimpleForwardTitle) {
                     nameDiv.classList.add('colored-name');
                     nameDiv.append(title);
+                    if (!(isHidden && !fwdFromId)) {
+                        senderTitleElement = title;
+                    }
                 }
                 else {
                     mustHaveName || (mustHaveName = true);
                     bubble.classList.remove('hide-name');
-                    const firstArgs = [title];
+                    nameDiv.classList.add('has-forwarded-header');
+                    let avatarNode;
                     if (titlePeerId) {
                         const avatar = avatarNew({
                             middleware,
-                            size: 20,
+                            size: 16,
                             lazyLoadQueue: this.lazyLoadQueue,
                             peerId: titlePeerId,
                             isDialog: false
                         });
-                        avatar.node.classList.add('bubble-name-forwarded-avatar');
-                        // loadPromises.push(avatar.readyThumbPromise);
-                        firstArgs.unshift(avatar.node);
+                        avatar.node.classList.add('bubble-name-forwarded-avatar', 'forwarded-header-avatar');
+                        avatarNode = avatar.node;
                     }
                     else {
                         title.classList.add('text-normal');
                     }
-                    if (context.isStandaloneMedia) {
-                        const br = document.createElement('br');
-                        br.classList.add('hide-ol');
-                        firstArgs.unshift(br);
-                    }
-                    let nameKey;
-                    const nameArgs = [firstArgs];
-                    if (fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.post_author) {
-                        nameKey = storyFromPeerId ? 'ForwardedStoryFromAuthor1' : 'ForwardedFromAuthor';
-                        const s = document.createElement('span');
-                        s.append(wrapEmojiText(fwdFrom.post_author));
-                        nameArgs.push(s);
-                    }
-                    else {
-                        nameKey = storyFromPeerId ? 'ForwardedStoryFrom1' : 'ForwardedFrom';
-                    }
-                    const span = i18n(nameKey, nameArgs);
-                    span.classList.add('bubble-name-forwarded');
-                    nameDiv.append(span);
+                    const forwardedHeader = createForwardedHeader({
+                        title,
+                        titlePeerId,
+                        savedFrom,
+                        postAuthor: fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.post_author,
+                        storyFromPeerId,
+                        isHidden: isHidden && !fwdFromId,
+                        avatarNode
+                    });
+                    nameDiv.append(forwardedHeader);
                     if (hasTwoTitles) {
-                        let title;
+                        let firstTitle;
                         if (fwdFromName) {
-                            title = document.createElement('span');
-                            title.classList.add('peer-title');
-                            title.style.color = 'var(--message-primary-color)';
-                            title.dataset.peerId = '' + NULL_PEER_ID;
-                            title.append(wrapEmojiText(fwdFromName));
+                            firstTitle = document.createElement('span');
+                            firstTitle.classList.add('peer-title');
+                            firstTitle.style.color = 'var(--message-primary-color)';
+                            firstTitle.dataset.peerId = '' + NULL_PEER_ID;
+                            firstTitle.append(wrapEmojiText(fwdFromName));
                         }
                         else {
                             const peerId = getPeerId(fwdFrom.saved_from_id);
                             const { element, textColorProperty } = this.createTitle(peerId, wrapOptions, false);
-                            element.style.color = `rgb(var(--${textColorProperty}))`;
-                            title = element;
+                            if (textColorProperty) {
+                                element.style.color = `rgb(var(--${textColorProperty}))`;
+                            }
+                            firstTitle = element;
                         }
                         const line = document.createElement('div');
                         line.classList.add('name-first-line');
-                        line.append(title);
+                        line.append(firstTitle);
                         nameDiv.prepend(line);
+                    }
+                    else if (shouldShowSenderNameAboveForward({
+                        needName,
+                        message,
+                        isOut,
+                        iPostedAsSomeoneElse,
+                        isRegularSaved,
+                        isForwardFromChannel,
+                        chatPeerId: this.peerId
+                    })) {
+                        const { element: senderTitle, textColorProperty } = this.createTitle(message.fromId, wrapOptions, false);
+                        senderTitle.dataset.peerId = '' + message.fromId;
+                        if (textColorProperty && !our) {
+                            senderTitle.style.color = `rgb(var(--${textColorProperty}))`;
+                        }
+                        const senderLine = document.createElement('div');
+                        senderLine.classList.add('name-first-line', 'name-sender');
+                        senderLine.dataset.peerId = '' + message.fromId;
+                        senderLine.append(senderTitle);
+                        const senderPeer = apiManagerProxy.getPeer(message.fromId);
+                        const senderPFlags = senderPeer === null || senderPeer === void 0 ? void 0 : senderPeer.pFlags;
+                        if (senderPFlags && (senderPFlags.scam || senderPFlags.fake)) {
+                            senderLine.append(generateFakeIcon(senderPFlags.scam));
+                        }
+                        nameDiv.prepend(senderLine);
+                        senderTitleElement = senderTitle;
                     }
                 }
             }
@@ -8281,6 +8397,7 @@ export default class ChatBubbles {
                 if (shouldRenderSenderNameWithEphemeralBadge(!!needName, context.isStandaloneMedia, isEphemeral)) {
                     nameDiv = document.createElement('div');
                     nameDiv.append(title);
+                    senderTitleElement = title;
                     if (!noColor) {
                         const peer = apiManagerProxy.getPeer(peerIdForColor);
                         const pFlags = peer === null || peer === void 0 ? void 0 : peer.pFlags;
@@ -8340,6 +8457,7 @@ export default class ChatBubbles {
             }
             if (nameDiv && !bubble.classList.contains('hide-name')) {
                 nameDiv.classList.add('name');
+                bubble.classList.add('has-name');
                 setDirection(nameDiv);
                 const updateMessageDiv = (insertedElement) => {
                     if (messageDiv && insertedElement.nextElementSibling === messageDiv) {
@@ -8367,25 +8485,19 @@ export default class ChatBubbles {
             else if (context.isStandaloneMedia && replyContainer) {
                 replyContainer.classList.add('floating-part');
             }
-            const firstElement = (nameDiv === null || nameDiv === void 0 ? void 0 : nameDiv.firstElementChild) || title;
-            if (this.canShowRanks &&
-                title &&
-                !isHidden &&
-                !fwdFromId
-            // (!fwdFromId || (message.post_author && !this.chat.getPostAuthor(message)))
-            ) {
+            const postAuthor = hasPostAuthor && message.post_author;
+            if (postAuthor && senderTitleElement) {
+                this.wrapTitleAndRank(senderTitleElement, message, postAuthor);
+            }
+            else if (this.canShowRanks && senderTitleElement) {
                 const processRank = () => {
                     const rank = this.ranks.get(message.fromId);
                     if (!rank && !message.from_boosts_applied) {
                         return;
                     }
-                    this.wrapTitleAndRank(firstElement, message, rank);
+                    this.wrapTitleAndRank(senderTitleElement, message, rank);
                 };
-                const postAuthor = hasPostAuthor && message.post_author /*  || fwdFrom?.post_author */;
-                if (postAuthor) {
-                    this.wrapTitleAndRank(firstElement, message, postAuthor);
-                }
-                else if (this.ranks) {
+                if (this.ranks) {
                     processRank();
                 }
                 else {
@@ -8396,8 +8508,8 @@ export default class ChatBubbles {
                     });
                 }
             }
-            else if (this.chat.isMegagroup && !message.fromId.isUser() && message.views) {
-                this.wrapTitleAndRank(firstElement, message, 0);
+            else if (this.chat.isMegagroup && !message.fromId.isUser() && message.views && senderTitleElement) {
+                this.wrapTitleAndRank(senderTitleElement, message, 0);
             } /*  else if((message as Message.message).from_boosts_applied) {
               this.wrapTitleAndRank(firstElement, message as Message.message);
             } */
@@ -8476,7 +8588,7 @@ export default class ChatBubbles {
         if (context.canHaveTail || isRound) {
             bubbleContainer.append(generateTail());
         }
-        if (!previewOnly && our && (this.peerId !== rootScope.myId || isOut)) {
+        if (!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== rootScope.myId || isOut)))) {
             if (!isEphemeral && (message.pFlags.unread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
             let status;

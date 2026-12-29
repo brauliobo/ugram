@@ -36,7 +36,7 @@ export const AUTOMATION_TRIGGER_TYPES = Object.freeze([
     id: 'telegram.incoming',
     label: 'Telegram Message',
     platform: 'telegram',
-    description: 'Triggers on incoming Telegram messages from a selected chat, bot, or channel.',
+    description: 'Triggers on incoming Telegram messages from a selected chat or channel.',
     supportsSourcePeer: true,
     supportsMediaFilter: true
   }),
@@ -57,13 +57,13 @@ export const AUTOMATION_TRIGGER_TYPES = Object.freeze([
 export const AUTOMATION_ACTION_TYPES = Object.freeze([
   Object.freeze({
     id: 'telegram.waitReplyAndForward',
-    label: 'Send to Bot → Forward Reply',
-    description: 'Send the item to a Telegram bot, wait for its media/album reply, and auto-forward to selected chats/channels.'
+    label: 'Send to Chat → Forward Reply',
+    description: 'Send the item to a Telegram chat, wait for its reply, and auto-forward to selected chats or channels.'
   }),
   Object.freeze({
     id: 'telegram.send',
     label: 'Send Telegram Message',
-    description: 'Send a formatted message directly to a Telegram chat, Saved Messages, channel, or bot.'
+    description: 'Send a formatted message directly to a Telegram chat, Saved Messages, or channel.'
   }),
   Object.freeze({
     id: 'telegram.forward',
@@ -107,13 +107,13 @@ export const AUTOMATION_TEMPLATE_VARIABLES = Object.freeze([
 export const AUTOMATION_STARTER_TEMPLATES = Object.freeze([
   Object.freeze({
     id: 'x-likes-bot-forward',
-    name: 'X Likes → Telegram Bot → Forward Media to Channels',
-    shortName: 'X Likes → Bot → Channels',
-    description: 'When you like a post on X, send its link to a Telegram media downloader bot, wait for the media/album reply, and auto-forward to your channels.',
+    name: 'X Likes → Chat → Forward Reply',
+    shortName: 'X Likes → Chat → Forward',
+    description: 'Send liked X links to a Telegram chat, wait for the reply, and auto-forward to target chats.',
     badge: 'Popular',
     rule: Object.freeze({
-      name: 'X Likes → Telegram Bot → Forward Media',
-      description: 'Send liked X posts to a media bot and auto-forward the bot reply to target channels.',
+      name: 'X Likes → Chat → Forward Media',
+      description: 'Send liked X posts to a Telegram chat and auto-forward the reply to target chats.',
       enabled: true,
       trigger: Object.freeze({
         type: 'x.like',
@@ -206,9 +206,9 @@ export const AUTOMATION_STARTER_TEMPLATES = Object.freeze([
   }),
   Object.freeze({
     id: 'telegram-channel-relay',
-    name: 'Telegram Chat / Bot → Auto-Forward to Channels',
+    name: 'Telegram Chat → Auto-Forward',
     shortName: 'Telegram → Auto-Forward',
-    description: 'Watch a Telegram chat, bot, or channel for incoming media and forward it automatically to one or more channels.',
+    description: 'Watch a Telegram chat or channel for incoming media and forward it automatically.',
     badge: 'Telegram',
     rule: Object.freeze({
       name: 'Telegram Media Relay',

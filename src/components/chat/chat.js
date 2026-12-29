@@ -2,7 +2,7 @@ import { APP_TABS } from '@lib/appImManager';
 import EventListenerBase from '@helpers/eventListenerBase';
 import { logger, LogTypes } from '@lib/logger';
 import rootScope from '@lib/rootScope';
-import appSidebarRight from '@components/sidebarRight';
+import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
 import ChatBubbles, { splitFullMid } from '@components/chat/bubbles';
 import ChatContextMenu from '@components/chat/contextMenu';
 import ChatInput from '@components/chat/input';
@@ -619,6 +619,12 @@ export default class Chat extends EventListenerBase {
     destroy() {
         // const perf = performance.now();
         var _a, _b, _c, _d, _e, _f, _g;
+        clearTimeout(this.deferredChromeTimer);
+        this.deferredChromeTimer = undefined;
+        this.deferredSidebarHydrateCleanup?.();
+        this.deferredSidebarHydrateCleanup = undefined;
+        this.unbindChatChrome?.();
+        this.unbindChatChrome = undefined;
         (_a = this.destroyPromise) === null || _a === void 0 ? void 0 : _a.resolve();
         this.destroySharedMediaTab();
         (_b = this.topbar) === null || _b === void 0 ? void 0 : _b.destroy();
@@ -671,10 +677,22 @@ export default class Chat extends EventListenerBase {
         const type = options.type ?? ChatType.Chat;
         this.setType(type);
         this.applyChatPeerSnapshot(peerId);
-        bindChatChrome(this, peerId, () => {
-            if (this.peerId !== peerId) return;
-            this.applyChatPeerSnapshot(peerId);
-        });
+        clearTimeout(this.deferredChromeTimer);
+        this.unbindChatChrome?.();
+        this.unbindChatChrome = undefined;
+        this.deferredChromeTimer = setTimeout(() => {
+            this.deferredChromeTimer = undefined;
+            if(this.peerId !== peerId || this.destroyPromise) {
+                return;
+            }
+            if(typeof m === 'function' && !m()) {
+                return;
+            }
+            bindChatChrome(this, peerId, () => {
+                if(this.peerId !== peerId) return;
+                this.applyChatPeerSnapshot(peerId);
+            }, {withScheduled: false, withPeerSettings: false});
+        }, 80);
         if (isForum && threadId) {
             void this.managers.dialogsStorage.getForumTopicOrReload(peerId, threadId);
         }
@@ -874,15 +892,48 @@ export default class Chat extends EventListenerBase {
         applyPeerChangeCallback(this.topbar?.finishPeerChange(options));
         applyPeerChangeCallback(this.bubbles?.finishPeerChange());
         applyPeerChangeCallback(this.input?.finishPeerChange(options));
-        void sharedMediaTab?.fillProfileElements();
         void this.handleBackgrounds()?.then((callback) => {
-            if (!middleware()) return;
+            if(!middleware()) return;
             applyPeerChangeCallback(callback);
         });
-        sharedMediaTab?.loadSidebarMedia(true);
-        if (sharedMediaTab) {
+        if(sharedMediaTab) {
             appSidebarRight.replaceSharedMediaTab(sharedMediaTab);
             this.sharedMediaTabs.filter((tab) => tab !== sharedMediaTab).forEach((tab) => this.destroySharedMediaTab(tab));
+            this.deferredSidebarHydrateCleanup?.();
+            let hydrated = false;
+            let timer;
+            const cleanup = () => {
+                clearTimeout(timer);
+                timer = undefined;
+                rootScope.removeEventListener('right_sidebar_toggle', onSidebarToggle);
+                if(this.deferredSidebarHydrateCleanup === cleanup) {
+                    this.deferredSidebarHydrateCleanup = undefined;
+                }
+            };
+            const hydrate = () => {
+                if(hydrated) {
+                    return;
+                }
+                hydrated = true;
+                cleanup();
+                if(!middleware() || this.sharedMediaTab !== sharedMediaTab || this.destroyPromise) {
+                    return;
+                }
+                void sharedMediaTab.fillProfileElements();
+                sharedMediaTab.loadSidebarMedia(true);
+            };
+            const onSidebarToggle = (enable) => {
+                if(enable) {
+                    hydrate();
+                }
+            };
+            this.deferredSidebarHydrateCleanup = cleanup;
+            const isRightSidebarOpen = typeof document !== 'undefined' && document.body?.classList?.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
+            if(!isRightSidebarOpen) {
+                rootScope.addEventListener('right_sidebar_toggle', onSidebarToggle);
+            }
+            timer = setTimeout(hydrate, isRightSidebarOpen ? 80 : 250);
+            middleware?.onClean?.(cleanup);
         }
         if (this.container) {
             this.container.dataset.type = this.type === ChatType.Search ? 'chat' : this.type;

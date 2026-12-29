@@ -65,6 +65,8 @@ export default class ChatRecording {
         // Set when a left-button long-press on the record button opens the mode-switch
         // menu, so the click that ends the press doesn't also start a recording.
         this.recordModeLongPressed = false;
+        this.clearRecordPressGesture = () => {};
+        this.recordPressTimer = 0;
         this.onCancelRecordClick = (e) => {
             var _a;
             if (e) {
@@ -755,6 +757,8 @@ export default class ChatRecording {
     consumeLongPressSuppression() {
         if (this.recordModeLongPressed) {
             this.recordModeLongPressed = false;
+        this.clearRecordPressGesture = () => {};
+        this.recordPressTimer = 0;
             return true;
         }
         return false;
@@ -799,21 +803,62 @@ export default class ChatRecording {
             !!this.videoRecorder;
     }
     toggleOrStartRecording() {
-        if(this.canSwitchRecordingMode()) {
+        if(!this.canSwitchRecordingMode()) {
+            this.startActive();
+            return;
+        }
+        // Match tdesktop (ComposeControls + VoiceRecordBar):
+        // attachClickEvent(..., {touchMouseDown: true}) invokes onBtnSendClick on mousedown/touchstart.
+        // Holding (>= 180ms) starts recording in the active mode; releasing early (< 180ms) toggles voice ↔ video.
+        this.clearRecordPressGesture();
+        const win = getAppWindow();
+        let startedRecording = false;
+        const cleanup = () => {
+            if(this.recordPressTimer) {
+                win.clearTimeout(this.recordPressTimer);
+                this.recordPressTimer = 0;
+            }
+            win.removeEventListener('mouseup', onRelease, true);
+            win.removeEventListener('touchend', onRelease, true);
+            win.removeEventListener('touchcancel', onCancel, true);
+            win.removeEventListener('blur', onCancel);
+            this.clearRecordPressGesture = () => {};
+        };
+        const onCancel = () => {
+            cleanup();
+        };
+        const onRelease = () => {
+            cleanup();
+            if(startedRecording || !this.canSwitchRecordingMode()) {
+                return;
+            }
             const nextType = this.getActiveRecordingMediaType() === 'video' ? 'voice' : 'video';
             this.setRecordingMediaType(nextType);
             toastNew({
                 langPackKey: nextType === 'video' ? 'Chat.Input.Record.VideoTip' : 'Chat.Input.Record.VoiceTip'
             });
-            return;
-        }
-        this.startActive();
+        };
+        this.clearRecordPressGesture = cleanup;
+        win.addEventListener('mouseup', onRelease, true);
+        win.addEventListener('touchend', onRelease, true);
+        win.addEventListener('touchcancel', onCancel, true);
+        win.addEventListener('blur', onCancel);
+        this.recordPressTimer = win.setTimeout(() => {
+            this.recordPressTimer = 0;
+            startedRecording = true;
+            cleanup();
+            if(this.canSwitchRecordingMode()) {
+                this.startActive();
+            }
+        }, 180);
     }
     setRecordingMediaType(type) {
         this.input.chat.setAppSettings('recordingMediaType', type);
         this.input.updateSendBtn();
     }
     setupRecordingModeMenu() {
+        this.clearRecordPressGesture = () => {};
+        this.recordPressTimer = 0;
         if(!this.recorder || !this.videoRecorder)
             return; // nothing to switch between
         createContextMenu({
@@ -831,36 +876,6 @@ export default class ChatRecording {
             listenTo: this.input.btnSend,
             listenerSetter: this.input.listenerSetter
         });
-        // Match tdesktop (history_view_compose_controls.cpp): a short click toggles
-        // voice ↔ round video and shows the tip toast, while holding (>= 220ms)
-        // immediately starts recording in the active media type.
-        let holdTimer = 0;
-        const clearHoldTimer = () => {
-            if(holdTimer) {
-                clearTimeout(holdTimer);
-                holdTimer = 0;
-            }
-        };
-        const onPressStart = (e) => {
-            this.recordModeLongPressed = false;
-            if((e.type === 'mousedown' && e.button !== 0) || !this.canSwitchRecordingMode())
-                return;
-            clearHoldTimer();
-            holdTimer = window.setTimeout(() => {
-                holdTimer = 0;
-                this.recordModeLongPressed = true;
-                this.startActive();
-            }, 220);
-        };
-        if(!IS_TOUCH_SUPPORTED) {
-            this.input.listenerSetter.add(this.input.btnSend)('mousedown', onPressStart);
-            this.input.listenerSetter.add(this.input.btnSend)('mouseup', clearHoldTimer);
-            this.input.listenerSetter.add(this.input.btnSend)('mouseleave', clearHoldTimer);
-        } else {
-            this.input.listenerSetter.add(this.input.btnSend)('touchstart', onPressStart, {passive: true});
-            this.input.listenerSetter.add(this.input.btnSend)('touchend', clearHoldTimer, {passive: true});
-            this.input.listenerSetter.add(this.input.btnSend)('touchcancel', clearHoldTimer, {passive: true});
-        }
     }
     // The recording mode shown on the button. Locked to the active session's
     // type while recording (so resuming / sending uses the matching recorder);

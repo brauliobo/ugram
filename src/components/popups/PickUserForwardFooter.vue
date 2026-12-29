@@ -5,6 +5,7 @@ import {getIconContent} from '@components/icon';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -70,25 +71,25 @@ onBeforeUnmount(() => {
     ) {{ i18n.t('CopyShareLink') }}
   .popup-forward-footer-item(v-show="snapshot.mode !== 'copy-link'")
     .popup-forward-options(v-if="snapshot.showForwardOptions")
-      button.popup-forward-option-pill(
-        type="button"
-        data-testid="forward-option-hide-sender"
-        :class="{'is-active': snapshot.dropAuthor}"
-        :aria-pressed="snapshot.dropAuthor ? 'true' : 'false'"
+      DsTogglePill(
+        variant="surface"
+        icon="user"
+        active-icon="check"
+        :active="Boolean(snapshot.dropAuthor)"
+        :label="i18n.t('Ugram.MessageTools.Forward.HideSender')"
+        test-id="forward-option-hide-sender"
         @click="toggleHideSender"
       )
-        span.tgico.popup-forward-option-check(aria-hidden="true") {{ getIconContent(snapshot.dropAuthor ? 'check' : 'user') }}
-        span {{ i18n.t('Ugram.MessageTools.Forward.HideSender') }}
-      button.popup-forward-option-pill(
+      DsTogglePill(
         v-if="snapshot.hasCaptions"
-        type="button"
-        data-testid="forward-option-hide-caption"
-        :class="{'is-active': snapshot.dropCaptions}"
-        :aria-pressed="snapshot.dropCaptions ? 'true' : 'false'"
+        variant="surface"
+        icon="hide"
+        active-icon="check"
+        :active="Boolean(snapshot.dropCaptions)"
+        :label="i18n.t('Chat.Alert.Forward.Action.HideCaption', [1])"
+        test-id="forward-option-hide-caption"
         @click="toggleHideCaption"
       )
-        span.tgico.popup-forward-option-check(aria-hidden="true") {{ getIconContent(snapshot.dropCaptions ? 'check' : 'hide') }}
-        span {{ i18n.t('Chat.Alert.Forward.Action.HideCaption', [1]) }}
     .simple-message-input-container
       .input-message-container.simple-message-input-inputs(ref="inputs")
       button.btn-primary.btn-color-primary.simple-message-input-confirm(

@@ -21,14 +21,14 @@ export function setSendingStatus(container, message, disableAnimationIfRippleFou
     if (typeof (message) === 'string') {
         className = message;
     }
+    else if(message?.error) {
+        className = 'sendingerror';
+    }
+    else if(message?.pFlags?.is_outgoing) {
+        className = 'sending';
+    }
     else if (message === null || message === void 0 ? void 0 : message.pFlags.out) {
-        if (message.error) {
-            className = 'sendingerror';
-        }
-        else if (message.pFlags.is_outgoing) {
-            className = 'sending';
-        }
-        else if (message.pFlags.unread) {
+        if (message.pFlags.unread) {
             className = 'check';
         }
         else {

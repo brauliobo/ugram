@@ -913,4 +913,62 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('routes cross-workspace links (x.com/fxtwitter, wa.me, reddit/redd.it, t.me/tg) to logged-in workspaces and falls back to openExternal otherwise', async() => {
+    const {resolveCrossWorkspaceLink} = require('./serviceNavigation');
+    expect(resolveCrossWorkspaceLink('https://fxtwitter.com/user/status/123')).toEqual({
+      mode:          'x',
+      url:           'https://x.com/user/status/123',
+      requiresLogin: true
+    });
+    expect(resolveCrossWorkspaceLink('https://wa.me/5511999999999?text=hi')).toEqual({
+      mode:          'whatsapp',
+      url:           'https://web.whatsapp.com/send?phone=5511999999999&text=hi',
+      requiresLogin: true
+    });
+    expect(resolveCrossWorkspaceLink('https://redd.it/abc123')).toEqual({
+      mode:          'reddit',
+      url:           'https://www.reddit.com/comments/abc123/',
+      requiresLogin: true
+    });
+    expect(resolveCrossWorkspaceLink('https://t.me/brauliobo/42')).toEqual({
+      mode:          'telegram',
+      url:           'https://t.me/brauliobo/42',
+      requiresLogin: false
+    });
+    expect(resolveCrossWorkspaceLink('https://example.org/page')).toBeNull();
+
+    const {createdViews, partitionSessions, shell} = createHarness({
+      telegramUrl: 'http://localhost:18180/'
+    });
+
+    // When X has no auth cookies, routeCrossLink returns false (caller falls back to OS browser)
+    const xSes = partitionSessions.get('persist:ugram-x') || {
+      setUserAgent:                vi.fn(),
+      setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler:   vi.fn(),
+      cookies:                     {get: vi.fn().mockResolvedValue([])}
+    };
+    partitionSessions.set('persist:ugram-x', xSes);
+    expect(await shell.routeCrossLink('https://x.com/alice/status/1')).toBe(false);
+
+    // When X has an auth_token cookie, routeCrossLink switches to X and loads the tweet URL
+    xSes.cookies = {get: vi.fn().mockResolvedValue([{name: 'auth_token', value: 'tok'}])};
+    expect(await shell.routeCrossLink('https://twitter.com/alice/status/2')).toBe(true);
+    expect(shell.getState().activeMode).toBe('x');
+    const xView = createdViews[1];
+    expect(xView.webContents.loadURL).toHaveBeenCalledWith('https://x.com/alice/status/2');
+
+    // t.me link from X switches back to Telegram and invokes appImManager.openUrl
+    const tgView = createdViews[0];
+    tgView.webContents.executeJavaScript.mockResolvedValueOnce(true);
+    expect(await shell.routeCrossLink('https://t.me/ugram_channel/99')).toBe(true);
+    expect(shell.getState().activeMode).toBe('telegram');
+    expect(tgView.webContents.executeJavaScript).toHaveBeenCalledWith(
+      expect.stringContaining('https://t.me/ugram_channel/99'),
+      true
+    );
+
+    shell.destroy();
+  });
 });

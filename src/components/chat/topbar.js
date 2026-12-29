@@ -1002,6 +1002,10 @@ export default class ChatTopbar {
         var _a, _b, _c, _d, _e, _f;
         // this.chat.log.error('Topbar destroying');
         this.peerChangeGeneration++;
+        clearTimeout(this.deferredMetadataTimer);
+        this.deferredMetadataTimer = undefined;
+        this.unbindChatChrome?.();
+        this.unbindChatChrome = undefined;
         this.buttonVerificationGuard.invalidate();
         if (this.onChatSetPeer) {
             this.chat.removeEventListener('setPeer', this.onChatSetPeer);
@@ -1254,36 +1258,49 @@ export default class ChatTopbar {
             didInitialApply = true;
         };
         const scheduleApply = createCoalescedCallback(() => {
-            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            if(generation !== this.peerChangeGeneration || !middleware()) return;
             apply();
         });
-        bindChatChrome(this, peerId, () => {
-            if (generation !== this.peerChangeGeneration || !middleware()) return;
-            scheduleApply();
-        });
+        clearTimeout(this.deferredMetadataTimer);
+        this.deferredMetadataTimer = undefined;
+        this.unbindChatChrome?.();
+        this.unbindChatChrome = undefined;
+        this.plates.requests.unset(peerId);
+        this.plates.actions.unset(peerId);
+        this.plates.removeFee.hide();
         void this.setTitleManual().then((callback) => {
-            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            if(generation !== this.peerChangeGeneration || !middleware()) return;
             extras.setTitleCallback = callback;
             scheduleApply();
         });
         void status?.prepare(true).then((callback) => {
-            if (generation !== this.peerChangeGeneration || !middleware()) return;
+            if(generation !== this.peerChangeGeneration || !middleware()) return;
             extras.setStatusCallback = callback;
             scheduleApply();
         });
         const applyPlate = (acked, onPending, onReady) => {
-            if (!acked.cached) onPending();
+            if(!acked.cached) onPending();
             callbackify(acked.result, (callback) => {
-                if (generation !== this.peerChangeGeneration || !middleware()) return;
+                if(generation !== this.peerChangeGeneration || !middleware()) return;
                 onReady(callback);
-                if (didInitialApply) {
+                if(didInitialApply) {
                     scheduleApply();
                 }
             });
         };
-        applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
-        applyPlate(this.plates.actions.setPeerId(peerId), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
-        applyPlate(this.plates.removeFee.setPeerId(peerId), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
+        this.deferredMetadataTimer = setTimeout(() => {
+            this.deferredMetadataTimer = undefined;
+            if(generation !== this.peerChangeGeneration || !middleware()) {
+                return;
+            }
+            bindChatChrome(this, peerId, () => {
+                if(generation !== this.peerChangeGeneration || !middleware()) return;
+                scheduleApply();
+            }, {withScheduled: false});
+            applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
+            applyPlate(this.plates.actions.setPeerId(peerId), () => this.plates.actions.unset(peerId), (callback) => extras.setActionsCallback = callback);
+            applyPlate(this.plates.removeFee.setPeerId(peerId), () => this.plates.removeFee.hide(), (callback) => extras.setChatRemoveFeeCallback = callback);
+        }, 80);
         void this.setupPinnedMessageForPeer();
         if (!middleware() && newAvatarMiddlewareHelper) {
             newAvatarMiddlewareHelper.destroy();
@@ -1454,10 +1471,21 @@ export default class ChatTopbar {
                     key: 'ChannelDirectMessages.MessagesCount',
                     args: [count || '~']
                 });
-                void this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), { fetchIfWasNotFetched: true, limit: 1 })).then((result) => el.compareAndUpdate({
-                    key: 'ChannelDirectMessages.MessagesCount',
-                    args: [result.count]
-                }));
+                const monoforumCountTimer = setTimeout(() => {
+                    if(!middleware()) {
+                        return;
+                    }
+                    void this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {fetchIfWasNotFetched: true, limit: 1})).then((result) => {
+                        if(!middleware()) {
+                            return;
+                        }
+                        el.compareAndUpdate({
+                            key: 'ChannelDirectMessages.MessagesCount',
+                            args: [result.count]
+                        });
+                    });
+                }, 80);
+                middleware.onDestroy(() => clearTimeout(monoforumCountTimer));
                 return () => replaceContent(this.subtitle, el.element);
             };
         }

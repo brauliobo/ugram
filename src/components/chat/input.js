@@ -73,6 +73,7 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import contextMenuController from '@helpers/contextMenuController';
 import { emojiFromCodePoints } from '@vendor/emoji';
 import {bindChatChrome, createCoalescedCallback, readChatChromeSnapshot} from '@components/chat/chatChrome';
+import {getDialog} from '@stores/dialogs';
 import ChatSendAs from '@components/chat/sendAs';
 import filterAsync from '@helpers/array/filterAsync';
 import InputFieldAnimated from '@components/inputFieldAnimated';
@@ -1904,9 +1905,11 @@ class ChatInput {
             if (!this.goDownUnreadBadge) {
                 return;
             }
+            const threadId = this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId;
             const dialog = this.chat.monoforumThreadId ?
                 await this.managers.monoforumDialogsStorage.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
-                await this.managers.dialogsStorage.getAnyDialog(this.chat.peerId, this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId);
+                (!threadId && getDialog(this.chat.peerId)) ||
+                await this.managers.dialogsStorage.getAnyDialog(this.chat.peerId, threadId);
             if (isSavedDialog(dialog)) {
                 return;
             }
@@ -2018,6 +2021,10 @@ class ChatInput {
     destroy() {
         // this.chat.log.error('Input destroying');
         var _a, _b, _c, _d;
+        clearTimeout(this.deferredChromeTimer);
+        this.deferredChromeTimer = undefined;
+        this.unbindChatChrome?.();
+        this.unbindChatChrome = undefined;
         this.autocompleteHelperController.destroy();
         this.placeholderParamsMiddlewareHelper.destroy();
         appNavigationController.removeItem(this.inputHelperNavigationItem);
@@ -2449,10 +2456,18 @@ class ChatInput {
                 if(!middleware()) return;
                 apply();
             });
-            bindChatChrome(this, peerId, () => {
+            clearTimeout(this.deferredChromeTimer);
+            this.deferredChromeTimer = undefined;
+            this.unbindChatChrome?.();
+            this.unbindChatChrome = undefined;
+            this.deferredChromeTimer = setTimeout(() => {
+                this.deferredChromeTimer = undefined;
                 if(!middleware()) return;
-                scheduleApply();
-            });
+                bindChatChrome(this, peerId, () => {
+                    if(!middleware()) return;
+                    scheduleApply();
+                }, {withPeerSettings: false});
+            }, 80);
             void this.getNeededFakeContainer(startParam).then((neededFakeContainer) => {
                 if(!middleware() || this.swrInputExtras.neededFakeContainer === neededFakeContainer) return;
                 this.swrInputExtras.neededFakeContainer = neededFakeContainer;
@@ -2599,8 +2614,10 @@ class ChatInput {
             else if (threadId && !isForum && !peerId.isUser()) {
                 key = 'Comment';
             }
-            else if ((await this.managers.appPeersManager.isBroadcast(peerId)) ||
-                (await this.managers.appPeersManager.isBroadcastGroup(peerId))) {
+            else if(apiManagerProxy.getPeer(peerId) ?
+                (this.chat.isBroadcast || this.chat.isBroadcastGroup) :
+                ((await this.managers.appPeersManager.isBroadcast(peerId)) ||
+                    (await this.managers.appPeersManager.isBroadcastGroup(peerId)))) {
                 key = 'ChannelBroadcast';
             }
             else if (this.chat.isMonoforum && this.chat.canManageDirectMessages) {
@@ -2613,8 +2630,10 @@ class ChatInput {
             else if (this.chat.isBotforum && !this.chat.canManageBotforumTopics && !this.chat.threadId) {
                 key = 'OffThreadMessage';
             }
-            else if ((this.sendAsPeerId !== undefined && this.sendAsPeerId !== rootScope.myId) ||
-                (await this.managers.appMessagesManager.isAnonymousSending(peerId))) {
+            else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== rootScope.myId) ||
+                (apiManagerProxy.getPeer(peerId) ?
+                    this.chat.isAnonymousSending :
+                    (await this.managers.appMessagesManager.isAnonymousSending(peerId)))) {
                 key = 'SendAnonymously';
             }
             else if (type === ChatType.Stories) {

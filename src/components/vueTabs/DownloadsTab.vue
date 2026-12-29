@@ -9,6 +9,7 @@ import {
   getDownloadProgressPercent
 } from '@components/vueTabs/downloadsModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -112,17 +113,17 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
         @update:model-value="onSearchInput"
       )
     .downloads-filters(role="tablist" aria-label="Download status filter")
-      button.downloads-filter-chip(
+      DsTogglePill(
         v-for="tabItem in FILTER_TABS"
         :key="tabItem.id"
-        type="button"
         role="tab"
+        variant="surface"
+        :active="snapshot.filter === tabItem.id"
         :aria-selected="snapshot.filter === tabItem.id ? 'true' : 'false'"
-        :class="{'is-active': snapshot.filter === tabItem.id}"
-        :data-testid="'downloads-filter-' + tabItem.id"
+        :test-id="'downloads-filter-' + tabItem.id"
+        :label="tabItem.label"
         @click="selectFilter(tabItem.id)"
       )
-        span {{ tabItem.label }}
         span.downloads-filter-count(v-if="getFilterCount(tabItem.id) > 0") {{ getFilterCount(tabItem.id) }}
     .downloads-toolbar-actions(v-if="snapshot.hasCompleted")
       button.downloads-clear-btn(
@@ -234,26 +235,6 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   display: flex;
   flex-wrap: wrap;
   gap: var(--ds-space-1-5);
-}
-
-.downloads-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-1) var(--ds-space-2-5);
-  border-radius: var(--ds-radius-pill);
-  border: var(--ds-space-px) solid var(--ds-border-default);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xs);
-  font-weight: var(--ds-weight-medium);
-  cursor: pointer;
-}
-
-.downloads-filter-chip.is-active {
-  background: var(--ds-accent-telegram);
-  border-color: var(--ds-accent-telegram);
-  color: var(--ds-on-accent);
 }
 
 .downloads-filter-count {

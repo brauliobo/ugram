@@ -363,11 +363,25 @@ async function createMainWindow() {
     showWindow(mainWindow);
   });
 
+  const routeOrOpenExternal = (url) => {
+    if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
+      void currentMultimodal.routeCrossLink(url).then((handled) => {
+        if(!handled) {
+          openExternal(url);
+        }
+      }).catch(() => {
+        openExternal(url);
+      });
+      return;
+    }
+    openExternal(url);
+  };
+
   attachPipWindowSupport({
     webContents: mainWindow.webContents,
     isDev,
     iconPath:    windowIconPath,
-    openExternal
+    openExternal: routeOrOpenExternal
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -376,7 +390,7 @@ async function createMainWindow() {
     }
 
     event.preventDefault();
-    openExternal(url);
+    routeOrOpenExternal(url);
   });
 
   await mainWindow.loadURL(shellUrl);
@@ -444,7 +458,19 @@ app.whenReady().then(async() => {
     desktopCapturer
   });
 
-  ipcMain.on('ugram-open-external', (_event, url) => openExternal(url));
+  ipcMain.on('ugram-open-external', (_event, url) => {
+    if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
+      void currentMultimodal.routeCrossLink(url).then((handled) => {
+        if(!handled) {
+          openExternal(url);
+        }
+      }).catch(() => {
+        openExternal(url);
+      });
+      return;
+    }
+    openExternal(url);
+  });
   ipcMain.on('ugram-content-protection', (event, enabled) => {
     BrowserWindow.fromWebContents(event.sender)?.setContentProtection(!!enabled);
   });
