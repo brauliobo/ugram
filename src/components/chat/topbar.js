@@ -118,9 +118,11 @@ export default class ChatTopbar {
             deleteButton.element.lastChild.replaceWith(i18n(deleteButtonText));
           }
           this.autoDeleteBtnMenuOptions.onOpen?.();
+          this.historyBtnMenuOptions?.onOpen?.();
         },
         onClose: () => {
           this.autoDeleteBtnMenuOptions.onClose?.();
+          this.historyBtnMenuOptions?.onClose?.();
         }
       });
     }

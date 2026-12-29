@@ -657,14 +657,59 @@ export function decorateUgramShadowHide(bubble, message) {
     const text = message._ === 'message' ? message.message : '';
     bubble.classList.toggle('is-ugram-shadow-hidden', !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, text));
 }
+function getFriendlyMediaLabel(media) {
+    if(!media || typeof media !== 'object') {
+        return 'Empty message';
+    }
+    switch(media._) {
+        case 'messageMediaPhoto':
+            return 'Photo';
+        case 'messageMediaDocument': {
+            const attributes = media.document?.attributes || [];
+            for(const attr of attributes) {
+                if(attr?._ === 'documentAttributeSticker') {
+                    return 'Sticker';
+                }
+                if(attr?._ === 'documentAttributeAnimated') {
+                    return 'GIF';
+                }
+                if(attr?._ === 'documentAttributeVideo') {
+                    return attr.pFlags?.round_message ? 'Video message' : 'Video';
+                }
+                if(attr?._ === 'documentAttributeAudio') {
+                    return attr.pFlags?.voice ? 'Voice message' : 'Audio';
+                }
+            }
+            return 'Document';
+        }
+        case 'messageMediaGeo':
+        case 'messageMediaGeoLive':
+        case 'messageMediaVenue':
+            return 'Location';
+        case 'messageMediaContact':
+            return 'Contact';
+        case 'messageMediaPoll':
+            return 'Poll';
+        case 'messageMediaDice':
+            return media.emoticon || 'Dice';
+        case 'messageMediaStory':
+            return 'Story';
+        case 'messageMediaWebPage':
+            return 'Link';
+        case 'messageMediaEmpty':
+            return 'Empty message';
+        default:
+            return 'Media';
+    }
+}
 function getMessageText(message) {
+    if(!message || message._ === 'messageEmpty') {
+        return 'Empty message';
+    }
     if(message._ === 'message') {
-        return message.message || `[${message.media?._ ?? 'message'}]`;
+        return message.message || getFriendlyMediaLabel(message.media);
     }
-    if(message._ === 'messageEmpty') {
-        return '[empty message]';
-    }
-    return `[${message.action?._ ?? 'service message'}]`;
+    return 'Service message';
 }
 class PopupUgramMessageHistory extends PopupElement {
     constructor(ugramManagers, peerId, mid) {
@@ -684,7 +729,13 @@ class PopupUgramMessageHistory extends PopupElement {
     async render() {
         const records = await this.ugramManagers.appUgramManager.getMessageHistory(this.peerId, this.mid);
         if(!records.length) {
-            this.body.append(i18n('Ugram.History.Show'));
+            const empty = document.createElement('div');
+            empty.classList.add('row', 'no-subtitle');
+            empty.style.display = 'block';
+            empty.style.padding = '0.75rem 1rem';
+            empty.append(i18n('ChatHistory.NoMessageHistory'));
+            this.body.append(empty);
+            this.onContentUpdate();
             return;
         }
         for(const record of records) {

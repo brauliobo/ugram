@@ -33,6 +33,16 @@ export function buildTopbarMenuButtons(topbar) {
     direction: 'left-start'
   });
 
+  topbar.historyBtnMenuOptions = createSubmenuTrigger({
+    options: {
+      icon: 'recent',
+      text: 'ChatHistory.Menu',
+      verify: () => topbar.chat.type === ChatType.Chat && !topbar.chat.isMonoforum
+    },
+    createSubmenu: topbar.createHistorySubmenu.bind(topbar),
+    direction: 'left-start'
+  });
+
   const onBoostClick = () => openBoosts({peerId: topbar.peerId, slider: topbar.appSidebarRight});
   const getBotAddToChatAction = () => topbar.peerId.isUser() && getAddBotToChatAction(topbar.chat.peer, topbar.chat.fullPeer());
   const onAddBotToChat = () => showAddBotToChat({botId: topbar.peerId.toUserId()});
@@ -344,21 +354,7 @@ export function buildTopbarMenuButtons(topbar) {
       await topbar.chatTopbarNavigation.openAdminRecentActions();
     }),
     verify: () => topbar.chat.type === ChatType.Logs
-  }, {
-    icon: 'download',
-    regularText: 'Export Chat History',
-    onClick: () => {
-      void import('@components/popups/exportData').then(({showExportDataPopup}) => {
-        showExportDataPopup({
-          peerId: topbar.peerId,
-          threadId: topbar.chat.threadId,
-          scope: topbar.chat.threadId ? 'topic' : 'chat',
-          managers: topbar.managers
-        });
-      });
-    },
-    verify: () => topbar.chat.type === ChatType.Chat && !topbar.chat.isMonoforum
-  }, {
+  }, topbar.historyBtnMenuOptions, {
     icon: 'flag',
     text: 'ReportChat',
     onClick: () => {

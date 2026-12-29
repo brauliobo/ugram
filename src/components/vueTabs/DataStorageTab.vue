@@ -294,17 +294,17 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name Connection Type
+          .sidebar-left-h2.sidebar-left-section-name {{ t('DataStorage.ConnectionType') }}
           button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-proxy-settings" @click="openProxySettingsTab")
             .row-title-row.row-row
-              .row-title Proxy Settings
+              .row-title {{ t('DataStorage.ProxySettings') }}
 
   .sidebar-left-section-container(data-testid="data-storage-export-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name Export Data
+          .sidebar-left-h2.sidebar-left-section-name {{ t('DataStorage.ExportData') }}
           button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-export-data" @click="openExportTelegramData")
             .row-title-row.row-row
-              .row-title Export Telegram Data
+              .row-title {{ t('DataStorage.ExportTelegramData') }}
 </template>

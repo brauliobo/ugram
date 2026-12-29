@@ -23,6 +23,7 @@ import Icon from '@components/icon';
 import {getDefaultOptions} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import canReportBot from '@appManagers/utils/bots/canReportBot';
+import {createChatHistorySubmenu} from '@components/chat/history/chatHistoryActions';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
 
@@ -285,6 +286,15 @@ export const topbarActionMethods = {
       ]
     });
     return menu;
+  },
+
+  async createHistorySubmenu(context) {
+    return createChatHistorySubmenu({
+      peerId: this.peerId,
+      threadId: this.chat.threadId,
+      chat: this.chat,
+      managers: this.managers
+    }, context);
   }
 };
 

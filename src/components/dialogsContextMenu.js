@@ -210,6 +210,14 @@ export default class DialogsContextMenu {
                 managers: this.managers
             });
         };
+        this.createHistorySubmenu = async(context) => {
+            const {createChatHistorySubmenu} = await import('@components/chat/history/chatHistoryActions');
+            return createChatHistorySubmenu({
+                peerId: this.peerId,
+                threadId: this.threadId,
+                managers: this.managers
+            }, context);
+        };
         this.onClearHistoryClick = () => {
             void clearHistoryWithConfirmation({
                 peerId: this.peerId,
@@ -557,7 +565,18 @@ export default class DialogsContextMenu {
                 communityChat: 'only',
                 onClick: this.onRemoveFromCommunityClick,
                 verify: () => this.canRemoveFromCommunity
-            }, {
+            }, createSubmenuTrigger({
+                options: {
+                    icon: 'recent',
+                    text: 'ChatHistory.Menu',
+                    verify: () => !!this.dialog &&
+                        !this.threadId &&
+                        !this.monoforumParentPeerId &&
+                        !this.communityChatKind &&
+                        !this.isCommunityDialog
+                },
+                createSubmenu: this.createHistorySubmenu
+            }), {
                 icon: 'message_crossed',
                 text: 'ClearHistory',
                 onClick: this.onClearHistoryClick,
