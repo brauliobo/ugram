@@ -122,6 +122,14 @@ const STATE_STEPS = {
             });
         }
     },
+    MIGRATE_TIME_FORMAT: (writer) => {
+        const settings = writer.state.settings;
+        if(isObject(settings) && !(settings.timeFormatSystemVersion >= 1)) {
+            settings.timeFormat = 'system';
+            settings.timeFormatSystemVersion = 1;
+            writer.push('settings', settings);
+        }
+    },
     VALIDATE: (writer, init) => {
         const SKIP_VALIDATING_PATHS = new Set([
             'settings.themes'
@@ -228,6 +236,7 @@ async function loadStateForAccount(accountNumber) {
         await STATE_STEPS.CHANGED_AUTH(writer);
     STATE_STEPS.REFRESH(writer);
     STATE_STEPS.VALIDATE(writer, STATE_INIT);
+    STATE_STEPS.MIGRATE_TIME_FORMAT(commonWriter);
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     if(isObject(commonWriter.state.settings)) {
@@ -236,6 +245,9 @@ async function loadStateForAccount(accountNumber) {
         if(reconciled.appliedCount) {
             commonWriter.push('settings', commonWriter.state.settings);
         }
+    }
+    if(commonWriter.pushedKeys.has('settings')) {
+        void commonStateStorage.set({settings: commonWriter.state.settings}).catch(() => {});
     }
     const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
     if(writer.resetStorages.has('dialogs')) {
@@ -291,6 +303,7 @@ async function loadOldState() {
     await STATE_STEPS.CHANGED_AUTH(writer);
     STATE_STEPS.REFRESH(writer);
     STATE_STEPS.VALIDATE(writer, STATE_INIT);
+    STATE_STEPS.MIGRATE_TIME_FORMAT(commonWriter);
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
     if(isObject(commonWriter.state.settings)) {

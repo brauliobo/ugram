@@ -103,7 +103,7 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       });
       expect(Object.isFrozen(PLATFORM_IDS)).toBe(true);
       expect(Object.isFrozen(PLATFORM_CAPABILITIES)).toBe(true);
-      expect(PLATFORM_CAPABILITIES).toHaveLength(17);
+      expect(PLATFORM_CAPABILITIES).toHaveLength(18);
       for(const cap of PLATFORM_CAPABILITIES) {
         expect(DEFAULT_CAPABILITIES[cap]).toBe(false);
       }
@@ -149,7 +149,8 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
         'spellcheck',
         'proxy',
         'popout',
-        'mediaTranscode'
+        'mediaTranscode',
+        'locale'
       ]);
       expect(host.window).toBeNull();
       expect(host.multimodal).toBeNull();

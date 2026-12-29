@@ -8,6 +8,7 @@ import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import {appSettings as defaultAppSettings} from '@stores/appSettings';
 import {
   asProfileText,
+  getCurrentBusinessDayAndMinutes,
   getProfileBirthdayDetails,
   getProfileHeaderStyle,
   getProfileMusicDetails,
@@ -17,44 +18,11 @@ import {
   isProfileSelf
 } from './profilePresentation';
 
-const WEEKDAY_SHORT_TO_INDEX = {
-  Mon: 0,
-  Tue: 1,
-  Wed: 2,
-  Thu: 3,
-  Fri: 4,
-  Sat: 5,
-  Sun: 6
-};
-
 export const ProfileDialogSection = Object.freeze({
   posts: 'stories',
   sharedMedia: 'media',
   commonGroups: 'groups'
 });
-
-function getCurrentDayAndMinutes(timezoneId, now = new Date()) {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      hour: '2-digit',
-      hourCycle: 'h23',
-      minute: '2-digit',
-      timeZone: timezoneId,
-      weekday: 'short'
-    }).formatToParts(now);
-    const weekday = parts.find((part) => part.type === 'weekday')?.value;
-    const hour = Number(parts.find((part) => part.type === 'hour')?.value);
-    const minute = Number(parts.find((part) => part.type === 'minute')?.value);
-    const dayIndex = WEEKDAY_SHORT_TO_INDEX[weekday];
-    if(dayIndex !== undefined && Number.isFinite(hour) && Number.isFinite(minute)) {
-      return {dayIndex, minutes: hour * 60 + minute};
-    }
-  } catch{
-    // Fall back to local system time when timezoneId is unsupported.
-  }
-  const dayIndex = (now.getDay() + 6) % 7;
-  return {dayIndex, minutes: now.getHours() * 60 + now.getMinutes()};
-}
 
 export function formatProfileBusinessWorkHours(workHours, now = new Date()) {
   const rawWeekly = workHours?.weekly_open || workHours?.weeklyOpen;
@@ -64,7 +32,7 @@ export function formatProfileBusinessWorkHours(workHours, now = new Date()) {
   const model = workHoursToDaysModel(workHours);
   if(!model.enabled) return undefined;
   const summary = formatWorkHoursSummary(workHours);
-  const {dayIndex, minutes} = getCurrentDayAndMinutes(model.timezoneId, now);
+  const {dayIndex, minutes} = getCurrentBusinessDayAndMinutes(model.timezoneId, now);
   const today = model.days[dayIndex];
   const isOpenNow = Boolean(
     today?.enabled &&

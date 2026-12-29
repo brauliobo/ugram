@@ -5,6 +5,7 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsGrid from '@/vue/common/DsGrid.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import {formatSystemTimestamp} from '@helpers/date';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -24,7 +25,7 @@ function t(key, args) {
 }
 
 function formatDate(timestamp) {
-  return timestamp ? new Date(timestamp * 1000).toLocaleString() : '';
+  return timestamp ? formatSystemTimestamp(timestamp) : '';
 }
 
 async function submit() {

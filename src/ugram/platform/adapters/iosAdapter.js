@@ -209,6 +209,23 @@ export function createIosAdapter(win = typeof window !== 'undefined' ? window : 
   const downloads = isSafeHostObject(direct?.downloads) ? direct.downloads : null;
   const popout = isSafeHostObject(direct?.popout) ? direct.popout : null;
 
+  const locale = Object.freeze({
+    getSystemFormatting: () => {
+      const rawFormatting = typeof direct?.getSystemLocaleFormatting === 'function'
+        ? direct.getSystemLocaleFormatting()
+        : null;
+      if(rawFormatting && typeof rawFormatting === 'object') {
+        return {
+          locale: typeof rawFormatting.locale === 'string' && rawFormatting.locale ? rawFormatting.locale : null,
+          hourCycle: rawFormatting.hourCycle === 'h12' || rawFormatting.hourCycle === 'h23' ? rawFormatting.hourCycle : null,
+          platform: 'ios',
+          source: 'ios:bridge'
+        };
+      }
+      return {locale: null, hourCycle: null, platform: 'ios', source: 'intl:ios'};
+    }
+  });
+
   return createPlatformHost({
     id: PLATFORM_IDS.IOS,
     os: 'ios',
@@ -221,6 +238,7 @@ export function createIosAdapter(win = typeof window !== 'undefined' ? window : 
     prefs,
     downloads,
     popout,
+    locale,
     raw: direct || wkHandler
   });
 }

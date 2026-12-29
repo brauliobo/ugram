@@ -129,6 +129,33 @@ export function createWebAdapter(win = typeof window !== 'undefined' ? window : 
     setVideoPlaying: null
   });
 
+  const locale = Object.freeze({
+    getSystemFormatting: () => {
+      try {
+        const resolved = new Intl.DateTimeFormat(undefined, {
+          hour: 'numeric',
+          minute: '2-digit'
+        }).resolvedOptions();
+        const hourCycle = resolved.hourCycle === 'h11' || resolved.hourCycle === 'h12' || resolved.hour12 === true
+          ? 'h12'
+          : 'h23';
+        return {
+          locale: resolved.locale || nav?.language || null,
+          hourCycle,
+          platform: 'web',
+          source: 'intl:web'
+        };
+      } catch(_err) {
+        return {
+          locale: nav?.language || null,
+          hourCycle: null,
+          platform: 'web',
+          source: 'navigator:fallback'
+        };
+      }
+    }
+  });
+
   return createPlatformHost({
     id: PLATFORM_IDS.WEB,
     os: 'web',
@@ -136,6 +163,7 @@ export function createWebAdapter(win = typeof window !== 'undefined' ? window : 
     isDesktop: false,
     isMobile: false,
     shell,
-    pip
+    pip,
+    locale
   });
 }

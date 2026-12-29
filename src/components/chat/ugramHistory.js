@@ -1,5 +1,7 @@
 import PopupElement from '@components/popups';
 import Icon from '@components/icon';
+import {getMediaPreviewLabel} from '@helpers/mediaPreviewLabel';
+import {formatSystemDateAndTime} from '@helpers/date/systemDateTime';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
@@ -159,7 +161,7 @@ function formatHistoryDetailsSummary(records, isDeleted) {
         return [];
     }
     return matching.slice(-5).reverse().map((record) => {
-        const when = record.createdAt ? new Date(record.createdAt).toLocaleString() : '';
+        const when = record.createdAt ? formatSystemDateAndTime(record.createdAt) : '';
         if(isDeleted) {
             return {when, text: getMessageText(record.payload?.message || {_: 'messageEmpty'})};
         }
@@ -657,57 +659,18 @@ export function decorateUgramShadowHide(bubble, message) {
     const text = message._ === 'message' ? message.message : '';
     bubble.classList.toggle('is-ugram-shadow-hidden', !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, text));
 }
-function getFriendlyMediaLabel(media) {
-    if(!media || typeof media !== 'object') {
-        return 'Empty message';
-    }
-    switch(media._) {
-        case 'messageMediaPhoto':
-            return 'Photo';
-        case 'messageMediaDocument': {
-            const attributes = media.document?.attributes || [];
-            for(const attr of attributes) {
-                if(attr?._ === 'documentAttributeSticker') {
-                    return 'Sticker';
-                }
-                if(attr?._ === 'documentAttributeAnimated') {
-                    return 'GIF';
-                }
-                if(attr?._ === 'documentAttributeVideo') {
-                    return attr.pFlags?.round_message ? 'Video message' : 'Video';
-                }
-                if(attr?._ === 'documentAttributeAudio') {
-                    return attr.pFlags?.voice ? 'Voice message' : 'Audio';
-                }
-            }
-            return 'Document';
-        }
-        case 'messageMediaGeo':
-        case 'messageMediaGeoLive':
-        case 'messageMediaVenue':
-            return 'Location';
-        case 'messageMediaContact':
-            return 'Contact';
-        case 'messageMediaPoll':
-            return 'Poll';
-        case 'messageMediaDice':
-            return media.emoticon || 'Dice';
-        case 'messageMediaStory':
-            return 'Story';
-        case 'messageMediaWebPage':
-            return 'Link';
-        case 'messageMediaEmpty':
-            return 'Empty message';
-        default:
-            return 'Media';
-    }
-}
 function getMessageText(message) {
     if(!message || message._ === 'messageEmpty') {
         return 'Empty message';
     }
     if(message._ === 'message') {
-        return message.message || getFriendlyMediaLabel(message.media);
+        return message.message || getMediaPreviewLabel(message.media, {
+            emptyLabel: 'Empty message',
+            documentFallbackLabel: 'Document',
+            includeFileName: false,
+            includePollQuestion: false,
+            webPageLabel: 'Link'
+        });
     }
     return 'Service message';
 }
@@ -745,7 +708,7 @@ class PopupUgramMessageHistory extends PopupElement {
             item.style.padding = '0.75rem 1rem';
             const title = document.createElement('div');
             title.style.fontWeight = '600';
-            title.textContent = `${record.type === 'messageDeletion' ? 'Deleted' : 'Edited'} · ${new Date(record.createdAt).toLocaleString()}`;
+            title.textContent = `${record.type === 'messageDeletion' ? 'Deleted' : 'Edited'} · ${formatSystemDateAndTime(record.createdAt)}`;
             item.append(title);
             const payload = record.payload;
             const text = document.createElement('div');

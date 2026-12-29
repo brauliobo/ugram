@@ -1,5 +1,6 @@
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
+import {formatSystemDateTime} from '@helpers/date';
 
 export const PRIVATE_SEARCH_DEBOUNCE_MS = 220;
 export const PRIVATE_SEARCH_PAGE_SIZE = 20;
@@ -47,7 +48,7 @@ export function formatPrivateSearchTimestamp(timestamp, now = new Date(), locale
     date.getFullYear() === now.getFullYear() ?
       {month: 'short', day: 'numeric'} :
       {year: 'numeric', month: 'short', day: 'numeric'};
-  return new Intl.DateTimeFormat(locale, options).format(date);
+  return formatSystemDateTime(date, options, {locale});
 }
 
 function createResultRow(message, options) {

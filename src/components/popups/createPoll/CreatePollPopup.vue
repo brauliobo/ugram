@@ -1,5 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {formatSystemTimestamp} from '@helpers/date';
 import getPollCountryName from '@helpers/getPollCountryName';
 import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -57,8 +58,7 @@ const countryLabel = computed(() => {
 const durationLabel = computed(() => {
   const limit = state.value.timeLimit;
   if(limit?.type === 'timestamp') {
-    return new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeStyle: 'short'})
-      .format(new Date(limit.timestamp * 1000));
+    return formatSystemTimestamp(limit.timestamp);
   }
   const hours = Math.round((limit?.duration || oneDayInSeconds) / oneHourInSeconds);
   return hours < 24 ? `${hours} h` : `${Math.round(hours / 24)} d`;

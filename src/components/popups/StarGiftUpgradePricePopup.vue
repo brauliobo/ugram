@@ -6,6 +6,7 @@ import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import {formatSystemDateTimestamp, formatSystemTimeTimestamp} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -38,11 +39,11 @@ function t(key, args) {
 }
 
 function dateText(unix) {
-  return new Intl.DateTimeFormat(undefined, {day: 'numeric', month: 'short'}).format(new Date(unix * 1000));
+  return formatSystemDateTimestamp(unix, {day: 'numeric', month: 'short'});
 }
 
 function timeText(unix) {
-  return new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit'}).format(new Date(unix * 1000));
+  return formatSystemTimeTimestamp(unix);
 }
 
 onMounted(() => {

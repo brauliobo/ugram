@@ -1,4 +1,5 @@
 import {getHexColorFromTelegramColor} from '@helpers/color';
+import {formatSystemDate, formatSystemTimestamp, getSystemDateTimeFormat} from '@helpers/date';
 import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
@@ -184,10 +185,7 @@ export function getProfileStatus(peer, fullPeer) {
     case 'userStatusOffline': {
       const date = peer.status.was_online;
       if(!date) return 'last seen a long time ago';
-      return `last seen ${new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      }).format(new Date(date * 1000))}`;
+      return `last seen ${formatSystemTimestamp(date)}`;
     }
     default:
       return 'last seen a long time ago';
@@ -197,12 +195,12 @@ export function getProfileStatus(peer, fullPeer) {
 export function getProfileBirthdayDetails(birthday) {
   if(!birthday) return;
   const date = new Date(Date.UTC(birthday.year || 2000, birthday.month - 1, birthday.day));
-  const label = new Intl.DateTimeFormat(undefined, {
+  const label = formatSystemDate(date, {
     day: 'numeric',
     month: 'long',
     year: birthday.year ? 'numeric' : undefined,
     timeZone: 'UTC'
-  }).format(date);
+  });
   let age;
   if(birthday.year) {
     const today = new Date();
@@ -305,14 +303,16 @@ export function buildChatManagementSummary(peer, fullPeer) {
   };
 }
 
-function getCurrentBusinessDayAndMinutes(timezoneId, now = new Date()) {
+export function getCurrentBusinessDayAndMinutes(timezoneId, now = new Date()) {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
+    const parts = getSystemDateTimeFormat({
       hour: '2-digit',
-      hourCycle: 'h23',
       minute: '2-digit',
       timeZone: timezoneId,
       weekday: 'short'
+    }, {
+      locale: 'en-US',
+      timeFormat: 'h23'
     }).formatToParts(now);
     const weekday = parts.find((part) => part.type === 'weekday')?.value;
     const hour = Number(parts.find((part) => part.type === 'hour')?.value);

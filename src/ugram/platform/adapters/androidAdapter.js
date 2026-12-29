@@ -192,6 +192,19 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
     setVideoPlaying: (playing) => raw.setVideoPlaying?.(Boolean(playing))
   });
 
+  const locale = Object.freeze({
+    getSystemFormatting: () => {
+      const rawLocale = typeof raw.getSystemLocale === 'function' ? raw.getSystemLocale() : null;
+      const is24Hour = typeof raw.is24HourFormat === 'function' ? raw.is24HourFormat() : null;
+      return {
+        locale: typeof rawLocale === 'string' && rawLocale ? rawLocale : null,
+        hourCycle: typeof is24Hour === 'boolean' ? (is24Hour ? 'h23' : 'h12') : null,
+        platform: 'android',
+        source: rawLocale || typeof is24Hour === 'boolean' ? 'android:bridge' : 'intl:android'
+      };
+    }
+  });
+
   return createPlatformHost({
     id: PLATFORM_IDS.ANDROID,
     os: 'android',
@@ -202,6 +215,7 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
     bridge,
     automation,
     pip,
+    locale,
     raw
   });
 }

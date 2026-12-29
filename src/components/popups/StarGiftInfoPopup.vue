@@ -7,6 +7,7 @@ import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
+import {formatSystemDateTimestamp} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 
@@ -42,7 +43,7 @@ function statusTitle() {
 }
 
 function date() {
-  return saved.value.date ? new Date(saved.value.date * 1000).toLocaleDateString() : '';
+  return saved.value.date ? formatSystemDateTimestamp(saved.value.date) : '';
 }
 
 onBeforeUnmount(() => i18n.dispose?.());

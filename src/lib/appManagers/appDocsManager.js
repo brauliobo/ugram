@@ -4,7 +4,7 @@
  * Copyright (C) 2014 Igor Zhukov <igor.beatle@gmail.com>
  * https://github.com/zhukov/webogram/blob/master/LICENSE
  */
-import { getFullDate } from '@helpers/date/getFullDate';
+import { formatFilenameTimestamp } from '@helpers/date/systemDateTime';
 import isObject from '@helpers/object/isObject';
 import safeReplaceArrayInObject from '@helpers/object/safeReplaceArrayInObject';
 import { AppManager } from '@appManagers/manager';
@@ -226,7 +226,7 @@ export class AppDocsManager extends AppManager {
             // browser will identify extension
             const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeFilename');
             const ext = attribute && attribute.file_name.split('.').pop();
-            const date = getFullDate(new Date(doc.date * 1000), { monthAsNumber: true, leadingZero: true }).replace(/[:\.]/g, '-').replace(', ', '_');
+            const date = formatFilenameTimestamp(new Date(doc.date * 1000));
             doc.file_name = `${doc.type}_${date}${ext ? '.' + ext : ''}`;
         }
         if (appManagersManager.isServiceWorkerOnline &&

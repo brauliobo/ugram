@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
 import {rgbIntToHex} from '@helpers/color';
+import {formatSystemTimestamp} from '@helpers/date/systemDateTime';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
 
@@ -59,14 +60,7 @@ function isPublicPhotoId(photoId, fallbackPhotoId) {
 
 function formatPhotoDate(date) {
   if(typeof date !== 'number' || !Number.isFinite(date) || date <= 0) return '';
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short'
-    }).format(new Date(date * 1000));
-  } catch{
-    return '';
-  }
+  return formatSystemTimestamp(date);
 }
 
 function buildMediaTransformStyle(zoom, rotation) {

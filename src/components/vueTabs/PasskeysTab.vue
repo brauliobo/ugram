@@ -3,6 +3,7 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import anchorCallback from '@helpers/dom/anchorCallback';
+import {formatSystemTimestamp} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePasskeys from '@/vue/composables/usePasskeys';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
@@ -34,10 +35,10 @@ function renderCaption() {
     captionHost.value.replaceChildren(...content);
 }
 function subtitle(passkey) {
-    const created = t('Privacy.Passkey.Created', [new Date(passkey.date * 1000).toLocaleString()]);
+    const created = t('Privacy.Passkey.Created', [formatSystemTimestamp(passkey.date)]);
     if(!passkey.last_usage_date)
         return created;
-    return created + ' • ' + t('Privacy.Passkey.LastUsage', [new Date(passkey.last_usage_date * 1000).toLocaleString()]);
+    return created + ' • ' + t('Privacy.Passkey.LastUsage', [formatSystemTimestamp(passkey.last_usage_date)]);
 }
 async function remove(passkey) {
     try {

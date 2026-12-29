@@ -9,7 +9,7 @@ import {
   orderDateRange,
   updateDateRange
 } from '@components/popups/popupBatch2Model';
-import {formatTime, earliestSelectableMinuteMs} from '@helpers/date';
+import {earliestSelectableMinuteMs, formatSystemDateTime, formatTime} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
@@ -44,13 +44,8 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-function locale() {
-  languageVersion.value;
-  return i18n.getSnapshot().languageCode || 'en';
-}
-
 function formatDate(date, format) {
-  return new Intl.DateTimeFormat(locale(), format).format(date);
+  return formatSystemDateTime(date, format);
 }
 
 const months = buildCalendarMonths(options.minDate, options.maxDate).map((month) => {

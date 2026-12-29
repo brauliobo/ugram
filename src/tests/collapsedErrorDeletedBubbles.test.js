@@ -12,6 +12,7 @@ vi.mock('@lib/apiManagerProxy', () => ({
 
 import ChatBubbles from '@components/chat/bubbles';
 import {getIconContent} from '@components/icon';
+import {formatSystemDateTime} from '@helpers/date/systemDateTime';
 import rootScope from '@lib/rootScope';
 import {
   applyScheduledBubbleCollapse,
@@ -193,7 +194,8 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
     const scheduledIcon = bar.querySelector('.ugram-collapsed-bar__icon');
     expect(scheduledIcon).not.toBeNull();
     expect(scheduledIcon.textContent).toBe(getIconContent('schedule'));
-    expect(bar.querySelector('.ugram-collapsed-bar__label')?.textContent).toBe('Scheduled · Dec 28, 22:30');
+    const expectedScheduledLabel = `Scheduled · ${formatSystemDateTime(scheduledTs * 1000, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}`;
+    expect(bar.querySelector('.ugram-collapsed-bar__label')?.textContent).toBe(expectedScheduledLabel);
     expect(bar.querySelector('.ugram-collapsed-bar__preview')?.textContent).toBe('Remind team about release');
     expect(bar.getAttribute('aria-expanded')).toBe('false');
 

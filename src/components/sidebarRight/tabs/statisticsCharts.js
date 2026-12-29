@@ -1,5 +1,6 @@
 import {FontFamily} from '@config/font';
 import {hexToRgb, mixColors} from '@helpers/color';
+import {formatSystemDateTime, formatSystemDateTimestamp, formatSystemTime} from '@helpers/date';
 import formatNumber from '@helpers/number/formatNumber';
 import {DAY_COLORS, NIGHT_COLORS} from '@lib/tchart/chart/constants';
 
@@ -359,8 +360,8 @@ export function formatPercentMetric(value) {
 
 export function formatPeriod(period) {
   if(!period?.min_date || !period?.max_date) return '';
-  const fmt = new Intl.DateTimeFormat(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
-  return `${fmt.format(new Date(period.min_date * 1000))} – ${fmt.format(new Date(period.max_date * 1000))}`;
+  const options = {day: 'numeric', month: 'short', year: 'numeric'};
+  return `${formatSystemDateTimestamp(period.min_date, options)} – ${formatSystemDateTimestamp(period.max_date, options)}`;
 }
 
 export function formatOverviewMetric(key, titleKey, value) {
@@ -525,7 +526,7 @@ export function createChartDateFormatters(I18nModule) {
       dateElement.update({date, options: intlOptions});
       return dateElement.element.textContent;
     }
-    return new Intl.DateTimeFormat(undefined, intlOptions).format(date);
+    return formatSystemDateTime(date, intlOptions);
   };
 
   const getLabelTime = (value) => {
@@ -535,7 +536,7 @@ export function createChartDateFormatters(I18nModule) {
       dateElement.update({date, options: intlOptions});
       return dateElement.element.textContent;
     }
-    return new Intl.DateTimeFormat(undefined, intlOptions).format(date);
+    return formatSystemTime(date);
   };
 
   return {getLabelDate, getLabelTime};

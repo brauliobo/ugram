@@ -352,6 +352,7 @@ const lang = {
     'KeyboardShortcuts.Hint.SendDepends': 'depends on settings',
     'KeyboardShortcuts.Hint.WhenInputEmpty': 'when input is empty',
     'General.TimeFormat': 'Time Format',
+    'General.TimeFormat.System': 'System default',
     'General.TimeFormat.h12': '12-hour',
     'General.TimeFormat.h23': '24-hour',
     'ChatBackground.UploadWallpaper': 'Upload Wallpaper',

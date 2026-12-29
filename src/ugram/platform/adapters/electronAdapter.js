@@ -63,7 +63,8 @@ function hasValidMultimodal(mm) {
   return (typeof mm.getState === 'function' && typeof mm.switchMode === 'function') ||
     typeof mm.focusWorkspace === 'function' ||
     typeof mm.switchMode === 'function' ||
-    typeof mm.switchTelegramAccount === 'function';
+    typeof mm.switchTelegramAccount === 'function' ||
+    typeof mm.warmTelegramAccounts === 'function';
 }
 
 function hasValidBridge(bridge) {
@@ -151,6 +152,13 @@ function hasValidMediaTranscode(mediaTranscode) {
     typeof mediaTranscode.onRangeRequest === 'function';
 }
 
+function hasValidLocale(locale) {
+  if(!isSafeHostObject(locale)) {
+    return false;
+  }
+  return typeof locale.getSystemFormatting === 'function';
+}
+
 export function isElectronHost(win = typeof window !== 'undefined' ? window : undefined) {
   const helpers = readRawElectronHelpers(win);
   if(!helpers) {
@@ -212,6 +220,12 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
   const spellcheck = hasValidSpellcheck(helpers.spellcheck) ? helpers.spellcheck : null;
   const proxy = hasValidProxy(helpers.proxy) ? helpers.proxy : null;
   const mediaTranscode = hasValidMediaTranscode(helpers.mediaTranscode) ? helpers.mediaTranscode : null;
+  const locale = hasValidLocale(helpers.locale) ? Object.freeze({
+    getSystemFormatting: () => helpers.locale.getSystemFormatting(),
+    refreshSystemFormatting: typeof helpers.locale.refreshSystemFormatting === 'function'
+      ? () => helpers.locale.refreshSystemFormatting()
+      : null
+  }) : null;
 
   const rawPopout = hasValidPopout(helpers.popout) ? helpers.popout : null;
   const popout = rawPopout ? Object.freeze({
@@ -309,6 +323,7 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
     proxy,
     popout,
     mediaTranscode,
+    locale,
     raw: helpers
   });
 }

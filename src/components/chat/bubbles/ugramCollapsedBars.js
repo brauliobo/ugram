@@ -1,8 +1,8 @@
 import Icon from '@components/icon';
+import {formatSystemDateTime} from '@helpers/date/systemDateTime';
+import {getMediaPreviewLabel, truncatePreviewText} from '@helpers/mediaPreviewLabel';
 import rootScope from '@lib/rootScope';
 
-const COLLAPSED_PREVIEW_MAX_LEN = 60;
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const COLLAPSED_BAR_META = {
   error: {icon: 'sendingerror', label: 'Failed to send'},
   deleted: {icon: 'delete', label: 'Deleted message'},
@@ -26,113 +26,41 @@ function parseNumericId(value) {
   return Number.isFinite(num) ? num : value;
 }
 
-function truncateCollapsedPreview(raw) {
-  if(typeof raw !== 'string') {
-    return '';
-  }
-  const normalized = raw.replace(/\s+/g, ' ').trim();
-  if(!normalized) {
-    return '';
-  }
-  if(normalized.length <= COLLAPSED_PREVIEW_MAX_LEN) {
-    return normalized;
-  }
-  return `${normalized.slice(0, COLLAPSED_PREVIEW_MAX_LEN - 1).trimEnd()}…`;
-}
-
 function formatScheduledDateLabel(dateValue) {
   const num = Number(dateValue);
   if(!Number.isFinite(num) || num <= 0) {
     return '';
   }
   const ms = num > 1e12 ? num : num * 1000;
-  const date = new Date(ms);
-  if(Number.isNaN(date.getTime())) {
-    return '';
-  }
-  const month = SHORT_MONTHS[date.getMonth()];
-  const day = date.getDate();
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${month} ${day}, ${hours}:${minutes}`;
-}
-
-function extractMediaPreviewLabel(media) {
-  if(!media || typeof media !== 'object') {
-    return '';
-  }
-  switch(media._) {
-    case 'messageMediaPhoto':
-      return 'Photo';
-    case 'messageMediaDocument': {
-      const attributes = media.document?.attributes || [];
-      let fileName = '';
-      for(const attr of attributes) {
-        if(attr?._ === 'documentAttributeSticker') {
-          return 'Sticker';
-        }
-        if(attr?._ === 'documentAttributeAnimated') {
-          return 'GIF';
-        }
-        if(attr?._ === 'documentAttributeVideo') {
-          return attr.pFlags?.round_message ? 'Video message' : 'Video';
-        }
-        if(attr?._ === 'documentAttributeAudio') {
-          return attr.pFlags?.voice ? 'Voice message' : 'Audio';
-        }
-        if(attr?._ === 'documentAttributeFilename' && attr.file_name) {
-          fileName = attr.file_name;
-        }
-      }
-      return truncateCollapsedPreview(fileName) || 'File';
-    }
-    case 'messageMediaPoll': {
-      const question = media.poll?.question;
-      const questionText = typeof question === 'string' ? question : question?.text;
-      return truncateCollapsedPreview(questionText) || 'Poll';
-    }
-    case 'messageMediaContact':
-      return 'Contact';
-    case 'messageMediaGeo':
-    case 'messageMediaGeoLive':
-    case 'messageMediaVenue':
-      return 'Location';
-    case 'messageMediaDice':
-      return truncateCollapsedPreview(media.emoticon) || 'Dice';
-    case 'messageMediaStory':
-      return 'Story';
-    case 'messageMediaGiveaway':
-    case 'messageMediaGiveawayResults':
-      return 'Giveaway';
-    case 'messageMediaEmpty':
-    case 'messageMediaWebPage':
-      return '';
-    default:
-      return 'Media';
-  }
+  return formatSystemDateTime(ms, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 }
 
 function extractMessagePreviewText(input) {
   if(typeof input === 'string') {
-    return truncateCollapsedPreview(input);
+    return truncatePreviewText(input);
   }
   if(!input || typeof input !== 'object') {
     return '';
   }
   if(typeof input.previewText === 'string') {
-    const direct = truncateCollapsedPreview(input.previewText);
+    const direct = truncatePreviewText(input.previewText);
     if(direct) {
       return direct;
     }
   }
   if(typeof input.message === 'string') {
-    const text = truncateCollapsedPreview(input.message);
+    const text = truncatePreviewText(input.message);
     if(text) {
       return text;
     }
   }
   if(input.media) {
-    return extractMediaPreviewLabel(input.media);
+    return getMediaPreviewLabel(input.media);
   }
   return '';
 }
@@ -161,7 +89,7 @@ function extractBubbleDomPreviewText(bubble) {
         text += node.textContent || '';
       }
     }
-    const truncated = truncateCollapsedPreview(text);
+    const truncated = truncatePreviewText(text);
     if(truncated) {
       return truncated;
     }

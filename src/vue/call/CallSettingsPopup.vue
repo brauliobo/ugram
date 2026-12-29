@@ -2,6 +2,7 @@
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import {getIconContent} from '@components/icon';
+import {formatSystemTimestamp} from '@helpers/date';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {IS_NOISE_SUPPRESSION_SUPPORTED} from '@lib/calls/p2P/utils';
@@ -62,7 +63,7 @@ const messagesEnabled = computed(() => !!groupCall.value?.pFlags?.messages_enabl
 const scheduleLabel = computed(() => {
     const date = Number(groupCall.value?.schedule_date || 0);
     if(!date) return '';
-    return new Date(date * 1000).toLocaleString();
+    return formatSystemTimestamp(date);
 });
 const speakerLabel = computed(() => controller.getDeviceLabel('audiooutput', state.speakerId, t('CallSettings.DeviceDefault')));
 const microphoneLabel = computed(() => controller.getDeviceLabel('audioinput', state.microphoneId, t('CallSettings.DeviceDefault')));

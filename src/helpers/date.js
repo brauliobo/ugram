@@ -2,6 +2,8 @@ import { MOUNT_CLASS_TO } from '@config/debug';
 import I18n, { i18n } from '@lib/langPack';
 import { days, months } from '@helpers/date/common';
 import capitalizeFirstLetter from '@helpers/string/capitalizeFirstLetter';
+import { formatSystemDate } from '@helpers/date/systemDateTime';
+export * from '@helpers/date/systemDateTime';
 export const monthsLocalized = months.slice();
 export const daysLocalized = days.slice();
 export const ONE_DAY = 86400;
@@ -461,16 +463,13 @@ function createForDayMonth(dates, day, month) {
     }
 }
 function formatterMonthYear(timestamp) {
-    const date = new Date(timestamp);
-    return monthsLocalized[date.getMonth()] /* .slice(0, 3) */ + ' ' + date.getFullYear();
+    return capitalizeFirstLetter(formatSystemDate(timestamp, {month: 'long', year: 'numeric'}));
 }
 function formatterDayMonth(timestamp) {
-    const date = new Date(timestamp);
-    return monthsLocalized[date.getMonth()] /* .slice(0, 3) */ + ' ' + date.getDate();
+    return capitalizeFirstLetter(formatSystemDate(timestamp, {month: 'long', day: 'numeric'}));
 }
 function formatterYearMax(timestamp) {
-    const date = new Date(timestamp);
-    return ('0' + date.getDate()).slice(-2) + '.' + ('0' + (date.getMonth() + 1)).slice(-2) + '.' + date.getFullYear();
+    return formatSystemDate(timestamp, {dateStyle: 'short'});
 }
 function formatWeekLong(timestamp) {
     const date = new Date(timestamp);

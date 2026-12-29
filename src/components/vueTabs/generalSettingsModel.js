@@ -1,6 +1,7 @@
 import {getAccentPresetsForBase, presetThemeId} from '@config/themePresets';
 import clamp from '@helpers/number/clamp';
 import {rgbIntToHex} from '@helpers/color';
+import {formatSystemTime} from '@helpers/date/systemDateTime';
 
 export const GENERAL_TEXT_SIZE_MIN = 12;
 export const GENERAL_TEXT_SIZE_MAX = 20;
@@ -40,6 +41,7 @@ export const GENERAL_DISTANCE_UNITS = [
 ];
 
 export const GENERAL_TIME_FORMATS = [
+  {value: 'system', langKey: 'General.TimeFormat.System', testId: 'general-time-system'},
   {value: 'h12', langKey: 'General.TimeFormat.h12', testId: 'general-time-h12'},
   {value: 'h23', langKey: 'General.TimeFormat.h23', testId: 'general-time-h23'}
 ];
@@ -103,11 +105,8 @@ export function getLiteModeStatusKey(enabled) {
   return enabled ? 'Checkbox.Enabled' : 'Checkbox.Disabled';
 }
 
-export function formatTimePreview(date, format, locale = 'en-us') {
-  return date.toLocaleTimeString(`${locale}-u-hc-${format}`, {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+export function formatTimePreview(date, format, locale) {
+  return formatSystemTime(date, {timeFormat: format, locale});
 }
 
 export function getAccentPickerState(theme, baseTheme) {

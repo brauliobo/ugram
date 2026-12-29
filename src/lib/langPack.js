@@ -13,6 +13,13 @@ import commonStateStorage from '@lib/commonStateStorage';
 import Icon from '@components/icon';
 import Icons from '@/icons';
 import { createLanguageRuntime } from '@lib/languageRuntime';
+import {
+    clearDateTimeFormatCache,
+    getActiveTimeFormat,
+    getSystemDateTimeFormat,
+    normalizeTimeFormat,
+    setActiveTimeFormat
+} from '@helpers/date/systemDateTime';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
     'messageActionChatCreateYou': 'ActionYouCreateGroup',
@@ -70,7 +77,7 @@ var I18n;
     let lastRequestedLangCode;
     let lastRequestedNormalizedLangCode;
     let lastAppliedLangCode;
-    let timeFormat;
+    let hasSetTimeFormat = false;
     let isRTL = false;
     function getLastRequestedLangCode() { return lastRequestedLangCode; }
     I18n.getLastRequestedLangCode = getLastRequestedLangCode;
@@ -78,7 +85,7 @@ var I18n;
     I18n.getLastRequestedNormalizedLangCode = getLastRequestedNormalizedLangCode;
     function getLastAppliedLangCode() { return lastAppliedLangCode; }
     I18n.getLastAppliedLangCode = getLastAppliedLangCode;
-    function getTimeFormat() { return timeFormat; }
+    function getTimeFormat() { return getActiveTimeFormat(); }
     I18n.getTimeFormat = getTimeFormat;
     function getIsRTL() { return isRTL; }
     I18n.getIsRTL = getIsRTL;
@@ -145,37 +152,23 @@ var I18n;
         }));
     }
     I18n.getCacheLangPackAndApply = getCacheLangPackAndApply;
-    function updateAmPm() {
-        if (timeFormat === 'h12') {
-            try {
-                const dateTimeFormat = getDateTimeFormat({ hour: 'numeric', minute: 'numeric', hour12: true });
-                const date = new Date();
-                date.setHours(0);
-                const amText = dateTimeFormat.format(date);
-                I18n.amPmCache.am = amText.split(/\s/)[1];
-                date.setHours(12);
-                const pmText = dateTimeFormat.format(date);
-                I18n.amPmCache.pm = pmText.split(/\s/)[1];
+    function setTimeFormat(format, haveToUpdate) {
+        const normalized = normalizeTimeFormat(format);
+        const previous = getActiveTimeFormat();
+        const shouldUpdate = haveToUpdate !== undefined ? haveToUpdate : (hasSetTimeFormat && previous !== normalized);
+        hasSetTimeFormat = true;
+        setActiveTimeFormat(normalized);
+        if(shouldUpdate) {
+            clearDateTimeFormatCache();
+            if(typeof document !== 'undefined') {
+                const elements = Array.from(document.querySelectorAll(`.i18n`));
+                elements.forEach((element) => {
+                    const instance = I18n.weakMap.get(element);
+                    if(instance instanceof IntlDateElement) {
+                        instance.update();
+                    }
+                });
             }
-            catch (err) {
-                console.error('cannot get am/pm', err);
-                I18n.amPmCache.am = 'AM';
-                I18n.amPmCache.pm = 'PM';
-            }
-        }
-    }
-    function setTimeFormat(format, haveToUpdate = !!timeFormat && timeFormat !== format) {
-        timeFormat = format;
-        updateAmPm();
-        if (haveToUpdate) {
-            cachedDateTimeFormats.clear();
-            const elements = Array.from(document.querySelectorAll(`.i18n`));
-            elements.forEach((element) => {
-                const instance = I18n.weakMap.get(element);
-                if (instance instanceof IntlDateElement) {
-                    instance.update();
-                }
-            });
         }
     }
     I18n.setTimeFormat = setTimeFormat;
@@ -321,8 +314,7 @@ var I18n;
                 rootScope.managers.dialogsStorage.indexMyDialog();
             }
             lastAppliedLangCode = currentLangCode;
-            cachedDateTimeFormats.clear();
-            updateAmPm();
+            clearDateTimeFormatCache();
             rootScope.dispatchEvent('language_change', currentLangCode);
         }
         const elements = Array.from(document.querySelectorAll(`.i18n`));
@@ -561,47 +553,23 @@ var I18n;
         }
     }
     I18n.IntlElement = IntlElement;
-    const cachedDateTimeFormats = new Map();
     function getDateTimeFormat(options = {}) {
-        const json = JSON.stringify(options);
-        let dateTimeFormat = cachedDateTimeFormats.get(json);
-        if (!dateTimeFormat) {
-            const lang = lastRequestedNormalizedLangCode || 'en';
-            const hourCycle = timeFormat === '12h' ? 'h12' : 'h23';
-            dateTimeFormat = new Intl.DateTimeFormat(`${lang}-u-hc-${hourCycle}`, options);
-            cachedDateTimeFormats.set(json, dateTimeFormat);
-        }
-        return dateTimeFormat;
+        return getSystemDateTimeFormat(options);
     }
     I18n.getDateTimeFormat = getDateTimeFormat;
-    I18n.amPmCache = { am: 'AM', pm: 'PM' };
     class IntlDateElement extends IntlElementBase {
         constructor(options) {
             var _a;
             super(Object.assign(Object.assign({}, options), { property: (_a = options.property) !== null && _a !== void 0 ? _a : 'textContent' }));
             setDirection(this.element);
-            if (options === null || options === void 0 ? void 0 : options.date) {
+            if(options === null || options === void 0 ? void 0 : options.date) {
                 this.update(options);
             }
         }
         update(options) {
             safeAssign(this, options);
-            let text;
-            if (this.options.hour && this.options.minute && Object.keys(this.options).length === 2 /*  && false */) {
-                const hours = this.date.getHours();
-                text = ('0' + (timeFormat === 'h12' ? (hours % 12) || 12 : hours)).slice(-2) + ':' + ('0' + this.date.getMinutes()).slice(-2);
-                // if(this.options.second) {
-                //   text += ':' + ('0' + this.date.getSeconds()).slice(-2);
-                // }
-                if (timeFormat === 'h12') {
-                    text += ' ' + (hours < 12 ? I18n.amPmCache.am : I18n.amPmCache.pm);
-                }
-            }
-            else {
-                // * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale/hourCycle#adding_an_hour_cycle_via_the_locale_string
-                const dateTimeFormat = getDateTimeFormat(this.options);
-                text = capitalizeFirstLetter(dateTimeFormat.format(this.date));
-            }
+            const dateTimeFormat = getDateTimeFormat(this.options);
+            const text = capitalizeFirstLetter(dateTimeFormat.format(this.date));
             this.element[this.property] = text;
         }
     }

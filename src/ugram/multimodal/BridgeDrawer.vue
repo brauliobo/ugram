@@ -1,5 +1,6 @@
 <script>
 import {copyTextToClipboard as copyViaClipboard} from '@helpers/clipboard';
+import {formatSystemDate} from '@helpers/date';
 import {composeShareText} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 
@@ -9,7 +10,7 @@ export function formatRelativeTime(timestamp) {
   if(diffSec < 60) return 'just now';
   if(diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
   if(diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return new Date(timestamp).toLocaleDateString();
+  return formatSystemDate(timestamp);
 }
 
 export function deliverShareItem(itemId, target, options) {

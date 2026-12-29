@@ -1,5 +1,4 @@
 import { IS_MOBILE } from '@environment/userAgent';
-import getTimeFormat from '@helpers/getTimeFormat';
 import App from '@config/app';
 import { getAccentPresetsForBase } from '@config/themePresets';
 // Factory tinted ("Dark") collapses onto the first base-color preset (blue) so the accent picker
@@ -235,7 +234,8 @@ export const SETTINGS_INIT = {
         suggested: false,
         volume: 0.5
     },
-    timeFormat: getTimeFormat(),
+    timeFormat: 'system',
+    timeFormatSystemVersion: 1,
     liteMode: {
         all: false,
         animations: false,

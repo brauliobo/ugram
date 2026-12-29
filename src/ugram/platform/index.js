@@ -119,6 +119,14 @@ export function getPlatformMediaTranscode(win) {
   return getPlatformHost(win).mediaTranscode;
 }
 
+export function getPlatformLocale(win) {
+  return getPlatformHost(win).locale;
+}
+
+export function getPlatformSystemFormatting(win) {
+  return getPlatformLocale(win)?.getSystemFormatting?.() || null;
+}
+
 export function openPlatformExternalUrl(url, win) {
   return getPlatformShell(win).openExternal?.(url);
 }

@@ -1,5 +1,6 @@
 <script setup>
 import {computed, ref} from 'vue';
+import {formatSystemTime} from '@helpers/date';
 import {
   AUTOMATION_TRIGGER_TYPES,
   createEmptyAutomationState,
@@ -169,7 +170,7 @@ function formatTimestamp(ts) {
   if(typeof props.formatTime === 'function') {
     return props.formatTime(ts);
   }
-  return ts ? new Date(ts).toLocaleTimeString() : '';
+  return ts ? formatSystemTime(ts, {withSeconds: true}) : '';
 }
 
 function triggerLabel(type) {

@@ -2,6 +2,7 @@ import {SliderSuperTabEventable} from '@components/sliderTab';
 import {i18n} from '@lib/langPack';
 import {avatarNew} from '@components/avatarNew';
 import {copyTextToClipboard} from '@helpers/clipboard';
+import {formatSystemDateTimestamp} from '@helpers/date';
 import {toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 
@@ -42,7 +43,7 @@ function appendRow(list, boost, middleware) {
     wrapPeerTitle({peerId}).then((element) => title.append(element));
   else
     title.textContent = boost.stars ? i18n('Stars', [boost.stars]).textContent : i18n(boost.pFlags?.unclaimed ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
-  subtitle.textContent = i18n('BoostsExpiration', [boost.multiplier || 1, new Date(boost.expires * 1000).toLocaleDateString()]).textContent;
+  subtitle.textContent = i18n('BoostsExpiration', [boost.multiplier || 1, formatSystemDateTimestamp(boost.expires)]).textContent;
   content.append(title, subtitle);
   row.append(media, content);
   list.append(row);
