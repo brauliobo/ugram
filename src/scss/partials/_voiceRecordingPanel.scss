@@ -90,10 +90,6 @@
     background-color: var(--danger-color);
     border-radius: 50%;
     margin-inline: var(--ds-space-1-5); // * to match the button size
-
-    @include animation-level(2) {
-      animation: recordBlink var(--ds-duration-long) infinite;
-    }
   }
 
   &-play {
@@ -171,6 +167,12 @@
       visibility: visible;
       pointer-events: auto;
       transition: opacity var(--ds-duration-normal) ease, visibility 0s linear 0s;
+
+      &:not(.voice-recording-panel--paused) .voice-recording-dot {
+        @include animation-level(2) {
+          animation: recordBlink var(--ds-duration-long) infinite;
+        }
+      }
     }
 
     // The chat input adds .is-locked while recording (originally to block

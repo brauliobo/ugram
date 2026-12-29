@@ -65,7 +65,7 @@ export default class StickersTabCategory {
         this.gapY = (_b = options.styles.gapY) !== null && _b !== void 0 ? _b : 0;
         this.middlewareHelper = options.middleware ? options.middleware.create() : getMiddleware();
     }
-    setCategoryItemsHeight(itemsLength = this.items.length) {
+    setCategoryItemsHeight(itemsLength = this.items.length || this.pendingCount || 0) {
         const { width: containerWidth } = this.getContainerSize();
         const elementSize = this.getElementMediaSize().width;
         let itemsPerRow = containerWidth / elementSize;

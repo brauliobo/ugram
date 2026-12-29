@@ -385,15 +385,16 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         }
     }
     async ensureArchiveDialogHydrated() {
-        if (!this.archiveDialogState)
+        if(!this.archiveDialogState)
             return;
         const promise = this.archiveDialogState.state.ensureHydrated();
-        if (!promise) {
+        if(!promise) {
             await this.onHasArchiveDialogChanged(this.archiveDialogState.hasArchiveDialog());
             return;
         }
         const ackedResult = await promise;
-        if (!ackedResult.cached)
+        await this.onHasArchiveDialogChanged(this.archiveDialogState.hasArchiveDialog());
+        if(!ackedResult?.cached)
             return;
         return ackedResult.result;
     }
@@ -752,13 +753,14 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return super.canUpdateDialog(dialog);
     }
     async onHasArchiveDialogChanged(hasArchiveDialog) {
-        if (!this.customPinnedDialog || !this.archiveDialogState)
+        if(!this.customPinnedDialog || !this.archiveDialogState)
             return;
         const version = this.archiveDialogVisibilityVersion = (this.archiveDialogVisibilityVersion || 0) + 1;
+        const shouldShow = Boolean(hasArchiveDialog && this.archiveDialogState.hasArchiveDialog() && !this.isUnreadOnly);
         // * the archive is no chat of its own, and its unread ones are not this list's
-        if (hasArchiveDialog && !this.isUnreadOnly) {
+        if(shouldShow) {
             await this.sortedList.ensurePinned(this.customPinnedDialog);
-            if (this.archiveDialogVisibilityVersion !== version && (!this.archiveDialogState.hasArchiveDialog() || this.isUnreadOnly)) {
+            if(this.archiveDialogVisibilityVersion !== version || !this.archiveDialogState.hasArchiveDialog() || this.isUnreadOnly) {
                 this.sortedList.removePinned(this.customPinnedDialog);
             }
         }

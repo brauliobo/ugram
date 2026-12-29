@@ -1,5 +1,5 @@
 import clamp from '@helpers/number/clamp';
-import {THEME_HINT_KEY, readThemeHint} from '@helpers/themeHint';
+import {patchThemeHint, readThemeHint} from '@helpers/themeHint';
 
 export const INTERFACE_SCALE_MIN = 75;
 export const INTERFACE_SCALE_MAX = 150;
@@ -68,17 +68,11 @@ export function applyInterfaceFontFamily(fontFamily = 'default', root = document
 }
 
 export function saveInterfaceAppearanceHint({defaultInterfaceScale = true, interfaceScale = INTERFACE_SCALE_DEFAULT, fontFamily = 'default'} = {}) {
-  try {
-    const existing = readThemeHint() || {};
-    localStorage.setItem(THEME_HINT_KEY, JSON.stringify({
-      ...existing,
-      defaultInterfaceScale: Boolean(defaultInterfaceScale),
-      interfaceScale: clampInterfaceScale(interfaceScale),
-      fontFamily: normalizeInterfaceFontFamily(fontFamily)
-    }));
-  } catch(_err) {
-    // Ignore storage access failures
-  }
+  patchThemeHint({
+    defaultInterfaceScale: Boolean(defaultInterfaceScale),
+    interfaceScale: clampInterfaceScale(interfaceScale),
+    fontFamily: normalizeInterfaceFontFamily(fontFamily)
+  });
 }
 
 export function applyInterfaceAppearance(settings = {}, root = document.documentElement, {persistHint = true} = {}) {

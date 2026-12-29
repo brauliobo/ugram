@@ -36,7 +36,13 @@ export {renderEmojis};
 export class CustomEmojiRendererElement extends HTMLElement {
   constructor() {
     super();
+    this.offsetsDirty = true;
+    this.scrollListenElement = undefined;
+    this.onOverflowScroll = () => {
+      this.offsetsDirty = true;
+    };
     this.onResizeEntry = (entry) => {
+      this.offsetsDirty = true;
       this.setDimensionsFromRect(entry.contentRect);
     };
     this.onElementCleanup = (element, syncedPlayer, middleware) => {
@@ -95,8 +101,36 @@ export class CustomEmojiRendererElement extends HTMLElement {
     compositorMessagePort.invokeCompositorVoid(method, Object.assign({}, payload, {rendererId: this.rendererId}), transfer);
   }
 
+  markOffsetsDirty() {
+    this.offsetsDirty = true;
+  }
+
+  attachScrollListener(overflowElement) {
+    const target = overflowElement ?? findUpClassName(this, 'scrollable');
+    if(this.scrollListenElement === target) {
+      return;
+    }
+    this.detachScrollListener();
+    if(target) {
+      this.scrollListenElement = target;
+      target.addEventListener('scroll', this.onOverflowScroll, {passive: true});
+    }
+  }
+
+  detachScrollListener() {
+    if(this.scrollListenElement) {
+      this.scrollListenElement.removeEventListener('scroll', this.onOverflowScroll);
+      this.scrollListenElement = undefined;
+    }
+  }
+
   connectedCallback() {
-    if(this.destroyed || emojiRenderers.has(this)) {
+    if(this.destroyed) {
+      return;
+    }
+    this.offsetsDirty = true;
+    this.attachScrollListener();
+    if(emojiRenderers.has(this)) {
       return;
     }
     const observeElement = this.observeResizeElement ?? this.canvas;
@@ -110,8 +144,23 @@ export class CustomEmojiRendererElement extends HTMLElement {
     if(this.isConnected || this.destroyed) {
       return;
     }
+    const observeElement = this.observeResizeElement ?? this.canvas;
+    if(observeElement) {
+      unobserveResize(observeElement, this.onResizeEntry);
+    }
+    this.detachScrollListener();
+    emojiRenderers.delete(this);
+    if(this.offscreen) {
+      this.setSuspended(true);
+    }
     if(this.auto) {
       this.destroy();
+    } else if(this.autoDestroyOnDisconnect) {
+      queueMicrotask(() => {
+        if(!this.isConnected && !this.destroyed) {
+          this.destroy();
+        }
+      });
     }
   }
 
@@ -122,6 +171,7 @@ export class CustomEmojiRendererElement extends HTMLElement {
       return;
     }
     this.destroyed = true;
+    this.detachScrollListener();
     const observeElement = this.observeResizeElement ?? this.canvas;
     if(observeElement) {
       unobserveResize(observeElement, this.onResizeEntry);
@@ -147,9 +197,13 @@ export class CustomEmojiRendererElement extends HTMLElement {
     if(!this.playersSynced.size) {
       return offsetsMap;
     }
-    const overflowElement = findUpClassName(this, 'scrollable') || this.offsetParent;
+    const scrollable = findUpClassName(this, 'scrollable');
+    const overflowElement = scrollable || this.offsetParent;
     if(!overflowElement) {
       return offsetsMap;
+    }
+    if(scrollable) {
+      this.attachScrollListener(scrollable);
     }
     const overflowRect = overflowElement.getBoundingClientRect();
     const rect = this.getBoundingClientRect();
@@ -236,6 +290,9 @@ export class CustomEmojiRendererElement extends HTMLElement {
   setSuspended(suspended) {
     if(this.lastSentSuspended !== suspended) {
       this.lastSentSuspended = suspended;
+      if(!suspended) {
+        this.offsetsDirty = true;
+      }
       this.sendCompositor('suspendRenderer', {suspended});
     }
   }
@@ -438,6 +495,7 @@ export class CustomEmojiRendererElement extends HTMLElement {
     if(!this.isDimensionsSet) {
       return;
     }
+    this.offsetsDirty = true;
     if(!renderEmojis(new Set([this]))) {
       if(this.offscreen) {
         this.sendCompositor('clearRenderer');

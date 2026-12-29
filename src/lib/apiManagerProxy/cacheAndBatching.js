@@ -2,10 +2,49 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import noop from '@helpers/noop';
 import {getDialog as getMirroredDialog, getForumTopic as getMirroredForumTopic} from '@stores/dialogs';
+import {getCachedFullPeer} from '@stores/fullPeers';
+import {REPLIES_HIDDEN_CHANNEL_ID, REPLIES_PEER_ID} from '@appManagers/constants';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import isObject from '@helpers/object/isObject';
 import {clearAccountKeyedMap} from '@lib/apiManagerProxy/shared';
+
+function computeUserStatusForSort(status) {
+  if(status) {
+    const expires = status._ === 'userStatusOnline' ?
+      status.expires :
+      (status._ === 'userStatusOffline' ? status.was_online : 0);
+    if(expires) {
+      return expires;
+    }
+    switch(status._) {
+      case 'userStatusRecently':
+        return 3;
+      case 'userStatusLastWeek':
+        return 2;
+      case 'userStatusLastMonth':
+        return 1;
+    }
+  }
+  return 0;
+}
+
+function getIsUserPeer(peerId) {
+  return typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
+}
+
+function resolveUserContact(proxy, payload, peerId, peers) {
+  const user = peers?.[peerId];
+  if(user) {
+    if(user.pFlags?.contact) {
+      return Promise.resolve(true);
+    }
+    if(user.pFlags?.self || user.pFlags?.bot || user.pFlags?.deleted || user.pFlags?.support) {
+      return Promise.resolve(false);
+    }
+  }
+  return proxy.getPeerIsContactCached(payload, peerId);
+}
 
 export const cacheAndBatchingMethods = {
   primeFolderUnreadCountCache(accountNumber, folder) {
@@ -89,6 +128,119 @@ export const cacheAndBatchingMethods = {
     clearAccountKeyedMap(this.pendingForumTopics, accountNumber, peerId, topicId);
   },
 
+  invalidatePeerStoriesSegmentsCache(accountNumber, peerId) {
+    this.peerStoriesSegmentsCacheGeneration = (this.peerStoriesSegmentsCacheGeneration || 0) + 1;
+    clearAccountKeyedMap(this.peerStoriesSegmentsCache, accountNumber, peerId);
+    clearAccountKeyedMap(this.pendingPeerStoriesSegments, accountNumber, peerId);
+  },
+
+  invalidatePeerIsContactCache(accountNumber, peerId) {
+    this.peerIsContactCacheGeneration = (this.peerIsContactCacheGeneration || 0) + 1;
+    clearAccountKeyedMap(this.peerIsContactCache, accountNumber, peerId);
+    clearAccountKeyedMap(this.pendingPeerIsContact, accountNumber, peerId);
+  },
+
+  invalidateCachedFullPeerRpc(accountNumber, peerId) {
+    this.fullPeerRpcCacheGeneration = (this.fullPeerRpcCacheGeneration || 0) + 1;
+    clearAccountKeyedMap(this.fullPeerRpcCache, accountNumber, peerId);
+  },
+
+  dedupeInFlightRpc(cacheKey, payload) {
+    this.pendingInFlightRpcs ??= new Map();
+    const pending = this.pendingInFlightRpcs.get(cacheKey);
+    if(pending) {
+      return pending;
+    }
+    const promise = MTProtoMessagePort.prototype.invoke.call(this, 'manager', payload, false).finally(() => {
+      if(this.pendingInFlightRpcs.get(cacheKey) === promise) {
+        this.pendingInFlightRpcs.delete(cacheKey);
+      }
+    });
+    this.pendingInFlightRpcs.set(cacheKey, promise);
+    return promise;
+  },
+
+  getTtlCachedRpc(payload, {cacheProp, pendingProp, generationProp, cacheKey, ttlMs}) {
+    const cache = this[cacheProp] ??= new Map();
+    const pendingMap = this[pendingProp] ??= new Map();
+    const now = Date.now();
+    const cached = cache.get(cacheKey);
+    if(cached && cached.expiresAt > now) {
+      return Promise.resolve(cached.value);
+    }
+    const pending = pendingMap.get(cacheKey);
+    if(pending) {
+      return pending;
+    }
+    const generation = this[generationProp] || 0;
+    const promise = MTProtoMessagePort.prototype.invoke.call(this, 'manager', payload, false).then((result) => {
+      if((this[generationProp] || 0) === generation) {
+        cache.set(cacheKey, {
+          value: result,
+          expiresAt: Date.now() + ttlMs
+        });
+      }
+      return result;
+    }).finally(() => {
+      if(pendingMap.get(cacheKey) === promise) {
+        pendingMap.delete(cacheKey);
+      }
+    });
+    pendingMap.set(cacheKey, promise);
+    return promise;
+  },
+
+  getPeerStoriesSegmentsCached(payload) {
+    const peerId = payload.args?.[0];
+    if(peerId === undefined || peerId === null) {
+      return MTProtoMessagePort.prototype.invoke.call(this, 'manager', payload, false);
+    }
+    const accountKey = payload.accountNumber ?? '';
+    return this.getTtlCachedRpc(payload, {
+      cacheProp: 'peerStoriesSegmentsCache',
+      pendingProp: 'pendingPeerStoriesSegments',
+      generationProp: 'peerStoriesSegmentsCacheGeneration',
+      cacheKey: `${accountKey}:${peerId}:`,
+      ttlMs: 15000
+    });
+  },
+
+  getPeerIsContactCached(payload, peerId) {
+    const accountKey = payload.accountNumber ?? '';
+    return this.getTtlCachedRpc(payload, {
+      cacheProp: 'peerIsContactCache',
+      pendingProp: 'pendingPeerIsContact',
+      generationProp: 'peerIsContactCacheGeneration',
+      cacheKey: `${accountKey}:${peerId}:`,
+      ttlMs: 15000
+    });
+  },
+
+  getCachedFullPeerRpc(payload, peerId) {
+    const mirroredFull = getCachedFullPeer(peerId);
+    if(mirroredFull) {
+      return Promise.resolve(mirroredFull);
+    }
+    const accountKey = payload.accountNumber ?? '';
+    const cacheKey = `${accountKey}:${peerId}:`;
+    this.fullPeerRpcCache ??= new Map();
+    const now = Date.now();
+    const cached = this.fullPeerRpcCache.get(cacheKey);
+    if(cached && cached.expiresAt > now) {
+      return Promise.resolve(cached.value);
+    }
+    const generation = this.fullPeerRpcCacheGeneration || 0;
+    return this.dedupeInFlightRpc(`cachedFull:${cacheKey}`, payload).then((result) => {
+      if(result && (this.fullPeerRpcCacheGeneration || 0) === generation) {
+        this.fullPeerRpcCache.set(cacheKey, {
+          value: result,
+          expiresAt: Date.now() + 15000
+        });
+      }
+      return result;
+    });
+  },
+
   tryResolveCachedManagerCall(payload) {
     const {name, method, args, accountNumber} = payload;
     const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
@@ -101,7 +253,13 @@ export const cacheAndBatchingMethods = {
       if(peerId === undefined || peerId === null) {
         return undefined;
       }
-      const isUserPeer = typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
+      const isUserPeer = getIsUserPeer(peerId);
+      if(method === 'isContact') {
+        if(!isUserPeer) {
+          return Promise.resolve(false);
+        }
+        return resolveUserContact(this, payload, peerId, peers);
+      }
       if(
         method === 'isForum' ||
         method === 'isBroadcast' ||
@@ -186,38 +344,171 @@ export const cacheAndBatchingMethods = {
           return Promise.resolve(this.isChannel(peerId));
         case 'isMegagroup':
           return Promise.resolve(this.isMegagroup(peerId));
+        case 'hasRights':
+          return Promise.resolve(hasRights(chat, args[1], args[2], args[3]));
       }
       return undefined;
     }
-    if(name === 'appUsersManager' && method === 'getUser') {
-      const userId = args?.[0];
-      if(isObject(userId)) {
-        return Promise.resolve(userId);
-      }
-      if(userId === undefined || userId === null || typeof userId.toPeerId !== 'function') {
+    if(name === 'appUsersManager') {
+      if(method === 'getUser') {
+        const userId = args?.[0];
+        if(isObject(userId)) {
+          return Promise.resolve(userId);
+        }
+        if(userId === undefined || userId === null || typeof userId.toPeerId !== 'function') {
+          return undefined;
+        }
+        const peerId = userId.toPeerId(false);
+        if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
+          return Promise.resolve(peers[peerId]);
+        }
         return undefined;
       }
-      const peerId = userId.toPeerId(false);
-      if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
-        return Promise.resolve(peers[peerId]);
+      if(method === 'getUserStatusForSort') {
+        const statusOrId = args?.[0];
+        if(isObject(statusOrId)) {
+          return Promise.resolve(computeUserStatusForSort(statusOrId));
+        }
+        if(statusOrId === undefined || statusOrId === null) {
+          return undefined;
+        }
+        const peerId = typeof statusOrId.toPeerId === 'function' ? statusOrId.toPeerId(false) : statusOrId;
+        if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
+          return Promise.resolve(computeUserStatusForSort(peers[peerId]?.status));
+        }
+        return undefined;
+      }
+      if(method === 'getUserStatus') {
+        const userId = args?.[0];
+        if(userId === undefined || userId === null) {
+          return undefined;
+        }
+        const peerId = typeof userId.toPeerId === 'function' ? userId.toPeerId(false) : userId;
+        if(peers && Object.prototype.hasOwnProperty.call(peers, peerId) && peers[peerId] !== undefined) {
+          const user = peers[peerId];
+          const isRegular = !!(user && !user.pFlags?.bot && !user.pFlags?.deleted && !user.pFlags?.support);
+          return Promise.resolve(isRegular && !user.pFlags?.self && user.status);
+        }
+        return undefined;
+      }
+      if(method === 'isContact') {
+        const userId = args?.[0];
+        if(userId === undefined || userId === null) {
+          return undefined;
+        }
+        const peerId = typeof userId.toPeerId === 'function' ? userId.toPeerId(false) : userId;
+        return resolveUserContact(this, payload, peerId, peers);
       }
       return undefined;
     }
-    if(name === 'appMessagesManager' && method === 'isAnonymousSending') {
-      const peerId = args?.[0];
-      if(peerId === undefined || peerId === null) {
+    if(name === 'appMessagesManager') {
+      if(method === 'isAnonymousSending') {
+        const peerId = args?.[0];
+        if(peerId === undefined || peerId === null) {
+          return undefined;
+        }
+        const isUserPeer = getIsUserPeer(peerId);
+        if(isUserPeer) {
+          return Promise.resolve(false);
+        }
+        if(peers && Object.prototype.hasOwnProperty.call(peers, peerId)) {
+          return Promise.resolve(this.isAnonymousSending(peerId));
+        }
         return undefined;
       }
-      const isUserPeer = typeof peerId.isUser === 'function' ? peerId.isUser() : peerId > 0;
-      if(isUserPeer) {
-        return Promise.resolve(false);
+      if(method === 'getMessageByPeer') {
+        const [peerId, mid] = args || [];
+        if(peerId !== undefined && mid !== undefined && typeof this.getMessageByPeer === 'function') {
+          const cached = this.getMessageByPeer(peerId, mid);
+          if(cached) {
+            return Promise.resolve(cached);
+          }
+        }
+        return undefined;
       }
-      if(peers && Object.prototype.hasOwnProperty.call(peers, peerId)) {
-        return Promise.resolve(this.isAnonymousSending(peerId));
+      if(method === 'getMessageWithCommentReplies') {
+        const message = args?.[0];
+        if(!message) {
+          return Promise.resolve(undefined);
+        }
+        if(message.peerId === REPLIES_PEER_ID) {
+          return Promise.resolve(message);
+        }
+        if(!message.grouped_id) {
+          const replies = message.replies;
+          const valid = !!(
+            replies &&
+            replies.pFlags?.comments &&
+            replies.channel_id?.toChatId?.() !== REPLIES_HIDDEN_CHANNEL_ID
+          );
+          return Promise.resolve(valid ? message : undefined);
+        }
+        return undefined;
       }
       return undefined;
+    }
+    if(name === 'appProfileManager') {
+      const accountKey = accountNumber ?? '';
+      if(method === 'getCachedFullChat') {
+        const chatId = args?.[0];
+        if(chatId !== undefined && chatId !== null && typeof chatId.toPeerId === 'function') {
+          return this.getCachedFullPeerRpc(payload, chatId.toPeerId(true));
+        }
+        return undefined;
+      }
+      if(method === 'getCachedFullUser') {
+        const userId = args?.[0];
+        if(userId !== undefined && userId !== null && typeof userId.toPeerId === 'function') {
+          return this.getCachedFullPeerRpc(payload, userId.toPeerId(false));
+        }
+        return undefined;
+      }
+      if(method === 'getProfileByPeerId') {
+        const [peerId, overwrite] = args || [];
+        if(peerId !== undefined && peerId !== null) {
+          return this.dedupeInFlightRpc(`profile:${accountKey}:${peerId}:${overwrite ? 1 : 0}`, payload);
+        }
+        return undefined;
+      }
+      if(method === 'getPeerSettings') {
+        const peerId = args?.[0];
+        if(peerId !== undefined && peerId !== null) {
+          return this.dedupeInFlightRpc(`peerSettings:${accountKey}:${peerId}`, payload);
+        }
+        return undefined;
+      }
+      return undefined;
+    }
+    if(name === 'appDraftsManager' && method === 'getDraft') {
+      const [peerId, threadId] = args || [];
+      if(peerId !== undefined && peerId !== null) {
+        const accountKey = accountNumber ?? '';
+        return this.dedupeInFlightRpc(`draft:${accountKey}:${peerId}:${threadId ?? ''}`, payload);
+      }
+      return undefined;
+    }
+    if(name === 'appStoriesManager' && method === 'getPeerStoriesSegments') {
+      return this.getPeerStoriesSegmentsCached(payload);
     }
     if(name === 'dialogsStorage') {
+      if(method === 'getAnyDialog') {
+        const [peerId, threadId] = args || [];
+        if(peerId === undefined || peerId === null) {
+          return undefined;
+        }
+        if(threadId !== undefined && threadId !== null && threadId !== false && threadId !== 0) {
+          const topic = getMirroredForumTopic(peerId, threadId);
+          if(topic) {
+            return Promise.resolve(topic);
+          }
+          return undefined;
+        }
+        const dialog = this.getDialog?.(peerId) || getMirroredDialog(peerId);
+        if(dialog) {
+          return Promise.resolve(dialog);
+        }
+        return undefined;
+      }
       if(method === 'getDialogIndex') {
         const [peerOrDialog, indexKey, topicOrSavedId] = args || [];
         if(isObject(peerOrDialog)) {
@@ -272,6 +563,24 @@ export const cacheAndBatchingMethods = {
         }
         return undefined;
       }
+    }
+    if(name === 'appEmojiManager' && method === 'getCustomEmojiDocument') {
+      const docId = args?.[0];
+      if(docId === undefined || docId === null) {
+        return undefined;
+      }
+      this.customEmojiDocCache ??= new Map();
+      const key = String(docId);
+      if(this.customEmojiDocCache.has(key)) {
+        return Promise.resolve(this.customEmojiDocCache.get(key));
+      }
+      const accountKey = accountNumber ?? '';
+      return this.dedupeInFlightRpc(`customEmojiDoc:${accountKey}:${key}`, payload).then((doc) => {
+        if(doc) {
+          this.customEmojiDocCache.set(key, doc);
+        }
+        return doc;
+      });
     }
     if(name === 'appEmojiManager' && method === 'getCachedCustomEmojiDocuments') {
       const docIds = args?.[0];

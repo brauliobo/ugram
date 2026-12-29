@@ -43,6 +43,7 @@ import {mountVueRegion, VueRegionMode} from '@/vue';
 import DesktopBottomBar from '@/vue/sidebar/DesktopBottomBar.vue';
 import SettingsSliderPopup from '@components/sidebarLeft/settingsSliderPopup';
 import tsNow from '@helpers/tsNow';
+import userPreferences from '@lib/userPreferences';
 import {toastNew} from '@components/toast';
 import useHasFoldersSidebar, {
   useFoldersSidebarShown,
@@ -360,7 +361,15 @@ export class AppSidebarLeft extends SidebarSlider {
 
   showCtrlFTip() {
     const DATE_KEY = 'ctrlf-toast-to-show-again';
-    const showAgain = parseInt(localStorage.getItem(DATE_KEY));
+    const uiHints = userPreferences.getNamespace('uiHints', {fallback: null});
+    let showAgain = Number(uiHints?.ctrlFToastShowAgain);
+    if(!Number.isFinite(showAgain) || !showAgain) {
+      try {
+        showAgain = parseInt(localStorage.getItem(DATE_KEY));
+      } catch(_err) {
+        showAgain = NaN;
+      }
+    }
     const now = tsNow(true);
     if(showAgain && now < showAgain) {
       return;
@@ -369,7 +378,7 @@ export class AppSidebarLeft extends SidebarSlider {
       langPackKey: IS_APPLE ? 'CtrlFSearchTipMac' : 'CtrlFSearchTip'
     });
     const waitSeconds = (Math.round(Math.random() * 7 * 7) + 7) * 24 * 60 * 60;
-    localStorage.setItem(DATE_KEY, now + waitSeconds + '');
+    userPreferences.patchNamespace('uiHints', {ctrlFToastShowAgain: now + waitSeconds});
   }
 
   hasTab(tabConstructor) {

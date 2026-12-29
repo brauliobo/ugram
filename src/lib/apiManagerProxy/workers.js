@@ -17,7 +17,7 @@ import {setAppStateSilent} from '@stores/appState';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import AccountController from '@lib/accounts/accountController';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
-import {setAppSettingsSilent} from '@stores/appSettings';
+import {hydrateAppSettingsExternal} from '@stores/appSettings';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import Modes from '@config/modes';
 import appNavigationController from '@components/appNavigationController';
@@ -394,7 +394,7 @@ export const workerMethods = {
     this.oldVersion = stateForThisAccount.oldVersion;
     this.mirrors['state'] = stateForThisAccount.state;
     setAppStateSilent(stateForThisAccount.state);
-    setAppSettingsSilent(stateForThisAccount.common.settings);
+    hydrateAppSettingsExternal(stateForThisAccount.common.settings);
     return loadedStates;
   },
 

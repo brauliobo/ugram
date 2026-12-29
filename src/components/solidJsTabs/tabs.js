@@ -5,6 +5,7 @@ import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import rootScope from '@lib/rootScope';
+import {setAppSettings} from '@stores/appSettings';
 import useHasFoldersSidebar from '@stores/foldersSidebar';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {deleteFolder as deleteEditFolder, getEditFolderInitArgs} from '@components/sidebarLeft/tabs/editFolderShared';
@@ -226,7 +227,7 @@ async function createChatFoldersSettings(tab) {
     setTabsInSidebar: async(value) => {
       const [, setHasFoldersSidebar] = useHasFoldersSidebar();
       setHasFoldersSidebar(value);
-      await tab.managers.appStateManager.setByKey('settings.tabsInSidebar', value);
+      await setAppSettings('tabsInSidebar', value);
       const appSidebarLeft = await getAppSidebarLeft();
       appImManager.adjustChatPatternBackground();
       if(!value) {

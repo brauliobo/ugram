@@ -1,6 +1,7 @@
 <script setup vapor>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
+import TopicIcon from '@components/TopicIcon.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
@@ -212,8 +213,18 @@ onBeforeUnmount(() => {
         :data-testid="`forward-topic-${topic.threadId}`"
         @click="picker.activateTopic(topic)"
       )
-        span.popup-forward-topic-icon.tgico(aria-hidden="true") {{ getIconContent('hashtag') }}
-        span {{ topic.title }}
+        SessionAvatar.popup-forward-topic-icon(
+          v-if="topic.isMonoforum && topic.monoforumPeerId"
+          :peer-id="topic.monoforumPeerId"
+          :size="24"
+          :middleware="controller.middleware"
+        )
+        TopicIcon.popup-forward-topic-icon(
+          v-else=""
+          :topic="topic"
+          :middleware="controller.middleware"
+        )
+        span.popup-forward-topic-title {{ topic.title }}
         span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
           span.tgico {{ getIconContent('check') }}
     .popup-forward-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
@@ -382,7 +393,7 @@ onBeforeUnmount(() => {
       background: var(--light-filled-secondary-text-color);
     }
 
-    > span:nth-child(2) {
+    > .popup-forward-topic-title {
       min-width: 0;
       flex: 1;
       overflow: hidden;
@@ -392,8 +403,10 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-topic-icon {
+    flex: 0 0 auto;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
     color: var(--secondary-text-color);
-    font-size: var(--ds-text-2xl);
   }
 
   .popup-forward-loading,

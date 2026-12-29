@@ -52,7 +52,7 @@ import PopupElement from '@components/popups';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 PasscodeLockScreenController;
 import commonStateStorage from '@lib/commonStateStorage';
-import {appSettingsSource, setAppSettingsSilent} from '@stores/appSettings';
+import {appSettingsSource, hydrateAppSettingsExternal} from '@stores/appSettings';
 import { isUserCollapsedLeft } from '@helpers/updateColumnWidths';
 import { useMediaSizes } from '@helpers/mediaSizes';
 import useHasFoldersSidebar, {useIsSidebarCollapsed} from '@stores/foldersSidebar';
@@ -416,7 +416,7 @@ window['showIconLibrary'] = async () => {
     await preventCrossTabDynamicImportDeadlock();
     await PasscodeLockScreenController.waitForUnlock(async () => {
         const settings = await commonStateStorage.get('settings');
-        settings && setAppSettingsSilent(settings);
+        settings && hydrateAppSettingsExternal(settings);
         themeController.setThemeListener();
         appChatBackground.attach();
         appChatBackground.setBackground({ transition: 'instant' });

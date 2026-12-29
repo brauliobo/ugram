@@ -80,16 +80,25 @@ class SortedUserList extends SortedList {
         safeAssign(this, options);
         this.list = appDialogsManager.createChatList(this.createChatListOptions);
         let timeout;
+        let destroyed = false;
         const doTimeout = () => {
+            if(destroyed) {
+                return;
+            }
             timeout = window.setTimeout(() => {
                 this.updateList((good) => {
-                    if (good) {
+                    if(good && !destroyed) {
                         doTimeout();
                     }
                 });
             }, SortedUserList.SORT_INTERVAL);
         };
         doTimeout();
+        options.middleware?.onClean?.(() => {
+            destroyed = true;
+            clearTimeout(timeout);
+            timeout = undefined;
+        });
     }
 }
 SortedUserList.SORT_INTERVAL = 30e3;

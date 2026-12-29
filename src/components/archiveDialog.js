@@ -55,7 +55,8 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     if(disposed) return;
     const snapshot = getSnapshot();
     listeners.forEach((listener) => listener(snapshot));
-    if(ready) onHasArchiveDialogChanged?.(hasArchiveDialog());
+    const visible = hasArchiveDialog();
+    if(ready || !visible) onHasArchiveDialogChanged?.(visible);
   };
   const setDialogs = (next) => {
     dialogs = next;

@@ -113,11 +113,17 @@ export function createForwardPickerController(options) {
       const dialogs = result.dialogs || [];
       topics = dialogs.map((topic) => {
         const threadId = topic.id ?? topic.peerId;
+        const title = topicTitle(topic, `Topic ${threadId}`);
         return {
           key: `${peerId}_${threadId}`,
+          id: threadId,
           peerId,
           threadId,
-          title: topicTitle(topic, `Topic ${threadId}`)
+          title,
+          icon_color: topic.icon_color,
+          icon_emoji_id: topic.icon_emoji_id,
+          isMonoforum,
+          monoforumPeerId: isMonoforum ? topic.peerId : undefined
         };
       });
     } finally {

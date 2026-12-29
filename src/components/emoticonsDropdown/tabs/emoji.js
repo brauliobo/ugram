@@ -231,7 +231,31 @@ export default class EmojiTab extends EmoticonsTabC {
     this.emojiVariants = {};
   }
 
+  materializeCategory(category) {
+    if(!category?.pendingUnified?.length) {
+      return;
+    }
+    const pending = category.pendingUnified;
+    category.pendingUnified = undefined;
+    category.pendingCount = 0;
+    for(let i = 0; i < pending.length; ++i) {
+      const unified = pending[i];
+      if(!unified) {
+        continue;
+      }
+      const emoji = emojiFromCodePoints(unified);
+      this.addEmojiToCategory({
+        category,
+        emoji: {emoji},
+        batch: true
+      });
+    }
+  }
+
   _onCategoryVisibility(category, visible) {
+    if(visible) {
+      this.materializeCategory(category);
+    }
     const renderer = category.elements.renderer;
     const newChildren = [];
     if(renderer) {
@@ -327,10 +351,10 @@ export default class EmojiTab extends EmoticonsTabC {
       innerScrollWrapper.append(x.container);
     }
     let preparedMap;
-    prepareEmojiCategories();
     if(!this.noRegularEmoji) {
       preparedMap = prepareEmojiCategories();
     } else {
+      prepareEmojiCategories();
       preparedMap = new Map([
         [[CUSTOM_EMOJI_RECENT_CATEGORY[0], 'recent'], []]
       ]);
@@ -347,14 +371,12 @@ export default class EmojiTab extends EmoticonsTabC {
         styles: EmoticonsTabStyles.Emoji
       });
       category.elements.container.classList.remove('hide');
-      emojis.forEach((unified) => {
-        const emoji = emojiFromCodePoints(unified);
-        this.addEmojiToCategory({
-          category,
-          emoji: {emoji},
-          batch: true
-        });
-      });
+      if(emojis.length) {
+        // Defer building ~1,800 emoji DOM nodes until each category scrolls into view.
+        const dense = emojis.filter(Boolean);
+        category.pendingUnified = dense;
+        category.pendingCount = dense.length;
+      }
     });
     const mainSetsResult = this.mainSets?.();
     const promise = Promise.all([
@@ -440,7 +462,7 @@ export default class EmojiTab extends EmoticonsTabC {
         if(!category) {
           return;
         }
-        this.toggleLocalCategory(category, !!category.items.length);
+        this.toggleLocalCategory(category, !!(category.items.length || category.pendingCount));
         if(id !== EMOJI_RECENT_ID && id !== CUSTOM_EMOJI_RECENT_ID) {
           category.menuScroll = this.menuInnerScroll;
           this.menuInnerScroll?.append(category.elements.menuTab);

@@ -67,6 +67,7 @@ export default class CustomEmojiElement extends HTMLElement {
         (_a = this.middlewareHelper) === null || _a === void 0 ? void 0 : _a.clean();
         (_b = this.readyPromise) === null || _b === void 0 ? void 0 : _b.reject();
         if (this.renderer) {
+            this.renderer.markOffsetsDirty?.();
             const elements = this.renderer.customEmojis.get(this.docId);
             if ((elements === null || elements === void 0 ? void 0 : elements.delete(this)) && !elements.size) {
                 this.renderer.customEmojis.delete(this.docId);
@@ -98,6 +99,7 @@ export default class CustomEmojiElement extends HTMLElement {
             return;
         }
         this.paused = true;
+        this.renderer?.markOffsetsDirty?.();
         if (this.player instanceof HTMLVideoElement && !this.syncedPlayer) {
             this.renderer.lastPausedVideo = this.player;
             this.player.pause();
@@ -115,6 +117,7 @@ export default class CustomEmojiElement extends HTMLElement {
             return;
         }
         this.paused = false;
+        this.renderer?.markOffsetsDirty?.();
         if (this.player instanceof HTMLVideoElement) {
             this.player.currentTime = (_b = (_a = this.renderer.lastPausedVideo) === null || _a === void 0 ? void 0 : _a.currentTime) !== null && _b !== void 0 ? _b : this.player.currentTime;
             safePlay(this.player);

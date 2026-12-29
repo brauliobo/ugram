@@ -1,9 +1,9 @@
 import ripple from '@components/ripple';
 import { _i18n } from '@lib/langPack';
 import getDeepProperty from '@helpers/object/getDeepProperty';
-import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import simulateEvent from '@helpers/dom/dispatchEvent';
+import {persistStateByKey} from '@stores/appSettings';
 export default class CheckboxField {
     constructor(options = {}) {
         const label = this.label = document.createElement('label');
@@ -46,7 +46,7 @@ export default class CheckboxField {
                         value = !value;
                     }
                 }
-                rootScope.managers.appStateManager.setByKey(options.stateKey, value);
+                persistStateByKey(options.stateKey, value);
             };
             !loaded && apiManagerProxy.getState().then((state) => {
                 loaded = true;

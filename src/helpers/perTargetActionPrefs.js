@@ -1,29 +1,23 @@
-const STORAGE_KEY = 'ugram:perTargetActionPrefs:v1';
+import userPreferences from '@lib/userPreferences';
+
+const LEGACY_STORAGE_KEY = 'ugram:perTargetActionPrefs:v1';
+const PREFS_NAMESPACE = 'perTargetActionPrefs';
 const MAX_ENTRIES_PER_ACTION = 200;
 
-function readStore(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
-  if(!storage || typeof storage.getItem !== 'function') {
-    return {};
-  }
-  try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if(!raw) {
-      return {};
-    }
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch(_error) {
-    return {};
-  }
+function readStore(storage) {
+  const store = userPreferences.getNamespace(PREFS_NAMESPACE, {
+    legacyKey: LEGACY_STORAGE_KEY,
+    fallback: {},
+    storage
+  });
+  return store && typeof store === 'object' ? store : {};
 }
 
-function writeStore(store, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
-  if(!storage || typeof storage.setItem !== 'function') {
-    return;
-  }
-  try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch(_error) {}
+function writeStore(store, storage) {
+  userPreferences.setNamespace(PREFS_NAMESPACE, store, {
+    legacyKey: LEGACY_STORAGE_KEY,
+    storage
+  });
 }
 
 export function normalizeTargetKeys(targets) {

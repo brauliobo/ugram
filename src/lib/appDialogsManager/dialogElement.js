@@ -237,19 +237,11 @@ export class DialogElement extends Row {
     if(isMuted === wasMuted) {
       return;
     }
-    if(isMuted && !dom.mutedIcon) {
-      dom.mutedIcon = Icon('nosound', 'dialog-muted-icon');
-      dom.titleSpanContainer.append(dom.mutedIcon);
-    }
     SetTransition({
       element: dom.listEl,
       className: 'is-muted',
       forwards: isMuted,
-      duration: transitionDuration,
-      onTransitionEnd: !isMuted ? (() => {
-        dom.mutedIcon?.remove();
-        delete dom.mutedIcon;
-      }) : undefined
+      duration: transitionDuration
     });
   }
 

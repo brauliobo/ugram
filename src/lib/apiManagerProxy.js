@@ -21,7 +21,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import I18n from '@lib/langPack';
 import {NOTIFICATION_BADGE_PATH} from '@config/notifications';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
-import {setAppSettingsSilent} from '@stores/appSettings';
+import {applyAppSettingsExternalUpdate} from '@stores/appSettings';
 import createNotificationImage from '@helpers/createNotificationImage';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
@@ -34,6 +34,7 @@ import appNavigationController from '@components/appNavigationController';
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {COMMON_EVENT_NAMES} from '@lib/apiManagerProxy/shared';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
 import {cacheAndBatchingMethods} from '@lib/apiManagerProxy/cacheAndBatching';
@@ -124,8 +125,25 @@ export class ApiManagerProxy extends MTProtoMessagePort {
           }
           if(name === 'state_cleared') {
             this.invalidatePeerLocalMutedCache(accountNumber);
+            this.invalidatePeerStoriesSegmentsCache(accountNumber);
+            this.invalidatePeerIsContactCache(accountNumber);
+            this.invalidateCachedFullPeerRpc(accountNumber);
             this.customEmojiDocCache?.clear();
           }
+        } else if(name === 'peer_full_update') {
+          this.invalidateCachedFullPeerRpc(accountNumber, args?.[0]);
+        } else if(name === 'stories_stories' || name === 'stories_read' || name === 'peer_stories') {
+          const payload = args?.[0];
+          const peerId = payload?.peerId ?? (payload?.peer ? getPeerId(payload.peer) : undefined);
+          this.invalidatePeerStoriesSegmentsCache(accountNumber, peerId);
+        } else if(name === 'contacts_update') {
+          const userId = args?.[0];
+          const peerId = typeof userId?.toPeerId === 'function' ? userId.toPeerId(false) : userId;
+          this.invalidatePeerIsContactCache(accountNumber, peerId);
+        } else if(name === 'user_update') {
+          const userId = args?.[0];
+          const peerId = typeof userId?.toPeerId === 'function' ? userId.toPeerId(false) : userId;
+          this.invalidatePeerIsContactCache(accountNumber, peerId);
         } else if(name === 'dialog_notify_settings') {
           const dialog = args?.[0];
           this.invalidatePeerLocalMutedCache(accountNumber, dialog?.peerId);
@@ -224,6 +242,9 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.invalidateFolderUnreadCountCache();
       this.invalidatePeerLocalMutedCache();
       this.invalidateForumTopicCache();
+      this.invalidatePeerStoriesSegmentsCache();
+      this.invalidatePeerIsContactCache();
+      this.invalidateCachedFullPeerRpc();
       this.customEmojiDocCache?.clear();
       _iterateHistoryStorages((key, value) => {
         this.clearHistoryStorage(key, value, false);
@@ -248,7 +269,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     });
     rootScope.addEventListener('settings_updated', ({key, settings}) => {
       const path = splitDeepPath(key).slice(1);
-      setAppSettingsSilent(...path, getDeepProperty(settings, path));
+      applyAppSettingsExternalUpdate(path, path.length ? getDeepProperty(settings, path) : settings);
     });
     rootScope.addEventListener('toggle_using_passcode', (value) => {
       DeferredIsUsingPasscode.resolveDeferred(value);

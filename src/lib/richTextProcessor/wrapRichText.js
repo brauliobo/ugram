@@ -809,6 +809,7 @@ export default function wrapRichText(text, options = {}) {
         let renderer = options.customEmojiRenderer;
         if (!renderer) {
             renderer = CustomEmojiRendererElement.create(options);
+            renderer.autoDestroyOnDisconnect = true;
             fragment.prepend(renderer);
         }
         // if(options.textColor) {

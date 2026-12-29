@@ -102,6 +102,12 @@
     &:last-child {
       transform: translate3d(var(--ds-size-200), 0, 0);
     }
+
+    &.is-warm-parked {
+      content-visibility: hidden;
+      visibility: hidden;
+      pointer-events: none;
+    }
   }
 
   .drops-container {

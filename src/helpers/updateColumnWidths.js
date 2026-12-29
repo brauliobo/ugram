@@ -58,6 +58,7 @@ import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
+import userPreferences from '@lib/userPreferences';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
 // Default and resize range for the left & right columns.
@@ -99,7 +100,9 @@ export function calculateDetailChromeWidth(chatAvailableWidth, rightWidth, right
 }
 const STORAGE_KEY_LEFT = 'sidebar-left-width';
 const STORAGE_KEY_RIGHT = 'sidebar-right-width';
-// User-preferred widths for the docked sidebars. Persisted in localStorage.
+const SIDEBAR_LAYOUT_NAMESPACE = 'sidebarLayout';
+// User-preferred widths for the docked sidebars. Persisted via userPreferences
+// with backward-compatible migration from legacy localStorage keys.
 // `undefined` means "no preference, use DEFAULT_COLUMN_WIDTH". For the left
 // column 0 also means "collapsed".
 let userPreferredLeftWidth;
@@ -115,28 +118,58 @@ let openTabsLeftSidebar = false;
 // stores/foldersSidebar.ts when the class is toggled.
 let foldersSidebarShown = false;
 (function loadUserPreferences() {
-    const rawLeft = localStorage.getItem(STORAGE_KEY_LEFT);
-    if (rawLeft != null) {
-        const n = parseInt(rawLeft);
-        if (!isNaN(n)) {
-            if (n === 0)
-                userPreferredLeftCollapsed = true;
-            else
-                userPreferredLeftWidth = clampShellListWidth(n);
+    const saved = userPreferences.getNamespace(SIDEBAR_LAYOUT_NAMESPACE, {fallback: null});
+    let migrated = false;
+    if(saved && typeof saved === 'object') {
+        if(saved.leftCollapsed) {
+            userPreferredLeftCollapsed = true;
+        } else if(Number.isFinite(saved.leftWidth) && saved.leftWidth > 0) {
+            userPreferredLeftWidth = clampShellListWidth(saved.leftWidth);
         }
+        if(Number.isFinite(saved.rightWidth) && saved.rightWidth > 0) {
+            userPreferredRightWidth = clampShellListWidth(saved.rightWidth);
+        }
+        return;
     }
-    const rawRight = localStorage.getItem(STORAGE_KEY_RIGHT);
-    if (rawRight != null) {
-        const n = parseInt(rawRight);
-        if (!isNaN(n))
-            userPreferredRightWidth = clampShellListWidth(n);
+    try {
+        const rawLeft = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY_LEFT) : null;
+        if(rawLeft != null) {
+            const n = parseInt(rawLeft);
+            if(!isNaN(n)) {
+                migrated = true;
+                if(n === 0)
+                    userPreferredLeftCollapsed = true;
+                else
+                    userPreferredLeftWidth = clampShellListWidth(n);
+            }
+        }
+        const rawRight = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY_RIGHT) : null;
+        if(rawRight != null) {
+            const n = parseInt(rawRight);
+            if(!isNaN(n)) {
+                migrated = true;
+                userPreferredRightWidth = clampShellListWidth(n);
+            }
+        }
+    } catch(_err) {}
+    if(migrated) {
+        userPreferences.setNamespace(SIDEBAR_LAYOUT_NAMESPACE, {
+            leftCollapsed: userPreferredLeftCollapsed,
+            leftWidth: userPreferredLeftWidth,
+            rightWidth: userPreferredRightWidth
+        }, {silent: true});
     }
 })();
 const persistLeftPreference = throttle(() => {
-    localStorage.setItem(STORAGE_KEY_LEFT, (userPreferredLeftCollapsed ? 0 : userPreferredLeftWidth) + '');
+    userPreferences.patchNamespace(SIDEBAR_LAYOUT_NAMESPACE, {
+        leftCollapsed: userPreferredLeftCollapsed,
+        leftWidth: userPreferredLeftCollapsed ? 0 : userPreferredLeftWidth
+    });
 }, 200);
 const persistRightPreference = throttle(() => {
-    localStorage.setItem(STORAGE_KEY_RIGHT, userPreferredRightWidth + '');
+    userPreferences.patchNamespace(SIDEBAR_LAYOUT_NAMESPACE, {
+        rightWidth: userPreferredRightWidth
+    });
 }, 200);
 /**
  * Called by the left resize handle while the user drags. `width <= 0`

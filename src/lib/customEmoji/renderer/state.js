@@ -61,6 +61,15 @@ rootScope.addEventListener('theme_changed', () => {
   }
 });
 
+// Window resize can shift emoji layout relative to scrollports; re-read offsets once.
+if(typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', () => {
+    for(const renderer of emojiRenderers) {
+      renderer.offsetsDirty = true;
+    }
+  }, {passive: true});
+}
+
 export const renderEmojis = (renderers = emojiRenderers) => {
   const r = Array.from(renderers);
   const t = r.filter((r) => r.isConnected && r.checkForAnyFrame() && !r.ignoreSettingDimensions);
@@ -77,8 +86,14 @@ export const renderEmojis = (renderers = emojiRenderers) => {
     if(renderer.playersSynced.size === paused) {
       continue; // all paused: no offsets sent, no arrivals, pixels frozen - matches today
     }
+    if(renderer.offscreen && renderer.offsetsDirty === false) {
+      continue; // compositor worker drives animation; steady non-scroll state needs zero layout reads
+    }
     const offsets = renderer.getOffsets(); // the layout reads stay UI-side
     if(renderer.offscreen) {
+      if(renderer.scrollListenElement) {
+        renderer.offsetsDirty = false;
+      }
       const groups = renderer.diffOffsets(offsets); // also restores placeholders for non-visible groups
       if(groups.length) {
         batch.push({rendererId: renderer.rendererId, groups});

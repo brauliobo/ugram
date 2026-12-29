@@ -1,4 +1,11 @@
+import userPreferences from '@lib/userPreferences';
+
 export const THEME_HINT_KEY = 'ugram_theme_hint';
+const THEME_HINT_NAMESPACE = 'themeHint';
+const THEME_HINT_OPTIONS = Object.freeze({
+  legacyKey: THEME_HINT_KEY,
+  mirrorLegacyKey: true
+});
 
 export const THEME_HINT_PALETTES = Object.freeze({
   day: Object.freeze({
@@ -23,28 +30,31 @@ export const THEME_HINT_PALETTES = Object.freeze({
   })
 });
 
-export function readThemeHint() {
-  try {
-    const raw = localStorage.getItem(THEME_HINT_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch(err) {
-    return null;
-  }
+export function readThemeHint(options = {}) {
+  return userPreferences.getNamespace(THEME_HINT_NAMESPACE, {
+    ...THEME_HINT_OPTIONS,
+    fallback: null,
+    storage: options.storage
+  });
 }
 
-export function saveThemeHint({isNight, backgroundColor, surfaceColor}) {
-  const palette = THEME_HINT_PALETTES[isNight ? 'night' : 'day'];
-  try {
-    const existing = readThemeHint() || {};
-    localStorage.setItem(THEME_HINT_KEY, JSON.stringify({
-      ...existing,
-      isNight: Boolean(isNight),
-      surfaceColor: surfaceColor || palette.surfaceColor,
-      backgroundColor: backgroundColor || palette.backgroundColor
-    }));
-  } catch(err) {
-    // Ignore storage access failures
+export function patchThemeHint(patch, options = {}) {
+  if(!patch || typeof patch !== 'object') {
+    return null;
   }
+  return userPreferences.patchNamespace(THEME_HINT_NAMESPACE, patch, {
+    ...THEME_HINT_OPTIONS,
+    storage: options.storage
+  });
+}
+
+export function saveThemeHint({isNight, backgroundColor, surfaceColor}, options = {}) {
+  const palette = THEME_HINT_PALETTES[isNight ? 'night' : 'day'];
+  return patchThemeHint({
+    isNight: Boolean(isNight),
+    surfaceColor: surfaceColor || palette.surfaceColor,
+    backgroundColor: backgroundColor || palette.backgroundColor
+  }, options);
 }
 
 export function applyThemeHint({applyPalette = false} = {}) {
@@ -80,7 +90,7 @@ export function applyThemeHint({applyPalette = false} = {}) {
     if(themeMeta) {
       themeMeta.setAttribute('content', surface);
     }
-  } catch(err) {
+  } catch(_err) {
     // Ignore DOM/storage access failures
   }
 }

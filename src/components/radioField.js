@@ -2,7 +2,7 @@ import simulateEvent from '@helpers/dom/dispatchEvent';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import { _i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
+import {persistStateByKey} from '@stores/appSettings';
 import Icon from '@components/icon';
 export default class RadioField {
     constructor(options) {
@@ -22,7 +22,7 @@ export default class RadioField {
                     input.checked = getDeepProperty(state, options.stateKey) === getValueForState();
                 });
                 input.addEventListener('change', () => {
-                    rootScope.managers.appStateManager.setByKey(options.stateKey, getValueForState());
+                    persistStateByKey(options.stateKey, getValueForState());
                 });
             }
         }

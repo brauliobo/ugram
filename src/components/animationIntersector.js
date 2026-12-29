@@ -136,6 +136,9 @@ export class AnimationIntersector {
         if (player.controlled !== true && player.type !== 'video') {
             animation.remove();
         }
+        else if (player.type === 'video' && animation && !animation.paused) {
+            animation.pause();
+        }
         const group = this.byGroups[player.group];
         if (group) {
             indexOfAndSplice(group, player);
@@ -187,7 +190,7 @@ export class AnimationIntersector {
         }
         if (item.type === 'lottie') {
             const [appSettings] = useAppSettings();
-            if (!appSettings.stickers.loop && animation.loop) {
+            if (appSettings?.stickers && !appSettings.stickers.loop && animation.loop) {
                 animation.loop = appSettings.stickers.loop;
             }
         }
@@ -225,13 +228,20 @@ export class AnimationIntersector {
     }
     checkAnimation(player, blurred, destroy) {
         const { el, animation, group, locked } = player;
+        if (destroy) {
+            this.removeAnimation(player);
+            return;
+        }
         if (locked) {
             return;
         }
         // return;
-        if (destroy || (!this.lockedGroups[group] && !isInDOM(el))) {
-            if (!player.controlled || destroy) {
+        if (!this.lockedGroups[group] && !isInDOM(el)) {
+            if (!player.controlled) {
                 this.removeAnimation(player);
+            }
+            else if (player.type === 'video' && animation && !animation.paused) {
+                animation.pause();
             }
             return;
         }
@@ -264,6 +274,15 @@ export class AnimationIntersector {
     unlockGroup(group) {
         delete this.lockedGroups[group];
         this.checkAnimations(undefined, group);
+    }
+    destroyGroup(group) {
+        if (!group) {
+            return;
+        }
+        delete this.lockedGroups[group];
+        delete this.intersectionLockedGroups[group];
+        this.overrideIdleGroups.delete(group);
+        this.checkAnimations(true, group, true);
     }
     refreshGroup(group) {
         const animations = this.byGroups[group];

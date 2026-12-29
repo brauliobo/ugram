@@ -86,6 +86,17 @@ vi.mock('@stores/appState', async(importOriginal) => {
   };
 });
 
+vi.mock('@components/wrappers/messageActionTextNewUnsafe', () => ({
+  wrapTopicIcon: vi.fn(async({topic}) => {
+    const icon = document.createElement('span');
+    icon.className = 'topic-icon';
+    icon.dataset.topicId = String(topic?.id ?? '');
+    icon.dataset.iconEmojiId = String(topic?.icon_emoji_id ?? '');
+    icon.dataset.iconColor = String(topic?.icon_color ?? '');
+    return icon;
+  })
+}));
+
 vi.mock('@lib/apiManagerProxy', () => ({
   default: {
     getPeer: (peerId) => ({
@@ -93,10 +104,10 @@ vi.mock('@lib/apiManagerProxy', () => ({
       id: Math.abs(peerId),
       first_name: peerId > 0 ? `User ${peerId}` : undefined,
       title: peerId < 0 ? `Chat ${Math.abs(peerId)}` : undefined,
-      pFlags: {}
+      pFlags: peerId === -7007 ? {forum: true} : {}
     }),
     isBotforum: () => false,
-    isForum: () => false
+    isForum: (peerId) => peerId === -7007
   }
 }));
 
@@ -131,13 +142,28 @@ describe('showForwardPopup runtime mount', () => {
         searchContacts: vi.fn(async() => ({my_results: [], results: []}))
       },
       dialogsStorage: {
-        getDialogs: vi.fn(async({filterId}) => filterId === 0 ? {
-          dialogs: [
-            {peerId: 1001, index_0: 300},
-            {peerId: -5005, index_0: 200}
-          ],
-          isEnd: true
-        } : {dialogs: [], isEnd: true})
+        getDialogs: vi.fn(async({filterId}) => {
+          if(filterId === 0) {
+            return {
+              dialogs: [
+                {peerId: 1001, index_0: 300},
+                {peerId: -5005, index_0: 200},
+                {peerId: -7007, index_0: 150}
+              ],
+              isEnd: true
+            };
+          }
+          if(filterId === -7007) {
+            return {
+              dialogs: [
+                {id: 1, title: 'General', icon_color: 0x6fb9f0},
+                {id: 42, title: 'Memes', icon_emoji_id: '531234567890', icon_color: 0xffd67e}
+              ],
+              isEnd: true
+            };
+          }
+          return {dialogs: [], isEnd: true};
+        })
       }
     };
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -179,6 +205,31 @@ describe('showForwardPopup runtime mount', () => {
     expect(sendBtn.disabled).toBe(false);
 
     // Close cleanly
+    popup.querySelector('.popup-close')?.click();
+  });
+
+  it('renders real topic icons via TopicIcon in Choose a topic mode', async() => {
+    await showForwardPopup({'-9001': [10]});
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await nextTick();
+
+    const popup = document.querySelector('[data-testid="forward-share-popup"]');
+    const forumRecipient = popup.querySelector('[data-testid="forward-recipient--7007"]');
+    expect(forumRecipient).not.toBeNull();
+
+    forumRecipient.click();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await nextTick();
+
+    const topicList = popup.querySelector('[data-testid="forward-topic-list"]');
+    expect(topicList).not.toBeNull();
+
+    const topicIcons = topicList.querySelectorAll('.ugram-topic-icon-host .topic-icon');
+    expect(topicIcons).toHaveLength(2);
+    expect(topicIcons[0].dataset.topicId).toBe('1');
+    expect(topicIcons[1].dataset.topicId).toBe('42');
+    expect(topicIcons[1].dataset.iconEmojiId).toBe('531234567890');
+
     popup.querySelector('.popup-close')?.click();
   });
 });

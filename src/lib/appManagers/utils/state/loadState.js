@@ -16,6 +16,7 @@ import createStorages from '@appManagers/utils/storages/createStorages';
 import isObject from '@helpers/object/isObject';
 import AppStorage from '@lib/storage';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import userPreferences from '@lib/userPreferences';
 import {clearAccountLocalCache, hydrateColdStart} from '@/ugram/storage/localCacheHydrator';
 const TEST_MULTI_MIGRATION = false;
 const REFRESH_EVERY = 24 * 60 * 60 * 1000; // 1 day
@@ -229,6 +230,13 @@ async function loadStateForAccount(accountNumber) {
     STATE_STEPS.VALIDATE(writer, STATE_INIT);
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
+    if(isObject(commonWriter.state.settings)) {
+        userPreferences.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
+        const reconciled = userPreferences.applySettingsToObject(commonWriter.state.settings);
+        if(reconciled.appliedCount) {
+            commonWriter.push('settings', commonWriter.state.settings);
+        }
+    }
     const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
     if(writer.resetStorages.has('dialogs')) {
         void clearAccountLocalCache(accountNumber).catch(() => {});
@@ -285,6 +293,13 @@ async function loadOldState() {
     STATE_STEPS.VALIDATE(writer, STATE_INIT);
     STATE_STEPS.VALIDATE(commonWriter, COMMON_STATE_INIT);
     STATE_STEPS.MIGRATE_THEMES(commonWriter);
+    if(isObject(commonWriter.state.settings)) {
+        userPreferences.seedSettingsFromObject(commonWriter.state.settings, COMMON_STATE_INIT.settings);
+        const reconciled = userPreferences.applySettingsToObject(commonWriter.state.settings);
+        if(reconciled.appliedCount) {
+            commonWriter.push('settings', commonWriter.state.settings);
+        }
+    }
     const { newVersion, oldVersion } = STATE_STEPS.VERSION(writer);
     if (DEBUG) {
         log('state res', writer.state, copy(writer.state));

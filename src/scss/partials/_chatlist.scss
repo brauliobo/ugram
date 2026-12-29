@@ -107,6 +107,50 @@ ul.chatlist {
       padding-block: var(--ds-space-2);
       padding-inline: var(--ds-space-2-5);
 
+      &.with-midtitle {
+        padding-block: var(--ds-space-0-75);
+        height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+        max-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+        box-sizing: border-box;
+        overflow: hidden;
+
+        .row-title,
+        .row-subtitle {
+          line-height: var(--ds-leading-tight);
+        }
+
+        .dialog-recent-topics {
+          margin-top: var(--ds-space-px);
+          font-size: var(--ds-text-xs);
+          line-height: var(--ds-leading-tight);
+
+          .topic-icon {
+            width: var(--ds-space-4);
+            height: var(--ds-space-4);
+          }
+
+          .dialog-subtitle-badge {
+            --size: var(--ds-space-4-5);
+          }
+
+          .dialog-subtitle-badge-reaction {
+            font-size: var(--ds-icon-sm);
+          }
+
+          .dialog-subtitle-badge-mention {
+            font-size: var(--ds-text-md);
+          }
+
+          .dialog-subtitle-badge-unread {
+            font-size: var(--ds-text-2xs);
+          }
+        }
+
+        .row-subtitle-row {
+          margin-top: var(--ds-space-px);
+        }
+      }
+
       .row-media-bigger {
         width: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;
         height: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;

@@ -238,6 +238,8 @@ export const initMethods = {
     this.input?.destroy();
     this.contextMenu?.destroy();
     this.selection?.attachListeners(undefined, undefined);
+    animationIntersector.destroyGroup(this.animationGroup);
+    this.middlewareHelper?.destroy();
     this.destroyMiddlewareHelper.destroy();
     this.topbar =
       this.bubbles =

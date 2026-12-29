@@ -1,6 +1,6 @@
 import rootScope from '@lib/rootScope';
 import StateStorage from '@lib/stateStorage';
-import setDeepProperty, { splitDeepPath } from '@helpers/object/setDeepProperty';
+import setDeepProperty, {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import deferredPromise from '@helpers/cancellablePromise';
 import commonStateStorage from '@lib/commonStateStorage';
@@ -10,22 +10,50 @@ export default class AppStateManager {
     constructor(accountNumber) {
         this.accountNumber = accountNumber;
         this.state = {};
+        this.settingsOverrides = new Map();
         this.storage = new StateStorage(accountNumber);
         this.resetStoragesPromise = deferredPromise();
     }
     getState() {
         return Promise.resolve(this.state);
     }
+    applySettingsOverrides(settings) {
+        if(!isObject(settings) || !this.settingsOverrides.size) {
+            return settings;
+        }
+        for(const [subPath, overrideValue] of this.settingsOverrides) {
+            if(!subPath) {
+                if(isObject(overrideValue)) {
+                    Object.assign(settings, overrideValue);
+                }
+            } else {
+                setDeepProperty(settings, subPath, overrideValue);
+            }
+        }
+        return settings;
+    }
     setByKey(key, value) {
+        const parts = splitDeepPath(key);
+        const first = parts[0];
+        if(first === 'settings' && !isObject(this.state.settings)) {
+            const cached = commonStateStorage.getFromCache('settings');
+            if(isObject(cached)) {
+                this.state.settings = Object.assign({}, cached);
+            }
+        }
         setDeepProperty(this.state, key, value);
-        const first = splitDeepPath(key)[0];
-        if (first === 'settings') {
-            rootScope.dispatchEvent('settings_updated', { key, value, settings: this.state.settings });
+        if(first === 'settings') {
+            const subPath = joinDeepPath(...parts.slice(1));
+            this.settingsOverrides.set(subPath, value);
+            rootScope.dispatchEvent('settings_updated', {key, value, settings: this.state.settings});
         }
         return this.pushToState(first, this.state[first]);
     }
     pushToState(key, value, direct = true, onlyLocal) {
-        if (direct) {
+        if(key === 'settings' && isObject(value) && this.settingsOverrides.size) {
+            this.applySettingsOverrides(value);
+        }
+        if(direct) {
             this.state[key] = value;
         }
         return this.setKeyValueToStorage(key, value, onlyLocal);

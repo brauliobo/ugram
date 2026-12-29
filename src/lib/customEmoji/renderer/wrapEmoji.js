@@ -179,6 +179,7 @@ export const wrapEmojiMethods = {
             // (reactions re-render, instantView shared renderer) re-arms the compositor group,
             // and stale identical triples in lastSentOffsets would otherwise suppress the send
             renderer.lastSentOffsets.delete(docId);
+            renderer.markOffsetsDirty?.();
             renderer.sendCompositor('attachGroup', {
               groupId: docId,
               playerReqId: player.reqId,
@@ -264,6 +265,7 @@ export const wrapEmojiMethods = {
     if(!addCustomEmojis.size) {
       return;
     }
+    this.markOffsetsDirty?.();
     const usingOwnQueue = !!(!lazyLoadQueue && lazyLoadQueue !== false && globalLazyLoadQueue);
     const docIds = Array.from(addCustomEmojis.keys());
     const managers = rootScope.managers;

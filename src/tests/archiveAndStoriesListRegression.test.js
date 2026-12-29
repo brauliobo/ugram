@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getAllStories: vi.fn(),
   setByKey: vi.fn(),
   getFolderDialogs: vi.fn(() => []),
+  rootListeners: new Map(),
   peers: {
     101: {_: 'user', id: 101, first_name: 'Mineria Rig GPU Vzla'},
     102: {_: 'chat', id: 102, title: 'Escuela de Salud'}
@@ -20,9 +21,20 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@lib/rootScope', () => ({
   default: {
     myId: 1,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
+    addEventListener: vi.fn((event, listener) => {
+      let set = mocks.rootListeners.get(event);
+      if(!set) {
+        set = new Set();
+        mocks.rootListeners.set(event, set);
+      }
+      set.add(listener);
+    }),
+    removeEventListener: vi.fn((event, listener) => {
+      mocks.rootListeners.get(event)?.delete(listener);
+    }),
+    dispatchEvent: vi.fn((event, payload) => {
+      mocks.rootListeners.get(event)?.forEach((listener) => listener(payload));
+    }),
     managers: {
       dialogsStorage: {
         getDialogs: mocks.getDialogs,
@@ -72,7 +84,13 @@ vi.mock('@lib/langPack', () => ({
   }
 }));
 
-import {appSettingsSource, setAppSettings} from '@stores/appSettings';
+import {
+  appSettingsSource,
+  applyAppSettingsExternalUpdate,
+  hydrateAppSettingsExternal,
+  setAppSettings
+} from '@stores/appSettings';
+import userPreferences from '@lib/userPreferences';
 import ArchiveDialog, {createArchiveDialogState} from '@components/archiveDialog';
 import StoriesList from '@components/stories/list';
 
@@ -85,6 +103,8 @@ async function flushMicrotasks() {
 describe('left chatlist archive & stories regressions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.rootListeners.clear();
+    userPreferences.clear();
     appSettingsSource.setSilent({showArchiveInChatList: true});
     mocks.getFolderDialogs.mockReturnValue([]);
     mocks.getFolderUnreadCount.mockResolvedValue({unreadCount: 5});
@@ -99,6 +119,7 @@ describe('left chatlist archive & stories regressions', () => {
   });
 
   afterEach(() => {
+    userPreferences.clear();
     document.body.replaceChildren();
   });
 
@@ -189,5 +210,50 @@ describe('left chatlist archive & stories regressions', () => {
     model.dispose();
     setAppSettings('showArchiveInChatList', true);
     expect(onHasArchiveDialogChanged).toHaveBeenCalledTimes(callsBeforeDispose);
+  });
+
+  it('keeps Archived Chats hidden across unread updates, dialog updates, folder re-hydration, and stale worker broadcasts', async() => {
+    const onHasArchiveDialogChanged = vi.fn();
+    const model = createArchiveDialogState({onHasArchiveDialogChanged});
+
+    await model.state.ensureHydrated();
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(true);
+
+    // Click Hide from Chat List
+    setAppSettings('showArchiveInChatList', false);
+    expect(model.hasArchiveDialog()).toBe(false);
+    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(false);
+    onHasArchiveDialogChanged.mockClear();
+
+    // Unread update on archive folder (FOLDER_ID_ARCHIVE) must NEVER make it reappear
+    mocks.getFolderUnreadCount.mockResolvedValueOnce({unreadCount: 12});
+    mocks.rootListeners.get('folder_unread')?.forEach((fn) => fn({id: FOLDER_ID_ARCHIVE}));
+    await flushMicrotasks();
+    expect(model.hasArchiveDialog()).toBe(false);
+    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+
+    // New/flushed archived dialog events must NEVER make it reappear
+    const updatedDialog = {_: 'dialog', peerId: 101, folder_id: FOLDER_ID_ARCHIVE, unread_count: 9, index_1: 50};
+    mocks.rootListeners.get('dialog_flush')?.forEach((fn) => fn({dialog: updatedDialog}));
+    mocks.rootListeners.get('dialog_unread')?.forEach((fn) => fn({dialog: updatedDialog}));
+    mocks.rootListeners.get('dialogs_multiupdate')?.forEach((fn) => fn(new Map([[101, {dialog: updatedDialog}]])));
+    expect(model.hasArchiveDialog()).toBe(false);
+    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+
+    // Repeated hydration (e.g. switching folders back to All Chats) must keep it hidden
+    await model.state.ensureHydrated();
+    expect(model.hasArchiveDialog()).toBe(false);
+    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+
+    // Stale IDB/loadAllStates hydration and stale worker settings_updated must NOT overwrite false -> true
+    hydrateAppSettingsExternal({showArchiveInChatList: true});
+    applyAppSettingsExternalUpdate(['showArchiveInChatList'], true);
+    applyAppSettingsExternalUpdate([], {showArchiveInChatList: true});
+    expect(appSettingsSource.get().showArchiveInChatList).toBe(false);
+    expect(model.hasArchiveDialog()).toBe(false);
+    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+
+    model.dispose();
   });
 });

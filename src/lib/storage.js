@@ -60,7 +60,7 @@ class AppStorage {
                       } as LocalStorageProxySetTask);
                     } */
                     const storage = await this.getStorage();
-                    storage.save(keys, values);
+                    await storage.save(keys, values);
                     // console.log('setItem: have set', key/* , value */);
                 }
                 catch (e) {
@@ -91,7 +91,7 @@ class AppStorage {
                       } as LocalStorageProxyDeleteTask);
                     } */
                     const storage = await this.getStorage();
-                    storage.delete(keys);
+                    await storage.delete(keys);
                 }
                 catch (e) {
                     this.log.error('delete error', e, keys);

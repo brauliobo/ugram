@@ -17,6 +17,7 @@ import pause from '@helpers/schedulers/pause';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import appDialogsManager from '@lib/appDialogsManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import animationIntersector from '@components/animationIntersector';
 import liteMode from '@helpers/liteMode';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -104,6 +105,7 @@ export const chatSwitchingMethods = {
         }
       }
     }
+    tab.classList.remove('is-warm-parked');
     tab.classList.add('active');
     this.prevTab = tab;
   },
@@ -259,6 +261,16 @@ export const chatSwitchingMethods = {
       return false;
     }
     this.saveChatPosition(chat);
+    const scroller = chat.bubbles?.scrollable;
+    if(scroller) {
+      chat._warmScrollTop = scroller.scrollPosition;
+    }
+    chat.container?.classList.remove('active');
+    chat.container?.classList.add('is-warm-parked');
+    if(chat.animationGroup) {
+      animationIntersector.toggleIntersectionGroup(chat.animationGroup, true);
+      animationIntersector.checkAnimations(true, chat.animationGroup);
+    }
     const existing = this.warmChats.peek(key);
     if(existing && existing !== chat) {
       this.warmChats.delete(key);
@@ -303,7 +315,23 @@ export const chatSwitchingMethods = {
     }
     this.dispatchEvent('peer_changing', warmChat);
     this.dispatchEvent('chat_changing', {from: prevChat, to: warmChat});
+    warmChat.container?.classList.remove('is-warm-parked');
     this.chatsSelectTab(warmChat, false, true);
+    if(warmChat._warmScrollTop !== undefined) {
+      const savedScrollTop = warmChat._warmScrollTop;
+      warmChat._warmScrollTop = undefined;
+      const scroller = warmChat.bubbles?.scrollable;
+      if(scroller) {
+        if(typeof scroller.setScrollPositionSilently === 'function') {
+          scroller.setScrollPositionSilently(savedScrollTop);
+        } else if(scroller.container) {
+          scroller.container.scrollTop = savedScrollTop;
+        }
+      }
+    }
+    if(warmChat.animationGroup) {
+      animationIntersector.toggleIntersectionGroup(warmChat.animationGroup, false);
+    }
     if(warmChat.peerId) {
       void warmChat.publishBackground('auto');
     }
