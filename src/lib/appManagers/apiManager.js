@@ -730,7 +730,7 @@ export class ApiManager extends ApiManagerMethods {
                     else
                         return performRequest();
                 }
-                else if (!options.rawError && error.code === 500) {
+                else if (!options.rawError && error.code === 500 && !String(error.type || '').startsWith('TL_PARSE_ERROR')) {
                     const now = Date.now();
                     if (options.stopTime) {
                         if (now >= options.stopTime) {

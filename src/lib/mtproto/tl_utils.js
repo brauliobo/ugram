@@ -546,7 +546,10 @@ class TLDeserialization {
             if (constructorCmp === gzipPacked) { // Gzip packed
                 const compressed = this.fetchBytes(field + '[packed_string]');
                 const uncompressed = gzipUncompress(compressed);
-                const newDeserializer = new TLDeserialization(uncompressed); // rpc_result is packed here
+                const aligned = (uncompressed.byteOffset % 4 !== 0 || uncompressed.byteLength % 4 !== 0) ?
+                    uncompressed.slice() :
+                    uncompressed;
+                const newDeserializer = new TLDeserialization(aligned); // rpc_result is packed here
                 return newDeserializer.fetchObject(type, field);
             }
             if (constructorCmp === vector) {

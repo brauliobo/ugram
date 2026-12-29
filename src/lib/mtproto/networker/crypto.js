@@ -207,7 +207,16 @@ export const cryptoMethods = {
           if(result.req_msg_id && !sentMessage) {
             return;
           }
-          result.result = deserializer.fetchObject(type, field + '[result]');
+          try {
+            result.result = deserializer.fetchObject(type, field + '[result]');
+          } catch(e) {
+            this.log.error('rpc_result parse error', type, e?.message, e?.stack);
+            result.result = {
+              _: 'rpc_error',
+              error_code: 500,
+              error_message: `TL_PARSE_ERROR: ${e?.message || String(e)}`
+            };
+          }
         }
       }
     });
