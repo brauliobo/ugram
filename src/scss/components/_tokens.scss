@@ -119,7 +119,7 @@
   --ds-text-sm: .78125rem; // 12.5px (chrome controls, secondary labels)
   --ds-text-base: .8125rem; // 13px (chatlist subtitles, secondary body)
   --ds-text-md: .875rem; // 14px (chatlist titles, row labels, primary body, composer)
-  --ds-text-lg: .90625rem; // 14.5px (messages default, topbar, section titles)
+  --ds-text-lg: .8125rem; // 13px (messages default — matched to tdesktop st::fsize)
   --ds-text-xl: 1rem; // 16px (headings, modal titles, profile name)
   --ds-text-xl-lg: 1.125rem; // 18px (large icons, sub-display)
   --ds-text-2xl: 1.25rem; // 20px (display titles)

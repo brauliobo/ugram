@@ -75,7 +75,7 @@ div.keyboard-shortcuts(data-testid="keyboard-shortcuts" :dir="isRTL ? 'rtl' : 'l
                 .row-title-row.row-row
                   .row-title {{ t(row.action) }}
                   .row-title.row-title-right.row-title-right-secondary
-                    span(:class="styles.keys" v-if="getRowCombos(row).length")
+                    span(:class="styles.keys" style="flex-wrap: wrap; justify-content: flex-end;" v-if="getRowCombos(row).length")
                       template(v-for="(combo, comboIndex) in getRowCombos(row)" :key="comboIndex")
                         span(:class="styles.or" v-if="comboIndex > 0") /
                         span(:class="styles.keys")

@@ -102,7 +102,7 @@ describe('ugram CLI — launcher auto-reuse, detached spawn, and return-after-lo
 
   it('resolves Electron binary and Wayland flags for both packaged and dev installs', () => {
     expect(buildDisplayArgs({WAYLAND_DISPLAY: 'wayland-0'})).toContain('--ozone-platform=wayland');
-    expect(buildDisplayArgs({DISPLAY: ':0'})).toEqual([]);
+    expect(buildDisplayArgs({DISPLAY: ':0'})).toEqual(['--class=ugram']);
 
     expect(resolveElectronBinary({
       env:               {UGRAM_ELECTRON_BIN: '/opt/electron'},

@@ -1,4 +1,15 @@
-const {ipcRenderer} = require('electron');
+let ipcRenderer = null;
+try {
+  ({ipcRenderer} = require('electron'));
+} catch(_error) {
+  ipcRenderer = null;
+}
+
+const X_LIKE_ARIA_RE = /\b(?:like|likes|liked|curtir|curtiu|curtida|curtidas|me gusta|gusta|j'aime|aime|gefällt|piace|нравит|좋아요|いいね|喜欢)\b/i;
+const X_UNLIKE_ARIA_RE = /\b(?:unlike|descurtir|ya no me gusta|je n'aime plus)\b/i;
+const X_BOOKMARK_ARIA_RE = /\b(?:bookmark|bookmarks|bookmarked|salvar|salvo|guardar|guardado|enregistrer|lesezeichen|salva|закладк|ブックマーク|书签)\b/i;
+const X_UNBOOKMARK_ARIA_RE = /\b(?:remove from bookmarks|remover dos itens salvos|eliminar de elementos guardados|unbookmark)\b/i;
+const X_REPOST_ARIA_RE = /\b(?:repost|reposts|retweet|retweets|repostar|repostado)\b/i;
 
 // Sandboxed service preload for external WebContentsView services (X, WhatsApp, Reddit).
 // Exposes nothing to page scripts; communicates with Electron main only over internal IPC.
@@ -492,60 +503,188 @@ function canonicalizeAutomationUrl(rawUrl, baseOrigin = '') {
       return parsed.toString();
     }
     return parsed.toString();
-  } catch(error) {
+  } catch(_error) {
     return '';
   }
 }
 
-function extractTweetAutomationPayload(article, actionType, fallbackHref = '', baseOrigin = 'https://x.com') {
+function classifyXActionButton(button, article) {
+  if(!button || typeof button.getAttribute !== 'function') {
+    return null;
+  }
+
+  const testId = button.getAttribute('data-testid');
+  if(testId === 'like') {
+    return {type: 'x.like', active: false};
+  }
+  if(testId === 'unlike') {
+    return {type: 'x.like', active: true};
+  }
+  if(testId === 'bookmark') {
+    return {type: 'x.bookmark', active: false};
+  }
+  if(testId === 'removeBookmark') {
+    return {type: 'x.bookmark', active: true};
+  }
+
+  const ariaPressed = button.getAttribute('aria-pressed');
+  const active = ariaPressed === 'true';
+  const ariaLabel = button.getAttribute('aria-label') || '';
+
+  if(ariaLabel && !X_REPOST_ARIA_RE.test(ariaLabel)) {
+    if(X_UNLIKE_ARIA_RE.test(ariaLabel)) {
+      return {type: 'x.like', active: true};
+    }
+    if(X_LIKE_ARIA_RE.test(ariaLabel)) {
+      return {type: 'x.like', active};
+    }
+    if(X_UNBOOKMARK_ARIA_RE.test(ariaLabel)) {
+      return {type: 'x.bookmark', active: true};
+    }
+    if(X_BOOKMARK_ARIA_RE.test(ariaLabel)) {
+      return {type: 'x.bookmark', active};
+    }
+  }
+
+  if(ariaPressed !== null && article && typeof article.querySelectorAll === 'function') {
+    const toggleButtons = Array.from(article.querySelectorAll('button[aria-pressed]'));
+    const idx = toggleButtons.indexOf(button);
+    if(toggleButtons.length >= 3 && idx === toggleButtons.length - 2) {
+      return {type: 'x.like', active};
+    }
+    if(toggleButtons.length >= 3 && idx === toggleButtons.length - 1) {
+      return {type: 'x.bookmark', active};
+    }
+  }
+
+  return null;
+}
+
+function findXActionButton(article, actionType) {
+  if(!article || typeof article.querySelectorAll !== 'function') {
+    return null;
+  }
+  const candidates = article.querySelectorAll(
+    '[data-testid="like"], [data-testid="unlike"], [data-testid="bookmark"], [data-testid="removeBookmark"], button[aria-pressed], button[aria-label]'
+  );
+  for(const btn of candidates) {
+    const classified = classifyXActionButton(btn, article);
+    if(classified && classified.type === actionType) {
+      return {button: btn, active: classified.active};
+    }
+  }
+  return null;
+}
+
+function extractXTweetFromArticle(article, fallbackHref = '', baseOrigin = 'https://x.com') {
   if(!article || typeof article.querySelector !== 'function') {
     return null;
   }
 
-  const permalinkEl = article.querySelector('a[href*="/status/"]');
+  const timeEl = article.querySelector('time');
+  const permalinkEl = timeEl?.closest?.('a[href*="/status/"]') || article.querySelector('a[href*="/status/"]');
   const rawHref = permalinkEl?.getAttribute?.('href') || permalinkEl?.href || fallbackHref || '';
   const url = canonicalizeAutomationUrl(rawHref, baseOrigin);
   if(!url) {
     return null;
   }
 
+  let handle = '';
   let author = '';
-  const handleLink = article.querySelector('[data-testid="User-Name"] a[href^="/"]');
-  const handlePath = handleLink?.getAttribute?.('href') || '';
-  if(handlePath && !handlePath.includes('/status/')) {
-    const seg = handlePath.replace(/^\/+/, '').split('/')[0];
-    if(seg) {
-      author = `@${seg}`;
+  const userEl = article.querySelector('[data-testid="User-Name"]');
+  if(userEl) {
+    const userLines = (userEl.innerText || userEl.textContent || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    author = userLines[0] || '';
+    handle = userLines.find((s) => s.startsWith('@')) || '';
+    if(!handle) {
+      const handleLink = userEl.querySelector?.('a[href^="/"]') || article.querySelector('[data-testid="User-Name"] a[href^="/"]');
+      const handlePath = handleLink?.getAttribute?.('href') || '';
+      if(handlePath && !handlePath.includes('/status/')) {
+        const seg = handlePath.replace(/^\/+/, '').split('/')[0];
+        if(seg) {
+          handle = `@${seg}`;
+        }
+      }
     }
   }
-  if(!author) {
+
+  if(!handle && typeof article.querySelectorAll === 'function') {
+    const links = Array.from(article.querySelectorAll('a[href^="/"]'));
+    const atLink = links.find((a) => /^@[A-Za-z0-9_]+$/.test((a.textContent || '').trim()));
+    if(atLink) {
+      handle = (atLink.textContent || '').trim();
+    }
+  }
+  if(!handle) {
     const statusMatch = url.match(/x\.com\/([^/]+)\/status\//i);
     if(statusMatch && statusMatch[1] && statusMatch[1] !== 'i') {
-      author = `@${statusMatch[1]}`;
+      handle = `@${statusMatch[1]}`;
     }
   }
+  if(!author && typeof article.querySelectorAll === 'function') {
+    const handlePath = handle ? `/${handle.slice(1)}` : '';
+    const profileLinks = handlePath
+      ? Array.from(article.querySelectorAll(`a[href="${handlePath}" i]`))
+      : [];
+    const nameLink = profileLinks.find((a) => {
+      const t = (a.textContent || '').trim();
+      return t && !t.startsWith('@');
+    });
+    author = (nameLink?.textContent || '').trim() || handle;
+  }
 
-  const text = (article.querySelector('[data-testid="tweetText"]')?.textContent || '').trim();
+  const explicitTextEl = article.querySelector('[data-testid="tweetText"]');
+  let text = (explicitTextEl?.innerText || explicitTextEl?.textContent || '').trim();
+  if(!text) {
+    const langBlock = article.querySelector('[lang]');
+    text = (langBlock?.innerText || langBlock?.textContent || '').trim();
+  }
+
   const hasMedia = Boolean(
     article.querySelector(
-      'video, [data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="card.wrapper"] img, img[src*="pbs.twimg.com/media"]'
+      'video, [data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="card.wrapper"] img, img[src*="pbs.twimg.com/media"], img[src*="pbs.twimg.com/ext_tw_video_thumb"], img[src*="pbs.twimg.com/amplify_video_thumb"]'
     )
   );
+  const time = timeEl?.getAttribute?.('datetime') || timeEl?.textContent?.trim() || permalinkEl?.textContent?.trim() || '';
 
   return {
-    type:      actionType,
-    itemKey:   url,
     url,
+    author: author || handle,
+    handle: handle || author,
     text,
-    title:     '',
-    author,
     hasMedia,
-    source:    'x',
-    timestamp: Date.now()
+    time
   };
 }
 
-function extractRedditAutomationPayload(post, actionType, fallbackHref = '', baseOrigin = 'https://www.reddit.com') {
+function findXLoggedInProfileHandle(doc) {
+  if(!doc || typeof doc.querySelector !== 'function') {
+    return '';
+  }
+  const tabProfile = doc.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+  const tabHref = tabProfile?.getAttribute?.('href') || '';
+  if(tabHref && tabHref.startsWith('/')) {
+    const seg = tabHref.slice(1).split('/')[0];
+    if(seg) {
+      return `@${seg}`;
+    }
+  }
+  const reserved = new Set(['home', 'explore', 'notifications', 'messages', 'i', 'compose', 'search', 'settings', 'jobs', 'communities', 'grok']);
+  const navLinks = Array.from(doc.querySelectorAll('header nav a[href^="/"], nav a[href^="/"]'));
+  for(const link of navLinks) {
+    const href = (link.getAttribute('href') || '').trim();
+    const match = href.match(/^\/([A-Za-z0-9_]{1,30})$/);
+    if(match && !reserved.has(match[1].toLowerCase())) {
+      return `@${match[1]}`;
+    }
+  }
+  return '';
+}
+
+function extractRedditPost(post, fallbackHref = '', baseOrigin = 'https://www.reddit.com') {
   if(!post) {
     return null;
   }
@@ -571,6 +710,16 @@ function extractRedditAutomationPayload(post, actionType, fallbackHref = '', bas
   const cleanAuthor = rawAuthor.trim().replace(/^\/?u\//i, '');
   const author = cleanAuthor ? `u/${cleanAuthor}` : '';
 
+  const subreddit = (
+    post.getAttribute?.('subreddit-prefixed-name') ||
+    post.getAttribute?.('subreddit-name') ||
+    post.querySelector?.('a.subreddit')?.textContent ||
+    ''
+  ).trim();
+
+  const scoreAttr = post.getAttribute?.('score');
+  const score = scoreAttr !== null && scoreAttr !== undefined && scoreAttr !== '' ? Number(scoreAttr) : null;
+
   const hasMedia = Boolean(
     post.querySelector?.(
       'shreddit-player, video, [slot="post-media-container"] img, img[src*="i.redd.it"], img[src*="preview.redd.it"]'
@@ -578,13 +727,64 @@ function extractRedditAutomationPayload(post, actionType, fallbackHref = '', bas
   );
 
   return {
-    type:      actionType,
-    itemKey:   url,
     url,
-    text:      '',
     title,
+    subreddit,
     author,
-    hasMedia,
+    score: Number.isFinite(score) ? score : null,
+    hasMedia
+  };
+}
+
+function getServiceDomHelpersScript() {
+  return [
+    `const X_LIKE_ARIA_RE = ${X_LIKE_ARIA_RE.toString()};`,
+    `const X_UNLIKE_ARIA_RE = ${X_UNLIKE_ARIA_RE.toString()};`,
+    `const X_BOOKMARK_ARIA_RE = ${X_BOOKMARK_ARIA_RE.toString()};`,
+    `const X_UNBOOKMARK_ARIA_RE = ${X_UNBOOKMARK_ARIA_RE.toString()};`,
+    `const X_REPOST_ARIA_RE = ${X_REPOST_ARIA_RE.toString()};`,
+    canonicalizeAutomationUrl.toString(),
+    classifyXActionButton.toString(),
+    findXActionButton.toString(),
+    extractXTweetFromArticle.toString(),
+    findXLoggedInProfileHandle.toString(),
+    extractRedditPost.toString()
+  ].join('\n');
+}
+
+function extractTweetAutomationPayload(article, actionType, fallbackHref = '', baseOrigin = 'https://x.com') {
+  const tweet = extractXTweetFromArticle(article, fallbackHref, baseOrigin);
+  if(!tweet) {
+    return null;
+  }
+
+  return {
+    type:      actionType,
+    itemKey:   tweet.url,
+    url:       tweet.url,
+    text:      tweet.text,
+    title:     '',
+    author:    tweet.handle || tweet.author,
+    hasMedia:  tweet.hasMedia,
+    source:    'x',
+    timestamp: Date.now()
+  };
+}
+
+function extractRedditAutomationPayload(post, actionType, fallbackHref = '', baseOrigin = 'https://www.reddit.com') {
+  const parsed = extractRedditPost(post, fallbackHref, baseOrigin);
+  if(!parsed) {
+    return null;
+  }
+
+  return {
+    type:      actionType,
+    itemKey:   parsed.url,
+    url:       parsed.url,
+    text:      '',
+    title:     parsed.title,
+    author:    parsed.author,
+    hasMedia:  parsed.hasMedia,
     source:    'reddit',
     timestamp: Date.now()
   };
@@ -615,7 +815,8 @@ function installAutomationListeners() {
 
     const articles = document.querySelectorAll('article');
     for(const article of articles) {
-      if(!article.querySelector('[data-testid="unlike"]')) {
+      const likeState = findXActionButton(article, 'x.like');
+      if(!likeState || !likeState.active) {
         continue;
       }
       const payload = extractTweetAutomationPayload(article, 'x.like', '', window.location.origin);
@@ -650,22 +851,15 @@ function installAutomationListeners() {
 
     const mode = detectServiceMode(window.location.href);
     if(mode === 'x') {
-      const likeBtn = el.closest('[data-testid="like"]');
-      if(likeBtn) {
-        const article = likeBtn.closest('article');
-        const payload = extractTweetAutomationPayload(article, 'x.like', window.location.href, window.location.origin);
-        if(payload) {
-          emitAutomationEvent(payload);
-        }
-        return;
-      }
-
-      const bookmarkBtn = el.closest('[data-testid="bookmark"]');
-      if(bookmarkBtn) {
-        const article = bookmarkBtn.closest('article');
-        const payload = extractTweetAutomationPayload(article, 'x.bookmark', window.location.href, window.location.origin);
-        if(payload) {
-          emitAutomationEvent(payload);
+      const btn = el.closest('[data-testid="like"], [data-testid="unlike"], [data-testid="bookmark"], [data-testid="removeBookmark"], button');
+      if(btn) {
+        const article = btn.closest('article');
+        const action = classifyXActionButton(btn, article);
+        if(action && !action.active && (action.type === 'x.like' || action.type === 'x.bookmark')) {
+          const payload = extractTweetAutomationPayload(article, action.type, window.location.href, window.location.origin);
+          if(payload) {
+            emitAutomationEvent(payload);
+          }
         }
       }
       return;
@@ -838,9 +1032,15 @@ if(ipcRenderer && typeof ipcRenderer.send === 'function' && typeof window !== 'u
 if(typeof module !== 'undefined' && module.exports) {
   module.exports = {
     canonicalizeAutomationUrl,
+    classifyXActionButton,
     detectServiceMode,
     extractRedditAutomationPayload,
+    extractRedditPost,
     extractTweetAutomationPayload,
+    extractXTweetFromArticle,
+    findXActionButton,
+    findXLoggedInProfileHandle,
+    getServiceDomHelpersScript,
     installNotificationClickRelay,
     SERVICE_INTERNAL_CHANNELS
   };

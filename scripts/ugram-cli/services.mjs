@@ -1,4 +1,9 @@
+import {createRequire} from 'node:module';
 import {parseArgs, parsePositiveInt, formatTable, formatTimestamp, truncateText} from './format.mjs';
+
+const require = createRequire(import.meta.url);
+const {getServiceDomHelpersScript} = require('../../electron/servicePreload.js');
+const SERVICE_DOM_HELPERS_SCRIPT = getServiceDomHelpersScript();
 
 async function evalView(send, target, expression, {accountId, timeoutMs = 25000} = {}) {
   const res = await send('renderer.evaluate', {
@@ -38,29 +43,15 @@ function normalizeXUrl(raw) {
   return `https://x.com/${trimmed.replace(/^\/+/, '')}`;
 }
 
-const X_SCRAPE_TWEETS_FN = `async function scrapeTweets(limit, waitMs = 8000) {
+const X_SCRAPE_TWEETS_FN = `${SERVICE_DOM_HELPERS_SCRIPT}
+async function scrapeTweets(limit, waitMs = 8000) {
   const deadline = Date.now() + waitMs;
   while(Date.now() < deadline) {
-    if(document.querySelector('article[data-testid="tweet"]')) break;
+    if(document.querySelector('article')) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  const articles = Array.from(document.querySelectorAll('article[data-testid="tweet"]')).slice(0, limit);
-  return articles.map((article) => {
-    const timeEl = article.querySelector('time');
-    const linkEl = timeEl?.closest('a') || article.querySelector('a[href*="/status/"]');
-    const url = linkEl ? new URL(linkEl.getAttribute('href'), location.origin).href : '';
-    const userEl = article.querySelector('[data-testid="User-Name"]');
-    const userLines = (userEl?.innerText || '').split('\\n').map((s) => s.trim()).filter(Boolean);
-    const author = userLines[0] || '';
-    const handle = userLines.find((s) => s.startsWith('@')) || '';
-    const textEl = article.querySelector('[data-testid="tweetText"]');
-    const text = (textEl?.innerText || '').trim();
-    const hasMedia = Boolean(
-      article.querySelector('[data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="card.wrapper"], video')
-    );
-    const time = timeEl?.getAttribute('datetime') || timeEl?.innerText || '';
-    return {url, author, handle, text, hasMedia, time};
-  });
+  const articles = Array.from(document.querySelectorAll('article')).slice(0, limit);
+  return articles.map((article) => extractXTweetFromArticle(article, '', location.origin)).filter(Boolean);
 }`;
 
 function formatTweetsHuman(data) {
@@ -90,13 +81,13 @@ export async function runXCommand(send, argv) {
     const views = await send('view.list');
     const view = (views?.views || []).find((v) => v.mode === 'x' || v.target === 'x') || null;
     const info = await evalView(send, 'x', `(() => {
-      const profileLink = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
-      const href = profileLink?.getAttribute('href') || '';
-      const handle = href && href.startsWith('/') ? '@' + href.slice(1).split('/')[0] : '';
+      ${SERVICE_DOM_HELPERS_SCRIPT}
+      const handle = findXLoggedInProfileHandle(document);
+      const loggedIn = Boolean(handle || document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"], article'));
       return {
         url: location.href,
         title: document.title,
-        loggedIn: Boolean(profileLink || document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]')),
+        loggedIn,
         handle
       };
     })()`, {accountId, timeoutMs: 10000}).catch(() => ({url: view?.url || '', title: view?.title || '', loggedIn: false, handle: ''}));
@@ -132,8 +123,9 @@ export async function runXCommand(send, argv) {
   if(sub === 'likes') {
     await ensureServiceUrl(send, 'x', undefined, {switchTab: Boolean(flags.switch), accountId, timeoutMs});
     const handlePath = await evalView(send, 'x', `(() => {
-      const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
-      return a?.getAttribute('href') || '';
+      ${SERVICE_DOM_HELPERS_SCRIPT}
+      const handle = findXLoggedInProfileHandle(document);
+      return handle ? '/' + handle.replace(/^@/, '') : '';
     })()`, {accountId});
     if(!handlePath) {
       throw new Error('Could not detect logged-in X profile handle (make sure X is logged in)');
@@ -228,23 +220,23 @@ export async function runXCommand(send, argv) {
     await ensureServiceUrl(send, 'x', url, {switchTab: Boolean(flags.switch), accountId, timeoutMs});
     const action = sub;
     const result = await evalView(send, 'x', `(async () => {
+      ${SERVICE_DOM_HELPERS_SCRIPT}
+      const actionType = ${JSON.stringify(action === 'like' ? 'x.like' : 'x.bookmark')};
       const action = ${JSON.stringify(action)};
       const deadline = Date.now() + 10000;
       let article = null;
       while(Date.now() < deadline) {
-        article = document.querySelector('article[data-testid="tweet"]');
+        article = document.querySelector('article');
         if(article) break;
         await new Promise((r) => setTimeout(r, 250));
       }
       if(!article) throw new Error('Tweet article not found');
-      const doneSel = action === 'like' ? '[data-testid="unlike"]' : '[data-testid="removeBookmark"]';
-      const todoSel = action === 'like' ? '[data-testid="like"]' : '[data-testid="bookmark"]';
-      if(article.querySelector(doneSel)) {
+      const match = findXActionButton(article, actionType);
+      if(!match) throw new Error('Action button not found for ' + action);
+      if(match.active) {
         return {action, url: location.href, alreadyDone: true, toggled: false};
       }
-      const btn = article.querySelector(todoSel);
-      if(!btn) throw new Error('Action button not found: ' + todoSel);
-      btn.click();
+      match.button.click();
       await new Promise((r) => setTimeout(r, 350));
       return {action, url: location.href, alreadyDone: false, toggled: true};
     })()`, {accountId, timeoutMs});

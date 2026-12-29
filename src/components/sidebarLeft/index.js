@@ -79,7 +79,6 @@ import { mountVueRegion, VueRegionMode } from '@/vue';
 import DesktopBottomBar from '@/vue/sidebar/DesktopBottomBar.vue';
 import SettingsSliderPopup from '@components/sidebarLeft/settingsSliderPopup';
 import { AppEditFolderTab } from '@components/solidJsTabs/tabs';
-import { addShortcutListener } from '@helpers/shortcutListener';
 import tsNow from '@helpers/tsNow';
 import { toastNew } from '@components/toast';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
@@ -468,24 +467,6 @@ export class AppSidebarLeft extends SidebarSlider {
         appDialogsManager.onSomeDrawerToggle = () => {
             this.onSomethingOpenInsideChange();
         };
-        addShortcutListener(['ctrl+f', 'alt+f', 'meta+f'], () => {
-            if(appNavigationController.findItemByType('popup'))
-                return;
-            // * from inside the archive the search stays in it
-            if(lastItem(this.getHistory()) instanceof AppArchivedTab) {
-                this.openArchiveSearch();
-                return;
-            }
-            this.initSearch().open();
-        });
-        addShortcutListener(['ctrl+0', 'meta+0'], () => {
-            if (appNavigationController.findItemByType('popup') ||
-                appImManager.chat.peerId === appImManager.myId)
-                return;
-            appImManager.setPeer({
-                peerId: appImManager.myId
-            });
-        });
     }
     /**
      * Focus search input by pressing Escape
@@ -1637,6 +1618,19 @@ export class AppSidebarLeft extends SidebarSlider {
         this.closeTabsBefore(() => {
             this.createTab(AppArchivedTab).open({});
         });
+    }
+    openSettingsTab() {
+        this.openDesktopNavigationTab(AppSettingsTab);
+    }
+    openContactsTab() {
+        this.openDesktopNavigationTab(AppContactsTab);
+    }
+    openGlobalSearch() {
+        if(lastItem(this.getHistory()) instanceof AppArchivedTab) {
+            this.openArchiveSearch();
+            return;
+        }
+        this.initSearch().open();
     }
     // * the search lives on the chat list, so the archive gives way to it
     async openArchiveSearch() {

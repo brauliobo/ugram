@@ -322,8 +322,13 @@ export class AppImManager extends EventListenerBase {
             }
         };
         this.setSettings = () => {
-            const [appSettings] = useAppSettings();
-            const { messagesTextSize } = appSettings;
+            const [appSettings, setAppSettings] = useAppSettings();
+            let {messagesTextSize} = appSettings;
+            if(messagesTextSize === 16 && !appSettings.ugram?.ux?.messagesTextSizeCalibrated) {
+                messagesTextSize = 13;
+                void setAppSettings('ugram', 'ux', 'messagesTextSizeCalibrated', true);
+                void setAppSettings('messagesTextSize', 13);
+            }
             this.customEmojiSize = makeMediaSize(messagesTextSize + 4, messagesTextSize + 4);
             document.documentElement.style.setProperty('--messages-text-size', messagesTextSize + 'px');
             mediaSizes.setMessageTextSize(messagesTextSize);
@@ -1079,7 +1084,66 @@ export class AppImManager extends EventListenerBase {
         // new PasscodeLockScreenControler().lock();
         this.onHashChange(true);
         this.attachKeydownListener();
-        initDesktopShortcuts({requireTrusted: true});
+        initDesktopShortcuts({
+            requireTrusted: true,
+            isOverlayActive: () => !!overlayCounter.isOverlayActive || !!appNavigationController.findItemByType('popup'),
+            onOpenSearch: () => {
+                appSidebarLeft.openGlobalSearch();
+            },
+            onSearchInChat: () => {
+                if(this.chat?.peerId) {
+                    this.chat.initSearch();
+                    return;
+                }
+                appSidebarLeft.openGlobalSearch();
+            },
+            onOpenSavedMessages: () => {
+                if(!this.myId || this.chat?.peerId === this.myId) {
+                    return;
+                }
+                void this.setPeer({peerId: this.myId});
+            },
+            onOpenSettings: () => {
+                appSidebarLeft.openSettingsTab();
+            },
+            onOpenContacts: () => {
+                appSidebarLeft.openContactsTab();
+            },
+            onCloseActive: () => {
+                const topItem = appNavigationController.navigations[appNavigationController.navigations.length - 1];
+                if((overlayCounter.isOverlayActive || appNavigationController.findItemByType('popup')) &&
+                    topItem &&
+                    topItem.type !== 'global-search-focus' &&
+                    appNavigationController.canCloseOnEscape() &&
+                    (topItem.onEscape ? topItem.onEscape() : true)) {
+                    appNavigationController.back(topItem.type);
+                    return true;
+                }
+                if(this.chat?.peerId) {
+                    if(this.chats.length > 1) {
+                        this.chat.pop();
+                    } else if(appNavigationController.findItemByType('im')) {
+                        appNavigationController.back('im');
+                    } else {
+                        void this.setPeer({});
+                    }
+                    return true;
+                }
+                return false;
+            },
+            onNavigateChat: (direction) => {
+                void this.managers.dialogsStorage.getNextDialog(
+                    this.chat?.peerId,
+                    direction === 'next',
+                    appDialogsManager.filterId,
+                    appDialogsManager.xd?.getShownPeerIds()
+                ).then((dialog) => {
+                    if(dialog) {
+                        void this.setPeer({peerId: dialog.peerId});
+                    }
+                });
+            }
+        });
         this.attachCopyListener();
         this.handleAutologinDomains();
         this.handlePeerColors();
@@ -1695,20 +1759,6 @@ export class AppImManager extends EventListenerBase {
                 !isTargetAnInput &&
                 !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                 handoffScroll();
-                return;
-            }
-            else if (e.altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
-                cancelEvent(e);
-                this.managers.dialogsStorage.getNextDialog(
-                    this.chat.peerId,
-                    key === 'ArrowDown',
-                    appDialogsManager.filterId,
-                    appDialogsManager.xd?.getShownPeerIds()
-                ).then((dialog) => {
-                    if (dialog) {
-                        this.setPeer({ peerId: dialog.peerId });
-                    }
-                });
                 return;
             }
             else if ((key === 'ArrowUp' || key === 'ArrowDown') && ((_a = this.chat) === null || _a === void 0 ? void 0 : _a.type) !== ChatType.Scheduled) {

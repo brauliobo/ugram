@@ -93,13 +93,14 @@ export function buildDisplayArgs(env = process.env) {
   const isWayland = Boolean(env.WAYLAND_DISPLAY) || env.XDG_SESSION_TYPE === 'wayland';
   if(isWayland) {
     return [
+      '--class=ugram',
       '--ozone-platform=wayland',
       '--ozone-platform-hint=wayland',
       '--enable-features=WebRTCPipeWireCapturer',
       '--disable-features=Vulkan'
     ];
   }
-  return [];
+  return ['--class=ugram'];
 }
 
 export function resolveLaunchSpec({

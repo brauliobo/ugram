@@ -56,6 +56,7 @@ if(!hasSingleInstanceLock) {
 const userDataDir = path.join(app.getPath('appData'), 'ugram');
 app.setPath('userData', userDataDir);
 app.setName('Ugram');
+app.commandLine.appendSwitch('class', 'ugram');
 if(typeof app.setDesktopName === 'function') {
   app.setDesktopName('ugram.desktop');
 }
