@@ -349,20 +349,35 @@ ul.chatlist {
       .dialog-recent-topics {
         display: flex;
         align-items: center;
+        gap: var(--ds-space-1);
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
         color: var(--secondary-text-color);
         font-size: var(--type-secondary-size);
         line-height: var(--type-secondary-leading);
+        margin-top: var(--ds-space-0-5);
+
+        .dialog-subtitle-badge {
+          margin-inline-start: var(--ds-space-1);
+        }
+      }
+
+      .dialog-recent-topics-list {
+        display: flex;
+        align-items: center;
+        gap: var(--ds-space-2);
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
       }
 
       .dialog-recent-topic {
         display: inline-flex;
         align-items: center;
         min-width: 0;
-        max-width: 100%;
-        flex: 0 1 auto;
+        max-width: 72%;
+        flex: 0 0 auto;
 
         &.is-unread {
           color: var(--primary-text-color);
@@ -371,8 +386,8 @@ ul.chatlist {
 
         .topic-icon {
           flex: 0 0 auto;
-          width: var(--ds-space-5);
-          height: var(--ds-space-5);
+          width: var(--ds-space-4-5);
+          height: var(--ds-space-4-5);
           margin-inline-end: var(--ds-space-1);
           overflow: hidden;
         }

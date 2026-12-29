@@ -165,6 +165,7 @@ export const dialogRenderingMethods = {
     dom.recentTopicsSpan?.remove();
     dom.recentTopicsSpan = undefined;
     dom.listEl.classList.remove('with-midtitle');
+    dialogElement.syncBadgeHost?.();
     if(!recentTopics?.topics.length || !isCurrent()) {
       return;
     }
@@ -182,6 +183,7 @@ export const dialogRenderingMethods = {
     dialogElement.container.insertBefore(midtitle, dom.subtitleEl);
     dom.recentTopicsSpan = midtitle;
     dom.listEl.classList.add('with-midtitle');
+    dialogElement.syncBadgeHost?.();
   },
 
   async setLastMessage({

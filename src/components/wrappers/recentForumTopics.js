@@ -64,37 +64,37 @@ export function coordinateForumNavigation(options) {
     return { topicListPromise, conversationPromise };
 }
 export async function renderRecentForumTopics(options) {
-        if (!options.topics.length) {
-            return;
-        }
-        const line = document.createElement('div');
-        line.className = 'dialog-recent-topics';
-        line.dataset.testid = 'dialog-recent-topics';
-        line.dir = 'auto';
-        for (let i = 0; i < options.topics.length; ++i) {
-            const topic = options.topics[i];
-            if (i) {
-                const separator = document.createElement('span');
-                separator.className = 'dialog-recent-topics-separator';
-                separator.textContent = ' · ';
-                line.append(separator);
-            }
-            const item = document.createElement('span');
-            item.className = 'dialog-recent-topic';
-            item.dataset.topicId = '' + topic.id;
-            item.classList.toggle('is-unread', topic.unread);
-            const icon = await options.middleware(wrapTopicIcon({
-                topic,
-                middleware: options.wrapMiddleware
-            }));
-            if (!icon) {
-                continue;
-            }
-            const title = document.createElement('span');
-            title.className = 'dialog-recent-topic-title';
-            title.textContent = topic.title;
-            item.append(icon, title);
-            line.append(item);
-        }
-        return line;
+    if(!options.topics.length) {
+        return;
     }
+    const line = document.createElement('div');
+    line.className = 'dialog-recent-topics';
+    line.dataset.testid = 'dialog-recent-topics';
+    line.dir = 'auto';
+    const list = document.createElement('div');
+    list.className = 'dialog-recent-topics-list';
+    for(let i = 0; i < options.topics.length; ++i) {
+        const topic = options.topics[i];
+        const item = document.createElement('span');
+        item.className = 'dialog-recent-topic';
+        item.dataset.topicId = '' + topic.id;
+        item.classList.toggle('is-unread', topic.unread);
+        const icon = await options.middleware(wrapTopicIcon({
+            topic,
+            middleware: options.wrapMiddleware
+        }));
+        if(!icon) {
+            continue;
+        }
+        const title = document.createElement('span');
+        title.className = 'dialog-recent-topic-title';
+        title.textContent = topic.title;
+        item.append(icon, title);
+        list.append(item);
+    }
+    if(!list.childElementCount) {
+        return;
+    }
+    line.append(list);
+    return line;
+}

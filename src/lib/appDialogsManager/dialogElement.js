@@ -253,12 +253,37 @@ export class DialogElement extends Row {
     });
   }
 
+  getBadgeHost() {
+    return this.dom.recentTopicsSpan || this.dom.subtitleEl;
+  }
+
+  syncBadgeHost() {
+    const host = this.getBadgeHost();
+    if(!host) {
+      return;
+    }
+    const keys = [
+      'pinnedBadge',
+      'unreadBadge',
+      'mentionsBadge',
+      'reactionsBadge',
+      'pollVotesBadge',
+      'botAppButton'
+    ];
+    for(const key of keys) {
+      const badge = this.dom[key];
+      if(badge && badge.parentElement !== host) {
+        host.append(badge);
+      }
+    }
+  }
+
   createPinnedBadge() {
     createBadgeEl(
       this.dom,
       'pinnedBadge',
       `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`,
-      this.dom.subtitleEl,
+      this.getBadgeHost(),
       (badge) => badge.append(Icon('pinnedchat_filled'))
     );
   }
@@ -268,7 +293,7 @@ export class DialogElement extends Row {
       this.dom,
       'unreadBadge',
       `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} dialog-subtitle-badge-unread`,
-      this.dom.subtitleEl
+      this.dom.recentTopicsSpan || this.dom.subtitleEl
     );
   }
 
@@ -286,7 +311,7 @@ export class DialogElement extends Row {
       this.dom,
       'mentionsBadge',
       `dialog-subtitle-badge badge badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`,
-      this.dom.subtitleEl,
+      this.getBadgeHost(),
       (badge) => setBadgeContent(badge, '@')
     );
   }
@@ -296,7 +321,7 @@ export class DialogElement extends Row {
       this.dom,
       'reactionsBadge',
       `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} reaction-badge dialog-subtitle-badge-reaction`,
-      this.dom.subtitleEl,
+      this.getBadgeHost(),
       (badge) => badge.append(Icon('reactions_filled'))
     );
   }
@@ -306,7 +331,7 @@ export class DialogElement extends Row {
       this.dom,
       'pollVotesBadge',
       `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} poll-vote-badge dialog-subtitle-badge-pollvote`,
-      this.dom.subtitleEl,
+      this.getBadgeHost(),
       (badge) => badge.append(Icon('poll'))
     );
   }
@@ -331,7 +356,7 @@ export class DialogElement extends Row {
       // * turning the confirmation down rejects, and leaves nothing to do
       appImManager.openWebApp({botId: peerId.toUserId(), main: true, peerId}).catch(noop);
     });
-    this.dom.subtitleEl.append(button);
+    this.getBadgeHost().append(button);
   }
 
   setBadgeState(options) {

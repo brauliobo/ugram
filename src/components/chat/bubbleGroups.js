@@ -287,13 +287,31 @@ export class BubbleGroup {
 //     Object.assign(this, details);
 //   }
 // }
+export function resolveBubbleSenderId(message, peerId) {
+    if(!message) {
+        return undefined;
+    }
+    if(message._ === 'channelAdminLogEvent') {
+        return peerId;
+    }
+    let fromId = message.fromId;
+    // fix for saved messages forward to self
+    if(fromId === rootScope.myId && message.peerId === rootScope.myId && message.fwdFromId === fromId) {
+        fromId = fromId.toPeerId(true);
+    }
+    return fromId;
+}
+
 export default class BubbleGroups {
     constructor(chat) {
         this.chat = chat;
         this.itemsArr = []; // descend sorted
         this.itemsMap = new Map();
         this.groups = []; // descend sorted
-        this.newGroupDiff = chat.type === ChatType.Scheduled ? 121 : 900; // * tdesktop parity: kAttachMessageToPreviousSecondsDelta = 900s (15m)
+        // Group all consecutive same-sender messages within the same day (dateTimestamp)
+        // so neither profile circles nor author headers repeat on unbroken sequences;
+        // keep 121s window only for scheduled chats where distinct send times matter.
+        this.newGroupDiff = chat.type === ChatType.Scheduled ? 121 : Infinity;
         if (chat.type !== ChatType.Search) {
             this.sortItemsKey = chat.type === ChatType.Scheduled ? 'timestamp' : 'mid';
             this.sortGroupsKey = chat.type === ChatType.Scheduled ? 'lastTimestamp' : 'lastMid';
@@ -556,15 +574,7 @@ export default class BubbleGroups {
         this.itemsMap.delete(item.bubble);
     }
     getMessageFromId(message) {
-        if (message._ === 'channelAdminLogEvent') {
-            return this.chat.peerId;
-        }
-        let fromId = /* (this.chat.peerId.isAnyChat() && message.viaBotId) ||  */ message.fromId;
-        // fix for saved messages forward to self
-        if (fromId === rootScope.myId && message.peerId === rootScope.myId && message.fwdFromId === fromId) {
-            fromId = fromId.toPeerId(true);
-        }
-        return fromId;
+        return resolveBubbleSenderId(message, this.chat.peerId);
     }
     generateGroupMid(message, dateTimestamp) {
         const { date: timestamp } = message;
