@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import wrapPhoto from '@components/wrappers/photo';
@@ -7,7 +7,6 @@ import {getMiddleware} from '@helpers/middleware';
 import mediaSizes from '@helpers/mediaSizes';
 import windowSize from '@helpers/windowSize';
 import I18n from '@lib/langPack';
-import styles from '@components/mediaViewer/albumThumbs.module.scss';
 
 const props = defineProps({
   state: {type: Object, required: true},
@@ -169,24 +168,101 @@ function onStripClick(e) {
 </script>
 
 <template lang="pug">
-div(
+.album-thumbs__strip(
   v-if="state.items.length > 1"
-  :class="styles.strip"
   :style="{height: `${sizes.box}px`, '--thumb-height': `${sizes.height}px`}"
   role="group"
   :aria-label="stripAriaLabel"
   @click.stop="onStripClick"
 )
-  div(:class="styles.track")
-    button(
+  .album-thumbs__track
+    button.album-thumbs__thumb(
       v-for="entry in visibleEntries"
       :key="entry.index"
       type="button"
-      :class="[styles.thumb, entry.isCurrent && styles.isCurrent]"
+      :class="{'is-current': entry.isCurrent}"
       :style="{width: `${entry.width}px`, transform: `translateX(${entry.left}px)`}"
       :data-index="entry.index"
       :aria-current="entry.isCurrent ? 'true' : undefined"
       :aria-label="entry.ariaLabel"
     )
-      div(:class="styles.media" :ref="(el) => bindThumbMedia(el, entry)")
+      .album-thumbs__media(:ref="(el) => bindThumbMedia(el, entry)")
 </template>
+
+<style scoped lang="scss">
+@use '../../scss/mixins' as *;
+
+.album-thumbs__strip {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  direction: ltr;
+  pointer-events: none;
+}
+
+.album-thumbs__track {
+  position: absolute;
+  left: var(--ds-pct-50);
+  top: var(--ds-pct-50);
+  height: var(--thumb-height);
+  margin-top: calc(var(--thumb-height) / -2);
+}
+
+.album-thumbs__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-xs);
+  overflow: hidden;
+  background-color: var(--ds-white-10);
+  cursor: pointer;
+  opacity: .6;
+  pointer-events: var(--media-viewer-album-thumbs-events, auto);
+  animation: thumb-appear var(--ds-duration-md) ease-out;
+
+  :global(:where(.a11y)) & {
+    visibility: var(--media-viewer-album-thumbs-visibility, inherit);
+  }
+
+  @include animation-level-global(2) {
+    transition: transform var(--move-duration, var(--ds-duration-slower)) ease, width var(--move-duration, var(--ds-duration-slower)) ease, opacity var(--ds-duration-md) ease;
+  }
+
+  @include hover-global() {
+    opacity: 1;
+  }
+
+  @include animation-level-global(0) {
+    animation: none;
+  }
+
+  &.is-current {
+    opacity: 1;
+    cursor: default;
+  }
+}
+
+.album-thumbs__media {
+  position: absolute;
+  inset: 0;
+
+  :deep(img),
+  :deep(canvas),
+  :deep(video) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@keyframes thumb-appear {
+  from {
+    opacity: 0;
+  }
+}
+</style>

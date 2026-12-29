@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 defineProps({
   active: {type: Boolean, default: false},
   disabled: {type: Boolean, default: false},

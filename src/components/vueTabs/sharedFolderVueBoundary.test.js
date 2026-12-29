@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 describe('Shared Folder Vue boundary', () => {
   it('owns the complete production surface with native Vue and Pug', () => {
     const source = read('./SharedFolderTab.vue');
-    expect(source).toContain('<script setup vapor>');
+    expect(source).toContain('<script setup>');
     expect(source).toContain('<template lang="pug">');
     expect(source).toContain('SharedFolderPeerRow');
     expect(source).toContain('FolderTitle');

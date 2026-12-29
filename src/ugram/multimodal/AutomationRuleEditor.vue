@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
 import {
   AUTOMATION_ACTION_TYPES,

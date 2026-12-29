@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {getIconContent} from '@components/icon';
 
 defineProps({

@@ -1,9 +1,12 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
 import usePeers from '@/vue/composables/usePeers';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import CommunityPendingRequestRow from '@components/vueTabs/CommunityPendingRequestRow.vue';
 import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import showCommunityPendingRequestUndo from '@components/communities/communityPendingRequestUndo';
@@ -11,7 +14,8 @@ import showCommunityRequestError from '@components/communities/communityPendingR
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
 import showCommunityPrivateChat from '@components/popups/communityPrivateChat';
-import styles from '@components/communities/communityManagement.module.scss';
+
+const BULK_ACTIONS_SCROLLABLE_CLASS = 'community-pending-bulk-actions-scrollable';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -124,7 +128,7 @@ function updateObserver() {
 }
 
 function updateScrollableClass() {
-  props.tab.scrollable.container.classList.toggle(styles.bulkActionsScrollable, hasBulkActions.value);
+  props.tab.scrollable.container.classList.toggle(BULK_ACTIONS_SCROLLABLE_CLASS, hasBulkActions.value);
 }
 
 watch(() => [snapshot.value.state?.nextOffset, snapshot.value.state?.loaded], updateObserver, {flush: 'post'});
@@ -155,44 +159,120 @@ onMounted(async() => {
 });
 onBeforeUnmount(() => {
   observer?.disconnect();
-  props.tab.scrollable.container.classList.remove(styles.bulkActionsScrollable);
+  props.tab.scrollable.container.classList.remove(BULK_ACTIONS_SCROLLABLE_CLASS);
   controller.value?.dispose();
   lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.community-pending-requests-tab(:class="styles.root" data-testid="community-pending-requests-tab" :data-ready="snapshot.state?.loaded ? 'true' : 'false'")
-  section.sidebar-left-section-container(v-if="snapshot.loadFailed && !snapshot.state?.loaded")
-    .sidebar-left-section
-      .community-empty
-        | {{ t('Community.RequestsLoadFailed') }}
-        button.btn-primary.btn-transparent(type="button" :disabled="snapshot.retrying" data-testid="community-pending-retry" @click="controller?.retry()")
-          | {{ t('Community.Retry') }}
-  section.sidebar-left-section-container(v-if="snapshot.state?.loaded")
-    .sidebar-left-section
-      .sidebar-left-section-name(v-if="snapshot.visibleRequests.length") {{ t('Community.PendingRequestsCount', [totalCount]) }}
-      .sidebar-left-section-caption.sidebar-left-section-content(v-if="snapshot.onlyAdminsCanAdd")
-        | {{ t('Community.PendingRequestsInfo') }}
-        | {{ ' ' }}
-        button.link-button(type="button" data-testid="community-pending-settings" @click="openSettings") {{ t('Community.ChangeSettings') }}
-      .sidebar-left-section-content(data-testid="community-pending-rows")
-        CommunityPendingRequestRow(
-          v-for="request in snapshot.visibleRequests"
-          :key="getPeerId(request.peer)"
-          :request="request"
-          :disabled="snapshot.bulkWorking"
-          :middleware="tab.middleware"
-          :peers-adapter="peersAdapter"
-          @activate="openRequest"
-          @apply="controller?.stage"
-        )
-        .community-empty(v-if="!snapshot.visibleRequests.length") {{ t('Community.NoPendingRequests') }}
-        div(ref="loadMoreSentinel" :class="styles.loadMoreSentinel" aria-hidden="true")
+DsStack.community-pending-requests-tab(
+  gap="sm"
+  data-testid="community-pending-requests-tab"
+  :data-ready="snapshot.state?.loaded ? 'true' : 'false'"
+)
+  DsSection(v-if="snapshot.loadFailed && !snapshot.state?.loaded" variant="card")
+    DsStack.community-empty(gap="md" align="center")
+      span {{ t('Community.RequestsLoadFailed') }}
+      DsButton(
+        variant="ghost"
+        size="sm"
+        :disabled="snapshot.retrying"
+        test-id="community-pending-retry"
+        @click="controller?.retry()"
+      ) {{ t('Community.Retry') }}
+  DsSection(
+    v-if="snapshot.state?.loaded"
+    :title="snapshot.visibleRequests.length ? t('Community.PendingRequestsCount', [totalCount]) : ''"
+    variant="card"
+    gap="xs"
+  )
+    p.community-pending-caption(v-if="snapshot.onlyAdminsCanAdd")
+      | {{ t('Community.PendingRequestsInfo') }}
+      | {{ ' ' }}
+      button.community-caption-action(type="button" data-testid="community-pending-settings" @click="openSettings") {{ t('Community.ChangeSettings') }}
+    DsStack(gap="none" data-testid="community-pending-rows")
+      CommunityPendingRequestRow(
+        v-for="request in snapshot.visibleRequests"
+        :key="getPeerId(request.peer)"
+        :request="request"
+        :disabled="snapshot.bulkWorking"
+        :middleware="tab.middleware"
+        :peers-adapter="peersAdapter"
+        @activate="openRequest"
+        @apply="controller?.stage"
+      )
+      .community-empty(v-if="!snapshot.visibleRequests.length") {{ t('Community.NoPendingRequests') }}
+      .community-load-more-sentinel(ref="loadMoreSentinel" aria-hidden="true")
   Teleport(:to="tab.container")
-    div(v-if="hasBulkActions" :class="styles.stickyBulkActions" data-testid="community-pending-bulk-actions")
-      button(:class="[styles.bulkAction, styles.bulkActionUppercase, styles.danger, 'text-bold']" type="button" :disabled="snapshot.bulkWorking" data-testid="community-pending-decline-all" @click="controller?.applyAll(true)")
-        | {{ t('Community.DeclineAll') }}
-      button(:class="styles.bulkAction" type="button" :disabled="snapshot.bulkWorking" data-testid="community-pending-add-all" @click="controller?.applyAll(false)")
-        | {{ t('Community.AddAll') }}
+    DsStack.community-sticky-bulk-actions(
+      v-if="hasBulkActions"
+      direction="row"
+      gap="sm"
+      data-testid="community-pending-bulk-actions"
+    )
+      DsButton.community-bulk-action.community-bulk-action-uppercase.text-bold(
+        variant="danger"
+        size="md"
+        :disabled="snapshot.bulkWorking"
+        test-id="community-pending-decline-all"
+        @click="controller?.applyAll(true)"
+      ) {{ t('Community.DeclineAll') }}
+      DsButton.community-bulk-action(
+        variant="primary"
+        size="md"
+        :disabled="snapshot.bulkWorking"
+        test-id="community-pending-add-all"
+        @click="controller?.applyAll(false)"
+      ) {{ t('Community.AddAll') }}
 </template>
+
+<style scoped>
+.community-pending-requests-tab {
+  min-height: 100%;
+}
+
+.community-pending-caption {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+}
+
+.community-caption-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.community-load-more-sentinel {
+  height: var(--ds-space-px);
+}
+
+.community-sticky-bulk-actions {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  inset-inline: 0;
+  padding: var(--ds-space-3);
+  border-top: var(--ds-border);
+  background: var(--surface-color);
+}
+
+.community-bulk-action {
+  flex: 1;
+  justify-content: center;
+}
+
+.community-bulk-action-uppercase {
+  text-transform: uppercase;
+}
+
+:global(.community-pending-bulk-actions-scrollable) {
+  bottom: calc(var(--ds-space-13-5) + var(--ds-space-6) + var(--ds-space-px));
+  height: auto;
+}
+</style>

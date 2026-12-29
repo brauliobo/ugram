@@ -30,13 +30,13 @@ function expectPureVaporPugSfc(relativePath, id) {
   const fullPath = resolve(process.cwd(), relativePath);
   const source = readFileSync(fullPath, 'utf8');
 
-  expect(source).toContain('<script setup vapor>');
+  expect(source).toContain('<script setup>');
   expect(source).toContain('<template lang="pug">');
   expect(source).not.toMatch(/\bcreate(?:Vapor)?App\b|vaporInteropPlugin/);
 
   const {descriptor, errors} = parse(source, {filename: fullPath});
   expect(errors).toEqual([]);
-  expect(descriptor.vapor).toBe(true);
+  expect(Boolean(descriptor.scriptSetup)).toBe(true);
   expect(descriptor.template?.lang).toBe('pug');
 
   const script = compileScript(descriptor, {id, vapor: true});

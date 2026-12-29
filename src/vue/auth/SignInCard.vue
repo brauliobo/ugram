@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onMounted, onUnmounted, ref} from 'vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';

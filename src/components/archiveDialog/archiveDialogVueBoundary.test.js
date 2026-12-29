@@ -12,7 +12,7 @@ describe('archive dialog native boundary', () => {
 
     expect(owner).not.toMatch(/solid-js|defineSolidElement|renderComponent|mountVue\(/);
     expect(owner).toContain('VueRegionMode.PURE_VAPOR');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('<template lang="pug">');
   });
 

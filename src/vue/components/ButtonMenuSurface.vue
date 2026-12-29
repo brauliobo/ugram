@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted} from 'vue';
 import contextMenuController from '@helpers/contextMenuController';
 import cancelEvent from '@helpers/dom/cancelEvent';

@@ -1,11 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {toastNew} from '@components/toast';
-import styles from './translate.module.scss';
-import bodyStyles from './bodyContent.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {createTranslatePopupModel} from './translatePopupController';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -74,36 +76,148 @@ onBeforeUnmount(() => {
   unsubscribeI18n();
   model.dispose();
 });
-
-const closeIcon = getIconContent('close');
-const copyIcon = getIconContent('copy');
 </script>
 
 <template lang="pug">
-div(:class="[styles.popup, 'translate-popup']" data-testid="translate-popup")
-  div(:class="[styles.container, 'popup-container']" role="dialog" aria-modal="true")
-    header(:class="styles.header")
-      button.btn-icon.popup-close(type="button" :aria-label="i18n.t('Close')" @click="close")
-        span.tgico(aria-hidden="true") {{ closeIcon }}
-      h2.popup-title {{ title }}
-    div(:class="bodyStyles.bodyContent")
-      div(:class="bodyStyles.scrollable")
-        section(:class="bodyStyles.card")
-          div(:class="bodyStyles.contentPadding")
-            h3(:class="bodyStyles.sectionTitle") {{ originalTitle }}
-            div(:class="bodyStyles.richText" ref="originalContent" @click="handleContentClick")
-          div(:class="bodyStyles.divider")
-          div(:class="bodyStyles.contentPadding")
-            div(:class="bodyStyles.resultHeader")
-              h3(:class="bodyStyles.sectionTitle") {{ resultTitle }}
-              button.btn-icon(:class="bodyStyles.copyButton" type="button" :disabled="!snapshot.translation || snapshot.loading" :aria-label="i18n.t('Copy')" @click="copyTranslation")
-                span.tgico(aria-hidden="true") {{ copyIcon }}
-            button(:class="bodyStyles.languageButton" type="button" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
-            div(v-if="languageOpen" :class="bodyStyles.languageMenu" role="listbox")
-              button(v-for="language in languages" :key="language.value" type="button" role="option" :aria-selected="language.value === snapshot.language" @click="selectLanguage(language.value)") {{ language.label }}
-            div(:class="bodyStyles.richText" ref="translationContent" @click="handleContentClick")
-            div(v-if="snapshot.loading" :class="bodyStyles.loading" role="status") {{ i18n.t('Loading') }}
-            div(v-if="snapshot.error" :class="bodyStyles.error" role="alert") {{ i18n.t('Translate.Error') }}
-      div(:class="bodyStyles.footerButtons")
-        button.btn-primary(:class="bodyStyles.okButton" type="button" @click="close") {{ i18n.t('OK') }}
+.translate-popup(data-testid="translate-popup")
+  DsPopupLayout.popup-container.translate-container(
+    role="dialog"
+    aria-modal="true"
+    gap="sm"
+  )
+    template(#header="")
+      header.translate-header
+        button.btn-icon.popup-close(type="button" :aria-label="i18n.t('Close')" @click="close")
+          DsIcon(name="close" size="lg")
+        h2.popup-title {{ title }}
+    DsSection.translate-card(variant="card" :padded="false")
+      .translate-section
+        h3.translate-section-title {{ originalTitle }}
+        .translate-rich-text(ref="originalContent" @click="handleContentClick")
+      .translate-divider
+      .translate-section
+        DsStack(direction="row" align="center" justify="between" gap="sm")
+          h3.translate-section-title {{ resultTitle }}
+          button.btn-icon.translate-copy(
+            type="button"
+            :disabled="!snapshot.translation || snapshot.loading"
+            :aria-label="i18n.t('Copy')"
+            @click="copyTranslation"
+          )
+            DsIcon(name="copy" size="md")
+        button.translate-language-button(type="button" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
+        .translate-language-menu(v-if="languageOpen" role="listbox")
+          button(
+            v-for="language in languages"
+            :key="language.value"
+            type="button"
+            role="option"
+            :aria-selected="language.value === snapshot.language"
+            @click="selectLanguage(language.value)"
+          ) {{ language.label }}
+        .translate-rich-text(ref="translationContent" @click="handleContentClick")
+        .translate-loading(v-if="snapshot.loading" role="status") {{ i18n.t('Loading') }}
+        .translate-error(v-if="snapshot.error" role="alert") {{ i18n.t('Translate.Error') }}
+    template(#footer="")
+      DsButton.translate-ok(variant="primary" size="lg" full-width @click="close") {{ i18n.t('OK') }}
 </template>
+
+<style scoped>
+.translate-popup {
+  --popup-min-width: var(--ds-size-400);
+  --popup-max-width: var(--ds-size-400);
+}
+
+.translate-container {
+  padding: 0 0 var(--ds-space-4);
+  max-height: min(var(--ds-size-800), 100%);
+}
+
+.translate-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-5) var(--ds-space-3-5);
+  margin-bottom: 0;
+}
+
+.translate-card {
+  margin-inline: var(--ds-space-3);
+  border-radius: var(--ds-radius-3xl);
+}
+
+.translate-section {
+  padding: var(--ds-space-2) var(--ds-space-4);
+}
+
+.translate-section-title {
+  margin: 0 0 var(--ds-space-2);
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.translate-rich-text {
+  min-height: var(--ds-space-6);
+  color: var(--primary-text-color);
+  font-size: var(--type-body-size);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.translate-divider {
+  height: var(--ds-space-px);
+  background: var(--border-color);
+}
+
+.translate-copy {
+  flex: 0 0 auto;
+}
+
+.translate-language-button {
+  margin: 0 0 var(--ds-space-2);
+  padding: 0;
+  border: 0;
+  color: var(--primary-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+.translate-language-menu {
+  display: grid;
+  max-height: var(--ds-size-192);
+  margin: 0 0 var(--ds-space-2);
+  overflow: auto;
+  border-radius: var(--ds-radius-lg);
+  background: var(--background-color);
+}
+
+.translate-language-menu button {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 0;
+  color: var(--primary-text-color);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.translate-language-menu button:hover,
+.translate-language-menu button[aria-selected='true'] {
+  background: var(--light-secondary-text-color);
+}
+
+.translate-loading,
+.translate-error {
+  padding: var(--ds-space-3) 0;
+  color: var(--secondary-text-color);
+}
+
+.translate-error {
+  color: var(--danger-color);
+}
+
+.translate-ok {
+  margin-inline: var(--ds-space-3);
+  border-radius: var(--ds-radius-pill);
+}
+</style>

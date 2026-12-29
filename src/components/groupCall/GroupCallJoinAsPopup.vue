@@ -1,9 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {getIconContent} from '@components/icon';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -90,9 +91,10 @@ section.group-call-join-as(data-testid="group-call-join-as-popup")
         strong {{ titleFor(peer) }}
         small(v-if="peer.status") {{ peer.status }}
       span.tgico.group-call-join-as__check(v-if="String(selectedPeerId) === String(peerId(peer))" aria-hidden="true") {{ getIconContent('check') }}
-  label.group-call-join-as__remember
-    input(type="checkbox" v-model="remember")
-    span {{ t('VoiceChat.JoinAs.Remember') }}
+  StandardCheckbox.group-call-join-as__remember(
+    v-model="remember"
+    :label="t('VoiceChat.JoinAs.Remember')"
+  )
   footer.group-call-join-as__footer
     button.btn-primary(type="button" :disabled="busy || selectedPeerId === undefined" @click="choose") {{ t('Continue') }}
 </template>

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import getPollCountryName from '@helpers/getPollCountryName';
@@ -6,6 +6,8 @@ import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constant
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CreatePollMediaAttachment from './CreatePollMediaAttachment.vue';
 import PollRichInput from './PollRichInput.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -58,6 +60,16 @@ const durationLabel = computed(() => {
   const hours = Math.round((limit?.duration || oneDayInSeconds) / oneHourInSeconds);
   return hours < 24 ? `${hours} h` : `${Math.round(hours / 24)} d`;
 });
+const pollDurationOptions = computed(() => [
+  ...durationOptions.map((duration) => ({
+    value: duration,
+    label: duration === state.value.timeLimit?.duration ? durationLabel.value : `${duration / oneHourInSeconds} h`
+  })),
+  {
+    value: 'custom',
+    label: state.value.timeLimit?.type === 'timestamp' ? durationLabel.value : t('Other')
+  }
+]);
 
 function updateText(field, value, entities) {
   model.updateText(field, value, entities);
@@ -89,12 +101,12 @@ function setAttachment(slot, attachment, index) {
   else model.update({[`${slot}Attachment`]: attachment});
 }
 
-function setDuration(event) {
-  if(event.target.value === 'custom') {
+function setDuration(value) {
+  if(value === 'custom') {
     poll.openCustomDuration();
     return;
   }
-  model.update({timeLimit: {type: 'duration', duration: +event.target.value}});
+  model.update({timeLimit: {type: 'duration', duration: +value}});
 }
 
 function submit() {
@@ -229,66 +241,118 @@ onBeforeUnmount(() => {
       p.create-poll__caption {{ optionsLeft ? t('NewPoll.OptionsLeft', [optionsLeft]) : t('NewPoll.MaxOptions') }}
     section.create-poll__section(aria-labelledby="poll-settings-heading")
       h3#poll-settings-heading.create-poll__section-title {{ t('Settings') }}
-      label.create-poll__setting(v-if="!model.isBroadcast")
+      StandardCheckbox.create-poll__setting(
+        v-if="!model.isBroadcast"
+        variant="toggle"
+        :align-right="true"
+        input-test-id="poll-show-who-voted"
+        :checked="state.showWhoVoted"
+        @change="model.toggle('showWhoVoted')"
+      )
         span
           strong {{ t('NewPoll.ShowWhoVoted') }}
           small {{ t('NewPoll.ShowWhoVotedSubtitle') }}
-        input(type="checkbox" data-testid="poll-show-who-voted" :checked="state.showWhoVoted" @change="model.toggle('showWhoVoted')")
-      label.create-poll__setting
+      StandardCheckbox.create-poll__setting(
+        variant="toggle"
+        :align-right="true"
+        input-test-id="poll-multiple-answers"
+        :checked="state.allowMultipleAnswers"
+        @change="model.toggle('allowMultipleAnswers')"
+      )
         span
           strong {{ t('NewPoll.AllowMultipleAnswers') }}
           small {{ t('NewPoll.AllowMultipleAnswersSubtitle') }}
-        input(type="checkbox" data-testid="poll-multiple-answers" :checked="state.allowMultipleAnswers" @change="model.toggle('allowMultipleAnswers')")
-      label.create-poll__setting(v-if="!model.isBroadcast" :class="{'is-disabled': state.hasCorrectAnswer || !state.showWhoVoted}")
+      StandardCheckbox.create-poll__setting(
+        v-if="!model.isBroadcast"
+        variant="toggle"
+        :align-right="true"
+        :checked="state.allowAddingOptions"
+        :disabled="state.hasCorrectAnswer || !state.showWhoVoted"
+        @change="model.toggle('allowAddingOptions')"
+      )
         span
           strong {{ t('NewPoll.AllowAddingOptions') }}
           small {{ t('NewPoll.AllowAddingOptionsSubtitle') }}
-        input(type="checkbox" :checked="state.allowAddingOptions" :disabled="state.hasCorrectAnswer || !state.showWhoVoted" @change="model.toggle('allowAddingOptions')")
-      label.create-poll__setting
+      StandardCheckbox.create-poll__setting(
+        variant="toggle"
+        :align-right="true"
+        :checked="state.allowRevoting"
+        :disabled="state.hasCorrectAnswer"
+        @change="model.toggle('allowRevoting')"
+      )
         span
           strong {{ t('NewPoll.AllowRevoting') }}
           small {{ t('NewPoll.AllowRevotingSubtitle') }}
-        input(type="checkbox" :checked="state.allowRevoting" :disabled="state.hasCorrectAnswer" @change="model.toggle('allowRevoting')")
-      label.create-poll__setting
+      StandardCheckbox.create-poll__setting(
+        variant="toggle"
+        :align-right="true"
+        :checked="state.shuffleOptions"
+        @change="model.toggle('shuffleOptions')"
+      )
         span
           strong {{ t('NewPoll.ShuffleOptions') }}
           small {{ t('NewPoll.ShuffleOptionsSubtitle') }}
-        input(type="checkbox" :checked="state.shuffleOptions" @change="model.toggle('shuffleOptions')")
-      label.create-poll__setting
+      StandardCheckbox.create-poll__setting(
+        variant="toggle"
+        :align-right="true"
+        input-test-id="poll-quiz"
+        :checked="state.hasCorrectAnswer"
+        @change="model.toggle('hasCorrectAnswer')"
+      )
         span
           strong {{ t('NewPoll.SetCorrectAnswer') }}
           small {{ t(state.allowMultipleAnswers ? 'NewPoll.SetMultipleCorrectAnswerSubtitle' : 'NewPoll.SetCorrectAnswerSubtitle') }}
-        input(type="checkbox" data-testid="poll-quiz" :checked="state.hasCorrectAnswer" @change="model.toggle('hasCorrectAnswer')")
       template(v-if="model.isBroadcast")
-        label.create-poll__setting
+        StandardCheckbox.create-poll__setting(
+          variant="toggle"
+          :align-right="true"
+          :checked="state.restrictToSubscribers"
+          @change="model.toggle('restrictToSubscribers')"
+        )
           span
             strong {{ t('NewPoll.RestrictToSubscribers') }}
             small {{ t('NewPoll.RestrictToSubscribersSubtitle') }}
-          input(type="checkbox" :checked="state.restrictToSubscribers" @change="model.toggle('restrictToSubscribers')")
-        label.create-poll__setting
+        StandardCheckbox.create-poll__setting(
+          variant="toggle"
+          :align-right="true"
+          :checked="state.limitByCountry"
+          @change="model.toggle('limitByCountry')"
+        )
           span
             strong {{ t('NewPoll.LimitByCountry') }}
             small {{ t('NewPoll.LimitByCountrySubtitle') }}
-          input(type="checkbox" :checked="state.limitByCountry" @change="model.toggle('limitByCountry')")
         button.create-poll__subrow(v-if="state.limitByCountry" ref="countries" type="button" @click="poll.openCountries()")
           span {{ t('NewPoll.AllowedCountries') }}
           strong {{ countryLabel }}
-      label.create-poll__setting
+      StandardCheckbox.create-poll__setting(
+        variant="toggle"
+        :align-right="true"
+        :checked="state.durationLimited"
+        @change="model.toggle('durationLimited')"
+      )
         span
           strong {{ t('NewPoll.LimitDuration') }}
           small {{ t('NewPoll.LimitDurationSubtitle') }}
-        input(type="checkbox" :checked="state.durationLimited" @change="model.toggle('durationLimited')")
       .create-poll__duration(v-if="state.durationLimited")
-        label
+        .create-poll__duration-row
           span {{ t('NewPoll.PollDuration') }}
-          select(data-testid="poll-duration" :value="state.timeLimit?.type === 'duration' ? state.timeLimit.duration : 'custom'" @change="setDuration")
-            option(v-for="duration in durationOptions" :key="duration" :value="duration") {{ duration === state.timeLimit?.duration ? durationLabel : `${duration / oneHourInSeconds} h` }}
-            option(value="custom") {{ state.timeLimit?.type === 'timestamp' ? durationLabel : t('Other') }}
-        label.create-poll__setting
+          StandardSelect(
+            select-test-id="poll-duration"
+            :model-value="state.timeLimit?.type === 'duration' ? state.timeLimit.duration : 'custom'"
+            :options="pollDurationOptions"
+            :aria-label="t('NewPoll.PollDuration')"
+            compact
+            @select="setDuration"
+          )
+        StandardCheckbox.create-poll__setting(
+          variant="toggle"
+          :align-right="true"
+          :checked="state.hideResults"
+          @change="model.toggle('hideResults')"
+        )
           span
             strong {{ t('NewPoll.HideResults') }}
             small {{ t('NewPoll.HideResultsSubtitle') }}
-          input(type="checkbox" :checked="state.hideResults" @change="model.toggle('hideResults')")
       .create-poll__quiz(v-if="state.hasCorrectAnswer")
         .create-poll__field-row
           label.create-poll__field
@@ -380,16 +444,6 @@ onBeforeUnmount(() => {
   color: var(--secondary-text-color);
 }
 
-.create-poll__duration select {
-  width: 100%;
-  min-height: var(--ds-space-11);
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--input-border-color, var(--border-color));
-  border-radius: var(--ds-radius-md-lg);
-  color: var(--primary-text-color);
-  background: var(--surface-color, var(--background-color));
-}
-
 .create-poll__field [aria-invalid="true"] {
   border-color: var(--danger-color);
 }
@@ -405,7 +459,7 @@ onBeforeUnmount(() => {
 .create-poll__option,
 .create-poll__setting,
 .create-poll__subrow,
-.create-poll__duration label {
+.create-poll__duration-row {
   display: flex;
   align-items: center;
   gap: var(--ds-space-2);
@@ -448,11 +502,6 @@ onBeforeUnmount(() => {
   color: var(--secondary-text-color);
 }
 
-.create-poll__setting input {
-  width: var(--ds-space-5);
-  height: var(--ds-space-5);
-}
-
 .create-poll__setting.is-disabled {
   opacity: .55;
 }
@@ -474,7 +523,7 @@ onBeforeUnmount(() => {
   border-inline-start: var(--ds-border-primary);
 }
 
-.create-poll__duration > label {
+.create-poll__duration-row {
   justify-content: space-between;
 }
 

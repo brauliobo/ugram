@@ -617,7 +617,7 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
       const source = readFileSync(abs, 'utf8');
       const {descriptor, errors} = parse(source, {filename: abs});
       expect(errors, rel).toEqual([]);
-      expect(descriptor.scriptSetup?.attrs?.vapor, rel).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), rel).toBe(true);
       expect(descriptor.template?.lang, rel).toBe('pug');
       const compiled = compileTemplate({
         filename: abs,

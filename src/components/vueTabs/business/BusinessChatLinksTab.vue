@@ -1,6 +1,5 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import {
@@ -14,7 +13,11 @@ import {
   formatChatLinkUrl,
   normalizeBusinessChatLinksResult
 } from '@components/vueTabs/business/businessModel';
-import styles from '@components/vueTabs/business/businessTabs.module.scss';
+import DsBadge from '@/vue/common/DsBadge.vue';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -170,96 +173,184 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.tabRoot" data-testid="business-chat-links-tab")
-  .sidebar-left-section-container(data-testid="business-chat-links-form")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") {{ editingSlug ? t('Edit') : t('CreateNewLink') }}
-          div(:class="styles.sectionBody")
-            div(:class="styles.fieldGroup")
-              label(:class="styles.label" for="business-chat-link-title") {{ t('LinkNameHint') }}
-              input#business-chat-link-title(
-                type="text"
-                :class="styles.input"
-                :value="formTitle"
-                placeholder="e.g. Support inquiry"
-                data-testid="business-chat-link-title-input"
-                @input="formTitle = $event.target.value"
-              )
-            div(:class="styles.fieldGroup")
-              label(:class="styles.label" for="business-chat-link-message") {{ t('Message') }}
-              textarea#business-chat-link-message(
-                :class="styles.textarea"
-                :value="formMessage"
-                placeholder="Pre-filled message when someone opens this link"
-                data-testid="business-chat-link-message-input"
-                @input="formMessage = $event.target.value"
-              )
-            div(v-if="errorText" :class="styles.errorMessage" data-testid="business-chat-links-error") {{ errorText }}
-            div(:class="styles.actionsRow")
-              button(
-                type="button"
-                :class="styles.primaryBtn"
-                :disabled="busy"
-                data-testid="business-chat-link-submit"
-                @click="submitLink"
-              ) {{ editingSlug ? t('Save') : t('Create') }}
-              button(
-                v-if="editingSlug"
-                type="button"
-                :class="styles.secondaryBtn"
-                data-testid="business-chat-link-cancel"
-                @click="resetForm"
-              ) {{ t('Cancel') }}
+DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
+  DsSection(
+    :title="editingSlug ? t('Edit') : t('CreateNewLink')"
+    variant="card"
+    gap="md"
+    data-testid="business-chat-links-form"
+  )
+    DsStack(gap="xs")
+      label.business-label(for="business-chat-link-title") {{ t('LinkNameHint') }}
+      input#business-chat-link-title.business-input(
+        type="text"
+        :value="formTitle"
+        placeholder="e.g. Support inquiry"
+        data-testid="business-chat-link-title-input"
+        @input="formTitle = $event.target.value"
+      )
+    DsStack(gap="xs")
+      label.business-label(for="business-chat-link-message") {{ t('Message') }}
+      StandardTextarea(
+        input-id="business-chat-link-message"
+        input-test-id="business-chat-link-message-input"
+        :model-value="formMessage"
+        placeholder="Pre-filled message when someone opens this link"
+        :aria-label="t('Message')"
+        variant="plain"
+        @update:model-value="formMessage = $event"
+      )
+    .business-error-message(v-if="errorText" data-testid="business-chat-links-error") {{ errorText }}
+    DsStack(direction="row" gap="sm" align="center" wrap)
+      DsButton(
+        variant="primary"
+        size="sm"
+        :disabled="busy"
+        test-id="business-chat-link-submit"
+        @click="submitLink"
+      ) {{ editingSlug ? t('Save') : t('Create') }}
+      DsButton(
+        v-if="editingSlug"
+        variant="secondary"
+        size="sm"
+        test-id="business-chat-link-cancel"
+        @click="resetForm"
+      ) {{ t('Cancel') }}
 
-  .sidebar-left-section-container(data-testid="business-chat-links-list")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") Chat Links ({{ links.length }})
-          div(:class="styles.sectionBody")
-            div(v-if="loading" :class="styles.emptyState" data-testid="business-chat-links-loading") {{ t('Loading') }}
-            div(v-else-if="!links.length" :class="styles.emptyState" data-testid="business-chat-links-empty") {{ t('SearchEmptyViewTitle') }}
+  DsSection(
+    :title="`Chat Links (${links.length})`"
+    variant="card"
+    gap="md"
+    data-testid="business-chat-links-list"
+  )
+    .business-empty-state(v-if="loading" data-testid="business-chat-links-loading") {{ t('Loading') }}
+    .business-empty-state(v-else-if="!links.length" data-testid="business-chat-links-empty") {{ t('SearchEmptyViewTitle') }}
 
-            div(
-              v-for="item in links"
-              :key="item.link"
-              :class="styles.itemCard"
-              :data-testid="'business-chat-link-item-' + linkSlug(item)"
-            )
-              div(:class="styles.itemHeader")
-                div(:class="styles.itemMeta")
-                  div(:class="styles.itemTitle") {{ item.title || linkUrl(item) }}
-                  div(:class="styles.itemCode" :data-testid="'business-chat-link-url-' + linkSlug(item)") {{ linkUrl(item) }}
-                  div(v-if="item.message" :class="styles.itemSubtitle") {{ item.message }}
-                span(:class="styles.badge" :data-testid="'business-chat-link-views-' + linkSlug(item)") {{ t('Views', [String(item.views || 0)]) }}
+    DsSection.business-item-card(
+      v-for="item in links"
+      :key="item.link"
+      variant="subtle"
+      gap="sm"
+      :data-testid="'business-chat-link-item-' + linkSlug(item)"
+    )
+      DsStack(direction="row" gap="sm" align="start" justify="between")
+        DsStack.business-item-meta(gap="xs")
+          .business-item-title {{ item.title || linkUrl(item) }}
+          .business-item-code(:data-testid="'business-chat-link-url-' + linkSlug(item)") {{ linkUrl(item) }}
+          .business-item-subtitle(v-if="item.message") {{ item.message }}
+        DsBadge(
+          tone="accent"
+          compact
+          :test-id="'business-chat-link-views-' + linkSlug(item)"
+          :text="t('Views', [String(item.views || 0)])"
+        )
 
-              div(:class="styles.actionsRow")
-                button(
-                  type="button"
-                  :class="styles.secondaryBtn"
-                  :data-testid="'business-chat-link-copy-' + linkSlug(item)"
-                  @click="copyLink(item)"
-                )
-                  span.tgico {{ getIconContent('copy') }}
-                  | {{ t('CopyLink') }}
-                button(
-                  type="button"
-                  :class="styles.secondaryBtn"
-                  :disabled="busy"
-                  :data-testid="'business-chat-link-edit-' + linkSlug(item)"
-                  @click="startEdit(item)"
-                )
-                  span.tgico {{ getIconContent('edit') }}
-                  | {{ t('Edit') }}
-                button(
-                  type="button"
-                  :class="styles.dangerBtn"
-                  :disabled="busy"
-                  :data-testid="'business-chat-link-delete-' + linkSlug(item)"
-                  @click="deleteLink(item)"
-                )
-                  span.tgico {{ getIconContent('delete') }}
-                  | {{ t('DeleteLink') }}
+      DsStack(direction="row" gap="sm" align="center" wrap)
+        DsButton(
+          variant="secondary"
+          size="sm"
+          icon="copy"
+          :test-id="'business-chat-link-copy-' + linkSlug(item)"
+          @click="copyLink(item)"
+        ) {{ t('CopyLink') }}
+        DsButton(
+          variant="secondary"
+          size="sm"
+          icon="edit"
+          :disabled="busy"
+          :test-id="'business-chat-link-edit-' + linkSlug(item)"
+          @click="startEdit(item)"
+        ) {{ t('Edit') }}
+        DsButton(
+          variant="danger"
+          size="sm"
+          icon="delete"
+          :disabled="busy"
+          :test-id="'business-chat-link-delete-' + linkSlug(item)"
+          @click="deleteLink(item)"
+        ) {{ t('DeleteLink') }}
 </template>
+
+<style scoped>
+.business-chat-links-tab {
+  padding-bottom: var(--ds-space-8);
+}
+
+.business-label {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+}
+
+.business-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-border-input);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-normal);
+  font-family: inherit;
+  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.business-input:focus {
+  outline: none;
+  border-color: var(--ds-accent-telegram);
+  box-shadow: var(--ds-ring-accent);
+}
+
+.business-error-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-danger-subtle);
+  color: var(--ds-danger);
+}
+
+.business-empty-state {
+  padding: var(--ds-space-4);
+  text-align: center;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
+
+.business-item-card {
+  border: var(--ds-border-subtle-line);
+}
+
+.business-item-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.business-item-title {
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-snug);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.business-item-code {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-text-sm);
+  color: var(--ds-accent-telegram);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.business-item-subtitle {
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  color: var(--ds-text-secondary);
+  word-break: break-word;
+}
+</style>

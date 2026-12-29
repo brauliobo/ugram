@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import MediaEditorAdjustmentsTab from '@/vue/mediaEditor/MediaEditorAdjustmentsTab.vue';
 import MediaEditorBrushTab from '@/vue/mediaEditor/MediaEditorBrushTab.vue';

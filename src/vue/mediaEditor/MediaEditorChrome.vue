@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import MediaEditorFinishButton from '@/vue/mediaEditor/MediaEditorFinishButton.vue';
 import MediaEditorToolbar from '@/vue/mediaEditor/MediaEditorToolbar.vue';

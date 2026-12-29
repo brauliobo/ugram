@@ -1,8 +1,7 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import PendingSuggestion from '@components/sidebarLeft/PendingSuggestion.vue';
 import {mountChatAutomationConnectionReview} from '@components/sidebarLeft/chatAutomationConnectionReview';
-import styles from '@components/sidebarLeft/pendingSuggestion.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}});
 const snapshot = ref(props.controller.getSnapshot());
@@ -52,6 +51,17 @@ onBeforeUnmount(() => {
 <template lang="pug">
 template(v-if="genericKind")
   PendingSuggestion(:controller="controller" :kind="snapshot.kind")
-div(v-else-if="snapshot.kind === 'bot'" ref="reviewHost" :class="styles.suggestionContainer")
-div(v-else-if="snapshot.kind === 'birthdayContacts' || snapshot.kind === 'birthdaySetup'" ref="birthdayHost" :class="styles.suggestionContainer")
+.pending-suggestion-host(v-else-if="snapshot.kind === 'bot'" ref="reviewHost")
+.pending-suggestion-host(v-else-if="snapshot.kind === 'birthdayContacts' || snapshot.kind === 'birthdaySetup'" ref="birthdayHost")
 </template>
+
+<style scoped>
+.pending-suggestion-host {
+  overflow: hidden;
+  margin: var(--ds-space-2);
+}
+
+:global(.has-vertical-folders) .pending-suggestion-host {
+  margin-bottom: 0;
+}
+</style>

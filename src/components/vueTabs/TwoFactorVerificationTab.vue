@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, ref} from 'vue';
+<script setup>import {computed, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {toastNew} from '@components/toast';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, shallowRef} from 'vue';
 import MediaEditorStickerMedia from '@/vue/mediaEditor/MediaEditorStickerMedia.vue';
 

@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
 import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';

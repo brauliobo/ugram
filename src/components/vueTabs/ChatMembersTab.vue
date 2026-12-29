@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -9,6 +9,7 @@ import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createChatMembersController, getChatMemberActions} from '@components/vueTabs/chatMembersModel';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import {appImManager} from '@lib/appImManagerInstance';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
   chatId: {type: [String, Number], required: true},
@@ -100,8 +101,7 @@ async function onAction(action, row) {
   }
 }
 
-async function onHideMembersChange(event) {
-  const checked = event.currentTarget.checked;
+async function onHideMembersChange(checked) {
   participantsHidden.value = checked;
   if(checked === initialParticipantsHidden.value) return;
   isTogglingHidden.value = true;
@@ -176,19 +176,18 @@ onBeforeUnmount(() => {
     @activate="(row) => openPeer(row.peerId)"
   )
   section.chat-members-hide-section(v-if="canHideMembers" data-testid="chat-members-hide-section")
-    label.chat-members-hide-row
+    StandardCheckbox.chat-members-hide-row(
+      variant="toggle"
+      :align-right="true"
+      :checked="participantsHidden"
+      input-test-id="chat-members-hide-members"
+      :disabled="isTogglingHidden"
+      @change="onHideMembersChange"
+    )
       span.tgico.tgico-hide(aria-hidden="true")
       span.chat-members-hide-copy
         strong {{ t('ChannelHideMembers') }}
         small {{ t('ChannelHideMembersInfo') }}
-      input(
-        v-model="participantsHidden"
-        type="checkbox"
-        role="switch"
-        data-testid="chat-members-hide-members"
-        :disabled="isTogglingHidden"
-        @change="onHideMembersChange"
-      )
   button.chat-members-add.btn-circle.btn-corner.z-depth-1(
     v-if="canAddMembers"
     type="button"

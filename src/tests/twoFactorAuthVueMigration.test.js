@@ -14,7 +14,7 @@ describe('2FA/password Vue migration', () => {
     it('keeps every AppTwoFactorAuth screen in a Pug Vue SFC boundary', () => {
         screens.forEach((screen) => {
             const source = readFileSync(resolve(process.cwd(), 'src/components/vueTabs', screen), 'utf8');
-            expect(source, screen).toMatch(/<script setup(?: vapor)?>/);
+            expect(source, screen).toMatch(/<script setup>/);
             expect(source, screen).toContain('<template lang="pug">');
             expect(source, screen).not.toContain('solid-js');
             expect(source, screen).not.toContain('scaffoldSolidJSTab');

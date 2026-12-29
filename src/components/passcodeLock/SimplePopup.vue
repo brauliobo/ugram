@@ -1,8 +1,9 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
-import styles from '@components/passcodeLock/simplePopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 
 const props = defineProps({
   confirmButtonContent: {type: String, required: true},
@@ -47,9 +48,8 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 Teleport(to="body")
-  .popup.popup-peer.popup-confirmation.active(
+  .popup.popup-peer.popup-confirmation.active.simple-popup(
     v-if="visible"
-    :class="styles.Popup"
     role="dialog"
     aria-modal="true"
     :aria-label="title"
@@ -57,10 +57,24 @@ Teleport(to="body")
     @click="onBackdrop"
   )
     .popup-container
-      .popup-header
-        .popup-title {{ title }}
-      .popup-description {{ description }}
-      .popup-buttons
-        button.popup-button.btn.danger(type="button" data-testid="passcode-logout-confirm" @click="emit('confirm')") {{ confirmButtonContent }}
-        button.popup-button.btn.primary(ref="cancel" type="button" @click="emit('close')") {{ t('Cancel') }}
+      DsPopupLayout(:title="title" :scrollable="false" gap="md")
+        .popup-description {{ description }}
+        template(#footer)
+          .popup-buttons
+            DsButton.popup-button(
+              variant="danger"
+              test-id="passcode-logout-confirm"
+              @click="emit('confirm')"
+            ) {{ confirmButtonContent }}
+            button.popup-button.btn.primary(
+              ref="cancel"
+              type="button"
+              @click="emit('close')"
+            ) {{ t('Cancel') }}
 </template>
+
+<style scoped>
+.simple-popup {
+  z-index: calc(var(--passcode-lock-screen-z-index, 100000) + 1);
+}
+</style>

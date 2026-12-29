@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ProgressivePreloader from '@components/preloader';
 import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';

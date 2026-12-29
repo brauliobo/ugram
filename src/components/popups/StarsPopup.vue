@@ -1,10 +1,14 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {getIconContent} from '@components/icon';
-import styles from './starsPopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -27,27 +31,111 @@ function choose(option) {
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="stars-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.illustration" aria-hidden="true") ⭐
-  h2(:class="styles.title") {{ t(titleKey, needed ? [numberThousandSplitterForStars(needed)] : undefined) }}
-  p(:class="styles.subtitle") {{ t(subtitleKey) }}
-  div(:class="styles.balance")
-    span {{ t('StarsBalance') }}
-    strong {{ numberThousandSplitterForStars(balance) }} ★
-  div(v-if="props.popupProps.loading" :class="styles.loading" role="status") {{ t('Loading') }}
-  section(v-else :class="styles.section")
-    h3 {{ t('StarsTopUp') }}
-    div(:class="styles.grid")
-      button(v-for="option in visibleOptions" :key="String(option.stars)" type="button" :class="styles.option" @click="choose(option)")
-        strong +{{ numberThousandSplitterForStars(option.stars) }} ★
-        small {{ formatCurrencyPlain(option.amount, option.currency) }}
-    button(v-if="visibleOptions.length < options.length" type="button" :class="styles.more" @click="expanded = !expanded") {{ t(expanded ? 'ShowLess' : 'ShowMoreOptions') }}
+DsPopupLayout.stars-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="stars-popup-content"
+)
+  template(#header="")
+    DsStack(direction="row" justify="end" full-width)
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+  DsStack(direction="column" align="center" gap="md" full-width)
+    .stars-popup-illustration(aria-hidden="true") ⭐
+    h2.stars-popup-title {{ t(titleKey, needed ? [numberThousandSplitterForStars(needed)] : undefined) }}
+    p.stars-popup-subtitle {{ t(subtitleKey) }}
+    DsSection.stars-popup-balance(variant="subtle" :padded="false" gap="none")
+      DsRow(compact :title="t('StarsBalance')" :value="`${numberThousandSplitterForStars(balance)} ★`")
+    DsStack.stars-popup-loading(v-if="props.popupProps.loading" align="center" justify="center" role="status") {{ t('Loading') }}
+    DsSection.stars-popup-section(v-else="" variant="plain" :padded="false" :title="t('StarsTopUp')" gap="sm")
+      DsGrid(:columns="2" gap="sm")
+        button.stars-popup-option(
+          v-for="option in visibleOptions"
+          :key="String(option.stars)"
+          type="button"
+          @click="choose(option)"
+        )
+          strong +{{ numberThousandSplitterForStars(option.stars) }} ★
+          small.stars-popup-option-price {{ formatCurrencyPlain(option.amount, option.currency) }}
+      DsButton(
+        v-if="visibleOptions.length < options.length"
+        variant="ghost"
+        full-width
+        @click="expanded = !expanded"
+      ) {{ t(expanded ? 'ShowLess' : 'ShowMoreOptions') }}
 </template>
+
+<style scoped>
+.stars-popup {
+  width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+  text-align: center;
+}
+
+.stars-popup-illustration {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-112);
+  height: var(--ds-size-112);
+  border-radius: var(--ds-radius-round);
+  background: var(--ds-surface-subtle);
+  font-size: var(--ds-text-7xl);
+}
+
+.stars-popup-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.stars-popup-subtitle {
+  margin: 0 auto;
+  max-width: var(--ds-size-384);
+  color: var(--secondary-text-color);
+  line-height: 1.45;
+}
+
+.stars-popup-balance {
+  text-align: start;
+}
+
+.stars-popup-section {
+  text-align: start;
+}
+
+.stars-popup-option {
+  display: grid;
+  gap: var(--ds-space-1);
+  place-items: center;
+  min-height: var(--ds-space-16);
+  padding: var(--ds-space-3);
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-subtle);
+  color: var(--primary-text-color);
+  cursor: pointer;
+}
+
+.stars-popup-option:hover {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+}
+
+.stars-popup-option-price {
+  color: var(--secondary-text-color);
+}
+
+.stars-popup-loading {
+  min-height: var(--ds-size-160);
+  color: var(--secondary-text-color);
+}
+</style>

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount} from 'vue';
 import RtmpData from './RtmpData.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

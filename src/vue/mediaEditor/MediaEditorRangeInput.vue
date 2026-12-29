@@ -1,7 +1,8 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import {hexaToHsla} from '@helpers/color';
 import clamp from '@helpers/number/clamp';
+import StandardRange from '@/vue/common/StandardRange.vue';
 
 const props = defineProps({
   color: {type: String, default: undefined},
@@ -26,9 +27,9 @@ const inputStyle = computed(() => ({
   '--w': `${Math.abs(props.modelValue - Math.max(0, props.min)) / (props.max - props.min) * 100}%`
 }));
 
-function onInput(event) {
+function onInput(value) {
   if(previousValue === undefined) previousValue = props.modelValue;
-  emit('update:modelValue', clamp(event.currentTarget.valueAsNumber, props.min, props.max));
+  emit('update:modelValue', clamp(Number(value), props.min, props.max));
 }
 function onChange() {
   emit('changeFinish', previousValue, props.modelValue);
@@ -45,13 +46,12 @@ function onChange() {
     .media-editor__range-input-label {{ label }}
     output.media-editor__range-input-value {{ modelValue }}
   .media-editor__range-input-wrapper
-    input(
-      type="range"
+    StandardRange(
       :aria-label="label"
       :min="min"
       :max="max"
       :step="step"
-      :value="modelValue"
+      :model-value="modelValue"
       @input="onInput"
       @change="onChange"
     )

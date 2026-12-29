@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerTitle from '@components/wrappers/getPeerTitle';

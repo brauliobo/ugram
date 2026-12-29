@@ -1,9 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getDaysPerMonthForYear, getMonths, numberOfDaysEachMonth} from '@helpers/date';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
-import styles from './birthdayPopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const MIN_YEAR = 1900;
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -16,6 +20,7 @@ const year = ref(initialDate.value.year ? String(initialDate.value.year) : '');
 const saving = ref(false);
 const today = new Date();
 const months = getMonths();
+const monthOptions = computed(() => months.map((name, index) => ({value: index + 1, label: name})));
 const titleKey = computed(() => props.popupProps.suggestForPeer ? 'BirthdayPopup.TitleForPeer' : 'BirthdayPopup.Title');
 const isContactsOnly = computed(() => props.popupProps.isContactsOnly);
 const daysInMonth = computed(() => {
@@ -83,38 +88,125 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
-const nextIcon = getIconContent('next');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="birthday-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.illustration" aria-hidden="true") 🎂
-  h2(:class="styles.title") {{ t(titleKey, props.popupProps.suggestForPeer ? [props.popupProps.peerTitle] : undefined) }}
-  form(:class="styles.form" @submit.prevent="save(false)")
-    div(:class="styles.datePicker")
-      label(:class="styles.field")
+DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
+  template(#header="")
+    DsStack(direction="row" justify="end")
+      button.btn-icon.birthday-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
+        DsIcon(name="close" size="lg")
+  .birthday-illustration(aria-hidden="true") 🎂
+  h2.birthday-title {{ t(titleKey, props.popupProps.suggestForPeer ? [props.popupProps.peerTitle] : undefined) }}
+  form.birthday-form(@submit.prevent="save(false)")
+    DsGrid.birthday-date-picker(columns=".8fr 1.4fr 1fr" gap="md")
+      label.birthday-field
         span {{ t('BirthdayPopup.Day') }}
         input(data-testid="birthday-popup-day" v-model="day" inputmode="numeric" maxlength="2" @input="clampDay")
-      label(:class="styles.field")
+      label.birthday-field
         span {{ t('BirthdayPopup.Month') }}
-        select(v-model="month" data-testid="birthday-popup-month" @change="changeMonth(month)")
-          option(value="") {{ t('BirthdayPopup.Month') }}
-          option(v-for="(name, index) in months" :key="name" :value="index + 1") {{ name }}
-      label(:class="styles.field")
+        StandardSelect(
+          select-test-id="birthday-popup-month"
+          :model-value="month"
+          :options="monthOptions"
+          :placeholder="t('BirthdayPopup.Month')"
+          :aria-label="t('BirthdayPopup.Month')"
+          full-width
+          @update:model-value="changeMonth"
+        )
+      label.birthday-field
         span {{ t('BirthdayPopup.Year') }}
         input(v-model="year" inputmode="numeric" maxlength="4" @input="clampYear" @blur="clearIncompleteYear")
-    p(v-if="!props.popupProps.suggestForPeer" :class="styles.privacy")
+    p.birthday-privacy(v-if="!props.popupProps.suggestForPeer")
       span {{ t(isContactsOnly ? 'BirthdayPopup.OnlyContacts' : 'BirthdayPopup.Choose') }}
-      button(type="button" :class="styles.privacyLink" @click="openPrivacy")
+      DsButton.birthday-privacy-link(variant="ghost" size="sm" @click="openPrivacy")
         span {{ t(isContactsOnly ? 'BirthdayPopup.OnlyContactsLink' : 'BirthdayPopup.ChooseLink') }}
-        span.tgico(aria-hidden="true") {{ nextIcon }}
-    footer(:class="styles.footer")
-      button(v-if="props.popupProps.fromSuggestion && initialDate.year" type="button" class="btn-secondary" @click="hideYear") {{ t('BirthdayPopup.HideYear') }}
-      button(v-if="props.popupProps.fromProfile && props.popupProps.initialDate" type="button" class="btn-secondary" :disabled="saving" @click="save(true)") {{ t('BirthdayPopup.Remove') }}
-      button.btn-primary(type="submit" :disabled="!canSave") {{ t(props.popupProps.fromSuggestion ? 'BirthdayPopup.SaveFromSuggestion' : props.popupProps.suggestForPeer ? 'BirthdayPopup.Suggest' : 'Save') }}
+        DsIcon(name="next" size="sm")
+    DsStack.birthday-footer(direction="row" justify="end" gap="md" wrap)
+      DsButton(v-if="props.popupProps.fromSuggestion && initialDate.year" variant="secondary" @click="hideYear") {{ t('BirthdayPopup.HideYear') }}
+      DsButton(v-if="props.popupProps.fromProfile && props.popupProps.initialDate" variant="secondary" :disabled="saving" @click="save(true)") {{ t('BirthdayPopup.Remove') }}
+      DsButton(variant="primary" type="submit" :disabled="!canSave") {{ t(props.popupProps.fromSuggestion ? 'BirthdayPopup.SaveFromSuggestion' : props.popupProps.suggestForPeer ? 'BirthdayPopup.Suggest' : 'Save') }}
 </template>
+
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
+
+.birthday-popup {
+  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  padding: var(--ds-space-5);
+}
+
+.birthday-close {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.birthday-illustration {
+  display: grid;
+  place-items: center;
+  min-height: var(--ds-size-120);
+  font-size: var(--ds-text-5xl);
+}
+
+.birthday-title {
+  margin: 0;
+  text-align: center;
+}
+
+.birthday-form {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-2);
+}
+
+.birthday-field {
+  display: grid;
+  gap: var(--ds-space-1-5);
+  min-width: 0;
+}
+
+.birthday-field span {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+}
+
+.birthday-field input {
+  width: 100%;
+  min-height: var(--ds-space-12);
+  padding: var(--ds-space-3);
+  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-35));
+  border-radius: var(--ds-radius-lg);
+  background: var(--secondary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.birthday-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+  margin: 0;
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.birthday-privacy-link {
+  min-height: auto;
+  padding: var(--ds-space-0-5) var(--ds-space-1);
+}
+
+@media (max-width: bp.$mobile-sm) {
+  .birthday-date-picker {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .birthday-field:last-child {
+    grid-column: 1 / -1;
+  }
+}
+</style>

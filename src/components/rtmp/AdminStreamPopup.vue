@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createManagerAccess, createI18nAdapter} from '@/vue/adapters';
 import {toastNew} from '@components/toast';

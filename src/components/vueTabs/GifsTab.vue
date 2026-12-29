@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted} from 'vue';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import {createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';

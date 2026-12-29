@@ -1,4 +1,4 @@
-<script setup vapor>var _a;
+<script setup>var _a;
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';

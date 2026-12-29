@@ -1,8 +1,9 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import styles from '@components/sidebarLeft/pendingSuggestion.module.scss';
 
 const props = defineProps({
   collapsed: {type: Function, required: true},
@@ -31,36 +32,82 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 template(v-if="snapshot.review")
-  button(
+  button.bot-review-collapsed.hover-danger-effect(
     v-if="isCollapsed"
     type="button"
-    :class="[styles.collapsed, 'hover-danger-effect']"
     :aria-label="i18n.t('ChatAutomation.ConnectionReview.Title')"
     data-testid="chat-automation-review-expand"
     @click="expand"
   ) ⚠️
-  div(v-else :class="styles.connectionReview" data-testid="chat-automation-connection-review")
-    div(:class="styles.connectionReviewTitle")
+  DsStack.bot-review-card(v-else gap="xs" data-testid="chat-automation-connection-review")
+    .bot-review-title
       template(v-if="snapshot.reviews.length > 1") 1/{{ snapshot.reviews.length }}
       | {{ i18n.t('ChatAutomation.ConnectionReview.Title') }}
-    div(:class="styles.connectionReviewText")
+    .bot-review-text
       SessionPeerTitle(:peer-id="snapshot.review.botId.toPeerId(false)" username)
       | &nbsp;{{ details(snapshot.review) ? i18n.t('ChatAutomation.ConnectionReview.Text', [details(snapshot.review)]) : i18n.t('ChatAutomation.ConnectionReview.TextNoLocation') }}
-    div(:class="styles.connectionReviewActions")
-      button.btn-primary.btn-transparent(
-        type="button"
-        :class="styles.connectionReviewButton"
+    DsStack.bot-review-actions(direction="row" gap="xs")
+      DsButton.bot-review-button(
+        variant="ghost"
+        size="sm"
         :disabled="snapshot.processing"
         :aria-busy="snapshot.processing"
-        data-testid="chat-automation-review-confirm"
+        test-id="chat-automation-review-confirm"
         @click="controller.perform('confirm')"
       ) {{ i18n.t('ChatAutomation.ConnectionReview.Confirm') }}
-      button.btn-primary.btn-transparent.danger(
-        type="button"
-        :class="[styles.connectionReviewButton, styles.connectionReviewReject]"
+      DsButton.bot-review-button(
+        variant="danger"
+        size="sm"
         :disabled="snapshot.processing"
         :aria-busy="snapshot.processing"
-        data-testid="chat-automation-review-reject"
+        test-id="chat-automation-review-reject"
         @click="controller.perform('reject')"
       ) {{ i18n.t('ChatAutomation.ConnectionReview.Reject') }}
 </template>
+
+<style scoped>
+.bot-review-collapsed {
+  width: 100%;
+  height: var(--ds-space-15);
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: transparent;
+  font-size: var(--ds-text-3xl);
+  cursor: pointer;
+}
+
+.bot-review-card {
+  border-radius: var(--border-radius);
+  background-color: var(--light-filled-danger-color);
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-2);
+  text-align: center;
+}
+
+.bot-review-title {
+  color: var(--danger-color);
+  font-size: var(--type-body-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--type-body-leading);
+}
+
+.bot-review-text {
+  color: var(--secondary-text-color);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+}
+
+.bot-review-actions {
+  margin-top: var(--ds-space-1);
+}
+
+.bot-review-button {
+  min-width: 0;
+  flex: 1 1 0;
+  height: var(--ds-space-9);
+  font-size: var(--type-caption-size);
+}
+</style>

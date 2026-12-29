@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 const props = defineProps({
     label: {type: String, required: true},
     locked: {type: Boolean, default: false},

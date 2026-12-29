@@ -1,10 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import ripple from '@components/ripple';
-import fieldStyles from '@components/simpleFormField/styles.module.scss';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -63,80 +63,186 @@ form.suggest-post-content(
   :dir="direction"
   @submit.prevent="controller.finish()"
 )
-  div(
-    :class="[fieldStyles.Container, fieldStyles.fixedHeight, fieldStyles.hoverEnabled, {[fieldStyles.error]: snapshot.isBadPrice}]"
-  )
-    div(:class="fieldStyles.BorderThin")
-    div(:class="fieldStyles.BorderThick")
-    div.suggest-post-side.suggest-post-side-first(:class="fieldStyles.SideContent")
-      span.suggest-post-star.tgico(aria-hidden="true") {{ getIconContent('star_filled') }}
-    input.suggest-post-input(
-      ref="starsInput"
-      :class="fieldStyles.Input"
-      data-testid="suggest-post-stars"
-      type="number"
-      inputmode="numeric"
-      :value="snapshot.stars"
-      :aria-invalid="snapshot.isBadPrice"
-      :aria-describedby="snapshot.isBadPrice ? 'suggest-post-price-error' : 'suggest-post-price-description'"
-      @input="onStarsInput"
-    )
-    label.suggest-post-label(
-      :class="[fieldStyles.Label, {[fieldStyles.active]: !!snapshot.stars}]"
-      :style="{'--offset': '44px'}"
-      :id="snapshot.isBadPrice ? 'suggest-post-price-error' : undefined"
-    ) {{ snapshot.isBadPrice ? t('SuggestedPosts.EnterPrice.MinOffer', [String(snapshot.minStars)]) : t('SuggestedPosts.EnterPrice.Label') }}
-    div.suggest-post-side.suggest-post-side-last(:class="fieldStyles.SideContent" v-if="snapshot.willReceiveDollars")
-      | ~{{ numberThousandSplitter(snapshot.willReceiveDollars, ',') }}$
-  #suggest-post-price-description.suggest-post-caption {{ t('SuggestedPosts.EnterPrice.Description') }}
+  DsStack(direction="column" gap="xl")
+    DsStack(direction="column" gap="xs")
+      .suggest-post-field.is-hover-enabled(:class="{'is-error': snapshot.isBadPrice}")
+        .suggest-post-field__border-thin
+        .suggest-post-field__border-thick
+        .suggest-post-side.suggest-post-side-first
+          DsIcon.suggest-post-star(name="star_filled" size="xl" accent)
+        input.suggest-post-input(
+          ref="starsInput"
+          data-testid="suggest-post-stars"
+          type="number"
+          inputmode="numeric"
+          :value="snapshot.stars"
+          :aria-invalid="snapshot.isBadPrice"
+          :aria-describedby="snapshot.isBadPrice ? 'suggest-post-price-error' : 'suggest-post-price-description'"
+          @input="onStarsInput"
+        )
+        label.suggest-post-label.suggest-post-field__label(
+          :class="{'is-active': !!snapshot.stars}"
+          :id="snapshot.isBadPrice ? 'suggest-post-price-error' : undefined"
+        ) {{ snapshot.isBadPrice ? t('SuggestedPosts.EnterPrice.MinOffer', [String(snapshot.minStars)]) : t('SuggestedPosts.EnterPrice.Label') }}
+        .suggest-post-side.suggest-post-side-last(v-if="snapshot.willReceiveDollars")
+          | ~{{ numberThousandSplitter(snapshot.willReceiveDollars, ',') }}$
+      #suggest-post-price-description.suggest-post-caption {{ t('SuggestedPosts.EnterPrice.Description') }}
 
-  .suggest-post-spacer
-
-  .suggest-post-time(
-    data-testid="suggest-post-time"
-    :class="[fieldStyles.Container, fieldStyles.fixedHeight, fieldStyles.clickable, fieldStyles.hoverEnabled, {[fieldStyles.withEndButtonIcon]: !!snapshot.timestamp}]"
-    role="button"
-    tabindex="0"
-    :aria-label="`${t('SuggestedPosts.PublishingTime.Label')}: ${timestampLabel}`"
-    @click="controller.openDatePicker()"
-    @keydown.enter.prevent="controller.openDatePicker()"
-    @keydown.space.prevent="controller.openDatePicker()"
-  )
-    div(:class="fieldStyles.BorderThin")
-    div(:class="fieldStyles.BorderThick")
-    div(:class="fieldStyles.InputStub") {{ timestampLabel }}
-    span.suggest-post-time-label(:class="[fieldStyles.Label, fieldStyles.active]") {{ t('SuggestedPosts.PublishingTime.Label') }}
-    div.suggest-post-side.suggest-post-side-last(:class="fieldStyles.SideContent")
-      button.btn-icon.suggest-post-clear-time(
-        v-if="snapshot.timestamp"
-        type="button"
-        tabindex="-1"
-        :aria-label="t('Clear')"
-        @click="clearTimestamp"
+    DsStack(direction="column" gap="xs")
+      .suggest-post-time.suggest-post-field.is-clickable.is-hover-enabled(
+        data-testid="suggest-post-time"
+        :class="{'has-end-button': !!snapshot.timestamp}"
+        role="button"
+        tabindex="0"
+        :aria-label="`${t('SuggestedPosts.PublishingTime.Label')}: ${timestampLabel}`"
+        @click="controller.openDatePicker()"
+        @keydown.enter.prevent="controller.openDatePicker()"
+        @keydown.space.prevent="controller.openDatePicker()"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('cross') }}
-      span.suggest-post-dropdown.tgico(v-if="!snapshot.timestamp" aria-hidden="true") {{ getIconContent('down') }}
-  .suggest-post-caption {{ t('SuggestedPosts.PublishingTime.Description') }}
+        .suggest-post-field__border-thin
+        .suggest-post-field__border-thick
+        .suggest-post-field__stub {{ timestampLabel }}
+        span.suggest-post-time-label.suggest-post-field__label.is-active {{ t('SuggestedPosts.PublishingTime.Label') }}
+        .suggest-post-side.suggest-post-side-last
+          button.btn-icon.suggest-post-clear-time(
+            v-if="snapshot.timestamp"
+            type="button"
+            tabindex="-1"
+            :aria-label="t('Clear')"
+            @click="clearTimestamp"
+          )
+            DsIcon(name="cross")
+          DsIcon.suggest-post-dropdown(v-if="!snapshot.timestamp" name="down" size="xl" muted)
+      .suggest-post-caption {{ t('SuggestedPosts.PublishingTime.Description') }}
 
-  .suggest-post-spacer
-
-  button.btn-primary.btn-color-primary.btn-large.suggest-post-submit(
-    ref="offerButton"
-    type="submit"
-    data-testid="suggest-post-submit"
-    :disabled="snapshot.hasErrors"
-  ) {{ t('SuggestedPosts.MakeAnOffer') }}
+    button.btn-primary.btn-color-primary.btn-large.suggest-post-submit(
+      ref="offerButton"
+      type="submit"
+      data-testid="suggest-post-submit"
+      :disabled="snapshot.hasErrors"
+    ) {{ t('SuggestedPosts.MakeAnOffer') }}
 </template>
 
-<style lang="scss">
+<style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+@use '../../../scss/variables.scss' as *;
+@use '../../../scss/mixins.scss' as *;
+
 .suggest-post-content {
   padding: var(--ds-space-2) 0;
+}
+
+.suggest-post-field {
+  --height: var(--ds-space-13-5);
+  --border-radius: #{$border-radius-medium};
+  --padding-horizontal: var(--ds-space-4);
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--height);
+  padding: 0 var(--padding-horizontal);
+  border-radius: var(--border-radius);
+  cursor: text;
+
+  &.is-clickable {
+    cursor: pointer;
+  }
+
+  &.has-end-button {
+    padding-right: calc(var(--padding-horizontal) - var(--ds-space-2));
+  }
+
+  &.is-hover-enabled:hover:not(.is-error) .suggest-post-field__border-thin {
+    border-color: var(--primary-color);
+  }
+
+  &:focus-within .suggest-post-field__border-thick {
+    opacity: 1;
+  }
+
+  &:focus-within .suggest-post-field__label,
+  .suggest-post-field__label.is-active {
+    --cover-padding: var(--ds-space-1);
+    font-size: var(--ds-text-base);
+    top: 0;
+    left: calc(var(--padding-horizontal) - var(--cover-padding));
+    padding: 0 var(--cover-padding);
+    background-color: var(--surface-color);
+  }
+
+  &:focus-within .suggest-post-field__label {
+    color: var(--primary-color);
+    font-weight: var(--ds-weight-bold);
+  }
+
+  &.is-hover-enabled:hover:not(.is-error) .suggest-post-field__label {
+    color: var(--primary-color);
+  }
+
+  &.is-error .suggest-post-field__border-thin,
+  &.is-error .suggest-post-field__border-thick {
+    border-color: var(--danger-color);
+  }
+
+  &.is-error .suggest-post-field__label {
+    color: var(--danger-color);
+  }
+}
+
+.suggest-post-field__border-thin,
+.suggest-post-field__border-thick {
+  position: absolute;
+  inset: 0;
+  border-style: solid;
+  border-radius: var(--border-radius);
+  pointer-events: none;
+}
+
+.suggest-post-field__border-thin {
+  border: var(--ds-border-input-search);
+
+  @include animation-level-global(2) {
+    transition: border-color var(--ds-duration-md);
+  }
+}
+
+.suggest-post-field__border-thick {
+  border: var(--ds-border-primary);
+  opacity: 0;
+
+  @include animation-level-global(2) {
+    transition: opacity var(--ds-duration-md);
+  }
+}
+
+.suggest-post-field__stub {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.suggest-post-field__label {
+  position: absolute;
+  left: var(--ds-space-11);
+  top: var(--ds-pct-50);
+  transform: translateY(var(--ds-pct-neg-50));
+  font-size: var(--ds-text-xl);
+  line-height: 1;
+  color: $placeholder-color;
+  pointer-events: none;
+  text-align: start;
+
+  @include animation-level-global(2) {
+    transition: all var(--ds-duration-md), font-weight var(--ds-duration-instant) var(--ds-duration-xs);
+  }
 }
 
 .suggest-post-side {
   display: flex;
   align-items: center;
+  color: var(--secondary-text-color);
   white-space: nowrap;
 }
 
@@ -148,34 +254,32 @@ form.suggest-post-content(
   margin-inline: var(--ds-space-1) 0;
 }
 
-.suggest-post-star,
-.suggest-post-dropdown {
-  display: flex;
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-3xl);
-}
-
-.suggest-post-star {
-  color: var(--primary-color);
-}
-
 .suggest-post-input {
+  border: none;
+  outline: none;
+  font-size: var(--ds-text-xl);
+  padding: 0;
+  margin: 0;
+  height: 100%;
+  flex: 1;
   min-width: 0;
-}
 
-.suggest-post-label,
-.suggest-post-time-label {
-  text-align: start;
+  &[type=number]::-webkit-inner-spin-button,
+  &[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 .suggest-post-caption {
   padding: var(--ds-space-1) var(--ds-space-4);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-}
-
-.suggest-post-spacer {
-  height: var(--ds-space-8);
 }
 
 .suggest-post-time {

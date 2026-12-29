@@ -1,11 +1,16 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {getIconContent} from '@components/icon';
 import PopupElement from '@components/popups';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {
@@ -18,7 +23,6 @@ import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import {useAppConfig} from '@stores/appState';
-import styles from '@components/popups/createStarGiftOffer.module.scss';
 
 const DURATION_OPTIONS = [
   {value: 21600, hours: 6},
@@ -42,7 +46,6 @@ const offerAmount = ref('');
 const offerDuration = ref(86400);
 const submitting = ref(false);
 const inputRef = ref(null);
-const closeIcon = getIconContent('close');
 
 const appConfig = useAppConfig();
 const rawGift = computed(() => props.popupProps.gift?.raw || {});
@@ -68,7 +71,7 @@ const limits = computed(() => {
 const inputError = computed(() => validateStarGiftPrice(offerAmount.value, ton.value, limits.value));
 const errorText = computed(() => inputError.value ? t(inputError.value[0], inputError.value[1]) : '');
 const approxUsd = computed(() => formatStarGiftApproxUsd(offerAmount.value, ton.value, appConfig));
-const currencyIcon = computed(() => getIconContent(ton.value ? 'ton' : 'star'));
+const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {
   const wrapped = ton.value ?
@@ -78,6 +81,10 @@ const submitLabel = computed(() => {
 });
 
 const canSubmit = computed(() => !submitting.value && !!offerAmount.value && !inputError.value);
+const durationSelectOptions = computed(() => DURATION_OPTIONS.map((opt) => ({
+  value: opt.value,
+  label: t('Hours', [opt.hours])
+})));
 
 function selectCurrency(nextTon) {
   if(ton.value === nextTon) return;
@@ -94,8 +101,8 @@ function handleInput(event) {
   }
 }
 
-function handleDurationChange(event) {
-  offerDuration.value = Number(event.target.value);
+function handleDurationChange(value) {
+  offerDuration.value = Number(value);
 }
 
 async function handleSubmit() {
@@ -141,92 +148,130 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-FloatingStarsBalance(:extra-class="styles.balance" :ton="ton")
-header.popup-header(:class="styles.popupHeader")
-  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-    span.tgico(aria-hidden="true") {{ closeIcon }}
-  h2.popup-title {{ t('StarGiftOffer.CreateOfferTitle') }}
-.popup-body(data-testid="create-star-gift-offer-popup-content")
-  section.offer-section
-    .offer-tabs(:class="styles.chipTabs" role="tablist")
-      button.offer-tab(
-        type="button"
-        role="tab"
-        :aria-selected="!ton"
-        :class="{'is-active': !ton}"
-        data-testid="offer-tab-stars"
-        @click="selectCurrency(false)"
-      ) {{ t('StarGiftOffer.CreateOfferStars') }}
-      button.offer-tab(
-        type="button"
-        role="tab"
-        :aria-selected="ton"
-        :class="{'is-active': ton}"
-        data-testid="offer-tab-ton"
-        @click="selectCurrency(true)"
-      ) {{ t('StarGiftOffer.CreateOfferTON') }}
-    .offer-input-wrap(:class="[styles.input, {'is-error': !!errorText}]")
-      span.tgico.offer-currency-icon(aria-hidden="true") {{ currencyIcon }}
-      input.offer-input(
-        ref="inputRef"
-        type="text"
-        :inputmode="ton ? 'decimal' : 'numeric'"
-        :value="offerAmount"
-        :placeholder="t(ton ? 'StarGiftOffer.CreateOfferPlaceholderTON' : 'StarGiftOffer.CreateOfferPlacholderStars')"
-        data-testid="offer-amount-input"
-        @input="handleInput"
+DsPopupLayout.offer-popup(
+  :scrollable="false"
+  gap="sm"
+)
+  FloatingStarsBalance(extra-class="offer-balance" :ton="ton")
+  template(#header="")
+    DsStack.offer-header(direction="row" align="center" gap="sm")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
       )
-      span.offer-approx {{ approxUsd }}
-    p.offer-error(v-if="errorText" role="alert" data-testid="offer-amount-error") {{ errorText }}
-    p.offer-caption {{ t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)]) }}
-  section.offer-section
-    label.offer-duration-row
-      span {{ t('StarGiftOffer.OfferDuration') }}
-      select.offer-duration-select(
-        :value="offerDuration"
-        data-testid="offer-duration-select"
-        @change="handleDurationChange"
+      h2.offer-title {{ t('StarGiftOffer.CreateOfferTitle') }}
+  DsStack.offer-body(
+    direction="column"
+    gap="sm"
+    data-testid="create-star-gift-offer-popup-content"
+  )
+    DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)])")
+      DsStack.offer-tabs-wrap(direction="row" justify="center" full-width)
+        DsStack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")
+          button.offer-tab(
+            type="button"
+            role="tab"
+            :aria-selected="!ton"
+            :class="{'is-active': !ton}"
+            data-testid="offer-tab-stars"
+            @click="selectCurrency(false)"
+          ) {{ t('StarGiftOffer.CreateOfferStars') }}
+          button.offer-tab(
+            type="button"
+            role="tab"
+            :aria-selected="ton"
+            :class="{'is-active': ton}"
+            data-testid="offer-tab-ton"
+            @click="selectCurrency(true)"
+          ) {{ t('StarGiftOffer.CreateOfferTON') }}
+      DsStack.offer-input-wrap(
+        direction="row"
+        align="center"
+        gap="sm"
+        :class="{'is-error': !!errorText}"
       )
-        option(v-for="opt in DURATION_OPTIONS" :key="opt.value" :value="opt.value") {{ t('Hours', [opt.hours]) }}
-    p.offer-caption {{ t(ton ? 'StarGiftOffer.OfferDurationDescriptionTON' : 'StarGiftOffer.OfferDurationDescriptionStars', [props.popupProps.peerTitle || '']) }}
-footer.popup-footer(:class="styles.popupFooter")
-  button.btn-primary.btn-color-primary(
-    type="button"
-    :disabled="!canSubmit"
-    data-testid="offer-submit"
-    @click="handleSubmit"
-  ) {{ submitLabel }}
+        DsIcon(:name="currencyIconName" size="md" accent)
+        input.offer-input(
+          ref="inputRef"
+          type="text"
+          :inputmode="ton ? 'decimal' : 'numeric'"
+          :value="offerAmount"
+          :placeholder="t(ton ? 'StarGiftOffer.CreateOfferPlaceholderTON' : 'StarGiftOffer.CreateOfferPlacholderStars')"
+          data-testid="offer-amount-input"
+          @input="handleInput"
+        )
+        span.offer-approx {{ approxUsd }}
+      p.offer-error(v-if="errorText" role="alert" data-testid="offer-amount-error") {{ errorText }}
+    DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.OfferDurationDescriptionTON' : 'StarGiftOffer.OfferDurationDescriptionStars', [props.popupProps.peerTitle || ''])")
+      DsStack.offer-duration-row(direction="row" align="center" justify="between" gap="md")
+        span {{ t('StarGiftOffer.OfferDuration') }}
+        StandardSelect(
+          select-test-id="offer-duration-select"
+          :model-value="offerDuration"
+          :options="durationSelectOptions"
+          :aria-label="t('StarGiftOffer.OfferDuration')"
+          variant="inline"
+          compact
+          @change="handleDurationChange"
+        )
+  template(#footer="")
+    DsStack.offer-footer(direction="row" full-width)
+      DsButton(
+        variant="primary"
+        size="lg"
+        full-width
+        :disabled="!canSubmit"
+        :loading="submitting"
+        test-id="offer-submit"
+        @click="handleSubmit"
+      ) {{ submitLabel }}
 </template>
 
 <style scoped>
-.offer-section {
-  display: grid;
-  gap: var(--ds-space-2, var(--ds-space-2));
-  padding: var(--ds-space-3, var(--ds-space-3)) var(--ds-space-4, var(--ds-space-4));
+.offer-popup {
+  position: relative;
+}
+
+:deep(.offer-balance) {
+  left: var(--ds-pct-50);
+  top: calc(var(--ds-space-4) * -1);
+  transform: translate(var(--ds-pct-neg-50), -100%);
+  opacity: 1;
+  z-index: -1;
+}
+
+.offer-header {
+  padding: var(--ds-space-4) var(--ds-space-4) 0;
   background: var(--surface-color);
 }
 
-.offer-section + .offer-section {
-  margin-top: var(--ds-space-2, var(--ds-space-2));
+.offer-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.offer-body {
+  width: 100%;
 }
 
 .offer-tabs {
-  display: inline-flex;
-  gap: var(--ds-space-1, var(--ds-space-1));
-  padding: var(--ds-space-1, var(--ds-space-1));
+  padding: var(--ds-space-1);
   border-radius: var(--ds-radius-pill);
   background: var(--background-color);
-  justify-self: center;
 }
 
 .offer-tab {
   border: 0;
   border-radius: var(--ds-radius-pill);
-  padding: var(--ds-space-2, var(--ds-space-1-5)) var(--ds-space-3, var(--ds-space-3-5));
+  padding: var(--ds-space-1-5) var(--ds-space-3-5);
   background: transparent;
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-md));
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
 
@@ -236,22 +281,16 @@ footer.popup-footer(:class="styles.popupFooter")
 }
 
 .offer-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2, var(--ds-space-2));
-  padding: 0 var(--ds-space-3, var(--ds-space-3));
+  margin-top: var(--ds-space-1);
+  padding: 0 var(--ds-space-3);
   min-height: var(--ds-space-12);
   border: var(--ds-border);
-  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
 }
 
 .offer-input-wrap.is-error {
   border-color: var(--danger-color);
-}
-
-.offer-currency-icon {
-  color: var(--primary-color);
 }
 
 .offer-input {
@@ -276,27 +315,11 @@ footer.popup-footer(:class="styles.popupFooter")
   font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
-.offer-caption {
-  margin: 0;
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
-  line-height: var(--type-caption-leading, 1.35);
-}
-
 .offer-duration-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-space-3, var(--ds-space-3));
   min-height: var(--ds-space-11);
 }
 
-.offer-duration-select {
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-sm, var(--ds-radius-md));
-  padding: var(--ds-space-1, var(--ds-space-1)) var(--ds-space-2, var(--ds-space-2));
-  background: var(--surface-color);
-  color: var(--primary-color);
-  font-size: var(--type-body-size, var(--ds-text-md));
+.offer-footer {
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
 }
 </style>

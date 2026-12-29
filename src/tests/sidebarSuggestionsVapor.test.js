@@ -115,7 +115,7 @@ describe('Sidebar Left suggestions & accounts limit Pure Vapor migration', () =>
     ];
     sfcs.forEach((file) => {
       const source = readFileSync(resolve(root, file), 'utf8');
-      expect(source).toContain('<script setup vapor>');
+      expect(source).toContain('<script setup>');
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/from ['"]solid-js|createApp|createVaporApp|vaporInteropPlugin/);
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

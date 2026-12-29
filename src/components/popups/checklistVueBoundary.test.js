@@ -13,7 +13,7 @@ describe('native checklist popup boundary', () => {
     expect(controller).toContain('inputMediaTodo');
     expect(controller).toContain('prepareStarsForPayment');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });

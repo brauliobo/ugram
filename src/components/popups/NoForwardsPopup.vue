@@ -1,10 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import {getMiddleware} from '@helpers/middleware';
-import styles from '@components/popups/featureDetailsPopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   onConfirm: {type: Function, default: undefined},
@@ -21,8 +24,6 @@ const rows = [
   {icon: 'sharingoff', title: 'DisableSharing.Row1.Title', subtitle: 'DisableSharing.Row1.Subtitle'},
   {icon: 'down_crossed', title: 'DisableSharing.Row2.Title', subtitle: 'DisableSharing.Row2.Subtitle'}
 ];
-
-const closeIcon = getIconContent('close');
 
 function t(key) {
   languageVersion.value;
@@ -61,23 +62,69 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="no-forwards-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.onClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.hero")
-    div(ref="stickerHostRef" :class="styles.sticker" aria-hidden="true")
-    h2(:class="styles.title") {{ title }}
-  ul(:class="styles.list")
-    li(v-for="row in rows" :key="row.title" :class="styles.row")
-      span.tgico(:class="styles.rowIcon" aria-hidden="true") {{ getIconContent(row.icon) }}
-      div
-        strong {{ t(row.title) }}
-        small {{ t(row.subtitle) }}
-  footer(:class="styles.footer")
-    button.btn-primary.btn-color-primary(
-      type="button"
-      data-testid="no-forwards-confirm"
+DsPopupLayout.no-forwards-popup(gap="md" data-testid="no-forwards-popup-content")
+  template(#header="")
+    DsStack(direction="row" align="center" justify="start")
+      button.btn-icon.no-forwards-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
+        DsIcon(name="close" size="lg")
+  DsStack.no-forwards-hero(align="center" gap="sm")
+    .no-forwards-sticker(ref="stickerHostRef" aria-hidden="true")
+    h2.no-forwards-title {{ title }}
+  ul.no-forwards-list
+    li(v-for="row in rows" :key="row.title")
+      DsRow.no-forwards-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
+        template(#leading="")
+          DsIcon(:name="row.icon" size="2xl" accent)
+  template(#footer="")
+    DsButton(
+      variant="primary"
+      size="lg"
+      full-width
+      test-id="no-forwards-confirm"
       @click="handleConfirm"
     ) {{ title }}
 </template>
+
+<style scoped>
+.no-forwards-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  padding: var(--ds-space-4);
+}
+
+.no-forwards-close {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.no-forwards-hero {
+  text-align: center;
+}
+
+.no-forwards-sticker {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
+  border-radius: var(--ds-radius-round);
+  background: var(--secondary-bg-color);
+}
+
+.no-forwards-title {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-3xl);
+}
+
+.no-forwards-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.no-forwards-row {
+  padding-inline: 0;
+}
+</style>

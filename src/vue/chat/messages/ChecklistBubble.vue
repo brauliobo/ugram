@@ -1,11 +1,11 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import ConfettiCanvas from './ConfettiCanvas.vue';
 import ChecklistItem from './ChecklistItem.vue';
 import MessageEntityText from './MessageEntityText.vue';
-import styles from '@components/chat/bubbles/checklist.module.scss';
 import {createChecklistController} from '@components/chat/bubbles/checklistController';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   actions: {type: Object, required: true},
@@ -21,7 +21,7 @@ const languageVersion = ref(0);
 const controller = createChecklistController(props);
 const snapshot = ref(controller.getSnapshot());
 const confetti = ref();
-const unsubscribe = controller.subscribe(value => snapshot.value = value);
+const unsubscribe = controller.subscribe((value) => snapshot.value = value);
 const unsubscribeLanguage = i18n.subscribe(() => languageVersion.value++, lifecycle);
 
 function t(key, args) {
@@ -43,12 +43,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.wrap" data-testid="checklist-bubble")
-  ConfettiCanvas(ref="confetti" :class="styles.confetti")
-  div(:class="styles.title")
+DsStack.checklist-bubble(direction="column" gap="none" data-testid="checklist-bubble")
+  ConfettiCanvas.checklist-bubble__confetti(ref="confetti")
+  .checklist-bubble__title
     MessageEntityText(:value="snapshot.checklist.todo.title")
-  div(:class="styles.subtitle") {{ t(snapshot.isGroupChecklist ? 'GroupChecklist' : 'Checklist') }}
-  div(:class="styles.list")
+  .checklist-bubble__subtitle {{ t(snapshot.isGroupChecklist ? 'GroupChecklist' : 'Checklist') }}
+  DsStack.checklist-bubble__list(direction="column" gap="none")
     ChecklistItem(
       v-for="item in snapshot.checklist.todo.list"
       :key="item.id"
@@ -60,5 +60,44 @@ div(:class="styles.wrap" data-testid="checklist-bubble")
       :readonly="snapshot.isReadonly"
       @toggle="controller.toggleTask"
     )
-  div(:class="styles.completed" data-testid="checklist-completed") {{ t('ChecklistCompleted', [String(snapshot.checklist.completions?.length || 0), String(snapshot.checklist.todo.list.length)]) }}
+  .checklist-bubble__completed(data-testid="checklist-completed") {{ t('ChecklistCompleted', [String(snapshot.checklist.completions?.length || 0), String(snapshot.checklist.todo.list.length)]) }}
 </template>
+
+<style scoped>
+.checklist-bubble {
+  min-width: var(--ds-size-200);
+}
+
+.checklist-bubble__title {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  font-weight: var(--font-weight-bold);
+  color: var(--primary-text-color);
+}
+
+.checklist-bubble__subtitle {
+  margin-top: var(--ds-space-0-5);
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  color: var(--secondary-text-color);
+}
+
+.checklist-bubble__list {
+  margin-top: var(--ds-space-0-5);
+}
+
+.checklist-bubble__completed {
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  color: var(--secondary-text-color);
+  text-align: center;
+  margin-top: var(--ds-space-3);
+  margin-bottom: var(--ds-space-2);
+}
+
+.checklist-bubble__confetti {
+  margin: calc(var(--ds-space-0-5) * -1) calc(var(--ds-space-2) * -1) calc(var(--ds-space-1) * -1);
+  width: calc(100% + var(--ds-space-4));
+  height: calc(100% + var(--ds-space-1-75));
+}
+</style>

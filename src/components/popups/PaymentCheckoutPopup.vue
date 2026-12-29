@@ -1,7 +1,8 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const model = props.popupProps.model;
@@ -48,9 +49,12 @@ header.popup-header(data-testid="payment-checkout-header")
       span.row-content
         strong.row-title {{ row.title }}
         small.row-subtitle(v-if="row.subtitle") {{ row.subtitle }}
-  label.payment-checkout-terms(v-if="snapshot.terms")
-    input(type="checkbox" :checked="snapshot.termsAccepted" @change="model.setTermsAccepted($event.target.checked)")
-    span {{ t('Payments.Terms.Accept', [snapshot.providerTitle]) }}
+  StandardCheckbox.payment-checkout-terms(
+    v-if="snapshot.terms"
+    :checked="snapshot.termsAccepted"
+    :label="t('Payments.Terms.Accept', [snapshot.providerTitle])"
+    @change="model.setTermsAccepted($event)"
+  )
   p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
 button.payment-item-pay.btn-primary(type="button" :disabled="!canSubmit" data-testid="payment-checkout-submit" @click="model.submit()") {{ snapshot.payLabel || t('PaymentInfo.Done') }}
 </template>

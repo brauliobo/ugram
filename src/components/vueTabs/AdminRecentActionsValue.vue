@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
@@ -98,7 +98,7 @@ button.interactable(
 }
 
 .admin-log-topic {
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
 }
 
 .admin-log-photo {

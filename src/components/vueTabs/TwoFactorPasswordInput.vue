@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 const props = defineProps({
     modelValue: {type: String, required: true},
     name: {type: String, required: true},

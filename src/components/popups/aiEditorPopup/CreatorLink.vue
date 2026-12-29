@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {appImManager} from '@lib/appImManagerInstance';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import MediaEditorStickerMedia from '@/vue/mediaEditor/MediaEditorStickerMedia.vue';
 
 const props = defineProps({

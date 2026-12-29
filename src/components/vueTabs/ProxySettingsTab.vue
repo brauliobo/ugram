@@ -1,9 +1,15 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getPlatformProxy} from '@/ugram/platform';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
+
+const PROXY_TYPE_OPTIONS = [
+  {value: 'socks5', label: 'SOCKS5'},
+  {value: 'http', label: 'HTTP'}
+];
 
 const props = defineProps({
   proxyApi: {type: Object, required: false},
@@ -278,8 +284,8 @@ function getProxyBadgeTone(proxy) {
   return 'proxy-badge-idle';
 }
 
-function handleTypeChange(event) {
-  const nextType = event?.target?.value === 'http' ? 'http' : 'socks5';
+function handleTypeChange(value) {
+  const nextType = value === 'http' ? 'http' : 'socks5';
   const prevType = draftType.value;
   draftType.value = nextType;
   if(!editingId.value && ((prevType === 'socks5' && draftPort.value === '1080') || (prevType === 'http' && draftPort.value === '8080'))) {
@@ -407,13 +413,15 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
 
             .proxy-field
               label.proxy-field-label(for="proxy-form-type") Connection Type
-              select#proxy-form-type.proxy-input(
-                data-testid="proxy-form-type"
-                :value="draftType"
+              StandardSelect(
+                id="proxy-form-type"
+                select-test-id="proxy-form-type"
+                aria-label="Connection Type"
+                :model-value="draftType"
+                :options="PROXY_TYPE_OPTIONS"
+                full-width
                 @change="handleTypeChange"
               )
-                option(value="socks5" :selected="draftType === 'socks5'") SOCKS5
-                option(value="http" :selected="draftType === 'http'") HTTP
 
             .proxy-field-grid
               .proxy-field

@@ -11,7 +11,7 @@ describe('miscellaneous popup migration boundary', () => {
     const surface = read('createBot/CreateBotPopup.vue');
     const wrapper = read('createBot/index.js');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('<template lang="pug">');
     for(const source of [controller, surface, wrapper]) {
       expect(source).not.toContain('solid-js');

@@ -17,11 +17,11 @@ describe('payment card and shipping popup native boundary', () => {
       const source = readFileSync(file, 'utf8');
       expect(source).not.toMatch(/solid-js|solid-js\/web|PopupElement|createPopup\(/);
     }
-    expect(readFileSync(files[1], 'utf8')).toContain('<script setup vapor>');
+    expect(readFileSync(files[1], 'utf8')).toContain('<script setup>');
     expect(readFileSync(files[1], 'utf8')).toContain('<template lang="pug">');
-    expect(readFileSync(files[3], 'utf8')).toContain('<script setup vapor>');
+    expect(readFileSync(files[3], 'utf8')).toContain('<script setup>');
     expect(readFileSync(files[3], 'utf8')).toContain('<template lang="pug">');
-    expect(readFileSync(files[5], 'utf8')).toContain('<script setup vapor>');
+    expect(readFileSync(files[5], 'utf8')).toContain('<script setup>');
     expect(readFileSync(files[5], 'utf8')).toContain('<template lang="pug">');
   });
 

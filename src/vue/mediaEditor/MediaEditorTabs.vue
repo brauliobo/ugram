@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, useTemplateRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {mediaEditorTabs, mediaEditorTabsOrder} from '@components/mediaEditor/controller';

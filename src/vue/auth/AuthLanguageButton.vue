@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted, onUnmounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import loadFonts from '@helpers/dom/loadFonts';

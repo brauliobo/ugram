@@ -1,10 +1,11 @@
-<script setup vapor>var _a;
+<script setup>var _a;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import {SETTINGS_INIT} from '@config/state';
 import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
+import {getPlatformShell} from '@/ugram/platform';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
@@ -100,12 +101,11 @@ function deleteShadowHideRule(rule) {
 function exportRules() {
     const rules = ugram.value.filters.rules.map((rule) => Object.assign({}, rule));
     const blob = new Blob([exportShadowHideRules(rules)], {type: 'application/json'});
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'ugram-shadow-hide.json';
-    anchor.click();
-    URL.revokeObjectURL(url);
+    void getPlatformShell().saveFile?.({
+        blob,
+        fileName: 'ugram-shadow-hide.json',
+        mimeType: 'application/json'
+    });
 }
 function importRules() {
     const input = document.createElement('input');

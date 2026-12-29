@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
@@ -22,6 +22,7 @@ import {trackAvatarUpload} from '@stores/avatarUpload';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
 const props = defineProps({
@@ -279,7 +280,7 @@ function focusRequestedField() {
       'first-name': firstNameInput.value,
       'last-name': lastNameInput.value,
       username: usernameInput.value,
-      bio: bioInput.value
+      bio: bioInput.value?.textareaEl
     }[focusOn];
     if(target)
       placeCaretAtEnd(target);
@@ -381,10 +382,16 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
               input#edit-profile-last-name.input-field-input(ref="lastNameInput" type="text" autocomplete="family-name" maxlength="64" data-testid="edit-profile-last-name" v-model="lastName")
               .input-field-border
               label(for="edit-profile-last-name") {{ t('Login.Register.LastName.Placeholder') }}
-            .input-field
-              textarea#edit-profile-bio.input-field-input(ref="bioInput" autocomplete="off" rows="2" :maxlength="data.bioMaxLength" data-testid="edit-profile-bio" v-model="bio")
-              .input-field-border
-              label(for="edit-profile-bio") {{ t('EditProfile.BioLabel') }}
+            StandardTextarea(
+              ref="bioInput"
+              input-id="edit-profile-bio"
+              autocomplete="off"
+              :rows="2"
+              :maxlength="data.bioMaxLength"
+              :label="t('EditProfile.BioLabel')"
+              input-test-id="edit-profile-bio"
+              v-model="bio"
+            )
           button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(v-if="!hasBirthday" type="button" data-testid="edit-profile-birthday" @click="addBirthday")
             span.tgico.row-icon.gift(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row

@@ -1,6 +1,9 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import PopupPayment from '@components/popups/payment';
@@ -9,7 +12,6 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
-import styles from '@components/popups/buyResaleGift.module.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -97,49 +99,74 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.popup-body(data-testid="buy-resale-gift-popup-content")
-  FloatingStarsBalance(:extra-class="styles.starsBalance" :ton="ton")
-  div(v-if="rawGift.pFlags?.resale_ton_only" :class="styles.onlyTon") {{ t('StarGiftResaleOnlyTon') }}
-  .buy-resale-tabs(v-else="" role="tablist")
-    button.buy-resale-tab(
-      type="button"
-      role="tab"
-      :aria-selected="!ton"
-      :class="{'is-active': !ton}"
-      data-testid="buy-resale-tab-stars"
-      @click="ton = false"
-    ) {{ t('StarGiftResalePayInStars') }}
-    button.buy-resale-tab(
-      type="button"
-      role="tab"
-      :aria-selected="ton"
-      :class="{'is-active': ton}"
-      data-testid="buy-resale-tab-ton"
-      @click="ton = true"
-    ) {{ t('StarGiftResalePayInTon') }}
-  StarGiftTransferPreview(:class="styles.graph" :gift="gift" :recipient="recipientId")
-  div(:class="styles.title") {{ t('ConfirmPayment') }}
-  div(:class="styles.text") {{ descriptionText }}
-.popup-buttons
-  button.popup-button.btn.primary(
-    type="button"
-    :disabled="submitting"
-    data-testid="buy-resale-confirm"
-    @click="handleConfirm"
-  ) {{ t('StarGiftResaleBuyConfirm', [confirmPriceLabel]) }}
-  button.popup-button.btn.primary.is-cancel(
-    type="button"
-    data-testid="buy-resale-cancel"
-    @click="handleCancel"
-  ) {{ t('Cancel') }}
+DsPopupLayout.buy-resale-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="buy-resale-gift-popup-content"
+)
+  FloatingStarsBalance(extra-class="buy-resale-balance" :ton="ton")
+  DsStack(direction="column" align="center" gap="md" full-width)
+    p.buy-resale-only-ton(v-if="rawGift.pFlags?.resale_ton_only") {{ t('StarGiftResaleOnlyTon') }}
+    DsStack.buy-resale-tabs(v-else="" direction="row" gap="xs" align="center" role="tablist")
+      button.buy-resale-tab(
+        type="button"
+        role="tab"
+        :aria-selected="!ton"
+        :class="{'is-active': !ton}"
+        data-testid="buy-resale-tab-stars"
+        @click="ton = false"
+      ) {{ t('StarGiftResalePayInStars') }}
+      button.buy-resale-tab(
+        type="button"
+        role="tab"
+        :aria-selected="ton"
+        :class="{'is-active': ton}"
+        data-testid="buy-resale-tab-ton"
+        @click="ton = true"
+      ) {{ t('StarGiftResalePayInTon') }}
+    StarGiftTransferPreview.buy-resale-graph(:gift="gift" :recipient="recipientId")
+    DsStack.buy-resale-copy(direction="column" gap="sm" full-width)
+      h3.buy-resale-title {{ t('ConfirmPayment') }}
+      p.buy-resale-text {{ descriptionText }}
+  template(#footer="")
+    DsStack.buy-resale-buttons(direction="row" justify="between" gap="sm" full-width)
+      DsButton(
+        variant="ghost"
+        test-id="buy-resale-cancel"
+        @click="handleCancel"
+      ) {{ t('Cancel') }}
+      DsButton(
+        variant="primary"
+        :disabled="submitting"
+        :loading="submitting"
+        test-id="buy-resale-confirm"
+        @click="handleConfirm"
+      ) {{ t('StarGiftResaleBuyConfirm', [confirmPriceLabel]) }}
 </template>
 
 <style scoped>
+.buy-resale-popup {
+  position: relative;
+}
+
+:deep(.buy-resale-balance) {
+  left: var(--ds-pct-50);
+  top: calc(var(--ds-space-4) * -1);
+  transform: translate(var(--ds-pct-neg-50), -100%);
+}
+
+.buy-resale-only-ton {
+  margin: var(--ds-space-3-5) 0 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-relaxed);
+  text-align: center;
+}
+
 .buy-resale-tabs {
-  display: inline-flex;
-  gap: var(--ds-space-1, var(--ds-space-1));
-  padding: var(--ds-space-1, var(--ds-space-1));
-  margin-top: var(--ds-space-2, var(--ds-space-2));
+  width: fit-content;
+  margin-top: var(--ds-space-2);
+  padding: var(--ds-space-1);
   border-radius: var(--ds-radius-pill);
   background: var(--background-color);
 }
@@ -147,16 +174,40 @@ onBeforeUnmount(() => {
 .buy-resale-tab {
   border: 0;
   border-radius: var(--ds-radius-pill);
-  padding: var(--ds-space-2, var(--ds-space-1-5)) var(--ds-space-3, var(--ds-space-3-5));
+  padding: var(--ds-space-1-5) var(--ds-space-3-5);
   background: transparent;
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-md));
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
 
 .buy-resale-tab.is-active {
   background: var(--primary-color);
   color: var(--surface-color);
+}
+
+.buy-resale-graph {
+  margin-top: var(--ds-space-3);
+}
+
+.buy-resale-copy {
+  padding-inline: var(--ds-space-4);
+}
+
+.buy-resale-title {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-heading);
+  font-weight: var(--ds-weight-medium);
+}
+
+.buy-resale-text {
+  margin: 0;
+  line-height: var(--ds-leading-relaxed);
+}
+
+.buy-resale-buttons {
+  padding: 0 var(--ds-space-4) var(--ds-space-3);
 }
 </style>

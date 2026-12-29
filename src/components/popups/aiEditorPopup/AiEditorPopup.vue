@@ -1,7 +1,6 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
-import {getIconContent} from '@components/icon';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -17,9 +16,11 @@ import {
   showToneError
 } from '@components/popups/aiEditorPopup/controller';
 import {getToneIdentity, isCreatedTone} from '@components/popups/aiEditorPopup/model';
-import styles from '@components/popups/aiEditorPopup/bodyContent.module.scss';
-import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
-import previewStyles from '@components/popups/previewCard/previewCard.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -207,61 +208,63 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.ai-editor-popup-layout(:class="popupStyles.container" data-testid="ai-editor-popup-layout")
-  header.ai-editor-popup-header(:class="popupStyles.header")
-    button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="close")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
-    h2.popup-title(:id="titleId") {{ t('AiEditor.Title') }}
-  main(:class="styles.bodyContent")
-    nav(:class="[styles.padded, styles.tabs]" :aria-label="t('AiEditor.Title')")
-      button(
+DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-editor-popup-layout")
+  template(#header="")
+    header.ai-editor-popup-header
+      button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="close")
+        DsIcon(name="close" size="lg")
+      h2.popup-title(:id="titleId") {{ t('AiEditor.Title') }}
+  main.ai-editor-body
+    nav.ai-editor-tabs(:aria-label="t('AiEditor.Title')")
+      button.ai-editor-tab(
         v-for="tab in tabs"
         :key="tab.key"
         type="button"
-        :class="[styles.tab, {[styles.active]: snapshot.activeTab === tab.key}]"
+        :class="{'is-active': snapshot.activeTab === tab.key}"
         :data-testid="`ai-editor-tab-${tab.key}`"
         @click="model.selectTab(tab.key)"
       )
-        span.tgico(:class="styles.tabIcon" aria-hidden="true") {{ getIconContent(tab.icon) }}
-        span(:class="styles.tabLabel") {{ t(tab.label) }}
+        DsIcon.ai-editor-tab-icon(:name="tab.icon" size="xl")
+        span.ai-editor-tab-label {{ t(tab.label) }}
 
     .ai-editor-scrollable
       section(v-if="snapshot.activeTab === 'style'" data-testid="ai-editor-style-tab")
-        .ai-editor-tone-strip(:class="styles.section")
-          template(v-if="snapshot.tonesStatus === 'ready'")
-            .ai-editor-tone-wrap(v-for="tone in snapshot.tones" :key="getToneIdentity(tone)")
-              button(
+        DsSection.ai-editor-tone-card(variant="card" :padded="false")
+          .ai-editor-tone-strip
+            template(v-if="snapshot.tonesStatus === 'ready'")
+              .ai-editor-tone-wrap(v-for="tone in snapshot.tones" :key="getToneIdentity(tone)")
+                button.ai-editor-tone(
+                  type="button"
+                  :class="{'is-active': snapshot.selectedTone === tone}"
+                  :aria-pressed="snapshot.selectedTone === tone"
+                  :data-testid="`ai-editor-tone-${getToneIdentity(tone)}`"
+                  @click="model.selectTone(tone)"
+                )
+                  CustomEmoji.ai-editor-tone-icon(:controller="controller" :doc-id="tone.emoji_id")
+                  span.ai-editor-tone-name {{ tone.title }}
+                button.ai-editor-tone-menu(
+                  v-if="isCreatedTone(tone)"
+                  type="button"
+                  :aria-label="t('More')"
+                  @click.stop="menuTone = menuTone === tone ? undefined : tone"
+                )
+                  DsIcon(name="more" size="sm")
+                .ai-editor-tone-actions(v-if="menuTone === tone")
+                  button(v-if="tone.pFlags.creator" type="button" @click="editTone(tone)") {{ t('Edit') }}
+                  button(type="button" @click="shareTone(tone); menuTone = undefined") {{ t('Share') }}
+                  button.danger(type="button" @click="removeTone(tone)") {{ t(tone.pFlags.creator ? 'Delete' : 'Remove') }}
+              button.ai-editor-tone(
+                v-if="savedTones < limits.saved"
                 type="button"
-                :class="[styles.tone, {[styles.active]: snapshot.selectedTone === tone}]"
-                :aria-pressed="snapshot.selectedTone === tone"
-                :data-testid="`ai-editor-tone-${getToneIdentity(tone)}`"
-                @click="model.selectTone(tone)"
+                data-testid="ai-editor-create-tone"
+                @click="createTone"
               )
-                CustomEmoji(:controller="controller" :doc-id="tone.emoji_id" :class="styles.toneIcon")
-                span(:class="styles.toneName") {{ tone.title }}
-              button.ai-editor-tone-menu(
-                v-if="isCreatedTone(tone)"
-                type="button"
-                :aria-label="t('More')"
-                @click.stop="menuTone = menuTone === tone ? undefined : tone"
-              ) {{ getIconContent('more') }}
-              .ai-editor-tone-actions(v-if="menuTone === tone")
-                button(v-if="tone.pFlags.creator" type="button" @click="editTone(tone)") {{ t('Edit') }}
-                button(type="button" @click="shareTone(tone); menuTone = undefined") {{ t('Share') }}
-                button.danger(type="button" @click="removeTone(tone)") {{ t(tone.pFlags.creator ? 'Delete' : 'Remove') }}
-            button(
-              v-if="savedTones < limits.saved"
-              type="button"
-              :class="styles.tone"
-              data-testid="ai-editor-create-tone"
-              @click="createTone"
-            )
-              span.tgico(:class="styles.toneIcon" aria-hidden="true") {{ getIconContent('edit_stars_add') }}
-              span(:class="styles.toneName") {{ t('Create') }}
-          .ai-editor-loading(v-else-if="snapshot.tonesStatus === 'loading'" role="status") {{ t('Loading') }}
-          button.ai-editor-retry(v-else="" type="button" @click="model.retryTones()") {{ t('Retry') }}
+                DsIcon.ai-editor-tone-icon(name="edit_stars_add")
+                span.ai-editor-tone-name {{ t('Create') }}
+            .ai-editor-loading(v-else-if="snapshot.tonesStatus === 'loading'" role="status") {{ t('Loading') }}
+            DsButton.ai-editor-retry(v-else="" variant="ghost" size="sm" @click="model.retryTones()") {{ t('Retry') }}
 
-        .ai-editor-preview(:class="styles.tabContent")
+        DsSection.ai-editor-preview(variant="card")
           .ai-editor-original-header
             span {{ t('AiEditor.Original') }}
             button.ai-editor-emojify(
@@ -272,13 +275,13 @@ onBeforeUnmount(() => {
             ) {{ t('AiEditor.Emojify') }}
           RichTextHost(:controller="controller" :text="options.text")
 
-      section(v-else="" :data-testid="`ai-editor-${snapshot.activeTab}-tab`" :class="[styles.tabContent, 'ai-editor-preview']")
+      DsSection.ai-editor-preview(v-else="" variant="card" :data-testid="`ai-editor-${snapshot.activeTab}-tab`")
         .ai-editor-original-header {{ t('AiEditor.Original') }}
         RichTextHost(:controller="controller" :text="options.text")
 
       template(v-if="snapshot.composeArgs")
-        .ai-editor-divider(:class="previewStyles.divider")
-        section.ai-editor-result(:class="styles.tabContent" aria-live="polite")
+        .ai-editor-divider
+        DsSection.ai-editor-result(variant="card" aria-live="polite")
           .ai-editor-result-header
             button.ai-editor-result-title(
               v-if="snapshot.activeTab === 'translate'"
@@ -287,7 +290,7 @@ onBeforeUnmount(() => {
             ) {{ resultTitle() }}
             span.ai-editor-result-title(v-else="") {{ resultTitle() }}
             button.ai-editor-copy(v-if="snapshot.composeStatus === 'ready'" type="button" :aria-label="t('Copy')" @click="copyResult")
-              span.tgico(aria-hidden="true") {{ getIconContent('copy') }}
+              DsIcon(name="copy" size="md")
             button.ai-editor-emojify(
               v-if="snapshot.activeTab !== 'fix'"
               type="button"
@@ -299,24 +302,29 @@ onBeforeUnmount(() => {
           .ai-editor-error(v-else-if="snapshot.composeStatus === 'error'" role="alert")
             button(v-if="snapshot.composeError === 'premium-flood'" type="button" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
             span(v-else="") {{ t('AiEditor.ComposeError') }}
-            button.ai-editor-retry(type="button" data-testid="ai-editor-compose-retry" @click="model.retryCompose()") {{ t('Retry') }}
+            DsButton.ai-editor-retry(variant="ghost" size="sm" test-id="ai-editor-compose-retry" @click="model.retryCompose()") {{ t('Retry') }}
 
-      .ai-editor-creator(v-if="selectedAuthorId")
+      DsStack.ai-editor-creator(v-if="selectedAuthorId" direction="row" align="center" justify="center" gap="xs")
         span {{ t('AiEditor.StyleBy') }}
         CreatorLink(:controller="controller" :peer-id="selectedAuthorId" @open="openCreator")
 
-    footer(:class="styles.footerButtons")
-      button.btn.primary(:class="styles.applyButton" type="button" data-testid="ai-editor-apply" :disabled="!resultText" @click="apply") {{ t('Apply') }}
-      .ai-editor-send-wrapper(v-if="options.onSend" ref="sendWrapper" :class="styles.sendButtonWrapper")
-        button.btn.primary(
+    footer.ai-editor-footer
+      DsButton.ai-editor-apply-button(
+        variant="primary"
+        size="lg"
+        test-id="ai-editor-apply"
+        :disabled="!resultText"
+        @click="apply"
+      ) {{ t('Apply') }}
+      .ai-editor-send-wrapper(v-if="options.onSend" ref="sendWrapper")
+        button.btn.primary.ai-editor-send-button(
           ref="sendButton"
-          :class="styles.sendButton"
           type="button"
           data-testid="ai-editor-send"
           :disabled="!resultText"
           @click="sendDefault"
         )
-          span.tgico(:class="styles.sendButtonIcon" aria-hidden="true") {{ getIconContent('logo') }}
+          DsIcon(name="logo" size="xl")
         SelectedEffectHost(
           v-if="!options.isScheduled"
           :controller="controller"
@@ -337,22 +345,81 @@ onBeforeUnmount(() => {
 }
 
 .ai-editor-popup-layout {
-  display: flex;
-  flex-direction: column;
-  max-height: inherit;
+  max-height: min(var(--ds-size-800), 100%);
   overflow: hidden;
+  padding: 0;
 }
 
 .ai-editor-popup-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-height: var(--ds-space-16);
+  padding: var(--ds-space-3) var(--ds-space-5) var(--ds-space-3-5);
+  margin-bottom: 0;
+}
+
+.ai-editor-body {
+  padding: 0 0 var(--ds-space-4);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  overflow: hidden;
+  --tone-height: var(--ds-size-80);
+  --tone-width: var(--ds-size-88);
+  --tone-border-radius: var(--ds-radius-2xl);
+  --tone-icon-size: var(--ds-space-10-5);
+}
+
+.ai-editor-tabs {
+  display: flex;
+  gap: var(--ds-space-1);
+  margin: 0 var(--section-padding-inline, var(--ds-space-4));
+  padding: var(--ds-space-1);
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--surface-color);
+}
+
+.ai-editor-tab {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-0-5);
+  flex: 1;
+  padding: var(--ds-space-2) var(--ds-space-1) var(--ds-space-1);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--ds-duration-md);
+}
+
+.ai-editor-tab:hover {
+  background-color: var(--light-filled-secondary-text-color);
+}
+
+.ai-editor-tab.is-active {
+  color: var(--primary-color);
+  background-color: hsla(from var(--primary-color) h s l / 0.12);
+}
+
+.ai-editor-tab-label {
+  font-size: var(--ds-text-md);
+  font-weight: var(--font-weight-bold);
 }
 
 .ai-editor-scrollable {
   flex: 1;
   overflow: auto;
   padding: var(--ds-space-2) var(--ds-space-4);
+}
+
+.ai-editor-tone-card {
+  border-radius: var(--ds-radius-3xl);
 }
 
 .ai-editor-tone-strip {
@@ -365,11 +432,60 @@ onBeforeUnmount(() => {
 }
 
 .ai-editor-tone-wrap { position: relative; }
+
+.ai-editor-tone {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  flex-shrink: 0;
+  height: var(--tone-height);
+  width: var(--tone-width);
+  border: 0;
+  border-radius: var(--tone-border-radius);
+  gap: var(--ds-space-1);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--ds-duration-md);
+}
+
+.ai-editor-tone:hover {
+  background-color: var(--light-filled-secondary-text-color);
+}
+
+.ai-editor-tone.is-active {
+  color: var(--primary-color);
+  background-color: hsla(from var(--primary-color) h s l / 0.12);
+}
+
+.ai-editor-tone-icon {
+  --size: var(--tone-icon-size);
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  font-size: var(--size);
+  pointer-events: none;
+}
+
+.ai-editor-tone-name {
+  font-size: var(--ds-text-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  width: var(--ds-space-16);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ai-editor-tone-menu {
   position: absolute;
   inset: var(--ds-space-1-5) var(--ds-space-1-5) auto auto;
   z-index: 1;
 }
+
 .ai-editor-tone-actions {
   position: absolute;
   z-index: 5;
@@ -381,12 +497,14 @@ onBeforeUnmount(() => {
   background: var(--background-color);
   box-shadow: 0 var(--ds-space-1) var(--ds-space-4) var(--ds-black-20);
 }
+
 .ai-editor-tone-actions button { padding: var(--ds-space-2); text-align: start; }
-.ai-editor-preview { margin-top: var(--ds-space-4); padding: var(--ds-space-3) var(--ds-space-4); }
+.ai-editor-preview { margin-top: var(--ds-space-4); border-radius: var(--ds-radius-3xl); }
+.ai-editor-result { border-radius: var(--ds-radius-3xl); }
 .ai-editor-original-header,
 .ai-editor-result-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); font-weight: var(--font-weight-bold); }
 .ai-editor-rich-text { max-height: var(--ds-size-240); overflow: auto; padding: var(--ds-space-3) 0; white-space: pre-wrap; word-break: break-word; }
-.ai-editor-divider { margin: var(--ds-space-2) 0; }
+.ai-editor-divider { margin: var(--ds-space-2) 0; border-top: var(--ds-border-width-hairline) solid var(--ds-black-10); }
 .ai-editor-loading,
 .ai-editor-error { padding: var(--ds-space-8) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
 .ai-editor-error { display: grid; gap: var(--ds-space-3); color: var(--danger-color); }
@@ -396,7 +514,31 @@ onBeforeUnmount(() => {
 .ai-editor-copy,
 .ai-editor-creator-link { color: var(--primary-color); }
 .ai-editor-creator { padding: var(--ds-space-3) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
-.ai-editor-send-wrapper { position: relative; }
+
+.ai-editor-footer {
+  padding: var(--ds-space-2) var(--section-padding-inline, var(--ds-space-4)) 0;
+  display: flex;
+  gap: var(--ds-space-2);
+}
+
+.ai-editor-apply-button {
+  flex: 1;
+  border-radius: var(--ds-radius-pill);
+}
+
+.ai-editor-send-wrapper {
+  position: relative;
+  flex: var(--ds-space-16) 0;
+  display: flex;
+}
+
+.ai-editor-send-button {
+  flex: 1;
+  border-radius: var(--ds-radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 @media (max-width: bp.$mobile-sm) {
   .vue-popup-dialog.ai-editor-popup {

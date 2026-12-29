@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {ref} from 'vue';
 import AutoDownloadSettingsTab from '@components/vueTabs/AutoDownloadSettingsTab.vue';
 import DataStorageTab from '@components/vueTabs/DataStorageTab.vue';

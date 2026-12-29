@@ -9,7 +9,7 @@ describe('star gift value native boundary', () => {
   it('keeps the popup owner pure Vapor/Pug and the compatibility surface controller-only', () => {
     const component = readFileSync(componentPath, 'utf8');
     const controller = readFileSync(controllerPath, 'utf8');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|\.jsx|PopupElement|createPopup\(/);
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');

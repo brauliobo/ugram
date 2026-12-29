@@ -1,8 +1,11 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {formatAuthorizationOrigin} from '@components/sidebarLeft/newAuthorizationController';
-import styles from '@components/sidebarLeft/newAuthorization.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   authorization: {type: Object, required: true},
@@ -38,14 +41,68 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.prevented" data-testid="authorization-prevented-popup-content")
-  header(:class="styles.preventedHeader")
-    div(:class="styles.preventedSticker" aria-hidden="true") ✋
-    h2(:id="`${controller.getSnapshot().testId}-title`" :class="styles.preventedTitle") {{ i18n.t('UnconfirmedAuthDeniedTitle', [1]) }}
-    p(:class="styles.preventedSubtitle") {{ i18n.t('UnconfirmedAuthDeniedMessageSingle', [formatAuthorizationOrigin(authorization)]) }}
-  div(:class="styles.warning") {{ i18n.t('UnconfirmedAuthDeniedWarning') }}
-  footer(:class="styles.preventedFooter")
-    button.btn-primary(type="button" :disabled="!ready" data-testid="authorization-prevented-close" @click="controller.requestClose()")
+DsPopupLayout.auth-prevented(
+  :scrollable="false"
+  centered
+  gap="lg"
+  data-testid="authorization-prevented-popup-content"
+)
+  template(#header)
+    DsStack.auth-prevented__header(direction="column" align="center" gap="xs")
+      .auth-prevented__sticker(aria-hidden="true") ✋
+      h2.auth-prevented__title(:id="`${controller.getSnapshot().testId}-title`") {{ i18n.t('UnconfirmedAuthDeniedTitle', [1]) }}
+      p.auth-prevented__subtitle {{ i18n.t('UnconfirmedAuthDeniedMessageSingle', [formatAuthorizationOrigin(authorization)]) }}
+  DsSection.auth-prevented__warning(variant="subtle" :padded="true") {{ i18n.t('UnconfirmedAuthDeniedWarning') }}
+  template(#footer)
+    DsButton.auth-prevented__close(
+      variant="primary"
+      :disabled="!ready"
+      test-id="authorization-prevented-close"
+      @click="controller.requestClose()"
+    )
       | {{ i18n.t('UnconfirmedAuthDeniedButton') }}
       template(v-if="remaining")  ({{ remaining }})
 </template>
+
+<style scoped>
+.auth-prevented {
+  padding: var(--ds-space-4);
+}
+
+.auth-prevented__header {
+  text-align: center;
+}
+
+.auth-prevented__sticker {
+  margin: var(--ds-space-2) 0;
+  font-size: var(--ds-text-5xl);
+  line-height: 1;
+}
+
+.auth-prevented__title {
+  margin: 0;
+  color: var(--primary-text-color);
+  font-size: var(--type-heading-size);
+  line-height: var(--type-heading-leading);
+}
+
+.auth-prevented__subtitle {
+  margin: var(--ds-space-1) 0 0;
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
+  text-align: center;
+}
+
+.auth-prevented__warning {
+  width: 100%;
+  background-color: var(--light-danger-color);
+  color: var(--danger-color);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+}
+
+.auth-prevented__close {
+  min-width: var(--ds-size-128);
+}
+</style>

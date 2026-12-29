@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import ripple from '@components/ripple';

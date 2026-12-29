@@ -14,7 +14,7 @@ describe('sticker settings Vue boundary', () => {
       './StickerSetPreview.vue'
     ].forEach((path) => {
       const source = read(path);
-      expect(source, path).toMatch(/<script setup(?: vapor)?>/);
+      expect(source, path).toMatch(/<script setup>/);
       expect(source, path).toContain('<template lang="pug">');
       expect(source, path).not.toMatch(/solid-js|@components\/popups\/stickers|@components\/wrappers\/sticker(?:SetThumb)?/);
     });

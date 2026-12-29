@@ -1,8 +1,15 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 import {STARS_CURRENCY} from '@appManagers/constants';
-import {getIconContent} from '@components/icon';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
@@ -10,7 +17,6 @@ import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatMonthsDuration} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
-import styles from './sendGiftPopup.module.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -155,97 +161,345 @@ onMounted(() => {
 onBeforeUnmount(() => {
   lifecycle.dispose();
 });
-
-const closeIcon = getIconContent('close');
-const backIcon = getIconContent('back');
-const starIcon = getIconContent('star');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="send-gift-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t(chosen ? 'Back' : 'Close')" @click="chosen ? back() : props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ chosen ? backIcon : closeIcon }}
-    h2(:class="styles.title") {{ headerTitle }}
-    FloatingStarsBalance(:extra-class="styles.balance")
-  div(v-if="loading" :class="styles.loading" role="status") {{ t('Loading') }}
-  div(v-else-if="!chosen" :class="styles.body")
-    section(v-if="showPremiumSection" :class="styles.section" data-testid="send-gift-premium-section")
-      h3(:class="styles.sectionTitle") {{ t('GiftPremium') }}
-      p(:class="styles.sectionSubtitle") {{ t('GiftTelegramPremiumDescription', [peerName]) }}
-      div(:class="styles.premiumGrid")
-        button(
+DsPopupLayout.send-gift-popup(
+  :scrollable="false"
+  gap="none"
+  data-testid="send-gift-popup-content"
+)
+  template(#header="")
+    DsStack.send-gift-header(direction="row" align="center" gap="sm")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        :icon="chosen ? 'back' : 'close'"
+        :aria-label="t(chosen ? 'Back' : 'Close')"
+        @click="chosen ? back() : props.controller.requestClose()"
+      )
+      h2.send-gift-title {{ headerTitle }}
+      FloatingStarsBalance(extra-class="send-gift-balance")
+  DsStack.send-gift-loading(v-if="loading" align="center" justify="center" role="status") {{ t('Loading') }}
+  DsStack.send-gift-body(v-else-if="!chosen" direction="column" gap="none")
+    DsSection.send-gift-section(
+      v-if="showPremiumSection"
+      variant="plain"
+      :padded="false"
+      gap="sm"
+      data-testid="send-gift-premium-section"
+    )
+      h3.send-gift-section-title {{ t('GiftPremium') }}
+      p.send-gift-section-subtitle {{ t('GiftTelegramPremiumDescription', [peerName]) }}
+      DsGrid.send-gift-premium-grid(:columns="3" gap="sm")
+        button.send-gift-premium-card(
           v-for="option in premiumOptions"
           :key="`premium-${option.months}`"
           type="button"
-          :class="styles.premiumCard"
           data-testid="send-gift-premium-card"
           @click="choosePremium(option)"
         )
-          StarGiftBadge(v-if="option.discountPercent" :class="styles.discountBadge") -{{ Math.round(option.discountPercent) }}%
-          StarGiftSticker(:class="styles.premiumSticker" :lottie-name="`Gift${option.months}`" :size="72" fallback-icon="gift_premium")
-          strong(:class="styles.premiumDuration") {{ formatDurationMonths(option.months) }}
-          span(:class="styles.premiumLabel") {{ t('PremiumStickersShort') }}
-          span(:class="styles.premiumPrice") {{ formatCurrencyPlain(option.price, option.currency) }}
-          span(v-if="option.priceStars" :class="styles.premiumStars")
+          StarGiftBadge.send-gift-discount-badge(v-if="option.discountPercent") -{{ Math.round(option.discountPercent) }}%
+          StarGiftSticker.send-gift-premium-sticker(:lottie-name="`Gift${option.months}`" :size="72" fallback-icon="gift_premium")
+          strong.send-gift-premium-duration {{ formatDurationMonths(option.months) }}
+          span.send-gift-premium-label {{ t('PremiumStickersShort') }}
+          span.send-gift-premium-price {{ formatCurrencyPlain(option.price, option.currency) }}
+          span.send-gift-premium-stars(v-if="option.priceStars")
             span {{ t('PremiumOr') }}
-            span(:class="styles.starPill")
-              span.tgico(aria-hidden="true") {{ starIcon }}
+            span.send-gift-star-pill
+              DsIcon(name="star" size="xs")
               span {{ numberThousandSplitterForStars(option.priceStars) }}
-    section(:class="styles.section" data-testid="send-gift-stars-section")
-      h3(v-if="showPremiumSection" :class="styles.sectionTitle") {{ t('StarGiftSendGift') }}
-      p(:class="styles.sectionSubtitle") {{ starGiftsSubtitle }}
-      div(v-if="hasCollectibles" :class="styles.tabs" role="tablist")
-        button(
+    DsSection.send-gift-section(
+      variant="plain"
+      :padded="false"
+      gap="sm"
+      data-testid="send-gift-stars-section"
+    )
+      h3.send-gift-section-title(v-if="showPremiumSection") {{ t('StarGiftSendGift') }}
+      p.send-gift-section-subtitle {{ starGiftsSubtitle }}
+      DsStack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
+        button.send-gift-tab(
           type="button"
           role="tab"
           :aria-selected="category === 'all'"
-          :class="[styles.tab, category === 'all' && styles.tabActive]"
+          :class="{'is-active': category === 'all'}"
           data-testid="send-gift-tab-all"
           @click="category = 'all'"
         ) {{ t('StarGiftCategoryAll') }}
-        button(
+        button.send-gift-tab(
           type="button"
           role="tab"
           :aria-selected="category === 'collectibles'"
-          :class="[styles.tab, category === 'collectibles' && styles.tabActive]"
+          :class="{'is-active': category === 'collectibles'}"
           data-testid="send-gift-tab-collectibles"
           @click="category = 'collectibles'"
         ) {{ t('StarGiftCategoryCollectibles') }}
-      StarGiftsGrid(
-        :class="styles.starsGrid"
+      StarGiftsGrid.send-gift-stars-grid(
         :items="filteredGiftOptions"
         :view="'list'"
         :renderer-factory="props.popupProps.rendererFactory"
         :on-click="chooseStarGift"
       )
-  form(v-else :class="styles.form" data-testid="send-gift-confirm-form" @submit.prevent="submit")
-    div(:class="styles.preview")
-      StarGiftSticker(
-        :class="styles.previewSticker"
+  form.send-gift-form(v-else="" data-testid="send-gift-confirm-form" @submit.prevent="submit")
+    DsStack.send-gift-preview(direction="column" align="center" gap="sm")
+      StarGiftSticker.send-gift-preview-sticker(
         :gift="chosen.type === 'stargift' ? chosen : undefined"
         :lottie-name="chosen.type === 'premium' ? `Gift${chosen.months}` : undefined"
         :size="108"
         :show-backdrop="!!chosen.collectibleAttributes"
         :fallback-icon="chosen.type === 'premium' ? 'gift_premium' : 'gift'"
       )
-      strong(:class="styles.previewTitle") {{ chosenTitle }}
-      span(:class="styles.previewPrice")
+      strong.send-gift-preview-title {{ chosenTitle }}
+      span.send-gift-preview-price
         template(v-if="chosenIsStarsPayment")
-          span.tgico(aria-hidden="true") {{ starIcon }}
+          DsIcon(name="star" size="sm")
           span {{ numberThousandSplitterForStars(chosenTotalStars) }}
-        template(v-else) {{ chosenPriceText }}
-    label(:class="styles.field")
-      span {{ t('StarGiftMessagePlaceholder') }}
-      textarea(v-model="message" maxlength="512" rows="3" :placeholder="t('StarGiftMessagePlaceholder')")
-    label(v-if="chosen.type === 'stargift'" :class="styles.toggle")
-      input(v-model="anonymous" type="checkbox")
-      span {{ t('StarGiftHideMyName') }}
-    label(v-if="chosen.type === 'stargift' && chosen.raw?.upgrade_stars && !isToSelf" :class="styles.toggle")
-      input(v-model="withUpgrade" type="checkbox")
-      span {{ t('StarGiftMakeUnique', ['★', numberThousandSplitterForStars(chosen.raw.upgrade_stars)]) }}
-    label(v-if="chosen.type === 'premium' && chosen.priceStars" :class="styles.toggle")
-      input(v-model="payWithStars" type="checkbox")
-      span {{ t('PayWithStars', ['★', numberThousandSplitterForStars(chosen.priceStars)]) }}
-    button.btn-primary.btn-color-primary(type="submit" :disabled="sending" data-testid="send-gift-submit") {{ submitButtonText }}
+        template(v-else="") {{ chosenPriceText }}
+    label.send-gift-field
+      span.send-gift-field-label {{ t('StarGiftMessagePlaceholder') }}
+      StandardTextarea(
+        v-model="message"
+        :maxlength="512"
+        :rows="3"
+        :placeholder="t('StarGiftMessagePlaceholder')"
+        :aria-label="t('StarGiftMessagePlaceholder')"
+        variant="plain"
+      )
+    StandardCheckbox(
+      v-if="chosen.type === 'stargift'"
+      v-model="anonymous"
+      :label="t('StarGiftHideMyName')"
+    )
+    StandardCheckbox(
+      v-if="chosen.type === 'stargift' && chosen.raw?.upgrade_stars && !isToSelf"
+      v-model="withUpgrade"
+      :label="t('StarGiftMakeUnique', ['★', numberThousandSplitterForStars(chosen.raw.upgrade_stars)])"
+    )
+    StandardCheckbox(
+      v-if="chosen.type === 'premium' && chosen.priceStars"
+      v-model="payWithStars"
+      :label="t('PayWithStars', ['★', numberThousandSplitterForStars(chosen.priceStars)])"
+    )
+    DsButton(
+      type="submit"
+      variant="primary"
+      size="lg"
+      full-width
+      :disabled="sending"
+      :loading="sending"
+      test-id="send-gift-submit"
+    ) {{ submitButtonText }}
 </template>
+
+<style scoped>
+.send-gift-popup {
+  width: min(var(--ds-size-480), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  overflow: hidden;
+  background: var(--background-color);
+  border-radius: var(--ds-radius-xl);
+}
+
+.send-gift-header {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  background: var(--surface-color);
+  border-bottom: var(--ds-border);
+}
+
+.send-gift-title {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+:deep(.send-gift-balance) {
+  position: static;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.send-gift-loading {
+  min-height: var(--ds-size-192);
+  color: var(--secondary-text-color);
+}
+
+.send-gift-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-bottom: var(--ds-space-4);
+}
+
+.send-gift-section {
+  padding-top: var(--ds-space-4);
+}
+
+.send-gift-section-title {
+  margin: 0 var(--ds-space-4) var(--ds-space-1);
+  text-align: center;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.send-gift-section-subtitle {
+  margin: 0 var(--ds-space-4) var(--ds-space-3);
+  text-align: center;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.send-gift-premium-grid {
+  padding: 0 var(--ds-space-4);
+}
+
+.send-gift-premium-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--ds-space-3) var(--ds-space-2);
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-color);
+  color: var(--primary-text-color);
+  text-align: center;
+  cursor: pointer;
+}
+
+.send-gift-premium-card:hover {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+}
+
+:deep(.send-gift-discount-badge) {
+  top: var(--ds-space-1-5);
+  right: var(--ds-space-1-5);
+}
+
+.send-gift-premium-sticker {
+  width: var(--ds-size-72);
+  max-width: 100%;
+  height: var(--ds-size-72);
+}
+
+.send-gift-premium-duration {
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-semibold);
+  line-height: 1.25;
+}
+
+.send-gift-premium-label {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xs);
+}
+
+.send-gift-premium-price {
+  margin-top: var(--ds-space-0-5);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.send-gift-premium-stars {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--ds-space-1);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xs);
+}
+
+.send-gift-star-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-0-5);
+  padding: var(--ds-space-0-5) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-chip);
+  color: var(--primary-text-color);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.send-gift-tabs {
+  padding: 0 var(--ds-space-4) var(--ds-space-3);
+}
+
+.send-gift-tab {
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  padding: var(--ds-space-1-5) var(--ds-space-3-5);
+  background: transparent;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-medium);
+  cursor: pointer;
+}
+
+.send-gift-tab:hover {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+}
+
+.send-gift-tab.is-active {
+  background: var(--surface-color);
+  color: var(--primary-text-color);
+}
+
+.send-gift-stars-grid {
+  padding-top: var(--ds-space-1);
+}
+
+.send-gift-form {
+  display: grid;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-4);
+  overflow-y: auto;
+}
+
+.send-gift-preview {
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+  text-align: center;
+}
+
+.send-gift-preview-sticker {
+  width: var(--ds-size-112);
+  height: var(--ds-size-112);
+}
+
+.send-gift-preview-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.send-gift-preview-price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-1) var(--ds-space-3);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-chip);
+  color: var(--primary-text-color);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.send-gift-field {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.send-gift-field-label {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+}
+</style>

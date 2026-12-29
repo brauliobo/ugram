@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import TopicIcon from '@components/TopicIcon.vue';

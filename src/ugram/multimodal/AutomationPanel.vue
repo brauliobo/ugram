@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, ref} from 'vue';
 import {
   AUTOMATION_TRIGGER_TYPES,
@@ -6,7 +6,8 @@ import {
   normalizeAutomationRule,
   validateAutomationRule
 } from '@/ugram/multimodal/automationTemplates';
-import {getModeMeta, getSafeElectronHelpers} from '@/ugram/multimodal/constants';
+import {getModeMeta} from '@/ugram/multimodal/constants';
+import {getPlatformShell} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
 import AutomationRuleEditor from '@/ugram/multimodal/AutomationRuleEditor.vue';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
@@ -134,14 +135,7 @@ function openLink(url) {
       return;
     }
   } catch(err) {}
-  const helpers = getSafeElectronHelpers();
-  if(helpers && typeof helpers.openExternal === 'function') {
-    helpers.openExternal(trimmed);
-    return;
-  }
-  if(typeof window !== 'undefined' && typeof window.open === 'function') {
-    window.open(trimmed, '_blank', 'noopener,noreferrer');
-  }
+  getPlatformShell().openExternal?.(trimmed);
 }
 
 function cancelPendingJob(job) {

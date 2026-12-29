@@ -1,10 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {getIconContent} from '@components/icon';
-import styles from './starsPayPopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -21,6 +24,7 @@ const amount = computed(() => {
   return transaction.value ? formatStarsAmount(transaction.value.amount) : 0;
 });
 const isReceipt = computed(() => props.popupProps.isReceipt);
+const isCancelSubscription = computed(() => !!(subscription.value && !subscription.value.pFlags?.canceled));
 const titleKey = computed(() => {
   if(subscription.value) return 'Stars.Subscription';
   if(chatInvite.value) return 'Stars.Subscribe.Title';
@@ -50,24 +54,79 @@ function submit() {
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="stars-pay-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.illustration" aria-hidden="true") ⭐
-  h2(:class="styles.title") {{ t(titleKey) }}
-  p(:class="styles.subtitle") {{ t(isReceipt ? 'Stars.TransactionTOS' : 'StarsConfirmPurchaseText', [numberThousandSplitterForStars(amount)]) }}
-  dl(v-if="transaction || subscription" :class="styles.details")
-    div
-      dt {{ t('StarsTransactionDate') }}
-      dd {{ transaction?.date || subscription?.until_date || '' }}
-    div(v-if="transaction?.id")
-      dt {{ t('StarsTransactionID') }}
-      dd {{ transaction.id }}
-  button.btn-primary(type="button" :class="{danger: subscription && !subscription.pFlags?.canceled}" :disabled="submitting" data-testid="stars-pay-confirm" @click="submit") {{ t(confirmKey, [numberThousandSplitterForStars(amount)]) }}
+DsPopupLayout.stars-pay-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="stars-pay-popup-content"
+)
+  template(#header="")
+    DsStack(direction="row" justify="end" full-width)
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+  DsStack(direction="column" align="center" gap="md" full-width)
+    .stars-pay-illustration(aria-hidden="true") ⭐
+    h2.stars-pay-title {{ t(titleKey) }}
+    p.stars-pay-subtitle {{ t(isReceipt ? 'Stars.TransactionTOS' : 'StarsConfirmPurchaseText', [numberThousandSplitterForStars(amount)]) }}
+    DsSection.stars-pay-details(v-if="transaction || subscription" variant="subtle" :padded="false" gap="none")
+      DsRow(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || subscription?.until_date || ''")
+      DsRow(v-if="transaction?.id" compact bordered :title="t('StarsTransactionID')" :value="transaction.id")
+  template(#footer="")
+    DsStack(direction="row" justify="center" full-width)
+      DsButton.stars-pay-confirm(
+        :variant="isCancelSubscription ? 'danger-solid' : 'primary'"
+        size="lg"
+        :disabled="submitting"
+        :loading="submitting"
+        test-id="stars-pay-confirm"
+        @click="submit"
+      ) {{ t(confirmKey, [numberThousandSplitterForStars(amount)]) }}
 </template>
+
+<style scoped>
+.stars-pay-popup {
+  width: min(var(--ds-size-480), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+  text-align: center;
+}
+
+.stars-pay-illustration {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-112);
+  height: var(--ds-size-112);
+  border-radius: var(--ds-radius-round);
+  background: var(--ds-surface-subtle);
+  font-size: var(--ds-text-7xl);
+}
+
+.stars-pay-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.stars-pay-subtitle {
+  margin: 0 auto;
+  max-width: var(--ds-size-384);
+  color: var(--secondary-text-color);
+  line-height: 1.45;
+}
+
+.stars-pay-details {
+  text-align: start;
+}
+
+.stars-pay-confirm {
+  min-width: var(--ds-size-192);
+}
+</style>

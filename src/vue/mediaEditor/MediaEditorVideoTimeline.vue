@@ -1,8 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {formatVideoTrimDuration} from '@components/mediaEditor/canvas/playbackController';
-import styles from '@components/mediaEditor/canvas/videoControls.module.scss';
 import '@components/mediaEditor/mediaEditor.scss';
+import StandardRange from '@/vue/common/StandardRange.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -15,7 +17,7 @@ const state = shallowRef(props.controller.getState());
 const timeline = shallowRef();
 const timelineCanvas = shallowRef();
 const video = shallowRef();
-const unsubscribe = props.controller.subscribe(nextState => state.value = nextState);
+const unsubscribe = props.controller.subscribe((nextState) => state.value = nextState);
 let timelineObserver;
 const durationLabel = computed(() => formatVideoTrimDuration(state.value.cropLength, state.value.duration));
 const timelineStyle = computed(() => ({
@@ -47,10 +49,6 @@ function endPointer(event) {
   props.controller.endScrub();
 }
 
-function inputNumber(event) {
-  return event.currentTarget.valueAsNumber;
-}
-
 function renderTimeline() {
   const bounds = timeline.value.getBoundingClientRect();
   const pixelRatio = Math.max(1, globalThis.devicePixelRatio || 1);
@@ -76,22 +74,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.media-editor__video-controls-native(:class="[styles.Container, {'media-editor__video-controls--dragging': state.dragging}]" :style="timelineStyle")
-  .media-editor__video-controls-native-inner(:class="styles.InnerContainer")
+.media-editor__video-controls-native.video-controls-container(:class="{'media-editor__video-controls--dragging': state.dragging}" :style="timelineStyle")
+  DsStack.media-editor__video-controls-native-inner.video-controls-inner(direction="row" gap="md")
     video.media-editor__video-source(ref="video" playsinline preload="auto")
-    button.btn-icon(
+    button.btn-icon.video-controls-icon-btn.video-controls-mute-btn(
       v-if="!state.isVideoAvatarMode"
       :aria-label="state.muted ? labels.unmute : labels.mute"
       :aria-pressed="state.muted"
-      :class="[styles.IconButton, styles.MuteButton, {[styles.muted]: state.muted}]"
+      :class="{'is-muted': state.muted}"
       type="button"
       @click="controller.setMuted(!state.muted)"
     )
-      span.tgico(:class="state.muted ? 'tgico-volume_off' : 'tgico-volume_up'" aria-hidden="true")
-    .media-editor__video-timeline(
+      DsIcon(:name="state.muted ? 'volume_off' : 'volume_up'")
+    .media-editor__video-timeline.video-controls-frames(
       ref="timeline"
       :aria-label="labels.timeline"
-      :class="styles.Frames"
       role="group"
     )
       canvas.media-editor__video-timeline-frames(ref="timelineCanvas" aria-hidden="true")
@@ -104,55 +101,54 @@ onBeforeUnmount(() => {
         @pointermove="movePointer('window', $event)"
         @pointerup="endPointer"
       )
-      input.media-editor__video-trim-input.media-editor__video-trim-input--start(
+      StandardRange.media-editor__video-range(
+        input-class="media-editor__video-trim-input media-editor__video-trim-input--start"
         :aria-label="labels.trimStart"
         :max="state.cropEnd"
-        min="0"
-        step="0.001"
-        type="range"
-        :value="state.cropStart"
-        @input="controller.setCrop(inputNumber($event), state.cropEnd, 'start')"
+        :min="0"
+        :step="0.001"
+        :model-value="state.cropStart"
+        @input="controller.setCrop(Number($event), state.cropEnd, 'start')"
         @pointerdown="controller.startScrub('start')"
         @pointerup="controller.endScrub()"
       )
-      input.media-editor__video-trim-input.media-editor__video-trim-input--end(
+      StandardRange.media-editor__video-range(
+        input-class="media-editor__video-trim-input media-editor__video-trim-input--end"
         :aria-label="labels.trimEnd"
         :min="state.cropStart"
-        max="1"
-        step="0.001"
-        type="range"
-        :value="state.cropEnd"
-        @input="controller.setCrop(state.cropStart, inputNumber($event), 'end')"
+        :max="1"
+        :step="0.001"
+        :model-value="state.cropEnd"
+        @input="controller.setCrop(state.cropStart, Number($event), 'end')"
         @pointerdown="controller.startScrub('end')"
         @pointerup="controller.endScrub()"
       )
-      input.media-editor__video-playhead(
+      StandardRange.media-editor__video-range(
+        input-class="media-editor__video-playhead"
         :aria-label="labels.seek"
-        :aria-valuetext="durationLabel"
+        :aria-value-text="durationLabel"
         :max="state.cropEnd"
         :min="state.cropStart"
-        step="0.001"
-        type="range"
-        :value="state.currentTime"
-        @input="controller.seek(inputNumber($event))"
+        :step="0.001"
+        :model-value="state.currentTime"
+        @input="controller.seek(Number($event))"
         @pointerdown="controller.startScrub('playhead')"
         @pointerup="controller.endScrub()"
       )
-      input.media-editor__video-cover-input(
+      StandardRange.media-editor__video-range(
         v-if="state.isVideoAvatarMode"
+        input-class="media-editor__video-cover-input"
         :aria-label="labels.cover"
         :max="state.cropEnd"
         :min="state.cropStart"
-        step="0.001"
-        type="range"
-        :value="state.thumbnailPosition"
-        @input="controller.setThumbnail(inputNumber($event))"
+        :step="0.001"
+        :model-value="state.thumbnailPosition"
+        @input="controller.setThumbnail(Number($event))"
       )
       output.media-editor__video-duration(aria-live="polite") {{ durationLabel }}
-    button.btn-icon(
+    button.btn-icon.video-controls-icon-btn.video-controls-play-btn(
       :aria-label="state.isPlaying ? labels.pause : labels.play"
       :aria-pressed="state.isPlaying"
-      :class="[styles.IconButton, styles.PlayButton]"
       type="button"
       @click="controller.toggle()"
     )
@@ -160,3 +156,77 @@ onBeforeUnmount(() => {
         path(v-if="state.isPlaying" d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor")
         path(v-else d="M7 4v16l12-8z" fill="currentColor")
 </template>
+
+<style scoped lang="scss">
+@use '../../scss/mixins' as *;
+
+.video-controls-container {
+  position: absolute;
+  touch-action: none;
+  bottom: 0;
+  left: var(--ds-pct-50);
+  max-width: 100%;
+  padding: var(--ds-space-6) var(--ds-space-2);
+  transform: translateX(var(--ds-pct-neg-50));
+  animation: container-fade-in var(--ds-duration-md) forwards;
+  --handle-width: var(--ds-space-2-25);
+  --cropper-default-bg: var(--ds-color-gray-900);
+  --cropper-color: var(--ds-color-white);
+}
+
+@keyframes container-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.video-controls-inner {
+  height: var(--ds-space-12);
+  width: var(--ds-size-600);
+  max-width: 100%;
+}
+
+.video-controls-icon-btn {
+  flex: none;
+  overflow: hidden;
+  padding: var(--ds-space-3);
+  color: var(--ds-color-white);
+}
+
+.video-controls-mute-btn {
+  --bg-color: var(--ds-color-gray-700);
+  --mult: 1;
+  background-color: var(--bg-color);
+
+  @include hover-global(hsl(from var(--bg-color) h s calc(l + 7 * var(--mult))), background-color, true);
+
+  &.is-muted {
+    --bg-color: var(--ds-color-white);
+    --mult: -2;
+    --ripple-color: var(--ds-black-18);
+    color: var(--ds-color-black);
+  }
+}
+
+.video-controls-frames {
+  position: relative;
+  height: 100%;
+  flex: 1;
+}
+
+.video-controls-play-btn {
+  background-color: var(--primary-color);
+
+  @include hover-global(hsl(from var(--primary-color) h s calc(l - 7)), background-color, true);
+}
+
+.media-editor__video-range {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+</style>

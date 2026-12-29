@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onMounted, ref} from 'vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import CallIcon from '@components/sidebarLeft/tabs/CallIcon.vue';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 defineProps({

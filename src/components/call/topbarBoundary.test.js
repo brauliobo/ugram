@@ -15,6 +15,6 @@ describe('shared call topbar Vapor boundary', () => {
 
     expect(source).toContain('mountVueRegion');
     expect(source).not.toMatch(/solid-js|\.jsx|createApp|createVaporApp|renderComponent|__awaiter/);
-    expect(read('src/vue/call/TopbarCallPlate.vue')).toContain('<script setup vapor>');
+    expect(read('src/vue/call/TopbarCallPlate.vue')).toContain('<script setup>');
   });
 });

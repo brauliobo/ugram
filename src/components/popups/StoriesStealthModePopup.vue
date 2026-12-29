@@ -1,13 +1,15 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {slowModeTimer} from '@components/chat/utils';
-import {getIconContent} from '@components/icon';
 import {wrapStoriesStealthModeDuration} from '@components/wrappers/wrapDuration';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
-import iconStyles from '@components/featureDetailsIconSticker.module.scss';
-import styles from '@components/popups/featureDetailsPopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   isPremium: {type: Boolean, required: true},
@@ -28,11 +30,6 @@ const cooldownButtonRef = ref(null);
 const busy = ref(false);
 
 let disposeCooldownTimer;
-
-const closeIcon = getIconContent('close');
-const eyeIcon = getIconContent('eye2');
-const backwardIcon = getIconContent('backward_5');
-const forwardIcon = getIconContent('forward_25');
 
 const getLeftCooldown = () => (props.cooldownUntilDate || 0) - tsNow(true);
 const isOnCooldown = computed(() => props.isPremium && getLeftCooldown() > 0);
@@ -112,39 +109,116 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="stories-stealth-mode-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.onClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.hero")
-    div(:class="[styles.sticker, iconStyles.Container, 'background-gradient-stories']" aria-hidden="true")
-      span.tgico(:class="iconStyles.Icon") {{ eyeIcon }}
-    h2(:class="styles.title") {{ title }}
-    p(:class="styles.subtitle") {{ subtitle }}
-  ul(:class="styles.list")
-    li(:class="styles.row")
-      span.tgico(:class="styles.rowIcon" aria-hidden="true") {{ backwardIcon }}
-      div
-        strong {{ row1Title }}
-        small(ref="row1SubtitleRef")
-    li(:class="styles.row")
-      span.tgico(:class="styles.rowIcon" aria-hidden="true") {{ forwardIcon }}
-      div
-        strong {{ row2Title }}
-        small(ref="row2SubtitleRef")
-  footer(:class="styles.footer")
-    button.btn-primary.btn-color-primary(
+DsPopupLayout.stealth-popup(gap="md" data-testid="stories-stealth-mode-popup-content")
+  template(#header="")
+    DsStack(direction="row" align="center" justify="start")
+      button.btn-icon.stealth-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
+        DsIcon(name="close" size="lg")
+  DsStack.stealth-hero(align="center" gap="sm")
+    .stealth-emblem.background-gradient-stories(aria-hidden="true")
+      DsIcon.stealth-emblem-icon(name="eye2")
+    h2.stealth-title {{ title }}
+    p.stealth-subtitle {{ subtitle }}
+  ul.stealth-list
+    li
+      DsRow.stealth-row
+        template(#leading="")
+          DsIcon(name="backward_5" size="2xl" accent)
+        strong.stealth-row-title {{ row1Title }}
+        small.stealth-row-subtitle(ref="row1SubtitleRef")
+    li
+      DsRow.stealth-row
+        template(#leading="")
+          DsIcon(name="forward_25" size="2xl" accent)
+        strong.stealth-row-title {{ row2Title }}
+        small.stealth-row-subtitle(ref="row2SubtitleRef")
+  template(#footer="")
+    DsButton(
       v-if="isOnCooldown"
-      ref="cooldownButtonRef"
-      type="button"
-      data-testid="stories-stealth-mode-cooldown"
+      variant="primary"
+      size="lg"
+      full-width
+      test-id="stories-stealth-mode-cooldown"
       @click="handleAction"
     )
-    button.btn-primary.btn-color-primary(
+      span(ref="cooldownButtonRef")
+    DsButton(
       v-if="!isOnCooldown"
-      type="button"
+      variant="primary"
+      size="lg"
+      full-width
       :disabled="busy"
-      data-testid="stories-stealth-mode-action"
+      :loading="busy"
+      test-id="stories-stealth-mode-action"
       @click="handleAction"
     ) {{ props.isPremium ? activateLabel : unlockLabel }}
 </template>
+
+<style scoped>
+.stealth-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  padding: var(--ds-space-4);
+}
+
+.stealth-close {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.stealth-hero {
+  text-align: center;
+}
+
+.stealth-emblem {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-100);
+  height: var(--ds-size-100);
+  border-radius: var(--ds-radius-round);
+  background: linear-gradient(225deg, var(--ds-color-green-unread), var(--ds-color-blue-story));
+  color: var(--ds-color-white);
+}
+
+.stealth-emblem-icon {
+  font-size: calc(var(--ds-size-100) * 0.6);
+}
+
+.stealth-title {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-3xl);
+}
+
+.stealth-subtitle {
+  margin: 0;
+  color: var(--secondary-text-color);
+}
+
+.stealth-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stealth-row {
+  padding-inline: 0;
+}
+
+.stealth-row-title {
+  display: block;
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+}
+
+.stealth-row-subtitle {
+  display: block;
+  margin-top: var(--ds-space-0-5);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+}
+</style>

@@ -17,7 +17,7 @@ describe('native choose-story popup boundary', () => {
     expect(controller).toContain("dispatchEvent('finish'");
     expect(controller).not.toContain('solid-js');
     expect(controller).not.toContain('PopupElement');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('StoriesProfileGrid');
     expect(surface).not.toContain('defineSolidElement');
   });

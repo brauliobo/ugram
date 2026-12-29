@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import MediaEditorCropScene from '@/vue/mediaEditor/MediaEditorCropScene.vue';
 import MediaEditorRotationWheel from '@/vue/mediaEditor/MediaEditorRotationWheel.vue';

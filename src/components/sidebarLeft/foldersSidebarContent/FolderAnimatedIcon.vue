@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, shallowRef, watch} from 'vue';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createManagerAccess} from '@/vue/adapters';

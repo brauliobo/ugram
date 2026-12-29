@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {filterCountries} from '@components/countryInputField';
 import {moveCountrySelection} from '@components/popups/popupBatch2Model';
@@ -6,6 +6,7 @@ import getPollCountryName from '@helpers/getPollCountryName';
 import I18n from '@lib/langPack';
 import {getCountryEmoji} from '@vendor/emoji';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -111,12 +112,10 @@ onBeforeUnmount(() => lifecycle.dispose());
       :aria-selected="selected.has(country.iso2)"
       @mousemove="activeIndex = index"
     )
-      label
-        input(
-          type="checkbox"
-          :checked="selected.has(country.iso2)"
-          @change="toggle(country)"
-        )
+      StandardCheckbox.pick-country-check(
+        :checked="selected.has(country.iso2)"
+        @change="toggle(country)"
+      )
         span.pick-country-emoji(aria-hidden="true") {{ getCountryEmoji(country.iso2) }}
         span.pick-country-name {{ countryName(country) }}
 </template>
@@ -154,14 +153,10 @@ onBeforeUnmount(() => lifecycle.dispose());
     background: var(--ds-hover-surface);
   }
 
-  label {
-    display: grid;
-    grid-template-columns: var(--ds-space-5) var(--ds-space-8) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--ds-space-2-5);
+  .pick-country-check {
+    width: 100%;
     min-height: var(--ds-space-13);
     padding: var(--ds-space-1-5) var(--ds-space-5);
-    cursor: pointer;
   }
 }
 

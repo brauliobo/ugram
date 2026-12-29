@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';

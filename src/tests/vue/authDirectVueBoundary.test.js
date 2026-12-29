@@ -24,7 +24,7 @@ describe('direct Vue auth boundary', () => {
     expect(source).not.toMatch(/solid-js|CodeInputFieldCompat|PasswordInputField|TrackingMonkey|PasswordMonkey|new InputField/);
     expect(source).not.toContain('@components/popups/emailSetup');
     expect(source).not.toMatch(/apiManager\.invokeApi|managers\.apiManager/);
-    expect(source.match(/<script setup vapor>/g)).toHaveLength(authComponents.length);
+    expect(source.match(/<script setup>/g)).toHaveLength(authComponents.length);
     expect(source.match(/<template lang="pug">/g)).toHaveLength(authComponents.length);
     expect(source).not.toMatch(/\b(?:createApp|createVaporApp|mountVue|vaporInteropPlugin|renderComponent)\b|\.jsx\b|__awaiter/);
     expect(read('../../vue/auth/AuthCodeInput.vue')).toContain('autocomplete="one-time-code"');

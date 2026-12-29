@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 defineProps({
   controller: {type: Object, required: true},
   label: {type: String, required: true},

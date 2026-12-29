@@ -1,7 +1,8 @@
-<script setup vapor>
+<script setup>
 import {computed, watch} from 'vue';
 import MediaEditorStickerItem from '@/vue/mediaEditor/MediaEditorStickerItem.vue';
 import MediaEditorStickerThumb from '@/vue/mediaEditor/MediaEditorStickerThumb.vue';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -42,14 +43,12 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
         :manager="manager"
         :set="set"
       )
-  label.media-editor__sticker-search
-    span.sr-only {{ labels.search }}
-    input(
-      type="search"
+  .media-editor__sticker-search
+    StandardSearchInput(
+      :model-value="stickers.query || ''"
       :aria-label="labels.search"
       :placeholder="labels.search"
-      :value="stickers.query"
-      @input="controller.stickers.search($event.currentTarget.value)"
+      @update:model-value="controller.stickers.search($event)"
     )
   .media-editor__label(v-if="stickers.loading" role="status") {{ labels.loading }}
   .media-editor__label(v-else-if="stickers.error" role="alert") {{ labels.error }}

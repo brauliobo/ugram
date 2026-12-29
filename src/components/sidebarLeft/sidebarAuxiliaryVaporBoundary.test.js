@@ -14,7 +14,7 @@ describe('sidebar auxiliary Vapor boundary', () => {
       'src/components/sidebarLeft/GlobalPostsSearch.vue'
     ].forEach((file) => {
       const source = read(file);
-      expect(source).toContain('<script setup vapor>');
+      expect(source).toContain('<script setup>');
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/from ['"]solid-js/);
       expect(source).not.toMatch(/createApp|createVaporApp|vaporInteropPlugin/);

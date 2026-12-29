@@ -20,7 +20,7 @@ describe('call Vapor boundaries', () => {
   ])('compiles %s as a Vapor component with a Pug template', (file) => {
     const source = read(file);
 
-    expect(source).toContain('<script setup vapor>');
+    expect(source).toContain('<script setup>');
     expect(source).toContain('<template lang="pug">');
     expect(source).not.toMatch(/solid-js|createApp|createVaporApp|__awaiter/);
   });

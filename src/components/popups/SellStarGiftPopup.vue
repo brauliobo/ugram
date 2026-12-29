@@ -1,8 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import {
   buildStarsOrTonAmount,
   computeAfterCommission,
@@ -12,7 +17,6 @@ import {
 } from '@components/popups/floatingStarsBalance';
 import {toastNew} from '@components/toast';
 import {nanotonToJsNumber, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
-import styles from '@components/popups/sellStarGift.module.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -22,7 +26,6 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const closeIcon = getIconContent('close');
 const inputRef = ref(null);
 
 const gift = computed(() => props.popupProps.gift || {});
@@ -64,7 +67,7 @@ const limits = computed(() => ({
 const inputError = computed(() => validateStarGiftPrice(sellAmount.value, ton.value, limits.value));
 const errorText = computed(() => inputError.value ? t(inputError.value[0], inputError.value[1]) : '');
 const approxUsd = computed(() => formatStarGiftApproxUsd(sellAmount.value, ton.value, appConfig.value));
-const currencyIcon = computed(() => getIconContent(ton.value ? 'ton' : 'star'));
+const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const percentage = computed(() => (
   (ton.value ?
@@ -102,8 +105,8 @@ function handleInput(event) {
   }
 }
 
-function handleTonChange(event) {
-  ton.value = !!event.target.checked;
+function handleTonChange(checked) {
+  ton.value = !!checked;
   sellAmount.value = '';
   void nextTick(() => inputRef.value?.focus());
 }
@@ -136,76 +139,93 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-header.popup-header
-  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-    span.tgico(aria-hidden="true") {{ closeIcon }}
-  h2.popup-title {{ t('StarGiftSellTitlePopup') }}
-.popup-body(data-testid="sell-star-gift-popup-content")
-  section.sell-section
-    .sell-input-wrap(:class="[styles.input, {'is-error': !!errorText}]")
-      span.tgico.sell-currency-icon(aria-hidden="true") {{ currencyIcon }}
-      input.sell-input(
-        ref="inputRef"
-        type="text"
-        :inputmode="ton ? 'decimal' : 'numeric'"
-        :value="sellAmount"
-        :disabled="loading"
-        :placeholder="t(ton ? 'StarGiftSellTitleTon' : 'StarGiftSellTitleStars')"
-        data-testid="sell-amount-input"
-        @input="handleInput"
+DsPopupLayout.sell-popup(
+  :scrollable="false"
+  gap="sm"
+)
+  template(#header="")
+    DsStack.sell-header(direction="row" align="center" gap="sm")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
       )
-      span.sell-approx {{ approxUsd }}
-    p.sell-error(v-if="errorText" role="alert" data-testid="sell-amount-error") {{ errorText }}
-    p.sell-caption {{ receiveCaption }}
-  section.sell-section
-    label.sell-ton-row
-      input(
-        type="checkbox"
+      h2.sell-title {{ t('StarGiftSellTitlePopup') }}
+  DsStack.sell-body(
+    direction="column"
+    gap="sm"
+    data-testid="sell-star-gift-popup-content"
+  )
+    DsSection(variant="card" gap="sm" :caption="receiveCaption")
+      DsStack.sell-input-wrap(
+        direction="row"
+        align="center"
+        gap="sm"
+        :class="{'is-error': !!errorText}"
+      )
+        DsIcon(:name="currencyIconName" size="md" accent)
+        input.sell-input(
+          ref="inputRef"
+          type="text"
+          :inputmode="ton ? 'decimal' : 'numeric'"
+          :value="sellAmount"
+          :disabled="loading"
+          :placeholder="t(ton ? 'StarGiftSellTitleTon' : 'StarGiftSellTitleStars')"
+          data-testid="sell-amount-input"
+          @input="handleInput"
+        )
+        span.sell-approx {{ approxUsd }}
+      p.sell-error(v-if="errorText" role="alert" data-testid="sell-amount-error") {{ errorText }}
+    DsSection(variant="card" gap="sm" :caption="t('StarGiftOnlyAcceptTonInfo')")
+      StandardCheckbox.sell-ton-row(
         :checked="ton"
         :disabled="loading"
-        data-testid="sell-ton-only"
+        input-test-id="sell-ton-only"
+        :label="t('StarGiftOnlyAcceptTon')"
         @change="handleTonChange"
       )
-      span {{ t('StarGiftOnlyAcceptTon') }}
-    p.sell-caption {{ t('StarGiftOnlyAcceptTonInfo') }}
-footer.popup-footer
-  button.btn-primary.btn-color-primary(
-    type="button"
-    :disabled="confirmDisabled"
-    data-testid="sell-confirm"
-    @click="handleConfirm"
-  ) {{ t(isUnlistAction ? 'StarGiftUnlistButton' : 'StarGiftSellButton') }}
+  template(#footer="")
+    DsStack.sell-footer(direction="row" full-width)
+      DsButton(
+        variant="primary"
+        size="lg"
+        full-width
+        :disabled="confirmDisabled"
+        :loading="loading"
+        test-id="sell-confirm"
+        @click="handleConfirm"
+      ) {{ t(isUnlistAction ? 'StarGiftUnlistButton' : 'StarGiftSellButton') }}
 </template>
 
 <style scoped>
-.sell-section {
-  display: grid;
-  gap: var(--ds-space-2, var(--ds-space-2));
-  padding: var(--ds-space-3, var(--ds-space-3)) var(--ds-space-4, var(--ds-space-4));
+.sell-header {
+  padding: var(--ds-space-4) var(--ds-space-4) 0;
   background: var(--surface-color);
 }
 
-.sell-section + .sell-section {
-  margin-top: var(--ds-space-2, var(--ds-space-2));
+.sell-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.sell-body {
+  width: 100%;
 }
 
 .sell-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2, var(--ds-space-2));
-  padding: 0 var(--ds-space-3, var(--ds-space-3));
+  margin-top: var(--ds-space-2);
+  padding: 0 var(--ds-space-3);
   min-height: var(--ds-space-12);
   border: var(--ds-border);
-  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
+  border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
 }
 
 .sell-input-wrap.is-error {
   border-color: var(--danger-color);
-}
-
-.sell-currency-icon {
-  color: var(--primary-color);
 }
 
 .sell-input {
@@ -230,24 +250,11 @@ footer.popup-footer
   font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
-.sell-caption {
-  margin: 0;
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
-  line-height: var(--type-caption-leading, 1.35);
-}
-
 .sell-ton-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3, var(--ds-space-3));
   min-height: var(--ds-space-11);
-  cursor: pointer;
 }
 
-.sell-ton-row input {
-  width: var(--ds-space-4-5);
-  height: var(--ds-space-4-5);
-  accent-color: var(--primary-color);
+.sell-footer {
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
 }
 </style>

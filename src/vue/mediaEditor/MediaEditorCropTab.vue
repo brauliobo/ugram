@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {getIconContent} from '@components/icon';
 import MediaEditorCropRatioIcon from '@/vue/mediaEditor/MediaEditorCropRatioIcon.vue';
 import MediaEditorLargeButton from '@/vue/mediaEditor/MediaEditorLargeButton.vue';

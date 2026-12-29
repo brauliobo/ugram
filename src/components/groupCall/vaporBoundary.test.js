@@ -16,7 +16,7 @@ describe('group call Vapor boundary', () => {
   it('renders the call surface as a Vapor SFC with a Pug template', () => {
     const source = read('src/vue/call/GroupCallPopup.vue');
 
-    expect(source).toContain('<script setup vapor>');
+    expect(source).toContain('<script setup>');
     expect(source).toContain('<template lang="pug">');
     expect(source).not.toMatch(/solid-js|createApp|createVaporApp|__awaiter/);
   });

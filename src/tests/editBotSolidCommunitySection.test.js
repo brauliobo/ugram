@@ -21,7 +21,7 @@ describe('EditBot Community section', () => {
 
   it('removes the retired Solid community section and keeps the Vue Vapor section clean', () => {
     expect(existsSync(resolve(process.cwd(), 'src/components/communities/editBotCommunitySection.jsx'))).toBe(false);
-    expect(vueSectionSource).toMatch(/^<script setup vapor>/);
+    expect(vueSectionSource).toMatch(/^<script setup>/);
     expect(vueSectionSource).toContain('<template lang="pug">');
     expect(vueSectionSource).toContain('CommunityPeerRow');
     expect(vueSectionSource).not.toContain('solid-js');

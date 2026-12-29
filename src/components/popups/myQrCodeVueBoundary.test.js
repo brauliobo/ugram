@@ -26,7 +26,7 @@ describe('my QR code Vue boundary', () => {
     const path = './MyQrCodePopup.vue';
     const parsed = parse(read(path), {filename: path});
     expect(parsed.errors).toEqual([]);
-    expect(parsed.descriptor.vapor).toBe(true);
+    expect(Boolean(parsed.descriptor.scriptSetup)).toBe(true);
     const script = compileScript(parsed.descriptor, {id: path, vapor: true});
     expect(script.content).toContain('__vapor: true');
     const template = parsed.descriptor.template;

@@ -29,7 +29,7 @@ export function copyShareItem(item) {
 }
 </script>
 
-<script setup vapor>
+<script setup>
 import {computed, nextTick, ref, shallowRef, watch} from 'vue';
 import {
   MULTIMODAL_MODES,

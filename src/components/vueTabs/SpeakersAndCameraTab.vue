@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
@@ -18,6 +18,8 @@ import {
   subscribePushToTalkSettings
 } from '@components/groupCall/pttController';
 import SpeakersCameraDevicePicker from '@components/vueTabs/SpeakersCameraDevicePicker.vue';
+import StandardRange from '@/vue/common/StandardRange.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
 import {
   PUSH_TO_TALK_DELAY_OPTIONS,
@@ -96,8 +98,8 @@ function deviceAriaLabel(label, value) {
   return `${label}: ${value}`;
 }
 
-function onSpeakerVolumeInput(event) {
-  const nextVolume = normalizeCallOutputVolume(event.currentTarget.value);
+function onSpeakerVolumeInput(value) {
+  const nextVolume = normalizeCallOutputVolume(value);
   const activeCall = callsController.currentCall || groupCallsController.groupCall;
   applyCallOutputVolume(activeCall, nextVolume);
   void settingsAdapter.setPath(['callDevices', 'speakerVolume'], nextVolume);
@@ -109,8 +111,8 @@ function onPttEnabledChange(event) {
   applyPttSettingsToState(state, next);
 }
 
-function onPttDelayChange(event) {
-  const releaseDelayMs = Number(event.currentTarget.value);
+function onPttDelayChange(value) {
+  const releaseDelayMs = Number(value);
   const next = setPushToTalkSettings({releaseDelayMs}, pttPrefs);
   applyPttSettingsToState(state, next);
 }
@@ -211,13 +213,13 @@ div.speakers-camera-settings(
             .speakers-camera-volume-header
               label.speakers-camera-volume-label(for="speakers-camera-output-volume") Output Volume
               span.speakers-camera-volume-value(data-testid="speakers-camera-output-volume-value") {{ speakerVolumePercent }}
-            input#speakers-camera-output-volume.speakers-camera-volume-slider(
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              data-testid="speakers-camera-output-volume"
-              :value="speakerVolume"
+            StandardRange.speakers-camera-volume-slider(
+              input-id="speakers-camera-output-volume"
+              :min="0"
+              :max="1"
+              :step="0.01"
+              input-test-id="speakers-camera-output-volume"
+              :model-value="speakerVolume"
               aria-label="Output Volume"
               @input="onSpeakerVolumeInput"
             )
@@ -277,17 +279,15 @@ div.speakers-camera-settings(
               ) {{ t('Reset') }}
           .speakers-camera-ptt-row(data-testid="speakers-camera-ptt-delay-row")
             label.speakers-camera-ptt-label(for="speakers-camera-ptt-delay") Release Delay
-            select#speakers-camera-ptt-delay.speakers-camera-ptt-select(
-              data-testid="speakers-camera-ptt-delay"
-              :value="String(state.pttReleaseDelayMs)"
+            StandardSelect(
+              id="speakers-camera-ptt-delay"
+              select-test-id="speakers-camera-ptt-delay"
               aria-label="Release Delay"
+              :model-value="String(state.pttReleaseDelayMs)"
+              :options="PUSH_TO_TALK_DELAY_OPTIONS"
+              compact
               @change="onPttDelayChange"
             )
-              option(
-                v-for="option in PUSH_TO_TALK_DELAY_OPTIONS"
-                :key="option.value"
-                :value="String(option.value)"
-              ) {{ option.label }}
 
   .sidebar-left-section-container(data-testid="speakers-camera-camera-section")
     .sidebar-left
@@ -453,8 +453,7 @@ div.speakers-camera-settings(
 }
 
 .speakers-camera-ptt-capture,
-.speakers-camera-ptt-reset,
-.speakers-camera-ptt-select {
+.speakers-camera-ptt-reset {
   min-height: var(--ds-space-8);
   padding: var(--ds-space-1) var(--ds-space-2-5);
   border: var(--ds-border-subtle-line);
@@ -463,10 +462,6 @@ div.speakers-camera-settings(
   color: var(--primary-text-color);
   font-size: var(--ds-text-sm);
   font-weight: var(--ds-weight-medium);
-}
-
-.speakers-camera-ptt-capture,
-.speakers-camera-ptt-reset {
   cursor: pointer;
 }
 
@@ -479,10 +474,6 @@ div.speakers-camera-settings(
 .speakers-camera-ptt-reset:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.speakers-camera-ptt-select {
-  cursor: pointer;
 }
 
 @media (max-width: bp.$mobile-md) {

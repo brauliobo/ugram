@@ -1,4 +1,4 @@
-<script setup vapor>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
 import rootScope from '@lib/rootScope';

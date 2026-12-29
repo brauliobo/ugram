@@ -156,7 +156,7 @@ describe('Wave 2B Pure Vapor + Pug migration', () => {
     for(const relPath of MIGRATED_VFCS) {
       const fullPath = resolve(rootDir, 'src', relPath);
       const source = readFileSync(fullPath, 'utf8');
-      expect(source, relPath).toContain('<script setup vapor>');
+      expect(source, relPath).toContain('<script setup>');
       expect(source, relPath).toContain('<template lang="pug">');
       expect(source, relPath).not.toMatch(/from ['"]solid-js/);
       expect(source, relPath).not.toMatch(/\b(?:createApp|createVaporApp|vaporInteropPlugin)\b/);
@@ -164,7 +164,7 @@ describe('Wave 2B Pure Vapor + Pug migration', () => {
 
       const {descriptor, errors} = parse(source, {filename: fullPath});
       expect(errors, relPath).toEqual([]);
-      expect(descriptor.vapor, relPath).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), relPath).toBe(true);
       const script = compileScript(descriptor, {id: relPath, vapor: true});
       expect(script.content, relPath).toContain('__vapor: true');
       const template = compileTemplate({

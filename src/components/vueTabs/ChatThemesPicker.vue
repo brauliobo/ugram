@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createChatThemesPickerController} from '@/vue/chat/chatThemesPickerController';
 const props = defineProps({
     selectedId: {type: String, required: true},

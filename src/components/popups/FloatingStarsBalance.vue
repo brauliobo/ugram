@@ -1,13 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import useStars from '@stores/stars';
-import styles from '@components/popups/floatingStarsBalance.module.scss';
 
 const props = defineProps({
   ton: {type: Boolean, default: false},
@@ -35,7 +35,7 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-const iconChar = computed(() => getIconContent(props.ton ? 'ton' : 'star'));
+const iconName = computed(() => (props.ton ? 'ton' : 'star'));
 const formattedAmount = computed(() => (
   props.ton ?
     formatNanoton(balanceValue.value ?? 0) :
@@ -73,10 +73,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="[styles.container, extraClass]" data-testid="floating-stars-balance")
-  span.i18n
-    span.tgico(:class="{'stars-star-icon': !ton}" aria-hidden="true") {{ iconChar }}
+DsStack.floating-stars-balance(
+  direction="column"
+  align="center"
+  gap="xs"
+  :class="extraClass"
+  data-testid="floating-stars-balance"
+)
+  span.i18n.floating-stars-balance__value
+    DsIcon(:name="iconName" size="sm" :class="{'stars-star-icon': !ton}")
     b {{ formattedAmount }}
-  div(v-if="ton && convertedUsd" :class="styles.tonUsd") {{ convertedUsd }}
-  a(v-if="!ton" :class="styles.getMore" role="button" tabindex="0" @click.prevent="openTopUp") {{ t('GetMoreStars') }}
+  span.floating-stars-balance__ton-usd(v-if="ton && convertedUsd") {{ convertedUsd }}
+  a.floating-stars-balance__get-more(
+    v-if="!ton"
+    role="button"
+    tabindex="0"
+    @click.prevent="openTopUp"
+  ) {{ t('GetMoreStars') }}
 </template>
+
+<style scoped>
+.floating-stars-balance {
+  position: absolute;
+  padding: var(--ds-space-2-5) var(--ds-space-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--surface-color);
+  font-size: var(--type-caption-size, var(--ds-text-sm));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.floating-stars-balance__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+}
+
+.floating-stars-balance__get-more {
+  color: var(--primary-color);
+  font-weight: var(--ds-weight-medium);
+  cursor: pointer;
+}
+
+.floating-stars-balance__get-more:hover {
+  text-decoration: underline;
+}
+
+.floating-stars-balance__ton-usd {
+  color: var(--secondary-text-color);
+}
+</style>

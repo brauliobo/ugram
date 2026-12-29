@@ -134,7 +134,7 @@ describe('Wave 1B Vue Vapor + Pug boundary', () => {
     ];
     for(const file of sfcs) {
       const source = read(file);
-      expect(source).toMatch(/^<script setup vapor>/);
+      expect(source).toMatch(/^<script setup>/);
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/\b(?:createApp|createVaporApp|vaporInteropPlugin)\b/);
       expect(source).not.toMatch(/solid-js/);

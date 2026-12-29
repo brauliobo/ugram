@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
@@ -13,6 +13,8 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardRange from '@/vue/common/StandardRange.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -95,15 +97,15 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-function handleSliderInput(event) {
-  const next = Number(event.target.value);
+function handleSliderInput(value) {
+  const next = Number(value);
   if(!Number.isNaN(next)) {
     starsSliderValue.value = next;
   }
 }
 
-function handleShowInTopChange(event) {
-  showInTopSenders.value = !!event.target.checked;
+function handleShowInTopChange(checked) {
+  showInTopSenders.value = !!checked;
   const resolvedPeer = sendAs?.getSendAsPeerId?.() ?? defaultSendAsPeerId.value;
   sendAsPeerId.value = showInTopSenders.value ? resolvedPeer : SEND_PAID_REACTION_ANONYMOUS_PEER_ID;
 }
@@ -208,14 +210,13 @@ header.popup-header
     .popup-stars-slider-hint(data-testid="star-reaction-count")
       span.tgico.stars-star-icon(aria-hidden="true") {{ starIcon }}
       strong {{ starsCount }}
-    input.star-reaction-range(
-      type="range"
-      min="0"
-      max="1"
-      step="0.005"
-      :value="starsSliderValue"
+    StandardRange.star-reaction-range(
+      :min="0"
+      :max="1"
+      :step="0.005"
+      :model-value="starsSliderValue"
       :aria-label="t('StarsReactionTitle')"
-      data-testid="star-reaction-slider"
+      input-test-id="star-reaction-slider"
       @input="handleSliderInput"
     )
   .popup-stars-title {{ t('StarsReactionTitle') }}
@@ -247,14 +248,12 @@ header.popup-header
             | {{ sender.count }}
         .peer-title {{ sender.anonymous ? t('AuthorHiddenShort') : (senderTitles[sender.peerId] || String(sender.peerId)) }}
   .popup-star-reaction-checkbox
-    label.star-reaction-checkbox-row
-      input(
-        type="checkbox"
-        :checked="showInTopSenders"
-        data-testid="star-reaction-show-top"
-        @change="handleShowInTopChange"
-      )
-      span {{ t('StarsReactionShowMeInTopSenders') }}
+    StandardCheckbox.star-reaction-checkbox-row(
+      :checked="showInTopSenders"
+      input-test-id="star-reaction-show-top"
+      :label="t('StarsReactionShowMeInTopSenders')"
+      @change="handleShowInTopChange"
+    )
 footer.popup-footer.abitlarger
   button.btn-primary.btn-color-primary(
     type="button"
@@ -285,16 +284,6 @@ footer.popup-footer.abitlarger
 }
 
 .star-reaction-checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3, var(--ds-space-3));
   padding: var(--ds-space-2, var(--ds-space-2));
-  cursor: pointer;
-}
-
-.star-reaction-checkbox-row input {
-  width: var(--ds-space-4-5);
-  height: var(--ds-space-4-5);
-  accent-color: var(--primary-color);
 }
 </style>

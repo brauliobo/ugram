@@ -270,7 +270,7 @@ describe('native Vapor media editor canvas and playback shell', () => {
     modules.forEach(module => expect(module.default).toBeTruthy());
     files.forEach(file => {
       const source = read(file);
-      expect(source).toContain('<script setup vapor>');
+      expect(source).toContain('<script setup>');
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/solid-js|createApp|createVaporApp|vaporInteropPlugin|mountVue|\.jsx|\b(?:h|render)\s*\(/);
       expect(source).not.toMatch(/\b(?:bridge|vdom)\b/i);

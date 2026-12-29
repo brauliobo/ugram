@@ -16,7 +16,7 @@ describe('story viewer Vapor boundary', () => {
   it('keeps the viewer surface and model free from legacy ownership', () => {
     const surface = read('StoryViewer.vue');
     const model = read('storyViewerModel.js');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('lang="pug"');
     expect(`${surface}\n${model}`).not.toMatch(/solid-js|solidJs|\.jsx|mountVue\(/);
   });

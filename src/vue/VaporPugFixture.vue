@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 defineProps({
   label: {
     type: String,

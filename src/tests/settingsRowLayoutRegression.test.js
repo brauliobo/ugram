@@ -107,7 +107,7 @@ describe('settings row layout regression', () => {
   it('preserves Pure Vapor SFC boundaries across audited Vue Settings tabs', () => {
     for(const tabName of AUDITED_SETTINGS_TABS) {
       const source = readTab(tabName);
-      expect(source, tabName).toContain('<script setup vapor>');
+      expect(source, tabName).toContain('<script setup>');
       expect(source, tabName).toContain('<template lang="pug">');
     }
   });

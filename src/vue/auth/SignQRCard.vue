@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted, onUnmounted, ref} from 'vue';
 import AccountController from '@lib/accounts/accountController';
 import bytesCmp from '@helpers/bytes/bytesCmp';

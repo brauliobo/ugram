@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import InputField from '@components/inputField';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';

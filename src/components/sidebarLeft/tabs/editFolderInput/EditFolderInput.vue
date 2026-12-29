@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {InputFieldEmoji} from '@components/inputFieldEmoji';

@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController from '@components/privacySectionModel';
 import {copyTextToClipboard} from '@helpers/clipboard';

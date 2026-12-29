@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {getColorsFromWallPaper} from '@helpers/color';
 import themeController from '@helpers/themeController';

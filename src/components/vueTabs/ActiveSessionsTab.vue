@@ -1,10 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import {getIconContent} from '@components/icon';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import ActiveSessionsContextMenu from '@components/vueTabs/ActiveSessionsContextMenu.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {
   AUTHORIZATION_TTL_OPTIONS,
@@ -113,9 +114,9 @@ function terminateContextRow() {
   if(row) requestTerminate(row);
 }
 
-async function onTtlChange(event) {
+async function onTtlChange(value) {
   if(!controller) return;
-  const days = Number(event?.target?.value);
+  const days = Number(value);
   await controller.setAuthorizationTtl(days);
 }
 
@@ -135,6 +136,10 @@ const ttlOptions = computed(() => {
   }
   return AUTHORIZATION_TTL_OPTIONS;
 });
+const ttlSelectOptions = computed(() => ttlOptions.value.map((option) => ({
+  value: String(option.days),
+  label: option.label
+})));
 const selectedTtlValue = computed(() => {
   return snapshot.value.authorizationTtlDays ? String(snapshot.value.authorizationTtlDays) : '';
 });
@@ -214,21 +219,18 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
             .row-title-row.row-row
               label.row-title(for="active-sessions-ttl-select") If inactive for
               .row-title.row-title-right
-                select#active-sessions-ttl-select.active-sessions-ttl-select(
-                  data-testid="active-sessions-ttl-select"
+                StandardSelect(
+                  id="active-sessions-ttl-select"
+                  select-test-id="active-sessions-ttl-select"
                   aria-label="If inactive for"
-                  :value="selectedTtlValue"
+                  :model-value="selectedTtlValue"
+                  :options="ttlSelectOptions"
+                  :placeholder="t('Loading')"
                   :disabled="ttlDisabled"
                   :aria-busy="ttlDisabled"
+                  compact
                   @change="onTtlChange"
                 )
-                  option(v-if="!selectedTtlValue" value="" disabled :selected="!selectedTtlValue") {{ t('Loading') }}
-                  option(
-                    v-for="option in ttlOptions"
-                    :key="option.days"
-                    :value="String(option.days)"
-                    :selected="String(option.days) === selectedTtlValue"
-                  ) {{ option.label }}
     .sidebar-left-section-caption.sidebar-left-section-content Sessions inactive for longer than the selected period will be automatically logged out.
 
   ActiveSessionsContextMenu(
@@ -255,35 +257,5 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
 <style lang="scss" scoped>
 .active-sessions-ttl-row {
   padding-inline: var(--ds-space-4);
-}
-
-.active-sessions-ttl-select {
-  appearance: none;
-  background-color: var(--ds-surface-chip);
-  color: var(--ds-accent-telegram);
-  border: var(--ds-border-subtle-line);
-  border-radius: var(--ds-radius-md);
-  padding: var(--ds-space-1-5) var(--ds-space-3);
-  font-family: var(--ds-font-sans);
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-medium);
-  line-height: var(--ds-leading-snug);
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) ease, border-color var(--ds-duration-fast) ease;
-
-  &:hover:not(:disabled) {
-    background-color: var(--ds-surface-chip-hover);
-    border-color: var(--ds-border-strong);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-accent);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
 }
 </style>

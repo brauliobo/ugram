@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, shallowRef, watch} from 'vue';
 import highlightText from '@helpers/dom/textHighlight';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';

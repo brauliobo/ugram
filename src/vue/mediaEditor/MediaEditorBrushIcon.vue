@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 defineProps({brush: {type: String, required: true}});
 </script>
 

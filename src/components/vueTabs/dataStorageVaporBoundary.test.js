@@ -20,7 +20,7 @@ describe('Data and Storage pure Vapor ownership', () => {
   it('renders every owned route through Vapor and Pug without compatibility renderers', () => {
     const source = components.map(read).join('\n');
 
-    expect(source.match(/<script setup vapor>/g)).toHaveLength(components.length);
+    expect(source.match(/<script setup>/g)).toHaveLength(components.length);
     expect(source.match(/<template lang="pug">/g)).toHaveLength(components.length);
     expect(source).not.toMatch(/solid-js|\.jsx\b|\b(?:createApp|createVaporApp|mountVue|renderComponent|vaporInteropPlugin)\b|__awaiter/);
   });

@@ -1,6 +1,7 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import clamp from '@helpers/number/clamp';
+import StandardRange from '@/vue/common/StandardRange.vue';
 
 const props = defineProps({
   label: {type: String, required: true},
@@ -11,8 +12,8 @@ const emit = defineEmits(['update:modelValue']);
 const stepIndex = computed(() => props.steps.findIndex(step => step.value === props.modelValue));
 const selectedStep = computed(() => props.steps[stepIndex.value]);
 
-function onInput(event) {
-  const index = Math.round(clamp(event.currentTarget.valueAsNumber, 0, props.steps.length - 1));
+function onInput(value) {
+  const index = Math.round(clamp(Number(value), 0, props.steps.length - 1));
   emit('update:modelValue', props.steps[index].value);
 }
 </script>
@@ -23,13 +24,12 @@ function onInput(event) {
     .media-editor__range-input-label {{ label }}
     output.media-editor__range-input-value {{ selectedStep.label }}
   .media-editor__step-input-wrapper
-    input(
-      type="range"
+    StandardRange(
       :aria-label="label"
-      min="0"
+      :min="0"
       :max="steps.length - 1"
-      step="1"
-      :value="stepIndex"
+      :step="1"
+      :model-value="stepIndex"
       @input="onInput"
     )
     template(v-for="(step, index) in steps" :key="index")

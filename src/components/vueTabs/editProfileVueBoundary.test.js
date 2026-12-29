@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 describe('Edit Profile Vue boundary', () => {
     it('owns the complete production surface with Vue and Pug', () => {
         const source = read('./EditProfileTab.vue');
-        expect(source).toMatch(/<script setup(?: vapor)?>/);
+        expect(source).toMatch(/<script setup>/);
         expect(source).toContain('<template lang="pug">');
         expect(source).toContain('EditProfileAvatar');
         expect(source).toContain('SessionPeerTitle');

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';

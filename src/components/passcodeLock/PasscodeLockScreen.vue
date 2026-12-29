@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
@@ -8,13 +8,14 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import commonStateStorage from '@lib/commonStateStorage';
 import {i18n} from '@lib/langPack';
 import {MAX_PASSCODE_LENGTH} from '@lib/passcode/constants';
-import {getIconContent} from '@components/icon';
 import PasscodeBackground from '@components/passcodeLock/PasscodeBackground.vue';
 import PasswordMonkey from '@components/passcodeLock/PasswordMonkey.vue';
 import SimplePopup from '@components/passcodeLock/SimplePopup.vue';
 import {createPasscodeLockScreenActions} from '@components/passcodeLock/passcodeLockScreenActions';
 import {createPasscodeLockScreenController} from '@components/passcodeLock/passcodeLockScreenModel';
-import styles from '@components/passcodeLock/passcodeLockScreen.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -67,7 +68,7 @@ function renderLogoutDescription() {
   if(!description.value) return;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = styles.LogoutButton;
+  button.className = 'passcode-lock-logout-btn';
   button.addEventListener('click', () => controller.setLogoutOpen(true));
   const key = state.value.totalAccounts > 1 ?
     'PasscodeLock.ForgotPasscode.MultipleAccounts' :
@@ -119,48 +120,49 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.Container" data-testid="passcode-lock-screen")
+.passcode-lock-screen(data-testid="passcode-lock-screen")
   PasscodeBackground(ref="background" :theme-source="backgroundThemeSource")
-  div(:class="styles.Card")
+  DsStack.passcode-lock-card(direction="column" gap="lg")
     PasswordMonkey(ref="monkey" :hidden="monkeyHidden" :visible="passwordVisible")
-    .passcode-space(style="height: var(--ds-space-4-5)")
     h1.passcode-lock-title {{ t('PasscodeLock.EnterYourPasscode') }}
     form(autocomplete="off" @submit.prevent="controller.submit")
-      .input-field.input-field-password(:class="[styles.Input, {'error': !!state.error}]")
-        input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
-        input#passcode-lock-input.input-field-input(
-          ref="input"
-          :value="state.passcode"
-          :type="passwordVisible ? 'text' : 'password'"
-          name="notsearch_password"
-          autocomplete="off"
-          required
-          :maxlength="MAX_PASSCODE_LENGTH"
-          :aria-invalid="!!state.error"
-          :aria-describedby="state.error ? 'passcode-lock-error' : undefined"
-          data-testid="passcode-lock-input"
-          @input="updatePasscode"
-        )
-        label.input-field-label(for="passcode-lock-input") {{ t('PasscodeLock.EnterYourPasscode') }}
-        input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
-        button.toggle-visible(
-          type="button"
-          data-testid="passcode-lock-visibility"
-          :aria-label="t('PasscodeLock.EnterYourPasscode')"
-          :aria-pressed="passwordVisible"
-          @click="passwordVisible = !passwordVisible"
-        )
-          span.tgico {{ getIconContent(passwordVisible ? 'eye2' : 'eye1') }}
-      .passcode-error#passcode-lock-error(v-if="state.error" role="alert") {{ t(state.error) }}
-      .passcode-space(style="height: var(--ds-space-4)")
-      button.btn-primary.btn-color-primary.btn-large(
-        :class="styles.SubmitButton"
-        type="submit"
-        data-testid="passcode-lock-submit"
-        :disabled="!canSubmit || state.submitting"
-      ) {{ t('PasscodeLock.Proceed') }}
-    .passcode-space(style="height: var(--ds-space-6-5)")
-    div(ref="description" :class="styles.Description")
+      DsStack(direction="column" gap="lg")
+        .passcode-lock-field-wrap
+          .input-field.input-field-password.passcode-lock-input(:class="{'error': !!state.error}")
+            input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
+            input#passcode-lock-input.input-field-input(
+              ref="input"
+              :value="state.passcode"
+              :type="passwordVisible ? 'text' : 'password'"
+              name="notsearch_password"
+              autocomplete="off"
+              required
+              :maxlength="MAX_PASSCODE_LENGTH"
+              :aria-invalid="!!state.error"
+              :aria-describedby="state.error ? 'passcode-lock-error' : undefined"
+              data-testid="passcode-lock-input"
+              @input="updatePasscode"
+            )
+            label.input-field-label(for="passcode-lock-input") {{ t('PasscodeLock.EnterYourPasscode') }}
+            input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
+            button.toggle-visible(
+              type="button"
+              data-testid="passcode-lock-visibility"
+              :aria-label="t('PasscodeLock.EnterYourPasscode')"
+              :aria-pressed="passwordVisible"
+              @click="passwordVisible = !passwordVisible"
+            )
+              DsIcon(:name="passwordVisible ? 'eye2' : 'eye1'")
+          .passcode-error#passcode-lock-error(v-if="state.error" role="alert") {{ t(state.error) }}
+        DsButton.passcode-lock-submit(
+          type="submit"
+          variant="primary"
+          size="lg"
+          full-width
+          test-id="passcode-lock-submit"
+          :disabled="!canSubmit || state.submitting"
+        ) {{ t('PasscodeLock.Proceed') }}
+    .passcode-lock-description(ref="description")
   SimplePopup(
     :visible="state.logoutOpen"
     :title="t('LogOut')"
@@ -170,3 +172,84 @@ div(:class="styles.Container" data-testid="passcode-lock-screen")
     @confirm="apiManager.invokeVoid('forceLogout', undefined)"
   )
 </template>
+
+<style scoped lang="scss">
+@use '../../scss/variables' as *;
+@use '../../scss/mixins' as *;
+
+.passcode-lock-screen {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--surface-color);
+}
+
+.passcode-lock-card {
+  z-index: 1;
+  width: var(--ds-size-320);
+  max-width: 100%;
+  padding: var(--ds-space-4) var(--ds-space-6);
+  border-radius: var(--ds-radius-2xl);
+  background-color: var(--surface-color);
+
+  @include respond-to(handhelds) {
+    width: 100%;
+  }
+}
+
+.passcode-lock-title {
+  margin: 0;
+  color: var(--primary-text-color);
+  font-size: var(--font-size-title, var(--ds-text-xl-lg));
+  font-weight: var(--font-weight-medium, var(--ds-weight-medium));
+  line-height: 1.35;
+  text-align: center;
+}
+
+.passcode-lock-input {
+  --height: var(--ds-space-12);
+}
+
+.passcode-lock-submit {
+  height: var(--ds-space-12);
+}
+
+.passcode-lock-description {
+  margin-top: var(--ds-space-2);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
+  color: var(--secondary-text-color);
+  padding: 0 var(--ds-space-2);
+}
+
+:deep(.passcode-lock-logout-btn) {
+  position: relative;
+  color: inherit;
+  text-decoration: underline;
+  transition: color var(--ds-duration-xs);
+
+  &:hover {
+    color: hsl(from currentColor h s calc(l - 15));
+  }
+
+  :global(.is-mobile) &::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--ds-space-2) * -1);
+    right: calc(var(--ds-space-2) * -1);
+    top: calc(var(--ds-space-2) * -1);
+    bottom: calc(var(--ds-space-2) * -1);
+  }
+}
+
+.passcode-error {
+  min-height: var(--ds-space-5);
+  margin-top: var(--ds-space-1-5);
+  color: var(--danger-color);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
+}
+</style>

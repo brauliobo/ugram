@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import I18n, {i18n} from '@lib/langPack';

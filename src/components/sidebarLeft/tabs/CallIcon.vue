@@ -1,4 +1,4 @@
-<script setup vapor>import {getIconContent} from '@components/icon';
+<script setup>import {getIconContent} from '@components/icon';
 const props = defineProps({
     icon: {type: null, required: true}
 });

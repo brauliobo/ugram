@@ -1,6 +1,5 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {
@@ -14,7 +13,12 @@ import {
   normalizeBusinessChatLinksResult,
   normalizeQuickRepliesResult
 } from '@components/vueTabs/business/businessModel';
-import styles from '@components/vueTabs/business/businessTabs.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -159,12 +163,6 @@ function openSection(id) {
   }
 }
 
-function onRowKeydown(event, id) {
-  if(event.key !== 'Enter' && event.key !== ' ') return;
-  event.preventDefault();
-  openSection(id);
-}
-
 async function saveIntro() {
   if(!businessManager?.updateBusinessIntro || savingIntro.value) return;
   savingIntro.value = true;
@@ -218,66 +216,134 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.tabRoot" data-testid="telegram-business-tab")
-  div(:class="styles.heroCard" data-testid="telegram-business-hero")
-    div(:class="styles.heroEmblem")
-      span.tgico {{ getIconContent('star') }}
-    div(:class="styles.heroTitle") Telegram Business
-    div(:class="styles.heroSubtitle") Manage business hours, location, quick replies, automated messages, chat links, and chatbots.
+DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
+  DsStack.business-hero(gap="sm" align="center" data-testid="telegram-business-hero")
+    .business-hero-emblem
+      DsIcon(name="star" size="2xl" accent)
+    .business-hero-title Telegram Business
+    .business-hero-subtitle Manage business hours, location, quick replies, automated messages, chat links, and chatbots.
 
-  div(v-if="loadError" :class="styles.errorMessage" data-testid="telegram-business-error") {{ t('ChatAutomation.LoadFailed') }}
+  .business-error-message(v-if="loadError" data-testid="telegram-business-error") {{ t('ChatAutomation.LoadFailed') }}
 
-  .sidebar-left-section-container(data-testid="telegram-business-sections")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .row.row-with-padding.row-with-icon.row-clickable.hover-effect(
-            v-for="row in hubRows"
-            :key="row.id"
-            :data-testid="row.testId"
-            role="button"
-            tabindex="0"
-            @click="openSection(row.id)"
-            @keydown="onRowKeydown($event, row.id)"
-          )
-            .row-title-row.row-row
-              .row-title {{ row.label }}
-              .row-title.row-title-right.row-title-right-secondary(:data-testid="row.testId + '-value'") {{ row.value }}
-            .row-subtitle-row.row-row
-              .row-subtitle {{ row.subtitle }}
-            span.row-icon.tgico(:class="[row.icon, styles.hubRowIcon]") {{ getIconContent(row.icon) }}
+  DsSection(variant="card" :padded="false" gap="xs" data-testid="telegram-business-sections")
+    DsRow(
+      v-for="row in hubRows"
+      :key="row.id"
+      clickable
+      :title="row.label"
+      :subtitle="row.subtitle"
+      :test-id="row.testId"
+      @click="openSection(row.id)"
+    )
+      template(#leading)
+        DsIcon(:name="row.icon" size="lg" accent)
+      template(#trailing)
+        span.business-row-value(:data-testid="row.testId + '-value'") {{ row.value }}
 
-  .sidebar-left-section-container(data-testid="telegram-business-intro-section")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") Start Page
-          div(:class="styles.sectionBody")
-            div(:class="styles.fieldGroup")
-              label(:class="styles.label" for="business-intro-title") {{ t('Rank.Label') }}
-              input#business-intro-title(
-                type="text"
-                :class="styles.input"
-                :value="introTitle"
-                placeholder="Welcome title for empty chats"
-                data-testid="business-intro-title"
-                @input="introTitle = $event.target.value"
-              )
-            div(:class="styles.fieldGroup")
-              label(:class="styles.label" for="business-intro-description") {{ t('DescriptionPlaceholder') }}
-              textarea#business-intro-description(
-                :class="styles.textarea"
-                :value="introDescription"
-                placeholder="Short message shown before customers write"
-                data-testid="business-intro-description"
-                @input="introDescription = $event.target.value"
-              )
-            div(:class="styles.actionsRow")
-              button(
-                type="button"
-                :class="styles.primaryBtn"
-                :disabled="savingIntro"
-                data-testid="business-intro-save"
-                @click="saveIntro"
-              ) {{ t('Save') }}
+  DsSection(title="Start Page" variant="card" gap="md" data-testid="telegram-business-intro-section")
+    DsStack(gap="xs")
+      label.business-label(for="business-intro-title") {{ t('Rank.Label') }}
+      input#business-intro-title.business-input(
+        type="text"
+        :value="introTitle"
+        placeholder="Welcome title for empty chats"
+        data-testid="business-intro-title"
+        @input="introTitle = $event.target.value"
+      )
+    DsStack(gap="xs")
+      label.business-label(for="business-intro-description") {{ t('DescriptionPlaceholder') }}
+      StandardTextarea(
+        input-id="business-intro-description"
+        input-test-id="business-intro-description"
+        :model-value="introDescription"
+        placeholder="Short message shown before customers write"
+        :aria-label="t('DescriptionPlaceholder')"
+        variant="plain"
+        @update:model-value="introDescription = $event"
+      )
+    DsStack(direction="row" gap="sm" align="center" wrap)
+      DsButton(
+        variant="primary"
+        size="sm"
+        :disabled="savingIntro"
+        test-id="business-intro-save"
+        @click="saveIntro"
+      ) {{ t('Save') }}
 </template>
+
+<style scoped>
+.business-tab {
+  padding-bottom: var(--ds-space-8);
+}
+
+.business-hero {
+  text-align: center;
+  padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-3);
+}
+
+.business-hero-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-14);
+  height: var(--ds-space-14);
+  border-radius: var(--ds-radius-2xl);
+  background: var(--ds-surface-accent-subtle);
+}
+
+.business-hero-title {
+  font-size: var(--ds-text-xl);
+  line-height: var(--ds-leading-heading);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--ds-text-primary);
+}
+
+.business-hero-subtitle {
+  max-width: var(--ds-size-320);
+  font-size: var(--ds-text-base);
+  line-height: var(--ds-leading-snug);
+  color: var(--ds-text-secondary);
+}
+
+.business-row-value {
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-md);
+  white-space: nowrap;
+}
+
+.business-label {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+}
+
+.business-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-border-input);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-normal);
+  font-family: inherit;
+  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.business-input:focus {
+  outline: none;
+  border-color: var(--ds-accent-telegram);
+  box-shadow: var(--ds-ring-accent);
+}
+
+.business-error-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-danger-subtle);
+  color: var(--ds-danger);
+}
+</style>

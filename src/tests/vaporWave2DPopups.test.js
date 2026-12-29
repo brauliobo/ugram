@@ -89,12 +89,12 @@ describe('Vue 3.6 Vapor + Pug Wave 2D popups', () => {
     for(const file of WAVE_2D_VUE_FILES) {
       const fullPath = resolve(popupsDir, file);
       const source = readPopup(file);
-      expect(source).toContain('<script setup vapor>');
+      expect(source).toContain('<script setup>');
       expect(source).toContain('<template lang="pug">');
 
       const {descriptor, errors} = parse(source, {filename: fullPath});
       expect(errors).toEqual([]);
-      expect(descriptor.vapor).toBe(true);
+      expect(Boolean(descriptor.scriptSetup)).toBe(true);
       expect(descriptor.template?.lang).toBe('pug');
 
       const script = compileScript(descriptor, {id: file, vapor: true});

@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

@@ -126,7 +126,7 @@ describe('Wave 1C: ButtonMenu Vue 3.6 Vapor + Pug surface', () => {
     });
 
     expect(errors).toEqual([]);
-    expect(descriptor.vapor).toBe(true);
+    expect(Boolean(descriptor.scriptSetup)).toBe(true);
     expect(descriptor.template.lang).toBe('pug');
     expect(script.content).toContain('__vapor: true');
     expect(template.errors).toEqual([]);

@@ -1,4 +1,4 @@
-<script setup vapor>import RecentCallRow from '@components/sidebarLeft/tabs/RecentCallRow.vue';
+<script setup>import RecentCallRow from '@components/sidebarLeft/tabs/RecentCallRow.vue';
 defineProps({
     error: {type: Error, default: undefined},
     hasLoaded: {type: Boolean, required: true},

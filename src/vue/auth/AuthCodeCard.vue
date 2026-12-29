@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';

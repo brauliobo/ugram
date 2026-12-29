@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, shallowRef} from 'vue';
 import multimodalController from '@/ugram/multimodal/controller';
 import AccountMenu from '@/ugram/multimodal/AccountMenu.vue';

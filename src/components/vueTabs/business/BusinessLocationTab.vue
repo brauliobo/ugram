@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
@@ -11,7 +11,10 @@ import {
   parseLocationForm,
   validateAndBuildLocation
 } from '@components/vueTabs/business/businessModel';
-import styles from '@components/vueTabs/business/businessTabs.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -116,64 +119,107 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.tabRoot" data-testid="business-location-tab")
-  .sidebar-left-section-container
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") {{ t('BusinessProfileLocation') }}
-          div(:class="styles.sectionBody")
-            div(:class="styles.fieldGroup")
-              label(:class="styles.label" for="business-location-address") {{ t('ChatLocationAddress') }}
-              input#business-location-address(
-                type="text"
-                :class="styles.input"
-                :value="address"
-                placeholder="Street, city, postal code"
-                data-testid="business-location-address"
-                @input="address = $event.target.value"
-              )
+DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
+  DsSection(:title="t('BusinessProfileLocation')" variant="card" gap="md")
+    DsStack(gap="xs")
+      label.business-label(for="business-location-address") {{ t('ChatLocationAddress') }}
+      input#business-location-address.business-input(
+        type="text"
+        :value="address"
+        placeholder="Street, city, postal code"
+        data-testid="business-location-address"
+        @input="address = $event.target.value"
+      )
 
-            div(:class="styles.fieldRow")
-              div(:class="[styles.fieldGroup, styles.fieldHalf]")
-                label(:class="styles.label" for="business-location-lat") {{ t('ChatLocationLatitude') }}
-                input#business-location-lat(
-                  type="text"
-                  inputmode="decimal"
-                  :class="styles.input"
-                  :value="latitude"
-                  placeholder="Optional (e.g. 38.7223)"
-                  data-testid="business-location-lat"
-                  @input="latitude = $event.target.value"
-                )
-              div(:class="[styles.fieldGroup, styles.fieldHalf]")
-                label(:class="styles.label" for="business-location-lng") {{ t('ChatLocationLongitude') }}
-                input#business-location-lng(
-                  type="text"
-                  inputmode="decimal"
-                  :class="styles.input"
-                  :value="longitude"
-                  placeholder="Optional (e.g. -9.1393)"
-                  data-testid="business-location-lng"
-                  @input="longitude = $event.target.value"
-                )
+    DsGrid(:columns="2" gap="sm")
+      DsStack(gap="xs")
+        label.business-label(for="business-location-lat") {{ t('ChatLocationLatitude') }}
+        input#business-location-lat.business-input(
+          type="text"
+          inputmode="decimal"
+          :value="latitude"
+          placeholder="Optional (e.g. 38.7223)"
+          data-testid="business-location-lat"
+          @input="latitude = $event.target.value"
+        )
+      DsStack(gap="xs")
+        label.business-label(for="business-location-lng") {{ t('ChatLocationLongitude') }}
+        input#business-location-lng.business-input(
+          type="text"
+          inputmode="decimal"
+          :value="longitude"
+          placeholder="Optional (e.g. -9.1393)"
+          data-testid="business-location-lng"
+          @input="longitude = $event.target.value"
+        )
 
-            div(v-if="errorKey" :class="styles.errorMessage" data-testid="business-location-error") {{ t(errorKey) }}
-            div(v-if="savedNotice" :class="styles.statusMessage" data-testid="business-location-saved") {{ t('Saved') }}
+    .business-error-message(v-if="errorKey" data-testid="business-location-error") {{ t(errorKey) }}
+    .business-status-message(v-if="savedNotice" data-testid="business-location-saved") {{ t('Saved') }}
 
-            div(:class="styles.actionsRow")
-              button(
-                type="button"
-                :class="styles.primaryBtn"
-                :disabled="saving"
-                data-testid="business-location-save"
-                @click="saveLocation"
-              ) {{ t('Save') }}
-              button(
-                type="button"
-                :class="styles.dangerBtn"
-                :disabled="saving"
-                data-testid="business-location-clear"
-                @click="clearLocation"
-              ) {{ t('ChatLocationClear') }}
+    DsStack(direction="row" gap="sm" align="center" wrap)
+      DsButton(
+        variant="primary"
+        size="sm"
+        :disabled="saving"
+        test-id="business-location-save"
+        @click="saveLocation"
+      ) {{ t('Save') }}
+      DsButton(
+        variant="danger"
+        size="sm"
+        :disabled="saving"
+        test-id="business-location-clear"
+        @click="clearLocation"
+      ) {{ t('ChatLocationClear') }}
 </template>
+
+<style scoped>
+.business-location-tab {
+  padding-bottom: var(--ds-space-8);
+}
+
+.business-label {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+}
+
+.business-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-border-input);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-normal);
+  font-family: inherit;
+  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.business-input:focus {
+  outline: none;
+  border-color: var(--ds-accent-telegram);
+  box-shadow: var(--ds-ring-accent);
+}
+
+.business-status-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--ds-accent-telegram);
+}
+
+.business-error-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-danger-subtle);
+  color: var(--ds-danger);
+}
+</style>

@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';

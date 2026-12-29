@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import MediaEditorTabs from '@/vue/mediaEditor/MediaEditorTabs.vue';
 import MediaEditorTabContent from '@/vue/mediaEditor/MediaEditorTabContent.vue';
 import MediaEditorTopbar from '@/vue/mediaEditor/MediaEditorTopbar.vue';

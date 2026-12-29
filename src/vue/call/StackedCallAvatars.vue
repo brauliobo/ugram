@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import CallAvatar from '@/vue/call/CallAvatar.vue';
 
 defineProps({

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {DOWNLOAD_STATUS} from '@lib/downloadsRegistry';

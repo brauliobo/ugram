@@ -1,9 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import Icons from '@/icons';
-import {getIconContent} from '@components/icon';
-import {TGICO_CLASS} from '@helpers/tgico';
-import styles from '@components/iconLibrary/iconLibrary.module.scss';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 
 const icons = Object.keys(Icons);
 const selected = ref('');
@@ -22,13 +23,14 @@ function select(icon) {
 }
 
 function copy(icon) {
-  navigator.clipboard.writeText(icon).then(() => {
-    selected.value = icon;
-    copied.value = true;
-    clearTimeout(timeout);
-    timeout = setTimeout(() => {
-      copied.value = false;
-    }, 2000);
+  selected.value = icon;
+  copied.value = true;
+  clearTimeout(timeout);
+  timeout = setTimeout(() => {
+    copied.value = false;
+  }, 2000);
+  copyTextToClipboard(icon).catch(() => {
+    copied.value = false;
   });
 }
 
@@ -38,15 +40,50 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.Popup")
-  div(:class="styles.Name") {{ displayName }}
-  div(:class="styles.Scrollable")
-    div(:class="styles.Grid")
-      span(
-        v-for="iconName in icons"
-        :key="iconName"
-        :class="[TGICO_CLASS, styles.Icon]"
-        @mouseenter="select(iconName)"
-        @click="copy(iconName)"
-      ) {{ getIconContent(iconName) }}
+DsPopupLayout.icon-library-popup(gap="md")
+  template(#header="")
+    .icon-library-name {{ displayName }}
+  DsGrid.icon-library-grid(min-item-width="var(--ds-space-10)" gap="none")
+    DsIcon.icon-library-icon(
+      v-for="iconName in icons"
+      :key="iconName"
+      :name="iconName"
+      interactive
+      muted
+      @mouseenter="select(iconName)"
+      @click="copy(iconName)"
+    )
 </template>
+
+<style scoped>
+.icon-library-popup {
+  position: fixed;
+  z-index: 1000000;
+  right: var(--ds-space-8);
+  bottom: var(--ds-space-8);
+  height: var(--ds-size-520);
+  width: var(--ds-size-520);
+  padding: var(--ds-space-8);
+  border-radius: var(--ds-radius-xl);
+  background-color: var(--surface-color);
+  box-shadow: 0 var(--ds-space-0-5) var(--ds-space-1) var(--ds-black-10);
+}
+
+.icon-library-name {
+  padding: 0 var(--ds-space-1) var(--ds-space-1);
+  border-bottom: var(--ds-border-subtle-line);
+  color: var(--secondary-text-color);
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.icon-library-grid {
+  grid-auto-rows: var(--ds-space-10);
+  place-content: center;
+}
+
+.icon-library-icon {
+  font-size: calc(var(--ds-space-10) * 0.75);
+  line-height: var(--ds-leading-tight);
+  pointer-events: initial !important;
+}
+</style>

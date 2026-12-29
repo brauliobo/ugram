@@ -1,13 +1,15 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CreatorLink from '@components/popups/aiEditorPopup/CreatorLink.vue';
 import CustomEmoji from '@components/popups/aiEditorPopup/CustomEmoji.vue';
 import RichTextHost from '@components/popups/aiEditorPopup/RichTextHost.vue';
 import {confirmDeleteTone, showToneError} from '@components/popups/aiEditorPopup/controller';
-import styles from '@components/popups/aiEditorPopup/viewTonePopup/styles.module.scss';
-import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -73,52 +75,145 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.ai-tone-popup-layout(:class="shellStyles.popupContainer" data-testid="view-tone-popup-layout")
-  header.ai-tone-popup-header(:class="shellStyles.popupHeader")
-    button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
-  main.ai-tone-popup-body(:class="styles.popupBody")
-    .ai-tone-emoji-header(v-if="docId" :class="styles.header")
-      .ai-tone-view-emoji(:class="styles.emojiButton")
+DsPopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout")
+  template(#header="")
+    header.ai-tone-popup-header
+      button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
+        DsIcon(name="close" size="lg")
+  main.ai-tone-popup-body
+    DsStack.ai-tone-emoji-header(v-if="docId" direction="row" align="center" justify="center")
+      .ai-tone-view-emoji
         CustomEmoji(:controller="controller" :doc-id="docId" :size="64" @fail="docId = undefined")
-    h2(:id="titleId" :class="styles.title") {{ tone.title }}
-    p(:class="styles.description") {{ t('AiEditor.ViewStyle.Description') }}
+    h2.view-tone-title(:id="titleId") {{ tone.title }}
+    p.view-tone-description {{ t('AiEditor.ViewStyle.Description') }}
 
-    section(:class="styles.comparison" data-testid="view-tone-comparison")
-      header(:class="styles.comparisonHeader")
+    DsSection.view-tone-comparison(variant="card" :padded="false" data-testid="view-tone-comparison")
+      header.view-tone-comparison-header
         span {{ t('AiEditor.ViewStyle.Before') }}
-        button(
+        DsButton(
           v-if="canRequestExample"
-          type="button"
-          :class="styles.anotherExampleButton"
-          data-testid="view-tone-another-example"
+          variant="ghost"
+          size="sm"
+          icon="flip"
+          test-id="view-tone-another-example"
           :disabled="snapshot.exampleStatus === 'loading'"
           @click="model.anotherExample()"
-        )
-          span.tgico(aria-hidden="true") {{ getIconContent('flip') }}
-          span {{ t('AiEditor.ViewStyle.AnotherExample') }}
+        ) {{ t('AiEditor.ViewStyle.AnotherExample') }}
       template(v-if="snapshot.exampleStatus === 'ready'")
-        RichTextHost(:controller="controller" :text="snapshot.example.from")
-        .ai-tone-comparison-divider(:class="styles.comparisonDivider")
-        header(:class="styles.comparisonHeader") {{ t('AiEditor.ViewStyle.After') }}
-        RichTextHost(:controller="controller" :text="snapshot.example.to")
+        .view-tone-comparison-content
+          RichTextHost(:controller="controller" :text="snapshot.example.from")
+        .view-tone-comparison-divider
+        header.view-tone-comparison-header {{ t('AiEditor.ViewStyle.After') }}
+        .view-tone-comparison-content
+          RichTextHost(:controller="controller" :text="snapshot.example.to")
       .ai-editor-loading(v-else-if="snapshot.exampleStatus === 'loading'" role="status") {{ t('Loading') }}
       .ai-editor-error(v-else="" role="alert")
         span {{ t('AiEditor.ComposeError') }}
-        button.ai-editor-retry(type="button" @click="model.retryExample()") {{ t('Retry') }}
+        DsButton(variant="ghost" size="sm" @click="model.retryExample()") {{ t('Retry') }}
 
-    p(v-if="!isCreator && tone.author_id" :class="styles.note")
+    p.view-tone-note(v-if="!isCreator && tone.author_id")
       span {{ t('AiEditor.ViewStyle.CreatedBy') }}
       CreatorLink(:controller="controller" :peer-id="tone.author_id.toPeerId()" @open="controller.hide()")
-    p(v-else-if="isCreator && tone.installs_count" :class="styles.note") {{ t('AiEditor.ViewStyle.InstallsCountCreatedByYou', [tone.installs_count.toString()]) }}
-    p(v-if="!hasFooterButton" :class="styles.note" data-testid="view-tone-limit") {{ t('AiEditor.ViewStyle.MaxSavedTones') }}
+    p.view-tone-note(v-else-if="isCreator && tone.installs_count") {{ t('AiEditor.ViewStyle.InstallsCountCreatedByYou', [tone.installs_count.toString()]) }}
+    p.view-tone-note(v-if="!hasFooterButton" data-testid="view-tone-limit") {{ t('AiEditor.ViewStyle.MaxSavedTones') }}
     p.ai-tone-error(v-if="snapshot.error" role="alert") {{ t(isCreator || popupProps.isSaved ? 'AiEditor.StyleRemoveError' : 'AiEditor.StyleAddError') }}
-  footer.ai-tone-popup-footer(v-if="hasFooterButton" :class="shellStyles.popupFooter")
-    button.btn(
-      type="button"
-      data-testid="view-tone-submit"
-      :class="isCreator || popupProps.isSaved ? 'danger' : 'primary'"
+  template(#footer="")
+    DsButton.view-tone-submit(
+      v-if="hasFooterButton"
+      :variant="isCreator || popupProps.isSaved ? 'danger-solid' : 'primary'"
+      size="lg"
+      full-width
+      test-id="view-tone-submit"
       :disabled="snapshot.loading"
+      :loading="snapshot.loading"
       @click="submit"
     ) {{ t(actionLangKey()) }}
 </template>
+
+<style scoped>
+.ai-tone-popup-layout {
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-4xl);
+}
+
+.ai-tone-popup-header {
+  display: flex;
+  align-items: center;
+}
+
+.ai-tone-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.ai-tone-emoji-header {
+  padding-block: var(--ds-space-4) var(--ds-space-2);
+}
+
+.ai-tone-view-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-round);
+  background-color: var(--surface-color);
+}
+
+.view-tone-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.view-tone-description {
+  margin: 0 auto;
+  max-width: var(--ds-size-180);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  text-align: center;
+}
+
+.view-tone-comparison {
+  border-radius: var(--ds-radius-3xl);
+}
+
+.view-tone-comparison-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ds-space-4);
+  height: var(--ds-space-12);
+  padding: 0 var(--ds-space-4);
+  font-weight: var(--font-weight-bold);
+}
+
+.view-tone-comparison-content {
+  max-height: var(--ds-size-200);
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.view-tone-comparison-divider {
+  border-top: var(--ds-border-width-hairline) solid var(--ds-black-10);
+}
+
+.view-tone-note {
+  padding: 0 var(--ds-space-8);
+  margin: 0 auto;
+  text-align: center;
+  font-size: var(--ds-text-md);
+  color: var(--secondary-text-color);
+}
+
+.ai-tone-error {
+  color: var(--danger-color);
+  text-align: center;
+}
+
+.view-tone-submit {
+  border-radius: var(--ds-radius-pill);
+}
+</style>

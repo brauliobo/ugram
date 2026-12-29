@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

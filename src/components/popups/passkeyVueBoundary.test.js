@@ -9,7 +9,7 @@ describe('passkey popup native boundary', () => {
   it('uses the centralized pure Vapor lifecycle', () => {
     const component = readFileSync(componentPath, 'utf8');
     const controller = readFileSync(controllerPath, 'utf8');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(controller).not.toMatch(/mountVue|PopupElement|createPopup\(/);
   });

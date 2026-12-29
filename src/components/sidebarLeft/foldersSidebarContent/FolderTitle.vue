@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, ref, watch} from 'vue';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import {segmentFolderTitle} from '@components/sidebarLeft/foldersSidebarContent/folderTitleSegments';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onMounted, ref} from 'vue';
 import classNames from '@helpers/string/classNames';
 import {appendContent} from '@helpers/dom/appendContent';

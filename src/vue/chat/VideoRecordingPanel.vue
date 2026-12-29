@@ -1,4 +1,4 @@
-<script setup vapor>import {computed} from 'vue';
+<script setup>import {computed} from 'vue';
 const props = defineProps({
     state: {type: Object, required: true}
 });

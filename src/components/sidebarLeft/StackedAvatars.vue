@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import StackedAvatars from '@components/stackedAvatars';
 import {getMiddleware} from '@helpers/middleware';

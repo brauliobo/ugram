@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
 import {SETTINGS_INIT} from '@config/state';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
@@ -7,6 +7,7 @@ import {toastNew} from '@components/toast';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
 const props = defineProps({
     tab: {type: Object, required: true}
@@ -214,14 +215,17 @@ function setReactionCategory(category, enabled) {
         reactionsStories.value = value;
     saveReactionsSettings();
 }
-function setReactionSource(category, event) {
-    const value = event.currentTarget.value;
+function setReactionSource(category, value) {
     if(category === 'messages')
         reactionsMessages.value = value;
     else
         reactionsStories.value = value;
     saveReactionsSettings();
 }
+const reactionSourceOptions = computed(() => [
+    {value: 'contacts', label: t('ReactionsNotifyContacts')},
+    {value: 'all', label: t('ReactionsNotifyEveryone')}
+]);
 async function loadReactionsSettings() {
     const settingsValue = await notificationsManager.getReactionsNotifySettings();
     if(!lifecycle.disposed)
@@ -413,9 +417,15 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
             .row-title-row.row-row
               .row-title {{ t('ReactionsNotifyFrom') }}
               .row-title.row-title-right
-                select.notifications-reactions-from(data-testid="notifications-reactions-messages-from" :value="reactionsMessages" :aria-label="t('ReactionsNotifyFrom')" @change="setReactionSource('messages', $event)")
-                  option(value="contacts") {{ t('ReactionsNotifyContacts') }}
-                  option(value="all") {{ t('ReactionsNotifyEveryone') }}
+                StandardSelect(
+                  select-test-id="notifications-reactions-messages-from"
+                  :model-value="reactionsMessages"
+                  :options="reactionSourceOptions"
+                  :aria-label="t('ReactionsNotifyFrom')"
+                  variant="inline"
+                  compact
+                  @change="setReactionSource('messages', $event)"
+                )
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('ReactionsNotifyStories') }}
@@ -428,9 +438,15 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
             .row-title-row.row-row
               .row-title {{ t('ReactionsNotifyFrom') }}
               .row-title.row-title-right
-                select.notifications-reactions-from(data-testid="notifications-reactions-stories-from" :value="reactionsStories" :aria-label="t('ReactionsNotifyFrom')" @change="setReactionSource('stories', $event)")
-                  option(value="contacts") {{ t('ReactionsNotifyContacts') }}
-                  option(value="all") {{ t('ReactionsNotifyEveryone') }}
+                StandardSelect(
+                  select-test-id="notifications-reactions-stories-from"
+                  :model-value="reactionsStories"
+                  :options="reactionSourceOptions"
+                  :aria-label="t('ReactionsNotifyFrom')"
+                  variant="inline"
+                  compact
+                  @change="setReactionSource('stories', $event)"
+                )
           label.row.no-subtitle.row-clickable.hover-effect(v-if="reactionsMessages !== 'off' || reactionsStories !== 'off'")
             .row-title-row.row-row
               .row-title {{ t('NotificationsStoriesDisplayAuthor') }}

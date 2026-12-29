@@ -1,11 +1,14 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
-import styles from './starGiftInfoPopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -26,8 +29,6 @@ const formattedValue = computed(() => {
   }
   return '';
 });
-const closeIcon = getIconContent('close');
-const starIcon = getIconContent('star');
 
 function t(key, args) {
   languageVersion.value;
@@ -48,37 +49,122 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="star-gift-info-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-    StarGiftSticker(:class="styles.gift" :gift="gift" :size="104" :show-backdrop="isUnique")
-    h2 {{ statusTitle() }}
-    p(v-if="date()" :class="styles.meta") {{ date() }}
-  section(:class="styles.body")
-    div(v-if="isUnique" :class="styles.title") {{ props.popupProps.title }}
-    div(v-if="!isUnique && raw.stars" :class="styles.price")
-      span.tgico(aria-hidden="true") {{ starIcon }}
-      |  {{ numberThousandSplitterForStars(raw.stars) }}
-    p(v-if="isUnique && raw.num" :class="styles.meta") {{ t('StarGiftCollectibleNum', [raw.num]) }}
-    dl(:class="styles.details")
-      div(v-if="modelName")
-        dt {{ t('StarGiftModel') }}
-        dd {{ modelName }}
-      div(v-if="backdropName")
-        dt {{ t('StarGiftBackdrop') }}
-        dd {{ backdropName }}
-      div(v-if="formattedValue")
-        dt {{ t('StarGiftValue') }}
-        dd {{ formattedValue }}
-    p(v-if="isHidden" :class="styles.hint") {{ t('StarGiftHiddenHint') }}
-  footer(:class="styles.footer")
-    button.btn-secondary(v-if="isUnique" type="button" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
-    button.btn-secondary(v-if="isUnique" type="button" @click="props.popupProps.onValue()") {{ t('StarGiftValue') }}
-    button.btn-secondary(v-if="props.popupProps.canUpgrade" type="button" @click="props.popupProps.onUpgrade()") {{ t('StarGiftStatusUpgrade') }}
-    button.btn-secondary(v-if="isUnique && gift.ownerId" type="button" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
-    button.btn-secondary(v-if="props.popupProps.canAuction" type="button" @click="props.popupProps.onAuction()") {{ t('StarGiftAuction') }}
-    button.btn-secondary(v-if="props.popupProps.canCraft" type="button" @click="props.popupProps.onCraft()") {{ t('StarGiftCraft') }}
-    button.btn-secondary(v-if="saved.pFlags" type="button" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
-    button.btn-primary(type="button" @click="props.controller.requestClose()") {{ t('OK') }}
+DsPopupLayout.gift-info-popup(
+  :scrollable="false"
+  gap="none"
+  data-testid="star-gift-info-popup-content"
+)
+  template(#header="")
+    DsStack.gift-info-header(direction="column" align="center" gap="xs")
+      DsButton.gift-info-close(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+      StarGiftSticker.gift-info-sticker(:gift="gift" :size="104" :show-backdrop="isUnique")
+      h2.gift-info-heading {{ statusTitle() }}
+      p.gift-info-meta(v-if="date()") {{ date() }}
+  DsStack.gift-info-body(direction="column" gap="md")
+    .gift-info-title(v-if="isUnique") {{ props.popupProps.title }}
+    DsStack.gift-info-price(v-if="!isUnique && raw.stars" direction="row" align="center" justify="center" gap="xs")
+      DsIcon(name="star" size="md")
+      span {{ numberThousandSplitterForStars(raw.stars) }}
+    p.gift-info-meta.is-centered(v-if="isUnique && raw.num") {{ t('StarGiftCollectibleNum', [raw.num]) }}
+    DsStack.gift-info-details(direction="column" gap="none")
+      DsRow.gift-info-row(v-if="modelName" compact bordered :title="t('StarGiftModel')" :value="modelName")
+      DsRow.gift-info-row(v-if="backdropName" compact bordered :title="t('StarGiftBackdrop')" :value="backdropName")
+      DsRow.gift-info-row(v-if="formattedValue" compact bordered :title="t('StarGiftValue')" :value="formattedValue")
+    p.gift-info-hint(v-if="isHidden") {{ t('StarGiftHiddenHint') }}
+  template(#footer="")
+    DsStack.gift-info-footer(direction="row" justify="end" gap="sm" wrap full-width)
+      DsButton(v-if="isUnique" variant="secondary" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
+      DsButton(v-if="isUnique" variant="secondary" @click="props.popupProps.onValue()") {{ t('StarGiftValue') }}
+      DsButton(v-if="props.popupProps.canUpgrade" variant="secondary" @click="props.popupProps.onUpgrade()") {{ t('StarGiftStatusUpgrade') }}
+      DsButton(v-if="isUnique && gift.ownerId" variant="secondary" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
+      DsButton(v-if="props.popupProps.canAuction" variant="secondary" @click="props.popupProps.onAuction()") {{ t('StarGiftAuction') }}
+      DsButton(v-if="props.popupProps.canCraft" variant="secondary" @click="props.popupProps.onCraft()") {{ t('StarGiftCraft') }}
+      DsButton(v-if="saved.pFlags" variant="secondary" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
+      DsButton(variant="primary" @click="props.controller.requestClose()") {{ t('OK') }}
 </template>
+
+<style scoped>
+.gift-info-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  border-radius: var(--ds-radius-xl);
+  overflow: hidden;
+  background: var(--surface-color);
+}
+
+.gift-info-header {
+  position: relative;
+  padding: var(--ds-space-5);
+  background: linear-gradient(145deg, var(--ds-color-navy-card), var(--ds-color-teal-dark));
+  color: var(--ds-color-white);
+  text-align: center;
+}
+
+.gift-info-close {
+  position: absolute;
+  top: var(--ds-space-3);
+  left: var(--ds-space-3);
+  color: var(--ds-color-white);
+}
+
+.gift-info-sticker {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-112);
+  height: var(--ds-size-112);
+  margin: var(--ds-space-2) auto var(--ds-space-2);
+  border-radius: var(--ds-radius-round);
+  background: var(--ds-white-12);
+}
+
+.gift-info-heading {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.gift-info-meta,
+.gift-info-hint {
+  margin: 0;
+  color: var(--secondary-text-color, var(--ds-white-68));
+}
+
+.gift-info-header .gift-info-meta {
+  color: var(--ds-white-68);
+}
+
+.gift-info-meta.is-centered {
+  text-align: center;
+}
+
+.gift-info-body {
+  padding: var(--ds-space-5);
+}
+
+.gift-info-title {
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--ds-weight-semibold);
+  text-align: center;
+}
+
+.gift-info-price {
+  font-size: var(--ds-text-xl-lg);
+}
+
+.gift-info-details {
+  margin-top: var(--ds-space-2);
+}
+
+.gift-info-row {
+  padding-inline: 0;
+}
+
+.gift-info-footer {
+  padding: 0 var(--ds-space-5) var(--ds-space-5);
+}
+</style>

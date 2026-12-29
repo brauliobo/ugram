@@ -1,8 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
-import styles from './starGiftCraftPopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -10,7 +12,6 @@ const languageVersion = ref(0);
 const submitting = ref(false);
 const gifts = computed(() => props.popupProps.gifts || []);
 const selected = computed(() => props.popupProps.selected || []);
-const closeIcon = getIconContent('close');
 
 function t(key, args) {
   languageVersion.value;
@@ -36,22 +37,94 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="star-gift-craft-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-    div(:class="styles.icon" aria-hidden="true") ✨
-    h2 {{ t('StarGiftCraft') }}
-  section(v-if="props.popupProps.loading" :class="styles.body" role="status") {{ t('Loading') }}
-  section(v-else-if="props.popupProps.error" :class="styles.body" role="alert")
-    p {{ props.popupProps.error.message || t('Error.AnError') }}
-    button.btn-secondary(type="button" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
-  section(v-else :class="styles.body")
-    p(v-if="!gifts.length" :class="styles.hint") {{ t('StarGiftCraftNoGifts') }}
-    label(v-for="(gift, index) in gifts" :key="gift.input?.msg_id || index" :class="styles.item")
-      input(type="checkbox" :checked="isSelected(index)" @change="props.popupProps.onToggle(index)")
-      span {{ gift.raw?.title || gift.raw?.slug || t('StarGiftTitle') }}
-  footer(:class="styles.footer")
-    button.btn-secondary(type="button" @click="props.controller.requestClose()") {{ t('Cancel') }}
-    button.btn-primary(v-if="!props.popupProps.loading && !props.popupProps.error" type="button" :disabled="submitting || !selected.length" @click="submit") {{ t(submitting ? 'Loading' : 'StarGiftCraftConfirm') }}
+DsPopupLayout.craft-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="star-gift-craft-popup-content"
+)
+  template(#header="")
+    DsStack.craft-header(direction="column" align="center" gap="sm")
+      DsButton.craft-close(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+      .craft-icon(aria-hidden="true") ✨
+      h2.craft-title {{ t('StarGiftCraft') }}
+  DsStack(v-if="props.popupProps.loading" direction="column" gap="sm" role="status") {{ t('Loading') }}
+  DsStack(v-else-if="props.popupProps.error" direction="column" gap="sm" role="alert")
+    p.craft-hint {{ props.popupProps.error.message || t('Error.AnError') }}
+    DsButton(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
+  DsStack(v-else="" direction="column" gap="sm")
+    p.craft-hint(v-if="!gifts.length") {{ t('StarGiftCraftNoGifts') }}
+    StandardCheckbox.craft-item(
+      v-for="(gift, index) in gifts"
+      :key="gift.input?.msg_id || index"
+      :checked="isSelected(index)"
+      :label="gift.raw?.title || gift.raw?.slug || t('StarGiftTitle')"
+      @change="props.popupProps.onToggle(index)"
+    )
+  template(#footer="")
+    DsStack(direction="row" justify="end" gap="sm" full-width)
+      DsButton(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
+      DsButton(
+        v-if="!props.popupProps.loading && !props.popupProps.error"
+        variant="primary"
+        :disabled="submitting || !selected.length"
+        :loading="submitting"
+        @click="submit"
+      ) {{ t(submitting ? 'Loading' : 'StarGiftCraftConfirm') }}
 </template>
+
+<style scoped>
+.craft-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--background-color);
+}
+
+.craft-header {
+  position: relative;
+}
+
+.craft-close {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.craft-icon {
+  display: grid;
+  place-items: center;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+  border-radius: var(--ds-radius-round);
+  background: var(--surface-color);
+  font-size: var(--ds-text-2xl);
+}
+
+.craft-title {
+  margin: 0;
+  text-align: center;
+  font-size: var(--ds-text-2xl);
+}
+
+.craft-hint {
+  margin: 0;
+  color: var(--secondary-text-color);
+}
+
+.craft-item {
+  padding: var(--ds-space-2-5);
+  border-radius: var(--ds-radius-md-lg);
+  background: var(--surface-color);
+}
+
+.craft-item:hover {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+}
+</style>

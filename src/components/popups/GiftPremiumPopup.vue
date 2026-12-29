@@ -1,9 +1,12 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import styles from './giftPremiumPopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -45,18 +48,98 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="gift-premium-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()") ×
-    h2 {{ t('GiftTelegramPremiumTitle') }}
-  p(:class="styles.subtitle") {{ t('GiftTelegramPremiumDescription', [peerTitle]) }}
-  form(:class="styles.options" @submit.prevent="gift")
-    label(v-for="(option, index) in options" :key="`${option.months}-${option.amount}`" :class="styles.option")
-      input(v-model="selected" type="radio" name="gift-months" :value="index")
-      span(:class="styles.details")
+DsPopupLayout.gift-premium-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="gift-premium-popup-content"
+)
+  template(#header="")
+    DsStack(direction="row" align="center" gap="sm")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+      h2.gift-premium-title {{ t('GiftTelegramPremiumTitle') }}
+  p.gift-premium-subtitle {{ t('GiftTelegramPremiumDescription', [peerTitle]) }}
+  form.gift-premium-options(@submit.prevent="gift")
+    StandardRadio.gift-premium-option(
+      v-for="(option, index) in options"
+      :key="`${option.months}-${option.amount}`"
+      v-model="selected"
+      name="gift-months"
+      :value="index"
+    )
+      DsStack.gift-premium-details(direction="column" gap="xs")
         strong {{ t(option.months % 12 ? 'Months' : 'Years', [option.months % 12 ? option.months : option.months / 12]) }}
-        small {{ t('PricePerMonth', [monthly(option)]) }}
-      span(v-if="discount(option)" :class="styles.discount") -{{ discount(option) }}%
-      span(:class="styles.amount") {{ amount(option) }}
-    button.btn-primary(type="submit" :disabled="!selectedOption") {{ t('GiftSubscriptionFor', [selectedOption ? amount(selectedOption) : '']) }}
+        small.gift-premium-monthly {{ t('PricePerMonth', [monthly(option)]) }}
+      span.gift-premium-discount(v-if="discount(option)") -{{ discount(option) }}%
+      span.gift-premium-amount {{ amount(option) }}
+    DsButton.gift-premium-submit(
+      type="submit"
+      variant="primary"
+      size="lg"
+      full-width
+      :disabled="!selectedOption"
+    ) {{ t('GiftSubscriptionFor', [selectedOption ? amount(selectedOption) : '']) }}
 </template>
+
+<style scoped>
+.gift-premium-popup {
+  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+}
+
+.gift-premium-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.gift-premium-subtitle {
+  margin: 0;
+  color: var(--secondary-text-color);
+}
+
+.gift-premium-options {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.gift-premium-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-3);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-subtle);
+  cursor: pointer;
+}
+
+.gift-premium-option:hover {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+}
+
+.gift-premium-monthly {
+  color: var(--secondary-text-color);
+}
+
+.gift-premium-discount {
+  color: var(--primary-color);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.gift-premium-amount {
+  white-space: nowrap;
+  font-weight: var(--ds-weight-medium);
+}
+
+.gift-premium-submit {
+  margin-top: var(--ds-space-3);
+}
+</style>

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
@@ -112,7 +112,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
   margin: var(--ds-space-5) 0 0;
   font-size: var(--ds-text-3xl);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
 }
 
 .email-setup-subtitle {

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRaw, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import DatePickerMediaThumb from '@components/popups/DatePickerMediaThumb.vue';
@@ -12,6 +12,7 @@ import {
 import {formatTime, earliestSelectableMinuteMs} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -117,6 +118,10 @@ const confirmLabel = computed(() => {
 });
 const minCaptionVisible = computed(() => !options.minTimeDate ||
   dateKey(selectedTimestamp.value) === dateKey(effectiveMinTime.value));
+const repeatOptions = computed(() => (options.repeat?.items || []).map((item) => ({
+  value: item.value,
+  label: t(item.langKey)
+})));
 
 function normalizeTime(value, max) {
   const digits = value.replace(/\D/g, '').slice(0, 2);
@@ -169,8 +174,8 @@ function toggleSilent() {
   options.silent?.onChange(silent.value);
 }
 
-function openRepeat(event) {
-  if(options.repeat?.onOpen?.() === false) event.preventDefault();
+function openRepeat() {
+  return options.repeat?.onOpen?.() !== false;
 }
 
 function updateRepeat(value) {
@@ -363,10 +368,17 @@ onBeforeUnmount(() => {
       @input="minutes = normalizeTime($event.target.value, 59)"
     )
   .date-picker-min-time(v-if="options.minTimeDate && minCaptionVisible") {{ t(options.minSendDateLangKey || 'SuggestedPosts.PublishingTime.MinSendTime', [toPlainText(formatTime(effectiveMinTime))]) }}
-  label.date-picker-repeat(v-if="options.repeat" @pointerdown="openRepeat")
+  .date-picker-repeat(v-if="options.repeat")
     span {{ t(options.repeat.labelLangKey) }}
-    select(:value="repeat" @change="updateRepeat($event.target.value)")
-      option(v-for="item in options.repeat.items" :key="item.value" :value="item.value") {{ t(item.langKey) }}
+    StandardSelect(
+      :model-value="repeat"
+      :options="repeatOptions"
+      :aria-label="t(options.repeat.labelLangKey)"
+      variant="inline"
+      compact
+      :before-open="openRepeat"
+      @change="updateRepeat"
+    )
   .popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
   .popup-footer.popup-footer-abitlarger
     button.popup-footer-button.btn-primary(
@@ -436,11 +448,8 @@ onBeforeUnmount(() => {
   min-height: var(--ds-space-13);
   margin: 0 var(--ds-space-4) var(--ds-space-2);
 
-  select {
+  .standard-select {
     max-width: var(--ds-size-192);
-    border: 0;
-    background: transparent;
-    color: var(--primary-color);
   }
 }
 

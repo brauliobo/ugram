@@ -1,10 +1,13 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import formatNumber from '@helpers/number/formatNumber';
 import rootScope from '@lib/rootScope';
-import styles from './starsRatingPopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -45,40 +48,188 @@ function badge(active) {
   return t(active ? 'StarsRating.BadgeAdded' : 'StarsRating.BadgeDeducted');
 }
 
-function badgeClass(active) {
-  return active ? `${styles.badge} ${styles.active}` : styles.badge;
-}
-
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
-const nextIcon = getIconContent('next');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="stars-rating-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.progress" :data-negative="negative")
-    div(:class="styles.progressBar" :style="{width: progress + '%'}")
-    strong(:class="styles.progressValue") {{ formatNumber(Number(rating.stars)) }}
-    span(:class="styles.progressFrom") {{ negative ? t('StarsRating.Negative') : t('StarsRating.Level', [rating.level]) }}
-    span(:class="styles.progressTo") {{ negative ? '' : t('StarsRating.Level', [rating.level + 1]) }}
-  p(v-if="negative && !futureRating" :class="styles.description" data-negative="true") {{ t(personal ? 'StarsRating.NegativeDescriptionMy' : 'StarsRating.NegativeDescription', [personal ? Math.abs(Number(rating.stars)).toString() : firstName]) }}
-  div(v-if="futureRating" :class="styles.description")
+DsPopupLayout.stars-rating-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="stars-rating-popup-content"
+)
+  template(#header="")
+    DsStack(direction="row" align="center")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+  .stars-rating-progress(:data-negative="negative")
+    .stars-rating-progress-bar(:style="{width: progress + '%'}")
+    strong.stars-rating-progress-value {{ formatNumber(Number(rating.stars)) }}
+    span.stars-rating-progress-from {{ negative ? t('StarsRating.Negative') : t('StarsRating.Level', [rating.level]) }}
+    span.stars-rating-progress-to {{ negative ? '' : t('StarsRating.Level', [rating.level + 1]) }}
+  p.stars-rating-description(v-if="negative && !futureRating" data-negative="true") {{ t(personal ? 'StarsRating.NegativeDescriptionMy' : 'StarsRating.NegativeDescription', [personal ? Math.abs(Number(rating.stars)).toString() : firstName]) }}
+  DsStack.stars-rating-description(v-if="futureRating" direction="row" align="center" justify="center" gap="xs" wrap)
     span {{ pendingText() }}
-    button(type="button" :class="styles.preview" @click="isFuture = !isFuture")
+    button.stars-rating-preview(type="button" @click="isFuture = !isFuture")
       span {{ t(isFuture ? 'StarsRating.Back' : 'StarsRating.Preview') }}
-      span.tgico(aria-hidden="true") {{ nextIcon }}
-  h2(:class="styles.title") {{ t('StarsRating.Title') }}
-  p(:class="styles.subtitle") {{ t(personal ? 'StarsRating.SubtitleMy' : 'StarsRating.Subtitle', [firstName]) }}
-  ul(:class="styles.list")
-    li(v-for="row in rows" :key="row.title" :class="styles.row")
-      span.tgico(:class="styles.rowIcon" aria-hidden="true") {{ getIconContent(row.icon) }}
-      div
-        strong {{ t(row.title) }}
-        small(:class="badgeClass(row.active)") {{ badge(row.active) }} {{ t(row.subtitle) }}
-  footer(:class="styles.footer")
-    button.btn-primary(type="button" @click="props.controller.requestClose()") {{ t('StarsRating.Understood') }}
+      DsIcon(name="next" size="sm" accent)
+  h2.stars-rating-title {{ t('StarsRating.Title') }}
+  p.stars-rating-subtitle {{ t(personal ? 'StarsRating.SubtitleMy' : 'StarsRating.Subtitle', [firstName]) }}
+  DsStack.stars-rating-list(direction="column" gap="sm")
+    DsRow.stars-rating-row(
+      v-for="row in rows"
+      :key="row.title"
+      compact
+    )
+      template(#leading="")
+        DsIcon(:name="row.icon" size="2xl" accent)
+      strong.stars-rating-row-title {{ t(row.title) }}
+      small.stars-rating-row-subtitle
+        span.stars-rating-badge(:class="{'is-active': row.active}") {{ badge(row.active) }}
+        | {{ t(row.subtitle) }}
+  template(#footer="")
+    DsButton(
+      variant="primary"
+      size="lg"
+      full-width
+      @click="props.controller.requestClose()"
+    ) {{ t('StarsRating.Understood') }}
 </template>
+
+<style scoped>
+.stars-rating-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+}
+
+.stars-rating-progress {
+  position: relative;
+  height: var(--ds-space-12);
+  margin-top: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+  padding: var(--ds-space-1-5) var(--ds-space-4);
+  border-radius: var(--ds-radius-pill);
+  background: var(--secondary-bg-color);
+}
+
+.stars-rating-progress-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--primary-color);
+}
+
+.stars-rating-progress[data-negative="true"] .stars-rating-progress-bar {
+  background: var(--danger-color);
+}
+
+.stars-rating-progress-value,
+.stars-rating-progress-from,
+.stars-rating-progress-to {
+  position: relative;
+  z-index: 1;
+}
+
+.stars-rating-progress-value {
+  display: block;
+  padding-top: var(--ds-space-1);
+  color: var(--ds-color-white);
+  font-size: var(--ds-text-xl-lg);
+  text-align: center;
+}
+
+.stars-rating-progress-from,
+.stars-rating-progress-to {
+  position: absolute;
+  top: var(--ds-space-13);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+}
+
+.stars-rating-progress-from {
+  inset-inline-start: var(--ds-space-1);
+}
+
+.stars-rating-progress-to {
+  inset-inline-end: var(--ds-space-1);
+}
+
+.stars-rating-description {
+  margin: var(--ds-space-2) 0 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.stars-rating-description[data-negative="true"] {
+  color: var(--danger-color);
+}
+
+.stars-rating-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+.stars-rating-title {
+  margin: var(--ds-space-4) 0 0;
+  font-size: var(--ds-text-3xl);
+  text-align: center;
+}
+
+.stars-rating-subtitle {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xl);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.stars-rating-list {
+  margin-top: var(--ds-space-2);
+}
+
+.stars-rating-row {
+  padding-inline: 0;
+}
+
+.stars-rating-row-title {
+  display: block;
+}
+
+.stars-rating-row-subtitle {
+  display: block;
+  margin-top: var(--ds-space-0-5);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  line-height: 1.4;
+}
+
+.stars-rating-badge {
+  display: inline-block;
+  margin-inline-end: var(--ds-space-1);
+  padding: var(--ds-space-0-5) var(--ds-space-1);
+  border-radius: var(--ds-radius-xs);
+  background: var(--secondary-text-color);
+  color: var(--ds-color-white);
+  font-size: var(--ds-text-xs);
+  text-transform: uppercase;
+}
+
+.stars-rating-badge.is-active {
+  background: var(--primary-color);
+}
+</style>

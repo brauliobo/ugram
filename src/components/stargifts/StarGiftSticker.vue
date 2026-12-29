@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import wrapSticker from '@components/wrappers/sticker';

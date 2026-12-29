@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 

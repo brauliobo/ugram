@@ -1,6 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
@@ -10,7 +15,6 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain, formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import {useAppConfig} from '@stores/appState';
-import styles from '@components/popups/transferStarGift.module.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -133,65 +137,79 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-FloatingStarsBalance(:extra-class="styles.starsBalance")
-.popup-body(data-testid="transfer-star-gift-popup-content")
-  StarGiftTransferPreview(:class="styles.graph" :gift="gift" :recipient="props.popupProps.recipient")
-  p(:class="styles.text") {{ popupText }}
-  div(v-if="tableRows.length" :class="styles.table")
-    dl.transfer-gift-table
-      .transfer-gift-row(v-for="row in tableRows" :key="row.key")
-        dt {{ t(row.key) }}
-        dd
-          span {{ row.name }}
+DsPopupLayout.transfer-gift-popup(
+  :scrollable="false"
+  gap="md"
+)
+  FloatingStarsBalance(extra-class="transfer-gift-balance")
+  DsStack.transfer-gift-body(
+    direction="column"
+    align="center"
+    gap="md"
+    full-width
+    data-testid="transfer-star-gift-popup-content"
+  )
+    StarGiftTransferPreview.transfer-gift-graph(:gift="gift" :recipient="props.popupProps.recipient")
+    p.transfer-gift-text {{ popupText }}
+    DsSection.transfer-gift-table(v-if="tableRows.length" variant="subtle" :padded="false" gap="none")
+      DsRow(
+        v-for="row in tableRows"
+        :key="row.key"
+        compact
+        bordered
+        :title="t(row.key)"
+      )
+        template(#trailing="")
+          span.transfer-gift-value {{ row.name }}
           span.transfer-gift-rarity(v-if="row.rarity") {{ row.rarity }}
-.popup-buttons(:class="styles.buttons")
-  button.popup-button.btn.primary(
-    type="button"
-    :disabled="submitting"
-    data-testid="transfer-gift-confirm"
-    @click="handleSubmit"
-  ) {{ submitButtonText }}
-  button.popup-button.btn.primary.is-cancel(
-    type="button"
-    data-testid="transfer-gift-cancel"
-    @click="handleCancel"
-  ) {{ t('Cancel') }}
+  template(#footer="")
+    DsStack.transfer-gift-buttons(direction="row" justify="between" gap="sm" full-width)
+      DsButton(
+        variant="ghost"
+        test-id="transfer-gift-cancel"
+        @click="handleCancel"
+      ) {{ t('Cancel') }}
+      DsButton(
+        variant="primary"
+        :disabled="submitting"
+        :loading="submitting"
+        test-id="transfer-gift-confirm"
+        @click="handleSubmit"
+      ) {{ submitButtonText }}
 </template>
 
 <style scoped>
+.transfer-gift-popup {
+  position: relative;
+}
+
+:deep(.transfer-gift-balance) {
+  left: var(--ds-pct-50);
+  top: calc(var(--ds-space-4) * -1);
+  transform: translate(var(--ds-pct-neg-50), -100%);
+}
+
+.transfer-gift-body {
+  padding-inline: var(--ds-space-4);
+}
+
+.transfer-gift-graph {
+  margin-top: var(--ds-space-6);
+}
+
+.transfer-gift-text {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .transfer-gift-table {
-  display: grid;
-  margin: 0;
   border: var(--ds-border);
-  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
-  overflow: hidden;
 }
 
-.transfer-gift-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-space-3, var(--ds-space-3));
-  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
-  border-bottom: var(--ds-border);
-}
-
-.transfer-gift-row:last-child {
-  border-bottom: 0;
-}
-
-.transfer-gift-row dt {
-  color: var(--secondary-text-color);
+.transfer-gift-value {
   font-size: var(--type-caption-size, var(--ds-text-md));
-}
-
-.transfer-gift-row dd {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2, var(--ds-space-1-5));
-  margin: 0;
-  font-size: var(--type-caption-size, var(--ds-text-md));
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
 }
 
 .transfer-gift-rarity {
@@ -200,5 +218,9 @@ FloatingStarsBalance(:extra-class="styles.starsBalance")
   background: var(--light-secondary-text-color);
   color: var(--primary-color);
   font-size: var(--ds-text-xs);
+}
+
+.transfer-gift-buttons {
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
 }
 </style>

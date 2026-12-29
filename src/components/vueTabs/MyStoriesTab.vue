@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -379,7 +379,7 @@ div.my-stories-tab(
 .my-stories-selection-count {
   min-width: var(--ds-size-80);
   text-align: center;
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
 }
 
 .my-stories-albums {

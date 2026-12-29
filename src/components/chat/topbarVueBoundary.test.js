@@ -135,7 +135,7 @@ describe('chat topbar Vue source boundary', () => {
     expect(source).toContain('mountVueRegion');
     expect(source).toContain('VueRegionMode.PURE_VAPOR');
     expect(source).not.toContain('mountVue({');
-    expect(read('../../vue/chat/ChatTopbarShell.vue')).toContain('<script setup vapor>');
+    expect(read('../../vue/chat/ChatTopbarShell.vue')).toContain('<script setup>');
   });
 
   it('exposes semantic live shell refs and unmounts after its root is moved', () => {

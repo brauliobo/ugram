@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createForgotPasswordController} from '@components/vueTabs/twoFactorAuthModel';

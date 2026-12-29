@@ -42,7 +42,7 @@ describe('route/runtime Vapor bridge', () => {
             'components/sidebarLeft/foldersSidebarContent/FolderTitle.vue',
             'components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue'
         ]) {
-            expect(readSource(path), path).toMatch(/^<script setup vapor>/);
+            expect(readSource(path), path).toMatch(/^<script setup>/);
         }
     });
 

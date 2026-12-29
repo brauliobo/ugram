@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import I18n, {join} from '@lib/langPack';
 import {pickLanguage} from '@components/chat/translation';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -8,6 +8,7 @@ import {createNewChannelController, validateNewChannelFields} from '@components/
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import {appImManager} from '@lib/appImManagerInstance';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -94,6 +95,13 @@ function continueFromTitle() {
   aboutInput.value?.focus();
 }
 
+function onAboutKeydown(event) {
+  if((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault();
+    void submit();
+  }
+}
+
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   props.tab.container.classList.add('new-channel-container');
@@ -136,22 +144,19 @@ div.new-channel-tab(:class="creationStyles.root" data-testid="new-channel-tab" :
             )
             .input-field-border
             label(for="new-channel-name") {{ t('EnterChannelName') }}
-          .input-field
-            textarea#new-channel-description.input-field-input(
-              ref="aboutInput"
-              autocomplete="off"
-              maxlength="255"
-              rows="3"
-              data-testid="new-channel-description"
-              v-model="about"
-              :class="{'is-empty': !about, error: aboutError}"
-              :aria-invalid="aboutError"
-              @input="controller.clearError()"
-              @keydown.ctrl.enter.prevent="submit"
-              @keydown.meta.enter.prevent="submit"
-            )
-            .input-field-border
-            label(for="new-channel-description") {{ t('DescriptionOptionalPlaceholder') }}
+          StandardTextarea(
+            ref="aboutInput"
+            input-id="new-channel-description"
+            autocomplete="off"
+            :maxlength="255"
+            :rows="3"
+            :label="t('DescriptionOptionalPlaceholder')"
+            input-test-id="new-channel-description"
+            v-model="about"
+            :aria-invalid="aboutError"
+            @input="controller.clearError()"
+            @keydown="onAboutKeydown"
+          )
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('Channel.DescriptionHolderDescrpiton') }}
   p(v-if="snapshot.error" :class="creationStyles.error" role="alert" data-testid="new-channel-error") {{ t('Error.AnError') }}
   Teleport(:to="props.tab.content")

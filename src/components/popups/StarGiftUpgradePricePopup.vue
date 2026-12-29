@@ -1,9 +1,12 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import styles from './starGiftUpgradePricePopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -50,26 +53,118 @@ onBeforeUnmount(() => {
   if(timer) window.clearInterval(timer);
   i18n.dispose?.();
 });
-
-const closeIcon = getIconContent('close');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="star-gift-upgrade-price-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.content")
-    div(:class="styles.progress")
-      div(:class="styles.progressBar" :style="{width: progress + '%'}")
-      strong(:class="styles.progressValue") {{ numberThousandSplitterForStars(currentPrice.upgrade_stars) }}
-    h2(:class="styles.title") {{ t('StarGiftUpgradePriceTitle') }}
-    p(:class="styles.subtitle") {{ t('StarGiftUpgradePriceSubtitle') }}
-    dl(:class="styles.table")
-      div(v-for="price in futurePrices" :key="price.date" :class="styles.row")
-        dt {{ timeText(price.date) }}, {{ dateText(price.date) }}
-        dd {{ numberThousandSplitterForStars(price.upgrade_stars) }}
-    p(:class="styles.about") {{ t('StarGiftUpgradePriceAbout') }}
-  footer(:class="styles.footer")
-    button.btn-primary(type="button" @click="props.controller.requestClose()") {{ t('StarGiftUpgradePriceUnderstood') }}
+DsPopupLayout.upgrade-price-popup(
+  :scrollable="false"
+  gap="none"
+  data-testid="star-gift-upgrade-price-popup-content"
+)
+  template(#header="")
+    DsStack.upgrade-price-header(direction="row" align="center")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+  DsStack.upgrade-price-content(direction="column" gap="md")
+    .upgrade-price-progress
+      .upgrade-price-progress-bar(:style="{width: progress + '%'}")
+      strong.upgrade-price-progress-value {{ numberThousandSplitterForStars(currentPrice.upgrade_stars) }}
+    h2.upgrade-price-title {{ t('StarGiftUpgradePriceTitle') }}
+    p.upgrade-price-subtitle {{ t('StarGiftUpgradePriceSubtitle') }}
+    DsSection.upgrade-price-table(variant="subtle" :padded="false" gap="none")
+      DsRow(
+        v-for="price in futurePrices"
+        :key="price.date"
+        compact
+        bordered
+        :title="`${timeText(price.date)}, ${dateText(price.date)}`"
+        :value="numberThousandSplitterForStars(price.upgrade_stars)"
+      )
+    p.upgrade-price-about {{ t('StarGiftUpgradePriceAbout') }}
+  template(#footer="")
+    DsStack.upgrade-price-footer(direction="row" full-width)
+      DsButton(
+        variant="primary"
+        size="lg"
+        full-width
+        @click="props.controller.requestClose()"
+      ) {{ t('StarGiftUpgradePriceUnderstood') }}
 </template>
+
+<style scoped>
+.upgrade-price-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding-top: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  overflow: hidden;
+  background: var(--surface-color);
+}
+
+.upgrade-price-header {
+  padding: 0 var(--ds-space-2);
+}
+
+.upgrade-price-content {
+  max-height: calc(100vh - var(--ds-size-192));
+  overflow-y: auto;
+  padding: var(--ds-space-4);
+}
+
+.upgrade-price-progress {
+  position: relative;
+  height: var(--ds-space-12);
+  overflow: hidden;
+  border-radius: var(--ds-radius-pill);
+  background: var(--secondary-bg-color);
+}
+
+.upgrade-price-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary-color);
+  transition: width var(--ds-duration-md) ease-out;
+}
+
+.upgrade-price-progress-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ds-color-white);
+  font-size: var(--ds-text-xl-lg);
+}
+
+.upgrade-price-title {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-3xl);
+  text-align: center;
+}
+
+.upgrade-price-subtitle,
+.upgrade-price-about {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-xl);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.upgrade-price-about {
+  font-size: var(--ds-text-md);
+}
+
+.upgrade-price-table {
+  margin-top: var(--ds-space-2);
+}
+
+.upgrade-price-footer {
+  padding: var(--ds-space-4);
+}
+</style>

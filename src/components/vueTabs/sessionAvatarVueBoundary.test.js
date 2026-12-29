@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 describe('SessionAvatar Vue boundary', () => {
   it('renders its production surface with native Vue and Pug', () => {
     const source = read('./SessionAvatar.vue');
-    expect(source).toMatch(/<script setup(?: vapor)?>/);
+    expect(source).toMatch(/<script setup>/);
     expect(source).toContain('<template lang="pug">');
     expect(source).toContain('img.avatar-photo.identity-circle__fill');
     expect(source).toContain('video.avatar-photo.avatar-video.identity-circle__fill');

@@ -177,7 +177,7 @@ describe('Wave 2C Popups — Pure Vue 3.6 Vapor + Pug migration', () => {
     for(const file of vueFiles) {
       const fullPath = resolve(rootDir, file);
       const source = readFileSync(fullPath, 'utf8');
-      expect(source, file).toContain('<script setup vapor>');
+      expect(source, file).toContain('<script setup>');
       expect(source, file).toContain('<template lang="pug">');
       expect(source, file).not.toContain('solid-js');
       expect(source, file).not.toContain('createApp');

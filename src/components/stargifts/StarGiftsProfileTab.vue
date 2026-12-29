@@ -1,12 +1,13 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import {ALL_COLLECTIONS_ID} from '@components/stargifts/profileStore';
-import styles from '@components/stargifts/profileList.module.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -118,8 +119,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="[styles.tab, snapshot.hasCollections && styles.hasCollections]" data-testid="stargifts-profile-tab")
-  div(v-if="snapshot.hasCollections" ref="collectionsRef" :class="['stargift-collection-tabs', styles.collections]" role="tablist")
+DsStack.stargifts-profile-tab(
+  direction="column"
+  gap="none"
+  :class="{'has-collections': snapshot.hasCollections}"
+  data-testid="stargifts-profile-tab"
+)
+  .stargift-collection-tabs(v-if="snapshot.hasCollections" ref="collectionsRef" role="tablist")
     button.stargift-collection-chip(
       type="button"
       :class="{active: snapshot.chosenCollection === -1}"
@@ -146,18 +152,18 @@ div(:class="[styles.tab, snapshot.hasCollections && styles.hasCollections]" data
       :aria-label="t('StarGiftCollectionsAdd')"
       @click="props.onCreateCollection()"
     ) + {{ t('StarGiftCollectionsAdd') }}
-  div(:class="styles.contentWrapper")
-    div(:class="styles.collectionContent")
-      div(v-if="snapshot.loading && !snapshot.items.length" :class="styles.empty" role="status") {{ t('Loading') }}
-      div(v-else-if="snapshot.error && !snapshot.items.length" :class="styles.empty" role="alert") {{ t('Error.AnError') }}
-      div(v-else-if="!snapshot.items.length && snapshot.chosenCollection !== -1 && snapshot.canManageGifts" :class="styles.empty")
-        strong(:class="styles.emptyTitle") {{ t('StarGiftCollectionsEmptyTitle') }}
-        span(:class="styles.emptySubtitle") {{ t('StarGiftCollectionsEmptySubtitle') }}
-        button.btn-primary.btn-color-primary.btn-control(type="button" @click="props.onAddGifts()") {{ t('StarGiftCollectionsAddGifts') }}
-      div(v-else-if="!snapshot.items.length" :class="styles.empty")
-        span(:class="styles.emptySubtitle") {{ t('StarGiftCollectionsEmptyOther') }}
+  .stargifts-profile-content
+    .stargifts-profile-collection
+      DsStack.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" align="center" justify="center" role="status") {{ t('Loading') }}
+      DsStack.stargifts-profile-empty(v-else-if="snapshot.error && !snapshot.items.length" align="center" justify="center" role="alert") {{ t('Error.AnError') }}
+      DsStack.stargifts-profile-empty(v-else-if="!snapshot.items.length && snapshot.chosenCollection !== -1 && snapshot.canManageGifts" direction="column" align="center" justify="center" gap="sm")
+        strong.stargifts-profile-empty-title {{ t('StarGiftCollectionsEmptyTitle') }}
+        span.stargifts-profile-empty-subtitle {{ t('StarGiftCollectionsEmptySubtitle') }}
+        DsButton(variant="primary" @click="props.onAddGifts()") {{ t('StarGiftCollectionsAddGifts') }}
+      DsStack.stargifts-profile-empty(v-else-if="!snapshot.items.length" align="center" justify="center")
+        span.stargifts-profile-empty-subtitle {{ t('StarGiftCollectionsEmptyOther') }}
       StarGiftsGrid(
-        v-else
+        v-else=""
         :items="snapshot.items"
         :view="'profile'"
         :profile-peer-id="props.controller.peerId"
@@ -170,11 +176,92 @@ div(:class="[styles.tab, snapshot.hasCollections && styles.hasCollections]" data
 </template>
 
 <style scoped>
-.stargift-collection-tabs { display:flex; flex:0 0 auto; flex-wrap:wrap; gap: var(--ds-space-0-5); overflow:hidden; padding: var(--ds-space-1-5) var(--ds-space-4); }
-.stargift-collection-tabs::-webkit-scrollbar { display:none; }
-.stargift-collection-chip { display:flex; align-items:center; gap: var(--ds-space-1); border:0; border-radius: var(--ds-radius-pill); padding: var(--ds-space-1) var(--ds-space-3); color:var(--secondary-text-color); background:transparent; font:inherit; font-size: var(--ds-text-md); font-weight:500; line-height: var(--ds-leading-normal); white-space:nowrap; cursor:pointer; }
-.stargift-collection-chip.active { color:var(--primary-text-color); background:var(--surface-color); }
-.stargift-collection-chip:hover { background:var(--light-filled-secondary-text-color); }
-.stargift-collection-icon { display:inline-flex; width:var(--ds-space-6); height:var(--ds-space-6); align-items:center; justify-content:center; overflow:hidden; }
-.stargift-collection-add { margin-left: var(--ds-space-1); color:var(--primary-color); }
+.stargifts-profile-tab {
+  background-color: var(--background-color);
+  height: 100%;
+}
+
+.stargifts-profile-content {
+  position: relative;
+  overflow: clip;
+  flex: 1 1 auto;
+  display: grid;
+}
+
+.stargifts-profile-collection {
+  min-height: 0;
+  grid-area: 1 / 1;
+}
+
+.stargifts-profile-empty {
+  height: 100%;
+  width: 100%;
+  text-align: center;
+  padding-inline: var(--ds-space-4);
+}
+
+.stargifts-profile-empty-title {
+  font-weight: var(--ds-weight-medium);
+  font-size: var(--ds-text-2xl);
+  line-height: var(--ds-leading-display);
+}
+
+.stargifts-profile-empty-subtitle {
+  font-size: var(--ds-text-md);
+  color: var(--secondary-text-color);
+  margin-bottom: var(--ds-space-1);
+}
+
+.stargift-collection-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--ds-space-0-5);
+  overflow: hidden;
+  padding: var(--ds-space-1-5) var(--ds-space-4);
+}
+
+.stargift-collection-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.stargift-collection-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  padding: var(--ds-space-1) var(--ds-space-3);
+  color: var(--secondary-text-color);
+  background: transparent;
+  font: inherit;
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-normal);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stargift-collection-chip.active {
+  color: var(--primary-text-color);
+  background: var(--surface-color);
+}
+
+.stargift-collection-chip:hover {
+  background: var(--light-filled-secondary-text-color);
+}
+
+.stargift-collection-icon {
+  display: inline-flex;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stargift-collection-add {
+  margin-left: var(--ds-space-1);
+  color: var(--primary-color);
+}
 </style>

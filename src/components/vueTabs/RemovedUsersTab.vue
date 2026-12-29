@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';

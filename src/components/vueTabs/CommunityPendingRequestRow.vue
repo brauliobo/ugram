@@ -1,15 +1,16 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatNumber from '@helpers/number/formatNumber';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {getCommunityPendingRequestSuggestionKey} from '@components/communities/communityPendingRequestPresentation';
-import styles from '@components/communities/communityManagement.module.scss';
-import sharedStyles from '@components/communities/communityShared.module.scss';
 
 const props = defineProps({
   request: {type: Object, required: true},
@@ -31,13 +32,14 @@ function activate() {
   if(!props.disabled) emit('activate', props.request);
 }
 
-function apply(reject) {
+function apply(reject, event) {
+  event?.stopPropagation?.();
   if(!props.disabled) emit('apply', props.request, reject);
 }
 </script>
 
 <template lang="pug">
-.row.row-clickable.hover-effect.row-with-padding(
+.community-request-row.row.row-clickable.hover-effect.row-with-padding(
   :class="{disabled}"
   role="button"
   :tabindex="disabled ? -1 : 0"
@@ -47,45 +49,92 @@ function apply(reject) {
   @keydown.enter.prevent="activate"
   @keydown.space.prevent="activate"
 )
-  .row-media.row-media-abitbigger(:class="[sharedStyles.avatarMedia, styles.requestAvatarMedia]")
-    SessionAvatar(:class="sharedStyles.peerAvatar" :peer-id="peerId" :size="42" :middleware="middleware")
-    span(v-if="requester" :class="sharedStyles.peerAvatarOverlay")
+  .community-request-avatar.row-media.row-media-abitbigger
+    SessionAvatar.community-request-peer-avatar(:peer-id="peerId" :size="42" :middleware="middleware")
+    span.community-request-avatar-overlay(v-if="requester")
       SessionAvatar(:peer-id="requestedByPeerId" :size="18" :middleware="middleware")
   .row-title-row.row-row
     .row-title
       SessionPeerTitle(:peer-id="peerId")
-      span(:class="styles.requestMetadata")
-        span(
+      DsStack.community-request-metadata(direction="row" gap="xs" align="center")
+        span.community-request-pill(
           v-if="membersCount !== undefined"
-          :class="styles.requestMetadataPill"
           :aria-label="i18n.t('Members', [membersCount])"
         )
-          span.tgico.tgico-group_filled(:class="styles.requestMetadataIcon" aria-hidden="true")
+          DsIcon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
           span {{ formatNumber(membersCount, 1) }}
-        span(
+        span.community-request-pill(
           v-if="!request.pFlags.visible"
-          :class="styles.requestMetadataPill"
           :aria-label="i18n.t('Community.Hidden')"
         )
-          span.tgico.tgico-eye2(:class="styles.requestMetadataIcon" aria-hidden="true")
+          DsIcon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
     .row-subtitle
       template(v-if="requester")
         SessionPeerTitle(:peer-id="requestedByPeerId")
         | {{ ` ${i18n.t(suggestionKey)}` }}
       template(v-else) {{ i18n.t('Community.SuggestedBySomeone') }}
-    div(:class="styles.requestActions")
-      button.btn-primary.btn-control-small(
-        :class="styles.requestAction"
-        type="button"
+    DsStack.community-request-actions(direction="row" gap="sm" align="center")
+      DsButton(
+        variant="primary"
+        size="sm"
         :disabled="disabled"
-        data-testid="community-pending-add"
-        @click.stop="apply(false)"
+        test-id="community-pending-add"
+        @click="apply(false, $event)"
       ) {{ i18n.t('Add') }}
-      button.btn-transparent.btn-control-small.primary(
-        :class="styles.requestAction"
-        type="button"
+      DsButton(
+        variant="ghost"
+        size="sm"
         :disabled="disabled"
-        data-testid="community-pending-decline"
-        @click.stop="apply(true)"
+        test-id="community-pending-decline"
+        @click="apply(true, $event)"
       ) {{ i18n.t('Decline') }}
 </template>
+
+<style scoped>
+.community-request-avatar {
+  position: relative;
+  overflow: visible;
+  inset-block-start: var(--ds-space-2-5);
+}
+
+.community-request-peer-avatar {
+  flex: none;
+}
+
+.community-request-avatar-overlay {
+  position: absolute;
+  right: calc(var(--ds-space-0-75) * -1);
+  bottom: calc(var(--ds-space-0-75) * -1);
+  display: flex;
+  border: var(--ds-border-surface);
+  border-radius: var(--ds-radius-round);
+}
+
+.community-request-metadata {
+  display: inline-flex;
+}
+
+.community-request-pill {
+  display: inline-flex;
+  min-width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-0-5);
+  padding: 0 var(--ds-space-1-5);
+  border-radius: var(--ds-radius-lg);
+  background: var(--light-secondary-text-color);
+  color: var(--secondary-text-color);
+  font-size: var(--type-caption-size);
+  line-height: 1;
+}
+
+.community-request-pill-icon {
+  font-size: var(--ds-text-md);
+}
+
+.community-request-actions {
+  order: 2;
+  margin-top: var(--ds-space-2);
+}
+</style>

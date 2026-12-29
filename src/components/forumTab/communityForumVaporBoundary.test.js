@@ -15,7 +15,7 @@ describe('community forum native boundary', () => {
   it('keeps the forum surface and model framework-neutral', () => {
     const surface = read('components/forumTab/CommunityForumSurface.vue');
     const model = read('components/forumTab/communityForumModel.js');
-    expect(surface).toMatch(/^<script setup vapor>/);
+    expect(surface).toMatch(/^<script setup>/);
     expect(`${surface}\n${model}`).not.toMatch(/solid-js|solid-js\/web|\bmountVue\s*\(|createApp|createVaporApp|vaporInteropPlugin|renderComponent/);
     expect(surface).toContain('community-forum-surface');
     expect(surface).toContain('data-testid="community-forum-pending"');

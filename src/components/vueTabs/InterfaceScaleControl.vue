@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import {getIconContent} from '@components/icon';
 import {

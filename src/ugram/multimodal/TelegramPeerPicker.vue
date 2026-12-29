@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onMounted, ref, watch} from 'vue';
 import multimodalController from '@/ugram/multimodal/controller';
 import DsBadge from '@/vue/common/DsBadge.vue';

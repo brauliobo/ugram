@@ -1,8 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
-import styles from './paymentMethodsPopup.module.scss';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -30,22 +32,58 @@ function select(method) {
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
-const cardIcon = getIconContent('card');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="payment-methods-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-    h2 {{ t('PaymentMethod') }}
-  ul(:class="styles.list")
+DsPopupLayout.payment-methods-popup(gap="md" data-testid="payment-methods-popup-content")
+  template(#header="")
+    DsStack(direction="row" align="center" gap="md")
+      button.btn-icon.payment-methods-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
+        DsIcon(name="close" size="lg")
+      h2.payment-methods-title {{ t('PaymentMethod') }}
+  ul.payment-methods-list
     li(v-for="method in methods" :key="method.key")
-      button(type="button" :class="styles.row" @click="select(method.method)")
-        span.tgico(:class="styles.icon" aria-hidden="true") {{ cardIcon }}
-        span(:class="styles.label") {{ method.title }}
-        span(v-if="method.checked" :class="styles.check" aria-hidden="true") ✓
+      DsRow.payment-methods-row(
+        clickable
+        :selected="method.checked"
+        :title="method.title"
+        @click="select(method.method)"
+      )
+        template(#leading="")
+          DsIcon(name="card" size="xl" accent)
+        template(v-if="method.checked" #trailing="")
+          DsIcon(name="check" size="lg" accent)
 </template>
 
+<style scoped>
+.payment-methods-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  padding: var(--ds-space-4);
+}
+
+.payment-methods-close {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.payment-methods-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.payment-methods-list {
+  display: grid;
+  gap: var(--ds-space-2);
+  margin: var(--ds-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-methods-row {
+  min-height: var(--ds-space-14);
+  border-radius: var(--ds-radius-lg);
+  background: var(--secondary-bg-color);
+}
+</style>

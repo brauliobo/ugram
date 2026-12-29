@@ -1,6 +1,7 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
   busy: {type: Boolean, default: false},
@@ -85,9 +86,12 @@ Teleport(v-if="open" :to="overlayRoot")
     )
       h3.active-sessions-dialog-title(:id="`${testId}-title`") {{ title }}
       p.active-sessions-dialog-description(:id="`${testId}-description`") {{ description }}
-      label.active-sessions-dialog-checkbox(v-if="checkboxLabel")
-        input(v-model="checked" type="checkbox" :disabled="busy")
-        span {{ checkboxLabel }}
+      StandardCheckbox.active-sessions-dialog-checkbox(
+        v-if="checkboxLabel"
+        v-model="checked"
+        :disabled="busy"
+        :label="checkboxLabel"
+      )
       .active-sessions-dialog-actions
         button.btn-primary.btn-transparent(
           type="button"
@@ -136,16 +140,7 @@ Teleport(v-if="open" :to="overlayRoot")
 }
 
 .active-sessions-dialog-checkbox {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--ds-space-2-5);
   margin-block-start: var(--ds-space-4);
-  cursor: pointer;
-}
-
-.active-sessions-dialog-checkbox input {
-  flex: 0 0 auto;
-  margin-block-start: var(--ds-space-1);
 }
 
 .active-sessions-dialog-actions {

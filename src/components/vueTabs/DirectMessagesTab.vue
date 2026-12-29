@@ -1,21 +1,25 @@
-<script setup vapor>var _a;
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon from '@components/icon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import staticSwitchStyles from '@components/staticSwitch.module.scss';
-import styles from '@components/sidebarLeft/tabs/privacy/messages/starsRangeInput.module.scss';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
+import StandardRange from '@/vue/common/StandardRange.vue';
 import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import {createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues} from '@components/vueTabs/directMessagesModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
-    appConfig: {type: Object, required: false}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  managers: {type: Object, required: false},
+  appConfig: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const manager = ((_a = props.managers) === null || _a === void 0 ? void 0 : _a.appChatsManager) || createManagerAccess().get('appChatsManager');
+const manager = props.managers?.appChatsManager || createManagerAccess().get('appChatsManager');
 const appConfig = ref(props.appConfig || {});
 const languageVersion = ref(0);
 const isReady = ref(false);
@@ -24,147 +28,177 @@ const enabled = ref(false);
 const stars = ref(0);
 const initial = ref({enabled: false, stars: 0});
 let saveButton;
+
 const hasChanges = computed(() => directMessagesDraftHasChanges(initial.value, {
-    enabled: enabled.value,
-    stars: stars.value
+  enabled: enabled.value,
+  stars: stars.value
 }));
 const starsRange = computed(() => getStarsRangeState(stars.value, true));
-const starsRangeStyle = computed(() => ({
-    '--normalized': starsRange.value.normalized,
-    '--w': starsRange.value.normalized * 100 + '%'
-}));
 const price = computed(() => calculateStarsCommissionAndWithdrawalPrice(stars.value, appConfig.value));
+
 function t(key, args) {
-    languageVersion.value;
-    return i18nAdapter.t(key, args);
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
 }
+
 async function loadSettings() {
-    const linkedChat = props.payload.chat.linked_monoforum_id ?
-        await Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
-        undefined;
-    if(lifecycle.disposed)
-        return;
-    const draft = createDirectMessagesDraft(linkedChat);
-    initial.value = draft;
-    enabled.value = draft.enabled;
-    stars.value = draft.stars;
-    isReady.value = true;
+  const linkedChat = props.payload.chat.linked_monoforum_id ?
+    await Promise.resolve(manager.getChat(props.payload.chat.linked_monoforum_id)) :
+    undefined;
+  if(lifecycle.disposed) return;
+  const draft = createDirectMessagesDraft(linkedChat);
+  initial.value = draft;
+  enabled.value = draft.enabled;
+  stars.value = draft.stars;
+  isReady.value = true;
 }
+
 async function saveSettings() {
-    if(!isReady.value || !hasChanges.value || isSaving.value)
-        return;
-    isSaving.value = true;
-    try {
-        const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
-        await manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
-        initial.value = {enabled: enabled.value, stars: stars.value};
-        props.tab.close();
-    }
-    finally {
-        isSaving.value = false;
-    }
+  if(!isReady.value || !hasChanges.value || isSaving.value) return;
+  isSaving.value = true;
+  try {
+    const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
+    await manager.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
+    initial.value = {enabled: enabled.value, stars: stars.value};
+    props.tab.close();
+  } finally {
+    isSaving.value = false;
+  }
 }
+
 async function confirmClose() {
-    if(!hasChanges.value)
-        return;
-    const saveButtonOptions = {langKey: 'Save'};
-    try {
-        const {default: confirmationPopup} = await import('@components/confirmationPopup');
-        await confirmationPopup({
-            titleLangKey: 'UnsavedChanges',
-            descriptionLangKey: 'UnsavedChangesDescription.Channel',
-            button: saveButtonOptions,
-            buttons: [saveButtonOptions, {isCancel: true, langKey: 'Discard'}],
-            rejectWithReason: true
-        });
-    }
-    catch(reason) {
-        if(reason === 'closed')
-            throw new Error();
-        return;
-    }
-    await saveSettings();
-    return true;
+  if(!hasChanges.value) return;
+  const saveButtonOptions = {langKey: 'Save'};
+  try {
+    const {default: confirmationPopup} = await import('@components/confirmationPopup');
+    await confirmationPopup({
+      titleLangKey: 'UnsavedChanges',
+      descriptionLangKey: 'UnsavedChangesDescription.Channel',
+      button: saveButtonOptions,
+      buttons: [saveButtonOptions, {isCancel: true, langKey: 'Discard'}],
+      rejectWithReason: true
+    });
+  } catch(reason) {
+    if(reason === 'closed') throw new Error();
+    return;
+  }
+  await saveSettings();
+  return true;
 }
-function setStarsFromEvent(event) {
-    stars.value = Math.round(unitsToStars(event.currentTarget.valueAsNumber));
+
+function setStarsUnits(units) {
+  stars.value = Math.round(unitsToStars(Number(units)));
 }
+
+function onSwitchChange(nextValue, event) {
+  event?.stopPropagation?.();
+  enabled.value = nextValue;
+}
+
 function updateSaveButton() {
-    if(!saveButton)
-        return;
-    saveButton.classList.toggle('hide', !hasChanges.value);
-    saveButton.disabled = isSaving.value;
-    saveButton.setAttribute('aria-label', t('Save'));
+  if(!saveButton) return;
+  saveButton.classList.toggle('hide', !hasChanges.value);
+  saveButton.disabled = isSaving.value;
+  saveButton.setAttribute('aria-label', t('Save'));
 }
+
 i18nAdapter.subscribe(() => {
-    languageVersion.value++;
+  languageVersion.value++;
 }, lifecycle);
 watch([hasChanges, isSaving, languageVersion], updateSaveButton, {immediate: true});
+
 onMounted(() => {
-    props.tab.container.id = 'channel-direct-messages-container';
-    saveButton = document.createElement('button');
-    saveButton.type = 'button';
-    saveButton.className = 'btn-icon blue';
-    saveButton.dataset.testid = 'direct-messages-save';
-    saveButton.append(Icon('check'));
-    saveButton.addEventListener('click', () => void saveSettings());
-    props.tab.header.append(saveButton);
-    props.tab.setConfirmationGuard(confirmClose);
-    updateSaveButton();
-    if(!props.appConfig) {
-        void import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig()).then((config) => {
-            if(!lifecycle.disposed)
-                appConfig.value = config || {};
-        });
-    }
-    void loadSettings();
+  props.tab.container.id = 'channel-direct-messages-container';
+  saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'btn-icon blue';
+  saveButton.dataset.testid = 'direct-messages-save';
+  saveButton.append(Icon('check'));
+  saveButton.addEventListener('click', () => void saveSettings());
+  props.tab.header.append(saveButton);
+  props.tab.setConfirmationGuard(confirmClose);
+  updateSaveButton();
+  if(!props.appConfig) {
+    void import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig()).then((config) => {
+      if(!lifecycle.disposed) appConfig.value = config || {};
+    });
+  }
+  void loadSettings();
 });
+
 onBeforeUnmount(() => {
-    props.tab.setConfirmationGuard();
-    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
-    lifecycle.dispose();
+  props.tab.setConfirmationGuard();
+  saveButton?.remove();
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.direct-messages-tab(data-testid="direct-messages-tab" :aria-busy="!isReady")
+DsStack.direct-messages-tab(gap="sm" data-testid="direct-messages-tab" :aria-busy="!isReady")
   template(v-if="isReady")
-    .sidebar-left-section-container(data-testid="direct-messages-toggle-section")
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .row.no-subtitle.row-clickable.hover-effect(data-testid="direct-messages-toggle" @click="enabled = !enabled")
-            .row-title-row.row-row
-              .row-title {{ t('ChannelDirectMessages.Settings.SwitchLabel') }}
-              .row-title.row-title-right
-                div(:class="[staticSwitchStyles.StaticSwitch, enabled ? staticSwitchStyles.checked : '']" :aria-checked="enabled" role="switch")
-                  div(:class="staticSwitchStyles.Background")
-                  div(:class="staticSwitchStyles.Handle")
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('ChannelDirectMessages.Settings.SwitchLabelCaption') }}
+    DsSection(
+      variant="card"
+      :caption="t('ChannelDirectMessages.Settings.SwitchLabelCaption')"
+      data-testid="direct-messages-toggle-section"
+    )
+      DsRow(
+        clickable
+        :title="t('ChannelDirectMessages.Settings.SwitchLabel')"
+        test-id="direct-messages-toggle"
+        @click="enabled = !enabled"
+      )
+        template(#trailing)
+          DsSwitch(
+            :checked="enabled"
+            :aria-label="t('ChannelDirectMessages.Settings.SwitchLabel')"
+            @change="onSwitchChange"
+          )
 
     Transition(name="fade")
-      .sidebar-left-section-container.overflow-hidden(v-if="enabled" data-testid="direct-messages-price-section")
-        .sidebar-left-section
-          .sidebar-left-section-content
-            .sidebar-left-h2.sidebar-left-section-name {{ t('PaidMessages.SetPrice') }}
-            div(:class="styles.Container" :style="starsRangeStyle")
-              div(:class="styles.Row")
-                div(:class="styles.Limit") 0
-                div(:class="styles.Value" data-testid="direct-messages-stars-value") {{ t('Stars', [numberThousandSplitterForStars(String(stars))]) }}
-                div(:class="[styles.Limit, styles.LimitLast]") {{ numberThousandSplitterForStars(String(totalStars)) }}
-              div(:class="styles.InputWrapper")
-                input(
-                  type="range"
-                  min="0"
-                  :max="totalUnits"
-                  step="1"
-                  :value="starsRange.units"
-                  data-testid="direct-messages-stars-input"
-                  :aria-label="t('PaidMessages.SetPrice')"
-                  @input="setStarsFromEvent"
-                )
-                div(:class="styles.Background")
-                div(:class="styles.Thumb")
-                div(:class="styles.Progress")
-        .sidebar-left-section-caption.sidebar-left-section-content
-          | {{ t('PaidMessages.SetPriceChannelDescription', [price.commissionPercents, price.willReceiveDollars]) }}
+      DsSection.overflow-hidden(
+        v-if="enabled"
+        :title="t('PaidMessages.SetPrice')"
+        :caption="t('PaidMessages.SetPriceChannelDescription', [price.commissionPercents, price.willReceiveDollars])"
+        variant="card"
+        gap="md"
+        data-testid="direct-messages-price-section"
+      )
+        DsStack.stars-range(gap="sm")
+          DsStack.stars-range-row(direction="row" align="center" justify="between")
+            span.stars-range-limit 0
+            span.stars-range-value(data-testid="direct-messages-stars-value") {{ t('Stars', [numberThousandSplitterForStars(String(stars))]) }}
+            span.stars-range-limit.is-last {{ numberThousandSplitterForStars(String(totalStars)) }}
+          StandardRange(
+            :model-value="starsRange.units"
+            :min="0"
+            :max="totalUnits"
+            :step="1"
+            input-test-id="direct-messages-stars-input"
+            :aria-label="t('PaidMessages.SetPrice')"
+            @input="setStarsUnits"
+          )
 </template>
+
+<style scoped>
+.stars-range {
+  padding: var(--ds-space-2) 0;
+}
+
+.stars-range-row {
+  font-size: var(--ds-text-md);
+}
+
+.stars-range-limit {
+  flex: 1;
+  color: var(--secondary-text-color);
+}
+
+.stars-range-limit.is-last {
+  text-align: end;
+}
+
+.stars-range-value {
+  color: var(--primary-color);
+  font-weight: var(--ds-weight-medium);
+}
+</style>

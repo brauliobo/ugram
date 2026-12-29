@@ -1,8 +1,10 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import rootScope from '@lib/rootScope';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   channelId: {type: [String, Number], required: true},
@@ -64,33 +66,47 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .log-filters-popup-content
   form.log-filters-popup-search(@submit.prevent="finish")
-    input.input-field-input(
-      type="search"
-      :value="snapshot.draft.search"
+    StandardSearchInput(
+      :model-value="snapshot.draft.search"
       :placeholder="t('Search')"
       :aria-label="t('Search')"
-      @input="controller.setSearch($event.target.value)"
+      @update:model-value="controller.setSearch($event)"
     )
   .log-filters-popup-groups
     .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByType') }}
     div(v-for="group in controller.getFilterGroups()" :key="group.i18nKey")
       button.log-filters-popup-group(type="button" @click="expanded[group.i18nKey] = !expanded[group.i18nKey]")
-        input(type="checkbox" :checked="selectedCount(group) === group.items.length" :aria-label="t(group.i18nKey)" @click.stop @change.stop="controller.toggleFlagGroup(group)")
+        StandardCheckbox(
+          :checked="selectedCount(group) === group.items.length"
+          :aria-label="t(group.i18nKey)"
+          :stop-propagation="true"
+          @change="controller.toggleFlagGroup(group)"
+        )
         span {{ t(group.i18nKey) }}
         span.log-filters-popup-count {{ selectedCount(group) }}/{{ group.items.length }}
       .log-filters-popup-items(v-if="expanded[group.i18nKey]")
-        label.log-filters-popup-item(v-for="item in group.items" :key="item.pFlag")
-          input(type="checkbox" :checked="snapshot.draft.selectedFlags[item.pFlag]" @change="controller.toggleFlag(item.pFlag)")
-          span {{ t(item.i18nKey) }}
+        StandardCheckbox.log-filters-popup-item(
+          v-for="item in group.items"
+          :key="item.pFlag"
+          :checked="!!snapshot.draft.selectedFlags[item.pFlag]"
+          :label="t(item.i18nKey)"
+          @change="controller.toggleFlag(item.pFlag)"
+        )
     .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByAdmin') }}
     .log-filters-popup-loading(v-if="snapshot.isFiltersLoading") {{ t('Loading') }}
     template(v-else)
-      label.log-filters-popup-item
-        input(type="checkbox" :checked="snapshot.draft.selectedAdmins.length === snapshot.admins.length" @change="controller.toggleAllAdmins()")
-        span {{ t('AdminRecentActionsFilters.ShowAllAdminActions') }}
-      label.log-filters-popup-item(v-for="admin in snapshot.admins" :key="String(admin)")
-        input(:checked="isAdminSelected(admin)" type="checkbox" @change="controller.toggleAdmin(admin)")
-        span {{ String(admin) }}
+      StandardCheckbox.log-filters-popup-item(
+        :checked="snapshot.draft.selectedAdmins.length === snapshot.admins.length"
+        :label="t('AdminRecentActionsFilters.ShowAllAdminActions')"
+        @change="controller.toggleAllAdmins()"
+      )
+      StandardCheckbox.log-filters-popup-item(
+        v-for="admin in snapshot.admins"
+        :key="String(admin)"
+        :checked="isAdminSelected(admin)"
+        :label="String(admin)"
+        @change="controller.toggleAdmin(admin)"
+      )
   .log-filters-popup-footer
     button.btn-primary(type="button" @click="reset") {{ t('AdminRecentActionsFilters.ResetFilters') }}
     button.btn-primary(type="button" @click="finish") {{ t('Apply') }}
@@ -136,13 +152,6 @@ onBeforeUnmount(() => {
 
 .log-filters-popup-group {
   cursor: pointer;
-}
-
-.log-filters-popup-group input,
-.log-filters-popup-item input {
-  width: var(--ds-space-4-5);
-  height: var(--ds-space-4-5);
-  accent-color: var(--primary-color);
 }
 
 .log-filters-popup-count {

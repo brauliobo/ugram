@@ -1,9 +1,10 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
 import {getIconContent} from '@components/icon';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
 
 const props = defineProps({
   closeLabel: {type: String, required: true},
@@ -126,30 +127,24 @@ Teleport(v-if="open" :to="overlayRoot")
           span {{ error }}
           button.btn-primary.btn-transparent(type="button" @click="emit('retry')") {{ retryLabel }}
         form.speakers-camera-picker-list(v-else="")
-          label.speakers-camera-picker-option(data-testid="speakers-camera-picker-default")
-            input(
-              type="radio"
-              name="speakers-camera-device"
-              value=""
-              :checked="!currentId"
-              @change="select('')"
-            )
-            span.speakers-camera-picker-radio(aria-hidden="true")
-            span {{ defaultLabel }}
-          label.speakers-camera-picker-option(
+          StandardRadio.speakers-camera-picker-option(
+            data-testid="speakers-camera-picker-default"
+            name="speakers-camera-device"
+            value=""
+            :checked="!currentId"
+            :label="defaultLabel"
+            @change="select('')"
+          )
+          StandardRadio.speakers-camera-picker-option(
             v-for="device in devices"
             :key="device.deviceId"
             :data-testid="`speakers-camera-picker-device-${device.deviceId}`"
+            name="speakers-camera-device"
+            :value="device.deviceId"
+            :checked="device.deviceId === currentId"
+            :label="device.label || device.deviceId"
+            @change="select(device.deviceId)"
           )
-            input(
-              type="radio"
-              name="speakers-camera-device"
-              :value="device.deviceId"
-              :checked="device.deviceId === currentId"
-              @change="select(device.deviceId)"
-            )
-            span.speakers-camera-picker-radio(aria-hidden="true")
-            span {{ device.label || device.deviceId }}
           p.speakers-camera-picker-empty(v-if="!devices.length") {{ emptyLabel }}
 </template>
 
@@ -188,7 +183,7 @@ Teleport(v-if="open" :to="overlayRoot")
 .speakers-camera-picker-header h2 {
   margin: 0;
   font-size: var(--ds-text-xl-lg);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   grid-column: 2;
   text-align: center;
 }
@@ -222,11 +217,8 @@ Teleport(v-if="open" :to="overlayRoot")
 }
 
 .speakers-camera-picker-option {
-  display: grid;
+  width: 100%;
   min-height: var(--ds-space-14);
-  align-items: center;
-  gap: var(--ds-space-3-5);
-  grid-template-columns: var(--ds-space-5) 1fr;
   padding: var(--ds-space-2-5) var(--ds-space-3);
   border-radius: var(--ds-radius-lg);
   cursor: pointer;
@@ -236,31 +228,6 @@ Teleport(v-if="open" :to="overlayRoot")
 .speakers-camera-picker-option:hover,
 .speakers-camera-picker-option:focus-within {
   background: var(--ds-hover-surface);
-}
-
-.speakers-camera-picker-option input {
-  position: absolute;
-  width: var(--ds-space-px);
-  height: var(--ds-space-px);
-  opacity: 0;
-}
-
-.speakers-camera-picker-radio {
-  width: var(--ds-space-5);
-  height: var(--ds-space-5);
-  border: var(--ds-border-secondary);
-  border-radius: var(--ds-radius-round);
-  box-shadow: inset 0 0 0 var(--ds-space-1) var(--surface-color);
-}
-
-.speakers-camera-picker-option input:checked + .speakers-camera-picker-radio {
-  border-color: var(--primary-color);
-  background: var(--primary-color);
-}
-
-.speakers-camera-picker-option input:focus-visible + .speakers-camera-picker-radio {
-  outline: var(--ds-border-width-medium) solid var(--primary-color);
-  outline-offset: var(--ds-space-0-5);
 }
 
 .speakers-camera-picker-status,

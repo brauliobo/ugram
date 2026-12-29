@@ -39,7 +39,7 @@ describe('community and sidebar Vapor routes', () => {
     ];
     for(const file of files) {
       const source = read(file);
-      expect(source, file).toMatch(/^<script setup vapor>/);
+      expect(source, file).toMatch(/^<script setup>/);
       expect(source, file).not.toMatch(/solid-js|solid-js\/web|createApp|createVaporApp|vaporInteropPlugin|\bmountVue\s*\(|renderComponent|wrapSolidComponent/);
     }
   });

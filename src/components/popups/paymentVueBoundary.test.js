@@ -22,7 +22,7 @@ describe('payment popup controller boundary', () => {
     const surface = read('PaymentCheckoutPopup.vue');
     expect(wrapper).toContain('PaymentCheckoutController');
     expect(controller).toContain('PURE_VAPOR');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('<template lang="pug">');
     for(const source of [wrapper, controller, surface]) {
       expect(source).not.toContain('PopupElement');

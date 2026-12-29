@@ -1,9 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import imgRecordAudio from '@components/rtmp/assets/recordAudio.svg';
 import imgVideoVertical from '@components/rtmp/assets/videoVertical.svg';
 import imgVideoHorizontal from '@components/rtmp/assets/videoHorizontal.svg';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const TITLE_MAX_LENGTH = 40;
 const props = defineProps({
@@ -49,9 +50,12 @@ onBeforeUnmount(() => lifecycle.dispose());
       br
       br
       | {{ t('Rtmp.RecordPopup.RecordingHint') }}
-    label.rtmp-record-popup-video-toggle
+    StandardCheckbox.rtmp-record-popup-video-toggle(
+      variant="toggle"
+      :align-right="true"
+      v-model="recordVideo"
+    )
       span {{ t('Rtmp.RecordPopup.AlsoRecordVideo') }}
-      input(v-model="recordVideo" type="checkbox")
       span.tgico(aria-hidden="true") videocamera
   .rtmp-record-popup-preview
     .rtmp-record-popup-preview-wrap(v-if="!recordVideo")

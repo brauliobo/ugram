@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getModeMeta} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';

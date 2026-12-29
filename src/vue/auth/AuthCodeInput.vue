@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import codeStyles from '@components/codeInputField.module.scss';
 

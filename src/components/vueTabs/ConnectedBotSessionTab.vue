@@ -1,10 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {formatDate} from '@helpers/date';
-import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
-import mediaHeaderStyles from '@components/mediaHeader.module.scss';
-import styles from '@components/sidebarLeft/tabs/connectedBotSession.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -65,12 +66,6 @@ function openProfile() {
   props.navigation.openProfile(botPeerId.value);
 }
 
-function handleManageKeydown(event) {
-  if(event.key !== 'Enter' && event.key !== ' ') return;
-  event.preventDefault();
-  openAutomation();
-}
-
 async function terminate() {
   if(snapshot.value.isTerminating) return;
   await controller.terminate();
@@ -85,73 +80,62 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div.connected-bot-session(data-testid="connected-bot-session")
-  div.connected-bot-session-header(
-    :class="[mediaHeaderStyles.container, styles.heroHeader]"
+DsStack.connected-bot-session(gap="sm" data-testid="connected-bot-session")
+  DsStack.connected-bot-session-header(
+    gap="xs"
+    align="center"
     data-testid="connected-bot-session-header"
   )
-    div.connected-bot-session-sticker(:class="mediaHeaderStyles.sticker")
+    .connected-bot-session-sticker
       SessionAvatar(:peer-id="botPeerId" :size="100" :middleware="props.tab.middleware")
-    div.connected-bot-session-title(:class="[mediaHeaderStyles.title, 'text-center', 'text-overflow-wrap']")
+    .connected-bot-session-title.text-center.text-overflow-wrap
       template(v-if="props.botTitle") {{ props.botTitle }}
       SessionPeerTitle(v-else :peer-id="botPeerId")
-    div.connected-bot-session-subtitle(:class="[mediaHeaderStyles.subtitle, 'text-center']")
+    .connected-bot-session-subtitle.text-center
       div {{ t('ChatAutomation.Session') }}
-      button.profile-link(
+      button.connected-bot-session-profile-link(
         type="button"
-        :class="styles.profileLink"
         data-testid="connected-bot-session-profile"
         @click="openProfile"
       )
         template(v-if="props.botUsername") {{ props.botUsername }}
         SessionPeerTitle(v-else :peer-id="botPeerId" :username="true")
 
-  .sidebar-left-section-container(data-testid="connected-bot-session-details")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAutomation.ConnectedFrom') }}
-          .row.no-subtitle.row-with-padding
-            .row-title-row.row-row
-              .row-title {{ t('ChatAutomation.SessionDevice') }}
-              .row-title.row-title-right.row-title-right-secondary(:class="styles.userAgent") {{ snapshot.connectedBot.device || '—' }}
-          .row.no-subtitle.row-with-padding(v-if="sessionDate")
-            .row-title-row.row-row
-              .row-title {{ t('ChatAutomation.SessionDate') }}
-              .row-title.row-title-right.row-title-right-secondary {{ sessionDate }}
-          .row.no-subtitle.row-with-padding
-            .row-title-row.row-row
-              .row-title {{ t('ChatAutomation.SessionLocation') }}
-              .row-title.row-title-right.row-title-right-secondary {{ snapshot.connectedBot.location || '—' }}
+  DsSection(
+    :title="t('ChatAutomation.ConnectedFrom')"
+    variant="card"
+    gap="xs"
+    data-testid="connected-bot-session-details"
+  )
+    DsRow(:title="t('ChatAutomation.SessionDevice')")
+      template(#trailing)
+        span.connected-bot-session-detail-value.connected-bot-session-user-agent {{ snapshot.connectedBot.device || '—' }}
+    DsRow(v-if="sessionDate" :title="t('ChatAutomation.SessionDate')")
+      template(#trailing)
+        span.connected-bot-session-detail-value {{ sessionDate }}
+    DsRow(:title="t('ChatAutomation.SessionLocation')")
+      template(#trailing)
+        span.connected-bot-session-detail-value {{ snapshot.connectedBot.location || '—' }}
 
-  .sidebar-left-section-container(data-testid="connected-bot-session-automation")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .row.no-subtitle.row-clickable.hover-effect(
-            :class="styles.manageRow"
-            role="button"
-            tabindex="0"
-            data-testid="connected-bot-session-manage"
-            @click="openAutomation"
-            @keydown="handleManageKeydown"
-          )
-            .row-title-row.row-row
-              .row-title {{ t('ChatAutomation.ManageAutomation') }}
+  DsSection(variant="card" :padded="false" data-testid="connected-bot-session-automation")
+    DsRow.connected-bot-session-manage(
+      clickable
+      :title="t('ChatAutomation.ManageAutomation')"
+      test-id="connected-bot-session-manage"
+      @click="openAutomation"
+    )
 
-  .sidebar-left-section-container(data-testid="connected-bot-session-terminate-section")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          button.btn-primary.btn-transparent.danger(
-            type="button"
-            data-testid="connected-bot-session-terminate"
-            :disabled="snapshot.isTerminating"
-            :aria-busy="snapshot.isTerminating"
-            @click="dialogOpen = true"
-          )
-            span.tgico.button-icon(aria-hidden="true") {{ getIconContent('stop') }}
-            | {{ t('ChatAutomation.TerminateSession') }}
+  DsSection(variant="card" data-testid="connected-bot-session-terminate-section")
+    DsButton(
+      variant="danger"
+      size="md"
+      icon="stop"
+      full-width
+      :disabled="snapshot.isTerminating"
+      :aria-busy="snapshot.isTerminating"
+      test-id="connected-bot-session-terminate"
+      @click="dialogOpen = true"
+    ) {{ t('ChatAutomation.TerminateSession') }}
 
   ActiveSessionsConfirmDialog(
     :open="dialogOpen"
@@ -165,3 +149,62 @@ div.connected-bot-session(data-testid="connected-bot-session")
     @confirm="terminate"
   )
 </template>
+
+<style scoped>
+.connected-bot-session-header {
+  padding-top: var(--ds-space-4);
+  padding-bottom: var(--ds-space-4);
+}
+
+.connected-bot-session-sticker {
+  position: relative;
+  margin: var(--ds-space-0-5) auto var(--ds-space-2);
+  width: var(--ds-size-128);
+  height: var(--ds-size-128);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connected-bot-session-title {
+  padding-inline: var(--ds-space-4);
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  font-weight: var(--font-weight-bold);
+}
+
+.connected-bot-session-subtitle {
+  padding-inline: var(--ds-space-4);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--secondary-text-color);
+}
+
+.connected-bot-session-profile-link {
+  padding: 0;
+  border: 0;
+  color: var(--primary-color);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.connected-bot-session-profile-link:focus-visible {
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: var(--ds-space-0-5);
+}
+
+.connected-bot-session-detail-value {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+}
+
+.connected-bot-session-user-agent {
+  max-width: var(--ds-pct-60);
+  text-align: end;
+}
+
+.connected-bot-session-manage {
+  color: var(--primary-color);
+}
+</style>

@@ -1,13 +1,17 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {formatFullSentTime} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import styles from './starGiftValuePopup.module.scss';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -58,30 +62,127 @@ async function openTelegram() {
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
-
-const closeIcon = getIconContent('close');
-const nextIcon = getIconContent('next');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="star-gift-value-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  StarGiftSticker(:class="styles.sticker" :gift="props.popupProps.gift" :size="108" :show-backdrop="true")
-  h2(:class="styles.value") {{ valueText }}
-  p(:class="styles.about") {{ t(value.pFlags?.value_is_average ? 'StarGiftValueAboutAverage' : value.pFlags?.last_sale_on_fragment ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram', [title]) }}
-  dl(:class="styles.table")
-    div(v-for="row in rows" :key="row.label" :class="styles.row")
-      dt {{ row.label }}
-      dd
-        span {{ row.value }}
-        button(v-if="row.suffix" type="button" :class="styles.badge" :aria-label="row.suffix") {{ row.suffix }}
-  div(:class="styles.footer")
-    button(v-if="listedCount" type="button" :class="styles.action" @click="openTelegram")
-      span {{ t('StarGiftViewResaleTelegram', [listedCount]) }}
-      span.tgico(aria-hidden="true") {{ nextIcon }}
-    button(v-if="fragmentListedCount" type="button" :class="styles.action" @click="openFragment")
-      span {{ t('StarGiftViewResaleFragment', [fragmentListedCount]) }}
-      span.tgico(aria-hidden="true") {{ nextIcon }}
+DsPopupLayout.gift-value-popup(
+  :scrollable="false"
+  gap="md"
+  data-testid="star-gift-value-popup-content"
+)
+  template(#header="")
+    DsStack.gift-value-header(direction="row" align="center")
+      DsButton(
+        variant="ghost"
+        size="sm"
+        icon="close"
+        :aria-label="t('Close')"
+        @click="props.controller.requestClose()"
+      )
+  DsStack(direction="column" align="center" gap="md" full-width)
+    StarGiftSticker.gift-value-sticker(:gift="props.popupProps.gift" :size="108" :show-backdrop="true")
+    h2.gift-value-pill {{ valueText }}
+    p.gift-value-about {{ t(value.pFlags?.value_is_average ? 'StarGiftValueAboutAverage' : value.pFlags?.last_sale_on_fragment ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram', [title]) }}
+    DsSection.gift-value-table(variant="subtle" :padded="false" gap="none")
+      DsRow(
+        v-for="row in rows"
+        :key="row.label"
+        compact
+        bordered
+        :title="row.label"
+      )
+        template(#trailing="")
+          span.gift-value-cell {{ row.value }}
+          button.gift-value-badge(v-if="row.suffix" type="button" :aria-label="row.suffix") {{ row.suffix }}
+  template(#footer="")
+    DsStack.gift-value-footer(v-if="listedCount || fragmentListedCount" direction="column" gap="xs" full-width)
+      DsRow.gift-value-action(
+        v-if="listedCount"
+        clickable
+        :title="t('StarGiftViewResaleTelegram', [listedCount])"
+        @click="openTelegram"
+      )
+        template(#trailing="")
+          DsIcon(name="next" size="md" accent)
+      DsRow.gift-value-action(
+        v-if="fragmentListedCount"
+        clickable
+        :title="t('StarGiftViewResaleFragment', [fragmentListedCount])"
+        @click="openFragment"
+      )
+        template(#trailing="")
+          DsIcon(name="next" size="md" accent)
 </template>
+
+<style scoped>
+.gift-value-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  padding-top: var(--ds-space-4);
+  border-radius: var(--ds-radius-xl);
+  background: var(--surface-color);
+  text-align: center;
+}
+
+.gift-value-header {
+  padding: 0 var(--ds-space-2);
+}
+
+.gift-value-sticker {
+  display: grid;
+  place-items: center;
+  width: var(--ds-size-120);
+  height: var(--ds-size-120);
+  border-radius: var(--ds-radius-round);
+  background: linear-gradient(145deg, var(--primary-color), var(--secondary-color));
+  color: var(--ds-color-white);
+  font-weight: var(--ds-weight-bold);
+}
+
+.gift-value-pill {
+  width: fit-content;
+  margin: 0;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  border-radius: var(--ds-radius-pill);
+  background: var(--primary-color);
+  color: var(--ds-color-white);
+  font-size: var(--ds-text-3xl);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.gift-value-about {
+  margin: 0;
+  padding: 0 var(--ds-space-4);
+  color: var(--text-color);
+  font-size: var(--ds-text-xl);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.gift-value-table {
+  width: calc(100% - var(--ds-space-8));
+  margin: var(--ds-space-2) var(--ds-space-4) 0;
+  text-align: start;
+}
+
+.gift-value-cell {
+  font-weight: var(--ds-weight-medium);
+}
+
+.gift-value-badge {
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-hover-surface);
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+.gift-value-footer {
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
+}
+
+.gift-value-action {
+  color: var(--primary-color);
+}
+</style>

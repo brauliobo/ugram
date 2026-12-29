@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
@@ -115,13 +115,13 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
 .community-forum-toolbar { display: flex; gap: var(--ds-space-2); align-items: center; padding: var(--ds-space-2) var(--ds-space-4); position: sticky; top: 0; z-index: 2; background: var(--surface-color, var(--ds-viewer-surface-alt)); }
 .community-forum-toolbar .btn-primary { flex: 1; min-width: 0; }
 .community-forum-toolbar .btn-menu { right: var(--ds-space-4); top: var(--ds-space-12); }
-.community-forum-section-title { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5); margin: 0; font-size: var(--ds-text-base); font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); }
+.community-forum-section-title { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5); margin: 0; font-size: var(--ds-text-base); font-weight: var(--ds-weight-semibold); text-transform: uppercase; color: var(--secondary-text-color); }
 .community-forum-list { display: grid; gap: var(--ds-space-1); padding: 0 var(--ds-space-2); }
 .community-forum-item { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-2); border: 0; border-radius: var(--ds-radius-md-lg); color: inherit; background: transparent; text-align: start; cursor: pointer; }
 .community-forum-item:hover, .community-forum-item:focus-visible { background: var(--hover-color); outline: none; }
 .community-forum-item-copy { display: grid; gap: var(--ds-space-0-5); min-width: 0; flex: 1; }
 .community-forum-item-copy strong, .community-forum-item-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-forum-item-copy small { color: var(--secondary-text-color); }
-.community-forum-item-action { color: var(--primary-color); font-weight: 600; }
+.community-forum-item-action { color: var(--primary-color); font-weight: var(--ds-weight-semibold); }
 .community-forum-state { padding: var(--ds-space-8) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
 </style>

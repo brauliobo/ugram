@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import usePeers from '@/vue/composables/usePeers';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

@@ -17,7 +17,7 @@ describe('community dialog Vapor boundary', () => {
 
   it('renders the child badge through a pure Vapor Pug component', () => {
     const source = read('communities/CommunityChildBadge.vue');
-    expect(source).toContain('<script setup vapor>');
+    expect(source).toContain('<script setup>');
     expect(source).toContain('<template lang="pug">');
     expect(source).not.toMatch(/solid-js|createApp|createVaporApp|vaporInteropPlugin/);
     expect(source).toContain('data-dialog-list-action="true"');

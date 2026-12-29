@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {

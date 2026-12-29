@@ -1,9 +1,16 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import I18n from '@lib/langPack';
 import matchEmail from '@lib/richTextProcessor/matchEmail';
-import styles from './paymentShippingPopup.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -11,6 +18,10 @@ const languageVersion = ref(0);
 const invoice = computed(() => props.popupProps.paymentForm?.invoice || {});
 const saved = computed(() => props.popupProps.paymentForm?.saved_info || {});
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !item.pFlags?.hidden));
+const countryOptions = computed(() => countries.value.map((item) => ({
+  value: item.iso2,
+  label: item.name || item.default_name
+})));
 const name = ref(saved.value.name || '');
 const email = ref(saved.value.email || '');
 const phone = ref(saved.value.phone || '');
@@ -81,49 +92,105 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="payment-shipping-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()") ×
-    h2 {{ t('PaymentShippingInfo') }}
-  form(:class="styles.form" @submit.prevent="submit")
-    section(v-if="asksAddress" :class="styles.section")
-      h3 {{ t('PaymentShippingAddress') }}
-      label(:class="styles.field")
+DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popup-content")
+  template(#header="")
+    DsStack(direction="row" align="center" gap="md")
+      button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
+        DsIcon(name="close" size="lg")
+      h2.payment-shipping-title {{ t('PaymentShippingInfo') }}
+  form.payment-shipping-form(@submit.prevent="submit")
+    DsSection(v-if="asksAddress" variant="subtle" :title="t('PaymentShippingAddress')" gap="md")
+      label.payment-shipping-field
         span {{ t('PaymentShippingAddress1Placeholder') }}
         input(v-model="street1" maxlength="64" required)
-      label(:class="styles.field")
+      label.payment-shipping-field
         span {{ t('PaymentShippingAddress2Placeholder') }}
         input(v-model="street2" maxlength="64")
-      div(:class="styles.row")
-        label(:class="styles.field")
+      DsGrid(:columns="2" gap="md")
+        label.payment-shipping-field
           span {{ t('PaymentShippingCityPlaceholder') }}
           input(v-model="city" maxlength="64" required)
-        label(:class="styles.field")
+        label.payment-shipping-field
           span {{ t('PaymentShippingStatePlaceholder') }}
           input(v-model="state" maxlength="64")
-      div(:class="styles.row")
-        label(:class="styles.field")
+      DsGrid(:columns="2" gap="md")
+        label.payment-shipping-field
           span {{ t('Country') }}
-          select(v-model="country" required)
-            option(value="") {{ t('ChooseCountry') }}
-            option(v-for="item in countries" :key="item.iso2" :value="item.iso2") {{ item.name || item.default_name }}
-        label(:class="styles.field")
+          StandardSelect(
+            :model-value="country"
+            :options="countryOptions"
+            :placeholder="t('ChooseCountry')"
+            :aria-label="t('Country')"
+            full-width
+            @update:model-value="country = $event"
+          )
+        label.payment-shipping-field
           span {{ t('PaymentShippingZipPlaceholder') }}
           input(v-model="postcode" inputmode="numeric" required)
-    section(:class="styles.section")
-      h3 {{ t('PaymentShippingReceiver') }}
-      label(v-if="asksName" :class="styles.field")
+    DsSection(variant="subtle" :title="t('PaymentShippingReceiver')" gap="md")
+      label.payment-shipping-field(v-if="asksName")
         span {{ t('PaymentShippingName') }}
         input(v-model="name" data-payment-field="name" maxlength="256" required)
-      label(v-if="asksEmail" :class="styles.field")
+      label.payment-shipping-field(v-if="asksEmail")
         span {{ t('PaymentShippingEmailPlaceholder') }}
         input(v-model="email" data-payment-field="email" type="email" autocomplete="email" required)
-      label(v-if="asksPhone" :class="styles.field")
+      label.payment-shipping-field(v-if="asksPhone")
         span {{ t('PaymentCheckoutPhoneNumber') }}
         input(v-model="phone" data-payment-field="phone" type="tel" autocomplete="tel" required)
-    label(:class="styles.checkbox")
-      input(v-model="save" type="checkbox")
-      span {{ t('PaymentShippingSave') }}
-    p(v-if="error" :class="styles.error") {{ t(error) }}
-    button.btn-primary(type="submit" :disabled="!valid || submitting") {{ t(submitting ? 'PleaseWait' : 'PaymentInfo.Done') }}
+    StandardCheckbox(
+      v-model="save"
+      :label="t('PaymentShippingSave')"
+    )
+    p.payment-shipping-error(v-if="error") {{ t(error) }}
+    DsButton(
+      variant="primary"
+      size="lg"
+      type="submit"
+      full-width
+      :disabled="!valid || submitting"
+      :loading="submitting"
+    ) {{ t(submitting ? 'PleaseWait' : 'PaymentInfo.Done') }}
 </template>
+
+<style scoped>
+.payment-shipping-popup {
+  width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  max-height: calc(100vh - var(--ds-space-8));
+  padding: var(--ds-space-5);
+}
+
+.payment-shipping-title {
+  margin: 0;
+}
+
+.payment-shipping-form {
+  display: grid;
+  gap: var(--ds-space-4);
+  margin-top: var(--ds-space-1);
+}
+
+.payment-shipping-field {
+  display: grid;
+  gap: var(--ds-space-1-5);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-lg);
+}
+
+.payment-shipping-field input {
+  width: 100%;
+  min-height: var(--ds-space-11);
+  padding: var(--ds-space-2-5) var(--ds-space-3);
+  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-white-14));
+  border-radius: var(--ds-radius-md-lg);
+  background: var(--primary-bg-color);
+  color: var(--text-color);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.payment-shipping-error {
+  margin: 0;
+  color: var(--danger-color);
+}
+</style>

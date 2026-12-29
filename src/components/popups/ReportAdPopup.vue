@@ -1,9 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getMiddleware} from '@helpers/middleware';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const STICKER_EMOJI = '👮‍♀️';
 
@@ -172,13 +173,14 @@ onBeforeUnmount(() => {
               span.tgico.popup-report-ad-option-arrow-icon(aria-hidden="true") {{ nextIcon }}
         .popup-report-ad-comment(v-else="")
           .media-sticker-wrapper(ref="stickerHostRef" aria-hidden="true")
-          textarea.input-field-input.popup-report-ad-comment-input(
+          StandardTextarea(
             v-model="commentText"
             :placeholder="commentPlaceholder"
             :disabled="submitting"
-            maxlength="512"
-            rows="3"
-            data-testid="report-ad-comment-input"
+            :maxlength="512"
+            :rows="3"
+            input-test-id="report-ad-comment-input"
+            variant="plain"
           )
           button.btn-primary.btn-color-primary.popup-report-ad-send-button(
             type="button"
@@ -202,16 +204,5 @@ onBeforeUnmount(() => {
   display: grid;
   gap: var(--ds-space-3);
   padding: 0 var(--ds-space-4);
-}
-
-.popup-report-ad-comment-input {
-  width: 100%;
-  padding: var(--ds-space-3);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--surface-color);
-  color: var(--primary-text-color);
-  font: inherit;
-  resize: vertical;
 }
 </style>

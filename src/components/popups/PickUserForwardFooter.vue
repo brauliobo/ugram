@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import InputFieldAnimated from '@components/inputFieldAnimated';
 import {getIconContent} from '@components/icon';

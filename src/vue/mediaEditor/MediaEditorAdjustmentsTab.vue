@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {mediaEditorAdjustmentConfig} from '@components/mediaEditor/adjustmentConfig';
 import MediaEditorRangeInput from '@/vue/mediaEditor/MediaEditorRangeInput.vue';
 import MediaEditorStepInput from '@/vue/mediaEditor/MediaEditorStepInput.vue';

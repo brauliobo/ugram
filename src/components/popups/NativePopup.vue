@@ -1,9 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
 
 const props = defineProps({
   animate: {type: Boolean, default: true},
@@ -186,25 +188,25 @@ onBeforeUnmount(() => {
           v-bind="snapshot.bodyProps"
         )
         .popup-native-radio-group(v-if="snapshot.radioOptions.length" role="radiogroup")
-          label.popup-native-choice(v-for="option in snapshot.radioOptions" :key="option.value")
-            input(
-              type="radio"
-              :name="`${snapshot.testId}-choice`"
-              :value="option.value"
-              :checked="snapshot.selectedRadio === option.value"
-              :disabled="snapshot.loading"
-              @change="controller.selectRadio(option.value)"
-            )
-            span {{ radioText(option) }}
+          StandardRadio.popup-native-choice(
+            v-for="option in snapshot.radioOptions"
+            :key="option.value"
+            :name="`${snapshot.testId}-choice`"
+            :value="option.value"
+            :checked="snapshot.selectedRadio === option.value"
+            :disabled="snapshot.loading"
+            :label="radioText(option)"
+            @change="controller.selectRadio(option.value)"
+          )
         .popup-native-checkboxes(v-if="snapshot.checkboxes.length")
-          label.popup-native-choice(v-for="checkbox in snapshot.checkboxes" :key="checkbox.text")
-            input(
-              type="checkbox"
-              :checked="snapshot.checkedKeys.has(checkbox.text)"
-              :disabled="snapshot.loading"
-              @change="controller.toggleCheckbox(checkbox.text, $event.target.checked)"
-            )
-            span {{ checkboxText(checkbox) }}
+          StandardCheckbox.popup-native-choice(
+            v-for="checkbox in snapshot.checkboxes"
+            :key="checkbox.text"
+            :checked="snapshot.checkedKeys.has(checkbox.text)"
+            :disabled="snapshot.loading"
+            :label="checkboxText(checkbox)"
+            @change="controller.toggleCheckbox(checkbox.text, $event)"
+          )
         p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
       .popup-buttons(v-if="snapshot.buttons.length")
         button.popup-button.btn(
@@ -282,10 +284,7 @@ onBeforeUnmount(() => {
   }
 
   .popup-native-choice {
-    display: grid;
-    grid-template-columns: var(--ds-space-6) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--ds-space-3);
+    width: 100%;
     min-height: var(--ds-space-11);
     padding: var(--ds-space-1-5) var(--ds-space-2);
     border-radius: var(--ds-radius-lg);
@@ -295,13 +294,6 @@ onBeforeUnmount(() => {
 
     &:hover {
       background: var(--ds-hover-surface);
-    }
-
-    input {
-      width: var(--ds-space-4-5);
-      height: var(--ds-space-4-5);
-      margin: 0;
-      accent-color: var(--primary-color);
     }
   }
 

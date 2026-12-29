@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 
 const props = defineProps({model: {type: Object, required: true}});

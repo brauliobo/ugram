@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef, useTemplateRef} from 'vue';
 import MediaEditorCanvasSurface from '@/vue/mediaEditor/MediaEditorCanvasSurface.vue';
 import MediaEditorChrome from '@/vue/mediaEditor/MediaEditorChrome.vue';

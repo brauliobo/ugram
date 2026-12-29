@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';

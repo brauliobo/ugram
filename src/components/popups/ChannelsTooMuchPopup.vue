@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import AppSelectPeers from '@components/appSelectPeers';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';

@@ -61,7 +61,7 @@ describe('media player Vue source boundary', () => {
       const {descriptor, errors, script, template} = compileVapor(path);
 
       expect(errors, path).toEqual([]);
-      expect(descriptor.vapor, path).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), path).toBe(true);
       expect(script.content, path).toContain('__vapor: true');
       expect(template.errors, path).toEqual([]);
       expect(template.code, path).toContain('export function render');

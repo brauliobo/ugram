@@ -1,9 +1,12 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
 import {formatMonthsDuration} from '@helpers/date';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
+import StandardRange from '@/vue/common/StandardRange.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const model = props.popupProps.model;
@@ -48,7 +51,14 @@ header.popup-header
         strong {{ formatCurrencyPlain(option.amount, option.currency) }}
     section.popup-boosts-section
       h3 {{ snapshot.stars ? t('BoostingStarsQuantityPrizes') : t('BoostsViaGifts.Quantity') }}
-      input.popup-boosts-range(type="range" :min="0" :max="Math.max(snapshot.rangeValues.length - 1, 0)" :value="snapshot.rangeIndex" :disabled="!snapshot.rangeValues.length" @input="snapshot.stars ? model.setStarsWinner(snapshot.rangeValues[$event.target.value]) : model.setSubscriptionsCount(snapshot.rangeValues[$event.target.value])")
+      StandardRange.popup-boosts-range(
+        :min="0"
+        :max="Math.max(snapshot.rangeValues.length - 1, 0)"
+        :model-value="snapshot.rangeIndex"
+        :disabled="!snapshot.rangeValues.length"
+        :aria-label="snapshot.stars ? t('BoostingStarsQuantityPrizes') : t('BoostsViaGifts.Quantity')"
+        @input="snapshot.stars ? model.setStarsWinner(snapshot.rangeValues[$event]) : model.setSubscriptionsCount(snapshot.rangeValues[$event])"
+      )
       .popup-boosts-range-labels
         span(v-for="value in snapshot.rangeValues" :key="value") {{ value }}
       p.popup-boosts-boost-count {{ snapshot.count }} · {{ snapshot.boosts }} {{ t('Boosts') }}
@@ -66,24 +76,34 @@ header.popup-header
       button.btn-secondary(type="button" :disabled="snapshot.peerIds.length >= model.channelsLimit" @click="model.addChannel()") {{ t('AddChannels') }}
     section.popup-boosts-section
       h3 {{ t('BoostsViaGifts.Users') }}
-      label.popup-boosts-choice
-        input(type="radio" name="giveaway-users" :checked="!snapshot.onlyNewSubscribers" @change="model.setOnlyNewSubscribers(false)")
-        span {{ t('AllSubscribers') }}
-      label.popup-boosts-choice
-        input(type="radio" name="giveaway-users" :checked="snapshot.onlyNewSubscribers" @change="model.setOnlyNewSubscribers(true)")
-        span {{ t('OnlyNewSubscribers') }}
+      StandardRadio.popup-boosts-choice(
+        name="giveaway-users"
+        :checked="!snapshot.onlyNewSubscribers"
+        :label="t('AllSubscribers')"
+        @change="model.setOnlyNewSubscribers(false)"
+      )
+      StandardRadio.popup-boosts-choice(
+        name="giveaway-users"
+        :checked="snapshot.onlyNewSubscribers"
+        :label="t('OnlyNewSubscribers')"
+        @change="model.setOnlyNewSubscribers(true)"
+      )
       button.btn-secondary(type="button" @click="model.chooseUsers()") {{ snapshot.specific ? `${snapshot.specificPeerIds.length} ${t('Recipient')}` : t('Giveaway.Type.Specific.Modal.SelectUsers') }}
       button.btn-secondary(v-if="snapshot.specific" type="button" @click="model.clearSpecificUsers()") {{ t('AllSubscribers') }}
       button.btn-secondary(type="button" @click="model.chooseCountries()") {{ model.countryLabel() }}
   section.popup-boosts-section
-    label.popup-boosts-choice
-      input(type="checkbox" :checked="snapshot.additionalPrizes" @change="model.setAdditionalPrizes($event.target.checked)")
-      span {{ t('BoostsViaGifts.AdditionalPrizes') }}
+    StandardCheckbox.popup-boosts-choice(
+      :checked="snapshot.additionalPrizes"
+      :label="t('BoostsViaGifts.AdditionalPrizes')"
+      @change="model.setAdditionalPrizes($event)"
+    )
     input(v-if="snapshot.additionalPrizes" type="text" maxlength="128" :value="snapshot.additionalPrize" :placeholder="t('BoostsViaGifts.AdditionalPrizeLabel')" @input="model.setAdditionalPrize($event.target.value)")
   section.popup-boosts-section
-    label.popup-boosts-choice
-      input(type="checkbox" :checked="snapshot.showPrizes" @change="model.setShowPrizes($event.target.checked)")
-      span {{ t('BoostsViaGifts.ShowWinners') }}
+    StandardCheckbox.popup-boosts-choice(
+      :checked="snapshot.showPrizes"
+      :label="t('BoostsViaGifts.ShowWinners')"
+      @change="model.setShowPrizes($event)"
+    )
   section.popup-boosts-section.popup-boosts-end
     h3 {{ t('BoostsViaGifts.End') }}
     button.btn-secondary(type="button" @click="model.chooseExpiration()") {{ snapshot.expirationLabel }}

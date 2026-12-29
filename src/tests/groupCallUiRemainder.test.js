@@ -8,7 +8,7 @@ describe('group call UI remainder contracts', () => {
     const popupController = read('src/components/groupCall/joinAsPopup.js');
     const joinEntryPoint = read('src/lib/appImManager.js');
 
-    expect(popup).toContain('<script setup vapor>');
+    expect(popup).toContain('<script setup>');
     expect(popup).toContain('role="radiogroup"');
     expect(popup).toContain('VoiceChat.JoinAs.Remember');
     expect(popupController).toContain('VueRegionMode.PURE_VAPOR');

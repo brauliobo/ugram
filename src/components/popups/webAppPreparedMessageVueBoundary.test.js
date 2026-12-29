@@ -14,7 +14,7 @@ describe('native Web App prepared-message popup boundary', () => {
     expect(controller).toContain('USER_DECLINED');
     expect(controller).toContain('this.popup.hide()');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });

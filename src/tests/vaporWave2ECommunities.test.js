@@ -149,7 +149,7 @@ describe('Wave 2E: Communities & Admin Recent Actions Pure Vue Vapor + Pug', () 
 
     for(const file of vaporSfcFiles) {
       const source = read(file);
-      expect(source, file).toMatch(/^<script setup vapor>/);
+      expect(source, file).toMatch(/^<script setup>/);
       expect(source, file).toContain('<template lang="pug">');
       expect(source, file).not.toMatch(/solid-js|createApp|createVaporApp|vaporInteropPlugin/);
     }

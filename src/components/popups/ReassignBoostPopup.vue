@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-2, var(--ds-space-2));
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-md));
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
 }
 
 .reassign-boost-row {
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
 }
 
 .reassign-boost-row-title {
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

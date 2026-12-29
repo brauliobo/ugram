@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {ref, watch} from 'vue';
 import replaceContent from '@helpers/dom/replaceContent';
 

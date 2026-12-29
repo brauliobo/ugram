@@ -9,7 +9,7 @@ describe('stars rating native boundary', () => {
   it('keeps rating state and actions in the pure Vapor/Pug popup surface', () => {
     const component = readFileSync(componentPath, 'utf8');
     const controller = readFileSync(controllerPath, 'utf8');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|\.jsx|PopupElement|createPopup\(/);
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');

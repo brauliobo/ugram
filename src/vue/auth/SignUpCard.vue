@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PopupElement from '@components/popups';
 import PopupAvatar from '@components/popups/avatar';

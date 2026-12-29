@@ -1,8 +1,9 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {createVerificationIframe} from './paymentVerification';
-import styles from './paymentVerificationPopup.module.scss';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const iframeHost = ref();
@@ -20,14 +21,44 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => webView?.destroy());
-
-const closeIcon = getIconContent('close');
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="payment-verification-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" aria-label="Close" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-  div(:class="styles.frame" ref="iframeHost")
+DsPopupLayout.payment-verification-popup(:scrollable="false" gap="xs" data-testid="payment-verification-popup-content")
+  template(#header="")
+    DsStack.payment-verification-header(direction="row" align="center" justify="start")
+      button.btn-icon.payment-verification-close(type="button" aria-label="Close" @click="props.controller.requestClose()")
+        DsIcon(name="close" size="lg")
+  .payment-verification-frame(ref="iframeHost")
 </template>
+
+<style scoped>
+.payment-verification-popup {
+  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  height: min(var(--ds-size-640), calc(100vh - var(--ds-space-8)));
+  overflow: hidden;
+}
+
+.payment-verification-header {
+  min-height: var(--ds-space-14);
+  padding: var(--ds-space-2);
+}
+
+.payment-verification-close {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.payment-verification-frame {
+  flex: 1;
+  min-height: 0;
+}
+
+.payment-verification-frame :deep(iframe) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+</style>

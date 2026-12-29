@@ -51,11 +51,22 @@ vi.mock('vue', async(importOriginal) => {
   };
 });
 
-function getProductionSourceFiles() {
+function getTrackedSrcFiles() {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], {
     cwd: rootDirectory,
     encoding: 'utf8'
-  }).trim().split('\n')
+  }).trim().split('\n');
+}
+
+function getAllVueFiles() {
+  return getTrackedSrcFiles()
+    .filter((path) => path.endsWith('.vue'))
+    .map((path) => resolve(process.cwd(), path))
+    .filter(existsSync);
+}
+
+function getProductionSourceFiles() {
+  return getTrackedSrcFiles()
     .filter((path) => /\.(?:js|mjs|ts|tsx|vue)$/.test(path))
     .filter((path) => !/(?:^|\/)tests\//.test(path) && !/\.(?:test|spec)\./.test(path))
     .filter((path) => !NON_PRODUCTION_FIXTURES.has(path))
@@ -86,7 +97,7 @@ describe('Vue Vapor architecture', () => {
   it('enables Vapor compilation as the production default', () => {
     const viteConfig = readFileSync(viteConfigPath, 'utf8');
 
-    expect(viteConfig).toMatch(/features:\s*{\s*vapor:\s*true\s*}/);
+    expect(viteConfig).toMatch(/vuePlugin\(\{\s*compiler:\s*vueCompilerSfc,\s*features:\s*\{\s*vapor:\s*true\s*\}\s*\}\)/);
   });
 
   it('does not carry per-component VDOM compiler exceptions', () => {
@@ -97,6 +108,15 @@ describe('Vue Vapor architecture', () => {
   });
 
   it('only globally forces SFC shapes supported by the Vapor compiler', () => {
+    const bareScripts = getAllVueFiles()
+      .filter((path) => {
+        const {descriptor, errors} = parse(readFileSync(path, 'utf8'), {filename: path});
+
+        return errors.length > 0 || (Boolean(descriptor.script) && !descriptor.scriptSetup);
+      })
+      .map((path) => relative(process.cwd(), path))
+      .sort();
+
     const incompatible = getProductionSourceFiles()
       .filter((path) => path.endsWith('.vue'))
       .filter((path) => {
@@ -107,14 +127,30 @@ describe('Vue Vapor architecture', () => {
       .map((path) => relative(process.cwd(), path))
       .sort();
 
+    expect(bareScripts).toEqual([]);
     expect(incompatible).toEqual([]);
+  });
+
+  it('does not declare redundant per-file vapor attributes on any SFC in src/', () => {
+    const redundantVapor = getAllVueFiles()
+      .filter((path) => {
+        const source = readFileSync(path, 'utf8');
+        const {descriptor} = parse(source, {filename: path});
+
+        return /<script[^>]*\bvapor\b/.test(source) || Boolean(descriptor.vapor);
+      })
+      .map((path) => relative(process.cwd(), path))
+      .sort();
+
+    expect(redundantVapor).toEqual([]);
   });
 
   it('compiles the production root shell from Pug in Vapor mode', () => {
     const {descriptor, errors, script, template} = compileVaporSfc(shellPath, 'vapor-root-shell');
 
     expect(errors).toEqual([]);
-    expect(descriptor.vapor).toBe(true);
+    expect(Boolean(descriptor.scriptSetup)).toBe(true);
+    expect(descriptor.vapor).toBeFalsy();
     expect(script.content).toContain('__vapor: true');
     expect(template.errors).toEqual([]);
     expect(template.code).toContain('export function render');
@@ -125,7 +161,8 @@ describe('Vue Vapor architecture', () => {
     const {descriptor, errors, script, template} = compileVaporSfc(fixturePath, 'vapor-pug-fixture');
 
     expect(errors).toEqual([]);
-    expect(descriptor.vapor).toBe(true);
+    expect(Boolean(descriptor.scriptSetup)).toBe(true);
+    expect(descriptor.vapor).toBeFalsy();
     expect(script.content).toContain('__vapor: true');
     expect(template.errors).toEqual([]);
     expect(template.code).toContain('vapor-pug-fixture');
@@ -138,7 +175,8 @@ describe('Vue Vapor architecture', () => {
     );
 
     expect(errors).toEqual([]);
-    expect(descriptor.vapor).not.toBe(true);
+    expect(Boolean(descriptor.scriptSetup)).toBe(true);
+    expect(descriptor.vapor).toBeFalsy();
     expect(script.content).toContain('__vapor: true');
     expect(template.errors).toEqual([]);
     expect(template.code).toContain('renderEffect');

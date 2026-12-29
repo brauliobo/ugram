@@ -1,7 +1,8 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import I18n from '@lib/langPack';
-import styles from '@components/clientPipPlaceholder.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   onReturn: {type: Function, default: undefined}
@@ -17,13 +18,43 @@ function handleReturn() {
 </script>
 
 <template lang="pug">
-div(:class="styles.screen")
-  div(:class="styles.content")
-    div(:class="styles.title") {{ titleText }}
-    div(:class="styles.description") {{ descriptionText }}
-    button(
-      type="button"
-      :class="['btn-primary', 'btn-color-primary', styles.button]"
-      @click="handleReturn"
-    ) {{ buttonText }}
+.client-pip-screen
+  DsStack.client-pip-content(direction="column" align="center" gap="md")
+    .client-pip-title {{ titleText }}
+    .client-pip-description {{ descriptionText }}
+    DsButton.client-pip-button(variant="primary" size="md" @click="handleReturn") {{ buttonText }}
 </template>
+
+<style scoped>
+.client-pip-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ds-space-8);
+  background-color: var(--body-background-color);
+  color: var(--primary-text-color);
+}
+
+.client-pip-content {
+  max-width: var(--ds-size-360);
+  text-align: center;
+}
+
+.client-pip-title {
+  font-size: var(--ds-text-2xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.client-pip-description {
+  color: var(--secondary-text-color);
+}
+
+.client-pip-button {
+  margin-top: var(--ds-space-4);
+  padding-inline: var(--ds-space-8);
+  text-transform: none;
+}
+</style>

@@ -162,7 +162,7 @@ describe('settings family pure Vapor boundary', () => {
     expect(graph.size).toBeGreaterThan(60);
     for(const file of graph) {
       const source = readFileSync(file, 'utf8');
-      expect(source, file).toMatch(/^<script setup vapor(?:>|\s)/);
+      expect(source, file).toMatch(/^<script setup(?:>|\s)/);
       expect(source, file).toContain('<template lang="pug">');
       expect(source, file).not.toMatch(/solid-js|\.jsx\b|\b(?:createApp|createVaporApp|mountVue|renderComponent|vaporInteropPlugin)\b/);
     }

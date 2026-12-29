@@ -1,4 +1,4 @@
-<script setup vapor>var _a, _b, _c, _d, _e, _f;
+<script setup>var _a, _b, _c, _d, _e, _f;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
@@ -13,6 +13,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import {passwordPopup} from '@components/popups/password';
 import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -92,6 +93,14 @@ const durationLabel = computed(() => {
     const standard = durationOptions.value.find((option) => option.value === duration);
     return (standard === null || standard === void 0 ? void 0 : standard.label) || formatDate(new Date(duration * 1000), {withTime: true}).textContent || '';
 });
+const durationSelectValue = computed(() => {
+    const duration = snapshot.value.duration;
+    return durationOptions.value.some((option) => option.value === duration) ? duration : 0;
+});
+const durationSelectOptions = computed(() => [
+    ...durationOptions.value,
+    {value: 0, label: durationLabel.value}
+]);
 const restrictedAtLabel = computed(() => {
     const restrictedBy = snapshot.value.restrictedBy;
     if(!restrictedBy)
@@ -229,8 +238,8 @@ function onFieldRowClick(field) {
         controller.setField(field.key, !field.checked);
     }
 }
-function onDurationChange(event) {
-    const duration = Number(event.target.value);
+function onDurationSelect(value) {
+    const duration = Number(value);
     if(duration) {
         controller.setDuration(duration);
     }
@@ -452,9 +461,14 @@ div.user-permissions-tab(
         .row.row-with-padding(data-testid="user-permissions-duration")
           .row-title-row.row-row
             .row-title {{ t('UserPermissions.Duration') }}
-            select.user-permissions-duration-select(:value="snapshot.duration" @change="onDurationChange")
-              option(v-for="option in durationOptions" :key="option.value" :value="option.value") {{ option.label }}
-              option(value="0" @click="setCustomDuration") {{ durationLabel }}
+            StandardSelect(
+              :model-value="durationSelectValue"
+              :options="durationSelectOptions"
+              :aria-label="t('UserPermissions.Duration')"
+              variant="inline"
+              compact
+              @select="onDurationSelect"
+            )
 
   .user-permissions-restricted-by.sidebar-left-section-caption.sidebar-left-section-content(v-if="snapshot.isReady && snapshot.restrictedBy" data-testid="user-permissions-restricted-by")
     | {{ t('UserPermissions.RestrictedBy') }}

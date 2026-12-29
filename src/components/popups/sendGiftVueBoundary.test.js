@@ -9,7 +9,7 @@ describe('send gift native boundary', () => {
   it('keeps gift selection and payment handoff in a pure Vapor/Pug surface', () => {
     const component = readFileSync(componentPath, 'utf8');
     const controller = readFileSync(controllerPath, 'utf8');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|solid-js\/web|\.jsx|PopupElement|createPopup\(/);
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');

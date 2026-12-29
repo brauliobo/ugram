@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
         button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self && !instance.e2e" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.RemovePeer')" @click="removeParticipant(participant)")
           span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
         button.btn-icon.group-call-participant__moderate.group-call-participant__block(v-if="canBan && !participant.self && !instance.e2e && isUserParticipant(participant)" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.BlockPeer')" @click="removeParticipant(participant, true)")
-          span.tgico(aria-hidden="true") {{ getIconContent('blocked') }}
+          span.tgico(aria-hidden="true") {{ getIconContent('lock') }}
       GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance" :managers="managers")
   footer.group-call-buttons(aria-label="Call controls")
     button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted} from 'vue';
 import TopbarCallPlate from '@/vue/call/TopbarCallPlate.vue';
 

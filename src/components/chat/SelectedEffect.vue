@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, ref, watch} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 import createComposerSelectedEffectRenderer from '@components/chat/composerSelectedEffect';

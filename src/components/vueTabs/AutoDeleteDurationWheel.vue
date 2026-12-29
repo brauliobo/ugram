@@ -1,4 +1,4 @@
-<script setup vapor>import {nextTick, onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
+<script setup>import {nextTick, onBeforeUnmount, onMounted, shallowRef, watch} from 'vue';
 const props = defineProps({
     value: {type: Number, required: true},
     options: {type: Array, required: true}

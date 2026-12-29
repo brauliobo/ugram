@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon, {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';

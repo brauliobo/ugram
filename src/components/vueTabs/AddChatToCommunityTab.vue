@@ -1,10 +1,12 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
-import styles from '@components/communities/addChatToCommunity.module.scss';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -69,8 +71,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div.community-add-chat-tab(:class="styles.root" data-testid="community-add-chat-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")
-  .input-wrapper(:class="styles.search")
+DsStack.community-add-chat-tab(
+  gap="sm"
+  data-testid="community-add-chat-tab"
+  :data-ready="snapshot.isReady ? 'true' : 'false'"
+)
+  .community-add-chat-search
     StandardSearchInput(
       :model-value="query"
       input-test-id="community-add-chat-search"
@@ -78,37 +84,52 @@ div.community-add-chat-tab(:class="styles.root" data-testid="community-add-chat-
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="search"
     )
-  section.sidebar-left-section-container(data-testid="community-add-chat-actions")
-    .sidebar-left-section
-      .sidebar-left-section-content
-        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
-          type="button"
-          data-testid="community-add-chat-new-group"
-          @click="createGroup"
-        )
-          span.row-icon.tgico.tgico-newgroup(aria-hidden="true")
-          .row-title-row.row-row
-            .row-title {{ t('NewGroup') }}
-        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
-          type="button"
-          data-testid="community-add-chat-new-channel"
-          @click="createChannel"
-        )
-          span.row-icon.tgico.tgico-newchannel(aria-hidden="true")
-          .row-title-row.row-row
-            .row-title {{ t('NewChannel') }}
-  section.sidebar-left-section-container(v-if="snapshot.isReady" :class="styles.listSection")
-    .sidebar-left-section
-      .sidebar-left-section-name {{ t('FilterChats') }}
-      .sidebar-left-section-content(data-testid="community-add-chat-candidates")
-        CommunityPeerRow(
-          v-for="peerId in snapshot.peerIds"
-          :key="peerId"
-          :peer-id="peerId"
-          :middleware="tab.middleware"
-          :peers-adapter="peersAdapter"
-          :data-testid="`community-candidate-${String(peerId)}`"
-          @activate="openChatSettings(peerId)"
-        )
-        .community-empty(v-if="!snapshot.peerIds.length") {{ t('SearchEmptyViewTitle') }}
+  DsSection(variant="card" :padded="false" gap="xs" data-testid="community-add-chat-actions")
+    DsRow(
+      clickable
+      icon="newgroup"
+      :title="t('NewGroup')"
+      test-id="community-add-chat-new-group"
+      @click="createGroup"
+    )
+    DsRow(
+      clickable
+      icon="newchannel"
+      :title="t('NewChannel')"
+      test-id="community-add-chat-new-channel"
+      @click="createChannel"
+    )
+  DsSection.community-add-chat-list(
+    v-if="snapshot.isReady"
+    :title="t('FilterChats')"
+    variant="card"
+    gap="xs"
+  )
+    DsStack(gap="none" data-testid="community-add-chat-candidates")
+      CommunityPeerRow(
+        v-for="peerId in snapshot.peerIds"
+        :key="peerId"
+        :peer-id="peerId"
+        :middleware="tab.middleware"
+        :peers-adapter="peersAdapter"
+        :data-testid="`community-candidate-${String(peerId)}`"
+        @activate="openChatSettings(peerId)"
+      )
+      .community-empty(v-if="!snapshot.peerIds.length") {{ t('SearchEmptyViewTitle') }}
 </template>
+
+<style scoped>
+.community-add-chat-tab {
+  min-height: 100%;
+}
+
+.community-add-chat-search {
+  padding: var(--ds-space-2) var(--ds-space-4);
+}
+
+.community-add-chat-list {
+  display: flow-root;
+  height: auto;
+  min-height: 0;
+}
+</style>

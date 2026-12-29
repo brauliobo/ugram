@@ -1,7 +1,6 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import PasswordMonkey from '@components/monkeys/password';
-import styles from '@components/passcodeLock/passwordMonkeyTsx.module.scss';
 
 const props = defineProps({
   hidden: {type: Boolean, default: false},
@@ -45,11 +44,35 @@ defineExpose({getElement});
 </script>
 
 <template lang="pug">
-div(
+.password-monkey(
   ref="container"
-  :class="[styles.PasswordMonkey, hidden && styles.hidden]"
+  :class="{'is-hidden': hidden}"
   :style="{'--size': `${size}px`}"
   aria-hidden="true"
 )
-  img(v-if="!loaded" :class="styles.MonkeyImage" src="/assets/img/password-monkey-closed.png" alt="")
+  img.password-monkey__image(v-if="!loaded" src="/assets/img/password-monkey-closed.png" alt="")
 </template>
+
+<style scoped>
+.password-monkey {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  margin: 0 auto;
+  transition: opacity var(--ds-duration-xl), transform var(--ds-duration-xl);
+}
+
+.password-monkey.is-hidden {
+  transform: scale(0.9);
+  opacity: 0;
+}
+
+.password-monkey__image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+</style>

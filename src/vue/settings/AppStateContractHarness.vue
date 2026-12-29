@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import useAppState from '@/vue/composables/useAppState';
 
 const props = defineProps({

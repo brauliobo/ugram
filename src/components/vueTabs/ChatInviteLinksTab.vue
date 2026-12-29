@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';

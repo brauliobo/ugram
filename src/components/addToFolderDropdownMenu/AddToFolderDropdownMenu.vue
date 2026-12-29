@@ -1,11 +1,9 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {IS_MOBILE} from '@environment/userAgent';
 import {getMiddleware} from '@helpers/middleware';
-import {TGICO_CLASS} from '@helpers/tgico';
 import I18n from '@lib/langPack';
 import appNavigationController from '@components/appNavigationController';
-import {getIconContent} from '@components/icon';
 import extractEmojiFromFilterTitle from '@components/sidebarLeft/foldersSidebarContent/extractEmojiFromFilterTitle';
 import FolderAnimatedIcon from '@components/sidebarLeft/foldersSidebarContent/FolderAnimatedIcon.vue';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
@@ -17,8 +15,9 @@ import {
   useToggleDialogInFilter,
   useTooltipHint
 } from '@components/addToFolderDropdownMenu/hooks';
-import styles from '@components/addToFolderDropdownMenu/styles.module.scss';
 import {wrapFolderTitleInSpan} from '@components/addToFolderDropdownMenu/utils';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const MAX_VISIBLE_SCROLL_ITEMS = 6;
 const HAVE_SCROLL_WHEN_ABOVE = 8;
@@ -60,7 +59,7 @@ const folderEntries = computed(() => {
   return (state.filters || []).map((filter) => {
     const extracted = extractEmojiFromFilterTitle(filter.title);
     const {span, charSpansGroups} = wrapFolderTitleInSpan(extracted.text, middleware);
-    span.classList.add(styles.ItemLabelText);
+    span.classList.add('add-to-folder__item-label-text');
     return {
       filter,
       docId: extracted.docId,
@@ -241,7 +240,7 @@ watch(selected, (value) => {
 });
 
 watch(renderAsScrollable, (scrollable) => {
-  props.hostElement?.classList?.toggle(styles.withScrollable, scrollable);
+  props.hostElement?.classList?.toggle('add-to-folder--with-scrollable', scrollable);
 }, {immediate: true});
 
 const cleanupEscapeHandler = appNavigationController.registerEscapeHandler(() => !search.value);
@@ -271,38 +270,37 @@ defineExpose({
 </script>
 
 <template lang="pug">
-div(
+.add-to-folder__scrollable-container(
   v-if="renderAsScrollable"
-  :class="[styles.ScrollableContainer, IS_MOBILE && styles.mobile]"
+  :class="{'is-mobile-layout': IS_MOBILE}"
   :style="{'--max-visible-items': MAX_VISIBLE_SCROLL_ITEMS}"
 )
-  input(
+  input.add-to-folder__input(
     v-if="!IS_MOBILE"
     ref="inputRef"
-    :class="styles.Input"
     :value="search"
     @input="onSearchInput"
     @blur="onInputBlur"
     @keydown="onInputKeyDown"
   )
-  span(v-if="!searchableResult.visibleFoldersCount" :class="styles.EmptySearchTip") {{ emptySearchText }}
-  div(:class="['scrollable', 'scrollable-y', styles.Scrollable]")
-    div(
+  span.add-to-folder__empty-tip(v-if="!searchableResult.visibleFoldersCount") {{ emptySearchText }}
+  .scrollable.scrollable-y.add-to-folder__scrollable
+    .add-to-folder__label(
       v-if="!IS_MOBILE"
       ref="labelRef"
-      :class="styles.Label"
       @pointerenter="showHint"
     )
-      span(:class="styles.LabelText") {{ searchLabelText }}
-      span(ref="infoIconRef" :class="TGICO_CLASS") {{ getIconContent('info') }}
-    div(
+      span.add-to-folder__label-text {{ searchLabelText }}
+      span.add-to-folder__info-icon(ref="infoIconRef")
+        DsIcon(name="info")
+    .btn-menu-item.rp-overflow.add-to-folder__item(
       v-for="item in searchableResult.folders"
       :key="item.entry.filter.id"
       :ref="makeItemRef(item.entry.filter.id)"
-      :class="['btn-menu-item', 'rp-overflow', styles.Item, isSelected(item.entry.filter.id) && styles.selected, item.hidden && styles.Hidden]"
+      :class="{'is-selected': isSelected(item.entry.filter.id), 'is-hidden': item.hidden}"
       @click="onItemClick($event, item.entry.filter)"
     )
-      span(:class="['btn-menu-item-icon', styles.ItemIcon]")
+      span.btn-menu-item-icon.add-to-folder__item-icon
         FolderAnimatedIcon(
           v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
           color="primary-text-color"
@@ -312,21 +310,21 @@ div(
           :dont-animate="item.entry.dontAnimate"
           @fail="onIconFail(item.entry.filter.id)"
         )
-        span(v-else :class="TGICO_CLASS") {{ getIconContent(item.entry.fallbackIcon) }}
-        span(v-if="isInFilter(item.entry.filter)" :class="styles.ItemIconCheck")
-          span(:class="TGICO_CLASS") {{ getIconContent('check') }}
-      span(:class="['btn-menu-item-text', styles.ItemLabel]")
+        DsIcon(v-else :name="item.entry.fallbackIcon")
+        span.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)")
+          DsIcon(name="check")
+      DsStack.btn-menu-item-text.add-to-folder__item-label(direction="row" align="center" justify="between" gap="xs" full-width)
         span(:ref="makeTitleSlotRef(item.entry.filter.id)")
-        span(v-if="isSelected(item.entry.filter.id)" :class="[TGICO_CLASS, styles.ItemLabelEnter]") {{ getIconContent('enter') }}
+        DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 template(v-else)
-  div(
+  .btn-menu-item.rp-overflow.add-to-folder__item(
     v-for="item in searchableResult.folders"
     :key="item.entry.filter.id"
     :ref="makeItemRef(item.entry.filter.id)"
-    :class="['btn-menu-item', 'rp-overflow', styles.Item, isSelected(item.entry.filter.id) && styles.selected]"
+    :class="{'is-selected': isSelected(item.entry.filter.id)}"
     @click="onItemClick($event, item.entry.filter)"
   )
-    span(:class="['btn-menu-item-icon', styles.ItemIcon]")
+    span.btn-menu-item-icon.add-to-folder__item-icon
       FolderAnimatedIcon(
         v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
         color="primary-text-color"
@@ -336,10 +334,124 @@ template(v-else)
         :dont-animate="item.entry.dontAnimate"
         @fail="onIconFail(item.entry.filter.id)"
       )
-      span(v-else :class="TGICO_CLASS") {{ getIconContent(item.entry.fallbackIcon) }}
-      span(v-if="isInFilter(item.entry.filter)" :class="styles.ItemIconCheck")
-        span(:class="TGICO_CLASS") {{ getIconContent('check') }}
-    span(:class="['btn-menu-item-text', styles.ItemLabel]")
+      DsIcon(v-else :name="item.entry.fallbackIcon")
+      span.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)")
+        DsIcon(name="check")
+    DsStack.btn-menu-item-text.add-to-folder__item-label(direction="row" align="center" justify="between" gap="xs" full-width)
       span(:ref="makeTitleSlotRef(item.entry.filter.id)")
-      span(v-if="isSelected(item.entry.filter.id)" :class="[TGICO_CLASS, styles.ItemLabelEnter]") {{ getIconContent('enter') }}
+      DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 </template>
+
+<style scoped lang="scss">
+:global(.add-to-folder--with-scrollable) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.add-to-folder__scrollable-container {
+  padding: inherit;
+  position: relative;
+  --aditional-height: var(--ds-space-4-5);
+  height: calc(var(--ds-space-8) * var(--max-visible-items, 8) + var(--aditional-height, var(--ds-space-4-5)));
+
+  &.is-mobile-layout {
+    --aditional-height: 0;
+  }
+}
+
+.add-to-folder__scrollable {
+  padding-bottom: var(--ds-space-1);
+}
+
+:global(.is-mobile) .add-to-folder__scrollable {
+  padding-top: var(--ds-space-2);
+  padding-bottom: var(--ds-space-2);
+}
+
+.add-to-folder__input {
+  width: 0;
+  height: 0;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.add-to-folder__empty-tip {
+  position: absolute;
+  width: 100%;
+  top: var(--ds-pct-50);
+  left: 0;
+  transform: translateY(var(--ds-pct-neg-50));
+  padding: 0 var(--ds-space-6);
+  font-size: var(--ds-text-xs);
+  text-align: center;
+  word-wrap: break-word;
+}
+
+.add-to-folder__label {
+  position: relative;
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-medium);
+  padding: var(--ds-space-1) var(--ds-space-4);
+  color: var(--secondary-text-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.add-to-folder__label-text {
+  max-width: 100%;
+  padding-right: var(--ds-space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.add-to-folder__info-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.add-to-folder__item {
+  &.is-selected {
+    background-color: var(--light-secondary-text-color);
+  }
+
+  &.is-hidden {
+    display: none;
+  }
+}
+
+.add-to-folder__item-icon {
+  position: relative;
+}
+
+.add-to-folder__item-check {
+  position: absolute;
+  right: calc(var(--ds-space-1-25) * -1);
+  bottom: calc(var(--ds-space-0-5) * -1);
+  font-size: var(--ds-text-xs);
+  line-height: 1;
+  display: flex;
+  color: var(--surface-color);
+  background-color: var(--primary-text-color);
+  border-radius: var(--ds-radius-round);
+  border: var(--ds-border-width-hairline) solid var(--surface-color);
+}
+
+.add-to-folder__item-label {
+  gap: var(--ds-space-1-5);
+}
+
+:deep(.add-to-folder__item-label-text) {
+  --custom-emoji-size: var(--ds-em-1-25);
+}
+
+.add-to-folder__item-enter {
+  opacity: 0.5;
+}
+</style>

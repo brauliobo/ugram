@@ -1,4 +1,4 @@
-<script setup vapor>var _a;
+<script setup>var _a;
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';

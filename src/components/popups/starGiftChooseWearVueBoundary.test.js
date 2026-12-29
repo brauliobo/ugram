@@ -12,7 +12,7 @@ describe('native star gift choose/wear popup boundaries', () => {
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(controller).toContain('getProfileGifts');
     expect(controller).toContain("dispatchEvent('finish'");
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });
@@ -23,7 +23,7 @@ describe('native star gift choose/wear popup boundaries', () => {
     expect(controller).toContain('updateEmojiStatus');
     expect(controller).toContain('BOOSTS_REQUIRED');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });
@@ -35,7 +35,7 @@ describe('native star gift choose/wear popup boundaries', () => {
     expect(controller).toContain('inputInvoiceStarGiftUpgrade');
     expect(controller).toContain('inputInvoiceStarGiftPrepaidUpgrade');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });
@@ -47,7 +47,7 @@ describe('native star gift choose/wear popup boundaries', () => {
     expect(controller).toContain('createStarGiftUpgradePopup');
     expect(controller).toContain('showSharingPicker2Popup');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(component).toContain('<script setup vapor>');
+    expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|PopupElement|createPopup|\.jsx/);
   });

@@ -1,13 +1,15 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {IS_MOBILE} from '@environment/userAgent';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createPasscodeLockController, PasscodeMismatchError} from '@components/vueTabs/passcodeLockModel';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
-import styles from '@components/sidebarLeft/tabs/passcodeLock/mainTab.module.scss';
-import commonStyles from '@components/sidebarLeft/tabs/passcodeLock/common.module.scss';
 
 const props = defineProps({
   actions: {type: Object, required: true},
@@ -180,60 +182,126 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div.passcode-lock-settings(data-testid="passcode-lock-settings" :aria-busy="state.status === 'loading' || !!busyAction")
-  .sidebar-left-section-container(v-if="state.status === 'loading'" data-testid="passcode-lock-loading")
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Loading') }}
-  .sidebar-left-section-container(v-else-if="state.status === 'error'" data-testid="passcode-lock-load-error" role="alert")
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Error.AnError') }}
+DsStack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :aria-busy="state.status === 'loading' || !!busyAction")
+  DsSection(v-if="state.status === 'loading'" variant="plain" data-testid="passcode-lock-loading")
+    p.passcode-status-text {{ t('Loading') }}
+  DsSection(v-else-if="state.status === 'error'" variant="plain" data-testid="passcode-lock-load-error" role="alert")
+    p.passcode-status-text {{ t('Error.AnError') }}
   template(v-else-if="!showSetContent")
-    .sidebar-left-section-container
-      .sidebar-left
-        .sidebar-left-section
-          .sidebar-left-section-content
-            PasscodeLottie(name="UtyanPasscode")
-            .passcode-description(:class="styles.MainDescription") {{ t('PasscodeLock.Description') }}
-            .passcode-space(style="height: var(--ds-space-2)")
-            .additional-padding(:class="commonStyles.AdditionalPadding")
-              button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="passcode-lock-turn-on" :disabled="!!busyAction" @click="openEnablePasscode") {{ t('PasscodeLock.TurnOn') }}
-            .passcode-space(style="height: var(--ds-space-4)")
-      .sidebar-left-section-caption.sidebar-left-section-content {{ t('PasscodeLock.Notice') }}
+    DsSection(variant="card" gap="md" :caption="t('PasscodeLock.Notice')")
+      PasscodeLottie(name="UtyanPasscode")
+      .passcode-main-description {{ t('PasscodeLock.Description') }}
+      .passcode-action-wrap
+        DsButton(
+          variant="primary"
+          size="lg"
+          full-width
+          :disabled="!!busyAction"
+          test-id="passcode-lock-turn-on"
+          @click="openEnablePasscode"
+        ) {{ t('PasscodeLock.TurnOn') }}
   template(v-else)
-    .sidebar-left-section-container(:class="styles.FirstSection" data-testid="passcode-lock-enabled")
-      .sidebar-left
-        .sidebar-left-section
-          .sidebar-left-section-content
-            .passcode-caption {{ t('PasscodeLock.Description') }}
-            .passcode-space(style="height: var(--ds-space-4)")
-            .passcode-caption {{ t('PasscodeLock.Notice') }}
-            PasscodeLottie(name="UtyanPasscode")
-            .passcode-space(style="height: var(--ds-space-4-5)")
-            button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="passcode-lock-turn-off" :disabled="!!busyAction" @click="disablePasscode")
-              .row-icon.tgico.lockoff
-              .row-title-row.row-row
-                .row-title {{ t('PasscodeLock.TurnOff.Title') }}
-            button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(type="button" data-testid="passcode-lock-change" :disabled="!!busyAction" @click="openChangePasscode")
-              .row-icon.tgico.key
-              .row-title-row.row-row
-                .row-title {{ t('PasscodeLock.ChangePasscode') }}
-    .sidebar-left-section-caption.sidebar-left-section-content(v-if="canShowShortcut") {{ t('PasscodeLock.LockShortcutDescription') }}
-    .sidebar-left-section-container(data-testid="passcode-lock-options")
-      .sidebar-left
-        .sidebar-left-section
-          .sidebar-left-section-content
-            button.row.row-grid.row-clickable.hover-effect(:class="styles.Row" ref="autoLockRow" type="button" data-testid="passcode-lock-auto-lock" :disabled="!!busyAction" @click="isSelectOpen = true")
-              .row-title-row.row-row
-                .row-title {{ t('PasscodeLock.AutoLock') }}
-              .row-right
-                PasscodeInlineSelect(:value="state.autoLockTimeoutMins" :options="options" :is-open="isSelectOpen" :parent="autoLockRow" @close="isSelectOpen = false" @change="saveSetting('auto lock', () => controller.setAutoLockTimeout($event))")
-            .row.row-grid.row-clickable.hover-effect(v-if="canShowShortcut" role="button" tabindex="0" data-testid="passcode-lock-shortcut-toggle" @click="toggleShortcut" @keydown.enter="toggleShortcut" @keydown.space.prevent="toggleShortcut")
-              .row-title-row.row-row
-                .row-title {{ t('PasscodeLock.EnableLockShortcut') }}
-              .row-right
-                label.checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(type="checkbox" :checked="state.lockShortcutEnabled" :aria-label="t('PasscodeLock.EnableLockShortcut')" @click.stop @change="setLockShortcutEnabled")
-                  .checkbox-toggle
-                    .checkbox-toggle-circle
-            div(:class="[styles.ShortcutBuilderRow, !state.lockShortcutEnabled && styles.collapsed]" data-testid="passcode-lock-shortcut-builder")
-              PasscodeShortcutBuilder(:value="state.lockShortcut" target-key="L" @change="setShortcut")
-  .sidebar-left-section-caption.sidebar-left-section-content(v-if="actionError" role="alert" data-testid="passcode-lock-action-error") {{ t('Error.AnError') }}
+    DsSection.passcode-first-section(
+      variant="card"
+      gap="sm"
+      :caption="canShowShortcut ? t('PasscodeLock.LockShortcutDescription') : ''"
+      data-testid="passcode-lock-enabled"
+    )
+      DsStack(gap="md")
+        .passcode-caption {{ t('PasscodeLock.Description') }}
+        .passcode-caption {{ t('PasscodeLock.Notice') }}
+      PasscodeLottie(name="UtyanPasscode")
+      DsStack(gap="xs")
+        DsRow(
+          clickable
+          icon="lockoff"
+          :title="t('PasscodeLock.TurnOff.Title')"
+          :disabled="!!busyAction"
+          test-id="passcode-lock-turn-off"
+          @click="disablePasscode"
+        )
+        DsRow(
+          clickable
+          icon="key"
+          :title="t('PasscodeLock.ChangePasscode')"
+          :disabled="!!busyAction"
+          test-id="passcode-lock-change"
+          @click="openChangePasscode"
+        )
+    DsSection(variant="card" gap="xs" data-testid="passcode-lock-options")
+      .passcode-auto-lock-host(ref="autoLockRow")
+        DsRow(
+          clickable
+          :title="t('PasscodeLock.AutoLock')"
+          :disabled="!!busyAction"
+          test-id="passcode-lock-auto-lock"
+          @click="isSelectOpen = true"
+        )
+          template(#trailing)
+            PasscodeInlineSelect(
+              :value="state.autoLockTimeoutMins"
+              :options="options"
+              :is-open="isSelectOpen"
+              :parent="autoLockRow"
+              @close="isSelectOpen = false"
+              @change="saveSetting('auto lock', () => controller.setAutoLockTimeout($event))"
+            )
+      .row.row-grid.row-clickable.hover-effect(
+        v-if="canShowShortcut"
+        role="button"
+        tabindex="0"
+        data-testid="passcode-lock-shortcut-toggle"
+        @click="toggleShortcut"
+        @keydown.enter="toggleShortcut"
+        @keydown.space.prevent="toggleShortcut"
+      )
+        .row-title-row.row-row
+          .row-title {{ t('PasscodeLock.EnableLockShortcut') }}
+        .row-right
+          label.checkbox-field.checkbox-field-toggle
+            input.checkbox-field-input(
+              type="checkbox"
+              :checked="state.lockShortcutEnabled"
+              :aria-label="t('PasscodeLock.EnableLockShortcut')"
+              @click.stop
+              @change="setLockShortcutEnabled"
+            )
+            .checkbox-toggle
+              .checkbox-toggle-circle
+      .passcode-shortcut-builder-row(:class="{'is-collapsed': !state.lockShortcutEnabled}" data-testid="passcode-lock-shortcut-builder")
+        PasscodeShortcutBuilder(:value="state.lockShortcut" target-key="L" @change="setShortcut")
+  p.passcode-status-text(v-if="actionError" role="alert" data-testid="passcode-lock-action-error") {{ t('Error.AnError') }}
 </template>
+
+<style scoped>
+.passcode-status-text {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-normal);
+}
+
+.passcode-main-description {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-relaxed);
+  text-align: center;
+  padding: var(--ds-space-4);
+}
+
+.passcode-action-wrap {
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
+}
+
+.passcode-shortcut-builder-row {
+  height: var(--ds-space-12);
+  padding: 0 var(--ds-space-4);
+  overflow: hidden;
+  transition: opacity var(--ds-duration-xs), height var(--ds-duration-md) ease-out;
+}
+
+.passcode-shortcut-builder-row.is-collapsed {
+  height: 0;
+  opacity: 0;
+}
+</style>

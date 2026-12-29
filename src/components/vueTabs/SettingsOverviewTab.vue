@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import contextMenuController from '@helpers/contextMenuController';
@@ -24,6 +24,7 @@ import {createSettingsOverviewActions} from '@/vue/settings/settingsOverviewActi
 import {createSettingsOverviewController} from '@/vue/settings/settingsOverviewController';
 import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverviewProfileActions';
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
+import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -246,11 +247,10 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
   )
 
   .settings-search-shell
-    span.tgico.settings-search-icon {{ getIconContent('search') }}
-    input.settings-search-input(
+    StandardSearchInput(
       v-model="settingsSearchQuery"
-      type="search"
-      data-testid="settings-search"
+      input-test-id="settings-search"
+      input-class="settings-search-input"
       :aria-label="t('Search')"
       :placeholder="t('Search')"
     )

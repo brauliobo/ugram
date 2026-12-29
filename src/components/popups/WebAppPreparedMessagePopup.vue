@@ -1,8 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
-import styles from './webAppPreparedMessage.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -10,7 +13,6 @@ const languageVersion = ref(0);
 const message = computed(() => props.popupProps.message || {});
 const result = computed(() => message.value.result || {});
 const preparedContent = computed(() => result.value.send_message || {});
-const closeIcon = getIconContent('close');
 
 function t(key, args) {
   languageVersion.value;
@@ -24,18 +26,71 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-div(:class="styles.popup" data-testid="web-app-prepared-message-popup-content")
-  header(:class="styles.header")
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-    h2 {{ t('BotSharePreparedMessageTitle') }}
-  section(:class="styles.body")
-    div(:class="styles.preview")
-      div(:class="styles.previewBadge") {{ mediaType || 'Message' }}
-      p(v-if="previewText" :class="styles.previewText") {{ previewText }}
-      p(v-else class="muted" :class="styles.previewText") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
-    p(:class="styles.description") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
-  footer(:class="styles.footer")
-    button.btn-secondary(type="button" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
-    button.btn-primary(type="button" data-testid="prepared-message-share" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
+DsPopupLayout.prepared-message-popup(gap="sm" data-testid="web-app-prepared-message-popup-content")
+  template(#header="")
+    DsStack.prepared-message-header(direction="row" align="center" gap="md")
+      button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
+        DsIcon(name="close" size="lg")
+      h2.prepared-message-title {{ t('BotSharePreparedMessageTitle') }}
+  DsStack.prepared-message-body(gap="lg")
+    DsSection.prepared-message-preview(variant="card" gap="md")
+      .prepared-message-badge {{ mediaType || 'Message' }}
+      p.prepared-message-text(v-if="previewText") {{ previewText }}
+      p.prepared-message-text.muted(v-else="") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
+    p.prepared-message-description {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
+  template(#footer="")
+    DsStack.prepared-message-footer(direction="row" justify="end" gap="md" full-width)
+      DsButton(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
+      DsButton(variant="primary" test-id="prepared-message-share" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
 </template>
+
+<style scoped>
+.prepared-message-popup {
+  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+}
+
+.prepared-message-header {
+  padding: var(--ds-space-4) var(--ds-space-5);
+}
+
+.prepared-message-title {
+  margin: 0;
+  font-size: var(--ds-text-2xl);
+}
+
+.prepared-message-body {
+  padding: 0 var(--ds-space-5) var(--ds-space-5);
+}
+
+.prepared-message-preview {
+  min-height: var(--ds-size-128);
+  background: var(--surface-color, var(--ds-viewer-surface-panel));
+}
+
+.prepared-message-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-violet-24);
+  color: var(--ds-premium-lavender-light);
+  font-size: var(--ds-text-base);
+  text-transform: capitalize;
+}
+
+.prepared-message-text,
+.prepared-message-description {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.prepared-message-text.muted,
+.prepared-message-description {
+  color: var(--secondary-text-color, var(--ds-white-68));
+}
+
+.prepared-message-footer {
+  padding: 0 var(--ds-space-5) var(--ds-space-5);
+}
+</style>

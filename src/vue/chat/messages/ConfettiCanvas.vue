@@ -1,7 +1,6 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {createConfettiController} from '@components/confettiController';
-import styles from '@components/confetti.module.scss';
 
 const props = defineProps({
   class: {type: String, default: ''}
@@ -27,6 +26,24 @@ defineExpose({create});
 </script>
 
 <template lang="pug">
-div(ref="container" :class="[styles.container, props.class]")
-  canvas(ref="canvas" :class="styles.canvas")
+.confetti-container(ref="container" :class="props.class")
+  canvas.confetti-canvas(ref="canvas")
 </template>
+
+<style scoped>
+.confetti-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+</style>

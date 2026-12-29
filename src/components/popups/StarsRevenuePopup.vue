@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
@@ -137,7 +137,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
 .stars-revenue-cards { display:grid; grid-template-columns:repeat(3, 1fr); gap: var(--ds-space-2-5); margin: 0; }
 .stars-revenue-cards div { display:grid; gap: var(--ds-space-1); border-radius: var(--ds-radius-lg); padding: var(--ds-space-3); background:var(--surface-color); }
 .stars-revenue-cards dt { color:var(--secondary-text-color); font-size: var(--ds-text-base); }
-.stars-revenue-cards dd { margin: 0; font-size: var(--ds-text-xl-lg); font-weight:600; }
+.stars-revenue-cards dd { margin: 0; font-size: var(--ds-text-xl-lg); font-weight:var(--ds-weight-semibold); }
 .stars-revenue-amount { display:grid; gap: var(--ds-space-1-5); }
 .stars-revenue-amount input { border:var(--ds-border); border-radius: var(--ds-radius-md); padding: var(--ds-space-2-5); color:inherit; background:var(--background-color); font:inherit; }
 .stars-revenue-list { display:grid; gap: var(--ds-space-2); margin: 0; padding: 0; list-style:none; }

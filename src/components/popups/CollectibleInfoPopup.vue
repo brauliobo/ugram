@@ -1,12 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import ripple from '@components/ripple';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import I18n, {i18n} from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import iconStyles from '@components/featureDetailsIconSticker.module.scss';
-import mediaHeaderStyles from '@components/mediaHeader.module.scss';
-import styles from '@components/popups/collectibleInfo.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({
   phone: {type: String, default: undefined},
@@ -25,15 +23,11 @@ const titleRef = ref(null);
 const entityBtnRef = ref(null);
 const ownerSlotRef = ref(null);
 const subtitleRef = ref(null);
-const openBtnRef = ref(null);
-const copyBtnRef = ref(null);
 
 const openLabel = computed(() => I18n.format('FragmentUsernameOpen', true));
 const copyLabel = computed(() => I18n.format(props.phone ? 'Text.CopyLabel_PhoneNumber' : 'CopyLink', true));
 
 let animationPromise;
-let openRipple;
-let copyRipple;
 
 function restartLottie() {
   animationPromise?.then((animation) => animation?.playOrRestart());
@@ -79,13 +73,6 @@ onMounted(() => {
     subtitleRef.value.replaceChildren(subtitleNode);
   }
 
-  if(openBtnRef.value) {
-    openRipple = ripple(openBtnRef.value);
-  }
-  if(copyBtnRef.value) {
-    copyRipple = ripple(copyBtnRef.value);
-  }
-
   if(lottieRef.value) {
     animationPromise = lottieLoader.loadAnimationAsAsset({
       container: lottieRef.value,
@@ -106,31 +93,81 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  openRipple?.dispose?.();
-  copyRipple?.dispose?.();
   animationPromise?.then((animation) => animation?.remove());
 });
 </script>
 
 <template lang="pug">
-.popup-body(:class="styles.body")
-  div(:class="[mediaHeaderStyles.container, styles.header]")
-    div(:class="mediaHeaderStyles.sticker" :style="{'--sticker-size': '72px'}")
-      div(:class="[iconStyles.Container, styles.icon]")
-        div(ref="lottieRef" :style="{'--size': '64px'}" @click="restartLottie")
-    div(ref="titleRef" :class="[mediaHeaderStyles.title, 'text-center', 'text-overflow-wrap']")
-      button(ref="entityBtnRef" type="button" :class="styles.entity" @click="copyEntity") {{ formatted }}
-    div(ref="ownerSlotRef" :style="{display: 'contents'}")
-    div(ref="subtitleRef" :class="[mediaHeaderStyles.subtitle, 'text-center']")
+.popup-body.collectible-body
+  DsStack.collectible-header(align="center" gap="lg")
+    .collectible-sticker
+      .collectible-emblem
+        .collectible-lottie(ref="lottieRef" @click="restartLottie")
+    .collectible-title.text-center.text-overflow-wrap(ref="titleRef")
+      button.collectible-entity(ref="entityBtnRef" type="button" @click="copyEntity") {{ formatted }}
+    .collectible-owner-slot(ref="ownerSlotRef")
+    .collectible-subtitle.text-center(ref="subtitleRef")
 .popup-footer.popup-footer-abitlarger
-  button.popup-footer-button.btn-primary.btn-color-primary(
-    ref="openBtnRef"
-    type="button"
-    @click="openFragment"
-  ) {{ openLabel }}
-  button.popup-footer-button.btn-primary.btn-transparent.primary.text-bold(
-    ref="copyBtnRef"
-    type="button"
-    @click="copyLink"
-  ) {{ copyLabel }}
+  DsStack(gap="xs" full-width)
+    DsButton.popup-footer-button(variant="primary" size="lg" full-width @click="openFragment") {{ openLabel }}
+    DsButton.popup-footer-button.text-bold(variant="ghost" size="lg" full-width @click="copyLink") {{ copyLabel }}
 </template>
+
+<style scoped>
+.collectible-body {
+  padding: var(--ds-space-8) var(--ds-space-4) var(--ds-space-2);
+}
+
+.collectible-sticker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-size-72);
+  height: var(--ds-size-72);
+  margin: var(--ds-space-0-5) auto var(--ds-space-2);
+}
+
+.collectible-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-size-72);
+  height: var(--ds-size-72);
+  border-radius: var(--ds-radius-round);
+  background-color: var(--primary-color);
+  color: var(--ds-color-white);
+}
+
+.collectible-lottie {
+  width: var(--ds-space-16);
+  height: var(--ds-space-16);
+  cursor: pointer;
+}
+
+.collectible-title {
+  padding-inline: var(--ds-space-4);
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-leading);
+  font-weight: var(--font-weight-bold);
+}
+
+.collectible-entity {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--link-color);
+  cursor: pointer;
+}
+
+.collectible-owner-slot {
+  display: contents;
+}
+
+.collectible-subtitle {
+  padding-inline: var(--ds-space-4);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+}
+</style>

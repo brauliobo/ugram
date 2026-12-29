@@ -1,11 +1,11 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, useAttrs} from 'vue';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 import {AvatarNew} from '@components/avatarNew';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 import StarGiftBackdrop from '@components/stargifts/StarGiftBackdrop.vue';
-import styles from '@components/stargifts/transferPreview.module.scss';
 
 const props = defineProps({
   avatarFactory: {type: Function, default: undefined},
@@ -47,19 +47,48 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="[styles.graph, attrs.class]" data-testid="stargift-transfer-preview")
-  div(:class="styles.giftWrap")
+DsStack.stargift-transfer-preview(
+  direction="row"
+  align="center"
+  justify="center"
+  gap="sm"
+  :class="attrs.class"
+  data-testid="stargift-transfer-preview"
+)
+  .stargift-transfer-gift-wrap
     StarGiftBackdrop(
       :backdrop="props.gift.collectibleAttributes?.backdrop"
       :pattern-emoji="props.gift.collectibleAttributes?.pattern?.document"
       :small="true"
-      :canvas-class="styles.giftBackdropCanvas"
+      canvas-class="stargift-transfer-canvas"
     )
-    span(ref="stickerMount" :class="['media-sticker-wrapper', 'stargift-transfer-sticker']")
-  span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+    span.media-sticker-wrapper.stargift-transfer-sticker(ref="stickerMount")
+  DsIcon.stargift-transfer-arrow(name="next" size="xl" muted)
   span(ref="recipientMount")
 </template>
 
 <style scoped>
-.stargift-transfer-sticker { position:absolute; inset:var(--ds-space-1-5); z-index:1; }
+.stargift-transfer-gift-wrap {
+  position: relative;
+  width: var(--ds-space-15);
+  height: var(--ds-space-15);
+  border-radius: var(--ds-radius-lg);
+  overflow: hidden;
+}
+
+.stargift-transfer-sticker {
+  position: absolute;
+  inset: var(--ds-space-1-5);
+  z-index: 1;
+}
+
+:deep(.stargift-transfer-canvas) {
+  width: var(--ds-space-13) !important;
+  height: var(--ds-space-13) !important;
+  top: var(--ds-space-1-5);
+}
+
+.stargift-transfer-arrow {
+  opacity: 0.4;
+}
 </style>

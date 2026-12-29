@@ -28,7 +28,7 @@ describe('sidebar-left compatibility Vapor boundary', () => {
       'vueTabs/BotConnectionReviewSuggestion.vue'
     ].forEach((file) => {
       const source = read(file);
-      expect(source).toContain('<script setup vapor>');
+      expect(source).toContain('<script setup>');
       expect(source).toContain('<template lang="pug">');
       expect(source).not.toMatch(/from ['"]solid-js/);
     });

@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {toastNew} from '@components/toast';
 import {createI18nAdapter} from '@/vue/adapters';
 import {validateTwoFactorHint} from '@components/vueTabs/twoFactorAuthModel';

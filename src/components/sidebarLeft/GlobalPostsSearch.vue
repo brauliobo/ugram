@@ -1,10 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {STARS_CURRENCY} from '@appManagers/constants';
-import styles from '@components/sidebarLeft/globalPostsSearch.module.scss';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStack from '@/vue/common/DsStack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}});
 const lifecycle = createAdapterLifecycle();
@@ -57,47 +58,44 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .global-posts-search(data-testid="global-posts-search")
-  .global-posts-results(:class="styles.results" ref="resultsHost" v-show="state.results.length")
+  .global-posts-results(ref="resultsHost" v-show="state.results.length")
   .global-posts-loading(v-if="state.loading && !state.results.length" role="status" :aria-label="t('Loading')")
     .preloader
-  .global-posts-placeholder(v-else-if="!state.results.length" :class="styles.placeholder")
+  DsStack.global-posts-placeholder(v-else-if="!state.results.length" direction="column" align="center" justify="center" gap="sm")
     template(v-if="state.placeholder")
-      .global-posts-title(:class="styles.title") {{ t(titleKey) }}
-      .global-posts-description(:class="styles.description") {{ description }}
-      button.btn-primary.btn-color-primary.global-posts-button(
+      .global-posts-title {{ t(titleKey) }}
+      .global-posts-description {{ description }}
+      DsButton.global-posts-button(
         v-if="buttonMode === 'premium'"
-        type="button"
-        :class="styles.button"
+        variant="primary"
         @click="controller.openPremium"
       ) {{ t('PostsSearch.SubscribeToPremium') }}
-      button.btn-primary.btn-color-primary.global-posts-button(
+      DsButton.global-posts-button.is-paid-search(
         v-else-if="buttonMode === 'paid'"
-        type="button"
-        :class="[styles.button, styles.buttonPaidSearch]"
+        variant="primary"
         @click="controller.searchPaid"
       )
         span {{ t('PostsSearch.SearchFor', [paidAmount]) }}
-        span(:class="styles.remainingUntilReset") {{ t('PostsSearch.FreeUnlocksIn', [state.remainingUntilReset]) }}
-      button.btn-primary.btn-color-primary.global-posts-button(
+        span.global-posts-remaining {{ t('PostsSearch.FreeUnlocksIn', [state.remainingUntilReset]) }}
+      DsButton.global-posts-button(
         v-else-if="buttonMode === 'search'"
-        type="button"
-        :class="styles.button"
+        variant="primary"
         @click="controller.searchFree"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('search') }}
+        DsIcon(name="search")
         span {{ t('Search') }}
-        span(:class="styles.searchQuery") {{ state.query }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
-      .global-posts-footer(v-if="!state.isPremium" :class="styles.footer") {{ t('PostsSearch.NeedPremium') }}
+        span.global-posts-query {{ state.query }}
+        DsIcon(name="next")
+      .global-posts-footer(v-if="!state.isPremium") {{ t('PostsSearch.NeedPremium') }}
       .global-posts-footer(
         v-else-if="state.flood && state.flood.remains > 0"
-        :class="styles.footer"
       ) {{ t('PostsSearch.FreeSearches', [String(state.flood.remains)]) }}
     .global-posts-empty(v-else) {{ t(state.error ? 'Error.AnError' : 'Chat.Search.NothingFound') }}
 </template>
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+
 .global-posts-search {
   min-width: 0;
 }
@@ -110,11 +108,70 @@ onBeforeUnmount(() => {
 
 .global-posts-results {
   min-width: 0;
+  overflow: hidden;
+}
+
+.global-posts-placeholder {
+  margin-top: clamp(var(--ds-space-16), 28vh, var(--ds-space-16));
+  padding-inline: var(--ds-space-4);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.global-posts-title {
+  font-size: var(--type-topbar-size);
+  line-height: var(--type-topbar-leading);
+  font-weight: var(--font-weight-bold);
+}
+
+.global-posts-description {
+  color: var(--secondary-text-color);
+}
+
+.global-posts-button {
+  height: var(--ds-space-10-5);
+  width: var(--ds-size-240);
+  padding-inline: var(--ds-space-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+
+  &.is-paid-search {
+    height: var(--ds-space-11-5);
+
+    :deep(.ds-button__label) {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+}
+
+.global-posts-remaining {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  font-weight: var(--font-weight-normal);
+  opacity: 0.8;
+}
+
+.global-posts-query {
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.global-posts-footer {
+  color: var(--secondary-text-color);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
 }
 
 @media (max-width: bp.$mobile-max) {
   .global-posts-placeholder {
-    margin-top: clamp(var(--ds-space-16), 22vh, var(--ds-space-16));
+    margin-top: clamp(var(--ds-space-16), 18vh, var(--ds-space-16));
+  }
+
+  .global-posts-button {
+    max-width: 100%;
   }
 }
 </style>

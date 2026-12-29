@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {formatDateAccordingToTodayNew} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, reactive} from 'vue';
 import rootScope from '@lib/rootScope';
 import {
@@ -6,6 +6,8 @@ import {
   createExportDataState,
   MEDIA_MAX_SIZE_PRESETS_MB
 } from '@components/popups/exportData/exportDataController';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 
 const props = defineProps({
   scope: {type: String, default: undefined},
@@ -83,24 +85,24 @@ const progressLabel = computed(() => {
   return `Exporting messages... ${state.progress.percent}% (${state.exportedMessagesCount} collected)`;
 });
 
-function onFromDateChange(event) {
-  controller.setDateRange({fromDate: event.currentTarget.value});
+function onFromDateChange(value) {
+  controller.setDateRange({fromDate: value});
 }
 
-function onToDateChange(event) {
-  controller.setDateRange({toDate: event.currentTarget.value});
+function onToDateChange(value) {
+  controller.setDateRange({toDate: value});
 }
 
-function onMediaToggle(key, event) {
-  controller.toggleMediaOption(key, event.currentTarget.checked);
+function onMediaToggle(key, checked) {
+  controller.toggleMediaOption(key, checked);
 }
 
-function onIncludeMediaFilesToggle(event) {
-  controller.setIncludeMediaFiles(event.currentTarget.checked);
+function onIncludeMediaFilesToggle(checked) {
+  controller.setIncludeMediaFiles(checked);
 }
 
-function onAccountSectionToggle(key, event) {
-  controller.toggleAccountSection(key, event.currentTarget.checked);
+function onAccountSectionToggle(key, checked) {
+  controller.toggleAccountSection(key, checked);
 }
 
 function handleStart() {
@@ -173,21 +175,21 @@ onBeforeUnmount(() => {
   .export-data-section
     .export-data-section-title Date Range
     .export-data-dates
-      label.export-data-date-field
-        span.export-data-field-label From
-        input.export-data-input(
+      .export-data-date-field
+        StandardDateTimeInput(
           type="date"
-          data-testid="export-date-from"
-          :value="state.fromDate"
+          label="From"
+          input-test-id="export-date-from"
+          :model-value="state.fromDate"
           :disabled="isRunning"
           @change="onFromDateChange"
         )
-      label.export-data-date-field
-        span.export-data-field-label To
-        input.export-data-input(
+      .export-data-date-field
+        StandardDateTimeInput(
           type="date"
-          data-testid="export-date-to"
-          :value="state.toDate"
+          label="To"
+          input-test-id="export-date-to"
+          :model-value="state.toDate"
           :disabled="isRunning"
           @change="onToDateChange"
         )
@@ -195,27 +197,25 @@ onBeforeUnmount(() => {
   .export-data-section(v-if="state.scope === 'account'")
     .export-data-section-title Account Data
     .export-data-checklist
-      label.export-data-check(v-for="item in ACCOUNT_ITEMS" :key="item.key")
-        input(
-          type="checkbox"
-          :data-testid="'export-account-' + item.key"
-          :checked="state.accountSections[item.key]"
-          :disabled="isRunning"
-          @change="onAccountSectionToggle(item.key, $event)"
-        )
-        span {{ item.label }}
+      StandardCheckbox.export-data-check(
+        v-for="item in ACCOUNT_ITEMS"
+        :key="item.key"
+        :input-test-id="'export-account-' + item.key"
+        :checked="state.accountSections[item.key]"
+        :disabled="isRunning"
+        :label="item.label"
+        @change="onAccountSectionToggle(item.key, $event)"
+      )
 
   .export-data-section
     .export-data-section-title {{ state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata' }}
-    label.export-data-check
-      input(
-        type="checkbox"
-        data-testid="export-media-include-files"
-        :checked="state.includeMediaFiles"
-        :disabled="isRunning"
-        @change="onIncludeMediaFilesToggle"
-      )
-      span Download binary media files (ZIP archive)
+    StandardCheckbox.export-data-check(
+      input-test-id="export-media-include-files"
+      :checked="state.includeMediaFiles"
+      :disabled="isRunning"
+      label="Download binary media files (ZIP archive)"
+      @change="onIncludeMediaFilesToggle"
+    )
     .export-data-size-limit(v-if="state.includeMediaFiles" data-testid="export-media-size-limit")
       .export-data-field-label Size limit per file
       .export-data-segmented
@@ -229,15 +229,15 @@ onBeforeUnmount(() => {
           @click="controller.setMediaMaxSizeMb(limitMb)"
         ) {{ limitMb }} MB
     .export-data-checklist
-      label.export-data-check(v-for="item in MEDIA_ITEMS" :key="item.key")
-        input(
-          type="checkbox"
-          :data-testid="'export-media-' + item.key"
-          :checked="state.media[item.key]"
-          :disabled="isRunning"
-          @change="onMediaToggle(item.key, $event)"
-        )
-        span {{ item.label }}
+      StandardCheckbox.export-data-check(
+        v-for="item in MEDIA_ITEMS"
+        :key="item.key"
+        :input-test-id="'export-media-' + item.key"
+        :checked="state.media[item.key]"
+        :disabled="isRunning"
+        :label="item.label"
+        @change="onMediaToggle(item.key, $event)"
+      )
 
   .export-data-progress(v-if="state.status === 'running' || state.status === 'completed' || state.status === 'cancelled'" data-testid="export-data-progress")
     .export-data-progress-track

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getPeer} from '@stores/peers';
 import {getIconContent} from '@components/icon';
@@ -94,7 +94,7 @@ const archiveTarget = ref();
   white-space: nowrap;
 }
 .archive-dialog-title {
-  font-weight: var(--font-weight-bold, 500);
+  font-weight: var(--font-weight-bold, var(--ds-weight-medium));
 }
 .archive-dialog-subtitle .is-unread {
   color: var(--primary-text-color);

@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';

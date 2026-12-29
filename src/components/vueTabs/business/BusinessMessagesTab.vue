@@ -1,5 +1,12 @@
-<script setup vapor>
-import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsGrid from '@/vue/common/DsGrid.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {
@@ -16,7 +23,6 @@ import {
   parseAwayMessage,
   parseGreetingMessage
 } from '@components/vueTabs/business/businessModel';
-import styles from '@components/vueTabs/business/businessTabs.module.scss';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -46,6 +52,16 @@ function t(key, args) {
   languageVersion.value;
   return i18nAdapter.t(key, args);
 }
+
+const shortcutOptions = computed(() => shortcuts.value.map((item) => ({
+  value: String(item.shortcut_id),
+  label: `/${item.shortcut}`
+})));
+
+const noActivityDaysOptions = computed(() => NO_ACTIVITY_DAYS_OPTIONS.map((daysCount) => ({
+  value: String(daysCount),
+  label: t('Days', [daysCount])
+})));
 
 function updateGreetingField(field, value) {
   greetingState.value = {...greetingState.value, [field]: value};
@@ -151,240 +167,315 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(:class="styles.tabRoot" data-testid="business-messages-tab")
-  .sidebar-left-section-container
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionBody")
-            div(:class="styles.segmentTabs" role="tablist")
-              button(
-                type="button"
-                role="tab"
-                :aria-selected="activeMode === 'greeting'"
-                :class="[styles.segmentTab, activeMode === 'greeting' && styles.segmentTabActive]"
-                data-testid="business-messages-tab-greeting"
-                @click="activeMode = 'greeting'"
-              ) Greeting Message
-              button(
-                type="button"
-                role="tab"
-                :aria-selected="activeMode === 'away'"
-                :class="[styles.segmentTab, activeMode === 'away' && styles.segmentTabActive]"
-                data-testid="business-messages-tab-away"
-                @click="activeMode = 'away'"
-              ) Away Message
+DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
+  DsSection(variant="card" gap="sm")
+    DsGrid.business-segment-tabs(:columns="2" gap="xs" role="tablist")
+      DsButton.business-segment-tab(
+        variant="ghost"
+        size="sm"
+        role="tab"
+        :aria-selected="activeMode === 'greeting'"
+        :class="{'is-active': activeMode === 'greeting'}"
+        test-id="business-messages-tab-greeting"
+        @click="activeMode = 'greeting'"
+      ) Greeting Message
+      DsButton.business-segment-tab(
+        variant="ghost"
+        size="sm"
+        role="tab"
+        :aria-selected="activeMode === 'away'"
+        :class="{'is-active': activeMode === 'away'}"
+        test-id="business-messages-tab-away"
+        @click="activeMode = 'away'"
+      ) Away Message
 
-  div(v-if="errorText" :class="styles.errorMessage" data-testid="business-messages-error") {{ errorText }}
+  .business-error-message(v-if="errorText" data-testid="business-messages-error") {{ errorText }}
 
-  .sidebar-left-section-container(v-if="activeMode === 'greeting'" data-testid="business-greeting-panel")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") Greeting Message
-          div(:class="styles.sectionBody")
-            label(:class="styles.toggleRow")
-              span(:class="styles.toggleLabel") Send greeting message
-              input(
-                type="checkbox"
-                :checked="greetingState.enabled"
-                data-testid="business-greeting-enabled"
-                @change="updateGreetingField('enabled', $event.target.checked)"
-              )
+  DsSection(
+    v-if="activeMode === 'greeting'"
+    title="Greeting Message"
+    variant="card"
+    gap="md"
+    data-testid="business-greeting-panel"
+  )
+    StandardCheckbox.business-toggle-row(
+      variant="toggle"
+      :align-right="true"
+      label="Send greeting message"
+      :checked="greetingState.enabled"
+      input-test-id="business-greeting-enabled"
+      @change="updateGreetingField('enabled', $event)"
+    )
 
-            template(v-if="greetingState.enabled")
-              div(:class="styles.fieldGroup")
-                label(:class="styles.label" for="greeting-shortcut") Quick Reply Shortcut
-                select#greeting-shortcut(
-                  v-if="shortcuts.length"
-                  :class="styles.select"
-                  :value="greetingState.shortcutId"
-                  data-testid="business-greeting-shortcut"
-                  @change="updateGreetingField('shortcutId', $event.target.value)"
-                )
-                  option(v-for="item in shortcuts" :key="item.shortcut_id" :value="String(item.shortcut_id)") /{{ item.shortcut }}
-                input#greeting-shortcut(
-                  v-else
-                  type="number"
-                  min="1"
-                  :class="styles.input"
-                  :value="greetingState.shortcutId"
-                  placeholder="Shortcut ID"
-                  data-testid="business-greeting-shortcut"
-                  @input="updateGreetingField('shortcutId', $event.target.value)"
-                )
+    template(v-if="greetingState.enabled")
+      DsStack(gap="xs")
+        label.business-label(for="greeting-shortcut") Quick Reply Shortcut
+        StandardSelect(
+          v-if="shortcuts.length"
+          id="greeting-shortcut"
+          select-test-id="business-greeting-shortcut"
+          aria-label="Quick Reply Shortcut"
+          :model-value="greetingState.shortcutId"
+          :options="shortcutOptions"
+          full-width
+          @update:model-value="updateGreetingField('shortcutId', $event)"
+        )
+        input#greeting-shortcut.business-input(
+          v-else
+          type="number"
+          min="1"
+          :value="greetingState.shortcutId"
+          placeholder="Shortcut ID"
+          data-testid="business-greeting-shortcut"
+          @input="updateGreetingField('shortcutId', $event.target.value)"
+        )
 
-              div(:class="styles.fieldGroup")
-                label(:class="styles.label" for="greeting-inactivity") Inactivity period
-                select#greeting-inactivity(
-                  :class="styles.select"
-                  :value="String(greetingState.noActivityDays)"
-                  data-testid="business-greeting-days"
-                  @change="updateGreetingField('noActivityDays', Number($event.target.value))"
-                )
-                  option(v-for="daysCount in NO_ACTIVITY_DAYS_OPTIONS" :key="daysCount" :value="String(daysCount)") {{ t('Days', [daysCount]) }}
+      DsStack(gap="xs")
+        label.business-label(for="greeting-inactivity") Inactivity period
+        StandardSelect(
+          id="greeting-inactivity"
+          select-test-id="business-greeting-days"
+          aria-label="Inactivity period"
+          :model-value="String(greetingState.noActivityDays)"
+          :options="noActivityDaysOptions"
+          full-width
+          @update:model-value="updateGreetingField('noActivityDays', Number($event))"
+        )
 
-              div(:class="styles.fieldGroup")
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.NewChats') }}
-                  input(
-                    type="checkbox"
-                    :checked="greetingState.recipients.newChats"
-                    data-testid="business-greeting-new-chats"
-                    @change="updateGreetingRecipient('newChats', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.ExistingChats') }}
-                  input(
-                    type="checkbox"
-                    :checked="greetingState.recipients.existingChats"
-                    data-testid="business-greeting-existing-chats"
-                    @change="updateGreetingRecipient('existingChats', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.Contacts') }}
-                  input(
-                    type="checkbox"
-                    :checked="greetingState.recipients.contacts"
-                    data-testid="business-greeting-contacts"
-                    @change="updateGreetingRecipient('contacts', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.NonContacts') }}
-                  input(
-                    type="checkbox"
-                    :checked="greetingState.recipients.nonContacts"
-                    data-testid="business-greeting-non-contacts"
-                    @change="updateGreetingRecipient('nonContacts', $event.target.checked)"
-                  )
+      DsStack(gap="xs")
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.NewChats')"
+          :checked="greetingState.recipients.newChats"
+          input-test-id="business-greeting-new-chats"
+          @change="updateGreetingRecipient('newChats', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.ExistingChats')"
+          :checked="greetingState.recipients.existingChats"
+          input-test-id="business-greeting-existing-chats"
+          @change="updateGreetingRecipient('existingChats', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.Contacts')"
+          :checked="greetingState.recipients.contacts"
+          input-test-id="business-greeting-contacts"
+          @change="updateGreetingRecipient('contacts', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.NonContacts')"
+          :checked="greetingState.recipients.nonContacts"
+          input-test-id="business-greeting-non-contacts"
+          @change="updateGreetingRecipient('nonContacts', $event)"
+        )
 
-            div(v-if="savedNotice === 'greeting'" :class="styles.statusMessage" data-testid="business-greeting-saved") {{ t('Saved') }}
-            div(:class="styles.actionsRow")
-              button(
-                type="button"
-                :class="styles.primaryBtn"
-                :disabled="savingGreeting"
-                data-testid="business-greeting-save"
-                @click="saveGreeting"
-              ) {{ t('Save') }}
+    .business-status-message(v-if="savedNotice === 'greeting'" data-testid="business-greeting-saved") {{ t('Saved') }}
+    DsStack(direction="row" gap="sm" align="center" wrap)
+      DsButton(
+        variant="primary"
+        size="sm"
+        :disabled="savingGreeting"
+        test-id="business-greeting-save"
+        @click="saveGreeting"
+      ) {{ t('Save') }}
 
-  .sidebar-left-section-container(v-else data-testid="business-away-panel")
-    .sidebar-left
-      .sidebar-left-section
-        .sidebar-left-section-content
-          div(:class="styles.sectionHeader") Away Message
-          div(:class="styles.sectionBody")
-            label(:class="styles.toggleRow")
-              span(:class="styles.toggleLabel") Send away message
-              input(
-                type="checkbox"
-                :checked="awayState.enabled"
-                data-testid="business-away-enabled"
-                @change="updateAwayField('enabled', $event.target.checked)"
-              )
+  DsSection(
+    v-else
+    title="Away Message"
+    variant="card"
+    gap="md"
+    data-testid="business-away-panel"
+  )
+    StandardCheckbox.business-toggle-row(
+      variant="toggle"
+      :align-right="true"
+      label="Send away message"
+      :checked="awayState.enabled"
+      input-test-id="business-away-enabled"
+      @change="updateAwayField('enabled', $event)"
+    )
 
-            template(v-if="awayState.enabled")
-              div(:class="styles.fieldGroup")
-                label(:class="styles.label" for="away-shortcut") Quick Reply Shortcut
-                select#away-shortcut(
-                  v-if="shortcuts.length"
-                  :class="styles.select"
-                  :value="awayState.shortcutId"
-                  data-testid="business-away-shortcut"
-                  @change="updateAwayField('shortcutId', $event.target.value)"
-                )
-                  option(v-for="item in shortcuts" :key="item.shortcut_id" :value="String(item.shortcut_id)") /{{ item.shortcut }}
-                input#away-shortcut(
-                  v-else
-                  type="number"
-                  min="1"
-                  :class="styles.input"
-                  :value="awayState.shortcutId"
-                  placeholder="Shortcut ID"
-                  data-testid="business-away-shortcut"
-                  @input="updateAwayField('shortcutId', $event.target.value)"
-                )
+    template(v-if="awayState.enabled")
+      DsStack(gap="xs")
+        label.business-label(for="away-shortcut") Quick Reply Shortcut
+        StandardSelect(
+          v-if="shortcuts.length"
+          id="away-shortcut"
+          select-test-id="business-away-shortcut"
+          aria-label="Quick Reply Shortcut"
+          :model-value="awayState.shortcutId"
+          :options="shortcutOptions"
+          full-width
+          @update:model-value="updateAwayField('shortcutId', $event)"
+        )
+        input#away-shortcut.business-input(
+          v-else
+          type="number"
+          min="1"
+          :value="awayState.shortcutId"
+          placeholder="Shortcut ID"
+          data-testid="business-away-shortcut"
+          @input="updateAwayField('shortcutId', $event.target.value)"
+        )
 
-              div(:class="styles.fieldGroup")
-                label(:class="styles.label" for="away-schedule") Schedule
-                select#away-schedule(
-                  :class="styles.select"
-                  :value="awayState.scheduleType"
-                  data-testid="business-away-schedule"
-                  @change="updateAwayField('scheduleType', $event.target.value)"
-                )
-                  option(v-for="opt in AWAY_SCHEDULE_TYPES" :key="opt.value" :value="opt.value") {{ opt.label }}
+      DsStack(gap="xs")
+        label.business-label(for="away-schedule") Schedule
+        StandardSelect(
+          id="away-schedule"
+          select-test-id="business-away-schedule"
+          aria-label="Schedule"
+          :model-value="awayState.scheduleType"
+          :options="AWAY_SCHEDULE_TYPES"
+          full-width
+          @update:model-value="updateAwayField('scheduleType', $event)"
+        )
 
-              div(v-if="awayState.scheduleType === 'custom'" :class="styles.fieldRow")
-                div(:class="[styles.fieldGroup, styles.fieldHalf]")
-                  label(:class="styles.label" for="away-start") Start
-                  input#away-start(
-                    type="datetime-local"
-                    :class="styles.input"
-                    :value="awayState.startDate"
-                    data-testid="business-away-start"
-                    @input="updateAwayField('startDate', $event.target.value)"
-                  )
-                div(:class="[styles.fieldGroup, styles.fieldHalf]")
-                  label(:class="styles.label" for="away-end") End
-                  input#away-end(
-                    type="datetime-local"
-                    :class="styles.input"
-                    :value="awayState.endDate"
-                    data-testid="business-away-end"
-                    @input="updateAwayField('endDate', $event.target.value)"
-                  )
+      DsGrid(v-if="awayState.scheduleType === 'custom'" :columns="2" gap="sm")
+        StandardDateTimeInput(
+          type="datetime-local"
+          input-id="away-start"
+          label="Start"
+          input-test-id="business-away-start"
+          :model-value="awayState.startDate"
+          @update:model-value="updateAwayField('startDate', $event)"
+        )
+        StandardDateTimeInput(
+          type="datetime-local"
+          input-id="away-end"
+          label="End"
+          input-test-id="business-away-end"
+          :model-value="awayState.endDate"
+          @update:model-value="updateAwayField('endDate', $event)"
+        )
 
-              label(:class="styles.toggleRow")
-                span(:class="styles.toggleLabel") Only when offline
-                input(
-                  type="checkbox"
-                  :checked="awayState.offlineOnly"
-                  data-testid="business-away-offline-only"
-                  @change="updateAwayField('offlineOnly', $event.target.checked)"
-                )
+      StandardCheckbox.business-toggle-row(
+        variant="toggle"
+        :align-right="true"
+        label="Only when offline"
+        :checked="awayState.offlineOnly"
+        input-test-id="business-away-offline-only"
+        @change="updateAwayField('offlineOnly', $event)"
+      )
 
-              div(:class="styles.fieldGroup")
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.ExistingChats') }}
-                  input(
-                    type="checkbox"
-                    :checked="awayState.recipients.existingChats"
-                    data-testid="business-away-existing-chats"
-                    @change="updateAwayRecipient('existingChats', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.NewChats') }}
-                  input(
-                    type="checkbox"
-                    :checked="awayState.recipients.newChats"
-                    data-testid="business-away-new-chats"
-                    @change="updateAwayRecipient('newChats', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.Contacts') }}
-                  input(
-                    type="checkbox"
-                    :checked="awayState.recipients.contacts"
-                    data-testid="business-away-contacts"
-                    @change="updateAwayRecipient('contacts', $event.target.checked)"
-                  )
-                label(:class="styles.toggleRow")
-                  span(:class="styles.toggleLabel") {{ t('ChatAutomation.NonContacts') }}
-                  input(
-                    type="checkbox"
-                    :checked="awayState.recipients.nonContacts"
-                    data-testid="business-away-non-contacts"
-                    @change="updateAwayRecipient('nonContacts', $event.target.checked)"
-                  )
+      DsStack(gap="xs")
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.ExistingChats')"
+          :checked="awayState.recipients.existingChats"
+          input-test-id="business-away-existing-chats"
+          @change="updateAwayRecipient('existingChats', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.NewChats')"
+          :checked="awayState.recipients.newChats"
+          input-test-id="business-away-new-chats"
+          @change="updateAwayRecipient('newChats', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.Contacts')"
+          :checked="awayState.recipients.contacts"
+          input-test-id="business-away-contacts"
+          @change="updateAwayRecipient('contacts', $event)"
+        )
+        StandardCheckbox.business-toggle-row(
+          variant="toggle"
+          :align-right="true"
+          :label="t('ChatAutomation.NonContacts')"
+          :checked="awayState.recipients.nonContacts"
+          input-test-id="business-away-non-contacts"
+          @change="updateAwayRecipient('nonContacts', $event)"
+        )
 
-            div(v-if="savedNotice === 'away'" :class="styles.statusMessage" data-testid="business-away-saved") {{ t('Saved') }}
-            div(:class="styles.actionsRow")
-              button(
-                type="button"
-                :class="styles.primaryBtn"
-                :disabled="savingAway"
-                data-testid="business-away-save"
-                @click="saveAway"
-              ) {{ t('Save') }}
+    .business-status-message(v-if="savedNotice === 'away'" data-testid="business-away-saved") {{ t('Saved') }}
+    DsStack(direction="row" gap="sm" align="center" wrap)
+      DsButton(
+        variant="primary"
+        size="sm"
+        :disabled="savingAway"
+        test-id="business-away-save"
+        @click="saveAway"
+      ) {{ t('Save') }}
 </template>
+
+<style scoped>
+.business-messages-tab {
+  padding-bottom: var(--ds-space-8);
+}
+
+.business-segment-tabs {
+  padding: var(--ds-space-1);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-subtle);
+}
+
+.business-segment-tab {
+  color: var(--ds-text-secondary);
+}
+
+.business-segment-tab.is-active {
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+.business-toggle-row {
+  padding: var(--ds-space-2) 0;
+}
+
+.business-label {
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  font-weight: var(--ds-weight-medium);
+  color: var(--ds-text-secondary);
+}
+
+.business-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: var(--ds-border-input);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--ds-text-md);
+  line-height: var(--ds-leading-normal);
+  font-family: inherit;
+  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.business-input:focus {
+  outline: none;
+  border-color: var(--ds-accent-telegram);
+  box-shadow: var(--ds-ring-accent);
+}
+
+.business-status-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--ds-accent-telegram);
+}
+
+.business-error-message {
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  background: var(--ds-surface-danger-subtle);
+  color: var(--ds-danger);
+}
+</style>

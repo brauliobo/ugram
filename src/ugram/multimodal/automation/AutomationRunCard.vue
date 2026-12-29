@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed} from 'vue';
 import DsBadge from '@/vue/common/DsBadge.vue';
 import DsTogglePill from '@/vue/common/DsTogglePill.vue';

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -9,6 +9,7 @@ import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityEditController, getCommunityEditChanges, getCommunityEditInitialState, getCommunityEditPermissions} from '@components/vueTabs/communityManagementModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true}, payload: {type: Object, required: true}, managers: {type: Object, required: true},
@@ -131,8 +132,16 @@ div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 
             label.input-field-label(for="community-edit-name") {{ t('Community.Name') }}
             input#community-edit-name.input-field-input(name="community-name" type="text" :maxlength="COMMUNITY_TITLE_MAX_LENGTH" required :disabled="!permissions.canEditInfo" v-model="title" data-testid="community-edit-name")
           .input-wrapper
-            textarea#community-edit-description.input-field-input(name="community-description" :maxlength="COMMUNITY_DESCRIPTION_MAX_LENGTH" :disabled="!permissions.canEditInfo" :aria-invalid="aboutInvalid" v-model="about" data-testid="community-edit-description")
-            label.input-field-label(for="community-edit-description") {{ t('DescriptionOptionalPlaceholder') }}
+            StandardTextarea(
+              input-id="community-edit-description"
+              name="community-description"
+              :label="t('DescriptionOptionalPlaceholder')"
+              :maxlength="COMMUNITY_DESCRIPTION_MAX_LENGTH"
+              :disabled="!permissions.canEditInfo"
+              :aria-invalid="aboutInvalid"
+              input-test-id="community-edit-description"
+              v-model="about"
+            )
     section.sidebar-left-section-container(v-if="permissions.canManageChats")
       .sidebar-left-section
         .sidebar-left-section-name {{ t('Community.WhoCanAddChats') }}

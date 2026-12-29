@@ -27,7 +27,7 @@ describe('live stream topbar native boundary', () => {
     const controller = read('components/chat/topbarLive/controller.js');
     expect(container).toContain('mode: VueRegionMode.PURE_VAPOR');
     expect(`${container}\n${surface}\n${controller}`).not.toMatch(/solid-js|solid-js\/web|createSignal|createEffect|createMemo|createResource/);
-    expect(surface).toMatch(/^<script setup vapor>/);
+    expect(surface).toMatch(/^<script setup>/);
   });
 
   it('provides the live host through the plate render slot', () => {

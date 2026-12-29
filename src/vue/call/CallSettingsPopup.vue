@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import {getIconContent} from '@components/icon';
@@ -322,7 +322,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
             )
               .row-title-row.row-row
                 .row-title {{ t(isRecording ? 'CallSettings.StopRecording' : 'CallSettings.StartRecording') }}
-              span.row-icon.tgico(aria-hidden="true") {{ getIconContent(isRecording ? 'stop' : 'record') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent(isRecording ? 'stop' : 'radioon') }}
             button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
               v-if="isScheduled"
               type="button"
@@ -332,7 +332,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
             )
               .row-title-row.row-row
                 .row-title {{ t(isScheduleSubscribed ? 'CallSettings.UnsubscribeScheduled' : 'CallSettings.SubscribeScheduled') }}
-              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('notifications') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent(isScheduleSubscribed ? 'mute' : 'unmute') }}
             button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
               v-if="isScheduled"
               type="button"
@@ -361,7 +361,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
             )
               .row-title-row.row-row
                 .row-title {{ t(isScheduleSubscribed ? 'CallSettings.UnsubscribeScheduled' : 'CallSettings.SubscribeScheduled') }}
-              span.row-icon.tgico(aria-hidden="true") {{ getIconContent('notifications') }}
+              span.row-icon.tgico(aria-hidden="true") {{ getIconContent(isScheduleSubscribed ? 'mute' : 'unmute') }}
 
   .call-settings-popup-section(data-testid="call-settings-devices-section")
     .sidebar-left-section-container

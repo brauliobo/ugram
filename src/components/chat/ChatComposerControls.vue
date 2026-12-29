@@ -1,11 +1,10 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
 import I18n from '@lib/langPack';
 import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
 import {observeResize} from '@components/resizeObserver';
 import {getMiddleware} from '@helpers/middleware';
-import styles from './chatComposerControls.module.scss';
+import DsIcon from '@/vue/common/DsIcon.vue';
 
 const props = defineProps({
   renderSelectedEffect: {type: Function, required: true},
@@ -45,25 +44,8 @@ let selectedEffectDispose;
 let selectedEffectPendingRender;
 let selectedEffectVersion = 0;
 
-const icons = Object.fromEntries([
-  'attach',
-  'attach_edit',
-  'close',
-  'smile',
-  'keyboard',
-  'logo',
-  'schedule',
-  'check',
-  'microphone_filled',
-  'recordround',
-  'forward_filled',
-  'ai_letters',
-  'ai_star1',
-  'ai_star2'
-].map((name) => [name, getIconContent(name)]));
-
-const attachmentIcon = computed(() => state.attachmentEditing ? icons.attach_edit : icons.attach);
-const emojiIcon = computed(() => state.emojiOpen ? icons.keyboard : icons.smile);
+const attachmentIconName = computed(() => state.attachmentEditing ? 'attach_edit' : 'attach');
+const emojiIconName = computed(() => state.emojiOpen ? 'keyboard' : 'smile');
 const attachmentLabel = computed(() => {
   languageVersion.value;
   return I18n.format(state.attachmentLoading ? 'Chat.Input.Attach.CancelLoading' : 'Chat.Input.Attach', true);
@@ -285,22 +267,21 @@ defineExpose({
 </script>
 
 <template lang="pug">
-div.new-message-wrapper.rows-wrapper-row(ref="root" data-testid="chat-composer-row" :class="styles.row")
-  button.btn-menu-toggle.btn-icon.attach-file(
+.new-message-wrapper.rows-wrapper-row.composer-row(ref="root" data-testid="chat-composer-row")
+  button.btn-menu-toggle.btn-icon.attach-file.composer-control.composer-attachment(
     ref="attach"
     type="button"
     data-testid="chat-composer-attach"
-    :class="[styles.control, styles.attachment, {[styles.loading]: state.attachmentLoading}]"
+    :class="{'is-loading': state.attachmentLoading}"
     :aria-label="attachmentLabel"
     :aria-busy="state.attachmentLoading"
     :aria-disabled="state.attachmentLoading"
     @click.capture="onAttachmentClick"
   )
-    span.button-icon.tgico(v-if="!state.attachmentLoading" aria-hidden="true") {{ attachmentIcon }}
-    span.button-icon.tgico(v-else aria-hidden="true") {{ icons.close }}
-    svg(
+    DsIcon.button-icon(v-if="!state.attachmentLoading" :name="attachmentIconName")
+    DsIcon.button-icon(v-else name="close")
+    svg.composer-loader(
       v-if="state.attachmentLoading"
-      :class="styles.loader"
       viewBox="0 0 44 44"
       role="progressbar"
       aria-hidden="true"
@@ -319,19 +300,19 @@ div.new-message-wrapper.rows-wrapper-row(ref="root" data-testid="chat-composer-r
         stroke-linecap="round"
         :stroke-dasharray="`${normalizedProgress * 113.1} 113.1`"
       )
-  span(ref="content" :class="styles.content")
-  button.btn-icon.toggle-emoticons(
+  span.composer-content(ref="content")
+  button.btn-icon.toggle-emoticons.composer-control(
     v-if="showEmoji"
     ref="emoji"
     type="button"
     data-testid="chat-composer-emoji"
-    :class="[styles.control, {active: state.emojiOpen}]"
+    :class="{active: state.emojiOpen}"
     :disabled="state.emojiDisabled"
     :aria-disabled="state.emojiDisabled"
     :aria-expanded="state.emojiOpen"
     :aria-label="emojiLabel"
   )
-    span.button-icon.tgico(aria-hidden="true") {{ emojiIcon }}
+    DsIcon.button-icon(:name="emojiIconName")
   button.chat-input-ai-editor-button.btn-icon(
     v-if="showAiEditor"
     type="button"
@@ -342,29 +323,76 @@ div.new-message-wrapper.rows-wrapper-row(ref="root" data-testid="chat-composer-r
     @click="onAiEditorClick"
   )
     span.overlayed-icon.chat-input-ai-editor-button__icon(aria-hidden="true")
-      span.tgico {{ icons.ai_letters }}
-      span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1 {{ icons.ai_star1 }}
-      span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2 {{ icons.ai_star2 }}
-  div.btn-send-container(ref="sendContainer" data-testid="chat-composer-send-container")
-    div.btn-send-effect-container(
+      DsIcon(name="ai_letters")
+      DsIcon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1(name="ai_star1")
+      DsIcon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2(name="ai_star2")
+  .btn-send-container(ref="sendContainer" data-testid="chat-composer-send-container")
+    .btn-send-effect-container(
       ref="selectedEffectContainer"
       data-testid="chat-composer-selected-effect"
       :class="{'is-visible': !!selectedEffect}"
     )
-    button.btn-icon.btn-circle.btn-send.animated-button-icon(
+    button.btn-icon.btn-circle.btn-send.animated-button-icon.composer-control(
       ref="send"
       type="button"
       data-testid="chat-composer-send"
-      :class="[styles.control, state.sendMode, {disabled: state.sendDisabled}]"
+      :class="[state.sendMode, {disabled: state.sendDisabled}]"
       :disabled="state.sendDisabled"
       :aria-disabled="state.sendDisabled"
       :aria-label="sendLabel"
       :data-mode="state.sendMode"
     )
-      span.animated-button-icon-icon.btn-send-icon-send.tgico(aria-hidden="true") {{ icons.logo }}
-      span.animated-button-icon-icon.btn-send-icon-schedule.tgico(aria-hidden="true") {{ icons.schedule }}
-      span.animated-button-icon-icon.btn-send-icon-edit.tgico(aria-hidden="true") {{ icons.check }}
-      span.animated-button-icon-icon.btn-send-icon-record.tgico(aria-hidden="true") {{ icons.microphone_filled }}
-      span.animated-button-icon-icon.btn-send-icon-record-video.tgico(aria-hidden="true") {{ icons.recordround }}
-      span.animated-button-icon-icon.btn-send-icon-forward.tgico(aria-hidden="true") {{ icons.forward_filled }}
+      DsIcon.animated-button-icon-icon.btn-send-icon-send(name="logo")
+      DsIcon.animated-button-icon-icon.btn-send-icon-schedule(name="schedule")
+      DsIcon.animated-button-icon-icon.btn-send-icon-edit(name="check")
+      DsIcon.animated-button-icon-icon.btn-send-icon-record(name="microphone_filled")
+      DsIcon.animated-button-icon-icon.btn-send-icon-record-video(name="recordround")
+      DsIcon.animated-button-icon-icon.btn-send-icon-forward(name="forward_filled")
 </template>
+
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
+
+.composer-row {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:global(html.is-rtl) .composer-row {
+  flex-direction: row;
+}
+
+.composer-content {
+  display: contents;
+}
+
+.composer-control {
+  min-width: var(--ds-space-10);
+  min-height: var(--ds-space-10);
+}
+
+.composer-attachment {
+  position: relative;
+  overflow: hidden;
+
+  &.is-loading {
+    cursor: progress;
+  }
+}
+
+.composer-loader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+@media (max-width: bp.$mobile-max) {
+  .composer-control {
+    min-width: var(--ds-space-11);
+    min-height: var(--ds-space-11);
+  }
+}
+</style>

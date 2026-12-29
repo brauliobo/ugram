@@ -17,7 +17,7 @@ describe('RTMP admin stream native boundary', () => {
     const surface = read('components/rtmp/AdminStreamPopup.vue');
     const data = read('components/rtmp/RtmpData.vue');
     const model = read('components/rtmp/adminStreamModel.js');
-    expect(surface).toMatch(/^<script setup vapor>/);
+    expect(surface).toMatch(/^<script setup>/);
     expect(`${surface}\n${data}\n${model}`).not.toMatch(/solid-js|solid-js\/web|createSignal|onMount\(/);
     expect(surface).toContain('rtmp-player-empty');
     expect(data).toContain('rtmp-data-row-item-show');

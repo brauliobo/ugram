@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createTwoFactorPasswordController, isTwoFactorPasswordNew, validateTwoFactorPassword} from '@components/vueTabs/twoFactorAuthModel';

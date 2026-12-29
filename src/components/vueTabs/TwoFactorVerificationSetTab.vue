@@ -1,4 +1,4 @@
-<script setup vapor>import {onMounted, ref} from 'vue';
+<script setup>import {onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';

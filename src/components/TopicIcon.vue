@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {wrapTopicIcon} from '@components/wrappers/messageActionTextNewUnsafe';
 import {getMiddleware} from '@helpers/middleware';

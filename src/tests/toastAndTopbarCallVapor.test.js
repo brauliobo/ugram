@@ -232,7 +232,7 @@ describe('Wave 1E Pure Vue 3.6 Vapor + Pug migration', () => {
     for(const [path, id] of sfcs) {
       const {descriptor, errors, script, template, source} = compileVaporSfc(path, id);
       expect(errors).toEqual([]);
-      expect(descriptor.vapor).toBe(true);
+      expect(Boolean(descriptor.scriptSetup)).toBe(true);
       expect(descriptor.template.lang).toBe('pug');
       expect(script.content).toContain('__vapor: true');
       expect(template.errors).toEqual([]);

@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted, onUnmounted, ref} from 'vue';
 import {STATE_INIT} from '@config/state';
 import {putPreloader} from '@components/putPreloader';

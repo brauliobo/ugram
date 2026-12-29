@@ -1,7 +1,8 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
+import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -141,12 +142,14 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
   .sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content
-        label.row.row-with-padding
+        .row.row-with-padding
           .row-title-row.row-row
             .row-title {{ t('EditInvitation.ExpiryDate') }}
-          input.input-field-input.edit-chat-invite-link-expiry(
+          StandardDateTimeInput(
             type="datetime-local"
-            data-testid="edit-chat-invite-link-expiry"
+            input-test-id="edit-chat-invite-link-expiry"
+            input-class="edit-chat-invite-link-expiry"
+            :aria-label="t('EditInvitation.ExpiryDate')"
             v-model="expiration"
           )
         label.row.row-with-padding

@@ -1,11 +1,10 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 import {
   applyStarGiftBackdropStyle,
   renderStarGiftBackdropCanvas
 } from '@components/stargifts/stargiftBackdropNative';
-import styles from '@components/stargifts/stargiftBackdrop.module.scss';
 
 const props = defineProps({
   backdrop: {type: Object, default: undefined},
@@ -53,6 +52,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div(ref="root" :class="[styles.wrap, props.class]" data-testid="stargift-backdrop")
-  div(:class="[styles.halo, props.small && styles.haloSmall]")
+.stargift-backdrop(ref="root" :class="props.class" data-testid="stargift-backdrop")
+  .stargift-backdrop__halo(:class="{'is-small': props.small}")
 </template>
+
+<style scoped>
+.stargift-backdrop {
+  background-color: var(--stargift-backdrop-edge-color);
+  transition-property: background-color;
+  transition-duration: var(--ds-duration-2xl);
+  transition-timing-function: ease-in-out;
+  overflow: hidden;
+}
+
+.stargift-backdrop__halo {
+  width: var(--ds-size-400);
+  height: var(--ds-size-400);
+  position: absolute;
+  left: var(--ds-pct-50);
+  transform: translateX(var(--ds-pct-neg-50));
+  top: var(--stargift-backdrop-offset-y);
+  transition-property: --stargift-backdrop-edge-color, --stargift-backdrop-center-color;
+  transition-duration: var(--ds-duration-2xl);
+  transition-timing-function: ease-in-out;
+  background: radial-gradient(var(--stargift-backdrop-center-color) 0%, var(--stargift-backdrop-edge-color) var(--ds-pct-50));
+}
+
+.stargift-backdrop__halo.is-small {
+  width: var(--ds-size-200);
+  height: var(--ds-size-200);
+}
+</style>

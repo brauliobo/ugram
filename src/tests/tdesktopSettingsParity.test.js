@@ -163,7 +163,7 @@ describe('tdesktop Settings parity & default typography', () => {
       const source = readRepoFile(relPath);
       const {descriptor, errors} = parse(source, {filename: relPath});
       expect(errors, relPath).toEqual([]);
-      expect(descriptor.vapor, `${relPath} must use <script setup vapor>`).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), `${relPath} must use <script setup>`).toBe(true);
       expect(descriptor.template?.lang, `${relPath} must use Pug`).toBe('pug');
 
       const script = compileScript(descriptor, {id: relPath, vapor: true});

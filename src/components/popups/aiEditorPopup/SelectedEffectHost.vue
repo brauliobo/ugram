@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, shallowRef, watch} from 'vue';
 import {getMiddleware} from '@helpers/middleware';
 

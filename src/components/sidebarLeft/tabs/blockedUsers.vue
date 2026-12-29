@@ -1,4 +1,4 @@
-<script setup vapor>import {onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
 import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';

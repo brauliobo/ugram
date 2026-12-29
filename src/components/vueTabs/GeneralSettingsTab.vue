@@ -1,7 +1,9 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import InterfaceScaleControl from '@components/vueTabs/InterfaceScaleControl.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
+import StandardSelect from '@/vue/common/StandardSelect.vue';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import eachMinute from '@helpers/eachMinute';
@@ -77,6 +79,11 @@ const currentFontFamilyLabel = computed(() => {
   const opt = GENERAL_FONT_FAMILIES.find((item) => item.value === currentFontFamily.value);
   return opt ? t(opt.langKey) : '';
 });
+
+const fontFamilyOptions = computed(() => GENERAL_FONT_FAMILIES.map((option) => ({
+  value: option.value,
+  label: t(option.langKey)
+})));
 
 async function selectNameColor(colorId) {
   selectedNameColorId.value = colorId;
@@ -179,8 +186,8 @@ function isThemeCardSelected(cardValue) {
   return settings.value?.theme === cardValue;
 }
 
-function onFontFamilyChange(event) {
-  setSetting(['fontFamily'], event.currentTarget.value);
+function onFontFamilyChange(value) {
+  setSetting(['fontFamily'], value);
 }
 
 function timePreview(format) {
@@ -237,20 +244,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.Themes') }}
           form.general-theme-cards(role="radiogroup" :aria-label="t('Settings.Themes')")
-            label.theme-card(
+            StandardRadio.theme-card(
               v-for="card in GENERAL_THEME_CARDS"
               :key="card.value"
               :class="[card.previewClass, {'theme-card--selected': isThemeCardSelected(card.value)}]"
               :data-testid="card.testId"
+              name="general-theme"
+              :value="card.value"
+              :checked="isThemeCardSelected(card.value)"
+              :aria-label="t(card.langKey)"
+              input-class="theme-card__input"
+              :hide-indicator="true"
+              @change="setThemeVariant(card.value)"
             )
-              input.theme-card__input(
-                type="radio"
-                name="general-theme"
-                :value="card.value"
-                :checked="isThemeCardSelected(card.value)"
-                :aria-label="t(card.langKey)"
-                @change="setThemeVariant(card.value)"
-              )
               .theme-card__preview
                 .theme-card__bubble.theme-card__bubble--in
                 .theme-card__bubble.theme-card__bubble--out
@@ -348,20 +354,19 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             span.row-icon.tgico.darkmode {{ getIconContent('darkmode') }}
           .general-inline-panel(v-if="autoNightExpanded")
             .general-segmented(role="radiogroup" :aria-label="t('Settings.AutoNightMode')")
-              label.general-segmented__option(
+              StandardRadio.general-segmented__option(
                 v-for="option in GENERAL_AUTO_NIGHT_OPTIONS"
                 :key="option.value"
                 :class="{'general-segmented__option--active': autoNightMode === option.value}"
                 :data-testid="option.testId"
+                name="general-auto-night"
+                :value="option.value"
+                :checked="autoNightMode === option.value"
+                :aria-label="t(option.langKey)"
+                input-class="general-segmented__input"
+                :hide-indicator="true"
+                @change="setAutoNightMode(option.value)"
               )
-                input.general-segmented__input(
-                  type="radio"
-                  name="general-auto-night"
-                  :value="option.value"
-                  :checked="autoNightMode === option.value"
-                  :aria-label="t(option.langKey)"
-                  @change="setAutoNightMode(option.value)"
-                )
                 span {{ t(option.langKey) }}
 
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
@@ -376,13 +381,15 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               .row-title.row-title-right.general-row-value {{ currentFontFamilyLabel }}
             span.row-icon.tgico.fontframe {{ getIconContent('fontframe') }}
           .general-inline-panel(v-show="fontFamilyExpanded")
-            select#general-font-family-select.general-select(
-              data-testid="general-font-family"
-              :value="currentFontFamily"
+            StandardSelect(
+              id="general-font-family-select"
+              select-test-id="general-font-family"
+              :model-value="currentFontFamily"
+              :options="fontFamilyOptions"
               :aria-label="t('Settings.FontFamily')"
+              compact
               @change="onFontFamilyChange"
             )
-              option(v-for="option in GENERAL_FONT_FAMILIES" :key="option.value" :value="option.value") {{ t(option.langKey) }}
 
   .sidebar-left-section-container(data-testid="general-settings-wallpaper")
     .sidebar-left
@@ -810,18 +817,5 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
   width: var(--ds-space-px);
   height: var(--ds-space-px);
   pointer-events: none;
-}
-
-.general-select {
-  min-width: var(--ds-select-min-width);
-  height: var(--ds-control-xl);
-  padding-inline: var(--ds-space-2-5);
-  border-radius: var(--ds-radius-md);
-  border: var(--ds-border-subtle-line);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  cursor: pointer;
 }
 </style>

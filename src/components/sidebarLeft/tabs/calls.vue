@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createManagerAccess} from '@/vue/adapters';
 import RecentCallsList from '@components/sidebarLeft/tabs/RecentCallsList.vue';

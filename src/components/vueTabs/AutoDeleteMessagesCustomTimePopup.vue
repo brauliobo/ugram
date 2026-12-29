@@ -1,4 +1,4 @@
-<script setup vapor>import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup>import {computed, onBeforeUnmount, ref} from 'vue';
 import AutoDeleteDurationWheel from '@components/vueTabs/AutoDeleteDurationWheel.vue';
 import {createCustomAutoDeleteOptions, getAutoDeleteOptionLabel} from '@components/vueTabs/autoDeleteMessagesModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';

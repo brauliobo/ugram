@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted, shallowRef} from 'vue';
 
 const props = defineProps({render: {type: Function, required: true}});

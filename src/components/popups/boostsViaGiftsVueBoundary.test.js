@@ -21,7 +21,7 @@ describe('boost giveaway popup compatibility boundary', () => {
     const surface = read('BoostsViaGiftsPopup.vue');
     expect(wrapper).toContain('BoostsViaGiftsController');
     expect(controller).toContain('PURE_VAPOR');
-    expect(surface).toContain('<script setup vapor>');
+    expect(surface).toContain('<script setup>');
     expect(surface).toContain('<template lang="pug">');
     for(const source of [wrapper, controller, surface]) {
       expect(source).not.toContain('PopupElement');

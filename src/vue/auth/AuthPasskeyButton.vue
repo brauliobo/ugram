@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {onMounted, onUnmounted, ref} from 'vue';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import AccountController from '@lib/accounts/accountController';

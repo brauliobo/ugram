@@ -24,6 +24,6 @@ describe('topbar call visibility', () => {
     expect(topbarCallSource).toContain("import {mountVueRegion} from '@/vue'");
     expect(topbarCallSource).toContain('mountVueRegion({');
     expect(topbarCallSource).not.toMatch(/\bmountVue\s*\(|createApp|vaporInteropPlugin/);
-    expect(plateSource).toContain('<script setup vapor>');
+    expect(plateSource).toContain('<script setup>');
   });
 });

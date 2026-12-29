@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
@@ -14,6 +14,7 @@ import {
 } from '@components/vueTabs/editBotModel';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -209,17 +210,16 @@ onBeforeUnmount(() => {
               )
               .input-field-border
               label(for="edit-bot-name") {{ t('EditProfile.FirstNameLabel') }}
-            .input-field
-              textarea#edit-bot-about.input-field-input(
-                name="bio"
-                autocomplete="off"
-                rows="2"
-                :maxlength="data.bioMaxLength"
-                data-testid="edit-bot-about"
-                v-model="about"
-              )
-              .input-field-border
-              label(for="edit-bot-about") {{ t('DescriptionPlaceholder') }}
+            StandardTextarea(
+              input-id="edit-bot-about"
+              name="bio"
+              autocomplete="off"
+              :rows="2"
+              :maxlength="data.bioMaxLength"
+              :label="t('DescriptionPlaceholder')"
+              input-test-id="edit-bot-about"
+              v-model="about"
+            )
     section.sidebar-left-section-container
       .sidebar-left-section
         .sidebar-left-section-content
