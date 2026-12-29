@@ -80,18 +80,13 @@
 
   &-block {
     --additional-height: var(--ds-space-2);
-    // --padding-horizontal: .5rem;
-    // --reaction-size: 1.0625rem;
-    --reaction-size: var(--ds-space-5-5);
-    --reaction-offset: calc(var(--ds-space-2-25) * -1);
+    --reaction-size: var(--ds-space-4-5);
+    --reaction-offset: calc(var(--ds-space-1-75) * -1);
     --background-color: var(--message-highlighting-color);
     --counter-color: #fff;
     --reaction-total-size: calc(var(--reaction-size) + var(--additional-height));
-    border-radius: var(--reaction-total-size);
-    // padding: 0 .375rem 0 .625rem;
-    // padding: 0 var(--padding-horizontal) 0 calc(var(--padding-horizontal) + var(--reaction-size));
-    // padding: 0 var(--padding-horizontal);
-    padding: 0 var(--ds-space-2);
+    border-radius: var(--ds-radius-pill);
+    padding-inline: var(--ds-space-1-25) var(--ds-space-1-75);
     background-color: var(--background-color);
     color: var(--counter-color);
 
@@ -156,10 +151,9 @@
 
     .stacked-avatars {
       --border-color: transparent;
-      --border-size: var(--ds-space-0-5);
-      --margin-right: calc(var(--ds-space-3-5) * -1);
-      margin-inline-start: var(--ds-space-0-5);
-      // margin-right: .0625rem;
+      --border-size: var(--ds-space-px);
+      --margin-right: calc(var(--ds-space-1-75) * -1);
+      margin-inline-start: var(--ds-space-0-75);
     }
 
     &.is-paid {
@@ -180,9 +174,9 @@
       }
 
       .reaction-sticker-activate {
-        width: var(--ds-space-16);
-        height: var(--ds-space-16);
-        inset: calc(var(--ds-space-5) * -1);
+        width: var(--ds-space-14);
+        height: var(--ds-space-14);
+        inset: calc(var(--ds-space-4-5) * -1);
         z-index: 2;
       }
 
@@ -208,11 +202,11 @@
   }
 
   &-block &-counter {
-    font-size: var(--ds-text-md) !important;
+    font-size: var(--ds-text-sm) !important;
     font-weight: var(--font-weight-bold);
     margin-block: 0;
-    margin-inline: var(--ds-space-1-5) var(--ds-space-px);
-    line-height: var(--ds-leading-snug);
+    margin-inline: var(--ds-space-0-75) 0;
+    line-height: var(--ds-leading-tight);
     position: relative;
   }
 
@@ -230,15 +224,15 @@
   }
 
   &-tag {
-    --additional-height: var(--ds-space-2-5);
-    --reaction-size: var(--ds-space-5);
-    --reaction-offset: calc(var(--ds-space-2-25) * -1);
+    --additional-height: var(--ds-space-2);
+    --reaction-size: var(--ds-space-4-5);
+    --reaction-offset: calc(var(--ds-space-1-75) * -1);
     --reaction-total-size: calc(var(--reaction-size) + var(--additional-height));
     --counter-color: #9BA0A5;
     --background-color: var(--old-input-background-color);
     --dot-color: rgba(155, 160, 165, .4);
-    min-width: var(--ds-space-10-5);
-    padding-inline: var(--ds-space-1-5);
+    min-width: var(--ds-space-9-5);
+    padding-inline: var(--ds-space-1-25);
 
     &.is-chosen {
       &.forwards {
@@ -272,8 +266,8 @@
       position: absolute;
       top: 0;
       inset-inline-end: 0;
-      width: var(--ds-space-10-5);
-      height: var(--ds-space-7-5);
+      width: var(--ds-space-9-5);
+      height: var(--reaction-total-size);
       fill: var(--background-color);
 
       // &-circle {
@@ -284,8 +278,8 @@
     &-dot {
       position: relative;
       margin-left: var(--ds-space-1);
-      width: var(--ds-space-1-5);
-      height: var(--ds-space-1-5);
+      width: var(--ds-space-1-25);
+      height: var(--ds-space-1-25);
       background-color: var(--dot-color);
       border-radius: 50%;
       order: 999;
@@ -295,8 +289,7 @@
       position: absolute;
       inset: 0;
       background-color: var(--background-color);
-      border-radius: inherit;
-      margin-inline-end: var(--ds-space-4-5);
+      margin-inline-end: var(--ds-space-4);
       border-radius: var(--ds-radius-sm);
     }
 
@@ -314,7 +307,7 @@
       opacity: 1 !important;
 
       .reaction-sticker-icon {
-        font-size: var(--ds-text-2xl);
+        font-size: var(--ds-text-xl-lg);
       }
     }
 
@@ -324,10 +317,10 @@
   }
 
   &-tag &-counter {
-    font-size: var(--type-body-size) !important;
+    font-size: var(--ds-text-xs) !important;
     font-weight: var(--font-weight-bold);
-    margin-inline: var(--ds-space-1) var(--ds-space-px);
-    line-height: var(--ds-leading-message);
+    margin-inline: var(--ds-space-0-75) var(--ds-space-px);
+    line-height: var(--ds-leading-tight);
     position: relative;
     color: var(--counter-color);
     pointer-events: none;

@@ -408,13 +408,27 @@ export const BubblesPeerSetupMixin = {
               // ! sometimes there can be no bubble
               if(bubble) {
                   const lastBubble = this.getLastBubble();
-                  const position = followingUnread ? 'start' : (!isJump && !isTarget && lastBubble === bubble ? 'end' : 'center');
+                  let unreadFitsInViewport = false;
+                  if(followingUnread && this.scrollable.loadedAll.bottom && lastBubble) {
+                      const bubbleRect = bubble.getBoundingClientRect?.();
+                      const lastRect = lastBubble.getBoundingClientRect?.();
+                      const viewportHeight = this.chat.bubblesViewport?.getBoundingClientRect?.()?.height || 0;
+                      if(bubbleRect && lastRect && viewportHeight > 0 && (lastRect.bottom - bubbleRect.top) <= Math.max(0, viewportHeight - 48)) {
+                          unreadFitsInViewport = true;
+                      }
+                  }
+                  const position = unreadFitsInViewport ?
+                      'end' :
+                      (followingUnread ? 'start' : (!isJump && !isTarget && lastBubble === bubble ? 'end' : 'center'));
                   const willHighlight = !followingUnread && isTarget && foundTarget;
-                  if(position === 'end' && lastBubble === bubble && samePeer) {
+                  if(unreadFitsInViewport && !samePeer) {
+                      scrollable.setScrollPositionSilently(99999);
+                  }
+                  else if(position === 'end' && (lastBubble === bubble || unreadFitsInViewport) && samePeer) {
                       promise = this.scrollToEnd();
                   }
                   else {
-                      promise = this.scrollToBubble(bubble, position, !samePeer ? FocusDirection.Static : undefined, undefined, willHighlight ? highlight : undefined);
+                      promise = this.scrollToBubble(unreadFitsInViewport ? lastBubble : bubble, position, !samePeer ? FocusDirection.Static : undefined, undefined, willHighlight ? highlight : undefined);
                   }
                   if(willHighlight) {
                       // * after the scroll settles, see the same-peer branch above

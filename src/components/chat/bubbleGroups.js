@@ -498,6 +498,9 @@ export default class BubbleGroups {
         if (((_c = item1.message) === null || _c === void 0 ? void 0 : _c._) === 'message' && ((_d = item1.message) === null || _d === void 0 ? void 0 : _d.suggested_post) ||
             ((_e = item2.message) === null || _e === void 0 ? void 0 : _e._) === 'message' && ((_f = item2.message) === null || _f === void 0 ? void 0 : _f.suggested_post))
             return false;
+        if(item1.message?.pFlags?.post || item2.message?.pFlags?.post) {
+            return false;
+        }
         const isOut1 = this.chat.isOutMessage(item1.message);
         return item2.fromId === item1.fromId &&
             // * keep guest-chat messages from different visitors in separate groups (own avatar + "for <visitor>")

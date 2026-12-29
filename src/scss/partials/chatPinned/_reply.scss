@@ -107,7 +107,7 @@
 .reply {
   --font-size: var(--type-caption-size);
   --custom-emoji-size: calc(var(--font-size) + var(--ds-space-1));
-  --line-height: calc(var(--font-size) + var(--ds-leading-tight));
+  --line-height: calc(var(--font-size) + var(--ds-space-1));
   cursor: pointer;
   display: flex;
   align-items: center;

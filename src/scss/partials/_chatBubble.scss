@@ -469,7 +469,7 @@
       height: var(--ds-space-3-5);
       margin-inline-start: var(--ds-space-1-5);
       padding: var(--ds-space-px) var(--ds-space-1);
-      font-size: calc(var(--messages-text-size) - var(--ds-text-2xs));
+      font-size: var(--ds-text-2xs);
       // line-height: 15px;
       pointer-events: all;
       cursor: pointer;

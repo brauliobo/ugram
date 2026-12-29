@@ -61,7 +61,7 @@
     padding: var(--ds-space-1) var(--ds-space-2-5);
     // padding: .1875rem .5rem;
     // line-height: var(--line-height);
-    line-height: calc(var(--messages-service-text-size) + var(--ds-leading-tight));
+    line-height: calc(var(--messages-service-text-size) + var(--ds-space-1-25));
     // line-height: normal;
     border-radius: inherit;
     user-select: none;

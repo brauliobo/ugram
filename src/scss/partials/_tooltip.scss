@@ -4,7 +4,7 @@
   position: fixed;
   padding: var(--ds-space-2) var(--ds-space-4);
   font-size: var(--type-secondary-size);
-  line-height: calc(var(--type-secondary-size) + var(--ds-leading-tight));
+  line-height: calc(var(--type-secondary-size) + var(--ds-space-1-25));
   color: #fff;
   z-index: 5;
   word-break: break-word;
@@ -71,7 +71,7 @@
 
   &-text {
     font-size: var(--type-caption-size);
-    line-height: calc(var(--type-caption-size) + var(--ds-leading-tight));
+    line-height: calc(var(--type-caption-size) + var(--ds-space-0-5));
   }
 
   &-with-icon &-text {

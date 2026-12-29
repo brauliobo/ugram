@@ -12,8 +12,8 @@ export var ReactionLayoutType;
 
 export const REACTIONS_SIZE = {
   [ReactionLayoutType.Inline]: 14,
-  [ReactionLayoutType.Block]: 22,
-  [ReactionLayoutType.Tag]: 22
+  [ReactionLayoutType.Block]: 18,
+  [ReactionLayoutType.Tag]: 18
 };
 
 export const REACTIONS_DISPLAY_COUNTER_AT = {

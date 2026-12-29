@@ -357,7 +357,7 @@ export default class ReactionElement extends HTMLElement {
     }
     if(!this.stackedAvatars) {
       this.stackedAvatars = new StackedAvatars({
-        avatarSize: 24,
+        avatarSize: 20,
         middleware: this.middleware
       });
       this.append(this.stackedAvatars.container);
@@ -385,7 +385,7 @@ export default class ReactionElement extends HTMLElement {
     if(this.type === ReactionLayoutType.Inline) {
       add = 14;
     } else if(this.type === ReactionLayoutType.Block || this.type === ReactionLayoutType.Tag) {
-      add = 18;
+      add = 14;
     }
     return ReactionElement?.fireAroundAnimation({
       waitPromise,

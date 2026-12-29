@@ -42,6 +42,10 @@ html.ugram-ux-streamer {
   opacity: 0.62;
 }
 
+.bubble.has-ugram-edit .time-edited {
+  display: none;
+}
+
 .time-ugram-history {
   display: inline-flex;
   align-items: center;

@@ -89,7 +89,7 @@
     text-align: center;
     padding: 0 var(--ds-space-4);
     max-width: 100%;
-    line-height: calc(var(--font-size) + var(--ds-leading-tight));
+    line-height: calc(var(--font-size) + var(--ds-space-1));
     white-space: pre-wrap;
     word-break: break-word;
     max-width: var(--ds-size-240);
@@ -124,7 +124,7 @@
         bottom: 0;
         z-index: 1;
         font-weight: var(--font-weight-bold);
-        font-size: calc(var(--font-size) - var(--ds-text-2xs));
+        font-size: calc(var(--font-size) - var(--ds-space-0-5));
 
         &-stars {
           background-color: #ffbc2e;

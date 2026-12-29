@@ -305,6 +305,9 @@ export function applyUgramHistoryBadge(bubble, timeSpan, summary, context) {
         }
     }
     bubble.classList.add('has-ugram-history');
+    if(summary.edits && !summary.deletions) {
+        bubble.classList.add('has-ugram-edit');
+    }
     if(summary.deletions) {
         bubble.classList.add('has-ugram-deletion', 'is-ugram-deleted');
         ensureCollapsedBubbleBar(bubble, 'deleted', context?.message);

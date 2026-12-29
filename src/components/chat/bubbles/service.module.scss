@@ -13,7 +13,7 @@
   background-color: var(--message-highlighting-color);
   font-size: var(--messages-service-text-size);
   padding: var(--ds-space-1) var(--ds-space-2-5);
-  line-height: calc(var(--messages-service-text-size) + var(--ds-leading-tight));
+  line-height: calc(var(--messages-service-text-size) + var(--ds-space-1-25));
   border-radius: var(--ds-radius-pill);
   display: flex;
   align-items: center;
@@ -30,7 +30,7 @@
   padding: var(--ds-space-1) var(--ds-space-2-5);
   color: #fff;
   font-size: var(--messages-service-text-size);
-  line-height: calc(var(--messages-service-text-size) + var(--ds-leading-tight));
+  line-height: calc(var(--messages-service-text-size) + var(--ds-space-1-25));
   text-align: center;
   text-wrap: balance;
 

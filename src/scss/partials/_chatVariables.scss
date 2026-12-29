@@ -9,8 +9,8 @@ $input-half-transition-time: math.div($input-transition-time, 2);
 $background-transition-time: 0.05s;
 $background-transition-total-time: #{$input-transition-time - $background-transition-time};
 
-$bubble-margin: .125rem;
-$bubble-margin-big: .375rem;
+$bubble-margin: .1875rem;
+$bubble-margin-big: .5rem;
 $bubble-overflow: math.max(math.div($bubble-margin-big, 8), .0625rem);
 $bubble-overflow-big: math.div($bubble-margin-big, 2);
 $reply-markup-margin-top: .0625rem;

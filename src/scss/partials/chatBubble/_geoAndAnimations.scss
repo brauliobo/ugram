@@ -186,7 +186,7 @@
       justify-content: center;
       color: var(--message-primary-color);
       font-weight: var(--font-weight-bold);
-      font-size: calc(var(--messages-text-size) - var(--ds-text-2xs));
+      font-size: calc(var(--messages-text-size) - var(--ds-space-0-75));
       white-space: nowrap;
 
       &-svg {

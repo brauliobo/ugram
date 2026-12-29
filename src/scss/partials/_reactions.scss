@@ -16,8 +16,8 @@ html.no-touch:not(.is-safari) .btn-menu-reactions-reaction.is-hovered .btn-menu-
   user-select: none;
 
   &-like-block {
-    --margin-vertical: var(--ds-space-1-5);
-    --margin-horizontal: var(--ds-space-1-5);
+    --margin-vertical: var(--ds-space-1);
+    --margin-horizontal: var(--ds-space-1);
     display: flex;
     flex-wrap: wrap;
     margin-top: calc(var(--margin-vertical) / -2);

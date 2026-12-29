@@ -89,7 +89,7 @@
 
     &-sending-status {
       order: 5;
-      font-size: calc(var(--messages-text-size) + var(--ds-text-2xs));
+      font-size: calc(var(--messages-text-size) + var(--ds-space-0-75));
       //vertical-align: middle;
       // margin-left: 1px;
       line-height: var(--messages-time-text-size); // of message
@@ -266,12 +266,12 @@
       // * same as .iconVolume
       order: 1;
       padding: 0 var(--ds-space-px) 0 var(--ds-space-0-5);
-      font-size: calc(var(--messages-time-text-size) + var(--ds-text-2xs));
+      font-size: calc(var(--messages-time-text-size) + var(--ds-space-2));
       color: #fff;
     }
 
     &.is-error .video-time-icon {
-      font-size: calc(var(--messages-time-text-size) + var(--ds-text-2xs));
+      font-size: calc(var(--messages-time-text-size) + var(--ds-space-1));
       padding: 0;
       margin-inline-start: var(--ds-space-px);
     }
