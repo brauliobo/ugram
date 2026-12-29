@@ -174,6 +174,6 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
 
 .sticker-set-sticker:hover,
 .sticker-set-sticker:focus-visible {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 </style>

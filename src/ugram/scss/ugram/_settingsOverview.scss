@@ -31,7 +31,7 @@ html.is-ugram-ux-swift {
       &:hover,
       &:focus-visible {
         color: var(--primary-color);
-        background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+        background: var(--ugram-ux-shell-hover-surface, var(--ds-hover-surface));
       }
 
       &.is-selected {
@@ -121,7 +121,7 @@ html.is-ugram-ux-swift {
 
   .settings-overview .row:hover,
   .settings-overview .row:focus-visible {
-    background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+    background: var(--ugram-ux-shell-hover-surface, var(--ds-hover-surface));
   }
 
   .settings-overview .settings-profile-host {

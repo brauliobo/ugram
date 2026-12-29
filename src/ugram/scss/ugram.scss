@@ -30,7 +30,7 @@ html.is-ugram-ux-swift {
   --sidebar-item-color: var(--secondary-text-color);
   --sidebar-item-selected-color: var(--primary-color);
   --sidebar-item-selected-background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
-  --sidebar-item-hover-background: var(--ugram-ux-shell-hover-surface, rgba(var(--primary-color-rgb), .08));
+  --sidebar-item-hover-background: var(--ugram-ux-shell-hover-surface, var(--ds-hover-surface));
 
   font-family: var(--ds-font-sans);
 
@@ -134,7 +134,7 @@ html.is-ugram-ux-swift {
 
     &:hover,
     &:focus-visible {
-      background-color: var(--light-secondary-text-color) !important;
+      background-color: var(--ds-hover-surface) !important;
       color: var(--primary-text-color) !important;
     }
   }

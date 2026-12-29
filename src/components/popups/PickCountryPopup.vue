@@ -147,9 +147,11 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 .pick-country-row {
   min-height: var(--ds-space-13);
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 
+  &:hover,
   &.is-active {
-    background: var(--light-secondary-text-color);
+    background: var(--ds-hover-surface);
   }
 
   label {

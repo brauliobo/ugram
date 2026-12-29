@@ -291,8 +291,10 @@ onBeforeUnmount(() => {
     border-radius: var(--ds-radius-lg);
     cursor: pointer;
 
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
     &:hover {
-      background: var(--light-secondary-text-color);
+      background: var(--ds-hover-surface);
     }
 
     input {

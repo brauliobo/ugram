@@ -200,7 +200,7 @@ Teleport(to="body")
 
 .sticker-set-preview__item:not(:disabled):hover,
 .sticker-set-preview__item:not(:disabled):focus-visible {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .sticker-set-preview__status {

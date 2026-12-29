@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
 }
 
 .folder-icon-picker__item:hover {
-  background: var(--ds-surface-hover);
+  background: var(--ds-hover-surface);
 }
 
 .folder-icon-picker__item.is-selected {

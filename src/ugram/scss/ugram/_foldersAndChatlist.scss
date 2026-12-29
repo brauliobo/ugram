@@ -14,13 +14,10 @@ html.is-ugram-ux-swift {
     min-height: var(--ds-space-14-5);
     margin: var(--ds-space-0-5) var(--ds-space-1);
     padding-block: var(--ds-space-1);
-    gap: var(--ds-space-0-5);
     border-radius: var(--ds-radius-lg);
     font-size: var(--ds-text-2xs);
-    line-height: var(--ds-leading-tight);
     font-weight: 500;
     letter-spacing: var(--ds-tracking-tight);
-    transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
   }
 
   #folders-sidebar .folders-sidebar__folder-item-name {
@@ -41,7 +38,6 @@ html.is-ugram-ux-swift {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1 !important;
-    box-shadow: 0 0 0 var(--ds-space-0-5) var(--folders-sidebar-surface);
   }
 
   #folders-sidebar .folders-sidebar__menu-button {
@@ -55,7 +51,6 @@ html.is-ugram-ux-swift {
   .chatlist-chat {
     border-radius: var(--ds-radius-lg);
     contain: layout style;
-    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
   }
 
   .chatlist-chat .message-time {

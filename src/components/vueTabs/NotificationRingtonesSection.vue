@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
 }
 
 .ringtone-row:hover {
-  background: var(--ds-surface-hover);
+  background: var(--ds-hover-surface);
 }
 
 .ringtone-row.is-selected {
@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
 }
 
 .ringtone-action-btn:hover {
-  background: var(--ds-surface-hover);
+  background: var(--ds-hover-surface);
   color: var(--ds-accent-telegram);
 }
 

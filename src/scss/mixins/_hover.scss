@@ -1,73 +1,62 @@
-@mixin hover($color: null, $property: null, $use-transition: false) {
-  @if $color {
-    @if $color == filled-gray {
-      $color: var(--light-filled-secondary-text-color);
-    } @else if $color == gray {
-      $color: var(--light-secondary-text-color);
-    } @else if $color == blue or $color == primary {
-      $color: var(--light-primary-color);
-    } @else if $color == red {
-      $color: var(--light-danger-color);
-    }
+@function resolve-hover-color($color) {
+  @if not $color {
+    @return null;
   }
+
+  @if $color == filled-gray or $color == gray {
+    @return var(--ds-hover-surface);
+  } @else if $color == chat {
+    @return var(--ds-hover-chat);
+  } @else if $color == blue or $color == primary {
+    @return var(--ds-hover-primary);
+  } @else if $color == red or $color == danger {
+    @return var(--ds-hover-danger);
+  }
+
+  @return $color;
+}
+
+@mixin -hover-declaration($color, $property, $use-transition) {
+  @if $property != null {
+    @if $use-transition {
+      transition: var(--ds-duration-md) #{$property};
+    }
+
+    #{$property}: $color;
+  }
+
+  @content;
+}
+
+@mixin hover($color: null, $property: null, $use-transition: false) {
+  $resolved-color: resolve-hover-color($color);
 
   html.no-touch &:hover,
   html.no-touch &:active {
-    @if $property != null {
-      @if $use-transition {
-        transition: .2s #{$property};
-      }
-
-      #{$property}: $color;
+    @include -hover-declaration($resolved-color, $property, $use-transition) {
+      @content;
     }
-
-
-    @content;
   }
 }
 
 @mixin hover-global($color: null, $property: null, $use-transition: false, $night: false) {
-  @if $color {
-    @if $color == filled-gray {
-      $color: var(--light-filled-secondary-text-color);
-    } @else if $color == gray {
-      $color: var(--light-secondary-text-color);
-    } @else if $color == blue or $color == primary {
-      $color: var(--light-primary-color);
-    } @else if $color == red {
-      $color: var(--light-danger-color);
-    }
-  }
+  $resolved-color: resolve-hover-color($color);
 
   @if $night {
     :global(html.no-touch.night) &:hover,
     :global(html.no-touch.night) &:active,
     :global(html.no-touch) :global(.night) &:hover,
     :global(html.no-touch) :global(.night) &:active {
-      @if $property != null {
-        @if $use-transition {
-          transition: .2s #{$property};
-        }
-
-        #{$property}: $color;
+      @include -hover-declaration($resolved-color, $property, $use-transition) {
+        @content;
       }
-
-
-      @content;
     }
   } @else {
     :global(html.no-touch) &:hover,
     :global(html.no-touch) &:active {
-      @if $property != null {
-        @if $use-transition {
-          transition: .2s #{$property};
-        }
-
-        #{$property}: $color;
+      @include -hover-declaration($resolved-color, $property, $use-transition) {
+        @content;
       }
-
-
-      @content;
     }
   }
 }
@@ -94,6 +83,6 @@
   }
 
   &.danger {
-    @include hover-background-effect(red);
+    @include hover-background-effect(danger);
   }
 }

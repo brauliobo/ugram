@@ -340,7 +340,7 @@ button.row {
       // }
 
       @include hover() {
-        background-color: var(--light-filled-secondary-text-color) !important;
+        background-color: var(--ds-hover-surface-strong) !important;
       }
     }
 
@@ -491,8 +491,16 @@ button.row {
     }
   }
 
+  &.hover-effect {
+    transition: opacity var(--transition-standard-in), background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+    html.no-touch &:active {
+      background-color: var(--ds-hover-surface-strong);
+    }
+  }
+
   &.menu-open {
-    background-color: var(--light-secondary-text-color);
+    background-color: var(--ds-hover-surface-strong);
   }
 
   &.accordion-toggler {

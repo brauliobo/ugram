@@ -171,7 +171,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 
 .peer-selector-action:hover,
 .peer-selector-action:focus-visible {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .peer-selector-action.is-danger {

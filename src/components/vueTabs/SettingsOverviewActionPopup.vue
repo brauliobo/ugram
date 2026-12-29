@@ -277,7 +277,7 @@ Teleport(:to="overlayRoot")
 
   &:hover,
   &:focus-visible {
-    background: var(--light-filled-secondary-text-color);
+    background: var(--ds-hover-surface);
   }
 
   span,

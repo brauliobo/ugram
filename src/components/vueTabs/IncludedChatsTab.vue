@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
 
 .included-chats-category:hover,
 .included-chats-category:focus-visible {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .included-category-check {

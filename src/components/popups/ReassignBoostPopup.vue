@@ -269,10 +269,11 @@ onBeforeUnmount(() => {
   color: var(--primary-text-color);
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
 .reassign-boost-row:hover {
-  background: var(--light-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .reassign-boost-row.is-unavailable {

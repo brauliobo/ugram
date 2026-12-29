@@ -75,8 +75,9 @@ button.private-search-result.row.row-clickable.hover-effect(
   text-align: start;
 }
 
+.private-search-result:hover,
 .private-search-result.active {
-  background: var(--surface-color-hover, var(--ds-gray-14));
+  background: var(--ds-hover-chat);
 }
 
 .private-search-result-content {

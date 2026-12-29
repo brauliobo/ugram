@@ -208,6 +208,15 @@
   --ds-danger-rgb: 229, 57, 53;
   --ds-on-accent: #ffffff;
 
+  // Canonical tdesktop-matched hover tokens (derived from theme surfaces & accents)
+  --ds-hover-chat: color-mix(in srgb, var(--surface-color) var(--ds-pct-93), var(--primary-text-color));
+  --ds-hover-chat-pressed: color-mix(in srgb, var(--surface-color) var(--ds-pct-88), var(--primary-text-color));
+  --ds-hover-chat-active: color-mix(in srgb, var(--primary-color) var(--ds-pct-90), var(--primary-text-color));
+  --ds-hover-surface: color-mix(in srgb, var(--surface-color) var(--ds-pct-92), var(--primary-text-color));
+  --ds-hover-surface-strong: color-mix(in srgb, var(--surface-color) var(--ds-pct-86), var(--primary-text-color));
+  --ds-hover-primary: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
+  --ds-hover-danger: color-mix(in srgb, var(--danger-color) var(--ds-pct-14), transparent);
+
   // Semantic surfaces, text & borders
   --ds-surface-base: var(--background-color-true, var(--surface-color));
   --ds-surface-recessed: var(--background-color, var(--ds-surface-base));

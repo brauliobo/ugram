@@ -207,7 +207,7 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker-close:hover,
 .speakers-camera-picker-close:focus-visible {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .speakers-camera-picker-body {
@@ -235,7 +235,7 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .speakers-camera-picker-option:hover,
 .speakers-camera-picker-option:focus-within {
-  background: var(--light-filled-secondary-text-color);
+  background: var(--ds-hover-surface);
 }
 
 .speakers-camera-picker-option input {

@@ -112,6 +112,6 @@ Teleport(v-if="open" :to="overlayRoot")
 
 .active-sessions-context-menu-item:hover,
 .active-sessions-context-menu-item:focus-visible {
-  background: rgba(var(--danger-color-rgb, 229, 57, 53), .1);
+  background: var(--ds-hover-danger);
 }
 </style>

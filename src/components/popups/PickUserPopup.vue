@@ -496,10 +496,12 @@ onBeforeUnmount(() => {
     cursor: pointer;
     text-align: center;
 
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
     &:hover,
     &:focus-visible,
     &[aria-selected='true'] {
-      background: var(--light-filled-secondary-text-color);
+      background: var(--ds-hover-surface);
     }
   }
 
@@ -564,10 +566,12 @@ onBeforeUnmount(() => {
     color: inherit;
     text-align: start;
 
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
     &:hover,
     &:focus-visible,
     &[aria-selected='true'] {
-      background: var(--light-filled-secondary-text-color);
+      background: var(--ds-hover-surface);
     }
 
     > .popup-forward-topic-title {

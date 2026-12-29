@@ -147,6 +147,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 
 .settings-profile-menu-item:hover,
 .settings-profile-menu-item:focus-visible {
-  background: var(--ds-surface-danger-subtle);
+  background: var(--ds-hover-danger);
 }
 </style>
