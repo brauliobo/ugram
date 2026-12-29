@@ -82,20 +82,32 @@ export function formatDate(date, { today, withTime, shortMonth, overrideIntlOpti
         options
     }).element;
 }
-export function formatDateAccordingToTodayNew(time) {
-    const today = new Date();
+export const DIALOG_DATE_RECENTLY_SECONDS = 20 * 3600;
+
+function getCalendarDaysDiff(a, b) {
+    const startA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    const startB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((startA - startB) / (ONE_DAY * 1000));
+}
+
+export function formatDateAccordingToTodayNew(time, nowDate = new Date()) {
+    const today = nowDate;
     const now = today.getTime() / 1000 | 0;
     const timestamp = time.getTime() / 1000 | 0;
+    const isSameCalendarDay = today.getFullYear() === time.getFullYear() &&
+        today.getMonth() === time.getMonth() &&
+        today.getDate() === time.getDate();
     const options = {};
-    if ((now - timestamp) < ONE_DAY && today.getDate() === time.getDate()) { // if the same day
+    // Match tdesktop Ui::FormatDialogsDate: show HH:MM if same calendar day OR within 20 hours.
+    if(isSameCalendarDay || Math.abs(now - timestamp) < DIALOG_DATE_RECENTLY_SECONDS) {
         options.hour = options.minute = '2-digit';
     }
-    else if (today.getFullYear() !== time.getFullYear()) { // different year
+    else if(Math.abs(getCalendarDaysDiff(today, time)) < 7) { // within 7 calendar days
+        options.weekday = 'short';
+    }
+    else if(today.getFullYear() !== time.getFullYear()) { // different year
         options.year = options.day = 'numeric';
         options.month = '2-digit';
-    }
-    else if ((now - timestamp) < (ONE_DAY * 7) && getWeekNumber(today) === getWeekNumber(time)) { // current week
-        options.weekday = 'short';
     }
     else { // same year
         options.month = 'short';

@@ -566,7 +566,9 @@ var I18n;
         const json = JSON.stringify(options);
         let dateTimeFormat = cachedDateTimeFormats.get(json);
         if (!dateTimeFormat) {
-            dateTimeFormat = new Intl.DateTimeFormat(lastRequestedNormalizedLangCode + '-u-hc-' + timeFormat, options);
+            const lang = lastRequestedNormalizedLangCode || 'en';
+            const hourCycle = timeFormat === '12h' ? 'h12' : 'h23';
+            dateTimeFormat = new Intl.DateTimeFormat(`${lang}-u-hc-${hourCycle}`, options);
             cachedDateTimeFormats.set(json, dateTimeFormat);
         }
         return dateTimeFormat;
