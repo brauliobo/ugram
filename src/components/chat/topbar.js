@@ -42,6 +42,7 @@ import {appSettingsContract} from '@components/chat/topbar/shared';
 import {initTopbarBoundHandlers, topbarActionMethods} from '@components/chat/topbar/actions';
 import {buildTopbarMenuButtons} from '@components/chat/topbar/menuButtons';
 import {topbarPinnedAndFloatingMethods} from '@components/chat/topbar/pinnedAndFloating';
+import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
 
 export default class ChatTopbar {
   constructor(chat, appSidebarRight, managers) {
@@ -129,8 +130,10 @@ export default class ChatTopbar {
       this.btnGroupCallMenu,
       this.btnSearch,
       this.btnLogFilters,
+      this.btnRightSidebar,
       this.btnMore
     ].filter(Boolean));
+    this.syncRightSidebarToggleState();
     this.pushButtonToVerify(this.btnCall, this.verifyCallButton.bind(this, 'voice'));
     this.pushButtonToVerify(this.btnGroupCall, this.verifyVideoChatButton.bind(this, 'nonadmin'));
     this.pushButtonToVerify(this.btnGroupCallMenu, this.verifyRtmpButton.bind(this));
@@ -140,6 +143,34 @@ export default class ChatTopbar {
     this.plates.mount(this.floatingPlatesWrapper);
     this.listenerSetter.add(window)('resize', this.onResize);
     this.listenerSetter.add(mediaSizes)('changeScreen', this.onChangeScreen);
+    this.listenerSetter.add(rootScope)('right_sidebar_toggle', (enable) => {
+      this.syncRightSidebarToggleState(enable);
+    });
+  }
+
+  isRightSidebarOpen() {
+    if(typeof this.appSidebarRight?.isShown === 'boolean') {
+      return this.appSidebarRight.isShown;
+    }
+    return document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
+  }
+
+  syncRightSidebarToggleState(enable = this.isRightSidebarOpen()) {
+    if(!this.btnRightSidebar) {
+      return;
+    }
+    const isActive = !!enable;
+    this.btnRightSidebar.classList.toggle('is-active', isActive);
+    this.btnRightSidebar.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  }
+
+  onToggleRightSidebarClick() {
+    const nextOpen = !this.isRightSidebarOpen();
+    if(nextOpen && this.chat.sharedMediaTab && this.appSidebarRight && this.appSidebarRight.sharedMediaTab !== this.chat.sharedMediaTab) {
+      this.appSidebarRight.replaceSharedMediaTab?.(this.chat.sharedMediaTab);
+    }
+    this.appSidebarRight?.toggleSidebar?.(nextOpen);
+    this.syncRightSidebarToggleState(nextOpen);
   }
 
   onBtnBackClick(e) {
@@ -158,18 +189,48 @@ export default class ChatTopbar {
   }
 
   onProfileClick(e) {
-    const avatar = findUpAvatar(e.target);
+    const avatar = e?.target ? findUpAvatar(e.target) : undefined;
     blurActiveElement();
     if(mediaSizes.activeScreen === ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
       this.onBtnBackClick();
-    } else if(avatar) {
-      if(avatar.classList.contains('has-stories')) {
-        return;
-      }
-      this.appSidebarRight.toggleSidebar(!document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME));
-    } else {
-      this.appSidebarRight.toggleSidebar(true);
+      return;
     }
+    if(avatar && avatar.classList.contains('has-stories')) {
+      return;
+    }
+    if(this.isRightSidebarOpen()) {
+      const sharedMediaTab = this.chat.sharedMediaTab || this.appSidebarRight?.sharedMediaTab;
+      if(sharedMediaTab) {
+        if(this.appSidebarRight?.sharedMediaTab && this.appSidebarRight.sharedMediaTab !== sharedMediaTab) {
+          this.appSidebarRight.replaceSharedMediaTab?.(sharedMediaTab);
+        }
+        const history = this.appSidebarRight?.historyTabIds;
+        if(Array.isArray(history) && history.length > 1 && history.includes(sharedMediaTab)) {
+          void this.appSidebarRight.closeTabsUntilTab?.(sharedMediaTab);
+        } else if(!Array.isArray(history) || history[history.length - 1] !== sharedMediaTab) {
+          void sharedMediaTab.open?.();
+        }
+        sharedMediaTab.scrollable?.scrollIntoViewNew?.({
+          element: sharedMediaTab.scrollable.container?.querySelector?.('.profile-content'),
+          position: 'start'
+        });
+      } else {
+        this.appSidebarRight?.toggleSidebar?.(true);
+      }
+      return;
+    }
+    const isSaved = this.chat.type === ChatType.Saved;
+    const usePeerId = this.chat.monoforumThreadId || (isSaved ? (this.chat.threadId || this.peerId) : this.peerId);
+    const useThreadId = (isSaved || this.chat.monoforumThreadId) ? undefined : this.chat.threadId;
+    if(!usePeerId) {
+      return;
+    }
+    openPeerProfileModal({
+      peerId: usePeerId,
+      threadId: useThreadId,
+      sidebar: this.appSidebarRight,
+      managers: this.managers
+    });
   }
 
   pushButtonToVerify(element, verify) {
@@ -189,6 +250,13 @@ export default class ChatTopbar {
     this.btnLogFilters = ButtonIcon('filter');
     this.attachClickEvent(this.btnLogFilters, () => {
       this.onFilterActionsClick();
+    });
+    this.btnRightSidebar = ButtonIcon('rightpanel chat-topbar-right-sidebar-toggle');
+    this.btnRightSidebar.dataset.testid = 'chat-topbar-sidebar-toggle';
+    this.btnRightSidebar.setAttribute('aria-label', 'Toggle info sidebar');
+    this.syncRightSidebarToggleState();
+    this.attachClickEvent(this.btnRightSidebar, () => {
+      this.onToggleRightSidebarClick();
     });
   }
 
@@ -419,6 +487,10 @@ export default class ChatTopbar {
       }
       if(this.btnLogFilters) {
         this.btnLogFilters.classList.toggle('hide', this.chat.type !== ChatType.Logs);
+      }
+      if(this.btnRightSidebar) {
+        this.btnRightSidebar.classList.toggle('hide', !canHaveSomeButtons);
+        this.syncRightSidebarToggleState();
       }
       if(this.avatar !== newAvatar) {
         if(newAvatar) {

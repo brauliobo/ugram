@@ -265,6 +265,20 @@ function computeRightWidth() {
         return vw;
     return userPreferredRightWidth !== null && userPreferredRightWidth !== void 0 ? userPreferredRightWidth : Math.min(vw, DEFAULT_COLUMN_WIDTH);
 }
+export function shouldRightColumnFloat({
+    availableWidth,
+    foldersOffset = 0,
+    isFloatingLeft = false,
+    isMobile = false,
+    layoutLeftWidth = DEFAULT_COLUMN_WIDTH,
+    rightWidth = DEFAULT_COLUMN_WIDTH
+}) {
+    if(isMobile || isFloatingLeft) {
+        return true;
+    }
+    const rightColumnFits = foldersOffset + layoutLeftWidth + rightWidth + SHELL_GEOMETRY.conversationMinWidth + PAGE_CHATS_PADDING * 4;
+    return availableWidth < rightColumnFits;
+}
 const last = {
     visual: -1,
     layout: -1,
@@ -307,35 +321,26 @@ export default function updateColumnWidths() {
     const visualLeftWidth = computeVisualLeftWidth();
     const layoutLeftWidth = computeLayoutLeftWidth();
     const rightWidth = computeRightWidth();
-    // Whether the right column can dock without overlapping the chat. The
-    // threshold is the sum of every horizontal piece currently in the docked
-    // layout, so resizing either column (or collapsing the left, or toggling
-    // the folders panel) immediately re-evaluates the floats decision.
+    // Whether the right column can dock side-by-side and shrink the chat pane
+    // (like tdesktop) instead of floating over the chat. Dock whenever left +
+    // right + minimum usable conversation width fit inside the viewport.
     const foldersOffset = foldersSidebarShown ? FOLDERS_SIDEBAR_OFFSET : 0;
-    const rightColumnFits = foldersOffset + layoutLeftWidth + rightWidth + CHAT_WIDTH_MAX + PAGE_CHATS_PADDING * 4;
-    // Handheld is a slider — the right column overlays the chat, so it
-    // always floats. Without this body.right-column-floats stays off and the
-    // `.bubbles-inner { width: calc(100% - var(--right-column-width) ...) }`
-    // rule in _chat.scss subtracts the right column from the chat width,
-    // collapsing the messages column to 0 / a tiny centered strip.
-    const floats = isMobile || availableWidth < rightColumnFits;
-    const middleWidth = isMobile ? vw : availableWidth - PAGE_CHATS_PADDING * 2;
-    // Chat content max width — fills the viewport on handheld (single-column
-    // slider) and caps at CHAT_WIDTH_MAX otherwise. It also never exceeds the
-    // space actually free beside the left column: in the docked-left range
-    // (>925px) the left column + folders panel sit in-flow and the chat is
-    // placed in the grid to their right. Subtract them plus the two outer
-    // insets and one pane gap so a wide/resized list reclaims detail width
-    // without overlap. Uses availableWidth (not vw) so the iOS safe-area inset doesn't
-    // eat the left gap on landscape iPhones. In the floating-drawer range
-    // (601-925) and on mobile the left column overlays the chat, which keeps
-    // full width.
     const isFloatingLeft = mediaSizes.isLessThanFloatingLeftSidebar && !isMobile;
+    const floats = shouldRightColumnFloat({
+        availableWidth,
+        foldersOffset,
+        isFloatingLeft,
+        isMobile,
+        layoutLeftWidth,
+        rightWidth
+    });
+    const middleWidth = isMobile ? vw : availableWidth - PAGE_CHATS_PADDING * 2;
     const chatAvailableWidth = (isMobile || isFloatingLeft) ?
         middleWidth :
         availableWidth - foldersOffset - layoutLeftWidth - PAGE_CHATS_PADDING * 3;
-    const chatWidth = isMobile ? vw : Math.min(chatAvailableWidth, CHAT_WIDTH_MAX);
-    const detailChromeWidth = calculateDetailChromeWidth(chatAvailableWidth, rightWidth, !floats && document.body.classList.contains('is-right-column-shown'), isMobile, vw);
+    const rightColumnShown = !floats && document.body.classList.contains('is-right-column-shown');
+    const detailChromeWidth = calculateDetailChromeWidth(chatAvailableWidth, rightWidth, rightColumnShown, isMobile, vw);
+    const chatWidth = isMobile ? vw : Math.min(detailChromeWidth, CHAT_WIDTH_MAX);
     const messageTextSize = parseFloat(rootStyle.getPropertyValue('--messages-text-size')) || 16;
     const messageGeometry = calculateMessageGeometry({
         paneWidth: detailChromeWidth,
@@ -347,7 +352,7 @@ export default function updateColumnWidths() {
     // Viewport threshold at which the right column can dock at default size
     // without overlapping a CHAT_WIDTH_MAX chat. Exposed for any caller that
     // wants to read the same number JS uses for `body.right-column-floats`.
-    const rightSidebarFits = DEFAULT_COLUMN_WIDTH * 2 + CHAT_WIDTH_MAX + RIGHT_SIDEBAR_FITS_EXTRA;
+    const rightSidebarFits = DEFAULT_COLUMN_WIDTH * 2 + SHELL_GEOMETRY.conversationMinWidth + RIGHT_SIDEBAR_FITS_EXTRA;
     // Compatibility chrome mirrors the semantic shell inset. Handheld layouts
     // collapse both to zero for a true single-pane viewport.
     const pageChatsPaddingRoot = isMobile ? PAGE_CHATS_PADDING_ROOT_HANDHELD : PAGE_CHATS_PADDING_ROOT_DESKTOP;

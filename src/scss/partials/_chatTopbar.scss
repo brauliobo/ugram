@@ -170,6 +170,10 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 		align-items: center;
 		flex: 0 0 auto;
 
+		.chat-topbar-right-sidebar-toggle.is-active {
+			color: var(--primary-color);
+		}
+
 		@include respond-to(handhelds) {
 			> .btn-icon:not(.btn-menu-toggle):not(.force-show-on-mobile) {
 				display: none;

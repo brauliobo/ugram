@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {calculateDetailChromeWidth, FOLDERS_SIDEBAR_WIDTH} from '@helpers/updateColumnWidths';
+import {calculateDetailChromeWidth, FOLDERS_SIDEBAR_WIDTH, shouldRightColumnFloat} from '@helpers/updateColumnWidths';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellCssVariables, getShellScreen} from '@/ugram/ux/shellGeometry';
 describe('detail chrome width', () => {
     test('keeps the full pane when the right sidebar floats', () => {
@@ -14,6 +14,29 @@ describe('detail chrome width', () => {
     });
     test('never returns a negative pane width', () => {
         expect(calculateDetailChromeWidth(240, 360, true, false, 1280)).toBe(0);
+    });
+    test('docks the right sidebar side-by-side on 1280px desktop to reduce chat width instead of overlaying', () => {
+        expect(shouldRightColumnFloat({
+            availableWidth: 1280,
+            foldersOffset: 80,
+            isFloatingLeft: false,
+            isMobile: false,
+            layoutLeftWidth: 340,
+            rightWidth: 340
+        })).toBe(false);
+        expect(shouldRightColumnFloat({
+            availableWidth: 1000,
+            foldersOffset: 80,
+            isFloatingLeft: false,
+            isMobile: false,
+            layoutLeftWidth: 340,
+            rightWidth: 340
+        })).toBe(true);
+        expect(shouldRightColumnFloat({
+            availableWidth: 1280,
+            isFloatingLeft: true,
+            isMobile: false
+        })).toBe(true);
     });
 });
 describe('folders sidebar geometry', () => {

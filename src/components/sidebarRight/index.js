@@ -80,34 +80,24 @@ export class AppSidebarRight extends SidebarSlider {
         animationIntersector.toggleVideosUnder(this.sidebarEl, true);
         rootScope.dispatchEventSingle('right_sidebar_toggle', false);
     }
+    get isShown() {
+        return document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
+    }
     toggleSidebar(enable, animate) {
         const active = document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
-        let willChange;
-        if (enable !== undefined) {
-            if (enable) {
-                if (!active) {
-                    willChange = true;
-                }
-            }
-            else if (active) {
-                willChange = true;
-            }
-        }
-        else {
-            willChange = true;
-        }
-        if (!willChange)
+        const nextEnable = enable === undefined ? !active : !!enable;
+        if (nextEnable === active)
             return Promise.resolve();
-        if (!active && !this.historyTabIds.length) {
+        if (nextEnable && !this.historyTabIds.length && this.sharedMediaTab) {
             this.sharedMediaTab.open();
         }
-        const animationPromise = appImManager.selectTab(active ? APP_TABS.CHAT : APP_TABS.PROFILE, animate);
-        if (!enable)
+        const animationPromise = appImManager.selectTab(nextEnable ? APP_TABS.PROFILE : APP_TABS.CHAT, animate);
+        if (!nextEnable)
             this.hide();
         else {
             document.body.classList.add(RIGHT_COLUMN_ACTIVE_CLASSNAME);
             this.sidebarEl.inert = false;
-            if (!appNavigationController.findItemByType('right')) {
+            if (this.sharedMediaTab && !appNavigationController.findItemByType('right')) {
                 this.pushNavigationItem(this.sharedMediaTab);
             }
             // Resume video avatars paused by a previous hide() (see toggleVideosUnder).
