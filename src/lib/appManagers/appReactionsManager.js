@@ -168,17 +168,46 @@ export class AppReactionsManager extends AppManager {
             return availableReactions.filter((availableReaction) => !availableReaction.pFlags.inactive);
         });
     }
+    buildOrderedReactionsPool(topReactions, recentReactions, activeAvailableReactions) {
+        const ordered = [];
+        const appendUnique = (list) => {
+            if(!Array.isArray(list)) {
+                return;
+            }
+            for(let i = 0; i < list.length; ++i) {
+                const raw = list[i];
+                if(!raw) {
+                    continue;
+                }
+                const reaction = raw._ === 'availableReaction' ? availableReactionToReaction(raw) : raw;
+                if(!ordered.some((existing) => reactionsEqual(existing, reaction))) {
+                    ordered.push(reaction);
+                }
+            }
+        };
+        // Exact tdesktop LookupPossibleReactions order: concat(top, recent, full)
+        appendUnique(topReactions);
+        appendUnique(recentReactions);
+        appendUnique(activeAvailableReactions);
+        return ordered;
+    }
     getAvailableReactionsForPeer(peerId, unshiftQuickReaction) {
         const activeAvailableReactions = this.getActiveAvailableReactions();
         const topReactions = this.getTopReactions();
+        const recentReactions = this.getRecentReactions();
         const quickReaction = this.getQuickReaction();
-        if (peerId.isUser()) {
+        if(peerId.isUser()) {
             return callbackifyAll([
+                activeAvailableReactions,
                 topReactions,
+                recentReactions,
                 quickReaction
-            ], ([topReactions, quickReaction]) => {
-                const p = { type: 'chatReactionsAll', reactions: topReactions };
-                if (unshiftQuickReaction) {
+            ], ([activeAvailableReactions, topReactions, recentReactions, quickReaction]) => {
+                const p = {
+                    type: 'chatReactionsAll',
+                    reactions: this.buildOrderedReactionsPool(topReactions, recentReactions, activeAvailableReactions)
+                };
+                if(unshiftQuickReaction && quickReaction) {
                     this.unshiftQuickReactionInner(p, quickReaction);
                 }
                 return p;
@@ -189,43 +218,55 @@ export class AppReactionsManager extends AppManager {
             activeAvailableReactions,
             chatFull,
             quickReaction,
-            topReactions
-        ], ([activeAvailableReactions, chatFull, quickReaction, topReactions]) => {
+            topReactions,
+            recentReactions
+        ], ([activeAvailableReactions, chatFull, quickReaction, topReactions, recentReactions]) => {
             var _a;
             let chatAvailableReactions = chatFull._ === 'communityFull' ?
                 { _: 'chatReactionsNone' } :
                 (_a = chatFull.available_reactions) !== null && _a !== void 0 ? _a : { _: 'chatReactionsNone' };
+            const orderedPool = this.buildOrderedReactionsPool(topReactions, recentReactions, activeAvailableReactions);
             let trulyAll;
-            if (chatAvailableReactions._ === 'chatReactionsAll' && !chatAvailableReactions.pFlags.allow_custom) {
+            let filteredChatReactions = [];
+            if(chatAvailableReactions._ === 'chatReactionsAll' && chatAvailableReactions.pFlags?.allow_custom) {
+                filteredChatReactions = orderedPool.slice();
+            } else if(chatAvailableReactions._ === 'chatReactionsAll') {
+                // tdesktop AllowedReactionsType::Default — top -> recent -> full, non-custom only
+                trulyAll = true;
                 chatAvailableReactions = {
                     _: 'chatReactionsSome',
                     reactions: activeAvailableReactions.map(availableReactionToReaction)
                 };
-                trulyAll = true;
-            }
-            let filteredChatReactions = [];
-            if (chatAvailableReactions._ === 'chatReactionsAll') {
-                filteredChatReactions = topReactions;
-            }
-            else if (chatAvailableReactions._ === 'chatReactionsSome') {
-                const filteredChatAvailableReactions = chatAvailableReactions.reactions.map((reaction) => {
-                    return activeAvailableReactions.find((availableReaction) => availableReaction.reaction === reaction.emoticon) || reaction;
-                }).filter(Boolean);
-                const indexes = new Map(activeAvailableReactions.map((availableReaction, idx) => [availableReaction.reaction, idx]));
-                filteredChatAvailableReactions.sort((a, b) => (indexes.get(a.reaction) || 0) - (indexes.get(b.reaction) || 0));
-                filteredChatReactions = filteredChatAvailableReactions.map((reaction) => {
-                    return reaction._ === 'availableReaction' ? availableReactionToReaction(reaction) : reaction;
-                });
+                filteredChatReactions = orderedPool.filter((reaction) => reaction._ !== 'reactionCustomEmoji');
+            } else if(chatAvailableReactions._ === 'chatReactionsSome') {
+                // tdesktop AllowedReactionsType::Some — intersect concat(top, recent, full) with allowed, then append any remaining allowed reactions
+                const allowedList = Array.isArray(chatAvailableReactions.reactions) ? chatAvailableReactions.reactions : [];
+                filteredChatReactions = orderedPool.filter((reaction) =>
+                    allowedList.some((allowed) => reactionsEqual(allowed, reaction))
+                );
+                for(let i = 0; i < allowedList.length; ++i) {
+                    const allowed = allowedList[i];
+                    if(allowed && !filteredChatReactions.some((existing) => reactionsEqual(existing, allowed))) {
+                        filteredChatReactions.push(allowed);
+                    }
+                }
             }
             const p = {
                 type: chatAvailableReactions._,
                 reactions: filteredChatReactions,
                 trulyAll
             };
-            if (chatAvailableReactions._ === 'chatReactionsAll' && unshiftQuickReaction) {
-                this.unshiftQuickReactionInner(p, quickReaction);
+            if(unshiftQuickReaction && quickReaction) {
+                const normalizedQuick = quickReaction._ === 'availableReaction' ?
+                    availableReactionToReaction(quickReaction) :
+                    quickReaction;
+                if(chatAvailableReactions._ === 'chatReactionsAll' ||
+                    p.reactions.some((reaction) => reactionsEqual(reaction, normalizedQuick))) {
+                    this.unshiftQuickReactionInner(p, normalizedQuick);
+                }
             }
-            if (chatFull._ === 'channelFull' && chatFull.pFlags.paid_reactions_available) {
+            if(chatFull._ === 'channelFull' && chatFull.pFlags?.paid_reactions_available) {
+                findAndSplice(p.reactions, (reaction) => reaction._ === 'reactionPaid');
                 p.reactions.unshift({ _: 'reactionPaid' });
             }
             return p;
@@ -346,19 +387,6 @@ export class AppReactionsManager extends AppManager {
         ], ([peerAvailableReactions, appConfig]) => {
             var _a, _b;
             const messageReactionsResults = (_a = message === null || message === void 0 ? void 0 : message.reactions) === null || _a === void 0 ? void 0 : _a.results;
-            if (messageReactionsResults &&
-                peerAvailableReactions.type === 'chatReactionsSome' &&
-                !peerAvailableReactions.trulyAll) {
-                peerAvailableReactions.reactions.sort((a, b) => {
-                    if (a._ === 'reactionPaid')
-                        return -Infinity;
-                    else if (a._ === 'reactionEmoji')
-                        return Infinity;
-                    const idx1 = messageReactionsResults.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, a));
-                    const idx2 = messageReactionsResults.findIndex((reactionCount) => reactionsEqual(reactionCount.reaction, b));
-                    return (idx1 === -1 ? Infinity : idx1) - (idx2 === -1 ? Infinity : idx2);
-                });
-            }
             // reactions_uniq_max — once a message already carries the max distinct reactions,
             // narrow the picker to the kinds already present (can't introduce a new distinct one)
             // and flag it so the UI hides the custom-emoji search/packs (tdesktop/iOS/Android parity).
@@ -558,6 +586,10 @@ export class AppReactionsManager extends AppManager {
                 ++reactionCount.count;
                 reactionCount.chosen_order = chosenReactions.length ? chosenReactions[0].chosen_order + 1 : 0;
                 chosenReactions.unshift(reactionCount);
+                if(Array.isArray(this.reactions.recent) && reaction._ !== 'reactionPaid') {
+                    findAndSplice(this.reactions.recent, (item) => reactionsEqual(item, reaction));
+                    this.reactions.recent.unshift(reaction);
+                }
             }
             if (!reactions.recent_reactions && canSeeList) {
                 reactions.recent_reactions = [];
