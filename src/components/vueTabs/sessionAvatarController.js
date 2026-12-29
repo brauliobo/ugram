@@ -201,8 +201,10 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     const peer = resolvePeer(preferLivePeer);
-    const label = getPeerName(peer) || 'Avatar';
-    if(options.peerId?.isUser() && peer?.pFlags?.deleted) {
+    const label = getPeerName(peer) || (options.deleted ? 'Deleted Account' : 'Avatar');
+    const isDeletedPeer = !!options.deleted ||
+      (!!options.peerId?.isUser?.() && (peer?._ === 'userEmpty' || !!peer?.pFlags?.deleted));
+    if(isDeletedPeer) {
       publish({color: 'archive', icon: 'deletedaccount', label, loading: false});
       return;
     }
@@ -210,7 +212,11 @@ export function createSessionAvatarController(options, dependencies = {}) {
     let photoPeer = peer;
     let monoforum = false;
     if(peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id) {
-      photoPeer = await managers.appChatsManager.getChat(peer.linked_monoforum_id.toPeerId?.(true));
+      try {
+        photoPeer = await managers.appChatsManager.getChat(peer.linked_monoforum_id.toPeerId?.(true));
+      } catch{
+        photoPeer = peer;
+      }
       if(token !== generation || !middleware())
         return;
       monoforum = !!photoPeer;

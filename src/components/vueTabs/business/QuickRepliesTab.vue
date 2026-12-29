@@ -134,6 +134,10 @@ async function saveEdit(reply) {
     ));
     cancelEdit();
     toastNew({langPackKey: 'Saved'});
+  } catch{
+    if(!lifecycle.disposed) {
+      errorText.value = t('Error.AnError');
+    }
   } finally {
     if(!lifecycle.disposed) {
       busy.value = false;
@@ -151,6 +155,10 @@ async function deleteShortcut(reply) {
     if(editingShortcutId.value === reply.shortcut_id) {
       cancelEdit();
     }
+  } catch{
+    if(!lifecycle.disposed) {
+      errorText.value = t('Error.AnError');
+    }
   } finally {
     if(!lifecycle.disposed) {
       busy.value = false;
@@ -163,10 +171,15 @@ async function moveShortcut(index, delta) {
   const order = reorderShortcutIds(replies.value, index, delta);
   if(!order) return;
   busy.value = true;
+  errorText.value = '';
   try {
     await businessManager.reorderQuickReplies(order);
     const byId = new Map(replies.value.map((item) => [item.shortcut_id, item]));
     replies.value = order.map((id) => byId.get(id)).filter(Boolean);
+  } catch{
+    if(!lifecycle.disposed) {
+      errorText.value = t('Error.AnError');
+    }
   } finally {
     if(!lifecycle.disposed) {
       busy.value = false;

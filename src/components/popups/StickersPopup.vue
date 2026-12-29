@@ -167,139 +167,146 @@ const onFooterClick = async() => {
 const loadStickerSet = async() => {
   const middleware = controller.middleware;
   const managers = controller.managers;
-  const inputs = toArray(popupProps.stickerSetInput);
-  const setsPromises = inputs.map((input) => managers.appStickersManager.getStickerSet(input));
-  let rawSets = await Promise.all(setsPromises);
-  if(!middleware()) return;
+  try {
+    const inputs = toArray(popupProps.stickerSetInput);
+    const setsPromises = inputs.map((input) => managers.appStickersManager.getStickerSet(input));
+    let rawSets = await Promise.all(setsPromises);
+    if(!middleware()) return;
 
-  let firstSet = rawSets[0];
-  if(rawSets.length === 1 && !firstSet) {
-    toastNew({langPackKey: isEmojis ? 'AddEmojiNotFound' : 'StickerSet.DontExist'});
-    controller.hide();
-    return;
-  }
-
-  rawSets = rawSets.filter(Boolean);
-  firstSet = rawSets[0];
-  if(!firstSet) {
-    controller.hide();
-    return;
-  }
-
-  sets = rawSets.map((set) => set.set);
-  rawSetsRef = rawSets;
-  isEmojis ??= !!firstSet.set.pFlags.emojis;
-
-  const scrollableEl = scrollableHost.value;
-  attachClickEvent(scrollableEl, onStickersClick, {listenerSetter});
-  const contextMenu = createStickersContextMenu({
-    listenTo: scrollableEl,
-    chatInput: popupProps.chatInput,
-    isPack: true,
-    isEmojis,
-    onSend: () => controller.hide()
-  });
-  destroyContextMenu = contextMenu.destroy;
-  middleware.onClean(destroyContextMenu);
-  animationIntersector.setOnlyOnePlayableGroup(ANIMATION_GROUP);
-
-  const lazyLoadQueue = new LazyLoadQueue();
-  const loadPromises = [];
-  const containersPromises = rawSets.map(async(set) => {
-    const {container, itemsContainer, headerRow, updateAdded: setUpdateAdded} = createStickerSetElements(rawSets.length > 1 ? set.set : undefined);
-    if(headerRow) {
-      attachClickEvent(headerRow.buttonRight, () => {
-        managers.appStickersManager.toggleStickerSet(set.set);
-      }, {listenerSetter});
+    let firstSet = rawSets[0];
+    if(rawSets.length === 1 && !firstSet) {
+      toastNew({langPackKey: isEmojis ? 'AddEmojiNotFound' : 'StickerSet.DontExist'});
+      controller.hide();
+      return;
     }
-    updateAddedMap[set.set.id] = setUpdateAdded;
-    let divs;
-    const docs = set.documents.filter((doc) => doc?._ === 'document');
-    if(isEmojis) {
-      const fragment = wrapCustomEmoji({
-        docIds: docs.map((doc) => doc.id),
-        loadPromises,
-        animationGroup: ANIMATION_GROUP,
-        customEmojiSize: mediaSizes.active.esgCustomEmoji,
-        middleware
-      });
-      Array.from(fragment.children).slice(1).forEach((element) => {
-        const span = document.createElement('span');
-        span.classList.add('super-emoji', 'super-emoji-custom');
-        element.replaceWith(span);
-        span.append(element);
-      });
-      divs = [fragment];
-      itemsContainer.classList.replace('sticker-set-stickers', 'super-emojis');
-      itemsContainer.classList.add('is-emojis');
-    } else {
-      divs = await Promise.all(docs.map(async(doc) => {
-        const div = document.createElement('div');
-        div.classList.add('sticker-set-sticker');
-        const size = mediaSizes.active.popupSticker.width;
-        await wrapSticker({
-          doc,
-          div,
-          lazyLoadQueue,
-          group: ANIMATION_GROUP,
-          play: true,
-          loop: true,
-          width: size,
-          height: size,
-          withLock: true,
+
+    rawSets = rawSets.filter(Boolean);
+    firstSet = rawSets[0];
+    if(!firstSet) {
+      controller.hide();
+      return;
+    }
+
+    sets = rawSets.map((set) => set.set);
+    rawSetsRef = rawSets;
+    isEmojis ??= !!firstSet.set.pFlags.emojis;
+
+    const scrollableEl = scrollableHost.value;
+    attachClickEvent(scrollableEl, onStickersClick, {listenerSetter});
+    const contextMenu = createStickersContextMenu({
+      listenTo: scrollableEl,
+      chatInput: popupProps.chatInput,
+      isPack: true,
+      isEmojis,
+      onSend: () => controller.hide()
+    });
+    destroyContextMenu = contextMenu.destroy;
+    middleware.onClean(destroyContextMenu);
+    animationIntersector.setOnlyOnePlayableGroup(ANIMATION_GROUP);
+
+    const lazyLoadQueue = new LazyLoadQueue();
+    const loadPromises = [];
+    const containersPromises = rawSets.map(async(set) => {
+      const {container, itemsContainer, headerRow, updateAdded: setUpdateAdded} = createStickerSetElements(rawSets.length > 1 ? set.set : undefined);
+      if(headerRow) {
+        attachClickEvent(headerRow.buttonRight, () => {
+          managers.appStickersManager.toggleStickerSet(set.set);
+        }, {listenerSetter});
+      }
+      updateAddedMap[set.set.id] = setUpdateAdded;
+      let divs;
+      const docs = set.documents.filter((doc) => doc?._ === 'document');
+      if(isEmojis) {
+        const fragment = wrapCustomEmoji({
+          docIds: docs.map((doc) => doc.id),
           loadPromises,
+          animationGroup: ANIMATION_GROUP,
+          customEmojiSize: mediaSizes.active.esgCustomEmoji,
           middleware
         });
-        return div;
-      }));
-    }
-    itemsContainer.append(...divs.filter(Boolean));
-    return container;
-  });
+        Array.from(fragment.children).slice(1).forEach((element) => {
+          const span = document.createElement('span');
+          span.classList.add('super-emoji', 'super-emoji-custom');
+          element.replaceWith(span);
+          span.append(element);
+        });
+        divs = [fragment];
+        itemsContainer.classList.replace('sticker-set-stickers', 'super-emojis');
+        itemsContainer.classList.add('is-emojis');
+      } else {
+        divs = await Promise.all(docs.map(async(doc) => {
+          const div = document.createElement('div');
+          div.classList.add('sticker-set-sticker');
+          const size = mediaSizes.active.popupSticker.width;
+          await wrapSticker({
+            doc,
+            div,
+            lazyLoadQueue,
+            group: ANIMATION_GROUP,
+            play: true,
+            loop: true,
+            width: size,
+            height: size,
+            withLock: true,
+            loadPromises,
+            middleware
+          });
+          return div;
+        }));
+      }
+      itemsContainer.append(...divs.filter(Boolean));
+      return container;
+    });
 
-  const containers = await Promise.all(containersPromises);
-  await Promise.all(loadPromises);
-  if(!middleware()) return;
+    const containers = await Promise.all(containersPromises);
+    await Promise.all(loadPromises);
+    if(!middleware()) return;
 
-  const title = rawSets.length === 1 ?
-    wrapRichText(firstSet.set.title) :
-    i18n('Emoji');
-  updateButton();
+    const title = rawSets.length === 1 ?
+      wrapRichText(firstSet.set.title) :
+      i18n('Emoji');
+    updateButton();
 
-  const buttons = [{
-    icon: 'copy',
-    text: 'CopyLink',
-    onClick: () => {
-      const prefix = `https://t.me/${isEmojis ? 'addemoji' : 'addstickers'}/`;
-      const text = rawSets.map((set) => prefix + set.set.short_name).join('\n');
-      copyTextToClipboard(text);
-    }
-  }];
-  if(DEBUG) {
-    buttons.push({
-      icon: 'download',
-      text: 'MediaViewer.Context.Download',
-      onClick: async() => {
-        for(const set of rawSets) {
-          for(const doc of set.documents) {
-            appDownloadManager.downloadToDisc({media: doc});
-            await pause(100);
+    const buttons = [{
+      icon: 'copy',
+      text: 'CopyLink',
+      onClick: () => {
+        const prefix = `https://t.me/${isEmojis ? 'addemoji' : 'addstickers'}/`;
+        const text = rawSets.map((set) => prefix + set.set.short_name).join('\n');
+        copyTextToClipboard(text);
+      }
+    }];
+    if(DEBUG) {
+      buttons.push({
+        icon: 'download',
+        text: 'MediaViewer.Context.Download',
+        onClick: async() => {
+          for(const set of rawSets) {
+            for(const doc of set.documents) {
+              appDownloadManager.downloadToDisc({media: doc});
+              await pause(100);
+            }
           }
         }
-      }
+      });
+    }
+
+    const buttonMenu = ButtonMenuToggle({
+      listenerSetter,
+      buttons,
+      direction: 'bottom-left'
     });
+
+    titleHost.value?.replaceChildren(title);
+    menuHost.value?.replaceChildren(buttonMenu);
+    containersHost.value?.replaceChildren(...containers);
+    isLoaded.value = true;
+  } catch(error) {
+    if(!middleware()) return;
+    isLoaded.value = true;
+    toastNew({langPackKey: 'Error.AnError'});
+    controller.hide();
   }
-
-  const buttonMenu = ButtonMenuToggle({
-    listenerSetter,
-    buttons,
-    direction: 'bottom-left'
-  });
-
-  titleHost.value?.replaceChildren(title);
-  menuHost.value?.replaceChildren(buttonMenu);
-  containersHost.value?.replaceChildren(...containers);
-  isLoaded.value = true;
 };
 
 onMounted(async() => {

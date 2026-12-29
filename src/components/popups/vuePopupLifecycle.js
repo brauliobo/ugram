@@ -7,6 +7,7 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import {addFullScreenListener, getFullScreenElement} from '@helpers/dom/fullScreen';
 import EventListenerBase from '@helpers/eventListenerBase';
+import {getApiErrorType} from '@helpers/isDeletedOrUnavailableError';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import liteMode from '@helpers/liteMode';
@@ -27,7 +28,8 @@ function normalizeButtons(buttons = []) {
 }
 
 function normalizeError(error) {
-  if(error instanceof Error && error.message) return error.message;
+  const apiType = getApiErrorType(error);
+  if(apiType) return apiType;
   return String(error || 'Unable to complete this action.');
 }
 

@@ -76,6 +76,21 @@ function onDocumentKeydown(event) {
   }
 }
 
+const isUnavailable = computed(() => !!(snapshot.value.isDeleted || snapshot.value.unavailable));
+
+const displayName = computed(() => (
+  snapshot.value.name || (isUnavailable.value ? t('HiddenName') : '')
+));
+
+const displayStatus = computed(() => (
+  snapshot.value.status ||
+  (snapshot.value.isDeleted ? t('ALongTimeAgo') : (snapshot.value.unavailable ? t('StarGiftUnavailableTitle') : ''))
+));
+
+function retry() {
+  void props.controller.refresh();
+}
+
 const rootClasses = computed(() => ({
   'has-music': snapshot.value.hasSavedMusic,
   'is-me': snapshot.value.isMe,
@@ -110,21 +125,23 @@ onBeforeUnmount(() => {
     button.profile-avatar-button(
       type="button"
       aria-label="Open profile photo"
+      :disabled="isUnavailable"
       @click="runAction('openAvatar')"
     )
       PeerProfileAvatar(
         :controller-factory="avatarControllerFactory"
+        :deleted="isUnavailable"
         :middleware="middleware"
         :peer-id="snapshot.peerId"
         :size="136"
       )
     .profile-identity
-      h1.profile-name {{ snapshot.name }}
-      p.profile-subtitle {{ snapshot.status }}
+      h1.profile-name {{ displayName }}
+      p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
       button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
         span.tgico(aria-hidden="true") {{ getIconContent('star') }}
         span {{ snapshot.fullPeer.stars_rating.level }}
-    .profile-header-actions
+    .profile-header-actions(v-if="!isUnavailable")
       button.profile-primary-action(
         type="button"
         data-profile-action="message"
@@ -136,6 +153,7 @@ onBeforeUnmount(() => {
       button.profile-primary-action(
         type="button"
         data-profile-action="mute"
+        :disabled="!!snapshot.error"
         @click="runAction('toggleMute', !snapshot.muted)"
       )
         span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'unmute' : 'mute') }}
@@ -154,6 +172,7 @@ onBeforeUnmount(() => {
           type="button"
           data-profile-action="more"
           aria-haspopup="menu"
+          :disabled="!moreItems().length"
           :aria-expanded="moreOpen"
           @click.stop="moreOpen = !moreOpen"
         )
@@ -164,7 +183,27 @@ onBeforeUnmount(() => {
             span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
             span {{ t(item.label) }}
 
-  .profile-sections(v-if="!snapshot.loading")
+  section.profile-section.profile-status-card(
+    v-if="!snapshot.loading && isUnavailable"
+    data-testid="peer-profile-unavailable"
+    role="status"
+  )
+    .profile-row.profile-row-static
+      span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
+      span.profile-row-copy
+        strong {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
+        small {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
+
+  section.profile-section.profile-error-card(
+    v-else-if="!snapshot.loading && snapshot.error"
+    data-testid="peer-profile-error"
+    role="alert"
+  )
+    span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
+    p.profile-error-text {{ t('Error.AnError') }}
+    button.profile-retry-button(type="button" data-testid="peer-profile-retry" @click="retry") {{ t('Retry') }}
+
+  .profile-sections(v-else-if="!snapshot.loading")
     section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.peerIdDisplay || snapshot.birthday || snapshot.contactNote")
       button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('openPhone')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
@@ -305,7 +344,7 @@ onBeforeUnmount(() => {
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'block' : 'unblock') }}
         span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
 
-  .profile-empty(v-if="!snapshot.loading && !snapshot.name") {{ t('Profile.Info.User') }}
+  .profile-empty(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error") {{ t('Profile.Info.User') }}
 </template>
 
 <style scoped lang="scss">
@@ -655,6 +694,55 @@ onBeforeUnmount(() => {
 
 .profile-toggle-row input:checked ~ .profile-toggle::after {
   transform: translateX(var(--ds-space-4-5));
+}
+
+.profile-avatar-button:disabled {
+  cursor: default;
+}
+
+.profile-status-card,
+.profile-error-card {
+  margin-top: var(--ds-space-2-5);
+}
+
+.profile-row-static {
+  cursor: default;
+}
+
+.profile-row-static:hover {
+  background: transparent;
+}
+
+.profile-error-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-5) var(--ds-space-4);
+  text-align: center;
+}
+
+.profile-error-text {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  line-height: 1.35;
+}
+
+.profile-retry-button {
+  min-height: var(--ds-space-9);
+  padding: var(--ds-space-1-5) var(--ds-space-4);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-retry-button:hover,
+.profile-retry-button:focus-visible {
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
 }
 
 .profile-empty {

@@ -1,5 +1,9 @@
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {copyPeerId, copyPhoneNumber, copyTmeLink, copyUsername} from '@helpers/copyContact';
+import {
+  isDeletedOrEmptyPeer,
+  isDeletedOrUnavailableError
+} from '@helpers/isDeletedOrUnavailableError';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
@@ -50,10 +54,12 @@ function createEmptySnapshot(peerId) {
     },
     commonGroupsCount: 0,
     contactNote: '',
+    error: undefined,
     fullPeer: undefined,
     hasSavedMusic: false,
     headerStyle: undefined,
     isAnonymousPhone: false,
+    isDeleted: false,
     isMe: false,
     isTopic: false,
     link: undefined,
@@ -76,6 +82,7 @@ function createEmptySnapshot(peerId) {
     recommendedBotsCount: 0,
     status: '',
     stories: [],
+    unavailable: false,
     usernames: [],
     username: ''
   };
@@ -157,6 +164,8 @@ export function createPeerProfileController(options, dependencies = {}) {
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
   let muted = false;
   let isContact = false;
+  let loadError;
+  let unavailable = false;
   let snapshot = createEmptySnapshot(peerId);
   const hadProfileContainerClass = options.setCollapsedOn?.classList.contains('profile-container');
 
@@ -191,23 +200,37 @@ export function createPeerProfileController(options, dependencies = {}) {
 
   function makeSnapshot(loading = snapshot.loading) {
     const user = isUser(peer, peerId);
-    const usernames = getPeerActiveUsernames(peer || {});
+    const peerDeleted = isDeletedOrEmptyPeer(peer);
+    const isDeleted = peerDeleted || unavailable;
+    const isUnavailable = isDeleted;
+    const usernames = isUnavailable ? [] : getPeerActiveUsernames(peer || {});
     const self = isProfileSelf(peerId, myId);
-    const birthday = user ? getProfileBirthdayDetails(fullPeer?.birthday) : undefined;
-    const music = fullPeer?.saved_music ? getProfileMusicDetails(fullPeer.saved_music) : undefined;
-    const isBot = !!peer?.pFlags?.bot;
-    const blocked = !!fullPeer?.pFlags?.blocked;
-    const canCall = user && !isBot && !!fullPeer?.pFlags?.phone_calls_available && !fullPeer?.pFlags?.phone_calls_private;
-    const isTopic = !!(threadId && (peer?.pFlags?.forum || peer?.pFlags?.bot_forum_view));
-    const rawPhone = user && !self && peer?.phone ? String(peer.phone) : '';
+    const birthday = !isUnavailable && user ? getProfileBirthdayDetails(fullPeer?.birthday) : undefined;
+    const music = !isUnavailable && fullPeer?.saved_music ? getProfileMusicDetails(fullPeer.saved_music) : undefined;
+    const isBot = !isUnavailable && !!peer?.pFlags?.bot;
+    const blocked = !isUnavailable && !!fullPeer?.pFlags?.blocked;
+    const canCall = !isUnavailable && user && !isBot && !!fullPeer?.pFlags?.phone_calls_available && !fullPeer?.pFlags?.phone_calls_private;
+    const isTopic = !isUnavailable && !!(threadId && (peer?.pFlags?.forum || peer?.pFlags?.bot_forum_view));
+    const rawPhone = !isUnavailable && user && !self && peer?.phone ? String(peer.phone) : '';
     const isAnonymousPhone = isAnonymousPhoneNumber(rawPhone);
-    const linkUsername = !user && usernames.length ? usernames[0] : undefined;
+    const linkUsername = !isUnavailable && !user && usernames.length ? usernames[0] : undefined;
+    const resolvedName = getProfilePeerName(peer);
     return {
-      about: asProfileText(fullPeer?.about),
+      about: isUnavailable ? '' : asProfileText(fullPeer?.about),
       birthday,
       bot: isBot,
-      botInfo: fullPeer?.bot_info,
-      capabilities: {
+      botInfo: isUnavailable ? undefined : fullPeer?.bot_info,
+      capabilities: isUnavailable ? {
+        addContact: false,
+        block: false,
+        call: false,
+        editContact: false,
+        message: false,
+        qr: false,
+        report: false,
+        shareContact: false,
+        unblock: false
+      } : {
         addContact: user && !self && !isBot && !isContact,
         block: user && !self && !peer?.pFlags?.support && !blocked,
         call: canCall && typeof actions.call === 'function',
@@ -218,40 +241,43 @@ export function createPeerProfileController(options, dependencies = {}) {
         shareContact: user && !self && isContact && !!peer?.phone && typeof actions.share === 'function',
         unblock: user && !self && !peer?.pFlags?.support && blocked
       },
-      commonGroupsCount: fullPeer?.common_chats_count || 0,
-      contactNote: asProfileText(fullPeer?.note),
-      fullPeer,
-      hasSavedMusic: !!fullPeer?.saved_music,
-      headerStyle: getProfileHeaderStyle(peer),
+      commonGroupsCount: isUnavailable ? 0 : (fullPeer?.common_chats_count || 0),
+      contactNote: isUnavailable ? '' : asProfileText(fullPeer?.note),
+      error: isUnavailable ? undefined : loadError,
+      fullPeer: isUnavailable ? undefined : fullPeer,
+      hasSavedMusic: !isUnavailable && !!fullPeer?.saved_music,
+      headerStyle: isUnavailable ? undefined : getProfileHeaderStyle(peer),
       isAnonymousPhone,
+      isDeleted,
       isMe: self,
       isTopic,
-      link: getLink(),
+      link: isUnavailable ? undefined : getLink(),
       linkUsername,
-      linkedCommunity: getLinkedCommunity(),
+      linkedCommunity: isUnavailable ? undefined : getLinkedCommunity(),
       loading,
-      location: asProfileText(fullPeer?.business_location?.address || fullPeer?.location?.address),
+      location: isUnavailable ? '' : asProfileText(fullPeer?.business_location?.address || fullPeer?.location?.address),
       music,
       muted,
-      name: getProfilePeerName(peer) || getProfileInitials('User'),
+      name: resolvedName || (isUnavailable || loadError ? '' : getProfileInitials('User')),
       peer,
       peerId,
-      peerIdDisplay: getProfilePeerIdDetails(peerId, peer, fullPeer, {
+      peerIdDisplay: isUnavailable ? undefined : getProfilePeerIdDetails(peerId, peer, fullPeer, {
         showPeerIds: !!appSettings?.showPeerIds,
         isTopic
       }),
       phone: rawPhone ? formatUserPhone(rawPhone) : '',
       rawPhone,
-      personalChannel: fullPeer?.personal_channel_id ? {
+      personalChannel: !isUnavailable && fullPeer?.personal_channel_id ? {
         peerId: fullPeer.personal_channel_id.toPeerId(true),
         title: getProfilePeerName(getPeer(fullPeer.personal_channel_id.toPeerId(true)))
       } : undefined,
-      pinnedGifts: snapshot.pinnedGifts,
-      postsCount: fullPeer?.stories?.count || fullPeer?.stories?.stories?.length || snapshot.stories.length,
-      recommendedBots: snapshot.recommendedBots,
-      recommendedBotsCount: snapshot.recommendedBotsCount,
-      status: getProfileStatus(peer),
-      stories: snapshot.stories,
+      pinnedGifts: isUnavailable ? [] : snapshot.pinnedGifts,
+      postsCount: isUnavailable ? 0 : (fullPeer?.stories?.count || fullPeer?.stories?.stories?.length || snapshot.stories.length),
+      recommendedBots: isUnavailable ? [] : snapshot.recommendedBots,
+      recommendedBotsCount: isUnavailable ? 0 : snapshot.recommendedBotsCount,
+      status: isUnavailable ? '' : getProfileStatus(peer),
+      stories: isUnavailable ? [] : snapshot.stories,
+      unavailable: isUnavailable,
       usernames,
       username: usernames[0] ? `@${usernames[0]}` : ''
     };
@@ -262,51 +288,97 @@ export function createPeerProfileController(options, dependencies = {}) {
   }
 
   async function loadExtras(version) {
+    if(disposed || unavailable || isDeletedOrEmptyPeer(peer)) return;
     const user = isUser(peer, peerId);
     const promises = [];
-    if(user && fullPeer?.stargifts_count) {
-      promises.push(Promise.resolve(managers.appGiftsManager.getPinnedGifts(peerId)).then((gifts) => {
+    if(user && fullPeer?.stargifts_count && managers.appGiftsManager?.getPinnedGifts) {
+      promises.push(Promise.resolve().then(() => managers.appGiftsManager.getPinnedGifts(peerId)).then((gifts) => {
         if(version !== requestVersion || disposed) return;
         const pinnedGifts = getProfilePinnedGifts(gifts);
         publish({pinnedGifts});
         options.onPinnedGiftsChange?.(gifts);
-      }));
+      }).catch(() => {}));
     }
-    if(user && !isProfileSelf(peerId, myId)) {
-      promises.push(Promise.resolve(managers.appStoriesManager.getPeerStories(peerId)).then((peerStories) => {
+    if(user && !isProfileSelf(peerId, myId) && managers.appStoriesManager?.getPeerStories) {
+      promises.push(Promise.resolve().then(() => managers.appStoriesManager.getPeerStories(peerId)).then((peerStories) => {
         if(version !== requestVersion || disposed) return;
         publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
-      }));
+      }).catch(() => {}));
     }
     if(user && peer?.pFlags?.bot && managers.appBotsManager?.getBotRecommendations) {
-      promises.push(Promise.resolve(managers.appBotsManager.getBotRecommendations(peerId)).then((recommendations) => {
+      promises.push(Promise.resolve().then(() => managers.appBotsManager.getBotRecommendations(peerId)).then((recommendations) => {
         if(version !== requestVersion || disposed) return;
         publish({
           recommendedBots: recommendations?.users || [],
           recommendedBotsCount: recommendations?.count || 0
         });
-      }));
+      }).catch(() => {}));
     }
-    await Promise.all(promises);
+    await Promise.allSettled(promises);
   }
 
   async function refresh() {
     if(disposed) return;
     const version = ++requestVersion;
+    loadError = undefined;
+    unavailable = false;
     peer = peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId) || peer;
     fullPeer = fullPeerSource?.() || getCachedFullPeer(peerId) || fullPeer;
     updateSnapshot(true);
-    const profilePromise = fullPeer ? Promise.resolve(fullPeer) : managers.appProfileManager?.getProfileByPeerId?.(peerId);
-    const [loadedFullPeer, loadedMuted, loadedContact] = await Promise.all([
-      profilePromise,
-      managers.appNotificationsManager?.isPeerLocalMuted?.({peerId, threadId, respectType: false}),
-      isUser(peer, peerId) ? managers.appPeersManager?.isContact?.(peerId) : undefined
-    ]);
+
+    const initiallyDeleted = isDeletedOrEmptyPeer(peer);
+    try {
+      const profilePromise = initiallyDeleted ?
+        Promise.resolve(undefined) :
+        (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => managers.appProfileManager?.getProfileByPeerId?.(peerId)));
+      const mutedPromise = initiallyDeleted ?
+        Promise.resolve(false) :
+        Promise.resolve().then(() => managers.appNotificationsManager?.isPeerLocalMuted?.({peerId, threadId, respectType: false}));
+      const contactPromise = !initiallyDeleted && isUser(peer, peerId) ?
+        Promise.resolve().then(() => managers.appPeersManager?.isContact?.(peerId)) :
+        Promise.resolve(undefined);
+
+      const [profileResult, mutedResult, contactResult] = await Promise.allSettled([
+        profilePromise,
+        mutedPromise,
+        contactPromise
+      ]);
+      if(disposed || version !== requestVersion) return;
+
+      peer = peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId) || peer;
+      if(profileResult.status === 'fulfilled' && profileResult.value) {
+        fullPeer = profileResult.value;
+      } else if(profileResult.status === 'rejected') {
+        if(isDeletedOrUnavailableError(profileResult.reason)) {
+          unavailable = true;
+          loadError = undefined;
+        } else {
+          loadError = profileResult.reason;
+        }
+      }
+      if(!peer && !fullPeer && !loadError) {
+        unavailable = true;
+      }
+      if(mutedResult.status === 'fulfilled' && mutedResult.value !== undefined) {
+        muted = !!mutedResult.value;
+      }
+      if(contactResult.status === 'fulfilled' && contactResult.value !== undefined) {
+        isContact = !!contactResult.value;
+      }
+    } catch(error) {
+      if(disposed || version !== requestVersion) return;
+      if(isDeletedOrUnavailableError(error)) {
+        unavailable = true;
+        loadError = undefined;
+      } else {
+        loadError = error;
+      }
+    } finally {
+      if(!disposed && version === requestVersion) {
+        updateSnapshot(false);
+      }
+    }
     if(disposed || version !== requestVersion) return;
-    if(loadedFullPeer) fullPeer = loadedFullPeer;
-    if(loadedMuted !== undefined) muted = !!loadedMuted;
-    if(loadedContact !== undefined) isContact = !!loadedContact;
-    updateSnapshot(false);
     await loadExtras(version);
   }
 
@@ -362,9 +434,22 @@ export function createPeerProfileController(options, dependencies = {}) {
       if(disposed) return;
       const callback = actions[action];
       if(typeof callback !== 'function') return;
-      const result = callback(value, snapshot);
-      if(action === 'toggleMute') publish({muted: !!value});
-      return result;
+      try {
+        const result = callback(value, snapshot);
+        if(action === 'toggleMute') publish({muted: !!value});
+        if(result && typeof result.catch === 'function') {
+          return result.catch((error) => {
+            if(!disposed && !isDeletedOrUnavailableError(error)) {
+              console.error('peer profile action error', action, error);
+            }
+          });
+        }
+        return result;
+      } catch(error) {
+        if(!disposed && !isDeletedOrUnavailableError(error)) {
+          console.error('peer profile action error', action, error);
+        }
+      }
     },
     subscribe(listener) {
       listeners.add(listener);

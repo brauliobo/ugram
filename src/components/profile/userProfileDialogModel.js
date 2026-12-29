@@ -1,4 +1,5 @@
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import {
   asProfileText,
   getProfileBirthdayDetails,
@@ -14,7 +15,27 @@ export const ProfileDialogSection = Object.freeze({
   commonGroups: 'groups'
 });
 
-export function getUserProfileDialogCapabilities({peerId, myId, user, fullUser, isContact}) {
+export function getUserProfileDialogCapabilities({
+  peerId,
+  myId,
+  user,
+  fullUser,
+  isContact,
+  isDeleted,
+  unavailable
+}) {
+  if(isDeleted || unavailable || isDeletedOrEmptyPeer(user)) {
+    return {
+      addContact: false,
+      block: false,
+      call: false,
+      editContact: false,
+      message: false,
+      report: false,
+      shareContact: false,
+      unblock: false
+    };
+  }
   const isSelf = isProfileSelf(peerId, myId);
   const isBot = !!user?.pFlags?.bot;
   const isSupport = !!user?.pFlags?.support;
@@ -57,8 +78,10 @@ export function getUserProfileDataCenter(user, fullUser) {
 }
 
 export function getUserProfileDialogSnapshot({
+  error,
   fullUser,
   isContact,
+  isDeleted,
   mediaCount,
   muted,
   myId,
@@ -67,44 +90,52 @@ export function getUserProfileDialogSnapshot({
   phone,
   personalChannel,
   status,
+  unavailable,
   user,
   username
 }) {
+  const deleted = !!(isDeleted || isDeletedOrEmptyPeer(user));
+  const isUnavailable = !!(unavailable || deleted);
   const usernames = getPeerActiveUsernames(user || {});
   const stories = getProfileStoryItems(fullUser?.stories);
   const music = getProfileMusicDetails(fullUser?.saved_music);
-  const link = usernames[0] ? `t.me/${usernames[0]}` : undefined;
+  const link = !isUnavailable && usernames[0] ? `t.me/${usernames[0]}` : undefined;
   return {
-    about: asProfileText(fullUser?.about),
-    birthday: getProfileBirthdayDetails(fullUser?.birthday),
+    about: isUnavailable ? '' : asProfileText(fullUser?.about),
+    birthday: isUnavailable ? undefined : getProfileBirthdayDetails(fullUser?.birthday),
     capabilities: getUserProfileDialogCapabilities({
       peerId,
       myId,
       user,
       fullUser,
-      isContact
+      isContact,
+      isDeleted: deleted,
+      unavailable: isUnavailable
     }),
-    dataCenter: getUserProfileDataCenter(user, fullUser),
-    entries: getUserProfileDialogEntries({fullUser, mediaCount}),
-    location: fullUser?.business_location?.address || fullUser?.location?.address,
-    muted,
+    dataCenter: isUnavailable ? undefined : getUserProfileDataCenter(user, fullUser),
+    entries: isUnavailable ? [] : getUserProfileDialogEntries({fullUser, mediaCount}),
+    error: isUnavailable ? undefined : error,
+    isDeleted: deleted,
+    location: isUnavailable ? undefined : (fullUser?.business_location?.address || fullUser?.location?.address),
+    muted: !!muted,
     name,
     peerId,
-    phone,
-    contactNote: asProfileText(fullUser?.note),
+    phone: isUnavailable ? undefined : phone,
+    contactNote: isUnavailable ? '' : asProfileText(fullUser?.note),
     fullUser,
-    hasSavedMusic: !!music,
+    hasSavedMusic: !isUnavailable && !!music,
     isMe: isProfileSelf(peerId, myId),
     link,
-    music,
-    personalChannel,
-    pinnedGifts: getProfilePinnedGifts(fullUser?.pinned_gifts),
-    postsCount: fullUser?.stories?.count || stories.length,
+    music: isUnavailable ? undefined : music,
+    personalChannel: isUnavailable ? undefined : personalChannel,
+    pinnedGifts: isUnavailable ? [] : getProfilePinnedGifts(fullUser?.pinned_gifts),
+    postsCount: isUnavailable ? 0 : (fullUser?.stories?.count || stories.length),
     status,
-    stories,
-    usernames,
-    username: username || (usernames[0] ? `@${usernames[0]}` : ''),
-    bot: !!user?.pFlags?.bot,
-    botInfo: fullUser?.bot_info
+    stories: isUnavailable ? [] : stories,
+    unavailable: isUnavailable,
+    usernames: isUnavailable ? [] : usernames,
+    username: isUnavailable ? '' : (username || (usernames[0] ? `@${usernames[0]}` : '')),
+    bot: !isUnavailable && !!user?.pFlags?.bot,
+    botInfo: isUnavailable ? undefined : fullUser?.bot_info
   };
 }

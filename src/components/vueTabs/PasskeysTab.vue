@@ -70,8 +70,13 @@ onMounted(async() => {
         renderCaption();
     }, lifecycle);
     renderCaption();
-    if(!snapshot.value.loaded)
-        await passkeysController.load();
+    if(!snapshot.value.loaded) {
+        try {
+            await passkeysController.load();
+        } catch{
+            // Controller handles snapshot error state; prevent unhandled rejection on mount.
+        }
+    }
 });
 onBeforeUnmount(() => {
     disposed = true;

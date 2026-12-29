@@ -95,10 +95,14 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
 
     const setLabel = (key) => replaceContent(button, i18n(key));
     const refresh = async() => {
-      const dialog = await getDialog();
-      if(!dialog || !controller.middleware()) return;
-      const unread = await managers.appMessagesManager.isDialogUnread(dialog);
-      if(controller.middleware()) setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
+      try {
+        const dialog = await getDialog();
+        if(!dialog || !controller.middleware()) return;
+        const unread = await managers.appMessagesManager.isDialogUnread(dialog);
+        if(controller.middleware()) setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
+      } catch{
+        // Ignore transient/deleted-peer errors while refreshing preview unread state.
+      }
     };
     setLabel('MarkAsRead');
     void refresh();
@@ -107,11 +111,15 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
     });
     listenerSetter.add(rootScope)('dialogs_multiupdate', () => void refresh());
     attachClickEvent(button, async() => {
-      const dialog = await getDialog();
-      if(!dialog) return;
-      const isUnread = await managers.appMessagesManager.isDialogUnread(dialog);
-      const action = getChatPreviewUnreadAction({...options, dialog, isUnread});
-      if(action) void managers.appMessagesManager[action.method](action.params);
+      try {
+        const dialog = await getDialog();
+        if(!dialog) return;
+        const isUnread = await managers.appMessagesManager.isDialogUnread(dialog);
+        const action = getChatPreviewUnreadAction({...options, dialog, isUnread});
+        if(action) await managers.appMessagesManager[action.method](action.params);
+      } catch{
+        // Ignore unread toggle failure on unavailable dialogs.
+      }
     }, {listenerSetter});
   }
 

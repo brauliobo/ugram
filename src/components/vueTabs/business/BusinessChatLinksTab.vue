@@ -126,11 +126,16 @@ async function deleteLink(item) {
   if(!businessManager?.deleteBusinessChatLink || busy.value) return;
   const slug = extractChatLinkSlug(item.link);
   busy.value = true;
+  errorText.value = '';
   try {
     await businessManager.deleteBusinessChatLink(slug);
     links.value = links.value.filter((entry) => extractChatLinkSlug(entry.link) !== slug);
     if(editingSlug.value === slug) {
       resetForm();
+    }
+  } catch{
+    if(!lifecycle.disposed) {
+      errorText.value = t('Error.AnError');
     }
   } finally {
     if(!lifecycle.disposed) {

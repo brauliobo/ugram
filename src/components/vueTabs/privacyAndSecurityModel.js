@@ -137,12 +137,18 @@ export function createPrivacyAndSecurityController(options) {
             updateGlobalPrivacyRow();
             return;
         }
-        const rules = await options.managers.appPrivacyManager.getPrivacy(key);
-        if (!disposed)
-            setPrivacyRow(key, describePrivacyRules(rules));
+        try {
+            const rules = await options.managers.appPrivacyManager.getPrivacy(key);
+            if (!disposed)
+                setPrivacyRow(key, describePrivacyRules(rules));
+        }
+        catch {
+            if (!disposed && snapshot.privacyRows[key] === LOADING_ROW)
+                setPrivacyRow(key, { langKey: 'Error.AnError', disallowCount: 0, allowCount: 0 });
+        }
     };
     const refreshPrivacyRows = async() => {
-        await Promise.all(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => refreshPrivacyRow(key)));
+        await Promise.allSettled(PRIVACY_AND_SECURITY_ROWS.map(({ key }) => refreshPrivacyRow(key)));
     };
     const load = async() => {
         if (loadPromise)
@@ -174,22 +180,37 @@ export function createPrivacyAndSecurityController(options) {
                 needAgeVerification: !!data.appConfig.need_age_video_verification
             });
             await refreshPrivacyRows();
+        }).catch(() => {
+            if (!disposed)
+                update({ loading: false });
         }).finally(() => {
             loadPromise = undefined;
+            if (!disposed && snapshot.loading)
+                update({ loading: false });
         });
         return loadPromise;
     };
     const refreshBlocked = async() => {
-        const blocked = await options.managers.appUsersManager.getBlocked();
-        if (disposed)
-            return;
-        update({ blockedPeerIds: blocked.peerIds, blockedCount: blocked.count });
+        try {
+            const blocked = await options.managers.appUsersManager.getBlocked();
+            if (disposed)
+                return;
+            update({ blockedPeerIds: blocked.peerIds, blockedCount: blocked.count });
+        }
+        catch {
+            // Keep existing blocked count if refresh fails transiently.
+        }
     };
     const refreshWebAuthorizations = async() => {
-        const webAuthorizations = await options.managers.appSeamlessLoginManager.getWebAuthorizations();
-        if (disposed)
-            return;
-        update({ webAuthorizations });
+        try {
+            const webAuthorizations = await options.managers.appSeamlessLoginManager.getWebAuthorizations();
+            if (disposed)
+                return;
+            update({ webAuthorizations });
+        }
+        catch {
+            // Keep existing authorizations if refresh fails transiently.
+        }
     };
     const setGlobalPrivacy = (settings) => {
         globalPrivacy = settings;
@@ -200,15 +221,20 @@ export function createPrivacyAndSecurityController(options) {
         var _a;
         if (!globalPrivacy || snapshot.newChatsEnabled === initialNewChatsEnabled)
             return false;
-        const settings = structuredClone(globalPrivacy);
-        (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
-        settings.pFlags.archive_and_mute_new_noncontact_peers = snapshot.newChatsEnabled || undefined;
-        const saved = await options.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
-        globalPrivacy = saved;
-        initialNewChatsEnabled = !!saved.pFlags.archive_and_mute_new_noncontact_peers;
-        update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });
-        updateGlobalPrivacyRow();
-        return true;
+        try {
+            const settings = structuredClone(globalPrivacy);
+            (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
+            settings.pFlags.archive_and_mute_new_noncontact_peers = snapshot.newChatsEnabled || undefined;
+            const saved = await options.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
+            globalPrivacy = saved;
+            initialNewChatsEnabled = !!saved.pFlags.archive_and_mute_new_noncontact_peers;
+            update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });
+            updateGlobalPrivacyRow();
+            return true;
+        }
+        catch {
+            return false;
+        }
     };
     return {
         getSnapshot: () => snapshot,

@@ -1,0 +1,37 @@
+const DELETED_OR_UNAVAILABLE_ERROR_TYPES = new Set([
+  'USER_ID_INVALID',
+  'PEER_ID_INVALID',
+  'CHANNEL_PRIVATE',
+  'CHANNEL_INVALID',
+  'CHAT_ID_INVALID',
+  'USER_DEACTIVATED',
+  'USER_DEACTIVATED_BAN',
+  'INPUT_USER_DEACTIVATED'
+]);
+
+export function getApiErrorType(error) {
+  if(!error) return '';
+  if(typeof error === 'string') return error;
+  if(typeof error.type === 'string' && error.type) return error.type;
+  if(typeof error.message === 'string' && error.message) return error.message;
+  return '';
+}
+
+export function isDeletedOrUnavailableError(error) {
+  const type = getApiErrorType(error);
+  return !!type && DELETED_OR_UNAVAILABLE_ERROR_TYPES.has(type);
+}
+
+export function isDeletedOrEmptyPeer(peer) {
+  if(!peer) return false;
+  return peer._ === 'userEmpty' ||
+    peer._ === 'chatEmpty' ||
+    peer._ === 'chatForbidden' ||
+    peer._ === 'channelForbidden' ||
+    !!peer.pFlags?.deleted;
+}
+
+export function isDeletedUserPeer(peer) {
+  if(!peer) return false;
+  return peer._ === 'userEmpty' || !!peer.pFlags?.deleted;
+}

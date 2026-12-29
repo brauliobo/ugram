@@ -7,6 +7,9 @@ export default function getUserStatusString(user) {
     if (!user) {
         return document.createElement('span');
     }
+    if (user._ === 'userEmpty' || user.pFlags?.deleted) {
+        return i18n('ALongTimeAgo');
+    }
     let key;
     let args;
     switch (user.id) {
@@ -17,7 +20,7 @@ export default function getUserStatusString(user) {
             key = 'Peer.ServiceNotifications';
             break;
         default: {
-            if (user.pFlags.bot) {
+            if (user.pFlags?.bot) {
                 if (user.bot_active_users === undefined) {
                     key = 'Bot';
                     break;
@@ -26,7 +29,7 @@ export default function getUserStatusString(user) {
                 args = [numberThousandSplitter(user.bot_active_users)];
                 break;
             }
-            if (user.pFlags.support) {
+            if (user.pFlags?.support) {
                 key = 'SupportStatus';
                 break;
             }

@@ -230,7 +230,7 @@ export class AppProfileManager extends AppManager {
                             if (typing.timeout !== undefined && this.appUsersManager.hasUser(fromId)) {
                                 this.rootScope.dispatchEvent('peer_typings', { peerId, threadId, typings });
                             }
-                        });
+                        }).catch(() => {});
                     }
                 }
                 // return;
@@ -341,11 +341,11 @@ export class AppProfileManager extends AppManager {
                 }
             }
             if (updated) {
-                this.refreshFullPeer(chatId.toPeerId(true));
+                Promise.resolve(this.refreshFullPeer(chatId.toPeerId(true))).catch(() => {});
             }
         });
         this.rootScope.addEventListener('channel_update', (chatId) => {
-            this.refreshFullPeer(chatId.toPeerId(true));
+            Promise.resolve(this.refreshFullPeer(chatId.toPeerId(true))).catch(() => {});
         });
         // * genius
         this.rootScope.addEventListener('chat_full_update', (chatId) => {
@@ -463,6 +463,10 @@ export class AppProfileManager extends AppManager {
         return this.saveFullPeer(peerId, fullPeer);
     }
     fetchFullUser(id, peerId) {
+        const user = this.appUsersManager.getUser(id);
+        if (!user || user._ === 'userEmpty' || (user.pFlags?.deleted && !user.access_hash)) {
+            return Promise.reject(makeError('USER_ID_INVALID'));
+        }
         return this.apiManager.invokeApiSingleProcess({
             method: 'users.getFullUser',
             params: {
@@ -653,6 +657,9 @@ export class AppProfileManager extends AppManager {
     async getFullPhoto(peerId) {
         var _a;
         const profile = await this.getProfileByPeerId(peerId);
+        if (!profile) {
+            return;
+        }
         switch (profile._) {
             case 'userFull': {
                 // The shown avatar may be the public (fallback) or personal photo when
@@ -744,8 +751,8 @@ export class AppProfileManager extends AppManager {
     }
     fetchChannelFull(id, peerId) {
         const chat = this.appChatsManager.getChat(id);
-        if (chat._ === 'channelForbidden') {
-            throw makeError('CHANNEL_PRIVATE');
+        if (!chat || chat._ === 'channelForbidden' || chat._ === 'chatEmpty' || chat._ === 'chatForbidden') {
+            return Promise.reject(makeError('CHANNEL_PRIVATE'));
         }
         return this.apiManager.invokeApiSingleProcess({
             method: 'channels.getFullChannel',
@@ -797,7 +804,7 @@ export class AppProfileManager extends AppManager {
     refreshFullPeerIfNeeded(peerId) {
         const full = peerId.isUser() ? this.usersFull[peerId.toUserId()] : this.chatsFull[peerId.toChatId()];
         if (full) {
-            this.refreshFullPeer(peerId);
+            Promise.resolve(this.refreshFullPeer(peerId)).catch(() => {});
         }
     }
 }

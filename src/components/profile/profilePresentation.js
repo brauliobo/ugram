@@ -1,4 +1,5 @@
 import {getHexColorFromTelegramColor} from '@helpers/color';
+import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 
 export function asProfileText(value) {
@@ -16,7 +17,7 @@ export function isProfileSelf(peerId, myId) {
 }
 
 export function getProfilePeerName(peer) {
-  if(!peer) return '';
+  if(!peer || isDeletedOrEmptyPeer(peer)) return '';
   if(peer.title) return peer.title;
   return [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
 }
@@ -80,6 +81,7 @@ export function getProfilePeerIdDetails(peerId, peer, fullPeer, {showPeerIds, is
 
 export function getProfileStatus(peer) {
   if(!peer || peer._ !== 'user') return '';
+  if(peer.pFlags?.deleted) return 'last seen a long time ago';
   if(peer.pFlags?.bot) return 'Bot';
   if(peer.pFlags?.support) return 'Support';
   switch(peer.status?._) {

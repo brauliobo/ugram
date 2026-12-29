@@ -8,6 +8,10 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import ListenerSetter from '@helpers/listenerSetter';
 import {copyTextToClipboard} from '@helpers/clipboard';
+import {
+  isDeletedOrEmptyPeer,
+  isDeletedOrUnavailableError
+} from '@helpers/isDeletedOrUnavailableError';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
@@ -111,32 +115,73 @@ function createProductionActionController(peerId, close) {
   });
 }
 
-async function loadProductionSnapshot(peerId) {
-  const managers = rootScope.managers;
-  const [fullUser, counters, isContact, muted] = await Promise.all([
-    managers.appProfileManager.getProfileByPeerId(peerId),
-    managers.appMessagesManager.getSearchCounters(peerId, MEDIA_COUNTER_FILTERS),
-    managers.appPeersManager.isContact(peerId),
-    managers.appNotificationsManager.isPeerLocalMuted({
+function resolveCachedUser(peerId) {
+  const userId = peerId?.toUserId?.() ?? peerId;
+  return apiManagerProxy.getUser?.(userId) || apiManagerProxy.getPeer?.(peerId);
+}
+
+export async function loadProductionUserProfileSnapshot(peerId, {
+  managers = rootScope.managers,
+  myId = rootScope.myId,
+  getCachedUser = () => resolveCachedUser(peerId),
+  getCachedPeer = (targetPeerId) => apiManagerProxy.getPeer?.(targetPeerId),
+  translate = translateUserProfileDialog
+} = {}) {
+  const initialUser = getCachedUser();
+  const initiallyDeleted = isDeletedOrEmptyPeer(initialUser);
+
+  const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
+    initialUser ? Promise.resolve(initialUser) : Promise.resolve(managers.appPeersManager?.getPeer?.(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(managers.appProfileManager?.getProfileByPeerId?.(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(managers.appMessagesManager?.getSearchCounters?.(peerId, MEDIA_COUNTER_FILTERS)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(managers.appPeersManager?.isContact?.(peerId)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(managers.appNotificationsManager?.isPeerLocalMuted?.({
       peerId,
       respectType: false
-    })
+    }))
   ]);
-  const user = apiManagerProxy.getUser(peerId.toUserId());
-  const username = getPeerActiveUsernames(user)[0];
-  const personalChannelPeerId = fullUser?.personal_channel_id?.toPeerId?.(true);
-  const personalChannelPeer = personalChannelPeerId && apiManagerProxy.getPeer(personalChannelPeerId);
+
+  const fetchedPeer = peerResult.status === 'fulfilled' ? peerResult.value : undefined;
+  const fullUser = fullUserResult.status === 'fulfilled' ? fullUserResult.value : undefined;
+  const fullUserError = fullUserResult.status === 'rejected' ? fullUserResult.reason : undefined;
+  const peerError = peerResult.status === 'rejected' ? peerResult.reason : undefined;
+  const user = getCachedUser() || fetchedPeer || initialUser;
+
+  const unavailableError = [fullUserError, peerError].find((err) => isDeletedOrUnavailableError(err));
+  const peerDeleted = isDeletedOrEmptyPeer(user);
+  const transientError = !peerDeleted && !unavailableError ? (fullUserError || peerError) : undefined;
+  const isDeleted = peerDeleted || !!unavailableError || (!user && !fullUser && !transientError);
+  const unavailable = isDeleted;
+
+  const counters = countersResult.status === 'fulfilled' && Array.isArray(countersResult.value) ?
+    countersResult.value :
+    undefined;
+  const isContact = isContactResult.status === 'fulfilled' ? !!isContactResult.value : false;
+  const muted = mutedResult.status === 'fulfilled' ? !!mutedResult.value : false;
+
+  const username = !unavailable && user ? getPeerActiveUsernames(user)[0] : undefined;
+  const personalChannelPeerId = !unavailable ? fullUser?.personal_channel_id?.toPeerId?.(true) : undefined;
+  const personalChannelPeer = personalChannelPeerId && getCachedPeer(personalChannelPeerId);
+  const name = isDeleted ?
+    (getProfilePeerName(user) || translate('HiddenName')) :
+    (user ? getProfileName(user) : '');
+  const status = isDeleted ?
+    translate('ALongTimeAgo') :
+    (user ? getUserStatusString(user).textContent : '');
 
   return getUserProfileDialogSnapshot({
+    error: transientError,
     fullUser,
     isContact,
-    mediaCount: counters.reduce((total, counter) => total + counter.count, 0),
+    isDeleted,
+    mediaCount: counters ? counters.reduce((total, counter) => total + (counter?.count || 0), 0) : undefined,
     muted,
-    myId: rootScope.myId,
-    name: getProfileName(user),
+    myId,
+    name,
     peerId,
-    phone: user?.phone ? formatUserPhone(user.phone) : undefined,
-    status: getUserStatusString(user).textContent,
+    phone: !unavailable && user?.phone ? formatUserPhone(user.phone) : undefined,
+    status,
+    unavailable,
     user,
     username,
     personalChannel: personalChannelPeerId ? {
@@ -144,6 +189,10 @@ async function loadProductionSnapshot(peerId) {
       title: getProfileName(personalChannelPeer)
     } : undefined
   });
+}
+
+async function loadProductionSnapshot(peerId) {
+  return loadProductionUserProfileSnapshot(peerId);
 }
 
 function subscribeToProductionProfile(refresh) {

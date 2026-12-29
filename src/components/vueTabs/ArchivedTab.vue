@@ -49,7 +49,11 @@ onMounted(async() => {
         bridge: props.adapter
     });
     unsubscribe = controller.subscribe((next) => snapshot.value = next);
-    dialogList = await controller.open();
+    try {
+        dialogList = await controller.open();
+    } catch{
+        return;
+    }
     if(!dialogList)
         return;
     const replacement = dialogList.scrollable.container;

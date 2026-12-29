@@ -22,6 +22,37 @@ let unregisterEscapeHandler;
 const moreActions = computed(() => getUserProfileDialogMoreActions()
   .filter((item) => snapshot.value.capabilities[item.capability]));
 
+const isUnavailable = computed(() => !!(snapshot.value.isDeleted || snapshot.value.unavailable));
+
+const displayName = computed(() => (
+  snapshot.value.name || (isUnavailable.value ? props.t('HiddenName') : '')
+));
+
+const displayStatus = computed(() => (
+  snapshot.value.status ||
+  (snapshot.value.isDeleted ? props.t('ALongTimeAgo') : (snapshot.value.unavailable ? props.t('StarGiftUnavailableTitle') : ''))
+));
+
+const hasBasicInfo = computed(() => !!(
+  snapshot.value.phone ||
+  snapshot.value.username ||
+  snapshot.value.location ||
+  snapshot.value.about ||
+  snapshot.value.birthday ||
+  snapshot.value.contactNote
+));
+
+const hasNavigationSection = computed(() => !!(
+  snapshot.value.capabilities.addContact ||
+  entry(ProfileDialogSection.posts)?.visible ||
+  entry(ProfileDialogSection.sharedMedia)?.visible ||
+  entry(ProfileDialogSection.commonGroups)?.visible
+));
+
+function retry() {
+  void props.controller.refresh();
+}
+
 function entry(section) {
   return snapshot.value.entries.find((item) => item.section === section);
 }
@@ -88,18 +119,20 @@ onBeforeUnmount(() => {
     button.user-profile-dialog-avatar(
       type="button"
       aria-label="Open profile photo"
+      :disabled="isUnavailable"
       @click="runAction('openAvatar')"
     )
       PeerProfileAvatar(
+        :deleted="isUnavailable"
         :middleware="middleware"
         :peer-id="snapshot.peerId"
         :size="120"
       )
     .user-profile-dialog-identity
-      h1.profile-name {{ snapshot.name }}
-      p.profile-subtitle {{ snapshot.status }}
+      h1.profile-name {{ displayName }}
+      p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
 
-  .user-profile-dialog-actions(data-testid="profile-primary-actions")
+  .user-profile-dialog-actions(v-if="!isUnavailable" data-testid="profile-primary-actions")
     button.user-profile-dialog-action(
       type="button"
       :disabled="!snapshot.capabilities.message"
@@ -110,6 +143,7 @@ onBeforeUnmount(() => {
       span {{ t('Message') }}
     button.user-profile-dialog-action(
       type="button"
+      :disabled="!!snapshot.error"
       :aria-label="snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute')"
       @click="runAction('toggleMute', !snapshot.muted)"
     )
@@ -128,6 +162,7 @@ onBeforeUnmount(() => {
         ref="moreButton"
         type="button"
         aria-haspopup="menu"
+        :disabled="!moreActions.length"
         :aria-expanded="menuOpen"
         :aria-label="t('More')"
         @click.stop="toggleMenu"
@@ -153,8 +188,31 @@ onBeforeUnmount(() => {
   .user-profile-dialog-loading(v-if="snapshot.loading" data-testid="profile-sections-loading")
     .user-profile-dialog-loading-line
     .user-profile-dialog-loading-line
+  section.user-profile-dialog-section.user-profile-dialog-notice(
+    v-else-if="isUnavailable"
+    data-testid="profile-unavailable-notice"
+    role="status"
+  )
+    .user-profile-dialog-row
+      span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+      .user-profile-dialog-copy
+        .user-profile-dialog-title {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
+        .user-profile-dialog-subtitle {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
+  section.user-profile-dialog-section.user-profile-dialog-error(
+    v-else-if="snapshot.error"
+    data-testid="profile-load-error"
+    role="alert"
+  )
+    .user-profile-dialog-error-body
+      span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+      p.user-profile-dialog-error-text {{ t('Error.AnError') }}
+      button.user-profile-dialog-retry(
+        type="button"
+        data-testid="profile-retry-button"
+        @click="retry"
+      ) {{ t('Retry') }}
   template(v-else)
-    section.user-profile-dialog-section
+    section.user-profile-dialog-section(v-if="hasBasicInfo")
       .user-profile-dialog-row(v-if="snapshot.phone")
         span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
         .user-profile-dialog-copy
@@ -251,7 +309,7 @@ onBeforeUnmount(() => {
           .user-profile-dialog-title {{ t('Profile.DataCenterValue', [snapshot.dataCenter]) }}
           .user-profile-dialog-subtitle {{ t('Profile.DataCenter') }}
 
-    section.user-profile-dialog-section
+    section.user-profile-dialog-section(v-if="hasNavigationSection")
       button.user-profile-dialog-row.user-profile-dialog-dedicated(
         v-if="snapshot.capabilities.addContact"
         type="button"
@@ -526,6 +584,47 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-gift:focus-visible {
   outline: var(--ds-border-width-medium) solid var(--primary-color);
   outline-offset: var(--ds-space-0-5);
+}
+
+.user-profile-dialog-avatar:disabled {
+  cursor: default;
+}
+
+.user-profile-dialog-error-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-5) var(--ds-space-6);
+  text-align: center;
+}
+
+.user-profile-dialog-error-body .tgico {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-3xl);
+}
+
+.user-profile-dialog-error-text {
+  margin: 0;
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
+}
+
+.user-profile-dialog-retry {
+  min-height: var(--ds-space-9);
+  padding: var(--ds-space-1-5) var(--ds-space-4);
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-profile-dialog-retry:hover,
+.user-profile-dialog-retry:focus-visible {
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
 }
 
 .user-profile-dialog-loading {

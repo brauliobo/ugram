@@ -1,3 +1,5 @@
+import {isDeletedOrUnavailableError} from '@helpers/isDeletedOrUnavailableError';
+
 export function createUserProfileDialogController({peerId, close, actions}) {
   const invoke = (action, {closeAfter = false} = {}) => async(...args) => {
     const callback = actions[action];
@@ -47,11 +49,16 @@ export function createUserProfileDialogViewController({
   let snapshot = {
     capabilities: {},
     entries: [],
+    error: undefined,
+    isDeleted: false,
     loading: true,
     muted: false,
+    name: '',
     peerId,
     pinnedGifts: [],
-    stories: []
+    status: '',
+    stories: [],
+    unavailable: false
   };
   const listeners = new Set();
   const publish = (nextSnapshot) => {
@@ -61,9 +68,41 @@ export function createUserProfileDialogViewController({
   const refresh = async() => {
     if(disposed) return;
     const currentRequestId = ++requestId;
-    const loaded = await load();
-    if(disposed || currentRequestId !== requestId) return;
-    publish({...loaded, loading: false});
+    if(!snapshot.loading && snapshot.error) {
+      publish({...snapshot, error: undefined, loading: true});
+    }
+    try {
+      const loaded = await load();
+      if(disposed || currentRequestId !== requestId) return;
+      const isDeleted = !!loaded?.isDeleted;
+      const unavailable = !!(loaded?.unavailable || isDeleted);
+      publish({
+        ...snapshot,
+        ...loaded,
+        capabilities: loaded?.capabilities || {},
+        entries: loaded?.entries || [],
+        error: unavailable ? undefined : loaded?.error,
+        isDeleted,
+        loading: false,
+        pinnedGifts: loaded?.pinnedGifts || [],
+        stories: loaded?.stories || [],
+        unavailable
+      });
+    } catch(error) {
+      if(disposed || currentRequestId !== requestId) return;
+      const deletedOrUnavailable = isDeletedOrUnavailableError(error);
+      publish({
+        ...snapshot,
+        capabilities: deletedOrUnavailable ? {} : snapshot.capabilities,
+        entries: deletedOrUnavailable ? [] : snapshot.entries,
+        error: deletedOrUnavailable ? undefined : error,
+        isDeleted: deletedOrUnavailable,
+        loading: false,
+        pinnedGifts: deletedOrUnavailable ? [] : snapshot.pinnedGifts,
+        stories: deletedOrUnavailable ? [] : snapshot.stories,
+        unavailable: deletedOrUnavailable
+      });
+    }
   };
   const removeSubscription = subscribe?.(() => void refresh());
 
@@ -78,10 +117,18 @@ export function createUserProfileDialogViewController({
     getSnapshot: () => snapshot,
     refresh,
     async runAction(action, value) {
-      await actionController[action](value);
-      if(disposed) return;
-      if(action === 'toggleMute') {
-        publish({...snapshot, muted: value});
+      const handler = actionController?.[action];
+      if(typeof handler !== 'function') return;
+      try {
+        await handler(value);
+        if(disposed) return;
+        if(action === 'toggleMute') {
+          publish({...snapshot, muted: value});
+        }
+      } catch(error) {
+        if(!disposed && !isDeletedOrUnavailableError(error)) {
+          console.error('user profile dialog action error', action, error);
+        }
       }
     },
     subscribe(listener) {

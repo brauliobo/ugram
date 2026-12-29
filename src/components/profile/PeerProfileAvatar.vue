@@ -1,16 +1,18 @@
 <script setup vapor>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
+  deleted: {type: Boolean, default: false},
   middleware: {type: [Function, Object], required: true},
   peerId: {type: [Number, Object], required: true},
   size: {type: Number, default: 136}
 });
 
 const controller = (props.controllerFactory || createSessionAvatarController)({
+  deleted: props.deleted,
   middleware: props.middleware,
   peerId: props.peerId,
   size: props.size,
@@ -19,6 +21,10 @@ const controller = (props.controllerFactory || createSessionAvatarController)({
 const snapshot = ref(controller.getSnapshot());
 const style = computed(() => ({'--profile-avatar-size': `${props.size}px`}));
 let unsubscribe;
+
+watch(() => props.deleted, (deleted) => {
+  void controller.update?.({deleted});
+});
 
 onMounted(() => {
   unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);

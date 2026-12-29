@@ -145,25 +145,32 @@ export function createStickerMediaController(options) {
     player = undefined;
     previousPlayer?.remove();
     setPlayback(nextAutoplay, nextLoop);
-    const loader = options.lottieLoader || (await import('@lib/lottie/lottieLoader')).default;
-    const nextPlayer = await loader.loadAnimationWorker({
-      container,
-      animationData: snapshot.animationData,
-      autoplay:      nextAutoplay,
-      loop:          nextLoop,
-      width:         size,
-      height:        size,
-      name:          `sticker-settings-${snapshot.document?.id || 'set'}`,
-      group:         options.group || 'GENERAL-SETTINGS',
-      noOffscreen:   true,
-      textColor
-    });
-    if(disposed || currentMount !== mountId) {
-      nextPlayer.remove();
-      return;
+    try {
+      const loader = options.lottieLoader || (await import('@lib/lottie/lottieLoader')).default;
+      const nextPlayer = await loader.loadAnimationWorker({
+        container,
+        animationData: snapshot.animationData,
+        autoplay:      nextAutoplay,
+        loop:          nextLoop,
+        width:         size,
+        height:        size,
+        name:          `sticker-settings-${snapshot.document?.id || 'set'}`,
+        group:         options.group || 'GENERAL-SETTINGS',
+        noOffscreen:   true,
+        textColor
+      });
+      if(disposed || currentMount !== mountId) {
+        nextPlayer.remove();
+        return;
+      }
+      player = nextPlayer;
+      applyPlayback();
+    } catch(error) {
+      if(disposed || currentMount !== mountId)
+        return;
+      setSnapshot({status: 'error', error});
+      options.onError?.(error);
     }
-    player = nextPlayer;
-    applyPlayback();
   };
 
   return {

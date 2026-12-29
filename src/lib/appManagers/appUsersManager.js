@@ -496,13 +496,13 @@ export class AppUsersManager extends AppManager {
     }
     getUserInput(id) {
         const user = this.getUser(id);
-        if (!id || (user.pFlags && user.pFlags.self)) {
+        if (!id || user?.pFlags?.self) {
             return { _: 'inputUserSelf' };
         }
         return {
             _: 'inputUser',
             user_id: id,
-            access_hash: user.access_hash
+            access_hash: user?.access_hash
         };
     }
     getUserInputPeer(id) {
@@ -514,7 +514,7 @@ export class AppUsersManager extends AppManager {
         return {
             _: 'inputPeerUser',
             user_id: id,
-            access_hash: user.access_hash
+            access_hash: user?.access_hash
         };
     }
     getContactMediaInput(id) {

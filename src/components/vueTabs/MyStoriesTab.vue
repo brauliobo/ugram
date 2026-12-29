@@ -214,9 +214,13 @@ onMounted(async() => {
   previousOnScrolledBottom = props.tab.scrollable.onScrolledBottom;
   props.tab.scrollable.onScrolledBottom = () => void controller.loadMore();
   if(snapshot.value.chatId && props.navigation.getArchiveCaption) {
-    const caption = await props.navigation.getArchiveCaption(snapshot.value.chatId);
-    if(!lifecycle.disposed)
-      controller.setArchiveCaption(caption);
+    try {
+      const caption = await props.navigation.getArchiveCaption(snapshot.value.chatId);
+      if(!lifecycle.disposed)
+        controller.setArchiveCaption(caption);
+    } catch{
+      // Keep default archive caption if peer metadata lookup fails.
+    }
   }
   void controller.start();
   void ensureEmptyAnimation();
