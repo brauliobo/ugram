@@ -1,7 +1,9 @@
-<script setup vapor>
+<script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
@@ -167,11 +169,14 @@ async function save() {
   }
 }
 
-async function onNotificationsChange(event) {
-  const checked = event.target.checked;
+async function onNotificationsChange(checked) {
   notificationsEnabled.value = checked;
   if(!await controller?.toggleNotifications() && !lifecycle.disposed)
     notificationsEnabled.value = !checked;
+}
+
+function onSharePhoneChange(checked) {
+  sharePhone.value = checked;
 }
 
 async function initialize() {
@@ -288,24 +293,27 @@ onBeforeUnmount(() => {
               )
               .input-field-border
               label(for="edit-contact-last-name") {{ t('LastName') }}
-            .input-field.edit-contact-note-field
-              textarea#edit-contact-note.input-field-input(
-                rows="3"
-                maxlength="128"
-                autocomplete="off"
-                data-testid="edit-contact-note"
+            .edit-contact-note-field
+              StandardTextarea(
+                variant="underline"
+                input-id="edit-contact-note"
+                input-test-id="edit-contact-note"
+                :rows="2"
+                :maxlength="128"
+                :label="t('ContactNoteRow')"
+                :show-counter="true"
                 v-model="noteText"
               )
-              .input-field-border
-              label(for="edit-contact-note") {{ t('ContactNoteRow') }}
-          label.row.no-subtitle.row-clickable.hover-effect(v-if="!isNew" data-testid="edit-contact-notifications")
+          .row.no-subtitle.row-with-padding(v-if="!isNew" data-testid="edit-contact-notifications")
             .row-title-row.row-row
               .row-title {{ t('Notifications') }}
               .row-title.row-title-right
-                label.checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(type="checkbox" :checked="notificationsEnabled" @change="onNotificationsChange")
-                  .checkbox-toggle
-                    .checkbox-toggle-circle
+                DsSwitch(
+                  :checked="notificationsEnabled"
+                  :aria-label="t('Notifications')"
+                  test-id="edit-contact-notifications-switch"
+                  @change="onNotificationsChange"
+                )
           button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.edit-contact-row-button(
             v-if="!isNew && !data.fullUser?.birthday"
             type="button"
@@ -365,10 +373,15 @@ onBeforeUnmount(() => {
     section.sidebar-left-section-container(v-if="isNew && shouldSharePhone(data)" data-testid="edit-contact-share-phone-section")
       .sidebar-left-section
         .sidebar-left-section-content
-          label.row.row-clickable.hover-effect.row-with-padding(data-testid="edit-contact-share-phone")
-            input(type="checkbox" v-model="sharePhone")
+          .row.row-with-padding.row-with-toggle(data-testid="edit-contact-share-phone")
             .row-title-row.row-row
               .row-title {{ t('NewContact.Exception.ShareMyPhoneNumber') }}
+              DsSwitch(
+                :checked="sharePhone"
+                :aria-label="t('NewContact.Exception.ShareMyPhoneNumber')"
+                test-id="edit-contact-share-phone-switch"
+                @change="onSharePhoneChange"
+              )
           .sidebar-left-section-caption {{ t('NewContact.Exception.ShareMyPhoneNumber.Desc', [profileName]) }}
   .edit-contact-loading(v-else-if="isLoading" role="status") {{ t('Loading') }}
   .edit-contact-error(v-else-if="loadError" role="alert")
@@ -400,9 +413,8 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-4);
 }
 
-.edit-contact-note-field textarea {
-  min-height: var(--ds-size-88);
-  resize: vertical;
+.edit-contact-note-field {
+  margin-block-start: var(--ds-space-2);
 }
 
 .edit-contact-row-button {

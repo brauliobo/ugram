@@ -166,7 +166,7 @@ export class MessagesThreadsAndTopicsMixin {
   async createForumTopic(options) {
       const {peerId, title, iconColor, iconEmojiId} = options;
       const channelId = peerId.isUser() ? undefined : peerId.toChatId();
-      const channelFull = channelId ? undefined : await this.appProfileManager.getChannelFull(channelId);
+      const channelFull = channelId ? await this.appProfileManager.getChannelFull(channelId) : undefined;
       const sendAsInputPeer = (channelFull === null || channelFull === void 0 ? void 0 : channelFull.default_send_as) && this.appPeersManager.getInputPeerById(this.appPeersManager.getPeerId(channelFull.default_send_as));
       return this.apiManager.invokeApi('messages.createForumTopic', {
           peer: this.appPeersManager.getInputPeerById(peerId),

@@ -1,160 +1,195 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
+import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
+import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: false},
-    navigation: {type: Object, required: false},
-    onDelete: {type: Function, required: false}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  managers: {type: Object, required: false},
+  navigation: {type: Object, required: false},
+  onDelete: {type: Function, required: false}
 });
+
 const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
-    appAccountManager: managerAccess.get('appAccountManager'),
-    appChatsManager: managerAccess.get('appChatsManager'),
-    appEmojiManager: managerAccess.get('appEmojiManager'),
-    appStickersManager: managerAccess.get('appStickersManager'),
-    appProfileManager: managerAccess.get('appProfileManager')
+  appAccountManager: managerAccess.get('appAccountManager'),
+  appChatInvitesManager: managerAccess.get('appChatInvitesManager'),
+  appChatsManager: managerAccess.get('appChatsManager'),
+  appEmojiManager: managerAccess.get('appEmojiManager'),
+  appStickersManager: managerAccess.get('appStickersManager'),
+  appProfileManager: managerAccess.get('appProfileManager')
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = shallowRef({
-    status: 'loading',
-    isLoading: true,
-    isSaving: false,
-    chatId: props.payload.chatId,
-    title: '',
-    about: '',
-    isBroadcast: false,
-    isChannel: false,
-    isForum: false,
-    canChangeInfo: false,
-    canChangeType: false,
-    canManageInviteLinks: false,
-    canDeleteChat: false,
-    canInviteUsers: false,
-    isAdmin: false,
-    canChangeLocation: false,
-    canChangeAppearance: false,
-    channelColor: undefined,
-    emojiStatus: undefined,
-    locationAddress: '',
-    locationLatitude: '',
-    locationLongitude: '',
-    locationValid: true,
-    locationChanged: false,
-    hasLocation: false,
-    showTopics: false,
-    topics: false,
-    autotranslation: false,
-    signatures: false,
-    signatureProfiles: false,
-    chatHistory: false
+  status: 'loading',
+  isLoading: true,
+  isSaving: false,
+  chatId: props.payload.chatId,
+  title: '',
+  about: '',
+  isBroadcast: false,
+  isChannel: false,
+  isForum: false,
+  canChangeInfo: false,
+  canChangeType: false,
+  canManageInviteLinks: false,
+  canDeleteChat: false,
+  canInviteUsers: false,
+  isAdmin: false,
+  canChangeLocation: false,
+  canChangeAppearance: false,
+  channelColor: undefined,
+  effectiveColorIndex: 0,
+  emojiStatus: undefined,
+  hasEmojiStatus: false,
+  locationAddress: '',
+  locationLatitude: '',
+  locationLongitude: '',
+  locationValid: true,
+  locationChanged: false,
+  hasLocation: false,
+  showTopics: false,
+  topics: false,
+  autotranslation: false,
+  signatures: false,
+  signatureProfiles: false,
+  chatHistory: false
 });
 let saveButton;
 let unsubscribe;
-const emojiStatusAnchor = shallowRef();
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18nAdapter.t(key);
 }
+
 const controller = createEditChatController({
-    payload: props.payload,
-    managers,
-    onError: (error) => console.error('edit chat error', error)
+  payload: props.payload,
+  managers,
+  onError: (error) => console.error('edit chat error', error)
 });
 const canSave = computed(() => canSaveEditChat(snapshot.value));
+
 function onTitleInput(event) {
-    controller.setTitle(event.target.value);
+  controller.setTitle(event.target.value);
 }
-function onAboutInput(event) {
-    controller.setAbout(event.target.value);
+
+function onAboutUpdate(value) {
+  controller.setAbout(value);
 }
+
 function onLocationAddressInput(event) {
-    controller.setLocationAddress(event.target.value);
+  controller.setLocationAddress(event.target.value);
 }
+
 function onLocationLatitudeInput(event) {
-    controller.setLocationLatitude(event.target.value);
+  controller.setLocationLatitude(event.target.value);
 }
+
 function onLocationLongitudeInput(event) {
-    controller.setLocationLongitude(event.target.value);
+  controller.setLocationLongitude(event.target.value);
 }
+
 function clearLocation() {
-    controller.clearLocation();
+  controller.clearLocation();
 }
-function updateChannelColor(event) {
-    void controller.updateChannelColor(event.target.value);
+
+function updateChannelColor(color) {
+  void controller.updateChannelColor(color);
 }
-function openChannelEmojiStatusPicker() {
-    openEmojiStatusPicker({
-        managers,
-        anchorElement: emojiStatusAnchor.value,
-        onUpdate: (emojiStatus) => controller.updateEmojiStatus(emojiStatus),
-        peerId: snapshot.value.chat.id.toPeerId(true)
-    });
+
+function openChannelEmojiStatusPicker(anchorElement) {
+  if(!snapshot.value.chat) {
+    return;
+  }
+  openEmojiStatusPicker({
+    managers,
+    anchorElement,
+    onUpdate: (emojiStatus) => controller.updateEmojiStatus(emojiStatus),
+    peerId: snapshot.value.chat.id.toPeerId(true)
+  });
 }
+
 function updateSaveButton() {
-    if(!saveButton)
-        return;
-    saveButton.classList.toggle('hide', !canSave.value);
-    saveButton.disabled = snapshot.value.isSaving || !canSave.value;
-    saveButton.setAttribute('aria-label', t('Save'));
+  if(!saveButton) {
+    return;
+  }
+  saveButton.classList.toggle('hide', !canSave.value);
+  saveButton.disabled = snapshot.value.isSaving || !canSave.value;
+  saveButton.setAttribute('aria-label', t('Save'));
 }
+
 async function save() {
-    if(!canSave.value)
-        return;
-    const saved = await controller.save();
-    if(saved)
-        props.tab.close();
+  if(!canSave.value) {
+    return;
+  }
+  const saved = await controller.save();
+  if(saved) {
+    props.tab.close();
+  }
 }
+
 function openInviteLinks() {
-    var _a, _b;
-    void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openInviteLinks) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatId));
+  void props.navigation?.openInviteLinks?.(props.payload.chatId);
 }
+
 function openChatType() {
-    var _a, _b;
-    if(snapshot.value.chatFull)
-        void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openChatType) === null || _b === void 0 ? void 0 : _b.call(_a, props.payload.chatId, snapshot.value.chatFull));
+  if(snapshot.value.chatFull) {
+    void props.navigation?.openChatType?.(props.payload.chatId, snapshot.value.chatFull);
+  }
 }
+
 function toggleTopics(value) {
-    void controller.toggleTopics(value);
+  void controller.toggleTopics(value);
 }
+
 function toggleAutotranslation(value) {
-    void controller.toggleAutotranslation(value);
+  void controller.toggleAutotranslation(value);
 }
+
 function toggleSignatures(value) {
-    void controller.toggleSignatures(value, snapshot.value.signatureProfiles);
+  void controller.toggleSignatures(value, snapshot.value.signatureProfiles);
 }
+
 function toggleProfiles(value) {
-    void controller.toggleSignatures(snapshot.value.signatures, value);
+  void controller.toggleSignatures(snapshot.value.signatures, value);
 }
+
 function toggleHistory(value) {
-    void controller.toggleChatHistory(value);
+  void controller.toggleChatHistory(value);
 }
+
 i18nAdapter.subscribe(() => {
-    languageVersion.value++;
+  languageVersion.value++;
 }, lifecycle);
+
 onMounted(() => {
-    props.tab.container.classList.add('edit-peer-container', 'edit-group-container');
-    saveButton = ButtonIcon('check blue', {noRipple: true});
-    saveButton.dataset.testid = 'edit-chat-save';
-    saveButton.addEventListener('click', () => void save());
-    props.tab.header.append(saveButton);
-    unsubscribe = controller.subscribe((nextSnapshot) => {
-        snapshot.value = nextSnapshot;
-        updateSaveButton();
-    });
-    void controller.load();
+  props.tab.container.classList.add('edit-peer-container', 'edit-group-container');
+  saveButton = ButtonIcon('check blue', {noRipple: true});
+  saveButton.dataset.testid = 'edit-chat-save';
+  saveButton.addEventListener('click', () => void save());
+  props.tab.header.append(saveButton);
+  unsubscribe = controller.subscribe((nextSnapshot) => {
+    snapshot.value = nextSnapshot;
+    updateSaveButton();
+  });
+  void controller.load();
 });
+
 onBeforeUnmount(() => {
-    unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
-    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
-    controller.dispose();
-    props.tab.container.classList.remove('edit-peer-container', 'edit-group-container');
-    lifecycle.dispose();
+  unsubscribe?.();
+  saveButton?.remove();
+  controller.dispose();
+  props.tab.container.classList.remove('edit-peer-container', 'edit-group-container');
+  lifecycle.dispose();
 });
 </script>
 
@@ -176,17 +211,18 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
             )
             .input-field-border
             label(for="chat-name") {{ t(snapshot.isBroadcast ? 'EnterChannelName' : 'CreateGroup.NameHolder') }}
-          .input-field
-            textarea.input-field-input(
-              maxlength="255"
-              name="chat-description"
-              data-testid="edit-chat-about"
-              :value="snapshot.about"
-              :disabled="!snapshot.canChangeInfo"
-              @input="onAboutInput"
-            )
-            .input-field-border
-            label(for="chat-description") {{ t('DescriptionPlaceholder') }}
+          StandardTextarea(
+            variant="underline"
+            input-id="chat-description"
+            input-test-id="edit-chat-about"
+            name="chat-description"
+            :rows="2"
+            :maxlength="255"
+            :label="t('DescriptionPlaceholder')"
+            :model-value="snapshot.about"
+            :disabled="!snapshot.canChangeInfo"
+            @update:model-value="onAboutUpdate"
+          )
   .sidebar-left-section-container(v-if="snapshot.isChannel && snapshot.canChangeLocation")
     .sidebar-left-section
       .sidebar-left-section-content
@@ -238,26 +274,15 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
     .sidebar-left-section
       .sidebar-left-section-content
         .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAppearance') }}
-        .row.row-with-padding.row-with-toggle
-          .row-title-row.row-row
-            .row-title {{ t('ChatColor') }}
-          select(data-testid="edit-chat-color" :value="snapshot.channelColor === undefined ? '' : snapshot.channelColor" @change="updateChannelColor")
-            option(value="") {{ t('ChatColorDefault') }}
-            option(value="0") {{ t('ChatColorOption1') }}
-            option(value="1") {{ t('ChatColorOption2') }}
-            option(value="2") {{ t('ChatColorOption3') }}
-            option(value="3") {{ t('ChatColorOption4') }}
-            option(value="4") {{ t('ChatColorOption5') }}
-            option(value="5") {{ t('ChatColorOption6') }}
-            option(value="6") {{ t('ChatColorOption7') }}
-        button.row.row-clickable.hover-effect.row-with-padding(
-          ref="emojiStatusAnchor"
-          type="button"
-          data-testid="edit-chat-emoji-status"
-          @click="openChannelEmojiStatusPicker"
+        PeerAppearancePicker(
+          :peer-name="snapshot.title || snapshot.chat?.title || ''"
+          :channel-color="snapshot.channelColor"
+          :default-color-index="snapshot.effectiveColorIndex"
+          :has-emoji-status="snapshot.hasEmojiStatus"
+          :t="t"
+          @update:channel-color="updateChannelColor"
+          @pick-emoji-status="openChannelEmojiStatusPicker"
         )
-          .row-title-row.row-row
-            .row-title {{ t('ChatEmojiStatus') }}
   .sidebar-left-section-container(v-if="snapshot.canChangeType || snapshot.canManageInviteLinks || snapshot.showTopics")
     .sidebar-left-section
       .sidebar-left-section-content
@@ -267,13 +292,15 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         button.row.row-clickable.hover-effect.row-with-padding(v-if="snapshot.canManageInviteLinks" type="button" data-testid="edit-chat-open-invite-links" @click="openInviteLinks")
           .row-title-row.row-row
             .row-title {{ t('InviteLinks') }}
-        label.row.row-with-padding.row-with-toggle(v-if="snapshot.showTopics")
+        .row.row-with-padding.row-with-toggle(v-if="snapshot.showTopics")
           .row-title-row.row-row
             .row-title {{ t('Topics') }}
-            label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-topics" :checked="snapshot.topics" @change="toggleTopics($event.target.checked)")
-              .checkbox-toggle
-                .checkbox-toggle-circle
+            DsSwitch(
+              :checked="snapshot.topics"
+              :aria-label="t('Topics')"
+              test-id="edit-chat-topics"
+              @change="toggleTopics"
+            )
   .sidebar-left-section-container(v-if="snapshot.isChannel && snapshot.canInviteUsers && snapshot.isAdmin")
     .sidebar-left-section
       .sidebar-left-section-content
@@ -289,37 +316,45 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
   .sidebar-left-section-container(v-if="snapshot.isBroadcast")
     .sidebar-left-section
       .sidebar-left-section-content
-        label.row.row-with-padding.row-with-toggle
+        .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelAutotranslation') }}
-            label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-autotranslation" :checked="snapshot.autotranslation" @change="toggleAutotranslation($event.target.checked)")
-              .checkbox-toggle
-                .checkbox-toggle-circle
-        label.row.row-with-padding.row-with-toggle
+            DsSwitch(
+              :checked="snapshot.autotranslation"
+              :aria-label="t('ChannelAutotranslation')"
+              test-id="edit-chat-autotranslation"
+              @change="toggleAutotranslation"
+            )
+        .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessages') }}
-            label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-signatures" :checked="snapshot.signatures" @change="toggleSignatures($event.target.checked)")
-              .checkbox-toggle
-                .checkbox-toggle-circle
-        label.row.row-with-padding.row-with-toggle(v-if="snapshot.signatures")
+            DsSwitch(
+              :checked="snapshot.signatures"
+              :aria-label="t('ChannelSignMessages')"
+              test-id="edit-chat-signatures"
+              @change="toggleSignatures"
+            )
+        .row.row-with-padding.row-with-toggle(v-if="snapshot.signatures")
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessagesWithProfile') }}
-            label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-signature-profiles" :checked="snapshot.signatureProfiles" @change="toggleProfiles($event.target.checked)")
-              .checkbox-toggle
-                .checkbox-toggle-circle
+            DsSwitch(
+              :checked="snapshot.signatureProfiles"
+              :aria-label="t('ChannelSignMessagesWithProfile')"
+              test-id="edit-chat-signature-profiles"
+              @change="toggleProfiles"
+            )
   .sidebar-left-section-container(v-if="!snapshot.isBroadcast && snapshot.canChangeType")
     .sidebar-left-section
       .sidebar-left-section-content
-        label.row.row-with-padding.row-with-toggle
+        .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChatHistory') }}
-            label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" data-testid="edit-chat-history" :checked="snapshot.chatHistory" @change="toggleHistory($event.target.checked)")
-              .checkbox-toggle
-                .checkbox-toggle-circle
+            DsSwitch(
+              :checked="snapshot.chatHistory"
+              :aria-label="t('ChatHistory')"
+              test-id="edit-chat-history"
+              @change="toggleHistory"
+            )
   .sidebar-left-section-container(v-if="snapshot.canDeleteChat")
     .sidebar-left-section
       .sidebar-left-section-content

@@ -1,3 +1,6 @@
+import apiManagerProxy from '@lib/apiManagerProxy';
+import {getProfilePeerName} from '@components/profile/profilePresentation';
+
 export const QUICK_SWITCHER_KINDS = Object.freeze({
   SAVED: 'saved',
   DIALOG: 'dialog',
@@ -169,6 +172,7 @@ export function createQuickSwitcherController({
   dialogs,
   actions = DEFAULT_QUICK_ACTIONS,
   maxResults = 40,
+  getPeer = (peerId) => apiManagerProxy.getPeer(peerId),
   onSelectPeer,
   onSelectFolder,
   onRunAction,
@@ -299,11 +303,15 @@ export function createQuickSwitcherController({
         let title = '';
         let username = '';
         try {
-          if(managers.appPeersManager?.getPeerTitle) {
-            title = await managers.appPeersManager.getPeerTitle({peerId, plainText: true});
+          let peer = getPeer?.(peerId);
+          if(!peer && managers.appPeersManager?.getPeer) {
+            peer = await managers.appPeersManager.getPeer(peerId);
           }
+          title = getProfilePeerName(peer);
           if(managers.appPeersManager?.getPeerUsername) {
             username = await managers.appPeersManager.getPeerUsername(peerId);
+          } else if(peer?.username) {
+            username = peer.username;
           }
         } catch{
           // Fall back to peerId label if peer metadata is not loaded yet.

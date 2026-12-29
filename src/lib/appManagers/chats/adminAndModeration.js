@@ -338,16 +338,33 @@ export class ChatsAdminAndModerationMixin {
       return this.deleteChatUser(id, isObject(participant) ? getParticipantPeerId(participant) : participant.toUserId());
   }
 
-  setChatAvailableReactions(id, reactions) {
+  setChatAvailableReactions(id, reactions, options) {
+    const reactionsLimit = options?.reactionsLimit ?? options?.reactions_limit;
+    const paidEnabled = options?.paidEnabled ?? options?.paid_enabled;
     this.appProfileManager.modifyCachedFullChat(id, (chatFull) => {
       if('available_reactions' in chatFull) {
         chatFull.available_reactions = reactions;
       }
+      if(reactionsLimit !== undefined) {
+        chatFull.reactions_limit = reactionsLimit;
+      }
+      if(paidEnabled !== undefined && chatFull.pFlags) {
+        if(paidEnabled) chatFull.pFlags.paid_reactions_available = true;
+        else delete chatFull.pFlags.paid_reactions_available;
+      }
     });
-    return this.apiManager.invokeApi('messages.setChatAvailableReactions', {
+    const params = {
       peer: this.getInputPeer(id),
       available_reactions: reactions
-    }).then(this.onChatUpdated.bind(this, id));
+    };
+    if(reactionsLimit !== undefined) {
+      params.reactions_limit = reactionsLimit;
+    }
+    if(paidEnabled !== undefined) {
+      params.paid_enabled = !!paidEnabled;
+    }
+    return this.apiManager.invokeApi('messages.setChatAvailableReactions', params)
+      .then(this.onChatUpdated.bind(this, id));
   }
 
   fetchAdminLogs({channelId, offsetId, search, flags, admins, limit}) {

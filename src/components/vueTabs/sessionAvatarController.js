@@ -21,6 +21,10 @@ function getInitials(peer) {
   return getAbbreviation(getPeerName(peer)).text;
 }
 
+function resolvePhotoSize(options) {
+  return options?.photoSize || 'photo_small';
+}
+
 function peerMatchesPeerId(peer, peerId) {
   if(!peer || peerId === undefined || peerId === null) {
     return false;
@@ -213,7 +217,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     let monoforum = false;
     if(peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id) {
       try {
-        photoPeer = await managers.appChatsManager.getChat(peer.linked_monoforum_id.toPeerId?.(true));
+        photoPeer = await managers.appChatsManager.getChat(peer.linked_monoforum_id);
       } catch{
         photoPeer = peer;
       }
@@ -238,8 +242,9 @@ export function createSessionAvatarController(options, dependencies = {}) {
     if(!photo)
       return;
 
+    const photoSize = resolvePhotoSize(options);
     try {
-      const url = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_small'));
+      const url = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, photoSize));
       if(token !== generation || !middleware())
         return;
       if(!url)
@@ -266,6 +271,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const photo = currentPhoto;
     const token = generation;
     const middleware = middlewareHelper.get();
+    const photoSize = resolvePhotoSize(options);
     if(
       !disposed &&
       typeof avatarProxy.invalidateAvatar === 'function' &&
@@ -278,14 +284,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
       recoveringImage = true;
       void (async() => {
         try {
-          await avatarProxy.invalidateAvatar(options.peerId, 'photo_small', failedUrl, {
+          await avatarProxy.invalidateAvatar(options.peerId, photoSize, failedUrl, {
             dropDiskCache: attempt > 0,
             photo
           });
           if(disposed || token !== generation || !middleware()) {
             return;
           }
-          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_small'));
+          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, photoSize));
           if(disposed || token !== generation || !middleware()) {
             return;
           }

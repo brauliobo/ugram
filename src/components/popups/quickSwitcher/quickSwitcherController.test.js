@@ -1,3 +1,4 @@
+vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: vi.fn()}}));
 import {
   createQuickSwitcherController,
   fuzzyScore,
@@ -32,7 +33,11 @@ describe('quickSwitcherController', () => {
         })
       },
       appPeersManager: {
-        getPeerTitle: vi.fn(async({peerId}) => (peerId === 101 ? 'Alice Cooper' : 'Design Guild')),
+        getPeer: vi.fn(async(peerId) => (
+          peerId === 101 ?
+            {_: 'user', first_name: 'Alice', last_name: 'Cooper', username: 'alice'} :
+            {_: 'channel', title: 'Design Guild', username: 'designguild'}
+        )),
         getPeerUsername: vi.fn(async(peerId) => (peerId === 101 ? 'alice' : 'designguild'))
       }
     };
@@ -48,8 +53,11 @@ describe('quickSwitcherController', () => {
     expect(initial.loading).toBe(false);
     expect(initial.items.some((item) => item.kind === QUICK_SWITCHER_KINDS.SAVED)).toBe(true);
     expect(initial.items.some((item) => item.peerId === 101 && item.title === 'Alice Cooper')).toBe(true);
+    expect(initial.items.some((item) => item.peerId === 202 && item.title === 'Design Guild')).toBe(true);
     expect(initial.items.some((item) => item.kind === QUICK_SWITCHER_KINDS.FOLDER && item.title === 'Engineering')).toBe(true);
     expect(initial.items.some((item) => item.actionId === 'downloads')).toBe(true);
+    expect(managers.appPeersManager.getPeer).toHaveBeenCalledWith(101);
+    expect(managers.appPeersManager.getPeer).toHaveBeenCalledWith(202);
 
     controller.setQuery('eng');
     expect(controller.getSnapshot().items[0]).toMatchObject({
@@ -70,6 +78,30 @@ describe('quickSwitcherController', () => {
       peerId: 999
     });
 
+    controller.dispose();
+  });
+
+  it('prefers synchronous getPeer cache before falling back to appPeersManager.getPeer', async() => {
+    const getPeer = vi.fn((peerId) => (peerId === 303 ? {_: 'channel', title: 'Cached Channel', username: 'cached'} : undefined));
+    const managers = {
+      dialogsStorage: {
+        getDialogs: vi.fn().mockResolvedValue({
+          dialogs: [{peerId: 303, unread_count: 0, pFlags: {}}]
+        })
+      },
+      appPeersManager: {
+        getPeer: vi.fn()
+      }
+    };
+    const controller = createQuickSwitcherController({managers, getPeer});
+    await controller.load();
+    expect(getPeer).toHaveBeenCalledWith(303);
+    expect(managers.appPeersManager.getPeer).not.toHaveBeenCalled();
+    expect(controller.getSnapshot().items[0]).toMatchObject({
+      peerId: 303,
+      title: 'Cached Channel',
+      handle: '@cached'
+    });
     controller.dispose();
   });
 

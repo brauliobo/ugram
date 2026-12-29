@@ -1,208 +1,120 @@
-<script setup vapor>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
-import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
-import {getChatTypeChanges, hasChatTypeChanges, isJoinRequestVisible, needsLegacyGroupMigration} from '@components/vueTabs/chatTypeModel';
+import {createChatTypeController} from '@components/vueTabs/chatTypeModel';
+
 const props = defineProps({
-    tab: {type: Object, required: true},
-    payload: {type: Object, required: true},
-    managers: {type: Object, required: false}
+  tab: {type: Object, required: true},
+  payload: {type: Object, required: true},
+  managers: {type: Object, required: false}
 });
+
 const managerAccess = createManagerAccess();
-const managers = props.managers || {
-    appChatsManager: managerAccess.get('appChatsManager'),
-    appProfileManager: managerAccess.get('appProfileManager'),
-    appUsersManager: managerAccess.get('appUsersManager')
+function tryGetManager(name) {
+  try {
+    return managerAccess.get(name);
+  } catch{
+    return undefined;
+  }
+}
+
+const managers = {
+  appChatsManager: props.managers?.appChatsManager || tryGetManager('appChatsManager'),
+  appProfileManager: props.managers?.appProfileManager || tryGetManager('appProfileManager'),
+  appUsersManager: props.managers?.appUsersManager || tryGetManager('appUsersManager'),
+  appUsernamesManager: props.managers?.appUsernamesManager ||
+    props.tab?.managers?.appUsernamesManager ||
+    tryGetManager('appUsernamesManager')
 };
+
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const chat = shallowRef();
-const isBroadcast = ref(false);
-const linkedChatId = ref();
-const visibility = ref('private');
-const username = ref('');
-const joinToSend = ref(false);
-const joinRequest = ref(false);
-const noForwards = ref(false);
-const privateLink = ref('');
-const isReady = ref(false);
-const isSaving = ref(false);
-const noForwardsBusy = ref(false);
-const usernameValid = ref(true);
-let original = {
-    visibility: 'private',
-    username: '',
-    joinToSend: false,
-    joinRequest: false,
-    noForwards: false
-};
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+const usernameInput = shallowRef();
+
+function t(key, args) {
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
 }
-function getDraft() {
-    return {
-        visibility: visibility.value,
-        username: visibility.value === 'public' ? username.value : '',
-        joinToSend: joinToSend.value,
-        joinRequest: joinRequest.value,
-        noForwards: noForwards.value
-    };
+
+async function confirmAction(options) {
+  const {default: confirmationPopup} = await import('@components/confirmationPopup');
+  return await confirmationPopup(options);
 }
-const canApply = computed(() => {
-    if(!isReady.value || !hasChatTypeChanges(getDraft(), original))
-        return false;
-    return visibility.value !== 'public' || usernameValid.value;
+
+function notifyToast(langPackKey) {
+  void import('@components/toast').then(({toastNew}) => toastNew({langPackKey}));
+}
+
+const controller = createChatTypeController({
+  payload: props.payload,
+  managers,
+  confirm: confirmAction,
+  close: () => props.tab.close(),
+  onError: (error) => {
+    console.error('chat type action error', error);
+    notifyToast('Error.AnError');
+  }
 });
-const joinRequestVisible = computed(() => isJoinRequestVisible(isBroadcast.value, linkedChatId.value, visibility.value, joinToSend.value));
-const joinToSendVisible = computed(() => !isBroadcast.value && !!linkedChatId.value);
-const legacyGroup = computed(() => !isBroadcast.value && (chat.value === null || chat.value === void 0 ? void 0 : chat.value._) === 'chat');
-function getExportedLink() {
-    const invite = props.payload.chatFull.exported_invite;
-    return (invite === null || invite === void 0 ? void 0 : invite._) === 'chatInviteExported' ? invite.link : '';
-}
-async function load() {
-    var _a, _b, _c;
-    const [currentChat, broadcast] = await Promise.all([
-        managers.appChatsManager.getChat(props.payload.chatId),
-        managers.appChatsManager.isBroadcast(props.payload.chatId)
-    ]);
-    chat.value = currentChat;
-    isBroadcast.value = broadcast;
-    const full = props.payload.chatFull;
-    linkedChatId.value = full.linked_chat_id;
-    const editableUsername = broadcast && chat.value._ === 'channel' ?
-        getPeerEditableUsername(chat.value) || '' : '';
-    username.value = editableUsername;
-    visibility.value = editableUsername ? 'public' : 'private';
-    joinToSend.value = !!((_a = chat.value.pFlags) === null || _a === void 0 ? void 0 : _a.join_to_send);
-    joinRequest.value = !!((_b = chat.value.pFlags) === null || _b === void 0 ? void 0 : _b.join_request);
-    noForwards.value = !!((_c = chat.value.pFlags) === null || _c === void 0 ? void 0 : _c.noforwards);
-    privateLink.value = getExportedLink();
-    original = getDraft();
-    isReady.value = true;
-}
-async function revokeLink() {
-    try {
-        const {default: confirmationPopup} = await import('@components/confirmationPopup');
-        await confirmationPopup({
-            titleLangKey: 'RevokeLink',
-            descriptionLangKey: 'RevokeAlert',
-            button: {langKey: 'RevokeButton', isDanger: true}
-        });
-        privateLink.value = await managers.appProfileManager.getChatInviteLink(props.payload.chatId, true);
-    }
-    catch(_a) { }
-}
-async function toggleNoForwards(next = noForwards.value) {
-    if(noForwardsBusy.value)
-        return;
-    noForwardsBusy.value = true;
-    try {
-        await managers.appProfileManager.toggleNoForwards(props.payload.chatId.toPeerId(true), next);
-        original.noForwards = next;
-    }
-    catch(error) {
-        noForwards.value = !next;
-        console.error('toggle no forwards error', error);
-    }
-    finally {
-        noForwardsBusy.value = false;
-    }
-}
-async function save() {
-    if(!canApply.value || isSaving.value)
-        return;
-    const draft = getDraft();
-    const currentChanges = getChatTypeChanges(draft, original);
-    isSaving.value = true;
-    try {
-        let targetChatId = props.payload.chatId;
-        if(needsLegacyGroupMigration(chat.value, isBroadcast.value, currentChanges)) {
-            const {default: confirmationPopup} = await import('@components/confirmationPopup');
-            try {
-                await confirmationPopup({
-                    titleLangKey: 'ChatMigration.ConfirmTitle',
-                    descriptionLangKey: 'ChatMigration.ConfirmText',
-                    button: {langKey: 'ChatMigration.ConfirmAction'}
-                });
-            }
-            catch(error) {
-                return;
-            }
-            targetChatId = await managers.appChatsManager.migrateChat(props.payload.chatId);
-        }
-        if(currentChanges.privacy) {
-            if(draft.username && !(await managers.appChatsManager.checkUsername(targetChatId, draft.username))) {
-                usernameValid.value = false;
-                return;
-            }
-            if(draft.visibility === 'private' && original.username) {
-                const {default: confirmationPopup} = await import('@components/confirmationPopup');
-                await confirmationPopup({
-                    descriptionLangKey: isBroadcast.value ? 'ChannelVisibility.Confirm.MakePrivate.Channel' : 'ChannelVisibility.Confirm.MakePrivate.Group',
-                    descriptionLangArgs: [original.username],
-                    button: {langKey: 'OK'}
-                });
-            }
-            if(draft.username) {
-                await managers.appChatsManager.updateUsername(targetChatId, draft.username);
-            }
-            else {
-                await managers.appChatsManager.makeChannelPrivate(targetChatId);
-            }
-        }
-        if(currentChanges.joinToSend) {
-            await managers.appChatsManager.toggleJoinToSend(targetChatId, draft.joinToSend);
-        }
-        if(currentChanges.joinRequest) {
-            await managers.appChatsManager.toggleJoinRequest(targetChatId, draft.joinRequest);
-        }
-        original = draft;
-        props.tab.close();
-    }
-    catch(error) {
-        console.error('change chat type error', error);
-    }
-    finally {
-        isSaving.value = false;
-    }
-}
+
+const snapshot = shallowRef(controller.getSnapshot());
+const unsubscribe = controller.subscribe((next) => {
+  snapshot.value = next;
+});
+
+const usernameInvalid = computed(() => snapshot.value.usernameStatusMeta?.tone === 'error');
+const usernameValid = computed(() => snapshot.value.usernameStatusMeta?.tone === 'valid');
+
 function copyLink() {
-    copyTextToClipboard(privateLink.value);
-    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
+  copyTextToClipboard(snapshot.value.privateLink);
+  notifyToast('LinkCopied');
 }
+
+function usernameRowStatus(entry) {
+  if(entry.editable) {
+    return t('UsernameLinkEditable');
+  }
+  return t(entry.active ? 'UsernameLinkActive' : 'UsernameLinkInactive');
+}
+
+function onCollectibleClick(entry) {
+  if(entry.editable) {
+    usernameInput.value?.focus();
+    return;
+  }
+  void controller.toggleCollectibleUsername(entry);
+}
+
 function onChatUpdate(updatedChatId) {
-    if(updatedChatId !== props.payload.chatId || !chat.value)
-        return;
-    void managers.appChatsManager.getChat(props.payload.chatId).then((nextChat) => {
-        var _a, _b, _c;
-        chat.value = nextChat;
-        joinToSend.value = !!((_a = chat.value.pFlags) === null || _a === void 0 ? void 0 : _a.join_to_send);
-        joinRequest.value = !!((_b = chat.value.pFlags) === null || _b === void 0 ? void 0 : _b.join_request);
-        noForwards.value = !!((_c = chat.value.pFlags) === null || _c === void 0 ? void 0 : _c.noforwards);
-    });
+  void controller.onChatUpdate(updatedChatId);
 }
+
 onMounted(() => {
-    props.tab.container.classList.add('edit-peer-container', 'group-type-container');
-    props.tab.listenerSetter.add(rootScope)('chat_update', onChatUpdate);
-    i18nAdapter.subscribe(() => {
-        languageVersion.value++;
-    }, lifecycle);
-    void load().catch((error) => console.error('load chat type error', error));
+  props.tab.container.classList.add('edit-peer-container', 'group-type-container');
+  props.tab.listenerSetter?.add(rootScope)('chat_update', onChatUpdate);
+  i18nAdapter.subscribe(() => {
+    languageVersion.value++;
+  }, lifecycle);
+  void controller.load().catch((error) => {
+    console.error('load chat type error', error);
+    notifyToast('Error.AnError');
+  });
 });
+
 onBeforeUnmount(() => {
-    props.tab.container.classList.remove('edit-peer-container', 'group-type-container');
-    lifecycle.dispose();
+  unsubscribe();
+  controller.dispose();
+  props.tab.container.classList.remove('edit-peer-container', 'group-type-container');
+  lifecycle.dispose();
 });
 </script>
 
 <template lang="pug">
-div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'false'")
-  .sidebar-left-section-container
-    .sidebar-left-section-caption.sidebar-left-section-content(v-if="legacyGroup") {{ t('ChatMigration.BasicGroupInfo') }}
+div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 'true' : 'false'")
+  .sidebar-left-section-container(v-if="snapshot.legacyGroup")
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t('ChatMigration.BasicGroupInfo') }}
   .sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content
@@ -210,75 +122,203 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="isReady ? 'true' : 'f
           .row-title-row.row-row
             .row-title
               .radio-field
-                input.chat-type-visibility(type="radio" name="chat-type-visibility" value="private" v-model="visibility" data-testid="chat-type-private")
-                .radio-field-main {{ t(isBroadcast ? 'ChannelPrivate' : 'MegaPrivate') }}
-        .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'ChannelPrivateInfo' : 'MegaPrivateInfo') }}
+                input.chat-type-visibility(
+                  type="radio"
+                  name="chat-type-visibility"
+                  value="private"
+                  :checked="snapshot.visibility === 'private'"
+                  data-testid="chat-type-private"
+                  @change="controller.setVisibility('private')"
+                )
+                .radio-field-main {{ t(snapshot.isBroadcast ? 'ChannelPrivate' : 'MegaPrivate') }}
+        .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'ChannelPrivateInfo' : 'MegaPrivateInfo') }}
         label.row.row-clickable.hover-effect.row-with-padding
           .row-title-row.row-row
             .row-title
               .radio-field
-                input.chat-type-visibility(type="radio" name="chat-type-visibility" value="public" v-model="visibility" data-testid="chat-type-public")
-                .radio-field-main {{ t(isBroadcast ? 'ChannelPublic' : 'MegaPublic') }}
-        .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'ChannelPublicInfo' : 'MegaPublicInfo') }}
-  .sidebar-left-section-container(v-if="visibility === 'private' && privateLink")
+                input.chat-type-visibility(
+                  type="radio"
+                  name="chat-type-visibility"
+                  value="public"
+                  :checked="snapshot.visibility === 'public'"
+                  data-testid="chat-type-public"
+                  @change="controller.setVisibility('public')"
+                )
+                .radio-field-main {{ t(snapshot.isBroadcast ? 'ChannelPublic' : 'MegaPublic') }}
+        .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'ChannelPublicInfo' : 'MegaPublicInfo') }}
+  .sidebar-left-section-container(v-if="snapshot.visibility === 'private' && snapshot.privateLink")
     .sidebar-left-section
       .sidebar-left-section-content
         button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="chat-type-copy-link" @click="copyLink")
           .row-title-row.row-row
-            .row-title {{ privateLink }}
+            .row-title {{ snapshot.privateLink }}
       .sidebar-left-section-content
-        button.btn-primary.btn-transparent.danger(type="button" data-testid="chat-type-revoke-link" @click="revokeLink") {{ t('RevokeLink') }}
-  .sidebar-left-section-container(v-show="visibility === 'public'")
+        button.btn-primary.btn-transparent.danger(type="button" data-testid="chat-type-revoke-link" @click="controller.revokeLink()") {{ t('RevokeLink') }}
+  .sidebar-left-section-container(v-show="snapshot.visibility === 'public'")
     .sidebar-left-section
       .sidebar-left-section-content
         .input-wrapper
-          .input-field
+          .input-field(:class="{error: usernameInvalid, valid: usernameValid}")
             input.input-field-input(
               id="chat-type-username"
+              ref="usernameInput"
               type="text"
               autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
               data-testid="chat-type-username"
-              v-model="username"
-              @input="usernameValid = true"
+              :value="snapshot.username"
+              :aria-invalid="usernameInvalid"
+              :aria-describedby="snapshot.usernameStatusMeta ? 'chat-type-username-status' : undefined"
+              @input="controller.setUsername($event.currentTarget.value)"
             )
             .input-field-border
             label(for="chat-type-username") {{ t('SetUrlPlaceholder') }}
-    .sidebar-left-section-caption.sidebar-left-section-content(v-if="isBroadcast") {{ t('Channel.UsernameAboutChannel') }}
-  .sidebar-left-section-container
+          .chat-type-username-status(
+            v-if="snapshot.usernameStatusMeta"
+            id="chat-type-username-status"
+            data-testid="chat-type-username-status"
+            :class="`is-${snapshot.usernameStatusMeta.tone}`"
+            aria-live="polite"
+          ) {{ t(snapshot.usernameStatusMeta.langKey) }}
+          a.chat-type-purchase-link(
+            v-if="snapshot.usernameStatusMeta?.purchasable && snapshot.purchaseUrl"
+            :href="snapshot.purchaseUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="chat-type-purchase-username"
+          ) {{ t('Username.Purchase') }}
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'Channel.UsernameAboutChannel' : 'Channel.UsernameAboutGroup') }}
+  .sidebar-left-section-container(v-if="snapshot.hasCollectibles" data-testid="chat-type-usernames")
+    .sidebar-left-section
+      .sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
+      .sidebar-left-section-content.chat-type-usernames
+        .row.row-clickable.hover-effect.row-with-padding(
+          v-for="(entry, index) in snapshot.usernames"
+          :key="entry.username"
+          role="button"
+          tabindex="0"
+          :class="{'is-disabled': snapshot.busyUsername === entry.username}"
+          :data-testid="`chat-type-collectible-${entry.username}`"
+          @click="onCollectibleClick(entry)"
+          @keydown.enter.prevent="onCollectibleClick(entry)"
+          @keydown.space.prevent="onCollectibleClick(entry)"
+        )
+          .row-media.row-media-abitbigger.avatar-gradient
+            span.tgico.tgico-link(aria-hidden="true")
+          .row-row
+            .row-title @{{ entry.username }}
+            .row-subtitle {{ usernameRowStatus(entry) }}
+          .chat-type-username-order(v-if="entry.active && !entry.editable")
+            button.btn-icon(
+              type="button"
+              :disabled="index === 0"
+              :aria-label="`@${entry.username} ↑`"
+              :data-testid="`chat-type-collectible-up-${entry.username}`"
+              @click.stop="controller.moveCollectibleUsername(index, -1)"
+            )
+              span(aria-hidden="true") ↑
+            button.btn-icon(
+              type="button"
+              :disabled="index === snapshot.usernames.length - 1"
+              :aria-label="`@${entry.username} ↓`"
+              :data-testid="`chat-type-collectible-down-${entry.username}`"
+              @click.stop="controller.moveCollectibleUsername(index, 1)"
+            )
+              span(aria-hidden="true") ↓
+      .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsernamesChannelHelp') }}
+  .sidebar-left-section-container(v-if="snapshot.joinToSendVisible || snapshot.joinRequestVisible")
     .sidebar-left-section
       .sidebar-left-section-content
-        label.row.row-with-padding.row-with-toggle(v-if="joinToSendVisible")
+        label.row.row-with-padding.row-with-toggle(v-if="snapshot.joinToSendVisible")
           .row-title-row.row-row
             .row-title {{ t('ChannelSettingsJoinToSend') }}
             label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" v-model="joinToSend" data-testid="chat-type-join-to-send")
+              input.checkbox-field-input(
+                type="checkbox"
+                :checked="snapshot.joinToSend"
+                data-testid="chat-type-join-to-send"
+                @change="controller.setJoinToSend($event.currentTarget.checked)"
+              )
               .checkbox-toggle
                 .checkbox-toggle-circle
-        label.row.row-with-padding.row-with-toggle(v-show="joinRequestVisible")
+        label.row.row-with-padding.row-with-toggle(v-show="snapshot.joinRequestVisible")
           .row-title-row.row-row
-            .row-title {{ t(isBroadcast ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest') }}
+            .row-title {{ t(snapshot.isBroadcast ? 'ChannelSettingsJoinRequestChannel' : 'ChannelSettingsJoinRequest') }}
             label.checkbox-field.checkbox-field-toggle
-              input.checkbox-field-input(type="checkbox" v-model="joinRequest" data-testid="chat-type-join-request")
+              input.checkbox-field-input(
+                type="checkbox"
+                :checked="snapshot.joinRequest"
+                data-testid="chat-type-join-request"
+                @change="controller.setJoinRequest($event.currentTarget.checked)"
+              )
               .checkbox-toggle
                 .checkbox-toggle-circle
-    .sidebar-left-section-caption.sidebar-left-section-content(v-if="joinRequestVisible") {{ t(linkedChatId && !isBroadcast ? 'ChannelSettingsJoinToSendInfo' : 'ChannelSettingsJoinRequestInfo') }}
+    .sidebar-left-section-caption.sidebar-left-section-content(v-if="snapshot.joinRequestVisible") {{ t(snapshot.linkedChatId && !snapshot.isBroadcast ? 'ChannelSettingsJoinToSendInfo' : 'ChannelSettingsJoinRequestInfo') }}
   .sidebar-left-section-container
     .sidebar-left-section
       .sidebar-left-section-content
         label.row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('RestrictSavingContent') }}
-            label.checkbox-field.checkbox-field-toggle(:class="{'checkbox-disabled': noForwardsBusy}")
-              input.checkbox-field-input(type="checkbox" v-model="noForwards" :disabled="noForwardsBusy" data-testid="chat-type-no-forwards" @change="toggleNoForwards($event.currentTarget.checked)")
+            label.checkbox-field.checkbox-field-toggle(:class="{'checkbox-disabled': snapshot.noForwardsBusy}")
+              input.checkbox-field-input(
+                type="checkbox"
+                :checked="snapshot.noForwards"
+                :disabled="snapshot.noForwardsBusy"
+                data-testid="chat-type-no-forwards"
+                @change="controller.toggleNoForwards($event.currentTarget.checked)"
+              )
               .checkbox-toggle
                 .checkbox-toggle-circle
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t(isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}
+    .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}
   button.btn-circle.btn-corner.z-depth-1.chat-type-apply(
     type="button"
     data-testid="chat-type-apply"
-    :class="{'is-visible': canApply, hide: !canApply}"
-    :disabled="isSaving"
-    @click="save"
+    :aria-label="t('Save')"
+    :class="{'is-visible': snapshot.canApply, hide: !snapshot.canApply}"
+    :disabled="snapshot.isSaving"
+    @click="controller.save()"
   )
-    span.tgico.tgico-check
+    span.tgico.tgico-check(aria-hidden="true")
 </template>
+
+<style scoped>
+.chat-type-username-status {
+  min-height: var(--ds-space-5);
+  padding-inline: var(--ds-space-3);
+  padding-block-start: var(--ds-space-1);
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+}
+
+.chat-type-username-status.is-valid {
+  color: var(--primary-color);
+}
+
+.chat-type-username-status.is-error {
+  color: var(--danger-color);
+}
+
+.chat-type-purchase-link {
+  display: block;
+  padding-inline: var(--ds-space-3);
+  margin-block-start: var(--ds-space-1);
+  color: var(--primary-color);
+  font-size: var(--ds-text-sm);
+}
+
+.chat-type-usernames .row {
+  min-width: 0;
+}
+
+.chat-type-username-order {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.is-disabled {
+  pointer-events: none;
+  opacity: var(--ds-opacity-disabled);
+}
+</style>

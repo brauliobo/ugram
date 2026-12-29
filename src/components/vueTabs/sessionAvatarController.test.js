@@ -192,4 +192,31 @@ describe('session avatar controller', () => {
     expect(context.avatarProxy.loadAvatar).not.toHaveBeenCalled();
     context.controller.dispose();
   });
+
+  it('fetches linked monoforum channel using positive chatId', async() => {
+    const linkedPhoto = {_: 'chatPhoto', photo_id: 'monoforum-photo'};
+    const monoforumPeer = {
+      _: 'channel',
+      id: 700,
+      linked_monoforum_id: 888,
+      pFlags: {monoforum: true},
+      title: 'Direct Channel'
+    };
+    const context = setup({peer: monoforumPeer});
+    context.dependencies.managers.appChatsManager.getChat.mockResolvedValueOnce({
+      _: 'channel',
+      id: 888,
+      photo: linkedPhoto,
+      title: 'Parent Channel'
+    });
+    await context.controller.refresh();
+
+    expect(context.dependencies.managers.appChatsManager.getChat).toHaveBeenCalledExactlyOnceWith(888);
+    expect(context.controller.getSnapshot()).toMatchObject({
+      hasPhoto: true,
+      imageUrl: 'blob:image',
+      monoforum: true
+    });
+    context.controller.dispose();
+  });
 });
