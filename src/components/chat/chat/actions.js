@@ -128,7 +128,7 @@ export const actionMethods = {
     getCurrentNewMediaPopup()?.setStarsAmount(starsAmount);
   },
 
-  getAutoDeletePeriod() {
+  async getAutoDeletePeriod() {
     const snapshot = readChatChromeSnapshot(this.peerId);
     return {
       cached: true,
@@ -139,7 +139,7 @@ export const actionMethods = {
   async openAutoDeleteMessagesCustomTimePopup() {
     const {popup: {default: AutoDeleteMessagesCustomTimePopup}, autoDeletePeriod} = await namedPromises({
       popup: import('@components/sidebarLeft/tabs/autoDeleteMessages/customTimePopup'),
-      autoDeletePeriod: this.getAutoDeletePeriod().then((ackedResult) => ackedResult.result)
+      autoDeletePeriod: Promise.resolve(this.getAutoDeletePeriod()).then((ackedResult) => ackedResult?.result)
     });
     new AutoDeleteMessagesCustomTimePopup({
       descriptionLangKey: this.isBroadcast ? 'AutoDeleteMessages.InfoChannel' : 'AutoDeleteMessages.InfoChat',

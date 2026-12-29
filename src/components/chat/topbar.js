@@ -108,8 +108,9 @@ export default class ChatTopbar {
           if(!hasAutoDeleteButton) {
             return;
           }
-          const period = await this.chat.getAutoDeletePeriod().then((ackedResult) => ackedResult.result);
-          this.autoDeleteBtnMenuOptions.iconElement = createAutoDeleteIcon(period);
+          const ackedResult = await this.chat.getAutoDeletePeriod();
+          const period = await ackedResult?.result;
+          this.autoDeleteBtnMenuOptions.iconElement = createAutoDeleteIcon(period || 0);
         },
         onOpen: async() => {
           const deleteButton = this.menuButtons[this.menuButtons.length - 1];
