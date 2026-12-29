@@ -4,7 +4,9 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {
   deleteDialogSnapshot,
   persistDialogSnapshot,
-  persistMessagesSnapshot
+  persistForumTopics,
+  persistMessagesSnapshot,
+  readForumTopics
 } from '@/ugram/storage/localCacheHydrator';
 import {getStorageAccountNumber} from '@lib/storages/dialogs/shared';
 
@@ -139,6 +141,52 @@ export const mirroringMethods = {
       }
     }
     return incomingMessage;
+  },
+
+  persistForumTopicsToLocalCache(peerId, topics) {
+    const accountNumber = getStorageAccountNumber(this);
+    if(!accountNumber || !peerId || !Array.isArray(topics) || !topics.length) {
+      return;
+    }
+    void persistForumTopics(peerId, topics, {accountNumber});
+  },
+
+  async hydrateForumTopicsFromLocalCache(peerId) {
+    if(!peerId) {
+      return [];
+    }
+    const cache = this.getForumTopicsCache(peerId);
+    if(cache.localHydrated) {
+      return Array.from(cache.topics.values());
+    }
+    cache.localHydrated = true;
+    const accountNumber = getStorageAccountNumber(this);
+    if(!accountNumber) {
+      return [];
+    }
+    const cachedTopics = await readForumTopics(peerId, {accountNumber});
+    if(!cachedTopics.length) {
+      return [];
+    }
+    const hydrated = [];
+    for(const topic of cachedTopics) {
+      if(!topic || topic.id === undefined || cache.topics.has(topic.id)) {
+        continue;
+      }
+      topic.peerId = peerId;
+      cache.topics.set(topic.id, topic);
+      if(topic.title) {
+        cache.index.indexObject(topic.id, topic.title);
+      }
+      this.generateIndexForDialog?.(topic);
+      this.processDialogForFilters?.(topic);
+      this.mirrorDialogList('topics', `${peerId}_${topic.id}`, topic);
+      hydrated.push(topic);
+    }
+    if(hydrated.length) {
+      this.flushMirroredDialogLists?.();
+    }
+    return hydrated;
   },
 
   persistDialogToLocalCache(dialog, incomingMessage) {

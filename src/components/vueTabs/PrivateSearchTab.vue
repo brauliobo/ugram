@@ -12,6 +12,7 @@ import {
   getPrivateSearchResultId,
   getPrivateSearchThreadId
 } from '@components/vueTabs/privateSearchModel';
+import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -32,6 +33,7 @@ const input = shallowRef();
 const resultsContainer = shallowRef();
 const languageVersion = ref(0);
 const selectedIndex = ref(-1);
+const isOffline = ref(isAppOffline());
 const snapshot = shallowRef({
   count: 0,
   done: false,
@@ -43,6 +45,7 @@ const snapshot = shallowRef({
 });
 let controller;
 let unsubscribe;
+let unsubscribeConnectivity;
 
 function t(key, args) {
   languageVersion.value;
@@ -146,10 +149,19 @@ onMounted(() => {
   props.tab.container.id = 'search-private-container';
   props.tab.container.classList.add('private-search-container');
   initialize();
+  isOffline.value = isAppOffline();
+  unsubscribeConnectivity = subscribeConnectivity(({offline, transitionedOnline}) => {
+    isOffline.value = offline;
+    if(transitionedOnline && snapshot.value.query.trim()) {
+      controller?.setQuery(snapshot.value.query, {immediate: true});
+    }
+  });
   void actions.openSidebar();
   void nextTick(() => input.value?.focus());
 });
 onBeforeUnmount(() => {
+  unsubscribeConnectivity?.();
+  unsubscribeConnectivity = undefined;
   unsubscribe?.();
   unsubscribe = undefined;
   controller?.dispose();
@@ -189,6 +201,13 @@ onBeforeUnmount(() => {
     )
       span.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
   .private-search-scroll(ref="resultsContainer" @scroll.passive="onScroll")
+    .ugram-offline-search-badge(
+      v-if="isOffline && snapshot.query.trim()"
+      role="status"
+      data-testid="private-search-offline-badge"
+    )
+      span.ugram-offline-status-dot(aria-hidden="true")
+      span {{ t('Ugram.Offline.SearchingLocalHistory') }}
     .private-search-status(role="status" aria-live="polite") {{ statusText }}
     .private-search-results(
       id="private-search-results"

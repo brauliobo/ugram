@@ -23,9 +23,107 @@ function createPendingJobHandlers({
   emitStateChange,
   getState,
   requestTelegramRuntime,
-  handleEvent
+  handleEvent,
+  isOnline = null,
+  initialOnline = true
 }) {
+  let telegramOnline = initialOnline !== false;
+  let offlineSince = telegramOnline ? null : now();
+  const deferredForwardJobIds = new Set();
+
+  function applyOnlineState(nextOnline, {autoResume = true} = {}) {
+    const normalized = Boolean(nextOnline);
+    const currentTs = now();
+
+    if(!normalized) {
+      if(telegramOnline) {
+        telegramOnline = false;
+        offlineSince = currentTs;
+      }
+      for(const job of store.pendingJobs) {
+        if(job.status !== 'forwarding' && !job.offlinePausedAt) {
+          job.offlinePausedAt = currentTs;
+        }
+      }
+      return false;
+    }
+
+    if(!telegramOnline) {
+      telegramOnline = true;
+      const fallbackPauseStart = offlineSince ?? currentTs;
+      offlineSince = null;
+      let extended = false;
+
+      for(const job of store.pendingJobs) {
+        const pauseStart = job.offlinePausedAt ?? fallbackPauseStart;
+        const deltaMs = Math.max(0, currentTs - pauseStart);
+        if(deltaMs > 0) {
+          job.pausedMs = (Number(job.pausedMs) || 0) + deltaMs;
+          if(Number.isFinite(job.expiresAt) && job.expiresAt > 0) {
+            job.expiresAt += deltaMs;
+          }
+          extended = true;
+        }
+        if(job.offlinePausedAt !== undefined) {
+          delete job.offlinePausedAt;
+        }
+      }
+
+      if(extended) {
+        saveStore();
+        emitStateChange();
+      }
+
+      if(autoResume && deferredForwardJobIds.size > 0 && !isDestroyed()) {
+        void resumeDeferredForwards();
+      }
+    }
+
+    return true;
+  }
+
+  function isTelegramOnline({autoResume = true} = {}) {
+    if(typeof isOnline === 'function') {
+      return applyOnlineState(isOnline(), {autoResume});
+    }
+    return telegramOnline;
+  }
+
+  function setTelegramOnline(nextOnline) {
+    return applyOnlineState(nextOnline, {autoResume: true});
+  }
+
+  async function resumeDeferredForwards() {
+    if(!isTelegramOnline({autoResume: false}) || isDestroyed()) {
+      return [];
+    }
+    const jobIds = Array.from(deferredForwardJobIds);
+    deferredForwardJobIds.clear();
+    const results = [];
+    for(const jobId of jobIds) {
+      const res = await flushPendingJobForward(jobId);
+      if(res) {
+        results.push(res);
+      }
+    }
+    return results;
+  }
+
+  function getDeferredForwardJobIds() {
+    return Array.from(deferredForwardJobIds);
+  }
+
   function pruneExpiredPendingJobs() {
+    if(!isTelegramOnline()) {
+      const currentTs = now();
+      for(const job of store.pendingJobs) {
+        if(job.status !== 'forwarding' && !job.offlinePausedAt) {
+          job.offlinePausedAt = currentTs;
+        }
+      }
+      return false;
+    }
+
     const currentTs = now();
     let changed = false;
 
@@ -40,6 +138,7 @@ function createPendingJobHandlers({
           clearTimeout(timer);
           albumTimers.delete(job.id);
         }
+        deferredForwardJobIds.delete(job.id);
         store.pendingJobs.splice(i, 1);
         const rule = findRule(job.ruleId);
         if(rule) {
@@ -82,6 +181,28 @@ function createPendingJobHandlers({
       return null;
     }
 
+    if(!isTelegramOnline({autoResume: false})) {
+      deferredForwardJobIds.add(jobId);
+      job.deferredOffline = true;
+      if(!job.offlinePausedAt) {
+        job.offlinePausedAt = now();
+      }
+      const run = findRun(job.runId);
+      recordProgress(job, run, {
+        at:               now(),
+        status:           'info',
+        text:             'Offline — deferring forward until Telegram reconnects',
+        updateLastStatus: true
+      });
+      saveStore();
+      emitStateChange();
+      return {jobId, forwarded: false, deferred: true, reason: 'offline'};
+    }
+
+    deferredForwardJobIds.delete(jobId);
+    if(job.deferredOffline) {
+      delete job.deferredOffline;
+    }
     job.status = 'forwarding';
     const rule = findRule(job.ruleId);
     const run = findRun(job.runId);
@@ -464,6 +585,7 @@ function createPendingJobHandlers({
       return {cancelledId: null, state: getState()};
     }
     const [job] = store.pendingJobs.splice(idx, 1);
+    deferredForwardJobIds.delete(jobId);
     const timer = albumTimers.get(jobId);
     if(timer) {
       clearTimeout(timer);
@@ -489,8 +611,12 @@ function createPendingJobHandlers({
   return {
     cancelPendingJob,
     flushPendingJobForward,
+    getDeferredForwardJobIds,
     handleTelegramIncoming,
-    pruneExpiredPendingJobs
+    isTelegramOnline,
+    pruneExpiredPendingJobs,
+    resumeDeferredForwards,
+    setTelegramOnline
   };
 }
 

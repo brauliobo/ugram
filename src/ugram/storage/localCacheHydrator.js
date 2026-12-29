@@ -629,22 +629,171 @@ export async function readCachedMessages({
   limit = DEFAULT_LOCAL_CACHE_LIMITS.maxMessagesPerChat,
   db: customDb
 } = {}) {
+  return readCachedMessagesPage({accountNumber, peerId, limit, db: customDb});
+}
+
+async function runWorkerOrDirectRpc(type, accountNumber, payload, customDb, directFn, fallbackValue) {
+  try {
+    if(!customDb) {
+      const workerPromise = postToWorker(type, accountNumber, payload);
+      if(workerPromise) {
+        try {
+          return await workerPromise;
+        } catch(_workerErr) {
+          // Graceful fallback to direct LocalCacheDb
+        }
+      }
+    }
+    const db = customDb || getLocalCacheDb(accountNumber);
+    return await directFn(db);
+  } catch(_error) {
+    return fallbackValue;
+  }
+}
+
+export async function readCachedMessagesPage({
+  accountNumber = 1,
+  peerId,
+  threadId,
+  offsetId = 0,
+  limit = DEFAULT_LOCAL_CACHE_LIMITS.maxMessagesPerChat,
+  db: customDb
+} = {}) {
   if(peerId === undefined || peerId === null) {
     return [];
   }
-  try {
-    const db = customDb || getLocalCacheDb(accountNumber);
-    await db.ensureSchemaVersion();
-    const rows = await db.query('messages', {
-      where: {peer_id: String(peerId)},
-      orderBy: ['date', 'mid'],
-      direction: 'desc',
-      limit
-    });
-    return rows.map((row) => row.payload).filter(Boolean);
-  } catch(_error) {
+  const params = {peerId, threadId, offsetId, limit};
+  return runWorkerOrDirectRpc(
+    'readCachedMessagesPage',
+    accountNumber,
+    params,
+    customDb,
+    (db) => db.readCachedMessagesPage(params),
+    []
+  );
+}
+
+export async function searchCachedMessages({
+  accountNumber = 1,
+  peerId,
+  threadId,
+  fromPeerId,
+  inputFilter,
+  savedReaction,
+  query,
+  minDate,
+  maxDate,
+  offsetId = 0,
+  limit = 50,
+  db: customDb
+} = {}) {
+  const params = {peerId, threadId, fromPeerId, inputFilter, savedReaction, query, minDate, maxDate, offsetId, limit};
+  return runWorkerOrDirectRpc(
+    'searchCachedMessages',
+    accountNumber,
+    params,
+    customDb,
+    (db) => db.searchCachedMessages(params),
+    {messages: [], totalCount: 0, hasMore: false}
+  );
+}
+
+export async function getCachedSearchCounters({
+  accountNumber = 1,
+  peerId,
+  threadId,
+  filters = [],
+  db: customDb
+} = {}) {
+  const params = {peerId, threadId, filters};
+  return runWorkerOrDirectRpc(
+    'getCachedSearchCounters',
+    accountNumber,
+    params,
+    customDb,
+    (db) => db.getCachedSearchCounters(params),
+    filters.map((filter) => ({_: 'messages.searchCounter', pFlags: {}, filter, count: 0}))
+  );
+}
+
+export async function persistFullPeer(peerIdOrOptions, fullPeerArg, options = {}) {
+  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
+  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
+  const fullPeer = isObj ? peerIdOrOptions.fullPeer : fullPeerArg;
+  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
+  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  if(peerId === undefined || peerId === null || !fullPeer) {
+    return false;
+  }
+  return runWorkerOrDirectRpc(
+    'persistFullPeer',
+    accountNumber,
+    {peerId, fullPeer},
+    customDb,
+    async(db) => {
+      await db.persistFullPeer(peerId, fullPeer);
+      return true;
+    },
+    false
+  );
+}
+
+export async function readFullPeer(peerIdOrOptions, options = {}) {
+  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
+  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
+  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
+  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  if(peerId === undefined || peerId === null) {
+    return undefined;
+  }
+  return runWorkerOrDirectRpc(
+    'readFullPeer',
+    accountNumber,
+    {peerId},
+    customDb,
+    (db) => db.readFullPeer(peerId),
+    undefined
+  );
+}
+
+export async function persistForumTopics(peerIdOrOptions, topicsArg, options = {}) {
+  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
+  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
+  const topics = isObj ? peerIdOrOptions.topics : topicsArg;
+  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
+  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  if(peerId === undefined || peerId === null || !Array.isArray(topics) || !topics.length) {
+    return false;
+  }
+  return runWorkerOrDirectRpc(
+    'persistForumTopics',
+    accountNumber,
+    {peerId, topics},
+    customDb,
+    async(db) => {
+      await db.persistForumTopics(peerId, topics);
+      return true;
+    },
+    false
+  );
+}
+
+export async function readForumTopics(peerIdOrOptions, options = {}) {
+  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
+  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
+  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
+  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  if(peerId === undefined || peerId === null) {
     return [];
   }
+  return runWorkerOrDirectRpc(
+    'readForumTopics',
+    accountNumber,
+    {peerId},
+    customDb,
+    (db) => db.readForumTopics(peerId),
+    []
+  );
 }
 
 /**

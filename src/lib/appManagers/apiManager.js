@@ -37,9 +37,11 @@ import { MTAuthKey } from '@lib/mtproto/authKey';
  */
 import globalRootScope from '@lib/rootScope';
 import RepayRequestHandler from '@appManagers/utils/repayRequestHandler';
+import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 const PREMIUM_FILE_NETWORKERS_COUNT = 6;
 const REGULAR_FILE_NETWORKERS_COUNT = 3;
 const DESTROY_NETWORKERS = true;
+const OFFLINE_BOOT_GRACE_MS = 4000;
 export class ApiManager extends ApiManagerMethods {
     constructor() {
         super();
@@ -50,15 +52,86 @@ export class ApiManager extends ApiManagerMethods {
         this.baseDcId = 0;
         this.afterMessageTempIds = {};
         this.transportType = Modes.transport;
+        this.bootTimestamp = Date.now();
+        this.bootGraceMs = OFFLINE_BOOT_GRACE_MS;
+        this.networkOnlineOverride = undefined;
+        this.baseDcConnectionStatus = undefined;
+        this.hasEverConnected = false;
+        this.failIfOfflineDeferreds = new Set();
         // * Make sure that the used autologin_token is no more than 10000 seconds old
         // * https://core.telegram.org/api/url-authorization
         const REFRESH_CONFIG_INTERVAL = (10000 - 30) * 1000;
         setInterval(() => {
-            this.getConfig(true);
+            if(!this.isOffline()) {
+                this.getConfig(true);
+            }
         }, REFRESH_CONFIG_INTERVAL);
+    }
+    setNetworkOnline(online) {
+        const wasOffline = this.isOffline();
+        this.networkOnlineOverride = online === false ? false : undefined;
+        if(this.isOffline()) {
+            this.rejectFailIfOfflineRequests();
+        } else if(wasOffline) {
+            this.networkerFactory?.forceReconnect?.();
+        }
+    }
+    isOffline() {
+        if(this.networkOnlineOverride === false) {
+            return true;
+        }
+        if(typeof navigator !== 'undefined' && navigator.onLine === false) {
+            return true;
+        }
+        if(
+            this.baseDcConnectionStatus === ConnectionStatus.Closed ||
+            this.baseDcConnectionStatus === ConnectionStatus.TimedOut
+        ) {
+            if(this.hasEverConnected || (Date.now() - this.bootTimestamp) >= this.bootGraceMs) {
+                return true;
+            }
+        }
+        return false;
+    }
+    rejectFailIfOfflineRequests() {
+        if(!this.failIfOfflineDeferreds.size) {
+            return;
+        }
+        const pending = Array.from(this.failIfOfflineDeferreds);
+        this.failIfOfflineDeferreds.clear();
+        for(const deferred of pending) {
+            if(!deferred.isFulfilled && !deferred.isRejected) {
+                const err = makeError('OFFLINE');
+                err.handled = true;
+                deferred.reject(err);
+            }
+        }
     }
     after() {
         const result = super.after();
+        if(typeof ctx !== 'undefined' && typeof ctx.addEventListener === 'function') {
+            ctx.addEventListener('offline', () => {
+                this.setNetworkOnline(false);
+            });
+            ctx.addEventListener('online', () => {
+                this.setNetworkOnline(undefined);
+                this.networkerFactory?.forceReconnect?.();
+            });
+        }
+        this.rootScope.addEventListener('connection_status_change', (status) => {
+            if(!status || status.isFileNetworker) {
+                return;
+            }
+            if(this.baseDcId && status.dcId && status.dcId !== this.baseDcId) {
+                return;
+            }
+            this.baseDcConnectionStatus = status.status;
+            if(status.status === ConnectionStatus.Connected) {
+                this.hasEverConnected = true;
+            } else if(this.isOffline()) {
+                this.rejectFailIfOfflineRequests();
+            }
+        });
         if (import.meta.env.VITE_MTPROTO_AUTO && Modes.multipleTransports) {
             transportController.addEventListener('transport', (transportType) => {
                 this.changeTransportType(transportType);
@@ -473,6 +546,30 @@ export class ApiManager extends ApiManagerMethods {
           this.lol = true;
         } */
         const deferred = deferredPromise();
+        if(options.failIfOffline && this.isOffline()) {
+            const err = makeError('OFFLINE');
+            err.handled = true;
+            deferred.reject(err);
+            return deferred;
+        }
+        if(options.failIfOffline) {
+            this.failIfOfflineDeferreds.add(deferred);
+            deferred.catch(noop).finally(() => {
+                this.failIfOfflineDeferreds.delete(deferred);
+            });
+        }
+        if(typeof options.timeoutMs === 'number' && options.timeoutMs > 0) {
+            const timeoutId = ctx.setTimeout(() => {
+                if(!deferred.isFulfilled && !deferred.isRejected) {
+                    const err = makeError(this.isOffline() ? 'OFFLINE' : 'REQUEST_TIMEOUT');
+                    err.handled = true;
+                    deferred.reject(err);
+                }
+            }, options.timeoutMs);
+            deferred.catch(noop).finally(() => {
+                clearTimeout(timeoutId);
+            });
+        }
         let { afterMessageId, prepareTempMessageId } = options;
         if (prepareTempMessageId) {
             deferred.then(() => {

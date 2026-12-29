@@ -16,6 +16,8 @@ import {isTempId} from '@appManagers/utils/messages/isTempId';
 import isObject from '@helpers/object/isObject';
 import {mergePreservedHistory} from '@/ugram/features/messageHistory';
 import {passHistoryStorageProperties, HistoryType, FETCH_TARGETED_MESSAGE} from '@appManagers/messages/shared';
+import {readCachedMessagesPage, searchCachedMessages} from '@/ugram/storage/localCacheHydrator';
+import {isOfflineError, runOfflineMessageSearch} from '@/ugram/storage/offlineSearch';
 
 function createEmptyHistoryResult(historyStorage) {
   const first = historyStorage.history.first;
@@ -352,6 +354,40 @@ export class MessagesHistoryMixin {
       });
   }
 
+  async hydrateLocalHistorySlice(options) {
+      const {peerId, threadId, monoforumThreadId, offsetId = 0, limit = 50, historyStorage} = options;
+      if(!peerId || !historyStorage?.history) {
+          return {messages: [], hasMore: false};
+      }
+      const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : 1;
+      const fetched = await readCachedMessagesPage({
+          accountNumber,
+          peerId,
+          threadId: threadId || monoforumThreadId,
+          offsetId,
+          limit: limit + 1
+      });
+      if(!fetched.length) {
+          return {messages: [], hasMore: false};
+      }
+      const hasMore = fetched.length > limit;
+      const messages = hasMore ? fetched.slice(0, limit) : fetched;
+      const storage = this.getHistoryMessagesStorage(peerId);
+      const mids = [];
+      for(const msg of messages) {
+          const mid = msg.mid ?? msg.id;
+          if(mid === undefined) continue;
+          if(!this.getMessageFromStorage(storage, mid)) {
+              this.setMessageToStorage(storage, msg);
+          }
+          mids.push(mid);
+      }
+      if(mids.length) {
+          historyStorage.history.insertSlice(mids);
+      }
+      return {messages, hasMore};
+  }
+
   getHistory(options) {
       this.processRequestHistoryOptions(options);
       const {historyStorage, limit, addOffset, offsetId, offsetPeerId, needRealOffsetIdOffset} = options;
@@ -392,17 +428,33 @@ export class MessagesHistoryMixin {
       if(isThreadTemporary) {
           return createEmptyHistoryResult(historyStorage);
       }
-      return this.fillHistoryStorage(options).then((historyResult) => {
+      const isOffline = !!this.apiManager?.isOffline?.();
+      if(options.searchType) {
+          if(isOffline) {
+              return runOfflineMessageSearch(this, options, searchCachedMessages);
+          }
+      }
+      const buildOfflineHistoryResult = (hydrated) => {
+          const slice = getPossibleSlice();
+          const f = slice?.slice;
+          const mids = f?.length ? Array.from(f) : hydrated.messages.map((m) => m.mid ?? m.id);
+          const isEnd = {top: !hydrated.hasMore, bottom: !offsetId};
+          return this.mergeUgramPreservedHistory(options, {
+              count: Math.max(historyStorage.count || 0, mids.length),
+              history: mids,
+              isEnd,
+              offsetIdOffset: slice?.offsetIdOffset || 0
+          });
+      };
+      if(!options.searchType && options.peerId && isOffline) {
+          return this.hydrateLocalHistorySlice(options).then(buildOfflineHistoryResult);
+      }
+      const hydratePromise = !options.searchType && options.peerId ?
+          this.hydrateLocalHistorySlice(options) :
+          Promise.resolve({messages: [], hasMore: false});
+      return hydratePromise.then((hydrated) => this.fillHistoryStorage(options).then((historyResult) => {
           var _a;
           if(options.searchType === 'uncached') {
-              // const migration = this.getMigration(options.peerId);
-              // if(migration) {
-              //   const excludeMid = this.appMessagesIdsManager.generateMessageId(1, migration.next || options.peerId);
-              //   const idx = f.indexOf(excludeMid);
-              //   if(idx !== -1) {
-              //     f.splice(idx, 1);
-              //   }
-              // }
               const mids = historyResult.messages.map((message) => message.mid);
               return {
                   count: (_a = historyResult.count) !== null && _a !== void 0 ? _a : historyStorage.count,
@@ -431,7 +483,15 @@ export class MessagesHistoryMixin {
               offsetIdOffset,
               messages: options.isCacheableSearch ? f.map((v) => this.getMessageByPeer(v.split('_')[0].toPeerId(), +v.split('_')[1])) : undefined
           });
-      });
+      }, (error) => {
+          if(isOfflineError(error)) {
+              if(options.searchType) {
+                  return runOfflineMessageSearch(this, options, searchCachedMessages);
+              }
+              return buildOfflineHistoryResult(hydrated);
+          }
+          throw error;
+      }));
   }
 
   isHistoryResultEnd({historyResult, limit, addOffset, offsetId, offsetPeerId, inputFilter, peerId}) {
@@ -827,7 +887,8 @@ export class MessagesHistoryMixin {
       }
       const promise = this.apiManager.invokeApiSingle(method, options, {
           // timeout: APITIMEOUT,
-          noErrorBox: true
+          noErrorBox: true,
+          failIfOffline: true
       });
       return promise.then((historyResult) => {
           if(DEBUG) {
@@ -835,6 +896,7 @@ export class MessagesHistoryMixin {
           }
           const {messages} = historyResult;
           this.saveApiResult(historyResult);
+          this.persistMessagesToLocalCache?.(messages, peerId);
           // Mirror `pFlags.pinned` onto messages returned by a pinned-filter
           // query. `onUpdatePinnedMessages` only fires for *changes* the server
           // pushes during this session; messages already pinned before the

@@ -11,10 +11,50 @@ import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import filterUnique from '@helpers/array/filterUnique';
 import {GLOBAL_HISTORY_PEER_ID} from '@appManagers/messages/shared';
+import {persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
 
 export class MessagesStorageAndSavingMixin {
+  persistMessagesToLocalCache(messages, fallbackPeerId) {
+      const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+      if(!accountNumber || !Array.isArray(messages) || !messages.length) {
+          return;
+      }
+      const byPeer = new Map();
+      for(let i = 0; i < messages.length; ++i) {
+          const message = messages[i];
+          if(!message || message._ === 'messageEmpty' || this.isEphemeralMessage?.(message)) {
+              continue;
+          }
+          if(message.pFlags?.is_scheduled || message.pFlags?.is_outgoing) {
+              continue;
+          }
+          const peerId = message.peerId ?? fallbackPeerId;
+          const mid = message.mid ?? message.id;
+          if(peerId === undefined || peerId === null || mid === undefined || mid === null || peerId === GLOBAL_HISTORY_PEER_ID) {
+              continue;
+          }
+          let list = byPeer.get(peerId);
+          if(!list) {
+              list = [];
+              byPeer.set(peerId, list);
+          }
+          list.push(message);
+      }
+      for(const [peerId, list] of byPeer.entries()) {
+          persistMessagesSnapshot({
+              accountNumber,
+              peerId,
+              messages: list
+          });
+      }
+  }
+
   onMessageModification(message, storage) {
-      this.setMessageToStorage(storage !== null && storage !== void 0 ? storage : this.getHistoryMessagesStorage(message.peerId), message);
+      const targetStorage = storage !== null && storage !== void 0 ? storage : this.getHistoryMessagesStorage(message.peerId);
+      this.setMessageToStorage(targetStorage, message);
+      if(!targetStorage || targetStorage.type === 'history') {
+          this.persistMessagesToLocalCache([message], message.peerId);
+      }
   }
 
   updateMessageContextForDeletion(message, deletion, newMid) {

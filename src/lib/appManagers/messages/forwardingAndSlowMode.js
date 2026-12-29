@@ -4,6 +4,18 @@ import noop from '@helpers/noop';
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
 import {createPendingAfterRequestOptions, trackPendingAfterMessage} from '@appManagers/messages/shared';
+import pickKeys from '@helpers/object/pickKeys';
+import {
+  getOfflineSafeAppConfig,
+  getOfflineSafeConfig,
+  sanitizeOutboxValue
+} from '@/ugram/storage/offlineOutbox';
+
+const SERIALIZABLE_FORWARD_OPTIONS = [
+  'withMyScore', 'silent', 'scheduleDate', 'scheduleRepeatPeriod',
+  'dropAuthor', 'dropCaptions', 'sendAsPeerId', 'threadId',
+  'replyToMonoforumPeerId', 'confirmedPaymentResult'
+];
 
 export class MessagesForwardingAndSlowModeMixin {
   async forwardMessagesInner(options) {
@@ -34,8 +46,9 @@ export class MessagesForwardingAndSlowModeMixin {
       if(!mids.length) {
           return Promise.resolve();
       }
-      const config = await this.apiManager.getConfig();
-      const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
+      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const forwardedCountMax = config.forwarded_count_max || 100;
+      const overflowMids = mids.splice(forwardedCountMax, mids.length - forwardedCountMax);
       if(options.dropCaptions) {
           options.dropAuthor = true;
       }
@@ -134,6 +147,33 @@ export class MessagesForwardingAndSlowModeMixin {
           });
       });
       const paidStars = options.confirmedPaymentResult ? ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) * mids.length : undefined;
+      if(this.isOffline()) {
+          const outboxItem = await this.getOfflineOutbox().enqueue({
+              kind: 'forward_messages',
+              peerId,
+              threadId: options.threadId,
+              randomId: newMessages[0]?.random_id,
+              tempMid: newMessages[0]?.id,
+              payload: {
+                  peerId,
+                  fromPeerId,
+                  mids: [...mids],
+                  randomIds: newMessages.map((m) => m.random_id),
+                  tempMids: newMessages.map((m) => m.id),
+                  isScheduled: !!options.scheduleDate,
+                  options: pickKeys(options, SERIALIZABLE_FORWARD_OPTIONS),
+                  messageSnapshots: newMessages.map((m) => sanitizeOutboxValue(m))
+              }
+          });
+          newMessages.forEach((m) => {
+              m.offlineOutboxId = outboxItem.id;
+              m.promise?.resolve?.();
+          });
+          if(overflowMids.length) {
+              return this.forwardMessages(Object.assign(Object.assign({}, options), {peerId, fromPeerId, mids: overflowMids}));
+          }
+          return;
+      }
       const sendNow = () => {
           const sentRequestOptions = createPendingAfterRequestOptions(this.pendingAfterMsgs, peerId);
           const apiPromise = this.apiManager.invokeApiAfter('messages.forwardMessages', {
@@ -416,7 +456,7 @@ export class MessagesForwardingAndSlowModeMixin {
       if(restricted) {
           return false;
       }
-      const appConfig = this.apiManager.getAppConfig();
+      const appConfig = getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope);
       if(appConfig instanceof Promise || (appConfig && appConfig.freeze_since_date)) {
           return this.fetchCanSendToPeer(peerId, threadId, action);
       }
@@ -442,7 +482,7 @@ export class MessagesForwardingAndSlowModeMixin {
       if(await this.appPeersManager.isPeerRestricted(peerId)) {
           return false;
       }
-      const appConfig = await this.apiManager.getAppConfig();
+      const appConfig = await getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope);
       if(appConfig.freeze_since_date) {
           const username = appConfig.freeze_appeal_url.split('/').pop();
           const peer = await this.appUsersManager.resolveUsername(username);
@@ -475,5 +515,52 @@ export class MessagesForwardingAndSlowModeMixin {
           peer: this.appPeersManager.getInputPeerById(peerId),
           send_as: this.appPeersManager.getInputPeerById(sendAsPeerId)
       });
+  }
+
+  async replayOfflineForwardMessages(item) {
+      const {peerId, fromPeerId, mids = [], randomIds = [], tempMids = [], options = {}, messageSnapshots = []} = item.payload;
+      if(!mids.length) {
+          return;
+      }
+      const storage = options.scheduleDate ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const messages = tempMids.map((tempMid, idx) => this.getMessageFromStorage(storage, tempMid) || messageSnapshots[idx]).filter(Boolean);
+      const paidStars = options.confirmedPaymentResult ? options.confirmedPaymentResult.starsAmount * mids.length : undefined;
+      const sendNow = () => {
+          const sentRequestOptions = createPendingAfterRequestOptions(this.pendingAfterMsgs, peerId);
+          const apiPromise = this.apiManager.invokeApiAfter('messages.forwardMessages', {
+              from_peer: this.appPeersManager.getInputPeerById(fromPeerId),
+              id: mids.map((mid) => getServerMessageId(mid)),
+              random_id: randomIds,
+              to_peer: this.appPeersManager.getInputPeerById(peerId),
+              with_my_score: options.withMyScore,
+              silent: options.silent,
+              schedule_date: options.scheduleDate,
+              schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+              drop_author: options.dropAuthor,
+              drop_media_captions: options.dropCaptions,
+              send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
+              top_msg_id: options.threadId ? this.appMessagesIdsManager.generateMessageId(options.threadId) : undefined,
+              allow_paid_stars: paidStars,
+              reply_to: this.getInputReplyTo({
+                  peerId,
+                  replyToMonoforumPeerId: options.replyToMonoforumPeerId,
+                  replyToMsgId: this.appPeersManager.isBotforum(peerId) ? options.threadId : undefined
+              })
+          }, sentRequestOptions);
+          return trackPendingAfterMessage(this.pendingAfterMsgs, peerId, sentRequestOptions, apiPromise);
+      };
+      const updates = await this.enqueueSlowModeSend({
+          peerId,
+          messages,
+          scheduleDate: options.scheduleDate,
+          execute: sendNow
+      });
+      if(updates) {
+          this.apiUpdatesManager.processUpdateMessage(updates);
+          this.apiUpdatesManager.processPaidMessageUpdate({
+              paidStars,
+              wereStarsReserved: options.confirmedPaymentResult?.canUndo
+          });
+      }
   }
 }

@@ -26,6 +26,7 @@ import {getMiddleware} from '@helpers/middleware';
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from './chatType';
+import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const MAX_HEIGHT = 271;
@@ -330,6 +331,20 @@ export default function TopbarSearch(props) {
   inputSearch.container.classList.add('topbar-search-input-container');
   inputSearch.input.classList.add('topbar-search-input');
   left.append(inputSearch.container);
+  const offlineBadge = document.createElement('div');
+  offlineBadge.className = 'ugram-offline-search-badge';
+  offlineBadge.hidden = true;
+  offlineBadge.setAttribute('role', 'status');
+  offlineBadge.dataset.testid = 'topbar-search-offline-badge';
+  const offlineDot = document.createElement('span');
+  offlineDot.className = 'ugram-offline-status-dot';
+  offlineDot.setAttribute('aria-hidden', 'true');
+  offlineBadge.append(offlineDot, i18n('Ugram.Offline.SearchingLocalHistory'));
+  const updateOfflineBadge = () => {
+    const show = isAppOffline() && Boolean(controller.state.query.trim());
+    offlineBadge.hidden = !show;
+  };
+  left.append(offlineBadge);
   const resultScroll = Scrollable({
     class: 'topbar-search-left-results topbar-search-left-collapsable',
     onScrolledBottom: () => controller.loadMore()
@@ -403,8 +418,15 @@ export default function TopbarSearch(props) {
   });
   const onResize = () => inputSearch.setArrowBack(window.innerWidth <= 600);
   window.addEventListener('resize', onResize);
+  const unsubscribeConnectivity = subscribeConnectivity(({transitionedOnline}) => {
+    updateOfflineBadge();
+    if(transitionedOnline && controller.state.query.trim()) {
+      void controller.reset();
+    }
+  });
   controller.destroy = ((destroy) => () => {
     destroy();
+    unsubscribeConnectivity?.();
     detachNavigation?.detach?.();
     appNavigationController.removeItem(navigationItem);
     window.removeEventListener('resize', onResize);
@@ -414,8 +436,10 @@ export default function TopbarSearch(props) {
   })(controller.destroy);
   const originalReset = controller.reset;
   controller.reset = async() => {
+    updateOfflineBadge();
     await originalReset();
     updateActive();
   };
+  updateOfflineBadge();
   return container;
 }

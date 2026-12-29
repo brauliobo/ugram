@@ -5,6 +5,7 @@
 @use "./ugram/e2eRoot";
 @use "./ugram/historyAndBubbles";
 @use "./ugram/callsTab";
+@use "./ugram/offlineStatus";
 
 html.is-ugram-ux-swift {
   --ugram-shell-divider: var(--ugram-ux-shell-divider, var(--border-color));

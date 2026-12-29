@@ -6,6 +6,7 @@ import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import {DO_NOT_DELETE_MESSAGES, GLOBAL_HISTORY_PEER_ID, processLocalPtsUpdate} from '@appManagers/messages/shared';
+import {getOfflineSafeConfig} from '@/ugram/storage/offlineOutbox';
 
 export class MessagesDeletionsAndFlushMixin {
   doFlushHistory({peerId, justClear, revoke, threadOrSavedId, participantPeerId, monoforumThreadId, minDate, maxDate, recursion}) {
@@ -300,7 +301,7 @@ export class MessagesDeletionsAndFlushMixin {
       this.dialogsStorage.flushForumTopicsCache(peerId);
   }
 
-  async deleteMessagesInner(channelId, mids, revoke, isRecursion) {
+  async deleteMessagesInner(channelId, mids, revoke, isRecursion, peerId) {
       var _a, _b;
       let promise;
       if(channelId && !isRecursion) {
@@ -315,8 +316,9 @@ export class MessagesDeletionsAndFlushMixin {
               }
           }
       }
-      const config = await this.apiManager.getConfig();
-      const overflowMids = mids.splice(config.forwarded_count_max, mids.length - config.forwarded_count_max);
+      const config = await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope);
+      const forwardedCountMax = config.forwarded_count_max || 100;
+      const overflowMids = mids.splice(forwardedCountMax, mids.length - forwardedCountMax);
       const serverMessageIds = mids.map((mid) => {
           const messageId = getServerMessageId(mid);
           // filter outgoing messages
@@ -329,6 +331,43 @@ export class MessagesDeletionsAndFlushMixin {
               pts: 0,
               pts_count: 0
           });
+          return;
+      }
+      if(this.isOffline()) {
+          if(channelId) {
+              this.apiUpdatesManager.processLocalUpdate({
+                  _: 'updateDeleteChannelMessages',
+                  channel_id: channelId,
+                  messages: mids,
+                  pts: undefined,
+                  pts_count: undefined
+              });
+          }
+          else {
+              this.apiUpdatesManager.processLocalUpdate({
+                  _: 'updateDeleteMessages',
+                  messages: mids,
+                  pts: undefined,
+                  pts_count: undefined
+              });
+          }
+          if(serverMessageIds.length) {
+              const targetPeerId = peerId !== undefined ? peerId : (channelId ? channelId.toPeerId(true) : 0);
+              await this.getOfflineOutbox().enqueue({
+                  kind: 'delete_messages',
+                  peerId: targetPeerId,
+                  payload: {
+                      peerId: targetPeerId,
+                      channelId,
+                      mids: [...mids],
+                      serverMessageIds,
+                      revoke: !!revoke
+                  }
+              });
+          }
+          if(overflowMids.length) {
+              return this.deleteMessagesInner(channelId, overflowMids, revoke, true, peerId);
+          }
           return;
       }
       if(channelId) {
@@ -360,27 +399,94 @@ export class MessagesDeletionsAndFlushMixin {
       }
       const promises = [promise];
       if(overflowMids.length) {
-          promises.push(this.deleteMessagesInner(channelId, overflowMids, revoke, true));
+          promises.push(this.deleteMessagesInner(channelId, overflowMids, revoke, true, peerId));
       }
       return Promise.all(promises).then(noop);
   }
 
+  async replayOfflineDeleteMessages(item) {
+      const {channelId, mids = [], serverMessageIds = [], revoke} = item.payload;
+      if(!serverMessageIds.length) {
+          return;
+      }
+      if(channelId) {
+          const affectedMessages = await this.apiManager.invokeApi('channels.deleteMessages', {
+              channel: this.appChatsManager.getChannelInput(channelId),
+              id: serverMessageIds
+          });
+          this.apiUpdatesManager.processLocalUpdate({
+              _: 'updateDeleteChannelMessages',
+              channel_id: channelId,
+              messages: mids,
+              pts: affectedMessages?.pts,
+              pts_count: affectedMessages?.pts_count
+          });
+      }
+      else {
+          const affectedMessages = await this.apiManager.invokeApi('messages.deleteMessages', {
+              revoke,
+              id: serverMessageIds
+          });
+          this.apiUpdatesManager.processLocalUpdate({
+              _: 'updateDeleteMessages',
+              messages: mids,
+              pts: affectedMessages?.pts,
+              pts_count: affectedMessages?.pts_count
+          });
+      }
+  }
+
   deleteMessages(peerId, mids, revoke) {
       const ephemeralMids = [];
+      const pendingOfflinePromises = [];
       mids = mids.filter((mid) => {
           if(this.isEphemeralMessageId(mid) ||
               this.isEphemeralMessage(this.getMessageByPeer(peerId, mid))) {
               ephemeralMids.push(mid);
               return false;
           }
+          const pendingOp = this.offlineOutbox?.findPendingSend(peerId, mid);
+          if(pendingOp) {
+              const message = this.getMessageByPeer(peerId, mid);
+              const randomId = message?.random_id ?? pendingOp.randomId;
+              pendingOfflinePromises.push(this.getOfflineOutbox().cancelPendingSend(peerId, mid));
+              if(randomId !== undefined && this.pendingByRandomId[randomId]) {
+                  this.cancelPendingMessage(randomId);
+              }
+              else {
+                  const historyStorage = this.getHistoryStorage(peerId);
+                  historyStorage.history.delete(mid);
+                  const storage = this.getHistoryMessagesStorage(peerId);
+                  this.apiUpdatesManager.processLocalUpdate(this.appPeersManager.isChannel(peerId) ? {
+                      _: 'updateDeleteChannelMessages',
+                      channel_id: peerId.toChatId(),
+                      messages: [mid],
+                      pts: undefined,
+                      pts_count: undefined
+                  } : {
+                      _: 'updateDeleteMessages',
+                      messages: [mid],
+                      pts: undefined,
+                      pts_count: undefined
+                  });
+                  this.deleteMessageFromStorage(storage, mid);
+                  this.deletePendingTopMsg(peerId, mid);
+              }
+              return false;
+          }
           return true;
       });
-      const channelId = this.appPeersManager.isChannel(peerId) ? peerId.toChatId() : undefined;
-      const splitted = this.appMessagesIdsManager.splitMessageIdsByChannels(mids, channelId);
-      const promises = ephemeralMids.map((mid) => this.deleteEphemeralMessage(peerId, mid));
-      promises.push(...splitted.map(([channelId, {mids}]) => {
-          return this.deleteMessagesInner(channelId, mids, revoke);
-      }));
+      const promises = [
+          ...pendingOfflinePromises,
+          ...ephemeralMids.map((mid) => this.deleteEphemeralMessage(peerId, mid))
+      ];
+      if(mids.length) {
+          const channelId = this.appPeersManager.isChannel(peerId) ? peerId.toChatId() : undefined;
+          const splitted = this.appMessagesIdsManager.splitMessageIdsByChannels(mids, channelId);
+          promises.push(...splitted.map(([splitChannelId, {mids: splitMids}]) => {
+              return this.deleteMessagesInner(splitChannelId, splitMids, revoke, false, peerId);
+          }));
+      }
       return Promise.all(promises).then(noop);
   }
 
@@ -388,7 +494,7 @@ export class MessagesDeletionsAndFlushMixin {
       return this.isEphemeralMessage(message) || message && (message.peerId.isUser() ||
           message.pFlags.out ||
           this.appChatsManager.getChat(message.peerId.toChatId())._ === 'chat' ||
-          this.appChatsManager.hasRights(message.peerId.toChatId(), 'delete_messages')) && (!message.pFlags.is_outgoing || !!message.error);
+          this.appChatsManager.hasRights(message.peerId.toChatId(), 'delete_messages')) && (!message.pFlags.is_outgoing || !!message.error || this.hasOfflineOutboxPendingSend?.(message.peerId, message.mid));
   }
 
   canRevokeMessages(peerId) {

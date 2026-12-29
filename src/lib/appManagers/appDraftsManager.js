@@ -12,17 +12,26 @@ import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessag
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import isObject from '@helpers/object/isObject';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {isTransportOffline} from '@/ugram/storage/offlineOutbox';
 export class AppDraftsManager extends AppManager {
     constructor() {
         super(...arguments);
         this.getAllDraftsResolved = false;
+        this.unsyncedLocalDraftDates = new Map();
         this.clear = (init) => {
-            if (!init) {
+            if(!init) {
                 this.getAllDraftPromise = undefined;
                 this.getAllDraftsResolved = false;
             }
             this.drafts = {};
         };
+    }
+    getPendingLocalDraftDate(peerId, threadKey) {
+        const key = this.getKey(peerId, threadKey);
+        const memDate = this.unsyncedLocalDraftDates.get(key) || 0;
+        const outboxOp = this.appMessagesManager?.offlineOutbox?.findByCoalesceKey?.(`draft:${peerId}:${threadKey || 0}`);
+        const outboxDate = outboxOp?.payload?.draftDate || 0;
+        return Math.max(memDate, outboxDate);
     }
     after() {
         this.clear(true);
@@ -45,9 +54,19 @@ export class AppDraftsManager extends AppManager {
                         };
                     }
                 }
+                const resolvedThreadId = threadId || update.top_msg_id;
+                const threadKey = monoforumThreadId || resolvedThreadId;
+                const pendingLocalDate = this.getPendingLocalDraftDate(peerId, threadKey);
+                const incomingDate = draft?._ === 'draftMessage' ? (draft.date || 0) : 0;
+                if(pendingLocalDate > 0 && pendingLocalDate >= incomingDate) {
+                    return;
+                }
+                if(incomingDate > pendingLocalDate) {
+                    this.unsyncedLocalDraftDates.delete(this.getKey(peerId, threadKey));
+                }
                 this.saveDraft({
                     peerId,
-                    threadId: threadId || update.top_msg_id,
+                    threadId: resolvedThreadId,
                     monoforumThreadId,
                     draft,
                     notify: true
@@ -241,10 +260,32 @@ export class AppDraftsManager extends AppManager {
             notify: true,
             force
         });
-        if (saveOnServer) {
+        if(saveOnServer) {
+            if(isTransportOffline(this.apiManager, this.rootScope)) {
+                const threadKey = monoforumThreadId || threadId || 0;
+                const draftKey = this.getKey(peerId, monoforumThreadId || threadId);
+                this.unsyncedLocalDraftDates.set(draftKey, saveLocalDraft.date);
+                const outbox = this.appMessagesManager?.getOfflineOutbox?.();
+                if(outbox) {
+                    return outbox.enqueue({
+                        kind: 'sync_draft',
+                        coalesceKey: `draft:${peerId}:${threadKey}`,
+                        peerId,
+                        threadId: threadId || undefined,
+                        payload: {
+                            peerId,
+                            threadId: threadId || undefined,
+                            monoforumThreadId: monoforumThreadId || undefined,
+                            draftDate: saveLocalDraft.date,
+                            params
+                        }
+                    }).then(() => true);
+                }
+                return true;
+            }
             const promise = this.apiManager.invokeApi('messages.saveDraft', params);
             const dialog = this.dialogsStorage.getDialogOnly(peerId); // * create or delete dialog when draft changes
-            if (!dialog || !getServerMessageId(dialog.top_message)) {
+            if(!dialog || !getServerMessageId(dialog.top_message)) {
                 return promise.then(() => {
                     return this.appMessagesManager.reloadConversation(peerId);
                 });
@@ -252,6 +293,22 @@ export class AppDraftsManager extends AppManager {
             return promise;
         }
         return true;
+    }
+    async replayOfflineSyncDraft(item) {
+        const {peerId, threadId, monoforumThreadId, draftDate, params} = item.payload;
+        const replayParams = Object.assign({}, params, {
+            peer: this.appPeersManager.getInputPeerById(peerId)
+        });
+        await this.apiManager.invokeApi('messages.saveDraft', replayParams);
+        const draftKey = this.getKey(peerId, monoforumThreadId || threadId);
+        const storedDate = this.unsyncedLocalDraftDates.get(draftKey) || 0;
+        if(storedDate <= (draftDate || 0)) {
+            this.unsyncedLocalDraftDates.delete(draftKey);
+        }
+        const dialog = this.dialogsStorage?.getDialogOnly?.(peerId);
+        if(!dialog || !getServerMessageId(dialog.top_message)) {
+            await this.appMessagesManager.reloadConversation(peerId);
+        }
     }
     clearAllDrafts() {
         return this.apiManager.invokeApi('messages.clearAllDrafts').then((bool) => {

@@ -23,6 +23,35 @@ export default class TcpObfuscated {
         this.debug = Modes.debug && false /* true */;
         this.connected = false;
         this.autoReconnect = true;
+        this.onNetworkOffline = () => {
+            if(this.reconnectTimeout !== undefined) {
+                clearTimeout(this.reconnectTimeout);
+                this.reconnectTimeout = undefined;
+            }
+            if(this.connection) {
+                this.close();
+            } else {
+                this.clear();
+            }
+            if(this.networker) {
+                this.networker.setConnectionStatus(ConnectionStatus.Closed);
+                this.pending.length = 0;
+            }
+        };
+        this.onNetworkOnline = () => {
+            if(!this.autoReconnect) {
+                return;
+            }
+            if(this.reconnectTimeout !== undefined) {
+                clearTimeout(this.reconnectTimeout);
+                this.reconnectTimeout = undefined;
+            }
+            if(!this.connection) {
+                this.reconnect();
+            } else if(!this.connected) {
+                this.forceReconnect();
+            }
+        };
         this.onOpen = async () => {
             this.connected = true;
             if (import.meta.env.VITE_MTPROTO_AUTO && Modes.multipleTransports) {
@@ -117,6 +146,10 @@ export default class TcpObfuscated {
             logTypes |= LogTypes.Debug;
         this.log = logger(`TCP-${dcId}` + logSuffix, logTypes);
         this.log('constructor');
+        if(typeof ctx !== 'undefined' && typeof ctx.addEventListener === 'function') {
+            ctx.addEventListener('offline', this.onNetworkOffline);
+            ctx.addEventListener('online', this.onNetworkOnline);
+        }
         this.connect();
     }
     clear() {
@@ -138,6 +171,10 @@ export default class TcpObfuscated {
         this.reconnect();
     }
     destroy() {
+        if(typeof ctx !== 'undefined' && typeof ctx.removeEventListener === 'function') {
+            ctx.removeEventListener('offline', this.onNetworkOffline);
+            ctx.removeEventListener('online', this.onNetworkOnline);
+        }
         this.setAutoReconnect(false);
         this.close();
         if (this.obfuscation) {
@@ -181,8 +218,17 @@ export default class TcpObfuscated {
         }
     }
     connect() {
-        if (this.connection) {
+        if(this.connection) {
             this.close();
+        }
+        if(typeof navigator !== 'undefined' && navigator.onLine === false) {
+            if(this.networker) {
+                this.networker.setConnectionStatus(ConnectionStatus.Closed);
+            }
+            if(this.autoReconnect && this.reconnectTimeout === undefined) {
+                this.reconnectTimeout = ctx.setTimeout(this.reconnect, this.retryTimeout);
+            }
+            return;
         }
         this.connection = new this.Connection(this.dcId, this.url, this.logSuffix);
         this.connection.addEventListener('open', this.onOpen);

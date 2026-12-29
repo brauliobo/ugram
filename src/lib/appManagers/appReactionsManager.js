@@ -20,6 +20,12 @@ import bigInt from 'big-integer';
 import forEachReverse from '@helpers/array/forEachReverse';
 import {ReactionsParticipantMixin} from '@appManagers/reactions/participantReactions';
 import {ReactionsSavedTagsAndEffectsMixin} from '@appManagers/reactions/savedTagsAndEffects';
+import {
+  getOfflineSafeAppConfig,
+  getOfflineSafeConfig,
+  getOfflineSafeLimit,
+  isTransportOffline
+} from '@/ugram/storage/offlineOutbox';
 
 const SAVE_DOC_KEYS = [
   'static_icon',
@@ -51,6 +57,11 @@ export class AppReactionsManager extends AppManager {
     }
     after() {
         this.clear(true);
+        this.appStateManager?.getState?.().then((state) => {
+            if(!this.availableReactions && Array.isArray(state?.ugramAvailableReactions) && state.ugramAvailableReactions.length) {
+                this.hydrateAvailableReactions(state.ugramAvailableReactions, false);
+            }
+        }).catch(noop);
         this.rootScope.addEventListener('user_auth', () => {
             // * load a couple of generic animations early - they are the instant
             // * fallback when a reaction effect isn't loaded yet
@@ -107,32 +118,45 @@ export class AppReactionsManager extends AppManager {
             this.rootScope.dispatchEvent('saved_tags_clear');
         }, REFRESH_TAGS_INTERVAL);
     }
+    hydrateAvailableReactions(reactions, persist = true) {
+        const availableReactions = this.availableReactions = reactions;
+        for(const reaction of availableReactions) {
+            for(const key of SAVE_DOC_KEYS) {
+                if(!reaction[key]) {
+                    continue;
+                }
+                reaction[key] = this.appDocsManager.saveDoc(reaction[key], REFERENCE_CONTEXT);
+            }
+        }
+        MTProtoMessagePort.getInstance().invokeVoid('mirror', {
+            name: 'availableReactions',
+            value: availableReactions,
+            accountNumber: this.getAccountNumber()
+        });
+        if(persist) {
+            this.appStateManager?.pushToState?.('ugramAvailableReactions', availableReactions);
+        }
+        return availableReactions;
+    }
     resetAvailableReactions() {
         this.availableReactions = undefined;
         this.getAvailableReactions();
     }
     getAvailableReactions() {
-        if (this.availableReactions)
+        if(this.availableReactions)
             return this.availableReactions;
+        if(isTransportOffline(this.apiManager, this.rootScope)) {
+            const cached = this.appStateManager?.state?.ugramAvailableReactions;
+            if(Array.isArray(cached) && cached.length) {
+                return this.hydrateAvailableReactions(cached, false);
+            }
+            return [];
+        }
         return this.apiManager.invokeApiSingleProcess({
             method: 'messages.getAvailableReactions',
             processResult: (messagesAvailableReactions) => {
                 assumeType(messagesAvailableReactions);
-                const availableReactions = this.availableReactions = messagesAvailableReactions.reactions;
-                for (const reaction of availableReactions) {
-                    for (const key of SAVE_DOC_KEYS) {
-                        if (!reaction[key]) {
-                            continue;
-                        }
-                        reaction[key] = this.appDocsManager.saveDoc(reaction[key], REFERENCE_CONTEXT);
-                    }
-                }
-                MTProtoMessagePort.getInstance().invokeVoid('mirror', {
-                    name: 'availableReactions',
-                    value: availableReactions,
-                    accountNumber: this.getAccountNumber()
-                });
-                return availableReactions;
+                return this.hydrateAvailableReactions(messagesAvailableReactions.reactions, true);
             },
             params: {
                 hash: 0
@@ -220,8 +244,14 @@ export class AppReactionsManager extends AppManager {
         });
     }
     getReactions(type) {
-        if (this.reactions[type]) {
+        if(this.reactions[type]) {
             return this.reactions[type];
+        }
+        if(isTransportOffline(this.apiManager, this.rootScope)) {
+            const cached = this.availableReactions || this.appStateManager?.state?.ugramAvailableReactions || [];
+            return cached
+                .filter((availableReaction) => !availableReaction.pFlags?.inactive)
+                .map(availableReactionToReaction);
         }
         let method;
         if (type === 'recent') {
@@ -312,7 +342,7 @@ export class AppReactionsManager extends AppManager {
         }
         return callbackifyAll([
             this.getAvailableReactionsForPeer(peerId, unshiftQuickReaction),
-            this.apiManager.getAppConfig()
+            getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope)
         ], ([peerAvailableReactions, appConfig]) => {
             var _a, _b;
             const messageReactionsResults = (_a = message === null || message === void 0 ? void 0 : message.reactions) === null || _a === void 0 ? void 0 : _a.results;
@@ -344,7 +374,7 @@ export class AppReactionsManager extends AppManager {
     // }
     getQuickReaction() {
         return callbackifyAll([
-            this.apiManager.getConfig(),
+            getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope),
             this.getAvailableReactions()
         ], ([config, availableReactions]) => {
             const reaction = config.reactions_default;
@@ -377,8 +407,8 @@ export class AppReactionsManager extends AppManager {
         }
         const isPaidReaction = reaction._ === 'reactionPaid';
         const [limit, paidReactionPrivacy] = await Promise.all([
-            this.apiManager.getLimit('reactions'),
-            isPaidReaction && this.getPaidReactionPrivacy()
+            getOfflineSafeLimit(this.apiManager, this.appStateManager, this.rootScope, 'reactions', 3),
+            isPaidReaction && !isTransportOffline(this.apiManager, this.rootScope) && this.getPaidReactionPrivacy()
         ]);
         message = this.appMessagesManager.getMessageByPeer(message.peerId, message.mid);
         // const lastSendingTimeKey = message.peerId + '_' + message.mid;
@@ -587,32 +617,32 @@ export class AppReactionsManager extends AppManager {
             reactions: reactions,
             local: true
         });
-        if (onlyLocalWithUpdate) {
+        if(onlyLocalWithUpdate) {
             return;
         }
-        const onUpdates = (updates) => {
-            assumeType(updates);
-            const editMessageUpdateIdx = updates.updates.findIndex((update) => update._ === 'updateEditMessage' || update._ === 'updateEditChannelMessage');
-            if (editMessageUpdateIdx !== -1) {
-                const editMessageUpdate = updates.updates[editMessageUpdateIdx];
-                updates.updates[editMessageUpdateIdx] = {
-                    _: 'updateMessageReactions',
-                    msg_id: msgId,
-                    peer: this.appPeersManager.getOutputPeer(peerId),
-                    reactions: editMessageUpdate.message.reactions,
-                    pts: editMessageUpdate.pts,
-                    pts_count: editMessageUpdate.pts_count
-                };
-            }
-            this.apiUpdatesManager.processUpdateMessage(updates);
-            if (isPaidReaction)
-                this.apiUpdatesManager.processPaidMessageUpdate({
-                    paidStars: count,
-                    wereStarsReserved: true
-                });
-        };
         const msgId = getServerMessageId(mid);
-        if (isPaidReaction) {
+        if(isTransportOffline(this.apiManager, this.rootScope)) {
+            if(isPaidReaction) {
+                return;
+            }
+            const outbox = this.appMessagesManager?.getOfflineOutbox?.();
+            if(outbox) {
+                await outbox.enqueue({
+                    kind: 'send_reaction',
+                    coalesceKey: `reaction:${peerId}:${mid}`,
+                    peerId,
+                    payload: {
+                        peerId,
+                        mid,
+                        msgId,
+                        reaction: chosenReactions.map((reactionCount) => reactionCount.reaction).reverse()
+                    }
+                });
+            }
+            return;
+        }
+        const onUpdates = (updates) => this.processSendReactionUpdates({peerId, msgId, updates, isPaidReaction, count});
+        if(isPaidReaction) {
             const currentTime = tsNow(true);
             const randomPart = Math.floor(Math.random() * Math.pow(2, 32));
             const uniqueId = bigInt(currentTime).shiftLeft(32).or(randomPart);
@@ -633,7 +663,7 @@ export class AppReactionsManager extends AppManager {
             reaction: chosenReactions.map((reactionCount) => reactionCount.reaction).reverse()
         }).then(onUpdates).catch((err) => {
             var _a;
-            if (err.type === 'REACTION_INVALID' && this.sendReactionPromises.get(promiseKey) === promise) {
+            if(err.type === 'REACTION_INVALID' && this.sendReactionPromises.get(promiseKey) === promise) {
                 this.sendReaction({
                     message,
                     reaction: (_a = chosenReactions[0]) === null || _a === void 0 ? void 0 : _a.reaction,
@@ -642,11 +672,48 @@ export class AppReactionsManager extends AppManager {
                 });
             }
         }).finally(() => {
-            if (this.sendReactionPromises.get(promiseKey) === promise) {
+            if(this.sendReactionPromises.get(promiseKey) === promise) {
                 this.sendReactionPromises.delete(promiseKey);
             }
         });
         this.sendReactionPromises.set(promiseKey, promise);
+    }
+    processSendReactionUpdates({peerId, msgId, updates, isPaidReaction, count}) {
+        if(!updates) {
+            return;
+        }
+        assumeType(updates);
+        const editMessageUpdateIdx = Array.isArray(updates.updates) ?
+            updates.updates.findIndex((update) => update._ === 'updateEditMessage' || update._ === 'updateEditChannelMessage') :
+            -1;
+        if(editMessageUpdateIdx !== -1) {
+            const editMessageUpdate = updates.updates[editMessageUpdateIdx];
+            updates.updates[editMessageUpdateIdx] = {
+                _: 'updateMessageReactions',
+                msg_id: msgId,
+                peer: this.appPeersManager.getOutputPeer(peerId),
+                reactions: editMessageUpdate.message.reactions,
+                pts: editMessageUpdate.pts,
+                pts_count: editMessageUpdate.pts_count
+            };
+        }
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        if(isPaidReaction) {
+            this.apiUpdatesManager.processPaidMessageUpdate({
+                paidStars: count,
+                wereStarsReserved: true
+            });
+        }
+    }
+    async replayOfflineSendReaction(item) {
+        const {peerId, mid, msgId, reaction} = item.payload;
+        const resolvedMsgId = msgId || getServerMessageId(mid);
+        const updates = await this.apiManager.invokeApi('messages.sendReaction', {
+            peer: this.appPeersManager.getInputPeerById(peerId),
+            msg_id: resolvedMsgId,
+            reaction
+        });
+        this.processSendReactionUpdates({peerId, msgId: resolvedMsgId, updates, isPaidReaction: false});
     }
 }
 

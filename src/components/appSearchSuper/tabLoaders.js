@@ -38,6 +38,7 @@ import {getAppState} from '@stores/appStateSource';
 import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedDialogs';
 import {wrapGlobalPostsSearch} from '@components/sidebarLeft/globalPostsSearch';
 import createTopPeersList from '@components/topPeersList';
+import {isManagersOffline} from '@/ugram/storage/offlineSearch';
 
 export function loadChats(searchSuper) {
   const renderedPeerIds = new Set();
@@ -103,6 +104,7 @@ export function loadChats(searchSuper) {
           }
         });
     }
+    const offlinePromise = isManagersOffline(searchSuper.managers);
     return Promise.all([
       searchSuper.managers.appUsersManager.getContactsPeerIds(query, true, undefined, 10)
         .then(onLoad)
@@ -110,8 +112,9 @@ export function loadChats(searchSuper) {
           if(contacts) {
             setResults(contacts, searchSuper.searchGroups.contacts);
           }
-        }),
-      searchSuper.managers.appChatsManager.getSponsoredPeers(query)
+        })
+        .catch(() => undefined),
+      offlinePromise.then((offline) => offline ? undefined : searchSuper.managers.appChatsManager.getSponsoredPeers(query))
         .then(onLoad)
         .then((peers) => {
           if(!peers?.length) {
@@ -149,8 +152,9 @@ export function loadChats(searchSuper) {
             dom.lastTimeSpan.appendChild(chip);
             void addDialogSubtitle(dom, peer.peer);
           }
-        }),
-      searchSuper.managers.appUsersManager.searchContacts(query, 20)
+        })
+        .catch(() => undefined),
+      offlinePromise.then((offline) => offline ? undefined : searchSuper.managers.appUsersManager.searchContacts(query, 20))
         .then(onLoad)
         .then((contacts) => {
           if(contacts) {
@@ -164,7 +168,8 @@ export function loadChats(searchSuper) {
               searchSuper.searchGroups.globalContacts.needShowMoreButton('is-short');
             }
           }
-        }),
+        })
+        .catch(() => undefined),
       searchSuper.managers.dialogsStorage.getDialogs({query, offsetIndex: 0, limit: 20, filterId: 0})
         .then(onLoad)
         .then((value) => {
@@ -172,6 +177,7 @@ export function loadChats(searchSuper) {
             setResults(value.dialogs.map((d) => d.peerId), searchSuper.searchGroups.contacts);
           }
         })
+        .catch(() => undefined)
     ]);
   }
   if(!searchSuper.searchContext.peerId && !searchSuper.searchContext.communityId && !searchSuper.searchContext.minDate && !isArchive) {
@@ -592,17 +598,33 @@ export async function renderPeerDialogs(searchSuper, peerIds, group, middleware,
 }
 
 export async function loadChannels(searchSuper, {mediaTab, middleware}) {
+  const offline = await isManagersOffline(searchSuper.managers);
   if(searchSuper.searchContext.query) {
     const group = createSearchGroup({name: 'Channels', type: 'channels', middleware});
     group.setActive();
     group.nameEl.style.display = 'none';
-    const {results: globalResults} = await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200);
-    const filteredResults = await filterAsync(globalResults, (user) => searchSuper.managers.appPeersManager.isBroadcast(user));
-    void searchSuper.renderPeerDialogs(filteredResults.map((user) => user.toPeerId(true)), group, middleware);
-    if(filteredResults.length) {
+    let peerIds = [];
+    if(offline) {
+      const localRes = await searchSuper.managers.dialogsStorage.getDialogs({
+        query: searchSuper.searchContext.query,
+        offsetIndex: 0,
+        limit: 200,
+        filterId: 0,
+        forceLocal: true
+      }).catch(() => ({dialogs: []}));
+      const localBroadcasts = await filterAsync(localRes.dialogs || [], (dialog) => searchSuper.managers.appPeersManager.isBroadcast(dialog.peerId));
+      peerIds = localBroadcasts.map((dialog) => dialog.peerId);
+    } else {
+      const {results: globalResults} = await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200)
+        .catch(() => ({results: []}));
+      const filteredResults = await filterAsync(globalResults, (user) => searchSuper.managers.appPeersManager.isBroadcast(user));
+      peerIds = filteredResults.map((user) => user.toPeerId(true));
+    }
+    void searchSuper.renderPeerDialogs(peerIds, group, middleware);
+    if(peerIds.length) {
       mediaTab.itemsTab.append(group.container);
     }
-    searchSuper.afterPerforming(filteredResults.length, mediaTab);
+    searchSuper.afterPerforming(peerIds.length, mediaTab);
     searchSuper.loaded[mediaTab.type] = true;
     return;
   }
@@ -617,12 +639,14 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
     }
     void searchSuper.renderPeerDialogs(channelDialogs.map((dialog) => dialog.peerId), group, middleware);
   }
-  const recommendations = await searchSuper.managers.appChatsManager.getChannelRecommendations();
-  if(recommendations.chats.length) {
-    const group = createSearchGroup({name: 'SimilarChannels', type: 'channels', middleware});
-    group.setActive();
-    mediaTab.itemsTab.append(group.container);
-    void searchSuper.renderPeerDialogs(recommendations.chats.map((chat) => chat.id.toPeerId(true)), group, middleware);
+  if(!offline) {
+    const recommendations = await searchSuper.managers.appChatsManager.getChannelRecommendations().catch(() => ({chats: []}));
+    if(recommendations.chats.length) {
+      const group = createSearchGroup({name: 'SimilarChannels', type: 'channels', middleware});
+      group.setActive();
+      mediaTab.itemsTab.append(group.container);
+      void searchSuper.renderPeerDialogs(recommendations.chats.map((chat) => chat.id.toPeerId(true)), group, middleware);
+    }
   }
   searchSuper.afterPerforming(1, mediaTab);
   searchSuper.loaded[mediaTab.type] = true;
@@ -632,6 +656,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
   if(searchSuper._loadMoreApps) {
     return searchSuper._loadMoreApps();
   }
+  const offline = await isManagersOffline(searchSuper.managers);
   const onClick = (el) => {
     void (async() => {
       const peerId = el.dataset.peerId.toPeerId();
@@ -649,7 +674,9 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
   if(searchSuper.searchContext.query) {
     const group = createSearchGroup({name: 'ChatList.Filter.Bots', type: 'apps', onFound: onClick, middleware});
     group.setActive();
-    const {results: globalResults} = await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200);
+    const {results: globalResults} = offline ?
+      {results: []} :
+      await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200).catch(() => ({results: []}));
     const filteredResults = await filterAsync(globalResults, (user) => searchSuper.managers.appPeersManager.isBot(user));
     void searchSuper.renderPeerDialogs(filteredResults.map((user) => user.toPeerId(false)), group, middleware, 'bots');
     if(filteredResults.length) {
@@ -659,7 +686,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     searchSuper.loaded[mediaTab.type] = true;
     return;
   }
-  const myTopApps = await rootScope.managers.appUsersManager.getTopPeers('bots_app');
+  const myTopApps = await rootScope.managers.appUsersManager.getTopPeers('bots_app').catch(() => []);
   if(myTopApps.length) {
     const group = createSearchGroup({name: 'MiniApps.Apps', type: 'apps', onFound: onClick, middleware});
     group.setActive();
@@ -668,6 +695,11 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
       group.needShowMoreButton();
     }
     void searchSuper.renderPeerDialogs(myTopApps.map((app) => app.id.toPeerId(false)), group, middleware, 'bots');
+  }
+  if(offline) {
+    searchSuper.loaded[mediaTab.type] = true;
+    searchSuper.afterPerforming(1, mediaTab);
+    return;
   }
   const group = createSearchGroup({name: 'MiniApps.Popular', type: 'apps', onFound: onClick, middleware});
   group.setActive();

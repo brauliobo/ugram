@@ -255,12 +255,13 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     expect(remainingMessages).toHaveLength(4);
     expect(remainingMessages.map((m) => m.key).sort()).toEqual(['2:2', '2:3', '3:2', '3:3']);
 
-    // Verify default limits match specification
-    expect(DEFAULT_LOCAL_CACHE_LIMITS).toEqual({
-      maxDialogs: 500,
-      maxPeers: 1000,
-      maxMessagesPerChat: 50,
-      maxMessageChats: 30
+    // Verify default limits match v2 offline-capable specification
+    expect(DEFAULT_LOCAL_CACHE_LIMITS).toMatchObject({
+      maxDialogs: 1000,
+      maxPeers: 3000,
+      maxMessagesPerChat: 500,
+      maxMessageChats: 200,
+      maxTotalMessages: 50000
     });
 
     await db.close();
@@ -411,15 +412,22 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     });
     await v1.close();
 
-    // Schema version bump -> clears stale data cleanly and returns reset: true
+    // Non-destructive v1 -> v2 schema migration preserves existing dialogs
     const v2 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 2});
     const peersStore = createPeersStore();
     const dialogsStore = createDialogsStore();
     const bumpResult = await hydrateColdStart({accountNumber: 1, peersStore, dialogsStore, db: v2});
-    expect(bumpResult.hydrated).toBe(false);
-    expect(bumpResult.reset).toBe(true);
-    expect(await v2.getAll('dialogs')).toEqual([]);
+    expect(bumpResult.hydrated).toBe(true);
+    expect(await v2.getAll('dialogs')).toHaveLength(1);
     await v2.close();
+
+    // Unsupported/incompatible future jump (e.g. schemaVersion: 99) -> resets cleanly
+    const v99 = new LocalCacheDb({accountNumber: 1, dbName, schemaVersion: 99});
+    const resetResult = await hydrateColdStart({accountNumber: 1, peersStore: createPeersStore(), dialogsStore: createDialogsStore(), db: v99});
+    expect(resetResult.hydrated).toBe(false);
+    expect(resetResult.reset).toBe(true);
+    expect(await v99.getAll('dialogs')).toEqual([]);
+    await v99.close();
 
     // Failing driver -> hydrateColdStart and persistDialogSnapshot never throw
     const brokenDriver = {

@@ -2,8 +2,9 @@ import ctx from '@environment/ctx';
 import callbackify from '@helpers/callbackify';
 import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
 import { ignoreRestrictionReasons } from '@helpers/restrictions';
-import { AppManager } from '@appManagers/manager';
+import {AppManager} from '@appManagers/manager';
 import rootScope from '@lib/rootScope';
+import makeError from '@helpers/makeError';
 export default class ApiManagerMethods extends AppManager {
     constructor() {
         super();
@@ -15,11 +16,26 @@ export default class ApiManagerMethods extends AppManager {
     }
     after() {
         this.rootScope.addEventListener('managers_ready', async() => {
-            const appConfig = await promise;
-            this.applyAppConfig(appConfig, false);
-        }, { once: true });
+            const {appConfig, config} = await promise;
+            if(appConfig) {
+                this.applyAppConfig(appConfig, false);
+            }
+            if(config && config._ === 'config' && !this.config) {
+                this.config = config;
+                this.rootScope.dispatchEvent('config', config);
+            }
+        }, {once: true});
         const promise = this.appStateManager.getState().then((state) => {
-            return state.appConfig;
+            if(state?.config && state.config._ === 'config' && !this.config) {
+                this.config = state.config;
+            }
+            if(state?.appConfig && !this.appConfig) {
+                this.appConfig = state.appConfig;
+            }
+            return {
+                appConfig: state?.appConfig,
+                config: state?.config
+            };
         });
         return promise;
     }
@@ -87,9 +103,14 @@ export default class ApiManagerMethods extends AppManager {
         });
     }
     invokeApiSingle(method, params = {}, options = {}) {
+        if(options.failIfOffline && this.isOffline?.()) {
+            const err = makeError('OFFLINE');
+            err.handled = true;
+            return Promise.reject(err);
+        }
         const q = method + '-' + JSON.stringify(params);
         const cache = this.apiPromisesSingle;
-        if (cache[q]) {
+        if(cache[q]) {
             return cache[q];
         }
         return cache[q] = this.invokeApi(method, params, options).finally(() => {
@@ -100,7 +121,19 @@ export default class ApiManagerMethods extends AppManager {
         var _a, _b, _c;
         (_a = o.params) !== null && _a !== void 0 ? _a : (o.params = {});
         (_b = o.options) !== null && _b !== void 0 ? _b : (o.options = {});
-        const { method, processResult, processError, params, options } = o;
+        const {method, processResult, processError, params, options} = o;
+        if(options.failIfOffline && this.isOffline?.()) {
+            const err = makeError('OFFLINE');
+            err.handled = true;
+            if(processError) {
+                try {
+                    return Promise.resolve(processError(err));
+                } catch(e) {
+                    return Promise.reject(e);
+                }
+            }
+            return Promise.reject(err);
+        }
         const cache = this.apiPromisesSingleProcess;
         const cacheKey = options.cacheKey || JSON.stringify(params);
         const map = (_c = cache[method]) !== null && _c !== void 0 ? _c : (cache[method] = new Map());
@@ -140,44 +173,54 @@ export default class ApiManagerMethods extends AppManager {
     invokeApiCacheable(method, params = {}, options = {}) {
         var _a;
         var _b;
+        if(options.failIfOffline && this.isOffline?.()) {
+            const err = makeError('OFFLINE');
+            err.handled = true;
+            return Promise.reject(err);
+        }
         const cache = (_a = (_b = this.apiPromisesCacheable)[method]) !== null && _a !== void 0 ? _a : (_b[method] = {});
         const queryJSON = JSON.stringify(params);
         let item = cache[queryJSON];
-        if (item && (!options.override || !item.fulfilled)) {
-            if (options.syncIfHasResult) {
-                if (item.hasOwnProperty('result')) {
+        if(item && (!options.override || !item.fulfilled)) {
+            if(options.syncIfHasResult) {
+                if(item.hasOwnProperty('result')) {
                     return item.result;
-                }
-                else if (item.hasOwnProperty('error')) {
+                } else if(item.hasOwnProperty('error')) {
                     throw item.error;
                 }
             }
             return item.promise;
         }
-        if (options.override) {
-            if (item === null || item === void 0 ? void 0 : item.timeout) {
+        if(options.override) {
+            if(item === null || item === void 0 ? void 0 : item.timeout) {
                 clearTimeout(item.timeout);
                 delete item.timeout;
             }
             delete options.override;
         }
         let timeout;
-        if (options.cacheSeconds) {
+        if(options.cacheSeconds) {
             timeout = ctx.setTimeout(() => {
-                if (cache[queryJSON] === item) {
+                if(cache[queryJSON] === item) {
                     delete cache[queryJSON];
                 }
             }, options.cacheSeconds * 1000);
             delete options.cacheSeconds;
         }
         const promise = this.invokeApi(method, params, options);
-        const onResult = (result) => {
-            item.result = result;
-        };
         promise.then((result) => {
             item.result = result;
+            item.fulfilled = true;
         }, (error) => {
             item.error = error;
+            if(error?.type === 'OFFLINE' || error?.type === 'REQUEST_TIMEOUT') {
+                if(item.timeout) {
+                    clearTimeout(item.timeout);
+                }
+                if(cache[queryJSON] === item) {
+                    delete cache[queryJSON];
+                }
+            }
         });
         item = cache[queryJSON] = {
             timestamp: Date.now(),
@@ -208,7 +251,7 @@ export default class ApiManagerMethods extends AppManager {
         }
     }
     getConfig(overwrite) {
-        if (this.config && !overwrite) {
+        if(this.config && (!overwrite || this.isOffline?.())) {
             return this.config;
         }
         return this.invokeApiSingleProcess({
@@ -216,17 +259,24 @@ export default class ApiManagerMethods extends AppManager {
             params: {},
             processResult: (config) => {
                 this.config = config;
+                this.appStateManager?.pushToState?.('config', config);
                 this.rootScope.dispatchEvent('config', config);
                 return config;
             },
-            options: { overwrite }
+            processError: (error) => {
+                if(this.config) {
+                    return this.config;
+                }
+                throw error;
+            },
+            options: {overwrite, failIfOffline: !!this.config}
         });
     }
     applyAppConfig(appConfig, save) {
         var _a;
         this.appConfig = appConfig;
         ignoreRestrictionReasons((_a = appConfig.ignore_restriction_reasons) !== null && _a !== void 0 ? _a : []);
-        if (save) {
+        if(save) {
             appConfig.cachedTime = Date.now();
             this.appStateManager.pushToState('appConfig', appConfig);
         }
@@ -235,7 +285,11 @@ export default class ApiManagerMethods extends AppManager {
     }
     getAppConfig(overwrite) {
         var _a;
-        if (this.appConfig &&
+        const hasCachedAppConfig = !!(this.appConfig && Object.keys(this.appConfig).length);
+        if(hasCachedAppConfig && this.isOffline?.()) {
+            return this.appConfig;
+        }
+        if(this.appConfig &&
             !overwrite &&
             (this.requestedAppConfig || (Date.now() - (this.appConfig.cachedTime || 0)) < 86400e3)) {
             return this.appConfig;
@@ -251,7 +305,13 @@ export default class ApiManagerMethods extends AppManager {
                 config.hash = helpAppConfig.hash || config.hash;
                 return this.applyAppConfig(config, true);
             },
-            options: { overwrite }
+            processError: (error) => {
+                if(hasCachedAppConfig) {
+                    return this.appConfig;
+                }
+                throw error;
+            },
+            options: {overwrite, failIfOffline: hasCachedAppConfig}
         });
     }
     getTimezonesList() {

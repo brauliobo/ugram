@@ -96,7 +96,8 @@ export class MessagesReadAndMentionsMixin {
       // (e.g. messages loaded later, or scrolling up after a fast jump to bottom).
       // Without this, the unread counter "freezes" mid-scroll on high-volume chats.
       const suppressServerRead = this.appUgramManager.shouldSuppressReadReceipts();
-      const skipServerCall = suppressServerRead || historyStorage.triedToReadMaxId >= maxId || !!historyStorage.readPromise;
+      const offline = this.isOffline();
+      const skipServerCall = suppressServerRead || offline || historyStorage.triedToReadMaxId >= maxId || !!historyStorage.readPromise;
       let apiPromise;
       if(monoforumThreadId) {
           if(!skipServerCall) {
@@ -176,6 +177,24 @@ export class MessagesReadAndMentionsMixin {
           });
       }
       this.rootScope.dispatchEvent('notification_reset', this.appPeersManager.getPeerString(peerId));
+      if(offline) {
+          if(!suppressServerRead) {
+              const threadKey = monoforumThreadId || threadId || 0;
+              return this.getOfflineOutbox().enqueue({
+                  kind: 'read_history',
+                  coalesceKey: `read:${peerId}:${threadKey}`,
+                  peerId,
+                  threadId: threadId || undefined,
+                  payload: {
+                      peerId,
+                      maxId,
+                      threadId: threadId || undefined,
+                      monoforumThreadId: monoforumThreadId || undefined
+                  }
+              }).then(noop);
+          }
+          return Promise.resolve();
+      }
       // Track the highest maxId we've locally applied so future overlapping calls
       // can correctly decide whether the server call is still needed.
       if(!suppressServerRead && !(historyStorage.triedToReadMaxId >= maxId)) {
@@ -197,6 +216,46 @@ export class MessagesReadAndMentionsMixin {
           }
       });
       return historyStorage.readPromise = apiPromise;
+  }
+
+  async replayOfflineReadHistory(item) {
+      if(this.appUgramManager?.shouldSuppressReadReceipts?.()) {
+          return;
+      }
+      const {peerId, maxId = 0, threadId, monoforumThreadId} = item.payload;
+      if(monoforumThreadId) {
+          await this.apiManager.invokeApi('messages.readSavedHistory', {
+              parent_peer: this.appPeersManager.getInputPeerById(peerId),
+              peer: this.appPeersManager.getInputPeerById(monoforumThreadId),
+              max_id: getServerMessageId(maxId)
+          });
+      }
+      else if(threadId) {
+          await this.apiManager.invokeApi('messages.readDiscussion', {
+              peer: this.appPeersManager.getInputPeerById(peerId),
+              msg_id: getServerMessageId(threadId),
+              read_max_id: getServerMessageId(maxId)
+          });
+      }
+      else if(this.appPeersManager.isChannel(peerId)) {
+          await this.apiManager.invokeApi('channels.readHistory', {
+              channel: this.appChatsManager.getChannelInput(peerId.toChatId()),
+              max_id: getServerMessageId(maxId)
+          });
+      }
+      else {
+          const affectedMessages = await this.apiManager.invokeApi('messages.readHistory', {
+              peer: this.appPeersManager.getInputPeerById(peerId),
+              max_id: getServerMessageId(maxId)
+          });
+          if(affectedMessages) {
+              processLocalPtsUpdate(this.apiUpdatesManager, affectedMessages);
+          }
+      }
+      const historyStorage = this.getHistoryStorage(peerId, threadId || monoforumThreadId);
+      if(historyStorage && !(historyStorage.triedToReadMaxId >= maxId)) {
+          historyStorage.triedToReadMaxId = maxId;
+      }
   }
 
   readAllHistory(peerId, threadId, force = false) {
@@ -509,6 +568,9 @@ export class MessagesReadAndMentionsMixin {
       }
       this.maxSeenId = maxId;
       this.appStateManager.pushToState('maxSeenMsgId', maxId);
+      if(this.isOffline()) {
+          return;
+      }
       this.apiManager.invokeApi('messages.receivedMessages', {
           max_id: getServerMessageId(maxId)
       });

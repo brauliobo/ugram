@@ -10,6 +10,7 @@ import makeError from '@helpers/makeError';
 import {isDialog, isSavedDialog, isForumTopic, isMonoforumDialog} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import filterUnique from '@helpers/array/filterUnique';
+import {getOfflineSafeLimit} from '@/ugram/storage/offlineOutbox';
 
 export class MessagesDialogsMixin {
   setDialogTopMessage(message, dialog = this.getDialogOnly(message.peerId)) {
@@ -448,6 +449,24 @@ export class MessagesDialogsMixin {
       if(!REAL_FOLDERS.has(folderId)) {
           throw makeError('UNKNOWN');
       }
+      if(this.isOffline()) {
+          this.apiUpdatesManager.processLocalUpdate({
+              _: 'updateFolderPeers',
+              folder_peers: peerIds.map((peerId) => ({
+                  _: 'folderPeer',
+                  peer: this.appPeersManager.getOutputPeer(peerId),
+                  folder_id: folderId
+              })),
+              pts: undefined,
+              pts_count: undefined
+          });
+          return Promise.all(peerIds.map((peerId) => this.getOfflineOutbox().enqueue({
+              kind: 'archive_peer',
+              coalesceKey: `archive:${peerId}`,
+              peerId,
+              payload: {peerId, folderId}
+          }))).then(() => undefined);
+      }
       this.apiManager.invokeApi('folders.editPeerFolders', {
           folder_peers: peerIds.map((peerId) => {
               return {
@@ -465,6 +484,21 @@ export class MessagesDialogsMixin {
           // this.log('editPeerFolders updates:', updates);
           this.apiUpdatesManager.processUpdateMessage(updates); // WARNING! возможно тут нужно добавлять channelId, и вызывать апдейт для каждого канала отдельно
       });
+  }
+
+  async replayOfflineArchivePeer(item) {
+      const {peerId, folderId} = item.payload;
+      const updates = await this.apiManager.invokeApi('folders.editPeerFolders', {
+          folder_peers: [{
+              _: 'inputFolderPeer',
+              peer: this.appPeersManager.getInputPeerById(peerId),
+              folder_id: folderId
+          }]
+      });
+      if(folderId === FOLDER_ID_ALL) {
+          this.appProfileManager.refreshPeerSettingsIfNeeded(peerId);
+      }
+      this.apiUpdatesManager.processUpdateMessage(updates);
   }
 
   getFilter(filterId) {
@@ -496,7 +530,7 @@ export class MessagesDialogsMixin {
           else {
               limitType = filterId === FOLDER_ID_ARCHIVE ? 'folderPin' : 'pin';
           }
-          const max = await this.apiManager.getLimit(limitType);
+          const max = await getOfflineSafeLimit(this.apiManager, this.appStateManager, this.rootScope, limitType, 5);
           if(this.dialogsStorage.getVisiblePinnedCount(filterId) >= max) {
               throw makeError(!_isDialog ? 'PINNED_TOO_MUCH' : 'PINNED_DIALOGS_TOO_MUCH');
           }
@@ -505,6 +539,19 @@ export class MessagesDialogsMixin {
           return this.updatePinnedForumTopic(peerId, topicOrSavedId, pinned);
       }
       if(isSaved) {
+          if(this.isOffline()) {
+              this.apiUpdatesManager.saveUpdate({
+                  _: 'updateSavedDialogPinned',
+                  peer: this.appPeersManager.getDialogPeer(topicOrSavedId),
+                  pFlags: pinned ? {pinned} : {}
+              });
+              return this.getOfflineOutbox().enqueue({
+                  kind: 'toggle_pin_dialog',
+                  coalesceKey: `pin_dialog:saved:${topicOrSavedId}`,
+                  peerId: topicOrSavedId,
+                  payload: {peerId: topicOrSavedId, topicOrSavedId, pinned: !!pinned, isSaved: true}
+              }).then(() => undefined);
+          }
           return this.apiManager.invokeApi('messages.toggleSavedDialogPin', {
               peer: this.appPeersManager.getInputDialogPeerById(topicOrSavedId),
               pinned
@@ -525,6 +572,17 @@ export class MessagesDialogsMixin {
 
   setDialogPin(options) {
       const {peerId, pinned, folderId, applyUpdate = true} = options;
+      if(this.isOffline()) {
+          if(applyUpdate) {
+              this.applyDialogPinUpdate({peerId, pinned, folderId});
+          }
+          return this.getOfflineOutbox().enqueue({
+              kind: 'toggle_pin_dialog',
+              coalesceKey: `pin_dialog:${peerId}:${folderId ?? 0}`,
+              peerId,
+              payload: {peerId, pinned: !!pinned, folderId}
+          }).then(() => undefined);
+      }
       return this.apiManager.invokeApi('messages.toggleDialogPin', {
           peer: this.appPeersManager.getInputDialogPeerById(peerId),
           pinned: pinned || undefined
@@ -532,6 +590,21 @@ export class MessagesDialogsMixin {
           if(applyUpdate) {
               this.applyDialogPinUpdate({peerId, pinned, folderId});
           }
+      });
+  }
+
+  async replayOfflineTogglePinDialog(item) {
+      const {peerId, topicOrSavedId, pinned, isSaved} = item.payload;
+      if(isSaved) {
+          await this.apiManager.invokeApi('messages.toggleSavedDialogPin', {
+              peer: this.appPeersManager.getInputDialogPeerById(topicOrSavedId || peerId),
+              pinned: pinned || undefined
+          });
+          return;
+      }
+      await this.apiManager.invokeApi('messages.toggleDialogPin', {
+          peer: this.appPeersManager.getInputDialogPeerById(peerId),
+          pinned: pinned || undefined
       });
   }
 
@@ -575,6 +648,23 @@ export class MessagesDialogsMixin {
               return promise;
           }
       }
+      if(this.isOffline()) {
+          const pFlags = unread ? {unread} : {};
+          this.onUpdateDialogUnreadMark({
+              _: 'updateDialogUnreadMark',
+              peer: this.appPeersManager.getDialogPeer(peerId),
+              saved_peer_id: monoforumThreadId ?
+                  this.appPeersManager.getOutputPeer(monoforumThreadId) :
+                  undefined,
+              pFlags
+          });
+          return this.getOfflineOutbox().enqueue({
+              kind: 'mark_unread',
+              coalesceKey: `mark_unread:${peerId}:${monoforumThreadId || 0}`,
+              peerId,
+              payload: {peerId, unread: !!unread, monoforumThreadId}
+          }).then(() => undefined);
+      }
       return this.apiManager.invokeApi('messages.markDialogUnread', {
           parent_peer: monoforumThreadId ?
               this.appPeersManager.getInputPeerById(peerId) :
@@ -593,6 +683,19 @@ export class MessagesDialogsMixin {
                   undefined,
               pFlags
           });
+      });
+  }
+
+  async replayOfflineMarkDialogUnread(item) {
+      const {peerId, unread, monoforumThreadId} = item.payload;
+      await this.apiManager.invokeApi('messages.markDialogUnread', {
+          parent_peer: monoforumThreadId ?
+              this.appPeersManager.getInputPeerById(peerId) :
+              undefined,
+          peer: monoforumThreadId ?
+              this.appPeersManager.getInputDialogPeerById(monoforumThreadId) :
+              this.appPeersManager.getInputDialogPeerById(peerId),
+          unread: unread || undefined
       });
   }
 

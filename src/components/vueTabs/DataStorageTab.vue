@@ -5,6 +5,7 @@ import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, isAutomaticMediaDownloadEnabled, setAutomaticMediaDownloadEnabled} from '@components/vueTabs/dataStorageModel';
 import {SETTINGS_INIT} from '@config/state';
+import localHistorySyncer from '@/ugram/storage/localHistorySyncer';
 const RETENTION_OPTIONS = [
     {value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7'},
     {value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30'},
@@ -17,25 +18,33 @@ const props = defineProps({
     settingsAdapter: {type: Object, default: undefined},
     i18nAdapter: {type: Object, default: undefined},
     ugramManager: {type: Object, default: undefined},
+    offlineSyncController: {type: Object, default: undefined},
     storageQuotaController: {type: Object, default: undefined},
     confirmReset: {type: Function, default: undefined},
     confirmClear: {type: Function, default: undefined},
-    openExportData: {type: Function, default: undefined}
+    openExportData: {type: Function, default: undefined},
+    openProxySettings: {type: Function, default: undefined}
 });
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
+const syncController = props.offlineSyncController || localHistorySyncer;
 const managerAccess = createManagerAccess();
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
+const syncStatus = shallowRef(syncController.getStatus());
 const languageVersion = ref(0);
+const unsubscribeSync = syncController.subscribe((nextStatus) => {
+  syncStatus.value = nextStatus;
+});
 settingsAdapter.subscribe(({settings: nextSettings}) => {
-    settings.value = nextSettings;
+  settings.value = nextSettings;
 }, lifecycle);
 i18nAdapter.subscribe(() => {
-    languageVersion.value += 1;
+  languageVersion.value += 1;
 }, lifecycle);
 onBeforeUnmount(() => {
-    lifecycle.dispose();
+  unsubscribeSync?.();
+  lifecycle.dispose();
 });
 const isRTL = computed(() => {
     languageVersion.value;
@@ -44,19 +53,51 @@ const isRTL = computed(() => {
 const automaticMediaDownloadEnabled = computed(() => isAutomaticMediaDownloadEnabled(settings.value));
 const autoDownloadResetDisabled = computed(() => !hasAutoDownloadChanges(settings.value));
 const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+const offlineSyncEnabled = computed(() => {
+  const configured = ugram.value?.history?.offlineSyncEnabled;
+  if(typeof configured === 'boolean') {
+    return configured;
+  }
+  return syncStatus.value.enabled !== false;
+});
+const offlineSyncSummary = computed(() => {
+  languageVersion.value;
+  if(!offlineSyncEnabled.value) {
+    return t('Ugram.Offline.SyncDisabled');
+  }
+  if(syncStatus.value.running) {
+    return t('Ugram.Offline.SyncProgress', [syncStatus.value.syncedChats, syncStatus.value.totalChats]);
+  }
+  if(syncStatus.value.syncedChats > 0) {
+    return t('Ugram.Offline.SyncedCount', [syncStatus.value.syncedChats]);
+  }
+  return t('Ugram.Offline.SyncReady');
+});
 function setHistory(key, value) {
-    void settingsAdapter.setPath(['ugram', 'history', key], value);
-    settings.value = settingsAdapter.getSnapshot();
+  void settingsAdapter.setPath(['ugram', 'history', key], value);
+  settings.value = settingsAdapter.getSnapshot();
+}
+function setOfflineSync(checked) {
+  setHistory('offlineSyncEnabled', checked);
+  syncController.setEnabled(checked);
+}
+function triggerSyncNow() {
+  if(!offlineSyncEnabled.value || syncStatus.value.running) {
+    return;
+  }
+  if(syncController.syncNow()) {
+    toastNew({langPackKey: 'Ugram.Offline.SyncStarted'});
+  }
 }
 function clearHistory() {
-    const manager = props.ugramManager || managerAccess.get('appUgramManager');
-    void manager.clearRecords().then(() => {
-        toastNew({langPackKey: 'Ugram.History.Cleared'});
-    });
+  const manager = props.ugramManager || managerAccess.get('appUgramManager');
+  void manager.clearRecords().then(() => {
+    toastNew({langPackKey: 'Ugram.History.Cleared'});
+  });
 }
-function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+function t(key, args) {
+  languageVersion.value;
+  return i18nAdapter.t(key, args);
 }
 function getChecked(event) {
     return event.currentTarget.checked;
@@ -114,6 +155,13 @@ async function openExportTelegramData() {
     const {showExportDataPopup} = await import('@components/popups/exportData');
     showExportDataPopup({scope: 'account'});
 }
+function openProxySettingsTab() {
+    if(props.openProxySettings) {
+        props.openProxySettings();
+        return;
+    }
+    props.tab?.openProxySettings?.();
+}
 </script>
 
 <template lang="pug">
@@ -160,6 +208,28 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Ugram.History.Section') }}
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('Ugram.Offline.SyncRecentChats') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(
+                    type="checkbox"
+                    data-testid="ugram-offline-sync-toggle"
+                    :checked="offlineSyncEnabled"
+                    :aria-label="t('Ugram.Offline.SyncRecentChats')"
+                    @change="setOfflineSync(getChecked($event))"
+                  )
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          .ugram-offline-sync-action
+            span.ugram-offline-sync-summary(data-testid="ugram-offline-sync-summary") {{ offlineSyncSummary }}
+            button.ugram-offline-sync-button(
+              type="button"
+              data-testid="ugram-offline-sync-now"
+              :disabled="!offlineSyncEnabled || syncStatus.running"
+              @click="triggerSyncNow"
+            ) {{ syncStatus.running ? t('Ugram.Offline.SyncingNow') : t('Ugram.Offline.SyncNow') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('Ugram.History.KeepDeleted') }}
@@ -218,6 +288,15 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
           )
             .row-title-row.row-row
               .row-title {{ t('Ugram.History.Clear') }}
+
+  .sidebar-left-section-container(data-testid="data-storage-proxy-section")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          .sidebar-left-h2.sidebar-left-section-name Connection Type
+          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="data-storage-proxy-settings" @click="openProxySettingsTab")
+            .row-title-row.row-row
+              .row-title Proxy Settings
 
   .sidebar-left-section-container(data-testid="data-storage-export-section")
     .sidebar-left

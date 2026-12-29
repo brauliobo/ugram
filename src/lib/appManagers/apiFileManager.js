@@ -59,7 +59,8 @@ const IGNORE_ERRORS = new Set([
     'DOWNLOAD_CANCELED',
     'UPLOAD_CANCELED',
     'UNKNOWN',
-    'NO_NEW_CONTEXT'
+    'NO_NEW_CONTEXT',
+    'OFFLINE'
 ]);
 // * use together with appDocsManager `TEST_FILE_REFERENCE`
 // let TEST_FILE_REFERENCE_DOC_ID: DocId = '5436366378309293244';
@@ -312,7 +313,8 @@ export class ApiFileManager extends AppManager {
                     limit
                 }, {
                     dcId: this.webFileDcId,
-                    fileDownload: true
+                    fileDownload: true,
+                    failIfOffline: true
                 });
             },
             activeDelta: this.getDelta(limit),
@@ -330,7 +332,8 @@ export class ApiFileManager extends AppManager {
                 }, {
                     dcId,
                     fileDownload: true,
-                    floodMaxTimeout
+                    floodMaxTimeout,
+                    failIfOffline: true
                 });
             },
             checkCancel
@@ -653,8 +656,14 @@ export class ApiFileManager extends AppManager {
                 cachePrepared.deferred.resolve(blob);
             }
         }).catch(async(err) => {
-            if (options.onlyCache) {
+            if(options.onlyCache) {
                 errorHandler(null, err);
+                return;
+            }
+            if(!isLocalWebFile && this.apiManager?.isOffline?.()) {
+                const offlineError = makeError('OFFLINE');
+                offlineError.handled = true;
+                errorHandler(null, offlineError);
                 return;
             }
             prepared.forEach((p) => {

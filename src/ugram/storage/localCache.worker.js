@@ -15,6 +15,8 @@ export async function handleLocalCacheWorkerMessage(message) {
         peers = [],
         dialogs = [],
         messages = [],
+        fullPeers = [],
+        forumTopics = [],
         deletedDialogs = [],
         shouldPrune = false
       } = payload;
@@ -28,6 +30,12 @@ export async function handleLocalCacheWorkerMessage(message) {
       }
       if(messages.length) {
         ops.push(db.putMany('messages', messages));
+      }
+      if(fullPeers.length) {
+        ops.push(db.putMany('fullPeers', fullPeers));
+      }
+      if(forumTopics.length) {
+        ops.push(db.putMany('forumTopics', forumTopics));
       }
       if(deletedDialogs.length) {
         ops.push(db.deleteMany('dialogs', deletedDialogs));
@@ -49,10 +57,47 @@ export async function handleLocalCacheWorkerMessage(message) {
           dialogs: dialogs.length,
           peers: peers.length,
           messages: messages.length,
+          fullPeers: fullPeers.length,
+          forumTopics: forumTopics.length,
           deletedDialogs: deletedDialogs.length,
           pruned
         }
       };
+    }
+
+    if(type === 'readCachedMessagesPage') {
+      const result = await db.readCachedMessagesPage(payload);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'searchCachedMessages') {
+      const result = await db.searchCachedMessages(payload);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'getCachedSearchCounters') {
+      const result = await db.getCachedSearchCounters(payload);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'persistFullPeer') {
+      await db.persistFullPeer(payload.peerId, payload.fullPeer);
+      return {id, ok: true, result: true};
+    }
+
+    if(type === 'readFullPeer') {
+      const result = await db.readFullPeer(payload.peerId);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'persistForumTopics') {
+      await db.persistForumTopics(payload.peerId, payload.topics);
+      return {id, ok: true, result: true};
+    }
+
+    if(type === 'readForumTopics') {
+      const result = await db.readForumTopics(payload.peerId);
+      return {id, ok: true, result};
     }
 
     if(type === 'prune') {

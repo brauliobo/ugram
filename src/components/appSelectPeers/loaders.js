@@ -7,6 +7,7 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
+import {isManagersOffline} from '@/ugram/storage/offlineSearch';
 
 export async function filterPeerByRights(selector, peerId) {
   const peer = apiManagerProxy.getPeer(peerId);
@@ -94,9 +95,12 @@ export async function getMoreContacts(selector) {
   const isGlobalSearch = selector.peerType.includes('contacts');
   if(!selector.cachedContacts) {
     const {middleware} = selector.getTempId('contacts');
+    const offline = await isManagersOffline(selector.managers);
     const promise = Promise.all([
       isGlobalSearch ? selector.managers.appUsersManager.getContactsPeerIds(selector.query) : [],
-      selector.query ? selector.managers.appUsersManager.searchContacts(selector.query) : undefined
+      (selector.query && !offline) ?
+        selector.managers.appUsersManager.searchContacts(selector.query).catch(() => undefined) :
+        undefined
     ]);
     promise.catch(() => {
       if(!middleware()) {

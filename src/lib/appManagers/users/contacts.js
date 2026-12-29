@@ -8,6 +8,7 @@ import SearchIndex from '@lib/searchIndex';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import callbackify from '@helpers/callbackify';
+import {isOfflineError} from '@/ugram/storage/offlineSearch';
 
 const SEARCH_OPTIONS = {
   clearBadChars: true,
@@ -72,9 +73,19 @@ export class UsersContactsMixin {
         promise: this.contactsFillPromise
       };
     }
+    if(this.apiManager?.isOffline?.()) {
+      const offlinePromise = this.contactsFillPromise || deferredPromise();
+      if(!offlinePromise.isFulfilled) {
+        offlinePromise.resolve(this.contactsList);
+      }
+      return {
+        cached: true,
+        promise: offlinePromise
+      };
+    }
     this.updatedContactsList = true;
     const promise = deferredPromise();
-    this.apiManager.invokeApi('contacts.getContacts').then((result) => {
+    this.apiManager.invokeApi('contacts.getContacts', {}, {failIfOffline: true}).then((result) => {
       if(result._ === 'contacts.contacts') {
         this.contactsList.clear();
         this.saveApiUsers(result.users);
@@ -87,6 +98,10 @@ export class UsersContactsMixin {
       promise.resolve(this.contactsList);
     }, () => {
       this.updatedContactsList = false;
+      if(this.contactsFillPromise === promise) {
+        this.contactsFillPromise = undefined;
+      }
+      promise.resolve(this.contactsList);
     });
     return {
       cached: (_a = this.contactsFillPromise) === null || _a === void 0 ? void 0 : _a.isFulfilled,
@@ -359,17 +374,22 @@ export class UsersContactsMixin {
   getTopPeers(type) {
     if(this.getTopPeersPromises[type])
       return this.getTopPeersPromises[type];
-    return this.getTopPeersPromises[type] = this.appStateManager.getState().then((state) => {
+    const requestPromise = this.appStateManager.getState().then((state) => {
       const cached = state.topPeersCache[type];
-      if(cached && (cached.cachedTime + 86400e3) > Date.now() && cached.peers) { // * fix deleted peer
-        return cached.peers.filter((topPeer) => this.appPeersManager.getPeer(topPeer.id));
+      const isOffline = !!this.apiManager?.isOffline?.();
+      const filterCachedPeers = (peers) => peers.filter((topPeer) => this.appPeersManager.getPeer(topPeer.id));
+      if(cached && cached.peers && ((cached.cachedTime + 86400e3) > Date.now() || isOffline)) { // * fix deleted peer
+        return filterCachedPeers(cached.peers);
+      }
+      if(isOffline) {
+        return [];
       }
       return this.apiManager.invokeApi('contacts.getTopPeers', {
         [type]: true,
         offset: 0,
         limit: 30,
         hash: '0'
-      }).then((result) => {
+      }, {failIfOffline: true}).then((result) => {
         let topPeers = [];
         if(result._ === 'contacts.topPeers') {
           this.saveApiUsers(result.users);
@@ -388,8 +408,20 @@ export class UsersContactsMixin {
         };
         this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
         return topPeers;
+      }, (error) => {
+        if(isOfflineError(error)) {
+          if(this.getTopPeersPromises[type] === requestPromise) {
+            delete this.getTopPeersPromises[type];
+          }
+          return cached?.peers ? filterCachedPeers(cached.peers) : [];
+        }
+        throw error;
       });
     });
+    if(!this.apiManager?.isOffline?.()) {
+      this.getTopPeersPromises[type] = requestPromise;
+    }
+    return requestPromise;
   }
 
   editCloseFriends(userIds) {
@@ -462,6 +494,9 @@ export class UsersContactsMixin {
   }
 
   searchContacts(query, limit = 20) {
+    if(this.apiManager?.isOffline?.()) {
+      return Promise.resolve({my_results: [], results: []});
+    }
     // handle 't.me/username' as 'username'
     const entities = parseEntities(query);
     if(entities.length && entities[0].length === query.trim().length && entities[0]._ === 'messageEntityUrl') {
@@ -476,7 +511,7 @@ export class UsersContactsMixin {
     return this.apiManager.invokeApiCacheable('contacts.search', {
       q: query,
       limit
-    }, {cacheSeconds: 60}).then((peers) => {
+    }, {cacheSeconds: 60, failIfOffline: true}).then((peers) => {
       this.saveApiUsers(peers.users);
       this.appChatsManager.saveApiChats(peers.chats);
       const out = {
@@ -484,6 +519,11 @@ export class UsersContactsMixin {
         results: peers.results.map((p) => getPeerId(p))
       };
       return out;
+    }, (error) => {
+      if(isOfflineError(error)) {
+        return {my_results: [], results: []};
+      }
+      throw error;
     });
   }
 

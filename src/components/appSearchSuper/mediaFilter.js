@@ -3,6 +3,7 @@ import {i18n} from '@lib/langPack';
 import wrapSticker from '@components/wrappers/sticker';
 import {fastRaf} from '@helpers/schedulers';
 import {getMediaTypeForProfileTab} from '@components/sharedMediaProfileTab';
+import {isManagersOffline} from '@/ugram/storage/offlineSearch';
 
 export function extractPhotoVideoCounters(counters) {
   return {
@@ -120,6 +121,7 @@ export async function loadFirstTime(searchSuper) {
     filterTypes.add('inputMessagesFilterVideo');
   }
   const filters = Array.from(filterTypes, (inputFilter) => ({_: inputFilter}));
+  const offline = await isManagersOffline(searchSuper.managers);
   const [
     counters,
     canViewSavedDialogs,
@@ -132,7 +134,7 @@ export async function loadFirstTime(searchSuper) {
     profileTabsData,
     maybePinnedGifts
   ] = await Promise.all([
-    searchSuper.getSearchCounters(filters),
+    searchSuper.getSearchCounters(filters).catch(() => filters.map((filter) => ({_: 'messages.searchCounter', pFlags: {}, filter, count: 0}))),
     searchSuper.canViewSavedDialogs(),
     searchSuper.canViewSaved(),
     searchSuper.canViewMembers(),
@@ -140,8 +142,8 @@ export async function loadFirstTime(searchSuper) {
     searchSuper.canViewStories(),
     searchSuper.canViewSimilar(),
     searchSuper.canViewGifts(),
-    searchSuper.getProfileTabsData(),
-    peerId === rootScope.myId && searchSuper.managers.appGiftsManager.getPinnedGifts(peerId)
+    searchSuper.getProfileTabsData().catch(() => ({})),
+    (!offline && peerId === rootScope.myId) ? searchSuper.managers.appGiftsManager.getPinnedGifts(peerId).catch(() => undefined) : undefined
   ]);
   if(!middleware()) {
     return;
@@ -319,6 +321,9 @@ export async function canViewStories(searchSuper) {
     return false;
   }
   if(peerId.isUser()) {
+    if(await isManagersOffline(searchSuper.managers)) {
+      return false;
+    }
     const promise = searchSuper.storiesArchive ?
       searchSuper.managers.appStoriesManager.getStoriesArchive(peerId, 1) :
       searchSuper.managers.appStoriesManager.getPinnedStories(peerId, 1);
@@ -330,7 +335,7 @@ export async function canViewStories(searchSuper) {
 
 export async function canViewSimilar(searchSuper) {
   const {peerId} = searchSuper.searchContext;
-  if(peerId.isUser()) {
+  if(peerId.isUser() || await isManagersOffline(searchSuper.managers)) {
     return false;
   }
   try {

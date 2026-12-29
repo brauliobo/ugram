@@ -68,6 +68,7 @@ import {
   setMediaInputFilter,
   setPinnedGifts
 } from '@components/appSearchSuper/mediaFilter';
+import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 
 export default class AppSearchSuper {
   constructor(options) {
@@ -218,14 +219,33 @@ export default class AppSearchSuper {
       mediaTab.itemsTab = itemsContainer;
     }
 
+    this.offlineBadge = document.createElement('div');
+    this.offlineBadge.className = 'ugram-offline-search-badge hide';
+    this.offlineBadge.setAttribute('role', 'status');
+    this.offlineBadge.dataset.testid = 'search-super-offline-badge';
+    const offlineDot = document.createElement('span');
+    offlineDot.className = 'ugram-offline-status-dot';
+    offlineDot.setAttribute('aria-hidden', 'true');
+    this.offlineBadge.append(offlineDot, i18n('Ugram.Offline.SearchingLocalHistory'));
+
     this.container.append(
       this.menuGradient = Tabs.MenuGradient({
         color: 'background',
         className: 'search-super-tabs-gradient'
       }),
       navScrollableContainer,
+      this.offlineBadge,
       this.tabsContainer
     );
+
+    this.unsubscribeConnectivity = subscribeConnectivity(({transitionedOnline}) => {
+      this.updateOfflineBadge();
+      if(transitionedOnline && this.searchContext?.query?.trim()) {
+        this.cleanup();
+        this.cleanupHTML();
+        void this.load(true);
+      }
+    });
 
     this.searchGroupMedia = createSearchGroup({type: 'messages'});
     this.scrollable.onScrolledBottom = () => {
@@ -907,6 +927,14 @@ export default class AppSearchSuper {
     return context;
   }
 
+  updateOfflineBadge() {
+    if(!this.offlineBadge) {
+      return;
+    }
+    const show = isAppOffline() && Boolean(this.searchContext?.query?.trim());
+    this.offlineBadge.classList.toggle('hide', !show);
+  }
+
   setQuery({peerId, query, threadId, historyStorage, folderId, minDate, maxDate, chatType, communityId}) {
     this.searchContext = {
       peerId,
@@ -921,9 +949,12 @@ export default class AppSearchSuper {
     };
     this.historyStorage = historyStorage ?? {};
     this.cleanup();
+    this.updateOfflineBadge();
   }
 
   destroy() {
+    this.unsubscribeConnectivity?.();
+    this.unsubscribeConnectivity = undefined;
     this.cleanup();
     this.listenerSetter.removeAll();
     this.scrollable.destroy();

@@ -11,6 +11,8 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import pickKeys from '@helpers/object/pickKeys';
 import {attachUploadedMediaThumb, buildUploadedInputMedia} from '@appManagers/messages/shared';
+import copy from '@helpers/object/copy';
+import {getOfflineSafeConfig, sanitizeOutboxValue} from '@/ugram/storage/offlineOutbox';
 
 function handleMessageEditError(error) {
   if(error?.type === 'MESSAGE_NOT_MODIFIED') {
@@ -50,25 +52,117 @@ export class MessagesEditingAndMediaMixin {
           return Promise.reject({type: 'MESSAGE_EDIT_FORBIDDEN'});
       }
       const {mid, peerId} = message;
+      let entities = options.entities || [];
+      if(text) {
+          [text, entities] = parseMarkdown(text, entities);
+      }
+      const sendEntities = this.getInputEntities(entities);
+      if(this.hasOfflineOutboxPendingSend?.(peerId, mid)) {
+          const storage = message.pFlags?.is_scheduled ?
+              this.getScheduledMessagesStorage(peerId) :
+              this.getHistoryMessagesStorage(peerId);
+          const storedMsg = this.getMessageFromStorage(storage, mid) || message;
+          this.modifyMessage(storedMsg, (m) => {
+              m.message = text;
+              m.entities = entities;
+              if(options.invertMedia !== undefined) {
+                  m.pFlags = Object.assign({}, m.pFlags);
+                  if(options.invertMedia) {
+                      m.pFlags.invert_media = true;
+                  }
+                  else {
+                      delete m.pFlags.invert_media;
+                  }
+              }
+              if(options.noWebPage && m.media?._ === 'messageMediaWebPage') {
+                  delete m.media;
+              }
+          }, storage);
+          this.dispatchMessageEditEvent(storedMsg, storage.key);
+          return this.getOfflineOutbox().patchPendingSend(peerId, mid, {
+              text,
+              caption: text,
+              entities,
+              sendEntities,
+              noWebPage: options.noWebPage,
+              invertMedia: options.invertMedia
+          }).then(() => undefined);
+      }
       if(message.pFlags.is_outgoing) {
           return this.invokeAfterMessageIsSent(mid, 'edit', (message) => {
               // this.log('invoke editMessage callback', message);
               return this.editMessage(message, text, options);
           });
       }
-      let entities = options.entities || [];
-      if(text) {
-          [text, entities] = parseMarkdown(text, entities);
-      }
-      const sendEntities = this.getInputEntities(entities);
       const inputMediaWebPage = this.getInputMediaWebPage(options);
       const schedule_date = options.scheduleDate || (message.pFlags.is_scheduled ? message.date : undefined);
+      if(this.isOffline()) {
+          const originalMessage = sanitizeOutboxValue(copy(message));
+          const editedMessage = copy(message);
+          editedMessage.message = text;
+          editedMessage.entities = entities;
+          editedMessage.edit_date = tsNow(true) + (this.timeManager?.getServerTimeOffset?.() || 0);
+          if(options.invertMedia !== undefined) {
+              editedMessage.pFlags = Object.assign({}, editedMessage.pFlags);
+              if(options.invertMedia) {
+                  editedMessage.pFlags.invert_media = true;
+              }
+              else {
+                  delete editedMessage.pFlags.invert_media;
+              }
+          }
+          if(options.noWebPage && editedMessage.media?._ === 'messageMediaWebPage') {
+              delete editedMessage.media;
+          }
+          this.runTempUpdateForMessageEdit(editedMessage);
+          return this.getOfflineOutbox().enqueue({
+              kind: 'edit_message',
+              coalesceKey: `edit:${peerId}:${mid}`,
+              peerId,
+              payload: {
+                  peerId,
+                  mid,
+                  id: message.id,
+                  text,
+                  entities,
+                  sendEntities,
+                  media: inputMediaWebPage || options.newMedia,
+                  noWebPage: options.noWebPage,
+                  scheduleDate: schedule_date,
+                  scheduleRepeatPeriod: options.scheduleRepeatPeriod || undefined,
+                  invertMedia: options.invertMedia,
+                  originalMessage
+              }
+          }).then(() => undefined);
+      }
       return this.apiManager.invokeApi('messages.editMessage', Object.assign({peer: this.appPeersManager.getInputPeerById(peerId), id: message.id, message: text, media: options.newMedia, entities: sendEntities, no_webpage: options.noWebPage, schedule_date, schedule_repeat_period: options.scheduleRepeatPeriod || undefined, invert_media: options.invertMedia}, (inputMediaWebPage ? {media: inputMediaWebPage} : {}))).then((updates) => {
           this.apiUpdatesManager.processUpdateMessage(updates);
       }, (error) => {
           this.log.error('editMessage error:', error);
           handleMessageEditError(error);
       });
+  }
+
+  async replayOfflineEditMessage(item) {
+      const {peerId, id, text, sendEntities, media, noWebPage, scheduleDate, scheduleRepeatPeriod, invertMedia} = item.payload;
+      try {
+          const updates = await this.apiManager.invokeApi('messages.editMessage', {
+              peer: this.appPeersManager.getInputPeerById(peerId),
+              id,
+              message: text,
+              media,
+              entities: sendEntities,
+              no_webpage: noWebPage,
+              schedule_date: scheduleDate,
+              schedule_repeat_period: scheduleRepeatPeriod,
+              invert_media: invertMedia
+          });
+          this.apiUpdatesManager.processUpdateMessage(updates);
+      }
+      catch(error) {
+          this.log.error('replayOfflineEditMessage error:', error);
+          handleMessageEditError(error);
+      }
   }
 
   getMessageEditData(peerId, mid) {
@@ -335,7 +429,8 @@ export class MessagesEditingAndMediaMixin {
 
   canMessageBeEdited(message, kind) {
       var _a, _b;
-      if((_a = message === null || message === void 0 ? void 0 : message.pFlags) === null || _a === void 0 ? void 0 : _a.is_outgoing) {
+      if(((_a = message === null || message === void 0 ? void 0 : message.pFlags) === null || _a === void 0 ? void 0 : _a.is_outgoing) &&
+          !this.hasOfflineOutboxPendingSend?.(message.peerId, message.mid)) {
           return false;
       }
       const goodMedias = [
@@ -382,7 +477,7 @@ export class MessagesEditingAndMediaMixin {
               true) && message.pFlags.out;
       const cannotManageDirectMessages = this.appPeersManager.isMonoforum(message.peerId) && !this.appPeersManager.canManageDirectMessages(message.peerId);
       if(!canEditMessageInPeer || ((message.peer_id._ !== 'peerChannel' || cannotManageDirectMessages) &&
-          message.date < (tsNow(true) - (await this.apiManager.getConfig()).edit_time_limit) &&
+          message.date < (tsNow(true) - ((await getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope)).edit_time_limit || 172800)) &&
           ((_b = message.media) === null || _b === void 0 ? void 0 : _b._) !== 'messageMediaPoll')) {
           return false;
       }

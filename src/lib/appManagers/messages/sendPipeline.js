@@ -673,6 +673,9 @@ export class MessagesSendPipelineMixin {
           delete this.pendingByRandomId[randomId];
           this.deleteMessageFromStorage(storage, tempId);
           this.deletePendingTopMsg(peerId, tempId);
+          if(this.offlineOutbox && this.offlineOutbox.findPendingSend(peerId, tempId)) {
+              void this.offlineOutbox.cancelPendingSend(peerId, tempId);
+          }
           return true;
       }
       return false;

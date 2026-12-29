@@ -14,6 +14,7 @@ import ctx from '@environment/ctx';
 import assumeType from '@helpers/assumeType';
 import appTabsManager from '@appManagers/appTabsManager';
 import commonStateStorage from '@lib/commonStateStorage';
+import {isTransportOffline} from '@/ugram/storage/offlineOutbox';
 export class AppNotificationsManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -230,12 +231,52 @@ export class AppNotificationsManager extends AppManager {
         // this.savePeerSettings(peerId, settings);
         /* const inputSettings: InputPeerNotifySettings = copy(settings) as any;
         inputSettings._ = 'inputPeerNotifySettings'; */
+        if(isTransportOffline(this.apiManager, this.rootScope)) {
+            this.generateLocalNotifySettingsUpdate(peer, settings);
+            const outbox = this.appMessagesManager?.getOfflineOutbox?.();
+            if(outbox) {
+                const isTopic = peer._ === 'inputNotifyForumTopic';
+                const isPeer = peer._ === 'inputNotifyPeer' || isTopic;
+                const peerId = isPeer ? this.appPeersManager.getPeerId(peer.peer) : undefined;
+                const threadId = isTopic ? peer.top_msg_id : undefined;
+                const coalesceKey = peerId !== undefined ?
+                    (threadId ? `mute:${peerId}:${threadId}` : `mute:${peerId}`) :
+                    `mute:${peer._}`;
+                return outbox.enqueue({
+                    kind: 'mute_peer',
+                    coalesceKey,
+                    peerId: peerId ?? 0,
+                    threadId,
+                    payload: {
+                        peerId,
+                        threadId,
+                        peer,
+                        settings
+                    }
+                }).then(() => undefined);
+            }
+            return Promise.resolve();
+        }
         return this.apiManager.invokeApi('account.updateNotifySettings', {
             peer,
             settings
         }).then(() => {
             this.generateLocalNotifySettingsUpdate(peer, settings);
         });
+    }
+    async replayOfflineMutePeer(item) {
+        const {peerId, peer, settings} = item.payload;
+        let inputNotifyPeer = peer;
+        if(peerId !== undefined && (peer?._ === 'inputNotifyPeer' || peer?._ === 'inputNotifyForumTopic')) {
+            inputNotifyPeer = Object.assign({}, peer, {
+                peer: this.appPeersManager.getInputPeerById(peerId)
+            });
+        }
+        await this.apiManager.invokeApi('account.updateNotifySettings', {
+            peer: inputNotifyPeer,
+            settings
+        });
+        this.generateLocalNotifySettingsUpdate(inputNotifyPeer, settings);
     }
     // public getNotifyExceptions() {
     //   apiManager.invokeApi('account.getNotifyExceptions', {compare_sound: true})

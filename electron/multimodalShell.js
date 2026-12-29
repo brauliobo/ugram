@@ -1,5 +1,5 @@
 const path = require('node:path');
-const {bindServiceNavigation, resolveCrossWorkspaceLink} = require('./serviceNavigation');
+const {bindServiceNavigation, createOfflineReloadManager, resolveCrossWorkspaceLink} = require('./serviceNavigation');
 const {
   APP_TITLE,
   attachPipWindowSupport,
@@ -78,6 +78,7 @@ function createMultimodalShell({
   const mountedViews = new Set();
   const configuredPartitions = new Set();
   const pendingDeliveries = new Map();
+  const offlineReloads = createOfflineReloadManager();
   const accountStore = loadAccountsStore(accountsStorePath);
   const consoleBuffers = MULTIMODAL_MODES.reduce((acc, mode) => {
     acc[mode] = [];
@@ -631,7 +632,7 @@ function createMultimodalShell({
       }
     });
 
-    bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal, routeCrossLink});
+    bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal, routeCrossLink, viewKey, offlineReloads});
 
     wc.on?.('context-menu', (_event, params) => {
       if(!Menu || typeof Menu.buildFromTemplate !== 'function') {
@@ -903,6 +904,7 @@ function createMultimodalShell({
     }
     pendingDeliveries.clear();
 
+    offlineReloads.dispose();
     unregisterIpc();
 
     const contentView = isWindowUsable(mainWindow) ? mainWindow.contentView : null;
@@ -934,6 +936,7 @@ function createMultimodalShell({
     ensureView,
     focusWorkspace,
     getConsoleLogs,
+    getOfflineDeferredViews: offlineReloads.listOfflineDeferred,
     getState,
     getWebContents,
     goBack,
@@ -942,6 +945,7 @@ function createMultimodalShell({
     listAccounts,
     listViews,
     navigate,
+    notifyNetworkOnline:     offlineReloads.handleNetworkOnline,
     openDevTools,
     openExternalView,
     routeCrossLink,

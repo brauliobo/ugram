@@ -15,12 +15,239 @@ import {
   resolveSendEphemeralContext,
   trackPendingAfterMessage
 } from '@appManagers/messages/shared';
+import {
+  getOfflineSafeAppConfig,
+  getOfflineSafeConfig,
+  sanitizeOutboxValue
+} from '@/ugram/storage/offlineOutbox';
+
+const SERIALIZABLE_SEND_OPTIONS = [
+  'peerId',
+  'threadId',
+  'replyTo',
+  'replyToMsgId',
+  'replyToPeerId',
+  'replyToStoryId',
+  'replyToMonoforumPeerId',
+  'replyToQuote',
+  'scheduleDate',
+  'scheduleRepeatPeriod',
+  'silent',
+  'sendAsPeerId',
+  'clearDraft',
+  'noWebPage',
+  'webPage',
+  'webPageOptions',
+  'invertMedia',
+  'effect',
+  'updateStickersetOrder',
+  'viaBotId',
+  'queryId',
+  'resultId',
+  'suggestedPost',
+  'confirmedPaymentResult'
+];
 
 export class MessagesSendTextAndOtherMixin {
   getCommonThingsForSending() {
       return namedPromises({
-          config: this.apiManager.getConfig(),
-          appConfig: this.apiManager.getAppConfig()
+          config: getOfflineSafeConfig(this.apiManager, this.appStateManager, this.rootScope),
+          appConfig: getOfflineSafeAppConfig(this.apiManager, this.appStateManager, this.rootScope)
+      });
+  }
+
+  processSentTextUpdates({message, updates, options, isChannel, paidStars}) {
+      var _a;
+      if(!updates) {
+          return;
+      }
+      if(updates._ === 'updateShortSentMessage') {
+          const promise = message.promise;
+          delete message.promise;
+          const newMessage = copy(message);
+          defineNotNumerableProperties(message, ['promise']);
+          message.promise = promise;
+          newMessage.date = updates.date;
+          newMessage.id = updates.id;
+          newMessage.media = updates.media;
+          newMessage.entities = updates.entities;
+          newMessage.ttl_period = updates.ttl_period;
+          this.wrapMessageEntities(newMessage);
+          if(updates.pFlags.out) {
+              newMessage.pFlags.out = true;
+          }
+          const {pts, pts_count} = updates;
+          this.apiUpdatesManager.processLocalUpdate({
+              _: 'updateMessageID',
+              random_id: message.random_id,
+              id: newMessage.id
+          });
+          this.apiUpdatesManager.processLocalUpdate({
+              _: options.scheduleDate ? 'updateNewScheduledMessage' : (isChannel ? 'updateNewChannelMessage' : 'updateNewMessage'),
+              message: newMessage,
+              pts,
+              pts_count
+          });
+          return;
+      }
+      if(updates.updates) {
+          updates.updates.forEach((update) => {
+              if(update._ === 'updateDraftMessage') {
+                  update.local = true;
+              }
+          });
+      }
+      this.apiUpdatesManager.processUpdateMessage(updates);
+      this.apiUpdatesManager.processPaidMessageUpdate({
+          paidStars,
+          wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
+      });
+  }
+
+  invokeSendTextApi({peerId, text, randomId, sendEntities, options, webPageSend, paidStars, suggestedPost}) {
+      var _a;
+      const sentRequestOptions = createPendingAfterRequestOptions(this.pendingAfterMsgs, peerId);
+      const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
+      const inputPeer = this.appPeersManager.getInputPeerById(peerId);
+      const replyTo = options.replyTo;
+      let apiPromise;
+      if(options.viaBotId) {
+          apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
+              peer: inputPeer,
+              random_id: randomId,
+              reply_to: replyTo,
+              query_id: options.queryId,
+              id: options.resultId,
+              clear_draft: options.clearDraft,
+              send_as: sendAs,
+              allow_paid_stars: paidStars
+          }, sentRequestOptions);
+      }
+      else {
+          let media;
+          if((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid) {
+              const changingMessage = this.getMessageByPeer(peerId, options.suggestedPost.changeMid);
+              if((changingMessage === null || changingMessage === void 0 ? void 0 : changingMessage._) === 'message')
+                  media = makeMessageMediaInputForSuggestedPost(changingMessage.media);
+          }
+          const commonOptions = {
+              peer: inputPeer,
+              message: text,
+              random_id: randomId,
+              reply_to: replyTo,
+              entities: sendEntities,
+              clear_draft: options.clearDraft,
+              schedule_date: options.scheduleDate || undefined,
+              schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+              silent: options.silent,
+              send_as: sendAs,
+              update_stickersets_order: options.updateStickersetOrder,
+              invert_media: options.invertMedia,
+              effect: options.effect,
+              allow_paid_stars: paidStars,
+              suggested_post: suggestedPost,
+              media
+          };
+          const mergedOptions = Object.assign(Object.assign({}, commonOptions), webPageSend);
+          apiPromise = this.apiManager.invokeApiAfter(options.webPage || media ? 'messages.sendMedia' : 'messages.sendMessage', mergedOptions, sentRequestOptions);
+      }
+      return trackPendingAfterMessage(this.pendingAfterMsgs, peerId, sentRequestOptions, apiPromise);
+  }
+
+  async replayOfflineSendText(item) {
+      var _a;
+      const {peerId, text, sendEntities, randomId, tempMid, options = {}, webPageSend = {}, messageSnapshot} = item.payload;
+      const isChannel = this.appPeersManager.isChannel(peerId);
+      const storage = options.scheduleDate ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const message = this.getMessageFromStorage(storage, tempMid) || Object.assign({}, messageSnapshot, {
+          id: tempMid,
+          mid: tempMid,
+          peerId,
+          random_id: randomId
+      });
+      const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined;
+      const updates = await this.enqueueSlowModeSend({
+          peerId,
+          messages: [message],
+          scheduleDate: options.scheduleDate,
+          execute: () => this.invokeSendTextApi({
+              peerId,
+              text,
+              randomId,
+              sendEntities,
+              options,
+              webPageSend,
+              paidStars,
+              suggestedPost: message.suggested_post
+          })
+      });
+      this.processSentTextUpdates({message, updates, options, isChannel, paidStars});
+  }
+
+  async replayOfflineSendOther(item) {
+      var _a;
+      const {peerId, inputMedia, randomId, tempMid, messageText = '', options = {}, messageSnapshot} = item.payload;
+      const storage = options.scheduleDate ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const message = this.getMessageFromStorage(storage, tempMid) || Object.assign({}, messageSnapshot, {
+          id: tempMid,
+          mid: tempMid,
+          peerId,
+          random_id: randomId
+      });
+      const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined;
+      const sendNow = () => {
+          const sentRequestOptions = createPendingAfterRequestOptions(this.pendingAfterMsgs, peerId);
+          const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
+          const apiPromise = options.viaBotId ?
+              this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
+                  peer: this.appPeersManager.getInputPeerById(peerId),
+                  random_id: randomId,
+                  reply_to: options.replyTo,
+                  query_id: options.queryId,
+                  id: options.resultId,
+                  clear_draft: options.clearDraft,
+                  schedule_date: options.scheduleDate,
+                  silent: options.silent,
+                  send_as: sendAs,
+                  allow_paid_stars: paidStars
+              }, sentRequestOptions) :
+              this.apiManager.invokeApiAfter('messages.sendMedia', {
+                  peer: this.appPeersManager.getInputPeerById(peerId),
+                  media: inputMedia,
+                  random_id: randomId,
+                  reply_to: options.replyTo,
+                  message: messageText,
+                  entities: undefined,
+                  clear_draft: options.clearDraft,
+                  schedule_date: options.scheduleDate,
+                  schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+                  silent: options.silent,
+                  send_as: sendAs,
+                  update_stickersets_order: options.updateStickersetOrder,
+                  allow_paid_stars: paidStars
+              }, sentRequestOptions);
+          return trackPendingAfterMessage(this.pendingAfterMsgs, peerId, sentRequestOptions, apiPromise);
+      };
+      const updates = await this.enqueueSlowModeSend({
+          peerId,
+          messages: [message],
+          scheduleDate: options.scheduleDate,
+          execute: sendNow
+      });
+      if(!updates) {
+          return;
+      }
+      if(updates.updates) {
+          updates.updates.forEach((update) => {
+              if(update._ === 'updateDraftMessage') {
+                  update.local = true;
+              }
+          });
+      }
+      this.apiUpdatesManager.processUpdateMessage(updates);
+      this.apiUpdatesManager.processPaidMessageUpdate({
+          paidStars,
+          wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
       });
   }
 
@@ -94,113 +321,65 @@ export class MessagesSendTextAndOtherMixin {
           this.rootScope.dispatchEvent('messages_pending');
       };
       const paidStars = ((_f = options.confirmedPaymentResult) === null || _f === void 0 ? void 0 : _f.starsAmount) || undefined;
+      if(this.isOffline()) {
+          message.send = () => {
+              message.promise.resolve();
+              return Promise.resolve();
+          };
+          this.beforeMessageSending(message, {
+              isScheduled: !!options.scheduleDate || undefined,
+              threadId: options.threadId,
+              clearDraft: options.clearDraft,
+              sequential: true,
+              confirmedPaymentResult: options.confirmedPaymentResult
+          });
+          const outboxItem = await this.getOfflineOutbox().enqueue({
+              kind: 'send_text',
+              peerId,
+              threadId: options.threadId,
+              randomId: message.random_id,
+              tempMid: message.id,
+              payload: {
+                  peerId,
+                  text,
+                  entities,
+                  sendEntities,
+                  randomId: message.random_id,
+                  tempMid: message.id,
+                  isScheduled: !!options.scheduleDate,
+                  options: pickKeys(options, SERIALIZABLE_SEND_OPTIONS),
+                  webPageSend,
+                  messageSnapshot: sanitizeOutboxValue(message)
+              }
+          });
+          message.offlineOutboxId = outboxItem.id;
+          await message.promise;
+          let partOffset = splitted[0].length;
+          for(let i = 1; i < splitted.length; ++i) {
+              await this.sendText(Object.assign(Object.assign({}, options), {peerId, text: splitted[i], entities: (originalEntities === null || originalEntities === void 0 ? void 0 : originalEntities.length) ? sliceMessageEntities(originalEntities, partOffset, splitted[i].length) : undefined}));
+              partOffset += splitted[i].length;
+          }
+          return;
+      }
       message.send = () => {
           toggleError();
-          const sendNow = () => {
-              var _a;
-              const sentRequestOptions = createPendingAfterRequestOptions(this.pendingAfterMsgs, peerId);
-              const sendAs = options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined;
-              const inputPeer = this.appPeersManager.getInputPeerById(peerId);
-              const replyTo = options.replyTo;
-              let apiPromise;
-              if(options.viaBotId) {
-                  apiPromise = this.apiManager.invokeApiAfter('messages.sendInlineBotResult', {
-                      peer: inputPeer,
-                      random_id: message.random_id,
-                      reply_to: replyTo,
-                      query_id: options.queryId,
-                      id: options.resultId,
-                      clear_draft: options.clearDraft,
-                      send_as: sendAs,
-                      allow_paid_stars: paidStars
-                  }, sentRequestOptions);
-              }
-              else {
-                  let media;
-                  if((_a = options.suggestedPost) === null || _a === void 0 ? void 0 : _a.changeMid) {
-                      const changingMessage = this.getMessageByPeer(peerId, options.suggestedPost.changeMid);
-                      if((changingMessage === null || changingMessage === void 0 ? void 0 : changingMessage._) === 'message')
-                          media = makeMessageMediaInputForSuggestedPost(changingMessage.media);
-                  }
-                  const commonOptions = {
-                      peer: inputPeer,
-                      message: text,
-                      random_id: message.random_id,
-                      reply_to: replyTo,
-                      entities: sendEntities,
-                      clear_draft: options.clearDraft,
-                      schedule_date: options.scheduleDate || undefined,
-                      schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                      silent: options.silent,
-                      send_as: sendAs,
-                      update_stickersets_order: options.updateStickersetOrder,
-                      invert_media: options.invertMedia,
-                      effect: options.effect,
-                      allow_paid_stars: paidStars,
-                      suggested_post: message.suggested_post,
-                      media
-                  };
-                  const mergedOptions = Object.assign(Object.assign({}, commonOptions), webPageSend);
-                  apiPromise = this.apiManager.invokeApiAfter(options.webPage || media ? 'messages.sendMedia' : 'messages.sendMessage', mergedOptions, sentRequestOptions);
-              }
-              return trackPendingAfterMessage(this.pendingAfterMsgs, peerId, sentRequestOptions, apiPromise);
-          };
+          const sendNow = () => this.invokeSendTextApi({
+              peerId,
+              text,
+              randomId: message.random_id,
+              sendEntities,
+              options,
+              webPageSend,
+              paidStars,
+              suggestedPost: message.suggested_post
+          });
           return this.enqueueSlowModeSend({
               peerId,
               messages: [message],
               scheduleDate: options.scheduleDate,
               execute: sendNow
           }).then((updates) => {
-              var _a;
-              if(!updates) {
-                  message.promise.resolve();
-                  return;
-              }
-              if(updates._ === 'updateShortSentMessage') {
-                  // * fix copying object with promise
-                  const promise = message.promise;
-                  delete message.promise;
-                  const newMessage = copy(message);
-                  defineNotNumerableProperties(message, ['promise']);
-                  message.promise = promise;
-                  newMessage.date = updates.date;
-                  newMessage.id = updates.id;
-                  newMessage.media = updates.media;
-                  newMessage.entities = updates.entities;
-                  newMessage.ttl_period = updates.ttl_period;
-                  this.wrapMessageEntities(newMessage);
-                  if(updates.pFlags.out) {
-                      newMessage.pFlags.out = true;
-                  }
-                  // * override with new updates
-                  const {pts, pts_count} = updates;
-                  this.apiUpdatesManager.processLocalUpdate({
-                      _: 'updateMessageID',
-                      random_id: message.random_id,
-                      id: newMessage.id
-                  });
-                  this.apiUpdatesManager.processLocalUpdate({
-                      _: options.scheduleDate ? 'updateNewScheduledMessage' : (isChannel ? 'updateNewChannelMessage' : 'updateNewMessage'),
-                      message: newMessage,
-                      pts,
-                      pts_count
-                  });
-                  updates = undefined;
-              }
-              else if(updates.updates) {
-                  updates.updates.forEach((update) => {
-                      if(update._ === 'updateDraftMessage') {
-                          update.local = true;
-                      }
-                  });
-              }
-              if(updates) {
-                  this.apiUpdatesManager.processUpdateMessage(updates);
-                  this.apiUpdatesManager.processPaidMessageUpdate({
-                      paidStars,
-                      wereStarsReserved: (_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo
-                  });
-              }
+              this.processSentTextUpdates({message, updates, options, isChannel, paidStars});
               message.promise.resolve();
           }, (error) => {
               var _a;
@@ -528,6 +707,39 @@ export class MessagesSendTextAndOtherMixin {
           this.onMessagesSendError([message], error, repayRequest);
           this.rootScope.dispatchEvent('messages_pending');
       };
+      if(this.isOffline() && !noOutgoingMessage) {
+          message.send = () => {
+              message.promise.resolve();
+              return Promise.resolve();
+          };
+          this.beforeMessageSending(message, {
+              isScheduled: !!options.scheduleDate || undefined,
+              threadId: options.threadId,
+              clearDraft: options.clearDraft,
+              sequential: true,
+              noOutgoingMessage,
+              confirmedPaymentResult: options.confirmedPaymentResult
+          });
+          const outboxItem = await this.getOfflineOutbox().enqueue({
+              kind: 'send_other',
+              peerId,
+              threadId: options.threadId,
+              randomId: message.random_id,
+              tempMid: message.id,
+              payload: {
+                  peerId,
+                  inputMedia,
+                  randomId: message.random_id,
+                  tempMid: message.id,
+                  messageText: message.message || '',
+                  isScheduled: !!options.scheduleDate,
+                  options: pickKeys(options, SERIALIZABLE_SEND_OPTIONS),
+                  messageSnapshot: sanitizeOutboxValue(message)
+              }
+          });
+          message.offlineOutboxId = outboxItem.id;
+          return message.promise;
+      }
       message.send = () => {
           var _a;
           const paidStars = ((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.starsAmount) || undefined;

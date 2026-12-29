@@ -250,6 +250,7 @@ export class MessagesUpdatesMixin {
         }
       } */
       this.saveMessages([message], {storage});
+      this.persistMessagesToLocalCache?.([message], peerId);
       // this.log.warn(dT(), 'message unread', message.mid, message.pFlags.unread)
       /* if((message as Message.message).grouped_id) {
         this.log('updateNewMessage', message);
@@ -426,6 +427,7 @@ export class MessagesUpdatesMixin {
           }
       }
       this.handleEditedMessage(oldMessage, newMessage, storage);
+      this.persistMessagesToLocalCache?.([newMessage], peerId);
       const dialog = this.getDialogOnly(peerId);
       // if sender erased mention
       /* if(dialog.unread_mentions_count && (oldMessage as Message.message)?.pFlags?.mentioned && !message.pFlags.mentioned) {

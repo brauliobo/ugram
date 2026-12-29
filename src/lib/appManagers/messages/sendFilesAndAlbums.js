@@ -16,6 +16,17 @@ import {
   buildUploadedInputMedia,
   resolveSendEphemeralContext
 } from '@appManagers/messages/shared';
+import makeError from '@helpers/makeError';
+import {sanitizeOutboxValue} from '@/ugram/storage/offlineOutbox';
+
+const SERIALIZABLE_FILE_OPTIONS = [
+  'peerId', 'threadId', 'replyTo', 'replyToMsgId', 'replyToPeerId', 'replyToStoryId',
+  'replyToMonoforumPeerId', 'replyToQuote', 'scheduleDate', 'scheduleRepeatPeriod',
+  'silent', 'sendAsPeerId', 'clearDraft', 'invertMedia', 'effect', 'updateStickersetOrder',
+  'spoiler', 'stars', 'isMedia', 'isVoiceMessage', 'isRoundMessage', 'isAnimated',
+  'noSound', 'width', 'height', 'duration', 'waveform', 'audioTitle', 'audioPerformer',
+  'background', 'confirmedPaymentResult'
+];
 
 export class MessagesSendFilesAndAlbumsMixin {
   async sendFile(options) {
@@ -210,6 +221,61 @@ export class MessagesSendFilesAndAlbumsMixin {
           }
           return sentDeferred;
       };
+      if(this.isOffline() && !options.isGroupedItem && !activeEphemeralContext && !hadMessageBefore) {
+          const outbox = this.getOfflineOutbox();
+          const attachmentKeys = [];
+          let fileMeta;
+          let thumbMeta;
+          if(!isDocument && (file instanceof File || file instanceof Blob)) {
+              const fileKey = `outbox_${message.random_id}_file`;
+              await outbox.attachments.save(fileKey, file);
+              attachmentKeys.push(fileKey);
+              fileMeta = {key: fileKey, name: file instanceof File ? file.name : apiFileName, type: file.type || fileType, size: file.size};
+          }
+          if(this.canUploadThumb(attachType) && options.thumb?.blob) {
+              const thumbKey = `outbox_${message.random_id}_thumb`;
+              await outbox.attachments.save(thumbKey, options.thumb.blob);
+              attachmentKeys.push(thumbKey);
+              thumbMeta = {key: thumbKey, size: options.thumb.size, isCover: !!options.thumb.isCover};
+          }
+          message.send = () => {
+              message.promise.resolve();
+              return sentDeferred;
+          };
+          this.beforeMessageSending(message, {
+              isGroupedItem: false,
+              isScheduled: !!options.scheduleDate || undefined,
+              threadId: options.threadId,
+              clearDraft: options.clearDraft,
+              processAfter: options.processAfter,
+              noOutgoingMessage: false
+          });
+          const outboxItem = await outbox.enqueue({
+              kind: 'send_file',
+              peerId,
+              threadId: options.threadId,
+              randomId: message.random_id,
+              tempMid: message.id,
+              attachmentKeys,
+              payload: {
+                  peerId, randomId: message.random_id, tempMid: message.id,
+                  caption, entities, sendEntities, isDocument,
+                  documentInput: isDocument ? getDocumentInput(file) : undefined,
+                  fileMeta, thumbMeta, attachType, apiFileName, actionName, fileType, attributes,
+                  mediaFlags: pickKeys(media.pFlags, ['spoiler']),
+                  isScheduled: !!options.scheduleDate,
+                  options: pickKeys(options, SERIALIZABLE_FILE_OPTIONS),
+                  messageSnapshot: sanitizeOutboxValue(message)
+              }
+          });
+          message.offlineOutboxId = outboxItem.id;
+          message.promise.resolve();
+          const ret = {message, media, uploadingFileName};
+          defineNotNumerableProperties(ret, ['promise', 'send']);
+          ret.promise = Promise.resolve();
+          ret.send = message.send;
+          return ret;
+      }
       if(!hadMessageBefore && !((_a = options.confirmedPaymentResult) === null || _a === void 0 ? void 0 : _a.canUndo)) {
           message.send = upload;
       }
@@ -236,25 +302,9 @@ export class MessagesSendFilesAndAlbumsMixin {
                       randomId: message.random_id
                   }).then(noop);
               }
-              return this.apiManager.invokeApi('messages.sendMedia', {
-                  background: options.background,
-                  peer: this.appPeersManager.getInputPeerById(peerId),
-                  media: inputMedia,
-                  message: caption,
-                  random_id: message.random_id,
-                  reply_to: options.replyTo,
-                  schedule_date: options.scheduleDate,
-                  schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
-                  silent: options.silent,
-                  entities: sendEntities,
-                  clear_draft: options.clearDraft,
-                  send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
-                  update_stickersets_order: options.updateStickersetOrder,
-                  invert_media: options.invertMedia,
-                  effect: options.effect,
-                  allow_paid_stars: paidStars,
-                  suggested_post: message.suggested_post
-              }).then((updates) => {
+              return this.apiManager.invokeApi('messages.sendMedia', this.buildSendMediaParams({
+                  peerId, inputMedia, caption, randomId: message.random_id, sendEntities, paidStars, suggestedPost: message.suggested_post, options
+              })).then((updates) => {
                   var _a;
                   this.apiUpdatesManager.processUpdateMessage(updates);
                   this.apiUpdatesManager.processPaidMessageUpdate({
@@ -576,6 +626,20 @@ export class MessagesSendFilesAndAlbumsMixin {
       if(options.sendFileDetails.length === 1) {
           return this.sendFile(Object.assign(Object.assign({}, options), options.sendFileDetails[0]));
       }
+      if(this.isOffline() && !activeEphemeralContext) {
+          const sentResults = [];
+          for(let idx = 0; idx < options.sendFileDetails.length; ++idx) {
+              const details = options.sendFileDetails[idx];
+              const singleOpts = Object.assign({}, options, details, {
+                  caption: idx === 0 ? options.caption : '',
+                  entities: idx === 0 ? options.entities : [],
+                  clearDraft: idx === 0 ? options.clearDraft : false
+              });
+              delete singleOpts.sendFileDetails;
+              sentResults.push(await this.sendFile(singleOpts));
+          }
+          return sentResults;
+      }
       let caption = options.caption || '';
       let entities = options.entities || [];
       if(caption) {
@@ -796,5 +860,74 @@ export class MessagesSendFilesAndAlbumsMixin {
           }
           return invoke(inputs);
       });
+  }
+
+  buildSendMediaParams({peerId, inputMedia, caption, randomId, sendEntities, paidStars, suggestedPost, options}) {
+      return {
+          background: options.background,
+          peer: this.appPeersManager.getInputPeerById(peerId),
+          media: inputMedia,
+          message: caption,
+          random_id: randomId,
+          reply_to: options.replyTo,
+          schedule_date: options.scheduleDate,
+          schedule_repeat_period: options.scheduleRepeatPeriod || undefined,
+          silent: options.silent,
+          entities: sendEntities,
+          clear_draft: options.clearDraft,
+          send_as: options.sendAsPeerId ? this.appPeersManager.getInputPeerById(options.sendAsPeerId) : undefined,
+          update_stickersets_order: options.updateStickersetOrder,
+          invert_media: options.invertMedia,
+          effect: options.effect,
+          allow_paid_stars: paidStars,
+          suggested_post: suggestedPost
+      };
+  }
+
+  async replayOfflineSendFile(item) {
+      const outbox = this.getOfflineOutbox();
+      const {
+          peerId, randomId, tempMid, caption = '', sendEntities, isDocument, documentInput,
+          fileMeta, thumbMeta, attachType, apiFileName, actionName, fileType, attributes,
+          mediaFlags, options = {}, messageSnapshot
+      } = item.payload;
+      const storage = options.scheduleDate ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const message = this.getMessageFromStorage(storage, tempMid) || Object.assign({}, messageSnapshot, {id: tempMid, mid: tempMid, peerId, random_id: randomId});
+      let inputMedia;
+      if(isDocument) {
+          inputMedia = {_: 'inputMediaDocument', id: documentInput, pFlags: mediaFlags || {}};
+          if(options.stars) {
+              inputMedia = {_: 'inputMediaPaidMedia', extended_media: [inputMedia], stars_amount: '' + options.stars};
+          }
+      }
+      else {
+          const blob = fileMeta?.key ? await outbox.attachments.get(fileMeta.key) : undefined;
+          if(!blob) {
+              throw makeError('OFFLINE_ATTACHMENT_MISSING');
+          }
+          const inputFile = await this.apiFileManager.upload({file: blob, fileName: getFileNameForUpload(blob)});
+          inputFile.name = apiFileName;
+          let thumbUploadPromise;
+          if(thumbMeta?.key && this.canUploadThumb(attachType)) {
+              const thumbBlob = await outbox.attachments.get(thumbMeta.key);
+              if(thumbBlob) {
+                  thumbUploadPromise = this.uploadThumbAndCover({blob: thumbBlob, isCover: !!thumbMeta.isCover, peer: this.appPeersManager.getInputPeerById(peerId)});
+              }
+          }
+          inputMedia = buildUploadedInputMedia({attachType, inputFile, fileType, actionName, attributes, spoiler: options.spoiler, stars: options.stars, isGroupedItem: false});
+          await attachUploadedMediaThumb(inputMedia, thumbUploadPromise, this.log);
+      }
+      const paidStars = options.confirmedPaymentResult?.starsAmount || undefined;
+      const invokeSend = () => this.apiManager.invokeApi('messages.sendMedia', this.buildSendMediaParams({
+          peerId, inputMedia, caption, randomId, sendEntities, paidStars, suggestedPost: message.suggested_post, options
+      }));
+      const executeSend = () => inputMedia._ === 'inputMediaDocument' ?
+          this.apiFileManager.invokeApiWithReference({context: inputMedia.id, callback: invokeSend}) :
+          invokeSend();
+      const updates = await this.enqueueSlowModeSend({peerId, messages: [message], scheduleDate: options.scheduleDate, execute: executeSend});
+      if(updates) {
+          this.apiUpdatesManager.processUpdateMessage(updates);
+          this.apiUpdatesManager.processPaidMessageUpdate({paidStars, wereStarsReserved: options.confirmedPaymentResult?.canUndo});
+      }
   }
 }

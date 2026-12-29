@@ -1,13 +1,25 @@
-export const LOCAL_CACHE_SCHEMA_VERSION = 1;
+import {
+  classifyMessageMediaKind,
+  computeSearchCountersFromMessages,
+  executeLocalCacheMessageSearch,
+  executeLocalCacheMessagesPage,
+  extractMessageThreadId,
+  extractSearchTokens,
+  selectMessageKeysToPrune
+} from '@/ugram/storage/offlineSearch';
+
+export const LOCAL_CACHE_SCHEMA_VERSION = 2;
 export const LOCAL_CACHE_DB_PREFIX = 'ugram-local-cache-v1';
 
-export const LOCAL_CACHE_TABLES = ['dialogs', 'peers', 'messages', 'meta'];
+export const LOCAL_CACHE_TABLES = ['dialogs', 'peers', 'messages', 'meta', 'fullPeers', 'forumTopics'];
 
 export const DEFAULT_LOCAL_CACHE_LIMITS = {
-  maxDialogs: 500,
-  maxPeers: 1000,
-  maxMessagesPerChat: 50,
-  maxMessageChats: 30
+  maxDialogs: 1000,
+  maxPeers: 3000,
+  maxMessagesPerChat: 500,
+  maxMessageChats: 200,
+  maxTotalMessages: 50000,
+  maxFullPeers: 500
 };
 
 export const LOCAL_CACHE_TABLE_SCHEMAS = {
@@ -30,6 +42,22 @@ export const LOCAL_CACHE_TABLE_SCHEMAS = {
     indexes: [
       {name: 'by_peer_id', keyPath: 'peer_id', options: {unique: false}},
       {name: 'by_peer_date', keyPath: ['peer_id', 'date'], options: {unique: false}},
+      {name: 'by_peer_thread_date', keyPath: ['peer_id', 'thread_id', 'date'], options: {unique: false}},
+      {name: 'by_peer_media', keyPath: ['peer_id', 'media_kind', 'date'], options: {unique: false}},
+      {name: 'by_token', keyPath: 'search_tokens', options: {unique: false, multiEntry: true}},
+      {name: 'by_updated_at', keyPath: 'updated_at', options: {unique: false}}
+    ]
+  },
+  fullPeers: {
+    keyPath: 'peer_id',
+    indexes: [
+      {name: 'by_updated_at', keyPath: 'updated_at', options: {unique: false}}
+    ]
+  },
+  forumTopics: {
+    keyPath: 'key',
+    indexes: [
+      {name: 'by_peer_id', keyPath: 'peer_id', options: {unique: false}},
       {name: 'by_updated_at', keyPath: 'updated_at', options: {unique: false}}
     ]
   },
@@ -168,11 +196,50 @@ export function normalizeCacheRecord(table, record, now = Date.now()) {
     }
     const peerKey = String(peerId);
     const numericMid = Number(mid);
+    const threadId = record.thread_id !== undefined ? record.thread_id : extractMessageThreadId(record.payload);
+    const mediaKind = record.media_kind !== undefined ?
+      (record.media_kind || '') :
+      (classifyMessageMediaKind(record.payload) || '');
+    const searchTokens = Array.isArray(record.search_tokens) ?
+      record.search_tokens :
+      extractSearchTokens(record.payload);
     return {
       key: record.key || `${peerKey}:${mid}`,
       peer_id: peerKey,
       mid: Number.isNaN(numericMid) ? mid : numericMid,
+      thread_id: threadId || 0,
+      media_kind: mediaKind,
+      search_tokens: searchTokens,
       date: typeof record.date === 'number' ? record.date : (record.payload?.date || 0),
+      updated_at: updatedAt,
+      payload: record.payload
+    };
+  }
+
+  if(table === 'fullPeers') {
+    const peerId = record.peer_id ?? record.payload?.id;
+    if(peerId === undefined || peerId === null) {
+      throw new Error('[LocalCacheDb] fullPeers record requires peer_id');
+    }
+    return {
+      peer_id: String(peerId),
+      updated_at: updatedAt,
+      payload: record.payload
+    };
+  }
+
+  if(table === 'forumTopics') {
+    const peerId = record.peer_id ?? record.payload?.peerId;
+    const topicId = record.topic_id ?? record.payload?.id;
+    if(peerId === undefined || peerId === null || topicId === undefined || topicId === null) {
+      throw new Error('[LocalCacheDb] forumTopics record requires peer_id and topic_id');
+    }
+    const peerKey = String(peerId);
+    const numericTopicId = Number(topicId);
+    return {
+      key: record.key || `${peerKey}:${topicId}`,
+      peer_id: peerKey,
+      topic_id: Number.isNaN(numericTopicId) ? topicId : numericTopicId,
       updated_at: updatedAt,
       payload: record.payload
     };
@@ -239,6 +306,20 @@ function idbRequestToPromise(request) {
   });
 }
 
+function idbIterateCursor(request, onCursor) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if(!cursor || onCursor(cursor) === false) {
+        resolve();
+        return;
+      }
+      cursor.continue();
+    };
+    request.onerror = () => reject(request.error || new Error('IndexedDB cursor failed'));
+  });
+}
+
 function idbTransactionComplete(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
@@ -253,7 +334,7 @@ function idbTransactionComplete(tx) {
  */
 export function createIdbLocalCacheDriver(options = {}) {
   const dbName = options.dbName || `${LOCAL_CACHE_DB_PREFIX}-account-${options.accountNumber ?? 1}`;
-  const idbVersion = options.idbVersion || LOCAL_CACHE_SCHEMA_VERSION;
+  const idbVersion = options.idbVersion || options.schemaVersion || LOCAL_CACHE_SCHEMA_VERSION;
   const indexedDBRef = options.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : undefined);
 
   let dbPromise = null;
@@ -398,98 +479,50 @@ export function createIdbLocalCacheDriver(options = {}) {
       }
       const db = await open();
       if(!tieBreakField) {
-        // Fast zero-deserialization path: openKeyCursor yields only index key + primary key
         const tx = db.transaction(table, 'readwrite');
         const store = tx.objectStore(table);
-        const index = store.index(indexName);
         let deleted = 0;
-        await new Promise((resolve, reject) => {
-          const req = index.openKeyCursor(null, 'next');
-          req.onsuccess = () => {
-            const cursor = req.result;
-            if(!cursor || deleted >= excess) {
-              resolve();
-              return;
-            }
-            store.delete(cursor.primaryKey);
-            ++deleted;
-            cursor.continue();
-          };
-          req.onerror = () => reject(req.error || new Error('IndexedDB key cursor failed'));
+        await idbIterateCursor(store.index(indexName).openKeyCursor(null, 'next'), (cursor) => {
+          if(deleted >= excess) return false;
+          store.delete(cursor.primaryKey);
+          ++deleted;
         });
         await idbTransactionComplete(tx);
         return deleted;
       }
 
-      // Tie-break-safe cursor scan: read primary keys via openKeyCursor first to check
-      // whether a tie exists at the cutoff boundary; if no tie, delete directly without
-      // reading full record payloads.
       const readTx = db.transaction(table, 'readonly');
-      const readStore = readTx.objectStore(table);
-      const readIndex = readStore.index(indexName);
+      const readIndex = readTx.objectStore(table).index(indexName);
       const candidateKeys = [];
       let boundaryKey;
       let hasBoundaryTie = false;
-      await new Promise((resolve, reject) => {
-        const req = readIndex.openKeyCursor(null, 'next');
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if(!cursor) {
-            resolve();
-            return;
-          }
-          if(candidateKeys.length < excess) {
-            candidateKeys.push(cursor.primaryKey);
-            boundaryKey = cursor.key;
-            cursor.continue();
-            return;
-          }
-          // Check the very next entry past cutoff for an updated_at tie
-          if(cursor.key === boundaryKey) {
-            hasBoundaryTie = true;
-          }
-          resolve();
-        };
-        req.onerror = () => reject(req.error || new Error('IndexedDB key cursor failed'));
+      await idbIterateCursor(readIndex.openKeyCursor(null, 'next'), (cursor) => {
+        if(candidateKeys.length < excess) {
+          candidateKeys.push(cursor.primaryKey);
+          boundaryKey = cursor.key;
+          return;
+        }
+        if(cursor.key === boundaryKey) {
+          hasBoundaryTie = true;
+        }
+        return false;
       });
 
-      if(!hasBoundaryTie) {
-        if(!candidateKeys.length) {
-          return 0;
-        }
-        const writeTx = db.transaction(table, 'readwrite');
-        const writeStore = writeTx.objectStore(table);
-        for(let i = 0; i < candidateKeys.length; ++i) {
-          writeStore.delete(candidateKeys[i]);
-        }
-        await idbTransactionComplete(writeTx);
-        return candidateKeys.length;
-      }
-
-      // Boundary tie fallback: scan minimal metadata via cursor (dropping payloads immediately)
-      const meta = [];
-      const metaTx = db.transaction(table, 'readonly');
-      const metaStore = metaTx.objectStore(table);
-      await new Promise((resolve, reject) => {
-        const req = metaStore.openCursor();
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if(!cursor) {
-            resolve();
-            return;
-          }
+      let keysToRemove = candidateKeys;
+      if(hasBoundaryTie) {
+        const meta = [];
+        const metaTx = db.transaction(table, 'readonly');
+        await idbIterateCursor(metaTx.objectStore(table).openCursor(), (cursor) => {
           const val = cursor.value;
           meta.push({
             primaryKey: cursor.primaryKey,
             updated_at: val.updated_at || 0,
             tieBreak: val[tieBreakField] || 0
           });
-          cursor.continue();
-        };
-        req.onerror = () => reject(req.error || new Error('IndexedDB cursor failed'));
-      });
-      meta.sort((a, b) => (a.updated_at - b.updated_at) || (a.tieBreak - b.tieBreak));
-      const keysToRemove = meta.slice(0, excess).map((row) => row.primaryKey);
+        });
+        meta.sort((a, b) => (a.updated_at - b.updated_at) || (a.tieBreak - b.tieBreak));
+        keysToRemove = meta.slice(0, excess).map((row) => row.primaryKey);
+      }
       if(!keysToRemove.length) {
         return 0;
       }
@@ -505,27 +538,16 @@ export function createIdbLocalCacheDriver(options = {}) {
     async scanMessageMeta() {
       const db = await open();
       const tx = db.transaction('messages', 'readonly');
-      const store = tx.objectStore('messages');
       const rows = [];
-      await new Promise((resolve, reject) => {
-        const req = store.openCursor();
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if(!cursor) {
-            resolve();
-            return;
-          }
-          const val = cursor.value;
-          rows.push({
-            key: val.key,
-            peer_id: val.peer_id,
-            mid: val.mid,
-            date: val.date,
-            updated_at: val.updated_at
-          });
-          cursor.continue();
-        };
-        req.onerror = () => reject(req.error || new Error('IndexedDB message cursor failed'));
+      await idbIterateCursor(tx.objectStore('messages').openCursor(), (cursor) => {
+        const val = cursor.value;
+        rows.push({
+          key: val.key,
+          peer_id: val.peer_id,
+          mid: val.mid,
+          date: val.date,
+          updated_at: val.updated_at
+        });
       });
       return rows;
     },
@@ -576,6 +598,8 @@ export function createIdbLocalCacheDriver(options = {}) {
       const where = queryOptions?.where;
       if(table === 'messages' && where && typeof where.peer_id === 'string' && Object.keys(where).length === 1) {
         rows = await idbRequestToPromise(store.index('by_peer_id').getAll(where.peer_id));
+      } else if(table === 'forumTopics' && where && typeof where.peer_id === 'string' && Object.keys(where).length === 1) {
+        rows = await idbRequestToPromise(store.index('by_peer_id').getAll(where.peer_id));
       } else if(table === 'dialogs' && where && typeof where.folder_id === 'number' && Object.keys(where).length === 1) {
         rows = await idbRequestToPromise(store.index('by_folder').getAll(where.folder_id));
       } else {
@@ -583,6 +607,27 @@ export function createIdbLocalCacheDriver(options = {}) {
       }
 
       return applyQueryFilterAndSort(rows || [], queryOptions);
+    },
+
+    async getMessagesByToken(token) {
+      const db = await open();
+      const tx = db.transaction('messages', 'readonly');
+      const store = tx.objectStore('messages');
+      if(!store.indexNames.contains('by_token')) {
+        return (await idbRequestToPromise(store.getAll())) || [];
+      }
+      return (await idbRequestToPromise(store.index('by_token').getAll(token))) || [];
+    },
+
+    async getMessagesByPeerMedia(peerId, mediaKind) {
+      const db = await open();
+      const tx = db.transaction('messages', 'readonly');
+      const store = tx.objectStore('messages');
+      if(store.indexNames.contains('by_peer_media') && typeof IDBKeyRange !== 'undefined') {
+        const range = IDBKeyRange.bound([String(peerId), mediaKind, -Infinity], [String(peerId), mediaKind, Infinity]);
+        return (await idbRequestToPromise(store.index('by_peer_media').getAll(range))) || [];
+      }
+      return (await idbRequestToPromise(store.index('by_peer_id').getAll(String(peerId)))) || [];
     },
 
     async close() {
@@ -664,7 +709,31 @@ export class LocalCacheDb {
       return {ok: true, reset: false};
     }
     const existing = await this.get('meta', 'schema_version');
-    if(!existing || existing.value !== this.schemaVersion) {
+    if(existing && existing.value === this.schemaVersion) {
+      this._schemaChecked = true;
+      return {ok: true, reset: false};
+    }
+    // Non-destructive v1 -> v2 migration: preserve dialogs, peers, and messages; backfill v2 message indexes
+    if(existing && existing.value === 1 && this.schemaVersion === 2) {
+      const existingMessages = await this.getAll('messages');
+      const toBackfill = [];
+      for(const row of existingMessages) {
+        if(row && (!Array.isArray(row.search_tokens) || row.media_kind === undefined || row.thread_id === undefined)) {
+          toBackfill.push(normalizeCacheRecord('messages', row, row.updated_at));
+        }
+      }
+      if(toBackfill.length) {
+        await this.driver.putMany('messages', toBackfill);
+      }
+      await this.put('meta', {
+        key: 'schema_version',
+        value: this.schemaVersion,
+        updated_at: Date.now()
+      });
+      this._schemaChecked = true;
+      return {ok: true, reset: false, migratedFrom: 1};
+    }
+    if(existing && existing.value !== this.schemaVersion) {
       await Promise.all([
         this.clear('dialogs'),
         this.clear('peers'),
@@ -676,8 +745,13 @@ export class LocalCacheDb {
         updated_at: Date.now()
       });
       this._schemaChecked = true;
-      return {ok: true, reset: !!existing};
+      return {ok: true, reset: true};
     }
+    await this.put('meta', {
+      key: 'schema_version',
+      value: this.schemaVersion,
+      updated_at: Date.now()
+    });
     this._schemaChecked = true;
     return {ok: true, reset: false};
   }
@@ -749,88 +823,94 @@ export class LocalCacheDb {
     return applyQueryFilterAndSort(rows, options);
   }
 
+  readCachedMessagesPage(options) {
+    return executeLocalCacheMessagesPage(this, options);
+  }
+
+  searchCachedMessages(options) {
+    return executeLocalCacheMessageSearch(this, options);
+  }
+
+  async getCachedSearchCounters({peerId, threadId, filters = []} = {}) {
+    if(peerId === undefined || peerId === null) {
+      return computeSearchCountersFromMessages([], filters);
+    }
+    await this.ensureSchemaVersion();
+    const rows = await this.query('messages', {where: {peer_id: String(peerId)}});
+    const messages = rows.map((row) => row.payload).filter(Boolean);
+    return computeSearchCountersFromMessages(messages, filters, {threadId});
+  }
+
+  async persistFullPeer(peerId, fullPeer) {
+    if(peerId === undefined || peerId === null || !fullPeer) return;
+    await this.ensureSchemaVersion();
+    await this.put('fullPeers', {peer_id: String(peerId), payload: fullPeer});
+  }
+
+  async readFullPeer(peerId) {
+    if(peerId === undefined || peerId === null) return undefined;
+    await this.ensureSchemaVersion();
+    const row = await this.get('fullPeers', String(peerId));
+    return row?.payload;
+  }
+
+  async persistForumTopics(peerId, topics) {
+    if(peerId === undefined || peerId === null || !Array.isArray(topics) || !topics.length) return;
+    await this.ensureSchemaVersion();
+    const peerKey = String(peerId);
+    const records = topics
+      .filter((topic) => topic && topic.id !== undefined)
+      .map((topic) => ({peer_id: peerKey, topic_id: topic.id, payload: topic}));
+    if(records.length) {
+      await this.putMany('forumTopics', records);
+    }
+  }
+
+  async readForumTopics(peerId) {
+    if(peerId === undefined || peerId === null) return [];
+    await this.ensureSchemaVersion();
+    const rows = await this.query('forumTopics', {where: {peer_id: String(peerId)}});
+    return rows.map((row) => row.payload).filter(Boolean);
+  }
+
+  async _pruneByUpdatedAt(table, maxRows, tieBreakField) {
+    if(!(maxRows >= 0)) return 0;
+    if(typeof this.driver.count === 'function') {
+      const total = await this.driver.count(table);
+      if(total <= maxRows) return 0;
+      const excess = total - maxRows;
+      if(typeof this.driver.deleteOldestByIndex === 'function') {
+        return await this.driver.deleteOldestByIndex(table, 'by_updated_at', excess, tieBreakField ? {tieBreakField} : undefined);
+      }
+    }
+    const rows = await this.getAll(table);
+    if(rows.length <= maxRows) return 0;
+    rows.sort((a, b) => (b.updated_at - a.updated_at) || (tieBreakField ? ((b[tieBreakField] || 0) - (a[tieBreakField] || 0)) : 0));
+    const toRemove = rows.slice(maxRows);
+    const keyField = LOCAL_CACHE_TABLE_SCHEMAS[table].keyPath;
+    await this.deleteMany(table, toRemove.map((row) => row[keyField]));
+    return toRemove.length;
+  }
+
   /**
-   * Enforces bounded per-table LRU caps:
-   * - dialogs: max `maxDialogs` (default 500) by updated_at desc, index_key desc
-   * - peers: max `maxPeers` (default 1000) by updated_at desc
-   * - messages: max `maxMessagesPerChat` (default 50) across top `maxMessageChats` (default 30) chats
+   * Enforces bounded per-table LRU caps across dialogs, peers, fullPeers, and messages.
    */
   async prune(customLimits) {
     const limits = Object.assign({}, this.limits, customLimits);
-    let prunedDialogs = 0;
-    let prunedPeers = 0;
+    const prunedDialogs = await this._pruneByUpdatedAt('dialogs', limits.maxDialogs, 'index_key');
+    const prunedPeers = await this._pruneByUpdatedAt('peers', limits.maxPeers);
+    await this._pruneByUpdatedAt('fullPeers', limits.maxFullPeers ?? DEFAULT_LOCAL_CACHE_LIMITS.maxFullPeers);
     let prunedMessages = 0;
 
-    // 1. Prune dialogs (O(1) count short-circuit + cursor-based deletion when over limit)
-    if(limits.maxDialogs >= 0) {
-      const hasFastCount = typeof this.driver.count === 'function';
-      if(hasFastCount) {
-        const totalDialogs = await this.driver.count('dialogs');
-        if(totalDialogs > limits.maxDialogs) {
-          const excess = totalDialogs - limits.maxDialogs;
-          if(typeof this.driver.deleteOldestByIndex === 'function') {
-            prunedDialogs = await this.driver.deleteOldestByIndex('dialogs', 'by_updated_at', excess, {
-              tieBreakField: 'index_key'
-            });
-          } else {
-            const dialogs = await this.getAll('dialogs');
-            if(dialogs.length > limits.maxDialogs) {
-              dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
-              const toRemove = dialogs.slice(limits.maxDialogs);
-              await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
-              prunedDialogs = toRemove.length;
-            }
-          }
-        }
-      } else {
-        const dialogs = await this.getAll('dialogs');
-        if(dialogs.length > limits.maxDialogs) {
-          dialogs.sort((a, b) => (b.updated_at - a.updated_at) || (b.index_key - a.index_key));
-          const toRemove = dialogs.slice(limits.maxDialogs);
-          await this.deleteMany('dialogs', toRemove.map((row) => row.peer_id));
-          prunedDialogs = toRemove.length;
-        }
-      }
-    }
-
-    // 2. Prune peers (O(1) count short-circuit + zero-deserialization key cursor when over limit)
-    if(limits.maxPeers >= 0) {
-      const hasFastCount = typeof this.driver.count === 'function';
-      if(hasFastCount) {
-        const totalPeers = await this.driver.count('peers');
-        if(totalPeers > limits.maxPeers) {
-          const excess = totalPeers - limits.maxPeers;
-          if(typeof this.driver.deleteOldestByIndex === 'function') {
-            prunedPeers = await this.driver.deleteOldestByIndex('peers', 'by_updated_at', excess);
-          } else {
-            const peers = await this.getAll('peers');
-            if(peers.length > limits.maxPeers) {
-              peers.sort((a, b) => b.updated_at - a.updated_at);
-              const toRemove = peers.slice(limits.maxPeers);
-              await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
-              prunedPeers = toRemove.length;
-            }
-          }
-        }
-      } else {
-        const peers = await this.getAll('peers');
-        if(peers.length > limits.maxPeers) {
-          peers.sort((a, b) => b.updated_at - a.updated_at);
-          const toRemove = peers.slice(limits.maxPeers);
-          await this.deleteMany('peers', toRemove.map((row) => row.peer_id));
-          prunedPeers = toRemove.length;
-        }
-      }
-    }
-
-    // 3. Prune messages (O(1) count short-circuit + lightweight metadata cursor scan)
+    // Prune messages (per-chat cap, max chats cap, and global maxTotalMessages cap)
     if(limits.maxMessageChats >= 0 && limits.maxMessagesPerChat >= 0) {
       let skipMessages = false;
       if(typeof this.driver.count === 'function') {
         const totalMessages = await this.driver.count('messages');
+        const withinTotal = !(limits.maxTotalMessages >= 0) || totalMessages <= limits.maxTotalMessages;
         if(
           totalMessages === 0 ||
-          (totalMessages <= limits.maxMessagesPerChat && totalMessages <= limits.maxMessageChats)
+          (withinTotal && totalMessages <= limits.maxMessagesPerChat && totalMessages <= limits.maxMessageChats)
         ) {
           skipMessages = true;
         }
@@ -839,49 +919,10 @@ export class LocalCacheDb {
         const messages = typeof this.driver.scanMessageMeta === 'function' ?
           await this.driver.scanMessageMeta() :
           await this.getAll('messages');
-        if(messages.length) {
-          const byPeer = new Map();
-          for(const msg of messages) {
-            let list = byPeer.get(msg.peer_id);
-            if(!list) {
-              list = [];
-              byPeer.set(msg.peer_id, list);
-            }
-            list.push(msg);
-          }
-
-          const peerRecency = [];
-          for(const [peerId, list] of byPeer.entries()) {
-            let maxUpdated = 0;
-            let maxDate = 0;
-            for(const m of list) {
-              if(m.updated_at > maxUpdated) maxUpdated = m.updated_at;
-              if(m.date > maxDate) maxDate = m.date;
-            }
-            peerRecency.push({peerId, maxUpdated, maxDate, list});
-          }
-
-          peerRecency.sort((a, b) => (b.maxUpdated - a.maxUpdated) || (b.maxDate - a.maxDate));
-
-          const keysToDelete = [];
-          for(let i = 0; i < peerRecency.length; ++i) {
-            const entry = peerRecency[i];
-            if(i >= limits.maxMessageChats) {
-              for(const m of entry.list) {
-                keysToDelete.push(m.key);
-              }
-            } else if(entry.list.length > limits.maxMessagesPerChat) {
-              entry.list.sort((a, b) => (b.date - a.date) || (Number(b.mid) - Number(a.mid)));
-              for(let j = limits.maxMessagesPerChat; j < entry.list.length; ++j) {
-                keysToDelete.push(entry.list[j].key);
-              }
-            }
-          }
-
-          if(keysToDelete.length) {
-            await this.deleteMany('messages', keysToDelete);
-            prunedMessages = keysToDelete.length;
-          }
+        const keysToDelete = selectMessageKeysToPrune(messages, limits);
+        if(keysToDelete.length) {
+          await this.deleteMany('messages', keysToDelete);
+          prunedMessages = keysToDelete.length;
         }
       }
     }

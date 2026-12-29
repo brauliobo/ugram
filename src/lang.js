@@ -5467,6 +5467,18 @@ const lang = {
     'SavedMusic': 'Saved Music',
     'ShowMore': 'Show more',
     'StarGift': 'Gift',
-    'StarsTopUp': 'Top Up Stars'
+    'StarsTopUp': 'Top Up Stars',
+    'Ugram.Offline.UsingLocalHistory': 'Offline — using local history',
+    'Ugram.Offline.SearchingLocalHistory': 'Offline — searching local history',
+    'Ugram.Offline.WaitingToSend': '%s waiting to send',
+    'Ugram.Offline.FailedToSend': '%s failed to send',
+    'Ugram.Offline.SyncRecentChats': 'Sync recent chats for offline search & reading',
+    'Ugram.Offline.SyncNow': 'Sync Now',
+    'Ugram.Offline.SyncingNow': 'Syncing…',
+    'Ugram.Offline.SyncProgress': 'Syncing %s of %s recent chats…',
+    'Ugram.Offline.SyncedCount': '%s chats synced for offline access',
+    'Ugram.Offline.SyncReady': 'Syncs recent chats automatically when idle',
+    'Ugram.Offline.SyncDisabled': 'Background offline sync is paused',
+    'Ugram.Offline.SyncStarted': 'Syncing recent chats for offline access'
 };
 export default lang;

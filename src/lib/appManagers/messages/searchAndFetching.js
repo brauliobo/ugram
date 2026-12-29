@@ -9,7 +9,16 @@ import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import getHistoryStorageKey, {getSearchStorageFilterKey} from '@appManagers/utils/messages/getHistoryStorageKey';
 import getSearchType from '@appManagers/utils/messages/getSearchType';
 import callbackifyAll from '@helpers/callbackifyAll';
+import makeError from '@helpers/makeError';
 import {HistoryType, GLOBAL_HISTORY_PEER_ID, processLocalPtsUpdate} from '@appManagers/messages/shared';
+import {getLocalCacheDb} from '@/ugram/storage/localCacheDb';
+import {readCachedMessagesPage} from '@/ugram/storage/localCacheHydrator';
+import {
+  buildLocalCalendarResult,
+  computeSearchCountersFromMessages,
+  isOfflineError,
+  matchesLocalSearch
+} from '@/ugram/storage/offlineSearch';
 
 function invokeScheduledMessagesAction(manager, method, peerId, mids) {
   mids = (mids || []).filter((mid) => mid !== undefined && mid !== null);
@@ -68,6 +77,58 @@ export class MessagesSearchAndFetchingMixin {
       return searchStorage;
   }
 
+  async collectLocalPeerMessages(peerId, threadId) {
+      const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : 1;
+      const [cachedMessages, preservedMessages] = await Promise.all([
+          readCachedMessagesPage({accountNumber, peerId, threadId, limit: 2000}).catch(() => []),
+          this.appUgramManager?.getPreservedMessages?.(peerId).catch(() => []) ?? Promise.resolve([])
+      ]);
+      const byMid = new Map();
+      const storage = this.getHistoryMessagesStorage?.(peerId);
+      if(storage) {
+          for(const msg of storage.values()) {
+              if(msg && msg._ !== 'messageEmpty') {
+                  byMid.set(msg.mid ?? msg.id, msg);
+              }
+          }
+      }
+      for(const msg of cachedMessages) {
+          const mid = msg?.mid ?? msg?.id;
+          if(mid !== undefined && !byMid.has(mid)) {
+              byMid.set(mid, msg);
+          }
+      }
+      for(const msg of preservedMessages) {
+          const mid = msg?.mid ?? msg?.id;
+          if(mid !== undefined && !byMid.has(mid)) {
+              byMid.set(mid, msg);
+          }
+      }
+      return Array.from(byMid.values());
+  }
+
+  async computeLocalSearchCounters(peerId, filters, threadId) {
+      const messages = await this.collectLocalPeerMessages(peerId, threadId);
+      const isForum = !!this.appPeersManager?.isForum?.(peerId);
+      const isBotforum = !!this.appPeersManager?.isBotforum?.(peerId);
+      return computeSearchCountersFromMessages(messages, filters, {threadId, isForum, isBotforum});
+  }
+
+  async computeLocalSearchCalendar({peerId, filter, offsetDate = 0, threadId, savedPeerId}) {
+      const effectiveThreadId = savedPeerId || threadId;
+      const messages = await this.collectLocalPeerMessages(peerId, effectiveThreadId);
+      const isForum = !!this.appPeersManager?.isForum?.(peerId);
+      const isBotforum = !!this.appPeersManager?.isBotforum?.(peerId);
+      const matched = messages.filter((msg) => matchesLocalSearch(msg, {
+          peerId,
+          threadId: effectiveThreadId,
+          inputFilter: filter,
+          isForum,
+          isBotforum
+      }));
+      return buildLocalCalendarResult(matched, {offsetDate});
+  }
+
   async getSearchCounters(peerId, filters, canCache = true, threadId) {
       peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
       if(await this.appPeersManager.isPeerRestricted(peerId)) {
@@ -80,6 +141,9 @@ export class MessagesSearchAndFetchingMixin {
               };
           }));
       }
+      if(this.apiManager?.isOffline?.()) {
+          return this.computeLocalSearchCounters(peerId, filters, threadId);
+      }
       const historyType = this.getHistoryType(peerId, {threadId});
       const migration = this.getMigration(peerId);
       const method = 'messages.getSearchCounters';
@@ -89,23 +153,32 @@ export class MessagesSearchAndFetchingMixin {
           filters,
           top_msg_id: threadId && historyType !== HistoryType.Saved ? getServerMessageId(threadId) : undefined,
           saved_peer_id: historyType === HistoryType.Saved ? this.appPeersManager.getInputPeerById(threadId) : undefined
-      }, {cacheSeconds: 60e3});
+      }, {cacheSeconds: 60e3, failIfOffline: true});
+      const onError = (error) => {
+          if(isOfflineError(error)) {
+              return this.computeLocalSearchCounters(peerId, filters, threadId);
+          }
+          throw error;
+      };
       if(migration) {
           const legacyResult = func(method, {
               peer: this.appPeersManager.getInputPeerById(migration.prev),
               filters
-          });
+          }, {failIfOffline: true});
           return Promise.all([result, legacyResult]).then(([searchCounters, legacySearchCounters]) => {
               const out = searchCounters.map((searchCounter, idx) => {
                   return Object.assign(Object.assign({}, searchCounter), {count: searchCounter.count + legacySearchCounters[idx].count});
               });
               return out;
-          });
+          }, onError);
       }
-      return result;
+      return result.catch(onError);
   }
 
   getSearchResultsCalendar({peerId, filter = {_: 'inputMessagesFilterEmpty'}, offsetId = 0, offsetDate = 0, threadId, savedPeerId}) {
+      if(this.apiManager?.isOffline?.()) {
+          return this.computeLocalSearchCalendar({peerId, filter, offsetDate, threadId, savedPeerId});
+      }
       return this.apiManager.invokeApiSingleProcess({
           method: 'messages.getSearchResultsCalendar',
           params: {
@@ -115,10 +188,17 @@ export class MessagesSearchAndFetchingMixin {
               offset_id: getServerMessageId(offsetId),
               offset_date: offsetDate
           },
+          options: {failIfOffline: true},
           processResult: (result) => {
               this.appPeersManager.saveApiPeers(result);
               this.saveMessages(result.messages);
               return result;
+          },
+          processError: (error) => {
+              if(isOfflineError(error)) {
+                  return this.computeLocalSearchCalendar({peerId, filter, offsetDate, threadId, savedPeerId});
+              }
+              throw error;
           }
       });
   }
@@ -174,12 +254,12 @@ export class MessagesSearchAndFetchingMixin {
                   promise = this.apiManager.invokeApiSingle('channels.getMessages', {
                       channel: this.appChatsManager.getChannelInput(channelId),
                       id: msgIds
-                  });
+                  }, {failIfOffline: true});
               }
               else {
                   promise = this.apiManager.invokeApiSingle('messages.getMessages', {
                       id: msgIds
-                  });
+                  }, {failIfOffline: true});
               }
               const after = promise.then((getMessagesResult) => {
                   assumeType(getMessagesResult);
@@ -202,6 +282,10 @@ export class MessagesSearchAndFetchingMixin {
                           promise.resolve(this.generateEmptyMessage(mid));
                       }
                   }
+              }, (error) => {
+                  for(const [, promise] of map) {
+                      promise.reject(error);
+                  }
               }).finally(() => {
                   this.rootScope.dispatchEvent('messages_downloaded', {peerId, mids});
               });
@@ -217,6 +301,7 @@ export class MessagesSearchAndFetchingMixin {
   }
 
   reloadMessage(peerId, mid, overwrite) {
+      const originalPeerId = peerId;
       let message = this.getMessageByPeer(peerId, mid);
       if(this.isEphemeralMessage(message) || this.isEphemeralMessageId(mid)) {
           this.rootScope.dispatchEvent('messages_downloaded', {peerId, mids: [mid]});
@@ -226,11 +311,16 @@ export class MessagesSearchAndFetchingMixin {
           peerId = GLOBAL_HISTORY_PEER_ID;
       }
       message = this.getMessageByPeer(peerId, mid);
-      if(this.deletedMessages.has(`${peerId}_${mid}`) || (message && !overwrite)) {
+      if(this.deletedMessages.has(`${peerId}_${mid}`) || (message && (!overwrite || this.apiManager?.isOffline?.()))) {
           this.rootScope.dispatchEvent('messages_downloaded', {peerId, mids: [mid]});
           return message;
       }
-      else {
+      const enqueueNetworkFetch = () => {
+          if(this.apiManager?.isOffline?.()) {
+              const err = makeError('OFFLINE');
+              err.handled = true;
+              return Promise.reject(err);
+          }
           let map = this.needSingleMessages.get(peerId);
           if(!map) {
               this.needSingleMessages.set(peerId, map = new Map());
@@ -243,7 +333,36 @@ export class MessagesSearchAndFetchingMixin {
           map.set(mid, promise);
           this.fetchSingleMessages();
           return promise;
-      }
+      };
+      const lookupLocal = async() => {
+          const isOffline = !!this.apiManager?.isOffline?.();
+          if(!overwrite || isOffline) {
+              try {
+                  const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : 1;
+                  const db = getLocalCacheDb(accountNumber);
+                  await db.ensureSchemaVersion();
+                  const cachedRow = (await db.get('messages', `${originalPeerId}:${mid}`)) ||
+                      (peerId !== originalPeerId ? await db.get('messages', `${peerId}:${mid}`) : undefined);
+                  if(cachedRow?.payload) {
+                      const storage = this.getHistoryMessagesStorage(cachedRow.payload.peerId ?? originalPeerId);
+                      this.setMessageToStorage(storage, cachedRow.payload);
+                      this.rootScope.dispatchEvent('messages_downloaded', {peerId, mids: [mid]});
+                      return cachedRow.payload;
+                  }
+              } catch(_err) {}
+              try {
+                  const preserved = await this.appUgramManager?.getPreservedMessage?.(originalPeerId, mid);
+                  if(preserved) {
+                      const storage = this.getHistoryMessagesStorage(preserved.peerId ?? originalPeerId);
+                      this.setMessageToStorage(storage, preserved);
+                      this.rootScope.dispatchEvent('messages_downloaded', {peerId, mids: [mid]});
+                      return preserved;
+                  }
+              } catch(_err) {}
+          }
+          return enqueueNetworkFetch();
+      };
+      return lookupLocal();
   }
 
   reloadMessages(peerId, mid, overwrite) {

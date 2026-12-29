@@ -13,6 +13,7 @@ import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import getDialogThreadId from '@appManagers/utils/dialogs/getDialogThreadId';
 import {extractPinnedOrderFromDialogs} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import {FilterType, GLOBAL_FOLDER_ID} from '@lib/storages/dialogs/shared';
+import {isOfflineError} from '@/ugram/storage/offlineSearch';
 
 export const crudAndQueryMethods = {
   indexMyDialog() {
@@ -44,7 +45,7 @@ export const crudAndQueryMethods = {
         ignoreOffsetDate: true
       });
       const message = this.appMessagesManager.getMessageByPeer(dialog.peerId, dialog.top_message);
-      if(!message) {
+      if(!message && !this.apiManager?.isOffline?.()) {
         this.appMessagesManager.reloadConversation(dialog.peerId);
       }
     }
@@ -60,6 +61,7 @@ export const crudAndQueryMethods = {
       const forumTopics = this.getForumTopicsCache(peerId);
       forumTopics.topics.set(key, dialog);
       this.mirrorDialogList('topics', `${peerId}_${key}`, dialog);
+      this.persistForumTopicsToLocalCache?.(peerId, [dialog]);
     } else if(isSavedDialog(dialog)) {
       this.savedDialogs[key] = dialog;
       this.mirrorDialogList('saved', '' + key, dialog);
@@ -233,6 +235,19 @@ export const crudAndQueryMethods = {
         }
       }
     });
+    if(isForum) {
+      const persistedTopics = [];
+      for(const cache of updatedDialogs.values()) {
+        if(cache.topics) {
+          for(const topic of cache.topics.values()) {
+            persistedTopics.push(topic);
+          }
+        }
+      }
+      if(persistedTopics.length) {
+        this.persistForumTopicsToLocalCache?.(peerId, persistedTopics);
+      }
+    }
     if(updatedDialogs.size) {
       this.flushMirroredDialogs();
       this.rootScope.dispatchEvent('dialogs_multiupdate', updatedDialogs);
@@ -517,6 +532,9 @@ export const crudAndQueryMethods = {
     if(this.isVirtualFilter(filterId) || REAL_FOLDERS.has(filterId)) {
       return;
     }
+    if(this.apiManager?.isOffline?.()) {
+      return;
+    }
     const promises = [];
     const fillContactsResult = this.appUsersManager.fillContacts();
     if(!fillContactsResult.cached) {
@@ -555,6 +573,13 @@ export const crudAndQueryMethods = {
     const isForum = this.isFilterIdForForum(filterId);
     const isBotforum = this.appPeersManager.isBotforum(filterId);
     const isVirtualFilter = this.isVirtualFilter(filterId);
+    const isOffline = !!this.apiManager?.isOffline?.();
+    if((isForum || isBotforum) && typeof this.hydrateForumTopicsFromLocalCache === 'function') {
+      const topicsCache = this.getForumTopicsCache(filterId);
+      if(!topicsCache.localHydrated && !topicsCache.topics.size) {
+        return this.hydrateForumTopicsFromLocalCache(filterId).then(() => this.getDialogs(options));
+      }
+    }
     const preparePromise = this.prepareFolderForFilter(filterId);
     if(preparePromise) {
       return preparePromise.then(() => {
@@ -605,14 +630,17 @@ export const crudAndQueryMethods = {
     let offset = this.getOffsetByIndex(curDialogStorage, offsetIndex, indexKey);
     const loadedAll = this.isDialogsLoaded(realFolderId);
     const isEnoughDialogs = curDialogStorage.length >= (offset + limit);
-    if((isServerSearchSupported ? false : query) || loadedAll || isEnoughDialogs || forceLocal) {
+    const buildLocalDialogsResult = () => {
       const dialogs = curDialogStorage.slice(offset, offset + limit);
       return {
         dialogs,
-        count: loadedAll ? curDialogStorage.length : this.getFolder(filterId).count,
+        count: (loadedAll || isOffline) ? curDialogStorage.length : this.getFolder(filterId).count,
         isTopEnd: curDialogStorage.length && ((dialogs[0] && dialogs[0] === curDialogStorage[0]) || this.getDialogIndex(curDialogStorage[0], indexKey) < offsetIndex),
-        isEnd: ((isServerSearchSupported ? false : query) || loadedAll) && (offset + limit) >= curDialogStorage.length
+        isEnd: ((isServerSearchSupported && !isOffline ? false : query) || loadedAll || isOffline) && (offset + limit) >= curDialogStorage.length
       };
+    };
+    if((isServerSearchSupported && !isOffline ? false : query) || loadedAll || isEnoughDialogs || forceLocal || isOffline) {
+      return buildLocalDialogsResult();
     }
     return this.appMessagesManager.getTopMessages({
       limit,
@@ -637,19 +665,28 @@ export const crudAndQueryMethods = {
         isTopEnd: curDialogStorage.length && ((dialogs[0] && dialogs[0] === curDialogStorage[0]) || this.getDialogIndex(curDialogStorage[0], indexKey) < offsetIndex),
         isEnd: result.isEnd && curDialogStorage[curDialogStorage.length - 1] === dialogs[dialogs.length - 1]
       };
+    }, (error) => {
+      if(isOfflineError(error)) {
+        return buildLocalDialogsResult();
+      }
+      throw error;
     });
   },
 
   async searchFolderDialogs(query, folderId, limit = 20) {
+    const isOffline = !!this.apiManager?.isOffline?.();
     const loadedAll = this.isDialogsLoaded(folderId);
     const [{dialogs}, serverPeerIds] = await Promise.all([
-      this.getDialogs({query, filterId: folderId, limit}),
-      loadedAll ? [] : this.appUsersManager.searchContacts(query, limit).then(
+      this.getDialogs({query, filterId: folderId, limit, forceLocal: isOffline || undefined}),
+      (loadedAll || isOffline) ? [] : this.appUsersManager.searchContacts(query, limit).then(
         ({my_results}) => my_results,
         () => []
       )
     ]);
     const peerIds = new Set(dialogs.map((dialog) => dialog.peerId));
+    if(isOffline || !serverPeerIds.length) {
+      return [...peerIds].slice(0, limit);
+    }
     // * a dialog older than the loaded part of its folder is not kept, so its folder is read off the answer
     const serverDialogs = await Promise.all(serverPeerIds.map((peerId) => {
       return this.getDialogOnly(peerId) ?? this.appMessagesManager.reloadConversation(peerId).catch(noop);
@@ -669,10 +706,16 @@ export const crudAndQueryMethods = {
     skipMigrated = true,
     keepPeerIds
   }) {
-    await Promise.all([
-      this.prepareFolderForFilter(filterId),
-      this.appMessagesManager.fillConversations()
-    ]);
+    if(!this.apiManager?.isOffline?.()) {
+      await Promise.all([
+        this.prepareFolderForFilter(filterId),
+        this.appMessagesManager.fillConversations()
+      ]).catch((error) => {
+        if(!isOfflineError(error)) {
+          throw error;
+        }
+      });
+    }
     const {unreadPeerIds} = this.getFolder(filterId);
     const kept = new Set(keepPeerIds);
     const unreadDialogs = this.getFolderDialogs(filterId, skipMigrated).filter((dialog) => {

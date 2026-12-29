@@ -48,7 +48,9 @@ function createAutomationEngine({
   now = () => Date.now(),
   albumDebounceMs = DEFAULT_ALBUM_DEBOUNCE_MS,
   clipboardPollMs = DEFAULT_CLIPBOARD_POLL_MS,
-  telegramRpcTimeoutMs = DEFAULT_TELEGRAM_RPC_TIMEOUT_MS
+  telegramRpcTimeoutMs = DEFAULT_TELEGRAM_RPC_TIMEOUT_MS,
+  isOnline = null,
+  initialOnline = true
 } = {}) {
   const store = loadStore(storePath, now);
   const pendingTelegramRpcs = new Map();
@@ -235,14 +237,20 @@ function createAutomationEngine({
     emitStateChange,
     getState,
     requestTelegramRuntime,
-    handleEvent: executor.handleEvent
+    handleEvent: executor.handleEvent,
+    isOnline,
+    initialOnline
   });
 
   const {
     cancelPendingJob,
     flushPendingJobForward,
+    getDeferredForwardJobIds,
     handleTelegramIncoming,
-    pruneExpiredPendingJobs
+    isTelegramOnline,
+    pruneExpiredPendingJobs,
+    resumeDeferredForwards,
+    setTelegramOnline
   } = pendingJobHandlers;
   const {executeRuleForEvent, handleEvent} = executor;
 
@@ -625,15 +633,19 @@ function createAutomationEngine({
     deleteRun,
     destroy,
     flushPendingJobForward,
+    getDeferredForwardJobIds,
     getState,
     handleEvent,
     handleTelegramIncoming,
+    isTelegramOnline,
     listTelegramPeers,
     openTelegramChat,
     pruneExpiredPendingJobs,
     pruneRuns,
+    resumeDeferredForwards,
     saveRule,
     setMasterEnabled,
+    setTelegramOnline,
     testRule,
     toggleRule,
     triggerManual

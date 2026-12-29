@@ -33,6 +33,12 @@ import {MessagesReadAndMentionsMixin} from '@appManagers/messages/readAndMention
 import {MessagesSearchAndFetchingMixin} from '@appManagers/messages/searchAndFetching';
 import {MessagesThreadsAndTopicsMixin} from '@appManagers/messages/threadsAndTopics';
 import {MessagesFeaturesAndActionsMixin} from '@appManagers/messages/featuresAndActions';
+import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
+import {
+  getOfflineOutbox,
+  isTransportOffline,
+  MESSAGE_SEND_KINDS
+} from '@/ugram/storage/offlineOutbox';
 
 export {SUGGESTED_POST_MIN_THRESHOLD_SECONDS, HistoryType} from '@appManagers/messages/shared';
 
@@ -336,11 +342,268 @@ export class AppMessagesManager extends AppManager {
           debounce: true,
           processBatch: this.processChecklistBatch
       });
+      this.offlineOutbox = this.getOfflineOutbox();
+      this.rootScope.addEventListener('state_synchronized', () => {
+          void this.flushOfflineOutbox();
+      });
+      this.rootScope.addEventListener('connection_status_change', (status) => {
+          if(status &&
+              status.status === ConnectionStatus.Connected &&
+              (!this.apiManager?.baseDcId || !status.dcId || status.dcId === this.apiManager.baseDcId)) {
+              void this.flushOfflineOutbox();
+          }
+      });
       return this.appStateManager.getState().then((state) => {
           if(state.maxSeenMsgId) {
               this.maxSeenId = state.maxSeenMsgId;
           }
+          this.offlineOutboxReadyPromise = this.rehydrateOfflineOutbox().catch((err) => {
+              this.log.error('rehydrateOfflineOutbox error:', err);
+          });
       });
+  }
+
+  isOffline() {
+      return isTransportOffline(this.apiManager, this.rootScope);
+  }
+
+  getOfflineOutbox() {
+      if(!this.offlineOutbox) {
+          this.offlineOutbox = getOfflineOutbox(this.getAccountNumber?.() || 1, {
+              rootScope: this.rootScope
+          });
+      }
+      else if(this.rootScope) {
+          this.offlineOutbox.setRootScope(this.rootScope);
+      }
+      return this.offlineOutbox;
+  }
+
+  hasOfflineOutboxPendingSend(peerId, tempMid) {
+      return !!(this.offlineOutbox && this.offlineOutbox.findPendingSend(peerId, tempMid));
+  }
+
+  async rehydrateOfflineOutbox() {
+      const outbox = this.getOfflineOutbox();
+      await outbox.init();
+      const items = outbox.list();
+      for(const op of items) {
+          if(!MESSAGE_SEND_KINDS.has(op.kind)) {
+              continue;
+          }
+          if(op.kind === 'forward_messages' && Array.isArray(op.payload?.messageSnapshots)) {
+              const snapshots = op.payload.messageSnapshots;
+              const randomIds = op.payload.randomIds || [];
+              const tempMids = op.payload.tempMids || [];
+              for(let i = 0; i < snapshots.length; ++i) {
+                  await this.rehydrateOfflineOutgoingMessage(op, snapshots[i], randomIds[i] ?? snapshots[i]?.random_id, tempMids[i] ?? snapshots[i]?.id);
+              }
+          }
+          else if(op.payload?.messageSnapshot) {
+              await this.rehydrateOfflineOutgoingMessage(op, op.payload.messageSnapshot, op.randomId ?? op.payload.randomId, op.tempMid ?? op.payload.tempMid);
+          }
+      }
+      if(!this.isOffline() && outbox.getPendingCount() > 0) {
+          void this.flushOfflineOutbox();
+      }
+  }
+
+  async rehydrateOfflineOutgoingMessage(op, snapshot, randomId, tempMid) {
+      if(!snapshot || tempMid === undefined || tempMid === null) {
+          return;
+      }
+      const peerId = op.peerId ?? snapshot.peerId;
+      if(peerId === undefined || peerId === null) {
+          return;
+      }
+      const isScheduled = !!(op.payload?.isScheduled || op.payload?.options?.scheduleDate);
+      const threadId = op.threadId ?? op.payload?.options?.threadId;
+      const storage = isScheduled ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const message = Object.assign({}, snapshot, {
+          id: tempMid,
+          mid: tempMid,
+          peerId,
+          random_id: randomId,
+          pending: true,
+          offlineOutboxId: op.id,
+          pFlags: Object.assign({}, snapshot.pFlags, {is_outgoing: true})
+      });
+      if(op.status === 'failed' && op.error) {
+          message.error = op.error;
+      }
+      message.storageKey = storage.key;
+
+      if(op.kind === 'send_file' && op.payload?.fileMeta?.key && this.thumbsStorage && message.media) {
+          const blob = await this.getOfflineOutbox().attachments.get(op.payload.fileMeta.key);
+          if(blob) {
+              if(message.media._ === 'messageMediaPhoto' && message.media.photo) {
+                  const fullSize = message.media.photo.sizes?.[message.media.photo.sizes.length - 1];
+                  if(fullSize?.type) {
+                      this.thumbsStorage.setCacheContextBlob(message.media.photo, fullSize.type, blob, blob.size, undefined, true);
+                  }
+                  if(this.appPhotosManager?.savePhoto) {
+                      message.media.photo = this.appPhotosManager.savePhoto(message.media.photo);
+                  }
+              }
+              else if(message.media._ === 'messageMediaDocument' && message.media.document) {
+                  this.thumbsStorage.setCacheContextBlob(message.media.document, undefined, blob, blob.size, undefined, true);
+                  if(this.appDocsManager?.saveDoc) {
+                      message.media.document = this.appDocsManager.saveDoc(message.media.document);
+                  }
+              }
+          }
+      }
+
+      if(!this.tempMids[peerId] || tempMid > this.tempMids[peerId]) {
+          this.tempMids[peerId] = tempMid;
+      }
+      this.saveMessages([message], {storage, isScheduled: isScheduled || undefined, isOutgoing: true});
+      if(!isScheduled) {
+          const storages = [
+              this.getHistoryStorage(peerId),
+              threadId ? this.getHistoryStorage(peerId, threadId) : undefined
+          ].filter(Boolean);
+          for(const historyStorage of storages) {
+              if(!historyStorage.history.findSlice(tempMid)) {
+                  historyStorage.history.unshift(tempMid);
+              }
+          }
+          const dialog = this.getDialogOnly(peerId);
+          if(dialog && (!dialog.top_message || tempMid > dialog.top_message)) {
+              this.setDialogTopMessage(message, dialog);
+          }
+          this.pendingTopMsgs[peerId] = tempMid;
+          if(threadId) {
+              this.pendingTopMsgs[`${peerId}_${threadId}`] = tempMid;
+          }
+      }
+      if(randomId !== undefined && randomId !== null) {
+          this.pendingByRandomId[randomId] = {
+              peerId,
+              tempId: tempMid,
+              threadId,
+              storage,
+              sequential: true
+          };
+      }
+  }
+
+  async flushOfflineOutbox() {
+      if(this.offlineOutboxReadyPromise) {
+          await this.offlineOutboxReadyPromise.catch(() => {});
+      }
+      if(this.isOffline()) {
+          return {succeeded: 0, failed: 0, remaining: this.getOfflineOutbox().getPendingCount()};
+      }
+      const outbox = this.getOfflineOutbox();
+      return await outbox.flush(
+          (item) => this.executeOfflineOutboxItem(item),
+          {
+              shouldContinue: () => !this.isOffline(),
+              onPermanentError: (item, err) => this.handleOfflineOutboxPermanentError(item, err)
+          }
+      );
+  }
+
+  async executeOfflineOutboxItem(item) {
+      switch(item.kind) {
+          case 'send_text':
+              return await this.replayOfflineSendText(item);
+          case 'send_other':
+              return await this.replayOfflineSendOther(item);
+          case 'send_file':
+              return await this.replayOfflineSendFile(item);
+          case 'forward_messages':
+              return await this.replayOfflineForwardMessages(item);
+          case 'edit_message':
+              return await this.replayOfflineEditMessage(item);
+          case 'delete_messages':
+              return await this.replayOfflineDeleteMessages(item);
+          case 'read_history':
+              return await this.replayOfflineReadHistory(item);
+          case 'mark_unread':
+              return await this.replayOfflineMarkDialogUnread(item);
+          case 'toggle_pin_dialog':
+              return await this.replayOfflineTogglePinDialog(item);
+          case 'archive_peer':
+              return await this.replayOfflineArchivePeer(item);
+          case 'mute_peer':
+              return await this.appNotificationsManager.replayOfflineMutePeer(item);
+          case 'send_reaction':
+              return await this.appReactionsManager.replayOfflineSendReaction(item);
+          case 'sync_draft':
+              return await this.appDraftsManager.replayOfflineSyncDraft(item);
+          default:
+              this.log?.warn?.('Unknown offline outbox kind:', item.kind);
+      }
+  }
+
+  getOutboxPendingMessages(item) {
+      const peerId = item.peerId;
+      const isScheduled = !!(item.payload?.isScheduled || item.payload?.options?.scheduleDate);
+      const storage = isScheduled ? this.getScheduledMessagesStorage(peerId) : this.getHistoryMessagesStorage(peerId);
+      const tempMids = Array.isArray(item.payload?.tempMids) ?
+          item.payload.tempMids :
+          (item.tempMid !== undefined ? [item.tempMid] : []);
+      return tempMids
+          .map((mid) => this.getMessageFromStorage(storage, mid))
+          .filter(Boolean);
+  }
+
+  handleOfflineOutboxPermanentError(item, err) {
+      if(MESSAGE_SEND_KINDS.has(item.kind)) {
+          const messages = this.getOutboxPendingMessages(item);
+          if(messages.length) {
+              this.onMessagesSendError(messages, err);
+              this.rootScope.dispatchEvent('messages_pending');
+          }
+      }
+      else if(item.kind === 'edit_message' && item.payload?.originalMessage && err?.type !== 'MESSAGE_NOT_MODIFIED') {
+          this.runTempUpdateForMessageEdit(item.payload.originalMessage);
+      }
+  }
+
+  async getOfflineOutboxState() {
+      const outbox = this.getOfflineOutbox();
+      await outbox.init();
+      return outbox.getState();
+  }
+
+  async retryOfflineOutboxItem(id) {
+      const outbox = this.getOfflineOutbox();
+      const resetItems = await outbox.retryFailed(id);
+      for(const item of resetItems) {
+          if(MESSAGE_SEND_KINDS.has(item.kind)) {
+              const messages = this.getOutboxPendingMessages(item);
+              if(messages.length) {
+                  this.onMessagesSendError(messages, undefined);
+              }
+          }
+      }
+      if(!this.isOffline() && resetItems.length) {
+          await this.flushOfflineOutbox();
+      }
+      return outbox.getState();
+  }
+
+  async discardOfflineOutboxItem(id) {
+      const outbox = this.getOfflineOutbox();
+      const removed = await outbox.remove(id);
+      if(!removed) {
+          return outbox.getState();
+      }
+      if(MESSAGE_SEND_KINDS.has(removed.kind)) {
+          const randomIds = Array.isArray(removed.payload?.randomIds) ?
+              removed.payload.randomIds :
+              (removed.randomId !== undefined ? [removed.randomId] : []);
+          for(const randomId of randomIds) {
+              this.cancelPendingMessage(randomId);
+          }
+      }
+      else if(removed.kind === 'edit_message' && removed.payload?.originalMessage) {
+          this.runTempUpdateForMessageEdit(removed.payload.originalMessage);
+      }
+      return outbox.getState();
   }
 }
 

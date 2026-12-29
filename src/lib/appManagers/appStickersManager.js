@@ -162,30 +162,32 @@ export class AppStickersManager extends AppManager {
     }
     canUseStickerSetCache(set, useCache) {
         var _a;
-        return set && ((_a = set.documents) === null || _a === void 0 ? void 0 : _a.length) && ((Date.now() - set.refreshTime) < CACHE_TIME || useCache);
+        const isOffline = !!this.apiManager?.isOffline?.();
+        return set && ((_a = set.documents) === null || _a === void 0 ? void 0 : _a.length) && ((Date.now() - set.refreshTime) < CACHE_TIME || useCache || isOffline);
     }
     getStickerSet(set, params = {}) {
-        if (typeof (set) === 'string') {
+        if(typeof (set) === 'string') {
             set = this.names[set] || getStickerSetInputByShortName(set);
         }
         const cacheKey = this.getCacheKey(set);
-        if (this.getStickerSetPromises[cacheKey]) {
+        if(this.getStickerSetPromises[cacheKey]) {
             return this.getStickerSetPromises[cacheKey];
         }
-        if (!params.overwrite) {
+        const isOffline = !!this.apiManager?.isOffline?.();
+        if(!params.overwrite || isOffline) {
             const cachedSet = this.storage.getFromCache(cacheKey);
-            if (this.canUseStickerSetCache(cachedSet, params.useCache)) {
+            if(this.canUseStickerSetCache(cachedSet, params.useCache)) {
                 return cachedSet;
             }
         }
         const promise = this.getStickerSetPromises[cacheKey] = new Promise(async(resolve) => {
-            if (!params.overwrite) {
+            if(!params.overwrite || this.apiManager?.isOffline?.()) {
                 const cachedSet = await this.storage.get(cacheKey);
-                if (this.canUseStickerSetCache(cachedSet, params.useCache)) {
+                if(this.canUseStickerSetCache(cachedSet, params.useCache)) {
                     delete cachedSet.documents.saved;
                     this.saveStickerSetLocal(cachedSet);
                     resolve(cachedSet);
-                    if (this.getStickerSetPromises[cacheKey] === promise) {
+                    if(this.getStickerSetPromises[cacheKey] === promise) {
                         delete this.getStickerSetPromises[cacheKey];
                     }
                     return;
@@ -195,14 +197,13 @@ export class AppStickersManager extends AppManager {
                 const stickerSet = await this.apiManager.invokeApi('messages.getStickerSet', {
                     stickerset: set,
                     hash: 0
-                });
+                }, {failIfOffline: true});
                 this.saveStickerSet(stickerSet, cacheKey);
                 resolve(stickerSet);
-            }
-            catch (err) {
+            } catch(err) {
                 resolve(null);
             }
-            if (this.getStickerSetPromises[cacheKey] === promise) {
+            if(this.getStickerSetPromises[cacheKey] === promise) {
                 delete this.getStickerSetPromises[cacheKey];
             }
         });
@@ -585,15 +586,37 @@ export class AppStickersManager extends AppManager {
         }
         return res.sets.concat(foundSaved);
     }
+    getCachedInstalledStickerSets(emojis = false) {
+        const cache = this.storage?.getCache?.() || {};
+        const sets = [];
+        for(const key in cache) {
+            const item = cache[key];
+            if(!item?.set?.installed_date) continue;
+            if(!!item.set.pFlags?.emojis === emojis) {
+                sets.push(item.set);
+            }
+        }
+        return {_: 'messages.allStickers', hash: 0, sets};
+    }
     getAllStickers() {
+        if(this.apiManager?.isOffline?.()) {
+            const cachedHash = this.apiManager.hashes?.['messages.getAllStickers']?.['{}']?.result;
+            return Promise.resolve(cachedHash || this.getCachedInstalledStickerSets(false));
+        }
         return this.apiManager.invokeApiHashable({
             method: 'messages.getAllStickers',
+            options: {failIfOffline: true},
             processResult: this.processAllStickersResult
         });
     }
     getEmojiStickers() {
+        if(this.apiManager?.isOffline?.()) {
+            const cachedHash = this.apiManager.hashes?.['messages.getEmojiStickers']?.['{}']?.result;
+            return Promise.resolve(cachedHash || this.getCachedInstalledStickerSets(true));
+        }
         return this.apiManager.invokeApiHashable({
             method: 'messages.getEmojiStickers',
+            options: {failIfOffline: true},
             processResult: this.processAllStickersResult
         });
     }

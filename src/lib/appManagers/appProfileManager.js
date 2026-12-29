@@ -16,17 +16,92 @@ import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import {ProfileParticipantsMixin} from '@appManagers/profile/participants';
 import {ProfileActionsAndSettingsMixin} from '@appManagers/profile/actionsAndSettings';
+import {persistFullPeer, readFullPeer} from '@/ugram/storage/localCacheHydrator';
+import {isOfflineError} from '@/ugram/storage/offlineSearch';
+
+function synthesizeMinimalFullPeer(manager, peerId) {
+  const peer = manager.appPeersManager?.getPeer?.(peerId);
+  const notify_settings = {_: 'peerNotifySettings', pFlags: {}};
+  if(peerId.isUser()) {
+    return {
+      _: 'userFull',
+      id: peerId.toUserId(),
+      pFlags: {},
+      settings: {_: 'peerSettings', pFlags: {}},
+      notify_settings,
+      common_chats_count: 0,
+      about: ''
+    };
+  }
+  const chatId = peerId.toChatId();
+  if(peer?._ === 'channel' || manager.appChatsManager?.isChannel?.(chatId)) {
+    return {
+      _: 'channelFull',
+      id: chatId,
+      pFlags: {},
+      about: '',
+      participants_count: peer?.participants_count || 0,
+      notify_settings,
+      read_inbox_max_id: 0,
+      read_outbox_max_id: 0,
+      unread_count: 0,
+      chat_photo: {_: 'photoEmpty', id: 0}
+    };
+  }
+  return {
+    _: 'chatFull',
+    id: chatId,
+    pFlags: {},
+    about: '',
+    participants: {_: 'chatParticipantsForbidden', chat_id: chatId},
+    notify_settings
+  };
+}
+
+async function resolveOfflineFullPeer(manager, peerId) {
+  const accountNumber = typeof manager.getAccountNumber === 'function' ? manager.getAccountNumber() : 1;
+  const cached = await readFullPeer(peerId, {accountNumber});
+  if(cached) {
+    manager.fullExpiration[peerId] = 0;
+    if(peerId.isUser()) {
+      manager.usersFull[peerId.toUserId()] = cached;
+    } else {
+      manager.chatsFull[peerId.toChatId()] = cached;
+    }
+    return cached;
+  }
+  return synthesizeMinimalFullPeer(manager, peerId);
+}
 
 function getCachedOrRevalidateFullPeer(manager, peerId, cached, override, fetchFull) {
-  if(cached !== undefined && !override) {
-    return cacheThenRevalidate({
-      apply: () => {},
-      cached,
-      fetch: fetchFull,
-      fresh: Date.now() >= manager.fullExpiration[peerId]
-    });
+  const isOffline = !!manager.apiManager?.isOffline?.();
+  if(cached !== undefined) {
+    if(isOffline) {
+      return cached;
+    }
+    if(!override) {
+      return cacheThenRevalidate({
+        apply: () => {},
+        cached,
+        fetch: () => Promise.resolve(fetchFull()).catch((err) => {
+          if(isOfflineError(err)) {
+            return cached;
+          }
+          throw err;
+        }),
+        fresh: Date.now() >= manager.fullExpiration[peerId]
+      });
+    }
   }
-  return fetchFull();
+  if(isOffline) {
+    return resolveOfflineFullPeer(manager, peerId);
+  }
+  return Promise.resolve(fetchFull()).catch((err) => {
+    if(isOfflineError(err)) {
+      return cached !== undefined ? cached : resolveOfflineFullPeer(manager, peerId);
+    }
+    throw err;
+  });
 }
 export class AppProfileManager extends AppManager {
     constructor() {
@@ -376,6 +451,10 @@ export class AppProfileManager extends AppManager {
             }
             this.rootScope.dispatchEvent('chat_full_update', chatId);
         }
+        const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : undefined;
+        if(accountNumber) {
+            void persistFullPeer(peerId, fullPeer, {accountNumber});
+        }
         return fullPeer;
     }
     saveFullPeerResult(peerId, result) {
@@ -389,6 +468,7 @@ export class AppProfileManager extends AppManager {
             params: {
                 id: this.appUsersManager.getUserInput(id)
             },
+            options: {failIfOffline: true},
             processResult: (usersUserFull) => {
                 return this.saveFullPeerResult(peerId, usersUserFull);
             }
@@ -601,7 +681,7 @@ export class AppProfileManager extends AppManager {
             params: {
                 channel: this.appChatsManager.getChannelInput(id)
             },
-            options: { overwrite: override },
+            options: {overwrite: override, failIfOffline: true},
             processResult: (result) => {
                 if (result.full_chat._ !== 'communityFull') {
                     throw makeError('CHANNEL_INVALID');
@@ -632,6 +712,7 @@ export class AppProfileManager extends AppManager {
             params: {
                 chat_id: id
             },
+            options: {failIfOffline: true},
             processResult: (result) => {
                 return this.saveFullPeerResult(peerId, result);
             }
@@ -671,6 +752,7 @@ export class AppProfileManager extends AppManager {
             params: {
                 channel: this.appChatsManager.getChannelInput(id)
             },
+            options: {failIfOffline: true},
             processResult: (result) => {
                 return this.saveFullPeerResult(peerId, result);
             },
