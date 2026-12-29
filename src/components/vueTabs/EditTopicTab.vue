@@ -1,9 +1,10 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import ButtonIcon from '@components/buttonIcon';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createEditTopicController} from '@components/vueTabs/editTopicModel';
 
@@ -37,7 +38,6 @@ const previewStickerHost = ref(null);
 const iconsGridRef = ref(null);
 const previewMiddleware = getMiddleware();
 const gridMiddleware = getMiddleware();
-let saveButton;
 
 function t(key, args) {
   languageVersion.value;
@@ -61,15 +61,6 @@ const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((next) => {
   snapshot.value = next;
 });
-
-function updateSaveButton() {
-  if(!saveButton) {
-    return;
-  }
-  const {validation, isLoading, isSaving} = snapshot.value;
-  saveButton.classList.toggle('hide', !validation.canSave);
-  saveButton.disabled = isLoading || isSaving || !validation.canSave;
-}
 
 function isColorSelected(colorValue) {
   return !snapshot.value.iconEmojiId && snapshot.value.iconColor === colorValue;
@@ -136,7 +127,6 @@ async function renderGridIcons() {
   }
 }
 
-watch([snapshot, languageVersion], updateSaveButton, {immediate: true});
 watch(() => [snapshot.value.iconEmojiId, snapshot.value.selectedIconDoc], () => void renderPreviewSticker());
 watch(() => snapshot.value.defaultIcons, () => void renderGridIcons());
 
@@ -146,12 +136,6 @@ i18nAdapter.subscribe(() => {
 
 onMounted(() => {
   props.tab.container.classList.add('edit-topic-container');
-  saveButton = ButtonIcon('check btn-confirm blue hide', {noRipple: true});
-  saveButton.dataset.testid = 'edit-topic-save';
-  saveButton.setAttribute('aria-label', t('Save'));
-  saveButton.addEventListener('click', () => void controller.save());
-  props.tab.header.append(saveButton);
-  updateSaveButton();
   void controller.load();
 });
 
@@ -160,7 +144,6 @@ onBeforeUnmount(() => {
   controller.dispose();
   previewMiddleware.destroy();
   gridMiddleware.destroy();
-  saveButton?.remove();
   props.tab.container.classList.remove('edit-topic-container');
   lifecycle.dispose();
 });
@@ -254,6 +237,23 @@ div.edit-topic-tab(data-testid="edit-topic-tab" :aria-busy="snapshot.isLoading |
             )
               span.edit-topic-icon-tile-media(:data-topic-icon-doc-id="String(doc.id)" aria-hidden="true")
                 | {{ doc.stickerEmojiRaw || '' }}
+  DsStateBlock(
+    v-if="snapshot.isLoading"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="edit-topic-loading"
+    compact
+  )
+  DsFab.edit-topic-save(
+    icon="check"
+    :aria-label="t('Save')"
+    :visible="snapshot.validation.canSave"
+    :class="{hide: !snapshot.validation.canSave}"
+    :disabled="snapshot.isLoading || snapshot.isSaving || !snapshot.validation.canSave"
+    :busy="snapshot.isSaving"
+    test-id="edit-topic-save"
+    @click="controller.save()"
+  )
 </template>
 
 <style scoped>

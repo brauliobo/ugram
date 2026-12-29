@@ -2,6 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import rootScope from '@lib/rootScope';
 import {createChatTypeController} from '@components/vueTabs/chatTypeModel';
 
@@ -32,6 +36,7 @@ const managers = {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
+const loadError = ref(false);
 const usernameInput = shallowRef();
 
 function t(key, args) {
@@ -91,16 +96,23 @@ function onChatUpdate(updatedChatId) {
   void controller.onChatUpdate(updatedChatId);
 }
 
+function load() {
+  loadError.value = false;
+  void controller.load().catch((error) => {
+    if(lifecycle.disposed) return;
+    loadError.value = true;
+    console.error('load chat type error', error);
+    notifyToast('Error.AnError');
+  });
+}
+
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'group-type-container');
   props.tab.listenerSetter?.add(rootScope)('chat_update', onChatUpdate);
   i18nAdapter.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);
-  void controller.load().catch((error) => {
-    console.error('load chat type error', error);
-    notifyToast('Error.AnError');
-  });
+  load();
 });
 
 onBeforeUnmount(() => {
@@ -149,9 +161,13 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
   .sidebar-left-section-container(v-if="snapshot.visibility === 'private' && snapshot.privateLink")
     .sidebar-left-section
       .sidebar-left-section-content
-        button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="chat-type-copy-link" @click="copyLink")
-          .row-title-row.row-row
-            .row-title {{ snapshot.privateLink }}
+        DsRow(
+          clickable
+          single-line
+          :title="snapshot.privateLink"
+          test-id="chat-type-copy-link"
+          @click="copyLink"
+        )
       .sidebar-left-section-content
         button.btn-primary.btn-transparent.danger(type="button" data-testid="chat-type-revoke-link" @click="controller.revokeLink()") {{ t('RevokeLink') }}
   .sidebar-left-section-container(v-show="snapshot.visibility === 'public'")
@@ -193,39 +209,42 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
     .sidebar-left-section
       .sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
       .sidebar-left-section-content.chat-type-usernames
-        .row.row-clickable.hover-effect.row-with-padding(
+        DsRow(
           v-for="(entry, index) in snapshot.usernames"
           :key="entry.username"
+          single-line
           role="button"
           tabindex="0"
-          :class="{'is-disabled': snapshot.busyUsername === entry.username}"
-          :data-testid="`chat-type-collectible-${entry.username}`"
+          :title="`@${entry.username}`"
+          :subtitle="usernameRowStatus(entry)"
+          :disabled="snapshot.busyUsername === entry.username"
+          :class="{'is-clickable': snapshot.busyUsername !== entry.username, 'is-disabled': snapshot.busyUsername === entry.username}"
+          :test-id="`chat-type-collectible-${entry.username}`"
           @click="onCollectibleClick(entry)"
           @keydown.enter.prevent="onCollectibleClick(entry)"
           @keydown.space.prevent="onCollectibleClick(entry)"
         )
-          .row-media.row-media-abitbigger.avatar-gradient
-            span.tgico.tgico-link(aria-hidden="true")
-          .row-row
-            .row-title @{{ entry.username }}
-            .row-subtitle {{ usernameRowStatus(entry) }}
-          .chat-type-username-order(v-if="entry.active && !entry.editable")
-            button.btn-icon(
-              type="button"
-              :disabled="index === 0"
-              :aria-label="`@${entry.username} ↑`"
-              :data-testid="`chat-type-collectible-up-${entry.username}`"
-              @click.stop="controller.moveCollectibleUsername(index, -1)"
-            )
-              span(aria-hidden="true") ↑
-            button.btn-icon(
-              type="button"
-              :disabled="index === snapshot.usernames.length - 1"
-              :aria-label="`@${entry.username} ↓`"
-              :data-testid="`chat-type-collectible-down-${entry.username}`"
-              @click.stop="controller.moveCollectibleUsername(index, 1)"
-            )
-              span(aria-hidden="true") ↓
+          template(#leading="")
+            .chat-type-username-badge.avatar-gradient
+              DsIcon(name="link" size="lg")
+          template(v-if="entry.active && !entry.editable" #trailing="")
+            .chat-type-username-order
+              button.btn-icon(
+                type="button"
+                :disabled="index === 0"
+                :aria-label="`@${entry.username} ↑`"
+                :data-testid="`chat-type-collectible-up-${entry.username}`"
+                @click.stop="controller.moveCollectibleUsername(index, -1)"
+              )
+                span(aria-hidden="true") ↑
+              button.btn-icon(
+                type="button"
+                :disabled="index === snapshot.usernames.length - 1"
+                :aria-label="`@${entry.username} ↓`"
+                :data-testid="`chat-type-collectible-down-${entry.username}`"
+                @click.stop="controller.moveCollectibleUsername(index, 1)"
+              )
+                span(aria-hidden="true") ↓
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsernamesChannelHelp') }}
   .sidebar-left-section-container(v-if="snapshot.joinToSendVisible || snapshot.joinRequestVisible")
     .sidebar-left-section
@@ -272,15 +291,32 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
               .checkbox-toggle
                 .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}
-  button.btn-circle.btn-corner.z-depth-1.chat-type-apply(
-    type="button"
-    data-testid="chat-type-apply"
+  DsStateBlock(
+    v-if="loadError"
+    kind="error"
+    :message="t('Error.AnError')"
+    :action-label="t('Retry')"
+    action-test-id="chat-type-retry"
+    test-id="chat-type-error"
+    compact
+    @action="load"
+  )
+  DsStateBlock(
+    v-else-if="!snapshot.isReady"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="chat-type-loading"
+    compact
+  )
+  DsFab.chat-type-apply(
+    icon="check"
     :aria-label="t('Save')"
-    :class="{'is-visible': snapshot.canApply, hide: !snapshot.canApply}"
-    :disabled="snapshot.isSaving"
+    :visible="snapshot.canApply"
+    :class="{hide: !snapshot.canApply}"
+    :busy="snapshot.isSaving"
+    test-id="chat-type-apply"
     @click="controller.save()"
   )
-    span.tgico.tgico-check(aria-hidden="true")
 </template>
 
 <style scoped>
@@ -308,8 +344,14 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
   font-size: var(--ds-text-sm);
 }
 
-.chat-type-usernames .row {
-  min-width: 0;
+.chat-type-username-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+  border-radius: var(--ds-radius-round);
+  color: var(--ds-color-white);
 }
 
 .chat-type-username-order {

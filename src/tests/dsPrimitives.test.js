@@ -12,6 +12,12 @@ import DsSection from '@/vue/common/DsSection.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
+import DsFab from '@/vue/common/DsFab.vue';
 
 const ROOT_DIR = process.cwd();
 const DS_PRIMITIVE_FILES = [
@@ -21,7 +27,13 @@ const DS_PRIMITIVE_FILES = [
   'src/vue/common/DsSection.vue',
   'src/vue/common/DsRow.vue',
   'src/vue/common/DsButton.vue',
-  'src/vue/common/DsStack.vue'
+  'src/vue/common/DsStack.vue',
+  'src/vue/common/DsStateBlock.vue',
+  'src/vue/common/DsSectionHeader.vue',
+  'src/vue/common/DsCheckCircle.vue',
+  'src/vue/common/DsActionMenu.vue',
+  'src/vue/common/DsTextField.vue',
+  'src/vue/common/DsFab.vue'
 ];
 
 const cleanups = [];
@@ -64,7 +76,7 @@ afterEach(() => {
 });
 
 describe('Ds* common Pure Vapor primitives', () => {
-  it('compiles all 7 Ds* primitives in Pure Vapor + Pug mode with zero hardcoded hex colors', () => {
+  it('compiles all 13 Ds* primitives in Pure Vapor + Pug mode with zero hardcoded hex colors', () => {
     for(const relPath of DS_PRIMITIVE_FILES) {
       const fullPath = resolve(ROOT_DIR, relPath);
       const source = readFileSync(fullPath, 'utf8');
@@ -349,5 +361,344 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(stack.classList.contains('is-wrap')).toBe(true);
     expect(stack.classList.contains('is-full-width')).toBe(true);
     expect(stack.querySelector('.stack-child')?.textContent).toBe('Stacked item');
+  });
+
+  it('mounts DsStateBlock across empty, loading, and error kinds with slot and action emit', async() => {
+    const onAction = vi.fn();
+    const EmptyHost = createSlotHost(
+      DsStateBlock,
+      {
+        kind: 'empty',
+        icon: 'search',
+        title: 'Nothing found',
+        message: 'Try a different query',
+        actionLabel: 'Reset',
+        actionTestId: 'state-reset',
+        testId: 'state-empty',
+        onAction
+      },
+      {
+        default: () => textNode('span', 'Extra hint', 'state-extra')
+      }
+    );
+    const {target: emptyTarget} = mountPureVapor(EmptyHost);
+    await nextTick();
+
+    const emptyRoot = emptyTarget.querySelector('[data-testid="state-empty"]');
+    expect(emptyRoot).toBeTruthy();
+    expect(emptyRoot.classList.contains('ds-state-block--empty')).toBe(true);
+    expect(emptyRoot.getAttribute('role')).toBeNull();
+    expect(emptyRoot.querySelector('.ds-icon')?.classList.contains('is-muted')).toBe(true);
+    expect(emptyRoot.querySelector('.ds-state-block__title')?.textContent).toBe('Nothing found');
+    expect(emptyRoot.querySelector('.ds-state-block__message')?.textContent).toBe('Try a different query');
+    expect(emptyRoot.querySelector('.state-extra')?.textContent).toBe('Extra hint');
+
+    const actionBtn = emptyRoot.querySelector('[data-testid="state-reset"]');
+    expect(actionBtn).toBeTruthy();
+    actionBtn.click();
+    expect(onAction).toHaveBeenCalledTimes(1);
+
+    const {target: loadingTarget} = mountPureVapor(DsStateBlock, {
+      kind: 'loading',
+      compact: true,
+      message: 'Loading items…',
+      testId: 'state-loading'
+    });
+    await nextTick();
+
+    const loadingRoot = loadingTarget.querySelector('[data-testid="state-loading"]');
+    expect(loadingRoot.classList.contains('ds-state-block--loading')).toBe(true);
+    expect(loadingRoot.classList.contains('is-compact')).toBe(true);
+    expect(loadingRoot.getAttribute('role')).toBe('status');
+    expect(loadingRoot.querySelector('.ds-state-block__message')?.textContent).toBe('Loading items…');
+
+    const {target: errorTarget} = mountPureVapor(DsStateBlock, {
+      kind: 'error',
+      icon: 'info',
+      title: 'Failed',
+      message: 'Network error',
+      testId: 'state-error'
+    });
+    await nextTick();
+
+    const errorRoot = errorTarget.querySelector('[data-testid="state-error"]');
+    expect(errorRoot.classList.contains('ds-state-block--error')).toBe(true);
+    expect(errorRoot.getAttribute('role')).toBe('alert');
+    expect(errorRoot.querySelector('.ds-icon')?.classList.contains('is-danger')).toBe(true);
+  });
+
+  it('mounts DsSectionHeader with variants, modifiers, title fallback, and trailing slot', async() => {
+    const {target: plainTarget} = mountPureVapor(DsSectionHeader, {
+      title: 'Notifications',
+      variant: 'muted',
+      uppercase: true,
+      divider: true,
+      testId: 'section-header-plain'
+    });
+    await nextTick();
+
+    const plain = plainTarget.querySelector('[data-testid="section-header-plain"]');
+    expect(plain).toBeTruthy();
+    expect(plain.classList.contains('ds-section-header--muted')).toBe(true);
+    expect(plain.classList.contains('is-uppercase')).toBe(true);
+    expect(plain.classList.contains('has-divider')).toBe(true);
+    expect(plain.querySelector('.ds-section-header__title')?.textContent.trim()).toBe('Notifications');
+    expect(plain.querySelector('.ds-section-header__trailing')).toBeNull();
+
+    const SlottedHost = createSlotHost(
+      DsSectionHeader,
+      {
+        variant: 'accent',
+        testId: 'section-header-slotted'
+      },
+      {
+        default: () => textNode('span', 'Pinned', 'custom-title'),
+        trailing: () => textNode('span', '3', 'custom-count')
+      }
+    );
+    const {target: slottedTarget} = mountPureVapor(SlottedHost);
+    await nextTick();
+
+    const slotted = slottedTarget.querySelector('[data-testid="section-header-slotted"]');
+    expect(slotted.classList.contains('ds-section-header--accent')).toBe(true);
+    expect(slotted.querySelector('.custom-title')?.textContent).toBe('Pinned');
+    expect(slotted.querySelector('.ds-section-header__trailing .custom-count')?.textContent).toBe('3');
+  });
+
+  it('mounts DsCheckCircle in unchecked, checked, disabled, and sized states', async() => {
+    const {target: uncheckedTarget} = mountPureVapor(DsCheckCircle, {
+      checked: false,
+      size: 'sm'
+    });
+    await nextTick();
+
+    const unchecked = uncheckedTarget.querySelector('.ds-check-circle');
+    expect(unchecked).toBeTruthy();
+    expect(unchecked.getAttribute('aria-hidden')).toBe('true');
+    expect(unchecked.classList.contains('ds-check-circle--sm')).toBe(true);
+    expect(unchecked.classList.contains('is-checked')).toBe(false);
+    expect(unchecked.querySelector('.ds-icon')).toBeNull();
+
+    const {target: checkedTarget} = mountPureVapor(DsCheckCircle, {
+      checked: true,
+      disabled: true,
+      size: 'lg'
+    });
+    await nextTick();
+
+    const checked = checkedTarget.querySelector('.ds-check-circle');
+    expect(checked.classList.contains('ds-check-circle--lg')).toBe(true);
+    expect(checked.classList.contains('is-checked')).toBe(true);
+    expect(checked.classList.contains('is-disabled')).toBe(true);
+    expect(checked.querySelector('.ds-icon')?.textContent.trim()).toBe(getIconContent('check'));
+  });
+
+  it('mounts DsActionMenu with item selection, disabled guard, Escape, and outside pointerdown close', async() => {
+    const {target: closedTarget} = mountPureVapor(DsActionMenu, {
+      open: false,
+      items: [{key: 'edit', label: 'Edit'}],
+      testId: 'action-menu-closed'
+    });
+    await nextTick();
+    expect(closedTarget.querySelector('[data-testid="action-menu-closed"]')).toBeNull();
+
+    const onSelect = vi.fn();
+    const onClose = vi.fn();
+    const items = [
+      {key: 'edit', label: 'Edit', icon: 'edit', active: true, testId: 'menu-item-edit'},
+      {key: 'locked', label: 'Locked', disabled: true, testId: 'menu-item-locked'},
+      {key: 'delete', label: 'Delete', icon: 'delete', danger: true, testId: 'menu-item-delete'}
+    ];
+    const {target: openTarget} = mountPureVapor(DsActionMenu, {
+      open: true,
+      items,
+      align: 'start',
+      position: 'top',
+      testId: 'action-menu-open',
+      onSelect,
+      onClose
+    });
+    await nextTick();
+
+    const menu = openTarget.querySelector('[data-testid="action-menu-open"]');
+    expect(menu).toBeTruthy();
+    expect(menu.getAttribute('role')).toBe('menu');
+    expect(menu.classList.contains('ds-action-menu--start')).toBe(true);
+    expect(menu.classList.contains('ds-action-menu--top')).toBe(true);
+
+    const editBtn = menu.querySelector('[data-testid="menu-item-edit"]');
+    const lockedBtn = menu.querySelector('[data-testid="menu-item-locked"]');
+    const deleteBtn = menu.querySelector('[data-testid="menu-item-delete"]');
+    expect(editBtn.getAttribute('role')).toBe('menuitem');
+    expect(editBtn.classList.contains('is-active')).toBe(true);
+    expect(editBtn.querySelector('.ds-icon')).toBeTruthy();
+    expect(lockedBtn.disabled).toBe(true);
+    expect(deleteBtn.classList.contains('is-danger')).toBe(true);
+    expect(deleteBtn.querySelector('.ds-icon')?.classList.contains('is-danger')).toBe(true);
+
+    lockedBtn.click();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    editBtn.click();
+    expect(onSelect).toHaveBeenCalledWith(items[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Inside pointerdown should not trigger close
+    menu.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Outside pointerdown should trigger close
+    document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    // Escape key should trigger close
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('mounts DsTextField with slots, input/change/focus/blur/keydown events, error and hint states', async() => {
+    const onUpdate = vi.fn();
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const onKeydown = vi.fn();
+
+    const Host = createSlotHost(
+      DsTextField,
+      {
+        modelValue: 'alice',
+        label: 'Username',
+        placeholder: 'Enter username',
+        type: 'text',
+        inputId: 'ds-field-username',
+        name: 'username',
+        inputTestId: 'ds-text-field-input',
+        autocomplete: 'username',
+        maxlength: 32,
+        required: true,
+        autofocus: true,
+        hint: 'Public handle',
+        variant: 'underline',
+        'onUpdate:modelValue': onUpdate,
+        onInput,
+        onChange,
+        onFocus,
+        onBlur,
+        onKeydown
+      },
+      {
+        leading: () => textNode('span', '@', 'field-prefix'),
+        trailing: () => textNode('span', 'bot', 'field-suffix')
+      }
+    );
+    const {target} = mountPureVapor(Host);
+    await nextTick();
+
+    const root = target.querySelector('.ds-text-field');
+    const label = target.querySelector('label.ds-text-field__label');
+    const input = target.querySelector('[data-testid="ds-text-field-input"]');
+    expect(root.classList.contains('ds-text-field--underline')).toBe(true);
+    expect(label?.textContent).toBe('Username');
+    expect(label?.getAttribute('for')).toBe('ds-field-username');
+    expect(input).toBeTruthy();
+    expect(input.id).toBe('ds-field-username');
+    expect(input.name).toBe('username');
+    expect(input.value).toBe('alice');
+    expect(input.placeholder).toBe('Enter username');
+    expect(input.autocomplete).toBe('username');
+    expect(input.maxLength).toBe(32);
+    expect(input.required).toBe(true);
+    expect(input.getAttribute('aria-label')).toBe('Username');
+    expect(document.activeElement).toBe(input);
+    expect(root.classList.contains('is-focused')).toBe(true);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(target.querySelector('.field-prefix')?.textContent).toBe('@');
+    expect(target.querySelector('.field-suffix')?.textContent).toBe('bot');
+    expect(target.querySelector('.ds-text-field__message')?.textContent).toBe('Public handle');
+
+    input.value = 'bob';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    input.dispatchEvent(new Event('change', {bubbles: true}));
+    input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    await nextTick();
+
+    expect(onUpdate).toHaveBeenCalledWith('bob');
+    expect(onInput).toHaveBeenCalledWith('bob', expect.any(Event));
+    expect(onChange).toHaveBeenCalledWith('bob', expect.any(Event));
+    expect(onKeydown).toHaveBeenCalledTimes(1);
+
+    input.dispatchEvent(new Event('blur'));
+    await nextTick();
+    expect(root.classList.contains('is-focused')).toBe(false);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+
+    input.dispatchEvent(new Event('focus'));
+    await nextTick();
+    expect(root.classList.contains('is-focused')).toBe(true);
+    expect(onFocus).toHaveBeenCalledTimes(2);
+
+    const {target: errorTarget} = mountPureVapor(DsTextField, {
+      modelValue: 'bad',
+      label: 'Email',
+      error: 'Invalid email',
+      hint: 'Hidden by error',
+      disabled: true,
+      inputTestId: 'ds-text-field-error'
+    });
+    await nextTick();
+
+    const errorRoot = errorTarget.querySelector('.ds-text-field');
+    const errorInput = errorTarget.querySelector('[data-testid="ds-text-field-error"]');
+    expect(errorRoot.classList.contains('is-invalid')).toBe(true);
+    expect(errorRoot.classList.contains('is-disabled')).toBe(true);
+    expect(errorInput.disabled).toBe(true);
+    expect(errorInput.getAttribute('aria-invalid')).toBe('true');
+    const errorMsg = errorRoot.querySelector('.ds-text-field__message.is-error');
+    expect(errorMsg?.textContent).toBe('Invalid email');
+  });
+
+  it('mounts DsFab with icon, fixed/visible modifiers, click emit, and disabled/busy guards', async() => {
+    const onClick = vi.fn();
+    const {target} = mountPureVapor(DsFab, {
+      icon: 'add',
+      ariaLabel: 'New message',
+      fixed: true,
+      visible: true,
+      testId: 'ds-fab-new',
+      onClick
+    });
+    await nextTick();
+
+    const fab = target.querySelector('button[data-testid="ds-fab-new"]');
+    expect(fab).toBeTruthy();
+    expect(fab.type).toBe('button');
+    expect(fab.classList.contains('ds-fab')).toBe(true);
+    expect(fab.classList.contains('is-fixed')).toBe(true);
+    expect(fab.classList.contains('is-visible')).toBe(true);
+    expect(fab.getAttribute('aria-label')).toBe('New message');
+    expect(fab.querySelector('.ds-icon')?.textContent.trim()).toBe(getIconContent('add'));
+
+    fab.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    const onBlockedClick = vi.fn();
+    const {target: busyTarget} = mountPureVapor(DsFab, {
+      icon: 'check',
+      ariaLabel: 'Saving',
+      busy: true,
+      visible: false,
+      testId: 'ds-fab-busy',
+      onClick: onBlockedClick
+    });
+    await nextTick();
+
+    const busyFab = busyTarget.querySelector('button[data-testid="ds-fab-busy"]');
+    expect(busyFab.disabled).toBe(true);
+    expect(busyFab.getAttribute('aria-busy')).toBe('true');
+    expect(busyFab.classList.contains('is-visible')).toBe(false);
+    busyFab.click();
+    expect(onBlockedClick).not.toHaveBeenCalled();
   });
 });

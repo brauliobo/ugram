@@ -1,6 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -67,7 +69,8 @@ onBeforeUnmount(() => {
         button.story-viewer-action(v-if="snapshot.canEdit" type="button" data-testid="story-viewer-edit" @click="edit") {{ t('Edit') }}
         button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ t(snapshot.viewersVisible ? 'Close' : 'StoryViewers') }}
         button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-reactions" @click="props.controller.toggleReactions()") {{ t('Reactions') }}
-        button.story-viewer-close(type="button" :aria-label="t('Close')" data-testid="story-viewer-close" @click="close") ×
+        button.story-viewer-close(type="button" :aria-label="t('Close')" data-testid="story-viewer-close" @click="close")
+          DsIcon(name="close" size="lg")
     main.story-viewer-stage
       button.story-viewer-navigation.story-viewer-navigation-previous(
         type="button"
@@ -75,22 +78,23 @@ onBeforeUnmount(() => {
         data-testid="story-viewer-previous"
         :disabled="!snapshot.hasPrevious || snapshot.loading"
         @click="previous"
-      ) ‹
+      )
+        DsIcon(name="previous" size="lg")
       article.story-viewer-card
         .story-viewer-media-host(ref="mediaHost" :aria-busy="snapshot.loading")
-          span.story-viewer-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
-          span.story-viewer-error(v-else-if="snapshot.error" role="alert") {{ t('Error.AnError') }}
+          DsStateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
+          DsStateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
         p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
-          span.story-viewer-loading(v-if="snapshot.viewersLoading" role="status") {{ t('Loading') }}
-          span.story-viewer-error(v-else-if="snapshot.viewersError" role="alert") {{ t('Error.AnError') }}
-          span.story-viewer-viewers-empty(v-else-if="!snapshot.viewers.length") {{ t('NobodyViews') }}
+          DsStateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
+          DsStateBlock.story-viewer-state(v-else-if="snapshot.viewersError" kind="error" compact :message="t('Error.AnError')")
+          DsStateBlock.story-viewer-state(v-else-if="!snapshot.viewers.length" kind="empty" compact :message="t('NobodyViews')")
           ul.story-viewer-viewers-list(v-else)
             li(v-for="viewer in snapshot.viewers" :key="viewer.peerId || viewer.title") {{ viewer.title }}
         aside.story-viewer-viewers-panel(v-if="snapshot.reactionsVisible" data-testid="story-viewer-reactions-panel" aria-live="polite")
-          span.story-viewer-loading(v-if="snapshot.reactionsLoading" role="status") {{ t('Loading') }}
-          span.story-viewer-error(v-else-if="snapshot.reactionsError" role="alert") {{ t('Error.AnError') }}
-          span.story-viewer-viewers-empty(v-else-if="!snapshot.reactions.length") {{ t('NobodyViews') }}
+          DsStateBlock.story-viewer-state(v-if="snapshot.reactionsLoading" kind="loading" compact :message="t('Loading')")
+          DsStateBlock.story-viewer-state(v-else-if="snapshot.reactionsError" kind="error" compact :message="t('Error.AnError')")
+          DsStateBlock.story-viewer-state(v-else-if="!snapshot.reactions.length" kind="empty" compact :message="t('NobodyViews')")
           ul.story-viewer-viewers-list(v-else)
             li(v-for="reaction in snapshot.reactions" :key="reaction.peerId || reaction.title")
               span {{ reaction.title }}
@@ -101,7 +105,8 @@ onBeforeUnmount(() => {
         data-testid="story-viewer-next"
         :disabled="!snapshot.hasNext || snapshot.loading"
         @click="next"
-      ) ›
+      )
+        DsIcon(name="next" size="lg")
 </template>
 
 <style scoped lang="scss">
@@ -167,6 +172,7 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-action {
+  min-height: var(--ds-space-9);
   width: auto;
   padding: 0 var(--ds-space-3-5);
   border: 0;
@@ -239,14 +245,9 @@ onBeforeUnmount(() => {
   object-fit: contain;
 }
 
-.story-viewer-loading,
-.story-viewer-error {
-  padding: var(--ds-space-8);
-  color: var(--ds-viewer-text-secondary);
-}
-
-.story-viewer-error {
-  color: var(--ds-color-red-pastel);
+.story-viewer-state {
+  --secondary-text-color: var(--ds-viewer-text-secondary);
+  --danger-color: var(--ds-color-red-pastel);
 }
 
 .story-viewer-caption {
@@ -269,10 +270,6 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.story-viewer-viewers-empty {
-  color: var(--ds-viewer-text-secondary);
 }
 
 .story-viewer-reaction {

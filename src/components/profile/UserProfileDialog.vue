@@ -1,12 +1,15 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
-import {getIconContent} from '@components/icon';
 import {getUserProfileDialogMoreActions} from '@components/profile/userProfileDialogController';
 import {ProfileDialogSection} from '@components/profile/userProfileDialogModel';
 import {rgbIntToHex} from '@helpers/color';
 import getPreviewURLFromThumb from '@helpers/getPreviewURLFromThumb';
 import appDownloadManager from '@lib/appDownloadManager';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
@@ -18,7 +21,6 @@ const props = defineProps({
 });
 
 const snapshot = ref(props.controller.getSnapshot());
-const menu = ref();
 const moreButton = ref();
 const menuOpen = ref(false);
 const previewUrls = ref({});
@@ -28,6 +30,13 @@ let previewGeneration = 0;
 
 const moreActions = computed(() => getUserProfileDialogMoreActions()
   .filter((item) => snapshot.value.capabilities[item.capability]));
+
+const moreMenuItems = computed(() => moreActions.value.map((item) => ({
+  key: item.action,
+  action: item.action,
+  icon: item.icon,
+  label: props.t(item.text)
+})));
 
 const isUnavailable = computed(() => !!(snapshot.value.isDeleted || snapshot.value.unavailable));
 
@@ -186,12 +195,8 @@ function refreshMediaPreviews() {
   }
 }
 
-async function toggleMenu() {
+function toggleMenu() {
   menuOpen.value = !menuOpen.value;
-  if(menuOpen.value) {
-    await nextTick();
-    menu.value?.querySelector('[role="menuitem"]')?.focus();
-  }
 }
 
 function closeMenu({restoreFocus = false} = {}) {
@@ -200,17 +205,8 @@ function closeMenu({restoreFocus = false} = {}) {
   if(restoreFocus) nextTick(() => moreButton.value?.focus());
 }
 
-function onDocumentPointerDown(event) {
-  if(menuOpen.value && !menu.value?.contains(event.target) && event.target !== moreButton.value) {
-    closeMenu();
-  }
-}
-
-function onMenuKeydown(event) {
-  if(event.key !== 'Escape') return;
-  event.preventDefault();
-  event.stopPropagation();
-  closeMenu({restoreFocus: true});
+function onMoreMenuSelect(item) {
+  runAction(item.action);
 }
 
 watch(
@@ -225,14 +221,12 @@ onMounted(() => {
     closeMenu({restoreFocus: true});
     return false;
   });
-  document.addEventListener('pointerdown', onDocumentPointerDown);
   void props.controller.refresh();
   refreshMediaPreviews();
 });
 
 onBeforeUnmount(() => {
   previewGeneration++;
-  document.removeEventListener('pointerdown', onDocumentPointerDown);
   unregisterEscapeHandler?.();
   unregisterEscapeHandler = undefined;
   unsubscribe?.();
@@ -273,7 +267,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-rating"
         @click="runAction('rating', {user: snapshot.user, userFull: snapshot.fullUser})"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('star') }}
+        DsIcon(name="star")
         span {{ snapshot.starsRating.level }}
 
   .user-profile-dialog-actions(v-if="!isUnavailable" data-testid="profile-primary-actions")
@@ -283,7 +277,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Message')"
       @click="runAction('message')"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent('message') }}
+      DsIcon(name="message")
       span {{ t('Message') }}
     button.user-profile-dialog-action(
       type="button"
@@ -291,7 +285,7 @@ onBeforeUnmount(() => {
       :aria-label="snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute')"
       @click="runAction('toggleMute', !snapshot.muted)"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'unmute' : 'mute') }}
+      DsIcon(:name="snapshot.muted ? 'unmute' : 'mute'")
       span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
     button.user-profile-dialog-action(
       type="button"
@@ -299,7 +293,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Call')"
       @click="runAction('call')"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+      DsIcon(name="phone")
       span {{ t('Call') }}
     .user-profile-dialog-more
       button.user-profile-dialog-action(
@@ -311,23 +305,16 @@ onBeforeUnmount(() => {
         :aria-label="t('More')"
         @click.stop="toggleMenu"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('more') }}
+        DsIcon(name="more")
         span {{ t('More') }}
-      .btn-menu.active.user-profile-dialog-menu(
-        v-if="menuOpen"
-        ref="menu"
-        role="menu"
-        @keydown="onMenuKeydown"
+      DsActionMenu(
+        :open="menuOpen"
+        :items="moreMenuItems"
+        align="end"
+        position="bottom"
+        @select="onMoreMenuSelect"
+        @close="closeMenu()"
       )
-        button.btn-menu-item(
-          v-for="item in moreActions"
-          :key="item.action"
-          type="button"
-          role="menuitem"
-          @click="runAction(item.action)"
-        )
-          span.tgico(:class="item.icon" aria-hidden="true") {{ getIconContent(item.icon) }}
-          span {{ t(item.text) }}
 
   .user-profile-dialog-loading(v-if="snapshot.loading" data-testid="profile-sections-loading")
     .user-profile-dialog-loading-line
@@ -338,23 +325,21 @@ onBeforeUnmount(() => {
     role="status"
   )
     .user-profile-dialog-row
-      span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+      DsIcon(name="info")
       .user-profile-dialog-copy
         .user-profile-dialog-title {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
         .user-profile-dialog-subtitle {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
-  section.user-profile-dialog-section.user-profile-dialog-error(
-    v-else-if="snapshot.error"
-    data-testid="profile-load-error"
-    role="alert"
-  )
-    .user-profile-dialog-error-body
-      span.tgico(aria-hidden="true") {{ getIconContent('info') }}
-      p.user-profile-dialog-error-text {{ t('Error.AnError') }}
-      button.user-profile-dialog-retry(
-        type="button"
-        data-testid="profile-retry-button"
-        @click="retry"
-      ) {{ t('Retry') }}
+  section.user-profile-dialog-section(v-else-if="snapshot.error")
+    DsStateBlock(
+      kind="error"
+      icon="info"
+      :message="t('Error.AnError')"
+      :action-label="t('Retry')"
+      action-test-id="profile-retry-button"
+      test-id="profile-load-error"
+      compact
+      @action="retry"
+    )
   template(v-else-if="!snapshot.loading && !isUnavailable && !snapshot.error")
     section.user-profile-dialog-section(v-if="hasBasicInfo")
       button.user-profile-dialog-row(
@@ -363,7 +348,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-phone"
         @click="runAction('copy', snapshot.phone)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+        DsIcon(name="phone")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.phone }}
           .user-profile-dialog-subtitle {{ t('Phone') }}
@@ -375,7 +360,7 @@ onBeforeUnmount(() => {
         @click="runAction('copy', snapshot.username)"
         @keydown="activateRow($event, 'copy', snapshot.username)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('username') }}
+        DsIcon(name="username")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.username }}
           .user-profile-dialog-subtitle {{ t('Username') }}
@@ -385,14 +370,14 @@ onBeforeUnmount(() => {
           @click.stop="runAction('qr')"
           @keydown="stopRowKeydown"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('qr') }}
+          DsIcon(name="qr")
       button.user-profile-dialog-row(
         v-if="snapshot.location"
         type="button"
         data-testid="user-profile-dialog-location"
         @click="runAction('copy', snapshot.location)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('location') }}
+        DsIcon(name="location")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.location }}
           .user-profile-dialog-subtitle {{ t('ChatLocation') }}
@@ -401,7 +386,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-about"
         @click="onAboutRowClick"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        DsIcon(name="info")
         .user-profile-dialog-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.user" :middleware="middleware")
           .user-profile-dialog-subtitle {{ t('UserBio') }}
@@ -412,25 +397,25 @@ onBeforeUnmount(() => {
         :aria-label="snapshot.birthday.label"
         @click="runAction('birthday', snapshot.birthday)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+        DsIcon(name="gift")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.birthday.label }}
           .user-profile-dialog-subtitle {{ t('Birthday') }}
-        span.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
+        DsIcon(name="calendar")
       button.user-profile-dialog-row.user-profile-dialog-row-multiline(
         v-if="snapshot.contactNote"
         type="button"
         data-testid="user-profile-dialog-contact-note"
         @click="runAction('copy', snapshot.contactNote)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        DsIcon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.contactNote }}
           .user-profile-dialog-subtitle {{ t('Note') }}
 
     section.user-profile-dialog-section(v-if="snapshot.businessWorkHours" data-testid="user-profile-dialog-business-hours")
       .user-profile-dialog-row
-        span.tgico(aria-hidden="true") {{ getIconContent('clock') }}
+        DsIcon(name="clock")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BusinessHoursProfile') }}
           .user-profile-dialog-subtitle.user-profile-dialog-hours-summary
@@ -443,26 +428,26 @@ onBeforeUnmount(() => {
 
     section.user-profile-dialog-section(v-if="hasHighlightSection")
       button.user-profile-dialog-row(v-if="snapshot.link" data-testid="user-profile-dialog-link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
-        span.tgico(aria-hidden="true") {{ getIconContent('link') }}
+        DsIcon(name="link")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.link }}
           .user-profile-dialog-subtitle {{ t('SetUrlPlaceholder') }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
       button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" data-testid="user-profile-dialog-open-saved-music" type="button" @click="runAction('openSavedMusic', snapshot.fullUser?.saved_music)")
-        span.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        DsIcon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.music?.label || t('SavedMusic') }}
           .user-profile-dialog-subtitle {{ t('SavedMusic') }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
       button.user-profile-dialog-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
-        span.tgico(aria-hidden="true") {{ getIconContent('channel') }}
+        DsIcon(name="channel")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.personalChannel.title }}
           .user-profile-dialog-subtitle {{ t('AccDescrChannel') }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
 
     section.user-profile-dialog-section(v-if="snapshot.pinnedGifts?.length" data-testid="user-profile-dialog-pinned-gifts")
-      h2.user-profile-dialog-section-title {{ t('Profile.PinnedGifts') }}
+      DsSectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
       .user-profile-dialog-gifts
         button.user-profile-dialog-gift(
           v-for="gift in snapshot.pinnedGifts"
@@ -478,15 +463,15 @@ onBeforeUnmount(() => {
             alt=""
             decoding="async"
           )
-          span.tgico(v-if="!giftThumbUrl(gift)" aria-hidden="true") {{ getIconContent('gift') }}
+          DsIcon(v-if="!giftThumbUrl(gift)" name="gift")
 
     section.user-profile-dialog-section(v-if="snapshot.botInfo || snapshot.bot")
       button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
-        span.tgico(aria-hidden="true") {{ getIconContent('privacypolicy') }}
+        DsIcon(name="privacypolicy")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BotPrivacyPolicy') }}
       button.user-profile-dialog-row(v-if="canLaunchBotApp" type="button" @click="runAction('openBotApp', snapshot.botInfo)")
-        span.tgico(aria-hidden="true") {{ getIconContent('bots') }}
+        DsIcon(name="bots")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.AppFooter') }}
 
@@ -502,7 +487,7 @@ onBeforeUnmount(() => {
           .user-profile-dialog-title(dir="ltr") {{ snapshot.peerIdDisplay.id }}
           .user-profile-dialog-subtitle {{ t('PeerInfo.Id') }}
       .user-profile-dialog-row(v-if="snapshot.dataCenter" data-testid="user-profile-dialog-data-center")
-        span.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        DsIcon(name="info")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('Profile.DataCenterValue', [snapshot.dataCenter]) }}
           .user-profile-dialog-subtitle {{ t('Profile.DataCenter') }}
@@ -514,7 +499,7 @@ onBeforeUnmount(() => {
         :aria-label="t('AddContact')"
         @click="runAction('addContact')"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('adduser') }}
+        DsIcon(name="adduser")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('AddContact') }}
       button.user-profile-dialog-row(
@@ -524,11 +509,11 @@ onBeforeUnmount(() => {
         :aria-label="t('ProfileStories')"
         @click="runAction('openSection', ProfileDialogSection.posts)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        DsIcon(name="story")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('ProfileStories') }}
           .user-profile-dialog-subtitle {{ entry(ProfileDialogSection.posts).count }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
       .user-profile-dialog-story-previews(v-if="snapshot.stories?.length" data-testid="user-profile-dialog-stories")
         button.user-profile-dialog-story(
           v-for="story in snapshot.stories"
@@ -544,28 +529,28 @@ onBeforeUnmount(() => {
             alt=""
             decoding="async"
           )
-          span.tgico(v-if="!storyThumbUrl(story)" aria-hidden="true") {{ getIconContent('story') }}
+          DsIcon(v-if="!storyThumbUrl(story)" name="story")
       button.user-profile-dialog-row(
         v-if="entry(ProfileDialogSection.sharedMedia)?.visible"
         type="button"
         :aria-label="t('PeerInfo.SharedMedia')"
         @click="runAction('openSection', ProfileDialogSection.sharedMedia)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('image') }}
+        DsIcon(name="image")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.SharedMedia') }}
           .user-profile-dialog-subtitle {{ t('Profile.ItemsCount', [entry(ProfileDialogSection.sharedMedia).count]) }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
       button.user-profile-dialog-row(
         v-if="entry(ProfileDialogSection.commonGroups)?.visible"
         type="button"
         :aria-label="t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])"
         @click="runAction('openSection', ProfileDialogSection.commonGroups)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        DsIcon(name="group")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count]) }}
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon(name="next")
 
     section.user-profile-dialog-section(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
       button.user-profile-dialog-row.user-profile-dialog-danger(
@@ -573,7 +558,7 @@ onBeforeUnmount(() => {
         :aria-label="snapshot.capabilities.block ? t('BlockUser') : t('Unblock')"
         @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'lock' : 'lockoff') }}
+        DsIcon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.capabilities.block ? t('BlockUser') : t('Unblock') }}
 </template>
@@ -709,29 +694,11 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
-.user-profile-dialog-menu {
-  position: absolute;
-  z-index: 4;
-  inset-block-start: calc(100% + var(--ds-space-1));
-  inset-inline-end: 0;
-  display: grid;
-  min-width: var(--ds-size-192);
-}
-
 .user-profile-dialog-section {
   margin: var(--ds-space-2-5) 0;
   padding: var(--ds-space-2) 0;
   border-radius: var(--border-radius-big);
   background: var(--surface-color, var(--background-color));
-}
-
-.user-profile-dialog-section-title {
-  margin: var(--ds-space-3) var(--ds-space-6) var(--ds-space-1);
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size);
-  font-weight: var(--ds-weight-semibold);
-  line-height: var(--type-secondary-leading);
-  text-transform: uppercase;
 }
 
 .user-profile-dialog-row {
@@ -914,43 +881,6 @@ button.user-profile-dialog-row:focus-visible,
 
 .user-profile-dialog-avatar:disabled {
   cursor: default;
-}
-
-.user-profile-dialog-error-body {
-  display: grid;
-  justify-items: center;
-  gap: var(--ds-space-2-5);
-  padding: var(--ds-space-5) var(--ds-space-6);
-  text-align: center;
-}
-
-.user-profile-dialog-error-body .tgico {
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-3xl);
-}
-
-.user-profile-dialog-error-text {
-  margin: 0;
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size);
-  line-height: var(--type-secondary-leading);
-}
-
-.user-profile-dialog-retry {
-  min-height: var(--ds-space-9);
-  padding: var(--ds-space-1-5) var(--ds-space-4);
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
-  font: inherit;
-  font-weight: var(--ds-weight-semibold);
-  cursor: pointer;
-}
-
-.user-profile-dialog-retry:hover,
-.user-profile-dialog-retry:focus-visible {
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
 }
 
 .user-profile-dialog-loading {

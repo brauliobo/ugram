@@ -3,7 +3,9 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
@@ -101,10 +103,11 @@ DsStack.community-add-chat-tab(
     )
   DsSection.community-add-chat-list(
     v-if="snapshot.isReady"
-    :title="t('FilterChats')"
     variant="card"
+    :padded="false"
     gap="xs"
   )
+    DsSectionHeader(:title="t('FilterChats')")
     DsStack(gap="none" data-testid="community-add-chat-candidates")
       CommunityPeerRow(
         v-for="peerId in snapshot.peerIds"
@@ -115,7 +118,12 @@ DsStack.community-add-chat-tab(
         :data-testid="`community-candidate-${String(peerId)}`"
         @activate="openChatSettings(peerId)"
       )
-      .community-empty(v-if="!snapshot.peerIds.length") {{ t('SearchEmptyViewTitle') }}
+      DsStateBlock(
+        v-if="!snapshot.peerIds.length"
+        kind="empty"
+        compact
+        :message="t('SearchEmptyViewTitle')"
+      )
 </template>
 
 <style scoped>

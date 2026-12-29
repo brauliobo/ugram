@@ -1,9 +1,10 @@
 <script setup>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
-import {getIconContent} from '@components/icon';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardRadio from '@/vue/common/StandardRadio.vue';
 
 const props = defineProps({
@@ -119,13 +120,18 @@ Teleport(v-if="open" :to="overlayRoot")
           data-testid="speakers-camera-picker-close"
           @click="close"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+          DsIcon(name="close" size="lg")
         h2#speakers-camera-picker-title {{ title }}
       .speakers-camera-picker-body
-        .speakers-camera-picker-status(v-if="loading" role="status") {{ loadingLabel }}
-        .speakers-camera-picker-status.speakers-camera-picker-error(v-else-if="error" role="alert")
-          span {{ error }}
-          button.btn-primary.btn-transparent(type="button" @click="emit('retry')") {{ retryLabel }}
+        DsStateBlock(v-if="loading" kind="loading" :message="loadingLabel" compact)
+        DsStateBlock(
+          v-else-if="error"
+          kind="error"
+          :message="error"
+          :action-label="retryLabel"
+          compact
+          @action="emit('retry')"
+        )
         form.speakers-camera-picker-list(v-else="")
           StandardRadio.speakers-camera-picker-option(
             data-testid="speakers-camera-picker-default"
@@ -145,7 +151,7 @@ Teleport(v-if="open" :to="overlayRoot")
             :label="device.label || device.deviceId"
             @change="select(device.deviceId)"
           )
-          p.speakers-camera-picker-empty(v-if="!devices.length") {{ emptyLabel }}
+          DsStateBlock(v-if="!devices.length" kind="empty" :message="emptyLabel" compact)
 </template>
 
 <style scoped lang="scss">
@@ -228,19 +234,6 @@ Teleport(v-if="open" :to="overlayRoot")
 .speakers-camera-picker-option:hover,
 .speakers-camera-picker-option:focus-within {
   background: var(--ds-hover-surface);
-}
-
-.speakers-camera-picker-status,
-.speakers-camera-picker-empty {
-  margin: 0;
-  padding: var(--ds-space-5);
-  color: var(--secondary-text-color);
-  text-align: center;
-}
-
-.speakers-camera-picker-error {
-  display: grid;
-  gap: var(--ds-space-3);
 }
 
 @media (max-width: bp.$mobile-sm) {

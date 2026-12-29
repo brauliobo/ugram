@@ -1,6 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getIconContent} from '@components/icon';
@@ -203,24 +206,27 @@ onBeforeUnmount(() => {
   .popup-boost-title {{ t('Boost.Replace') }}
   p.popup-description(ref="descriptionRef")
   .popup-body.reassign-boost-list
-    .reassign-boost-section-title {{ t('BoostingRemoveBoostFrom') }}
-    button.reassign-boost-row(
+    DsSectionHeader(variant="muted" :title="t('BoostingRemoveBoostFrom')")
+    DsRow(
       v-for="entry in boostEntries"
       :key="entry.key"
-      type="button"
-      :class="{'is-selected': isSelected(entry.key), 'is-unavailable': getLeftTime(entry) > 0}"
-      :data-testid="`reassign-boost-row-${entry.slot}`"
+      clickable
+      single-line
+      :selected="isSelected(entry.key)"
+      :title="peerTitles[entry.peerId] || String(entry.peerId)"
+      :subtitle="subtitleFor(entry)"
+      :test-id="`reassign-boost-row-${entry.slot}`"
+      :class="{'is-unavailable': getLeftTime(entry) > 0}"
       @click="toggleEntry(entry)"
     )
-      SessionAvatar(
-        :middleware="props.controller.middleware"
-        :peer-id="entry.peerId"
-        :size="42"
-      )
-      .reassign-boost-row-text
-        .reassign-boost-row-title {{ peerTitles[entry.peerId] || String(entry.peerId) }}
-        .reassign-boost-row-subtitle {{ subtitleFor(entry) }}
-      span.reassign-boost-check(:class="{'is-checked': isSelected(entry.key)}" aria-hidden="true")
+      template(#leading="")
+        SessionAvatar(
+          :middleware="props.controller.middleware"
+          :peer-id="entry.peerId"
+          :size="42"
+        )
+      template(#trailing="")
+        DsCheckCircle(:checked="isSelected(entry.key)" :disabled="getLeftTime(entry) > 0" size="md")
   footer.popup-footer
     button.btn-primary.btn-color-primary.popup-boosts-button(
       type="button"
@@ -244,69 +250,13 @@ onBeforeUnmount(() => {
 .reassign-boost-list {
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-1, var(--ds-space-1));
+  gap: var(--ds-space-1);
   max-height: var(--ds-size-320);
   overflow-y: auto;
-  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-3, var(--ds-space-3));
+  padding: var(--ds-space-2) var(--ds-space-3);
 }
 
-.reassign-boost-section-title {
-  padding: var(--ds-space-2, var(--ds-space-2)) var(--ds-space-2, var(--ds-space-2));
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-md));
-  font-weight: var(--ds-weight-medium);
-}
-
-.reassign-boost-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3, var(--ds-space-3));
-  width: 100%;
-  padding: var(--ds-space-2, var(--ds-space-2));
-  border: 0;
-  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
-  background: transparent;
-  color: var(--primary-text-color);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.reassign-boost-row:hover {
-  background: var(--ds-hover-surface);
-}
-
-.reassign-boost-row.is-unavailable {
-  opacity: 0.6;
-}
-
-.reassign-boost-row-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.reassign-boost-row-title {
-  font-weight: var(--ds-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reassign-boost-row-subtitle {
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
-}
-
-.reassign-boost-check {
-  flex: 0 0 auto;
-  width: var(--ds-space-5);
-  height: var(--ds-space-5);
-  border: var(--ds-border-secondary);
-  border-radius: var(--ds-radius-round);
-}
-
-.reassign-boost-check.is-checked {
-  border-color: var(--primary-color);
-  background: var(--primary-color);
+.is-unavailable {
+  opacity: var(--ds-opacity-disabled);
 }
 </style>

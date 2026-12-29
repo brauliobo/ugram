@@ -1,7 +1,8 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import shake from '@helpers/dom/shake';
 import {i18n as createI18nNode} from '@lib/langPack';
@@ -20,25 +21,30 @@ const value = ref(props.popupProps.editingFrom ? String(props.popupProps.editing
 const inputWrapRef = ref(null);
 const inputRef = ref(null);
 const captionRef = ref(null);
-const closeIcon = getIconContent('close');
-const starIcon = getIconContent('star');
 
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
 }
 
-function handleInput(event) {
+function handleInput(rawValue, event) {
   const max = props.popupProps.max;
-  let clean = String(event.target.value || '').replace(/[^0-9]/g, '');
+  let clean = String(rawValue || '').replace(/[^0-9]/g, '');
   if(clean) {
     let num = Number(clean);
     if(max && num > max) num = max;
     clean = String(num);
   }
   value.value = clean;
-  if(event.target.value !== clean) {
+  if(event?.target && event.target.value !== clean) {
     event.target.value = clean;
+  }
+}
+
+function handleKeydown(event) {
+  if(event.key === 'Enter') {
+    event.preventDefault();
+    handleConfirm();
   }
 }
 
@@ -82,24 +88,25 @@ onBeforeUnmount(() => {
 <template lang="pug">
 header.popup-header
   button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-    span.tgico(aria-hidden="true") {{ closeIcon }}
+    DsIcon(name="close" size="lg")
   h2.popup-title {{ t('PaidMedia.Title') }}
 .popup-body(data-testid="make-paid-popup-content")
   .make-paid-section
-    .make-paid-input-wrap(ref="inputWrapRef")
-      span.tgico.make-paid-star(aria-hidden="true") {{ starIcon }}
-      input.make-paid-input(
+    div(ref="inputWrapRef")
+      DsTextField(
         ref="inputRef"
+        :model-value="value"
         type="text"
         inputmode="numeric"
         autofocus
-        :value="value"
         :placeholder="t('PaidMedia.Enter')"
         :aria-label="t('PaidMedia.Enter')"
-        data-testid="make-paid-input"
+        input-test-id="make-paid-input"
         @input="handleInput"
-        @keydown.enter.prevent="handleConfirm"
+        @keydown="handleKeydown"
       )
+        template(#leading="")
+          DsIcon.make-paid-star(name="star" size="lg")
     p.make-paid-caption(ref="captionRef")
 footer.popup-footer.abitlarger
   button.btn-primary.btn-color-primary(
@@ -121,34 +128,8 @@ footer.popup-footer.abitlarger
   gap: var(--ds-space-3, var(--ds-space-3));
 }
 
-.make-paid-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2, var(--ds-space-2));
-  padding: 0 var(--ds-space-3, var(--ds-space-3));
-  min-height: var(--ds-space-12);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-md, var(--ds-radius-lg));
-  background: var(--surface-color);
-}
-
-.make-paid-input-wrap:focus-within {
-  border-color: var(--primary-color);
-}
-
 .make-paid-star {
   color: var(--warning-color, var(--primary-color));
-  font-size: var(--ds-text-2xl);
-}
-
-.make-paid-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, var(--ds-text-xl));
 }
 
 .make-paid-caption {

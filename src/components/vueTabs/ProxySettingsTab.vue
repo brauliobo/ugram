@@ -4,6 +4,9 @@ import {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getPlatformProxy} from '@/ugram/platform';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const PROXY_TYPE_OPTIONS = [
@@ -337,25 +340,43 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
                     .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content Route Ugram connections through your selected SOCKS5 or HTTP proxy server.
 
-  .proxy-error-banner(v-if="errorMessage" role="alert" data-testid="proxy-error-banner") {{ errorMessage }}
+  DsStateBlock(
+    v-if="errorMessage"
+    kind="error"
+    :message="errorMessage"
+    test-id="proxy-error-banner"
+    compact
+  )
 
   .sidebar-left-section-container(v-if="isDesktopSupported" data-testid="proxy-list-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .proxy-section-header
-            .sidebar-left-h2.sidebar-left-section-name Connections
-            button.proxy-action-btn.proxy-action-primary(
-              type="button"
-              data-testid="proxy-add-button"
-              :disabled="busy"
-              @click="openAddForm"
-            )
-              span.tgico(aria-hidden="true") {{ getIconContent('add') }}
-              span Add Proxy
+          DsSectionHeader(title="Connections")
+            template(#trailing)
+              button.proxy-action-btn.proxy-action-primary(
+                type="button"
+                data-testid="proxy-add-button"
+                :disabled="busy"
+                @click="openAddForm"
+              )
+                span.tgico(aria-hidden="true") {{ getIconContent('add') }}
+                span Add Proxy
 
-          .proxy-empty-state(v-if="loading" data-testid="proxy-loading") {{ t('Loading') }}
-          .proxy-empty-state(v-else-if="!proxies.length" data-testid="proxy-empty-state") No proxy servers configured yet. Add a SOCKS5 or HTTP proxy to get started.
+          DsStateBlock(
+            v-if="loading"
+            kind="loading"
+            :message="t('Loading')"
+            test-id="proxy-loading"
+            compact
+          )
+          DsStateBlock(
+            v-else-if="!proxies.length"
+            kind="empty"
+            message="No proxy servers configured yet. Add a SOCKS5 or HTTP proxy to get started."
+            test-id="proxy-empty-state"
+            compact
+          )
 
           .proxy-list(v-else="" data-testid="proxy-list")
             .proxy-item(
@@ -409,7 +430,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
       .sidebar-left-section
         .sidebar-left-section-content
           form.proxy-editor-form(data-testid="proxy-editor-form" @submit.prevent="saveForm")
-            .sidebar-left-h2.sidebar-left-section-name {{ editorTitle }}
+            DsSectionHeader(:title="editorTitle")
 
             .proxy-field
               label.proxy-field-label(for="proxy-form-type") Connection Type
@@ -424,48 +445,48 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
               )
 
             .proxy-field-grid
-              .proxy-field
-                label.proxy-field-label(for="proxy-form-host") Server
-                input#proxy-form-host.proxy-input(
-                  type="text"
-                  data-testid="proxy-form-host"
-                  placeholder="127.0.0.1"
-                  :value="draftHost"
-                  @input="draftHost = $event.target.value"
-                )
-              .proxy-field
-                label.proxy-field-label(for="proxy-form-port") Port
-                input#proxy-form-port.proxy-input(
-                  type="number"
-                  min="1"
-                  max="65535"
-                  data-testid="proxy-form-port"
-                  placeholder="1080"
-                  :value="draftPort"
-                  @input="draftPort = $event.target.value"
-                )
-
-            .proxy-field
-              label.proxy-field-label(for="proxy-form-username") {{ t('Username') }} (optional)
-              input#proxy-form-username.proxy-input(
-                type="text"
-                autocomplete="off"
-                data-testid="proxy-form-username"
-                :value="draftUsername"
-                @input="draftUsername = $event.target.value"
+              DsTextField(
+                input-id="proxy-form-host"
+                input-test-id="proxy-form-host"
+                label="Server"
+                placeholder="127.0.0.1"
+                v-model="draftHost"
+              )
+              DsTextField(
+                input-id="proxy-form-port"
+                input-test-id="proxy-form-port"
+                label="Port"
+                type="number"
+                :min="1"
+                :max="65535"
+                placeholder="1080"
+                v-model="draftPort"
               )
 
-            .proxy-field
-              label.proxy-field-label(for="proxy-form-password") Password (optional)
-              input#proxy-form-password.proxy-input(
-                type="password"
-                autocomplete="new-password"
-                data-testid="proxy-form-password"
-                :value="draftPassword"
-                @input="draftPassword = $event.target.value"
-              )
+            DsTextField(
+              input-id="proxy-form-username"
+              input-test-id="proxy-form-username"
+              :label="`${t('Username')} (optional)`"
+              autocomplete="off"
+              v-model="draftUsername"
+            )
 
-            .proxy-form-error(v-if="formError" role="alert" data-testid="proxy-form-error") {{ formError }}
+            DsTextField(
+              input-id="proxy-form-password"
+              input-test-id="proxy-form-password"
+              label="Password (optional)"
+              type="password"
+              autocomplete="new-password"
+              v-model="draftPassword"
+            )
+
+            DsStateBlock(
+              v-if="formError"
+              kind="error"
+              :message="formError"
+              test-id="proxy-form-error"
+              compact
+            )
 
             .proxy-form-probe(v-if="formProbe" role="status" data-testid="proxy-form-probe")
               span.proxy-badge(
@@ -525,31 +546,6 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
 
 .proxy-toggle-row {
   padding-inline: var(--ds-space-4);
-}
-
-.proxy-error-banner {
-  margin: var(--ds-space-0) var(--ds-space-4);
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  background-color: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-}
-
-.proxy-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-space-2);
-  padding-right: var(--ds-space-3);
-}
-
-.proxy-empty-state {
-  padding: var(--ds-space-4);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-normal);
-  color: var(--ds-text-secondary);
 }
 
 .proxy-list {
@@ -747,30 +743,6 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
   font-size: var(--ds-text-xs);
   font-weight: var(--ds-weight-medium);
   color: var(--ds-text-secondary);
-}
-
-.proxy-input {
-  width: 100%;
-  padding: var(--ds-space-2) var(--ds-space-2-5);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-md);
-  background-color: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-family: var(--ds-font-sans);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: var(--ds-accent-telegram);
-    box-shadow: var(--ds-ring-accent);
-  }
-}
-
-.proxy-form-error {
-  font-size: var(--ds-text-xs);
-  color: var(--ds-danger);
 }
 
 .proxy-form-probe {

@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import {toastNew} from '@components/toast';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
@@ -57,11 +58,23 @@ div.quick-reaction-settings(
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .quick-reaction-loading(v-if="snapshot.isLoading" data-testid="quick-reaction-loading" role="status")
-            span {{ t('Loading') }}
-          .quick-reaction-error(v-else-if="snapshot.error" data-testid="quick-reaction-error" role="alert")
-            span {{ t('Error.AnError') }}
-            button.btn-primary.btn-color-primary(type="button" data-testid="quick-reaction-retry" @click="controller.load") {{ t('Retry') }}
+          DsStateBlock(
+            v-if="snapshot.isLoading"
+            kind="loading"
+            :message="t('Loading')"
+            test-id="quick-reaction-loading"
+            compact
+          )
+          DsStateBlock(
+            v-else-if="snapshot.error"
+            kind="error"
+            :message="t('Error.AnError')"
+            :action-label="t('Retry')"
+            action-test-id="quick-reaction-retry"
+            test-id="quick-reaction-error"
+            compact
+            @action="controller.load"
+          )
           form(v-else :aria-busy="snapshot.isSaving" data-testid="quick-reaction-options")
             label.row.no-subtitle.row-clickable.hover-effect.row-with-padding(
               v-for="reaction in snapshot.reactions"
@@ -113,14 +126,5 @@ div.quick-reaction-settings(
 
 .quick-reaction-settings[dir="rtl"] .quick-reaction-sticker {
   margin-inline: var(--ds-space-3) 0 !important;
-}
-
-.quick-reaction-loading,
-.quick-reaction-error {
-  display: grid;
-  gap: var(--ds-space-3);
-  min-height: var(--ds-space-16);
-  place-items: center;
-  text-align: center;
 }
 </style>

@@ -1,7 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
@@ -15,7 +18,8 @@ import {
 const props = defineProps({
   controller: {type: Object, required: true},
   middleware: {type: [Function, Object], required: true},
-  avatarControllerFactory: {type: Function, required: false}
+  avatarControllerFactory: {type: Function, required: false},
+  inModal: {type: Boolean, default: false}
 });
 
 const i18n = createI18nAdapter();
@@ -25,7 +29,6 @@ const languageVersion = ref(0);
 const moreOpen = ref(false);
 const businessHoursExpanded = ref(false);
 const moreButton = ref();
-const moreMenu = ref();
 let unsubscribe;
 let unsubscribeLanguage;
 
@@ -60,21 +63,24 @@ function onAboutRowClick(event) {
   runAction('copy', snapshot.value.about);
 }
 
-function onDocumentPointerDown(event) {
-  if(moreOpen.value && !moreMenu.value?.contains(event.target) && event.target !== moreButton.value) moreOpen.value = false;
+function closeMoreMenu() {
+  moreOpen.value = false;
 }
 
-function onDocumentKeydown(event) {
-  if(event.key === 'Escape' && moreOpen.value) {
-    moreOpen.value = false;
-    moreButton.value?.focus();
-  }
+function onMoreMenuSelect(item) {
+  runAction(item.action);
 }
 
 // Contextual actions built by buildProfileHeaderActions expose stable hooks such as
 // data-profile-action="message", data-profile-action="call", and data-profile-action="more".
 const primaryHeaderActions = computed(() => (snapshot.value.headerActions || []).filter((item) => !item.isMore));
 const moreHeaderAction = computed(() => (snapshot.value.headerActions || []).find((item) => item.isMore));
+const moreMenuItems = computed(() => (snapshot.value.moreItems || []).map((item) => ({
+  key: item.action,
+  action: item.action,
+  icon: item.icon,
+  label: t(item.label)
+})));
 
 const isUnavailable = computed(() => !!(snapshot.value.isDeleted || snapshot.value.unavailable));
 
@@ -108,20 +114,17 @@ function retry() {
 const rootClasses = computed(() => ({
   'has-music': snapshot.value.hasSavedMusic,
   'is-me': snapshot.value.isMe,
-  'is-loading': snapshot.value.loading
+  'is-loading': snapshot.value.loading,
+  'is-modal': props.inModal
 }));
 
 onMounted(() => {
   unsubscribe = props.controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
   unsubscribeLanguage = i18n.subscribe(() => languageVersion.value++, lifecycle);
-  document.addEventListener('pointerdown', onDocumentPointerDown);
-  document.addEventListener('keydown', onDocumentKeydown);
   void props.controller.refresh();
 });
 
 onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', onDocumentPointerDown);
-  document.removeEventListener('keydown', onDocumentKeydown);
   unsubscribeLanguage?.();
   unsubscribe?.();
   lifecycle.dispose();
@@ -155,7 +158,7 @@ onBeforeUnmount(() => {
         ProfileBadges(v-if="!isUnavailable" :peer="snapshot.peer" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
       button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
-        span.tgico(aria-hidden="true") {{ getIconContent('star') }}
+        DsIcon(name="star")
         span {{ snapshot.fullPeer.stars_rating.level }}
     .profile-header-actions(v-if="!isUnavailable" data-testid="peer-profile-actions")
       button.profile-primary-action(
@@ -166,7 +169,7 @@ onBeforeUnmount(() => {
         :disabled="item.disabled"
         @click="runAction(item.action, item.value)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
+        DsIcon(:name="item.icon")
         span {{ t(item.label) }}
       .profile-more(v-if="moreHeaderAction")
         button.profile-primary-action(
@@ -178,12 +181,16 @@ onBeforeUnmount(() => {
           :aria-expanded="moreOpen"
           @click.stop="moreOpen = !moreOpen"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent(moreHeaderAction.icon) }}
+          DsIcon(:name="moreHeaderAction.icon")
           span {{ t(moreHeaderAction.label) }}
-        .profile-more-menu(v-if="moreOpen" ref="moreMenu" role="menu" @keydown.esc="moreOpen = false")
-          button.profile-more-item(v-for="item in snapshot.moreItems" :key="item.action" type="button" role="menuitem" @click="runAction(item.action)")
-            span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
-            span {{ t(item.label) }}
+        DsActionMenu.profile-more-menu(
+          :open="moreOpen"
+          :items="moreMenuItems"
+          align="end"
+          position="bottom"
+          @select="onMoreMenuSelect"
+          @close="closeMoreMenu"
+        )
 
   section.profile-section.profile-status-card(
     v-if="!snapshot.loading && isUnavailable"
@@ -191,24 +198,27 @@ onBeforeUnmount(() => {
     role="status"
   )
     .profile-row.profile-row-static
-      span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
+      DsIcon.profile-row-icon(name="info")
       span.profile-row-copy
         strong {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
         small {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
 
-  section.profile-section.profile-error-card(
-    v-else-if="!snapshot.loading && snapshot.error"
-    data-testid="peer-profile-error"
-    role="alert"
-  )
-    span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
-    p.profile-error-text {{ t('Error.AnError') }}
-    button.profile-retry-button(type="button" data-testid="peer-profile-retry" @click="retry") {{ t('Retry') }}
+  section.profile-section.profile-error-card(v-else-if="!snapshot.loading && snapshot.error")
+    DsStateBlock(
+      kind="error"
+      icon="info"
+      :message="t('Error.AnError')"
+      :action-label="t('Retry')"
+      action-test-id="peer-profile-retry"
+      test-id="peer-profile-error"
+      compact
+      @action="retry"
+    )
 
   .profile-sections(v-else-if="!snapshot.loading")
     section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.peerIdDisplay || snapshot.birthday || snapshot.contactNote")
       button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('openPhone')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+        DsIcon.profile-row-icon(name="phone")
         span.profile-row-copy
           strong {{ snapshot.phone }}
           small {{ t('Phone') }}
@@ -219,14 +229,14 @@ onBeforeUnmount(() => {
         @click="runAction('openUsername', snapshot.username)"
         @keydown="activateRow($event, 'openUsername', snapshot.username)"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('username') }}
+        DsIcon.profile-row-icon(name="username")
         span.profile-row-copy
           strong {{ snapshot.username }}
           small {{ t('Username') }}
         button.profile-row-action(type="button" :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
-          span.tgico(aria-hidden="true") {{ getIconContent('qr') }}
+          DsIcon(name="qr")
       button.profile-row(v-if="snapshot.location" type="button" @click="runAction('location', snapshot.location)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('location') }}
+        DsIcon.profile-row-icon(name="location")
         span.profile-row-copy
           strong {{ snapshot.location }}
           small {{ t('ChatLocation') }}
@@ -235,7 +245,7 @@ onBeforeUnmount(() => {
         data-testid="peer-profile-about"
         @click="onAboutRowClick"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
+        DsIcon.profile-row-icon(name="info")
         span.profile-row-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.peer" :middleware="middleware")
           small {{ t(aboutLabelKey) }}
@@ -245,18 +255,18 @@ onBeforeUnmount(() => {
           strong(dir="ltr") {{ peerIdText }}
           small {{ t('PeerInfo.Id') }}
       .profile-row.profile-row-static(v-if="snapshot.peerIdDisplay?.dcId" data-testid="peer-profile-dc")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('data') }}
+        DsIcon.profile-row-icon(name="data")
         span.profile-row-copy
           strong(dir="ltr") {{ dcValueLabel }}
           small Telegram · {{ t('Profile.DataCenter') }}
       button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+        DsIcon.profile-row-icon(name="gift")
         span.profile-row-copy
           strong {{ snapshot.birthday.label }}
           small {{ t('Birthday') }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('calendar') }}
+        DsIcon.profile-row-action(name="calendar")
       button.profile-row.profile-row-multiline(v-if="snapshot.contactNote" type="button" @click="runAction('copy', snapshot.contactNote)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        DsIcon.profile-row-icon(name="note")
         span.profile-row-copy
           strong {{ snapshot.contactNote }}
           small {{ t('Note') }}
@@ -271,13 +281,13 @@ onBeforeUnmount(() => {
         :aria-expanded="businessHoursExpanded ? 'true' : 'false'"
         @click="businessHoursExpanded = !businessHoursExpanded"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('clock') }}
+        DsIcon.profile-row-icon(name="clock")
         span.profile-row-copy
           strong {{ t('BusinessHoursProfile') }}
           small.profile-hours-summary
             span(:class="snapshot.businessWorkHours.isOpenNow ? 'profile-hours-open' : 'profile-hours-closed'") {{ snapshot.businessWorkHours.isOpenNow ? t('BusinessHoursProfileNowOpen') : t('BusinessHoursProfileNowClosed') }}
             span(v-if="snapshot.businessWorkHours.summary") {{ snapshot.businessWorkHours.summary }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent(businessHoursExpanded ? 'up' : 'down') }}
+        DsIcon.profile-row-action(:name="businessHoursExpanded ? 'up' : 'down'")
       ul.profile-hours-list(v-if="businessHoursExpanded" data-testid="peer-profile-business-hours-list")
         li.profile-hours-day(v-for="day in snapshot.businessWorkHours.days" :key="day.key" :class="{'is-today': day.isToday}")
           span.profile-hours-day-name {{ day.label }}
@@ -288,7 +298,7 @@ onBeforeUnmount(() => {
         data-testid="peer-profile-notifications"
         @click="onNotificationsRowClick"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'mute' : 'unmute') }}
+        DsIcon.profile-row-icon(:name="snapshot.muted ? 'mute' : 'unmute'")
         span.profile-row-copy
           strong {{ t('Notifications') }}
         DsSwitch(
@@ -309,10 +319,10 @@ onBeforeUnmount(() => {
         :data-shared-media-row="row.id"
         @click="runAction('openSharedMedia', row)"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(row.icon) }}
+        DsIcon.profile-row-icon(:name="row.icon")
         span.profile-row-copy
           strong {{ t(row.langKey, [row.count]) }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
 
     section.profile-section.profile-section-management(
       v-if="snapshot.chatManagement && (snapshot.chatManagement.canViewMembers || snapshot.chatManagement.canViewAdmins)"
@@ -326,7 +336,7 @@ onBeforeUnmount(() => {
         @click="runAction('openMembers')"
         @keydown="activateRow($event, 'openMembers')"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        DsIcon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ snapshot.chatManagement.participantsCount > 0 ? t(snapshot.chatManagement.membersLangKey, [snapshot.chatManagement.participantsCount]) : t(snapshot.chatManagement.membersTitleLangKey) }}
         button.profile-row-action(
@@ -337,84 +347,84 @@ onBeforeUnmount(() => {
           @click.stop="runAction('addMembers')"
           @keydown="stopRowKeydown"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('adduser') }}
-        span.profile-row-action.tgico(v-if="!snapshot.chatManagement.canInviteUsers" aria-hidden="true") {{ getIconContent('next') }}
+          DsIcon(name="adduser")
+        DsIcon.profile-row-action(v-if="!snapshot.chatManagement.canInviteUsers" name="next")
       button.profile-row.profile-row-compact(
         v-if="snapshot.chatManagement.canViewAdmins"
         type="button"
         data-testid="peer-profile-admins"
         @click="runAction('openAdmins')"
       )
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('admin') }}
+        DsIcon.profile-row-icon(name="admin")
         span.profile-row-copy
           strong {{ t('Administrators') }}
         span.profile-row-count(v-if="snapshot.chatManagement.adminsCount") {{ snapshot.chatManagement.adminsCount }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
 
     section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length || snapshot.postsCount")
       button.profile-row(v-if="snapshot.link" type="button" @click="runAction('openLink')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('link') }}
+        DsIcon.profile-row-icon(name="link")
         span.profile-row-copy
           strong {{ snapshot.link }}
           small {{ snapshot.usernames.length > 1 ? `${t('UsernameAlso')}: ${snapshot.usernames.slice(1).join(', ')}` : t('SetUrlPlaceholder') }}
       button.profile-row(v-if="snapshot.hasSavedMusic" type="button" data-profile-action="saved-music" @click="runAction('openSavedMusic')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('music') }}
+        DsIcon.profile-row-icon(name="music")
         span.profile-row-copy
           strong {{ snapshot.music?.label || t('SavedMusic') }}
           small {{ t('SavedMusic') }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
       button.profile-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('channel') }}
+        DsIcon.profile-row-icon(name="channel")
         span.profile-row-copy
           strong {{ snapshot.personalChannel.title }}
           small {{ t('AccDescrChannel') }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
       button.profile-row(v-if="snapshot.stories.length || snapshot.postsCount" type="button" @click="runAction(snapshot.stories.length ? 'openStories' : 'openPosts')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('story') }}
+        DsIcon.profile-row-icon(name="story")
         span.profile-row-copy
           strong {{ t('ProfileStories') }}
           small {{ snapshot.postsCount }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
       .profile-story-previews(v-if="snapshot.stories.length" data-testid="peer-profile-stories")
         button.profile-story-preview(v-for="story in snapshot.stories" :key="story.id" type="button" :class="{unread: story.isUnread}" :aria-label="`${t('ProfileStories')} ${story.id}`" @click="runAction('openStory', story)")
-          span.tgico(aria-hidden="true") {{ getIconContent('story') }}
+          DsIcon(name="story")
 
     section.profile-section.profile-section-navigation(v-if="snapshot.commonGroupsCount")
       button.profile-row(type="button" @click="runAction('openGroups')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        DsIcon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
           small {{ snapshot.commonGroupsCount }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
 
     section.profile-section.profile-section-gifts(v-if="snapshot.pinnedGifts.length" data-testid="peer-profile-pinned-gifts")
-      h2.profile-section-title {{ t('Profile.PinnedGifts') }}
+      DsSectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
       .profile-pinned-gifts
         button.profile-pinned-gift(v-for="gift in snapshot.pinnedGifts" :key="gift.saved?.msg_id || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
-          span.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+          DsIcon(name="gift")
 
     section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
       button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('privacypolicy') }}
+        DsIcon.profile-row-icon(name="privacypolicy")
         span.profile-row-copy
           strong {{ t('BotPrivacyPolicy') }}
       button.profile-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('bots') }}
+        DsIcon.profile-row-icon(name="bots")
         span.profile-row-copy
           strong {{ t('PeerInfo.AppFooter') }}
       button.profile-row(v-if="snapshot.bot" type="button" @click="runAction('report')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('flag') }}
+        DsIcon.profile-row-icon(name="flag")
         span.profile-row-copy
           strong {{ t('ReportChat') }}
 
     section.profile-section.profile-section-recommended-bots(v-if="snapshot.recommendedBots.length" data-testid="peer-profile-recommended-bots")
-      h2.profile-section-title {{ t('FilterAllBots') }}
+      DsSectionHeader(variant="muted" uppercase :title="t('FilterAllBots')")
       button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" type="button" @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
         PeerProfileAvatar(:middleware="middleware" :peer-id="getRecommendedBotPeerId(bot)" :size="48")
         span.profile-row-copy
           strong {{ getRecommendedBotName(bot, t('FilterAllBots')) }}
           small(v-if="bot.username") @{{ bot.username }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
 
     section.profile-section.profile-section-community(v-if="snapshot.linkedCommunity" data-testid="peer-profile-linked-community")
       button.profile-community-row(type="button" @click="runAction('openCommunity', snapshot.linkedCommunity)")
@@ -422,17 +432,17 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.linkedCommunity.title }}
           small {{ snapshot.linkedCommunity.count || t('Community.Title') }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+        DsIcon.profile-row-action(name="next")
 
     section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock || snapshot.chatManagement?.canLeave")
       button.profile-danger-row(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock" type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'lock' : 'lockoff') }}
+        DsIcon.profile-row-icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
       button.profile-danger-row(v-if="snapshot.chatManagement?.canLeave" type="button" data-testid="peer-profile-leave" @click="runAction('leaveChat')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('logout') }}
+        DsIcon.profile-row-icon(name="logout")
         span {{ t(snapshot.chatManagement.leaveLangKey) }}
 
-  .profile-empty(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error") {{ t('Profile.Info.User') }}
+  DsStateBlock(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error" kind="empty" :message="t('Profile.Info.User')")
 </template>
 
 <style scoped lang="scss">
@@ -445,6 +455,10 @@ onBeforeUnmount(() => {
   background: var(--background-color);
 }
 
+.profile-content-native.is-modal {
+  padding: 0 var(--ds-space-3) var(--ds-space-4);
+}
+
 .profile-header {
   display: grid;
   justify-items: center;
@@ -453,6 +467,11 @@ onBeforeUnmount(() => {
   border-radius: 0 0 var(--ds-radius-xl) var(--ds-radius-xl);
   --profile-avatar-center-y: var(--ds-size-92);
   background: linear-gradient(160deg, var(--surface-color, var(--ds-viewer-surface-card)), var(--background-color));
+}
+
+.profile-content-native.is-modal .profile-header {
+  padding-top: var(--ds-space-3-5);
+  --profile-avatar-center-y: var(--ds-size-80);
 }
 
 .profile-avatar-button {
@@ -524,6 +543,7 @@ onBeforeUnmount(() => {
   justify-items: center;
   align-content: center;
   gap: var(--ds-space-1);
+  width: 100%;
   min-width: 0;
   min-height: var(--ds-space-16);
   padding: var(--ds-space-2) var(--ds-space-1);
@@ -558,35 +578,6 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-.profile-more-menu {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + var(--ds-space-1-5));
-  right: 0;
-  min-width: var(--ds-size-192);
-  padding: var(--ds-space-1-5);
-  border-radius: var(--ds-radius-lg);
-  background: var(--surface-color, var(--ds-viewer-surface-elevated));
-  box-shadow: 0 var(--ds-space-3) var(--ds-space-7-5) var(--ds-black-30);
-}
-
-.profile-more-item {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2-5);
-  width: 100%;
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: 0;
-  border-radius: var(--ds-radius-md);
-  color: var(--primary-text-color);
-  background: transparent;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.profile-more-item:hover,
-.profile-more-item:focus-visible,
 .profile-row:hover,
 .profile-row:focus-visible,
 .profile-toggle-row:hover,
@@ -721,16 +712,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.profile-section-title {
-  margin: 0;
-  padding: var(--ds-space-3-5) var(--ds-space-3-5) var(--ds-space-1);
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-base);
-  font-weight: var(--ds-weight-semibold);
-  letter-spacing: var(--ds-tracking-wide);
-  text-transform: uppercase;
-}
-
 .profile-pinned-gifts,
 .profile-story-previews {
   position: static;
@@ -853,44 +834,6 @@ onBeforeUnmount(() => {
 
 .profile-row-static:hover {
   background: transparent;
-}
-
-.profile-error-card {
-  display: grid;
-  justify-items: center;
-  gap: var(--ds-space-2-5);
-  padding: var(--ds-space-5) var(--ds-space-4);
-  text-align: center;
-}
-
-.profile-error-text {
-  margin: 0;
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-md);
-  line-height: 1.35;
-}
-
-.profile-retry-button {
-  min-height: var(--ds-space-9);
-  padding: var(--ds-space-1-5) var(--ds-space-4);
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
-  font: inherit;
-  font-weight: var(--ds-weight-semibold);
-  cursor: pointer;
-}
-
-.profile-retry-button:hover,
-.profile-retry-button:focus-visible {
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
-}
-
-.profile-empty {
-  padding: var(--ds-space-8) var(--ds-space-3);
-  color: var(--secondary-text-color);
-  text-align: center;
 }
 
 @media (max-width: bp.$mobile-md) {

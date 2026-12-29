@@ -147,4 +147,45 @@ describe('peer selector controller', () => {
       filter: {_: 'channelParticipantsRecent'}
     }));
   });
+
+  it('refreshes silently with preserveRows without clearing rows or flashing loading', async() => {
+    let resolveRefresh;
+    const source = managers();
+    source.appProfileManager.getParticipants
+      .mockResolvedValueOnce({
+        count: 1,
+        participants: [{_: 'channelParticipant', user_id: 101}]
+      })
+      .mockImplementationOnce(() => new Promise((resolve) => resolveRefresh = resolve));
+
+    const selector = createPeerSelectorController({
+      channelPeerId: (-42).toPeerId(),
+      managers: source,
+      peerTypes: ['channelParticipants']
+    });
+    await selector.loadMore();
+    expect(selector.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([101]);
+
+    const snapshots = [];
+    selector.subscribe((next) => snapshots.push(next));
+    snapshots.length = 0;
+
+    const pending = selector.refresh({preserveRows: true});
+    expect(snapshots).toEqual([]);
+    expect(selector.getSnapshot().loading).toBe(false);
+    expect(selector.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([101]);
+
+    resolveRefresh({
+      count: 2,
+      participants: [
+        {_: 'channelParticipant', user_id: 101},
+        {_: 'channelParticipant', user_id: 202}
+      ]
+    });
+    await pending;
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].loading).toBe(false);
+    expect(snapshots[0].rows.map(({peerId}) => peerId)).toEqual([101, 202]);
+  });
 });

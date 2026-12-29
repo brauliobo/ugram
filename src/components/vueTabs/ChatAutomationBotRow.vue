@@ -1,4 +1,6 @@
 <script setup>
+import DsButton from '@/vue/common/DsButton.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -17,39 +19,60 @@ function activate() {
 </script>
 
 <template lang="pug">
-.chat-automation-bot-row.row.row-clickable.hover-effect.row-with-padding(
+DsRow.chat-automation-bot-row(
+  single-line
   role="button"
   tabindex="0"
   :data-user-id="userId"
-  data-testid="chat-automation-bot-row"
+  test-id="chat-automation-bot-row"
   @click="activate"
   @keydown.enter.prevent="activate"
   @keydown.space.prevent="activate"
 )
-  .row-media.row-media-abitbigger
+  template(#leading="")
     SessionAvatar(:peer-id="userId.toPeerId(false)" :size="42" :middleware="middleware")
-  .row-row
-    .row-title
-      SessionPeerTitle(:peer-id="userId.toPeerId(false)")
-    .row-subtitle
-      SessionPeerTitle(:peer-id="userId.toPeerId(false)" username)
-  button.btn-primary.btn-color-primary.btn-control-small.chat-automation-bot-add(
-    v-if="addable"
-    type="button"
-    data-testid="chat-automation-add-bot"
-    @click.stop="emit('add', userId)"
-  ) {{ i18n.t('Add') }}
+  .chat-automation-bot-title
+    SessionPeerTitle(:peer-id="userId.toPeerId(false)")
+  .chat-automation-bot-subtitle
+    SessionPeerTitle(:peer-id="userId.toPeerId(false)" username)
+  template(v-if="addable" #trailing="")
+    DsButton(
+      variant="primary"
+      size="sm"
+      test-id="chat-automation-add-bot"
+      @click.stop="emit('add', userId)"
+    ) {{ i18n.t('Add') }}
 </template>
 
 <style scoped>
 .chat-automation-bot-row {
-  align-items: center;
-  display: flex;
-  min-width: 0;
+  cursor: pointer;
+  min-height: var(--ds-space-15);
 }
 
-.chat-automation-bot-add {
-  flex: 0 0 auto;
-  margin-inline-start: var(--ds-space-2);
+.chat-automation-bot-row:hover,
+.chat-automation-bot-row:focus-visible {
+  background: var(--ds-hover-surface);
+  outline: none;
+}
+
+.chat-automation-bot-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-automation-bot-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

@@ -18,6 +18,8 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
@@ -223,7 +225,13 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
     .business-hero-title Telegram Business
     .business-hero-subtitle Manage business hours, location, quick replies, automated messages, chat links, and chatbots.
 
-  .business-error-message(v-if="loadError" data-testid="telegram-business-error") {{ t('ChatAutomation.LoadFailed') }}
+  DsStateBlock(
+    v-if="loadError"
+    kind="error"
+    :message="t('ChatAutomation.LoadFailed')"
+    test-id="telegram-business-error"
+    compact
+  )
 
   DsSection(variant="card" :padded="false" gap="xs" data-testid="telegram-business-sections")
     DsRow(
@@ -241,26 +249,23 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
         span.business-row-value(:data-testid="row.testId + '-value'") {{ row.value }}
 
   DsSection(title="Start Page" variant="card" gap="md" data-testid="telegram-business-intro-section")
-    DsStack(gap="xs")
-      label.business-label(for="business-intro-title") {{ t('Rank.Label') }}
-      input#business-intro-title.business-input(
-        type="text"
-        :value="introTitle"
-        placeholder="Welcome title for empty chats"
-        data-testid="business-intro-title"
-        @input="introTitle = $event.target.value"
-      )
-    DsStack(gap="xs")
-      label.business-label(for="business-intro-description") {{ t('DescriptionPlaceholder') }}
-      StandardTextarea(
-        input-id="business-intro-description"
-        input-test-id="business-intro-description"
-        :model-value="introDescription"
-        placeholder="Short message shown before customers write"
-        :aria-label="t('DescriptionPlaceholder')"
-        variant="plain"
-        @update:model-value="introDescription = $event"
-      )
+    DsTextField(
+      input-id="business-intro-title"
+      input-test-id="business-intro-title"
+      :label="t('Rank.Label')"
+      placeholder="Welcome title for empty chats"
+      v-model="introTitle"
+    )
+    StandardTextarea(
+      input-id="business-intro-description"
+      input-test-id="business-intro-description"
+      :label="t('DescriptionPlaceholder')"
+      :model-value="introDescription"
+      placeholder="Short message shown before customers write"
+      :aria-label="t('DescriptionPlaceholder')"
+      variant="plain"
+      @update:model-value="introDescription = $event"
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -309,41 +314,5 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
   color: var(--ds-text-secondary);
   font-size: var(--ds-text-md);
   white-space: nowrap;
-}
-
-.business-label {
-  font-size: var(--ds-text-xs);
-  line-height: var(--ds-leading-tight);
-  font-weight: var(--ds-weight-medium);
-  color: var(--ds-text-secondary);
-}
-
-.business-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-md);
-  line-height: var(--ds-leading-normal);
-  font-family: inherit;
-  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.business-input:focus {
-  outline: none;
-  border-color: var(--ds-accent-telegram);
-  box-shadow: var(--ds-ring-accent);
-}
-
-.business-error-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
 }
 </style>

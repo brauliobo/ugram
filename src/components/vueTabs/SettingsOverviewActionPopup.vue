@@ -1,10 +1,13 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
-import {getIconContent} from '@components/icon';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -140,32 +143,32 @@ Teleport(:to="overlayRoot")
           :aria-label="t('Back')"
           @click="controller.back()"
         )
-          span.tgico {{ getIconContent('back') }}
+          DsIcon(name="back" size="lg")
         button.popup-close(
           v-else=""
           type="button"
           :aria-label="t('Close')"
           @click="close"
         )
-          span.tgico {{ getIconContent('close') }}
+          DsIcon(name="close" size="lg")
         .popup-title {{ title }}
       .popup-body
-        .settings-overview-popup-error(v-if="state.error" role="alert") {{ state.error }}
-        .settings-overview-popup-loading(v-if="state.loading" role="status") {{ t('Loading') }}
+        DsStateBlock(v-if="state.error" kind="error" :message="state.error" compact)
+        DsStateBlock(v-if="state.loading" kind="loading" :message="t('Loading')" compact)
 
         .settings-overview-premium(v-if="state.view === 'premium' && !state.loading")
           p.settings-overview-popup-copy(v-if="state.premiumActive") {{ t('TelegramPremiumSubscribedSubtitle') }}
           p.settings-overview-popup-copy(v-else="") {{ t('Premium.Boarding.Info') }}
           template(v-if="!state.premiumActive")
-            button.settings-overview-option(
+            DsRow(
               v-for="plan in state.premiumPlans"
               :key="plan.months"
-              type="button"
-              :data-testid="`settings-premium-plan-${plan.months}`"
+              clickable
+              :title="`${plan.months} ${t('Months')}`"
+              :value="paymentsWrapCurrencyAmount(plan.amount, plan.currency, false, true, true)"
+              :test-id="`settings-premium-plan-${plan.months}`"
               @click="openPlan(plan)"
             )
-              span {{ plan.months }} {{ t('Months') }}
-              strong {{ paymentsWrapCurrencyAmount(plan.amount, plan.currency, false, true, true) }}
 
         .settings-overview-wallet(v-if="state.view === 'wallet'")
           .settings-overview-balance(data-testid="settings-wallet-balance")
@@ -175,11 +178,13 @@ Teleport(:to="overlayRoot")
             .settings-overview-transaction(v-for="transaction in state.history" :key="transaction.id")
               span {{ transaction.title }}
               strong(:class="{incoming: transaction.incoming}") {{ transaction.incoming ? '+' : '' }}{{ transaction.amount }}
-          .settings-overview-empty(v-else-if="!state.loading") {{ t('NoResult') }}
-          button.btn-primary.btn-transparent.primary(
+          DsStateBlock(v-else-if="!state.loading" kind="empty" :message="t('NoResult')" compact)
+          DsButton(
             v-if="state.historyOffset"
-            type="button"
-            data-testid="settings-wallet-load-more"
+            variant="ghost"
+            size="md"
+            full-width
+            test-id="settings-wallet-load-more"
             :disabled="state.loading"
             @click="controller.loadMoreHistory()"
           ) {{ t('ShowMore') }}
@@ -192,37 +197,44 @@ Teleport(:to="overlayRoot")
             :placeholder="t('Search')"
             @update:model-value="(value) => { recipientQuery = value; controller.searchRecipients(value); }"
           )
-          button.settings-overview-option(
+          DsRow(
             v-for="recipient in state.recipients"
             :key="recipient.id"
-            type="button"
-            :data-testid="`settings-gift-recipient-${recipient.id}`"
+            clickable
+            single-line
+            :title="recipient.name"
+            :subtitle="recipient.username || ''"
+            :test-id="`settings-gift-recipient-${recipient.id}`"
             @click="controller.selectRecipient(recipient)"
           )
-            span
-              strong {{ recipient.name }}
-              small(v-if="recipient.username") {{ recipient.username }}
 
         .settings-overview-gifts(v-if="state.view === 'gift-options' && !state.loading")
-          .settings-overview-empty(v-if="!state.premiumOptions.length && !state.giftOptions.length") {{ t('GiftRecipientDoesNotAccept') }}
-          button.settings-overview-option(
+          DsStateBlock(
+            v-if="!state.premiumOptions.length && !state.giftOptions.length"
+            kind="empty"
+            :message="t('GiftRecipientDoesNotAccept')"
+            compact
+          )
+          DsRow(
             v-for="gift in [...state.premiumOptions, ...state.giftOptions]"
             :key="gift.id"
-            type="button"
-            :data-testid="`settings-gift-option-${gift.id}`"
+            clickable
+            single-line
+            :title="gift.title"
+            :subtitle="gift.available !== undefined ? `${gift.available} ${t('StarGiftLimitedLeft')}` : ''"
+            :value="gift.stars !== undefined ? `★ ${gift.stars}` : undefined"
+            :test-id="`settings-gift-option-${gift.id}`"
             @click="controller.selectGift(gift)"
           )
-            span
-              strong {{ gift.title }}
-              small(v-if="gift.available !== undefined") {{ gift.available }} {{ t('StarGiftLimitedLeft') }}
-            strong(v-if="gift.stars !== undefined") ★ {{ gift.stars }}
 
         .settings-overview-gift-confirm(v-if="state.view === 'gift-confirm'")
           p {{ t('StarGiftSendGift') }} — {{ state.selectedRecipient.name }}
           .settings-overview-selected-gift {{ state.selectedGift.title }}
-          button.btn-primary.settings-overview-send-gift(
-            type="button"
-            data-testid="settings-gift-send"
+          DsButton(
+            variant="primary"
+            size="md"
+            full-width
+            test-id="settings-gift-send"
             :disabled="state.busy"
             @click="controller.sendGift()"
           ) {{ state.busy ? t('Loading') : t('Send') }}
@@ -248,46 +260,10 @@ Teleport(:to="overlayRoot")
   }
 }
 
-.settings-overview-popup-error {
-  margin-bottom: var(--ds-space-3);
-  color: var(--danger-color);
-}
-
-.settings-overview-popup-loading,
-.settings-overview-empty,
 .settings-overview-popup-copy {
   padding: var(--ds-space-4) 0;
   color: var(--secondary-text-color);
   text-align: center;
-}
-
-.settings-overview-option {
-  display: flex;
-  width: 100%;
-  min-height: var(--ds-space-14);
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-space-4);
-  border: 0;
-  border-radius: var(--ds-radius-lg);
-  background: transparent;
-  color: var(--primary-text-color);
-  padding: var(--ds-space-3);
-  text-align: start;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--ds-hover-surface);
-  }
-
-  span,
-  small {
-    display: block;
-  }
-
-  small {
-    color: var(--secondary-text-color);
-  }
 }
 
 .settings-overview-balance,
@@ -313,21 +289,12 @@ Teleport(:to="overlayRoot")
   color: var(--success-color);
 }
 
-.settings-overview-recipients .input-field-input {
-  width: 100%;
-  margin-bottom: var(--ds-space-2);
-}
-
 .settings-overview-selected-gift {
   margin: var(--ds-space-4) 0;
   padding: var(--ds-space-4);
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   text-align: center;
-}
-
-.settings-overview-send-gift {
-  width: 100%;
 }
 
 @media(max-width: bp.$mobile-sm) {

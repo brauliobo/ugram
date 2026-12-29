@@ -16,11 +16,13 @@ import {
   showToneError
 } from '@components/popups/aiEditorPopup/controller';
 import {getToneIdentity, isCreatedTone} from '@components/popups/aiEditorPopup/model';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -175,6 +177,24 @@ function openCreator() {
   close();
 }
 
+function toneMenuItems(tone) {
+  const items = [];
+  if(tone.pFlags.creator) {
+    items.push({key: 'edit', icon: 'edit', label: t('Edit')});
+  }
+  items.push({key: 'share', icon: 'forward', label: t('Share')});
+  items.push({key: 'remove', icon: 'delete', label: t(tone.pFlags.creator ? 'Delete' : 'Remove'), danger: true});
+  return items;
+}
+
+function onToneMenuSelect(tone, item) {
+  if(item.key === 'edit') void editTone(tone);
+  else if(item.key === 'share') {
+    shareTone(tone);
+    menuTone.value = undefined;
+  } else if(item.key === 'remove') void removeTone(tone);
+}
+
 onMounted(async() => {
   unsubscribe = model.subscribe((value) => snapshot.value = value);
   i18n.subscribe(() => languageVersion.value++, lifecycle);
@@ -249,10 +269,14 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
                   @click.stop="menuTone = menuTone === tone ? undefined : tone"
                 )
                   DsIcon(name="more" size="sm")
-                .ai-editor-tone-actions(v-if="menuTone === tone")
-                  button(v-if="tone.pFlags.creator" type="button" @click="editTone(tone)") {{ t('Edit') }}
-                  button(type="button" @click="shareTone(tone); menuTone = undefined") {{ t('Share') }}
-                  button.danger(type="button" @click="removeTone(tone)") {{ t(tone.pFlags.creator ? 'Delete' : 'Remove') }}
+                DsActionMenu(
+                  :open="menuTone === tone"
+                  :items="toneMenuItems(tone)"
+                  align="end"
+                  position="bottom"
+                  @select="onToneMenuSelect(tone, $event)"
+                  @close="menuTone = undefined"
+                )
               button.ai-editor-tone(
                 v-if="savedTones < limits.saved"
                 type="button"
@@ -261,8 +285,8 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
               )
                 DsIcon.ai-editor-tone-icon(name="edit_stars_add")
                 span.ai-editor-tone-name {{ t('Create') }}
-            .ai-editor-loading(v-else-if="snapshot.tonesStatus === 'loading'" role="status") {{ t('Loading') }}
-            DsButton.ai-editor-retry(v-else="" variant="ghost" size="sm" @click="model.retryTones()") {{ t('Retry') }}
+            DsStateBlock(v-else-if="snapshot.tonesStatus === 'loading'" kind="loading" compact :message="t('Loading')")
+            DsStateBlock(v-else="" kind="error" compact :action-label="t('Retry')" @action="model.retryTones()")
 
         DsSection.ai-editor-preview(variant="card")
           .ai-editor-original-header
@@ -297,12 +321,18 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
               :aria-pressed="snapshot.emojify"
               @click="model.toggleEmojify()"
             ) {{ t('AiEditor.Emojify') }}
-          .ai-editor-loading(v-if="snapshot.composeStatus === 'loading'" role="status") {{ t('Loading') }}
+          DsStateBlock(v-if="snapshot.composeStatus === 'loading'" kind="loading" compact :message="t('Loading')")
           RichTextHost(v-else-if="renderedResult" :controller="controller" :text="renderedResult")
-          .ai-editor-error(v-else-if="snapshot.composeStatus === 'error'" role="alert")
-            button(v-if="snapshot.composeError === 'premium-flood'" type="button" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
-            span(v-else="") {{ t('AiEditor.ComposeError') }}
-            DsButton.ai-editor-retry(variant="ghost" size="sm" test-id="ai-editor-compose-retry" @click="model.retryCompose()") {{ t('Retry') }}
+          DsStateBlock(
+            v-else-if="snapshot.composeStatus === 'error'"
+            kind="error"
+            compact
+            :message="snapshot.composeError === 'premium-flood' ? '' : t('AiEditor.ComposeError')"
+            :action-label="t('Retry')"
+            action-test-id="ai-editor-compose-retry"
+            @action="model.retryCompose()"
+          )
+            DsButton(v-if="snapshot.composeError === 'premium-flood'" variant="ghost" size="sm" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
 
       DsStack.ai-editor-creator(v-if="selectedAuthorId" direction="row" align="center" justify="center" gap="xs")
         span {{ t('AiEditor.StyleBy') }}
@@ -414,12 +444,14 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
 
 .ai-editor-scrollable {
   flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: var(--ds-space-2) var(--ds-space-4);
 }
 
 .ai-editor-tone-card {
   border-radius: var(--ds-radius-3xl);
+  overflow: visible;
 }
 
 .ai-editor-tone-strip {
@@ -427,7 +459,7 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
   flex-wrap: wrap;
   gap: var(--ds-space-0-5);
   min-height: var(--ds-size-88);
-  overflow: hidden;
+  overflow: visible;
   padding: var(--ds-space-1);
 }
 
@@ -486,29 +518,12 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
   z-index: 1;
 }
 
-.ai-editor-tone-actions {
-  position: absolute;
-  z-index: 5;
-  inset: var(--ds-space-8) 0 auto auto;
-  display: grid;
-  min-width: var(--ds-size-112);
-  padding: var(--ds-space-1);
-  border-radius: var(--ds-radius-lg);
-  background: var(--background-color);
-  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) var(--ds-black-20);
-}
-
-.ai-editor-tone-actions button { padding: var(--ds-space-2); text-align: start; }
 .ai-editor-preview { margin-top: var(--ds-space-4); border-radius: var(--ds-radius-3xl); }
 .ai-editor-result { border-radius: var(--ds-radius-3xl); }
 .ai-editor-original-header,
 .ai-editor-result-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); font-weight: var(--font-weight-bold); }
 .ai-editor-rich-text { max-height: var(--ds-size-240); overflow: auto; padding: var(--ds-space-3) 0; white-space: pre-wrap; word-break: break-word; }
 .ai-editor-divider { margin: var(--ds-space-2) 0; border-top: var(--ds-border-width-hairline) solid var(--ds-black-10); }
-.ai-editor-loading,
-.ai-editor-error { padding: var(--ds-space-8) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
-.ai-editor-error { display: grid; gap: var(--ds-space-3); color: var(--danger-color); }
-.ai-editor-retry,
 .ai-editor-emojify,
 .ai-editor-result-title,
 .ai-editor-copy,

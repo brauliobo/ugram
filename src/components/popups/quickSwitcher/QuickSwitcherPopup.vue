@@ -1,6 +1,8 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import {createQuickSwitcherController, QUICK_SWITCHER_KINDS} from './quickSwitcherController';
 
 const props = defineProps({
@@ -25,12 +27,6 @@ const inputRef = ref(null);
 const unsubscribe = switcher.subscribe((next) => {
   snapshot.value = next;
 });
-
-const searchIcon = getIconContent('search');
-
-function iconFor(item) {
-  return getIconContent(item?.icon || 'message');
-}
 
 function badgeFor(kind) {
   if(kind === QUICK_SWITCHER_KINDS.FOLDER) {
@@ -77,7 +73,7 @@ onBeforeUnmount(() => {
 div.quick-switcher-popup(data-testid="quick-switcher-popup")
   div.quick-switcher-container.popup-container(role="dialog" aria-modal="true" aria-label="Quick Switcher")
     .quick-switcher-header
-      span.tgico.quick-switcher-search-icon(aria-hidden="true") {{ searchIcon }}
+      DsIcon(name="search" size="md" muted)
       input.quick-switcher-input(
         ref="inputRef"
         type="text"
@@ -93,25 +89,37 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
       kbd.quick-switcher-esc Esc
 
     .quick-switcher-list(role="listbox" data-testid="quick-switcher-list")
-      .quick-switcher-empty(v-if="!snapshot.items.length" data-testid="quick-switcher-empty")
-        span {{ snapshot.loading ? 'Loading chats…' : 'No matching chats, folders, or actions' }}
-      button.quick-switcher-item(
+      DsStateBlock(
+        v-if="!snapshot.items.length && snapshot.loading"
+        kind="loading"
+        test-id="quick-switcher-empty"
+        message="Loading chats…"
+      )
+      DsStateBlock(
+        v-else-if="!snapshot.items.length"
+        kind="empty"
+        test-id="quick-switcher-empty"
+        message="No matching chats, folders, or actions"
+      )
+      DsRow.quick-switcher-item(
         v-for="(item, index) in snapshot.items"
         :key="item.id"
-        type="button"
+        clickable
+        compact
+        single-line
         role="option"
+        :selected="index === snapshot.selectedIndex"
         :aria-selected="index === snapshot.selectedIndex ? 'true' : 'false'"
-        :class="{'is-selected': index === snapshot.selectedIndex}"
-        :data-testid="'quick-switcher-item-' + index"
+        :title="item.title"
+        :subtitle="item.subtitle || ''"
+        :test-id="'quick-switcher-item-' + index"
         @mouseenter="onItemHover(index)"
         @click="onItemClick(index)"
       )
-        span.quick-switcher-item-icon
-          span.tgico(aria-hidden="true") {{ iconFor(item) }}
-        span.quick-switcher-item-body
-          span.quick-switcher-item-title {{ item.title }}
-          span.quick-switcher-item-subtitle(v-if="item.subtitle") {{ item.subtitle }}
-        span.quick-switcher-item-right
+        template(#leading="")
+          span.quick-switcher-item-icon(:class="{'is-selected': index === snapshot.selectedIndex}")
+            DsIcon(:name="item?.icon || 'message'" size="md")
+        template(#trailing="")
           span.quick-switcher-badge(v-if="badgeFor(item.kind)") {{ badgeFor(item.kind) }}
           kbd.quick-switcher-kbd(v-if="item.shortcut") {{ item.shortcut }}
 
@@ -150,12 +158,6 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
   border-bottom: var(--ds-space-px) solid var(--ds-border-default);
 }
 
-.quick-switcher-search-icon {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xl);
-  flex-shrink: 0;
-}
-
 .quick-switcher-input {
   flex: 1;
   min-width: var(--ds-space-0);
@@ -187,36 +189,12 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 
 .quick-switcher-list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--ds-space-1-5);
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-0-5);
-}
-
-.quick-switcher-empty {
-  padding: var(--ds-space-7) var(--ds-space-4);
-  text-align: center;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-base);
-}
-
-.quick-switcher-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2-5);
-  padding: var(--ds-space-2) var(--ds-space-2-5);
-  border: var(--ds-space-0);
-  border-radius: var(--ds-radius-lg);
-  background: transparent;
-  color: var(--ds-text-primary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.quick-switcher-item.is-selected {
-  background: var(--ds-surface-hover);
 }
 
 .quick-switcher-item-icon {
@@ -229,44 +207,11 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
   flex-shrink: 0;
   background: var(--ds-surface-hover);
   color: var(--ds-accent-telegram);
-  font-size: var(--ds-text-xl);
 }
 
-.quick-switcher-item.is-selected .quick-switcher-item-icon {
+.quick-switcher-item-icon.is-selected {
   background: var(--ds-accent-telegram);
   color: var(--ds-on-accent);
-}
-
-.quick-switcher-item-body {
-  flex: 1;
-  min-width: var(--ds-space-0);
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-0-5);
-}
-
-.quick-switcher-item-title {
-  font-size: var(--ds-text-base);
-  font-weight: var(--ds-weight-medium);
-  color: var(--ds-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.quick-switcher-item-subtitle {
-  font-size: var(--ds-text-xs);
-  color: var(--ds-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.quick-switcher-item-right {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-1-5);
-  flex-shrink: 0;
 }
 
 .quick-switcher-badge {

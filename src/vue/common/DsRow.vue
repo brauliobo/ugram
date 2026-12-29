@@ -7,12 +7,18 @@ const props = defineProps({
   icon: {type: String, default: undefined},
   title: {type: String, default: ''},
   subtitle: {type: String, default: ''},
+  badge: {type: String, default: ''},
   value: {type: [String, Number], default: undefined},
   danger: {type: Boolean, default: false},
   disabled: {type: Boolean, default: false},
   selected: {type: Boolean, default: false},
   compact: {type: Boolean, default: false},
   bordered: {type: Boolean, default: false},
+  singleLine: {type: Boolean, default: false},
+  role: {type: String, default: undefined},
+  ariaChecked: {type: [Boolean, String], default: undefined},
+  ariaDescribedby: {type: String, default: undefined},
+  ariaDisabled: {type: [Boolean, String], default: undefined},
   testId: {type: String, default: undefined}
 });
 
@@ -29,9 +35,13 @@ function onClick(event) {
 button.ds-row(
   v-if="clickable"
   type="button"
+  :role="role"
+  :aria-checked="ariaChecked"
+  :aria-describedby="ariaDescribedby"
+  :aria-disabled="ariaDisabled"
   :data-testid="testId"
   :disabled="disabled"
-  :class="{'is-clickable': true, 'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled}"
+  :class="{'is-clickable': true, 'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled, 'is-single-line': singleLine}"
   @click="onClick"
 )
   .ds-row__leading(v-if="icon || slots.leading")
@@ -39,22 +49,30 @@ button.ds-row(
       DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
-      .ds-row__title(v-if="title") {{ title }}
+      .ds-row__title-row(v-if="title || badge")
+        .ds-row__title(v-if="title") {{ title }}
+        span.ds-row__badge(v-if="badge") {{ badge }}
       .ds-row__subtitle(v-if="subtitle") {{ subtitle }}
   .ds-row__trailing(v-if="value !== undefined || slots.trailing")
     slot(name="trailing")
       span.ds-row__value {{ value }}
 .ds-row(
   v-else
+  :role="role"
+  :aria-checked="ariaChecked"
+  :aria-describedby="ariaDescribedby"
+  :aria-disabled="ariaDisabled"
   :data-testid="testId"
-  :class="{'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled}"
+  :class="{'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled, 'is-single-line': singleLine}"
 )
   .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
       DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
-      .ds-row__title(v-if="title") {{ title }}
+      .ds-row__title-row(v-if="title || badge")
+        .ds-row__title(v-if="title") {{ title }}
+        span.ds-row__badge(v-if="badge") {{ badge }}
       .ds-row__subtitle(v-if="subtitle") {{ subtitle }}
   .ds-row__trailing(v-if="value !== undefined || slots.trailing")
     slot(name="trailing")
@@ -64,7 +82,9 @@ button.ds-row(
 <style scoped>
 .ds-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--ds-space-3);
   width: 100%;
   min-width: 0;
@@ -131,23 +151,51 @@ button.ds-row(
 .ds-row__copy {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  align-items: flex-start;
+  flex: 1 1 0;
   min-width: 0;
   gap: var(--ds-space-0-5);
 }
 
+.ds-row__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
 .ds-row__title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--ds-text-xl);
   font-weight: var(--ds-weight-medium);
   line-height: var(--ds-leading-snug);
   overflow-wrap: anywhere;
 }
 
+.ds-row__badge {
+  flex: 0 0 auto;
+  color: var(--primary-color);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  white-space: nowrap;
+}
+
 .ds-row__subtitle {
+  width: 100%;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-sm);
   line-height: var(--ds-leading-snug);
   overflow-wrap: anywhere;
+}
+
+.ds-row.is-single-line .ds-row__title,
+.ds-row.is-single-line .ds-row__subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .ds-row__trailing {

@@ -1,5 +1,8 @@
-<script setup>import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+<script setup>
+import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
@@ -227,10 +230,23 @@ div.chat-discussion-tab(
   .sticker-container(ref="stickerContainer" data-testid="chat-discussion-animation")
   .caption(data-testid="chat-discussion-caption") {{ caption }}
 
-  .chat-discussion-loading(v-if="snapshot.status === 'loading'" data-testid="chat-discussion-loading") {{ t('Loading') }}
-  .chat-discussion-error(v-else-if="snapshot.status === 'error'" data-testid="chat-discussion-error" role="alert")
-    .sidebar-left-section-caption.sidebar-left-section-content {{ t('Error.AnError') }}
-    button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-discussion-retry" @click="retry") {{ t('Community.Retry') }}
+  DsStateBlock(
+    v-if="snapshot.status === 'loading'"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="chat-discussion-loading"
+    compact
+  )
+  DsStateBlock(
+    v-else-if="snapshot.status === 'error'"
+    kind="error"
+    :message="t('Error.AnError')"
+    :action-label="t('Community.Retry')"
+    action-test-id="chat-discussion-retry"
+    test-id="chat-discussion-error"
+    compact
+    @action="retry"
+  )
 
   template(v-else="")
     .sidebar-left-section-container(data-testid="chat-discussion-selection")
@@ -238,19 +254,21 @@ div.chat-discussion-tab(
         .sidebar-left-section
           .sidebar-left-section-content
             ul.chatlist(data-testid="chat-discussion-list")
-              li.chatlist-chat.row.row-clickable.hover-effect.row-with-padding.no-wrap(
+              li.chat-discussion-list-item(
                 v-for="row in visibleRows"
                 :key="String(row.peerId)"
-                :data-peer-id="String(row.peerId)"
-                :data-testid="`chat-discussion-row-${row.chatId}`"
-                @click="onRowClick(row, $event)"
               )
-                .row-media.row-media-abitbigger(v-if="props.showAvatars !== false")
-                  SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
-                .row-title-row.row-row
-                  .row-title {{ rowTitle(row) }}
-                  .row-subtitle(v-if="row.username") @{{ row.username }}
-                  .row-subtitle(v-else="") {{ t(privateRowCaption) }}
+                DsRow(
+                  clickable
+                  single-line
+                  :title="rowTitle(row)"
+                  :subtitle="row.username ? `@${row.username}` : t(privateRowCaption)"
+                  :data-peer-id="String(row.peerId)"
+                  :test-id="`chat-discussion-row-${row.chatId}`"
+                  @click="onRowClick(row, $event)"
+                )
+                  template(v-if="props.showAvatars !== false" #leading="")
+                    SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
             button.btn-primary.btn-transparent.primary(
               v-if="canCreateGroup"
               type="button"
@@ -258,7 +276,7 @@ div.chat-discussion-tab(
               :disabled="isBusy"
               @click="onCreateGroup"
             )
-              span.tgico.tgico-newgroup {{ getIconContent('newgroup') }}
+              DsIcon(name="newgroup" size="lg")
               | {{ t('DiscussionCreateGroup') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'DiscussionChannelHelp2' : 'DiscussionGroupHelp2') }}
 
@@ -271,6 +289,12 @@ div.chat-discussion-tab(
             :disabled="isBusy"
             @click="onUnlink"
           )
-            span.tgico.tgico-delete {{ getIconContent('delete') }}
+            DsIcon(name="delete" size="lg" danger)
             | {{ t(snapshot.isBroadcast ? 'DiscussionUnlinkGroup' : 'DiscussionUnlinkChannel') }}
 </template>
+
+<style scoped>
+.chat-discussion-list-item {
+  list-style: none;
+}
+</style>

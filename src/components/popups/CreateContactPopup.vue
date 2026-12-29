@@ -1,6 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 
 const props = defineProps({
   onChange: {type: Function, required: true},
@@ -55,41 +58,40 @@ onBeforeUnmount(() => lifecycle.dispose());
 </script>
 
 <template lang="pug">
-.create-contact-native-content
-  .create-contact-native-avatar.avatar-placeholder(aria-hidden="true") {{ initials }}
-  .create-contact-native-fields
-    label.create-contact-native-field
-      span {{ t('FirstName') }}
-      input(
+DsStack.create-contact-native-content(gap="md")
+  DsRow.create-contact-native-row
+    template(#leading="")
+      .create-contact-native-avatar.avatar-placeholder(aria-hidden="true") {{ initials }}
+    DsStack(gap="md" full-width)
+      DsTextField(
         ref="firstNameInput"
+        :model-value="firstName"
+        :label="t('FirstName')"
         autofocus
         autocomplete="given-name"
         maxlength="70"
         name="create-contact-name"
-        :aria-invalid="invalidName"
-        :value="firstName"
-        @input="update('firstName', $event.target.value)"
+        :error="invalidName ? t('FirstName') : ''"
+        @input="(value) => update('firstName', value)"
       )
-    label.create-contact-native-field
-      span {{ t('LastName') }}
-      input(
+      DsTextField(
+        :model-value="lastName"
+        :label="t('LastName')"
         autocomplete="family-name"
         maxlength="70"
         name="create-contact-lastname"
-        :value="lastName"
-        @input="update('lastName', $event.target.value)"
+        @input="(value) => update('lastName', value)"
       )
-  label.create-contact-native-field.create-contact-native-phone
-    span {{ t('Phone') }}
-    input(
-      ref="phoneInput"
-      autocomplete="tel"
-      inputmode="tel"
-      name="create-contact-phone"
-      :aria-invalid="invalidPhone"
-      :value="phone"
-      @input="update('phone', $event.target.value)"
-    )
+  DsTextField(
+    ref="phoneInput"
+    :model-value="phone"
+    :label="t('Phone')"
+    autocomplete="tel"
+    inputmode="tel"
+    name="create-contact-phone"
+    :error="invalidPhone ? t('Error.AnError') : ''"
+    @input="(value) => update('phone', value)"
+  )
 </template>
 
 <style lang="scss">
@@ -98,10 +100,8 @@ onBeforeUnmount(() => lifecycle.dispose());
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }
 
-.create-contact-native-content {
-  display: grid;
-  grid-template-columns: var(--ds-size-100) minmax(0, 1fr);
-  gap: var(--ds-space-4);
+.create-contact-native-row {
+  padding: 0;
 }
 
 .create-contact-native-avatar {
@@ -117,43 +117,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   font-weight: var(--font-weight-bold);
 }
 
-.create-contact-native-fields {
-  display: grid;
-  gap: var(--ds-space-3);
-}
-
-.create-contact-native-field {
-  display: grid;
-  gap: var(--ds-space-1);
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size);
-
-  input {
-    width: 100%;
-    height: var(--ds-space-12);
-    padding: 0 var(--ds-space-3-5);
-    border: var(--ds-border-input);
-    border-radius: var(--ds-radius-lg);
-    outline: 0;
-    background: transparent;
-    color: var(--primary-text-color);
-    font-size: var(--font-size);
-
-    &[aria-invalid="true"] {
-      border-color: var(--danger-color);
-    }
-  }
-}
-
-.create-contact-native-phone {
-  grid-column: 1 / -1;
-}
-
 @media (max-width: bp.$mobile-sm) {
-  .create-contact-native-content {
-    grid-template-columns: var(--ds-space-16) minmax(0, 1fr);
-  }
-
   .create-contact-native-avatar {
     width: var(--ds-space-16);
     height: var(--ds-space-16);

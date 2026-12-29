@@ -2,6 +2,8 @@
 import {computed} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 
@@ -32,43 +34,45 @@ const status = computed(() => {
   if(count !== undefined) return i18n.t(current?._ === 'channel' && !current.pFlags?.megagroup ? 'Subscribers' : 'Members', [count]);
   return i18n.t(current?._ === 'channel' && !current.pFlags?.megagroup ? 'Channel' : 'Group');
 });
+
+function activate() {
+  if(props.interactive && !props.disabled) emit('activate');
+}
 </script>
 
 <template lang="pug">
-.community-peer-row.row.hover-effect.row-with-padding(
-  :class="{disabled, 'row-clickable': interactive}"
-  :role="interactive && !disabled ? 'button' : undefined"
-  :tabindex="interactive && !disabled ? 0 : undefined"
+DsRow.community-peer-row(
+  single-line
+  :clickable="interactive && !removable"
+  :disabled="Boolean(disabled)"
+  :title="title"
+  :subtitle="status"
+  :class="{disabled, 'is-clickable': interactive && removable && !disabled}"
+  :role="interactive && removable && !disabled ? 'button' : undefined"
+  :tabindex="interactive && removable && !disabled ? 0 : undefined"
   :data-peer-id="peerId"
-  @click="interactive && !disabled && emit('activate')"
-  @keydown.enter.prevent="interactive && !disabled && emit('activate')"
-  @keydown.space.prevent="interactive && !disabled && emit('activate')"
+  @click="activate"
+  @keydown.enter.prevent="activate"
+  @keydown.space.prevent="activate"
 )
-  .row-media.row-media-abitbigger
+  template(#leading="")
     SessionAvatar(:peer-id="peerId" :size="42" :middleware="middleware")
-  .row-row
-    .row-title {{ title }}
-    .row-subtitle {{ status }}
-  button.btn-icon.tgico.tgico-crossround.community-peer-remove(
-    v-if="removable"
-    type="button"
-    :disabled="disabled"
-    :aria-label="i18n.t('Community.RemoveChat')"
-    @click.stop="emit('remove')"
-  )
+  template(v-if="removable" #trailing="")
+    button.btn-icon.community-peer-remove(
+      type="button"
+      :disabled="disabled"
+      :aria-label="i18n.t('Community.RemoveChat')"
+      @click.stop="emit('remove')"
+    )
+      DsIcon(name="crossround" size="lg" muted)
 </template>
 
 <style scoped>
 .community-peer-row {
-  position: relative;
+  min-height: var(--ds-space-15);
 }
 
 .community-peer-row.disabled {
   pointer-events: none;
-  opacity: .6;
-}
-
-.community-peer-remove {
-  margin-inline-start: auto;
 }
 </style>

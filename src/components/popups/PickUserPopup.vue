@@ -1,12 +1,15 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import TopicIcon from '@components/TopicIcon.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -246,7 +249,7 @@ onBeforeUnmount(() => {
       :aria-label="t(snapshot.mode === 'topics' ? 'Back' : 'Close')"
       @click="closeOrBack"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent(snapshot.mode === 'topics' ? 'arrow_prev' : 'close') }}
+      DsIcon(:name="snapshot.mode === 'topics' ? 'arrow_prev' : 'close'" size="lg")
     h2.popup-title {{ title }}
   .popup-body(v-if="picker")
     .popup-forward-search(v-if="snapshot.mode === 'recipients'")
@@ -273,7 +276,7 @@ onBeforeUnmount(() => {
       v-if="snapshot.mode === 'recipients' && !snapshot.query && snapshot.recentLists && snapshot.recentLists.length"
       data-testid="forward-recent-lists"
     )
-      .popup-forward-recent-lists-label {{ t('Ugram.Share.RecentLists') }}
+      DsSectionHeader.popup-forward-recent-lists-label(variant="muted" :title="t('Ugram.Share.RecentLists')")
       .popup-forward-recent-lists-strip
         .popup-forward-recent-list-chip(
           v-for="list in snapshot.recentLists"
@@ -303,7 +306,7 @@ onBeforeUnmount(() => {
             :data-testid="`forward-recent-list-remove-${list.id}`"
             @click.stop="picker.removeRecentList(list.id)"
           )
-            span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+            DsIcon(name="close" size="xs")
     .popup-forward-recipients-scroll(
       v-if="snapshot.mode === 'recipients'"
       data-testid="forward-recipients-scroll"
@@ -344,8 +347,7 @@ onBeforeUnmount(() => {
                 :topic="row.selectedTopic"
                 :middleware="controller.middleware"
               )
-            span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
-              span.tgico {{ getIconContent('check') }}
+            DsCheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
           span.popup-forward-recipient-topic(
             v-if="row.selectedTopic"
@@ -394,8 +396,7 @@ onBeforeUnmount(() => {
                 :topic="row.selectedTopic"
                 :middleware="controller.middleware"
               )
-            span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
-              span.tgico {{ getIconContent('check') }}
+            DsCheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
           span.popup-forward-recipient-topic(
             v-if="row.selectedTopic"
@@ -430,8 +431,7 @@ onBeforeUnmount(() => {
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}
-        span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
-          span.tgico {{ getIconContent('check') }}
+        DsCheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
       .popup-forward-topics-separator(
         v-if="hasTopicsRecentSplit || hasTopicSearchRecentSection"
         role="separator"
@@ -461,11 +461,10 @@ onBeforeUnmount(() => {
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}
-        span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
-          span.tgico {{ getIconContent('check') }}
-      .popup-forward-loading(v-if="showEmptyTopics" data-testid="forward-topics-empty") {{ t('NoTopics') }}
-    .popup-forward-loading(v-if="snapshot.loading" role="status") {{ t('Loading') }}
-    .popup-forward-error(v-else-if="snapshot.error" role="alert") {{ t('Error.AnError') }}
+        DsCheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+      DsStateBlock(v-if="showEmptyTopics" kind="empty" compact test-id="forward-topics-empty" :message="t('NoTopics')")
+    DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="t('Loading')")
+    DsStateBlock(v-else-if="snapshot.error" kind="error" compact :message="t('Error.AnError')")
   .popup-body(v-if="!picker")
     .pick-user-tabs(ref="legacyTabs")
     PickUserFolderTabs(
@@ -515,25 +514,8 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-search {
-    align-items: center;
-    display: flex;
-    flex: 0 0 var(--ds-space-13);
-    gap: var(--ds-space-3);
+    flex: 0 0 auto;
     margin: 0 var(--ds-space-1) var(--ds-space-2);
-    padding: 0 var(--ds-space-3-5);
-    border-radius: var(--ds-radius-3xl);
-    background: var(--input-background-color, var(--surface-color));
-    color: var(--secondary-text-color);
-
-    input {
-      min-width: 0;
-      flex: 1;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-    }
   }
 
   .popup-forward-recent-lists {
@@ -546,10 +528,7 @@ onBeforeUnmount(() => {
 
   .popup-forward-recent-lists-label {
     padding: 0 var(--ds-space-1);
-    color: var(--secondary-text-color);
     font-size: var(--ds-text-xs);
-    font-weight: var(--ds-weight-medium);
-    line-height: 1.2;
   }
 
   .popup-forward-recent-lists-strip {
@@ -792,19 +771,11 @@ onBeforeUnmount(() => {
     height: var(--ds-space-4-5);
   }
 
-  .popup-forward-selection {
+  .popup-forward-avatar > .popup-forward-selection {
     position: absolute;
     right: calc(var(--ds-space-0-5) * -1);
     bottom: calc(var(--ds-space-0-5) * -1);
-    display: grid;
-    place-items: center;
-    width: var(--ds-space-5-5);
-    height: var(--ds-space-5-5);
     border: var(--ds-border-width-medium) solid var(--surface-color, var(--ds-color-gray-925));
-    border-radius: var(--ds-radius-round);
-    background: var(--primary-color);
-    color: var(--ds-color-white);
-    font-size: var(--ds-text-xs);
   }
 
   .popup-forward-recipient-title {
@@ -879,17 +850,6 @@ onBeforeUnmount(() => {
     width: var(--ds-space-6);
     height: var(--ds-space-6);
     color: var(--secondary-text-color);
-  }
-
-  .popup-forward-loading,
-  .popup-forward-error {
-    padding: var(--ds-space-5);
-    text-align: center;
-    color: var(--secondary-text-color);
-  }
-
-  .popup-forward-error {
-    color: var(--danger-color);
   }
 
   .popup-forward-footer {

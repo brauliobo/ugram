@@ -1,7 +1,11 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 
 const props = defineProps({
@@ -54,15 +58,41 @@ onBeforeUnmount(() => lifecycle.dispose());
     .passkey-feature-placeholder(v-else aria-hidden="true") 🔑
     h2.passkey-feature-title {{ t('Passkey.Title') }}
     p.passkey-feature-subtitle {{ t('Passkey.Subtitle') }}
-  .passkey-feature-row(v-for="row in rows" :key="row.title")
-    span.passkey-feature-icon.tgico(:class="'tgico-' + row.icon" aria-hidden="true") {{ getIconContent(row.icon) }}
-    .passkey-feature-copy
-      .passkey-feature-row-title {{ t(row.title) }}
-      .passkey-feature-row-subtitle {{ t(row.subtitle) }}
-  .passkey-feature-error(v-if="error" role="alert" data-testid="passkey-feature-error") {{ t('Passkey.CreationError') }}
-  .passkey-feature-footer
-    button.btn-primary.btn-color-primary(type="button" data-testid="passkey-feature-create" :disabled="loading" @click="create" v-if="props.supported") {{ t('Passkey.Create') }}
-    button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="passkey-feature-cancel" :disabled="loading" @click="props.onClose") {{ t(props.supported ? 'Passkey.Skip' : 'Passkey.Unsupported') }}
+  DsStack.passkey-feature-rows(gap="xs" full-width)
+    DsRow(
+      v-for="row in rows"
+      :key="row.title"
+      :title="t(row.title)"
+      :subtitle="t(row.subtitle)"
+    )
+      template(#leading="")
+        DsIcon(:name="row.icon" size="2xl" accent)
+  DsStateBlock(
+    v-if="error"
+    kind="error"
+    compact
+    test-id="passkey-feature-error"
+    :message="t('Passkey.CreationError')"
+  )
+  DsStack.passkey-feature-footer(gap="sm" full-width)
+    DsButton(
+      v-if="props.supported"
+      variant="primary"
+      size="lg"
+      full-width
+      test-id="passkey-feature-create"
+      :disabled="loading"
+      :loading="loading"
+      @click="create"
+    ) {{ t('Passkey.Create') }}
+    DsButton(
+      variant="ghost"
+      size="lg"
+      full-width
+      test-id="passkey-feature-cancel"
+      :disabled="loading"
+      @click="props.onClose"
+    ) {{ t(props.supported ? 'Passkey.Skip' : 'Passkey.Unsupported') }}
 </template>
 
 <style lang="scss">
@@ -87,51 +117,18 @@ onBeforeUnmount(() => lifecycle.dispose());
   line-height: var(--type-display-leading);
 }
 
-.passkey-feature-subtitle,
-.passkey-feature-row-subtitle {
+.passkey-feature-subtitle {
+  margin: 0;
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
 }
 
-.passkey-feature-subtitle {
-  margin: 0;
-}
-
-.passkey-feature-row {
-  position: relative;
-  display: flex;
-  gap: var(--ds-space-4);
+.passkey-feature-rows {
   margin-top: var(--ds-space-3);
-  min-height: var(--ds-space-12);
-  align-items: center;
-}
-
-.passkey-feature-icon {
-  width: var(--ds-space-11);
-  flex: 0 0 var(--ds-space-11);
-  color: var(--primary-color);
-  font-size: var(--ds-text-3xl);
-  text-align: center;
-}
-
-.passkey-feature-row-title {
-  font-weight: var(--font-weight-bold);
-}
-
-.passkey-feature-error {
-  margin-top: var(--ds-space-3);
-  color: var(--danger-color);
-  text-align: center;
 }
 
 .passkey-feature-footer {
-  display: grid;
-  gap: var(--ds-space-2);
   padding-top: var(--ds-space-6);
-}
-
-.passkey-feature-footer button {
-  min-height: var(--ds-space-12);
 }
 </style>

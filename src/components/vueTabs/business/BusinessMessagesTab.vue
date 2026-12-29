@@ -4,6 +4,8 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsGrid from '@/vue/common/DsGrid.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
@@ -189,7 +191,13 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
         @click="activeMode = 'away'"
       ) Away Message
 
-  .business-error-message(v-if="errorText" data-testid="business-messages-error") {{ errorText }}
+  DsStateBlock(
+    v-if="errorText"
+    kind="error"
+    :message="errorText"
+    test-id="business-messages-error"
+    compact
+  )
 
   DsSection(
     v-if="activeMode === 'greeting'"
@@ -220,14 +228,16 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           full-width
           @update:model-value="updateGreetingField('shortcutId', $event)"
         )
-        input#greeting-shortcut.business-input(
+        DsTextField(
           v-else
+          input-id="greeting-shortcut"
+          input-test-id="business-greeting-shortcut"
           type="number"
-          min="1"
-          :value="greetingState.shortcutId"
+          :min="1"
+          :model-value="greetingState.shortcutId"
           placeholder="Shortcut ID"
-          data-testid="business-greeting-shortcut"
-          @input="updateGreetingField('shortcutId', $event.target.value)"
+          aria-label="Quick Reply Shortcut"
+          @update:model-value="updateGreetingField('shortcutId', $event)"
         )
 
       DsStack(gap="xs")
@@ -276,7 +286,14 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @change="updateGreetingRecipient('nonContacts', $event)"
         )
 
-    .business-status-message(v-if="savedNotice === 'greeting'" data-testid="business-greeting-saved") {{ t('Saved') }}
+    DsStateBlock(
+      v-if="savedNotice === 'greeting'"
+      kind="empty"
+      icon="check"
+      :message="t('Saved')"
+      test-id="business-greeting-saved"
+      compact
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -315,14 +332,16 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           full-width
           @update:model-value="updateAwayField('shortcutId', $event)"
         )
-        input#away-shortcut.business-input(
+        DsTextField(
           v-else
+          input-id="away-shortcut"
+          input-test-id="business-away-shortcut"
           type="number"
-          min="1"
-          :value="awayState.shortcutId"
+          :min="1"
+          :model-value="awayState.shortcutId"
           placeholder="Shortcut ID"
-          data-testid="business-away-shortcut"
-          @input="updateAwayField('shortcutId', $event.target.value)"
+          aria-label="Quick Reply Shortcut"
+          @update:model-value="updateAwayField('shortcutId', $event)"
         )
 
       DsStack(gap="xs")
@@ -398,7 +417,14 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @change="updateAwayRecipient('nonContacts', $event)"
         )
 
-    .business-status-message(v-if="savedNotice === 'away'" data-testid="business-away-saved") {{ t('Saved') }}
+    DsStateBlock(
+      v-if="savedNotice === 'away'"
+      kind="empty"
+      icon="check"
+      :message="t('Saved')"
+      test-id="business-away-saved"
+      compact
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -439,43 +465,5 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
   line-height: var(--ds-leading-tight);
   font-weight: var(--ds-weight-medium);
   color: var(--ds-text-secondary);
-}
-
-.business-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-md);
-  line-height: var(--ds-leading-normal);
-  font-family: inherit;
-  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.business-input:focus {
-  outline: none;
-  border-color: var(--ds-accent-telegram);
-  box-shadow: var(--ds-ring-accent);
-}
-
-.business-status-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-accent-subtle);
-  color: var(--ds-accent-telegram);
-}
-
-.business-error-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
 }
 </style>

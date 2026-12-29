@@ -1,4 +1,6 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import DsFab from '@/vue/common/DsFab.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -62,14 +64,13 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.removed-users-tab(data-testid="removed-users-tab" :data-ready="snapshot.isReady")
   Teleport(:to="props.tab.content")
-    button.btn-circle.btn-corner.z-depth-1.is-visible(
+    DsFab(
       v-if="snapshot.canChangePermissions"
-      type="button"
-      data-testid="removed-users-add"
+      icon="addmember_filled"
       aria-label="Removed users"
+      test-id="removed-users-add"
       @click="controller.openAddParticipant()"
     )
-      span.tgico.tgico-addmember_filled
   Teleport(v-if="selectorTarget" :to="selectorTarget")
     .sidebar-left-section-caption.sidebar-left-section-content(data-testid="removed-users-caption") {{ snapshot.caption ? t(snapshot.caption) : '' }}
 </template>

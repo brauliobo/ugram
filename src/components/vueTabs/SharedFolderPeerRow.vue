@@ -3,7 +3,8 @@ import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import shake from '@helpers/dom/shake';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 
@@ -54,64 +55,58 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-button.shared-folder-peer.row.row-with-padding.hover-effect(
-  ref="root"
-  type="button"
-  role="checkbox"
-  :class="{'cant-select': !row.canSelect, 'is-selected': row.selected}"
-  :aria-checked="row.selected"
-  :aria-disabled="!row.canSelect"
-  :aria-describedby="`shared-folder-peer-status-${row.peerId}`"
-  :data-testid="`shared-peer-${row.peerId}`"
-  @click="emit('toggle', row)"
-)
-  .row-media.row-media-abitbigger
-    SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
-  .row-row
-    .row-title
+.shared-folder-peer-wrap(ref="root" :class="{'cant-select': !row.canSelect, 'is-selected': row.selected}")
+  DsRow.shared-folder-peer(
+    clickable
+    single-line
+    role="checkbox"
+    :selected="row.selected"
+    :aria-checked="row.selected"
+    :aria-disabled="!row.canSelect"
+    :aria-describedby="`shared-folder-peer-status-${row.peerId}`"
+    :test-id="`shared-peer-${row.peerId}`"
+    @click="emit('toggle', row)"
+  )
+    template(#leading="")
+      SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
+    .shared-folder-peer-title
       SessionPeerTitle(:peer-id="row.peerId")
-    .row-subtitle(:id="`shared-folder-peer-status-${row.peerId}`") {{ subtitle }}
-  span.shared-folder-peer-checkbox(aria-hidden="true")
-    span.tgico.tgico-check(v-if="row.selected") {{ getIconContent('check') }}
+    .shared-folder-peer-subtitle(:id="`shared-folder-peer-status-${row.peerId}`") {{ subtitle }}
+    template(#trailing="")
+      DsCheckCircle(:checked="row.selected" :disabled="!row.canSelect")
 </template>
 
 <style scoped>
-.shared-folder-peer {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: var(--primary-text-color);
-  cursor: pointer;
-  display: flex;
-  min-height: var(--ds-space-16);
-  text-align: start;
-  width: 100%;
+.shared-folder-peer-wrap {
+  border-radius: var(--ds-radius-md);
 }
 
-.shared-folder-peer.cant-select {
+.shared-folder-peer {
+  min-height: var(--ds-space-16);
+}
+
+.cant-select .shared-folder-peer {
   color: var(--secondary-text-color);
 }
 
-.shared-folder-peer-checkbox {
-  align-items: center;
-  border: var(--ds-border-secondary);
-  border-radius: var(--ds-radius-round);
-  display: flex;
-  flex: 0 0 var(--ds-space-5-5);
-  height: var(--ds-space-5-5);
-  justify-content: center;
-  margin-inline-start: var(--ds-space-3);
-  width: var(--ds-space-5-5);
+.shared-folder-peer-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.is-selected .shared-folder-peer-checkbox {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
-  color: var(--ds-color-white);
-}
-
-.shared-folder-peer-checkbox .tgico {
-  font-size: var(--ds-text-md);
+.shared-folder-peer-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .is-rejected {

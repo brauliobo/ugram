@@ -9,6 +9,8 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 
@@ -34,6 +36,9 @@ const postcode = ref(saved.value.shipping_address?.post_code || '');
 const save = ref(true);
 const submitting = ref(false);
 const error = ref();
+const nameInput = ref();
+const emailInput = ref();
+const phoneInput = ref();
 
 const asksAddress = computed(() => !!invoice.value.pFlags?.shipping_address_requested);
 const asksName = computed(() => !!invoice.value.pFlags?.name_requested);
@@ -85,7 +90,8 @@ async function submit() {
 
 onMounted(() => {
   const field = props.popupProps.focus;
-  if(field) document.querySelector(`[data-payment-field="${field}"]`)?.focus();
+  const focusTargets = {name: nameInput, email: emailInput, phone: phoneInput};
+  if(field) focusTargets[field]?.value?.focus();
 });
 
 onBeforeUnmount(() => i18n.dispose?.());
@@ -100,22 +106,14 @@ DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popu
       h2.payment-shipping-title {{ t('PaymentShippingInfo') }}
   form.payment-shipping-form(@submit.prevent="submit")
     DsSection(v-if="asksAddress" variant="subtle" :title="t('PaymentShippingAddress')" gap="md")
-      label.payment-shipping-field
-        span {{ t('PaymentShippingAddress1Placeholder') }}
-        input(v-model="street1" maxlength="64" required)
-      label.payment-shipping-field
-        span {{ t('PaymentShippingAddress2Placeholder') }}
-        input(v-model="street2" maxlength="64")
+      DsTextField(v-model="street1" :label="t('PaymentShippingAddress1Placeholder')" maxlength="64" required)
+      DsTextField(v-model="street2" :label="t('PaymentShippingAddress2Placeholder')" maxlength="64")
       DsGrid(:columns="2" gap="md")
-        label.payment-shipping-field
-          span {{ t('PaymentShippingCityPlaceholder') }}
-          input(v-model="city" maxlength="64" required)
-        label.payment-shipping-field
-          span {{ t('PaymentShippingStatePlaceholder') }}
-          input(v-model="state" maxlength="64")
+        DsTextField(v-model="city" :label="t('PaymentShippingCityPlaceholder')" maxlength="64" required)
+        DsTextField(v-model="state" :label="t('PaymentShippingStatePlaceholder')" maxlength="64")
       DsGrid(:columns="2" gap="md")
-        label.payment-shipping-field
-          span {{ t('Country') }}
+        DsStack(gap="xs")
+          span.payment-shipping-label {{ t('Country') }}
           StandardSelect(
             :model-value="country"
             :options="countryOptions"
@@ -124,24 +122,16 @@ DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popu
             full-width
             @update:model-value="country = $event"
           )
-        label.payment-shipping-field
-          span {{ t('PaymentShippingZipPlaceholder') }}
-          input(v-model="postcode" inputmode="numeric" required)
+        DsTextField(v-model="postcode" :label="t('PaymentShippingZipPlaceholder')" inputmode="numeric" required)
     DsSection(variant="subtle" :title="t('PaymentShippingReceiver')" gap="md")
-      label.payment-shipping-field(v-if="asksName")
-        span {{ t('PaymentShippingName') }}
-        input(v-model="name" data-payment-field="name" maxlength="256" required)
-      label.payment-shipping-field(v-if="asksEmail")
-        span {{ t('PaymentShippingEmailPlaceholder') }}
-        input(v-model="email" data-payment-field="email" type="email" autocomplete="email" required)
-      label.payment-shipping-field(v-if="asksPhone")
-        span {{ t('PaymentCheckoutPhoneNumber') }}
-        input(v-model="phone" data-payment-field="phone" type="tel" autocomplete="tel" required)
+      DsTextField(v-if="asksName" ref="nameInput" v-model="name" :label="t('PaymentShippingName')" data-payment-field="name" maxlength="256" required)
+      DsTextField(v-if="asksEmail" ref="emailInput" v-model="email" :label="t('PaymentShippingEmailPlaceholder')" data-payment-field="email" type="email" autocomplete="email" required)
+      DsTextField(v-if="asksPhone" ref="phoneInput" v-model="phone" :label="t('PaymentCheckoutPhoneNumber')" data-payment-field="phone" type="tel" autocomplete="tel" required)
     StandardCheckbox(
       v-model="save"
       :label="t('PaymentShippingSave')"
     )
-    p.payment-shipping-error(v-if="error") {{ t(error) }}
+    DsStateBlock(v-if="error" kind="error" compact :message="t(error)")
     DsButton(
       variant="primary"
       size="lg"
@@ -170,27 +160,10 @@ DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popu
   margin-top: var(--ds-space-1);
 }
 
-.payment-shipping-field {
-  display: grid;
-  gap: var(--ds-space-1-5);
+.payment-shipping-label {
   color: var(--secondary-text-color);
-  font-size: var(--ds-text-lg);
-}
-
-.payment-shipping-field input {
-  width: 100%;
-  min-height: var(--ds-space-11);
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-white-14));
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--primary-bg-color);
-  color: var(--text-color);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.payment-shipping-error {
-  margin: 0;
-  color: var(--danger-color);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-tight);
 }
 </style>

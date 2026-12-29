@@ -1,12 +1,12 @@
-<script setup>var _a;
+<script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePasskeys from '@/vue/composables/usePasskeys';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
-import styles from '@components/sidebarLeft/tabs/passkeys.module.scss';
 const props = defineProps({
     controller: {type: Object, required: false},
     payload: {type: Object, required: false},
@@ -94,6 +94,13 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
             PasscodeLottie(name="key" :size="100")
             .passkeys-subtitle {{ t('Passkey.Subtitle') }}
           .passkeys-items
+            DsStateBlock(
+              v-if="snapshot.loading && !snapshot.loaded"
+              kind="loading"
+              :message="t('Loading')"
+              test-id="passkey-loading"
+              compact
+            )
             button.row.row-with-padding.row-with-icon.row-clickable.hover-effect(
               v-for="passkey in snapshot.passkeys"
               :key="passkey.id"
@@ -118,5 +125,11 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
               span.tgico.button-icon + 
               | {{ t('Privacy.Passkey.Create') }}
           .passkey-caption(ref="captionHost" data-testid="passkey-caption")
-          .passkey-error(v-if="snapshot.error" role="alert" data-testid="passkey-error") {{ t('Passkey.CreationError') }}
+          DsStateBlock(
+            v-if="snapshot.error"
+            kind="error"
+            :message="t('Passkey.CreationError')"
+            test-id="passkey-error"
+            compact
+          )
 </template>

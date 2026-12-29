@@ -6,7 +6,9 @@ import DsGrid from '@/vue/common/DsGrid.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 import {STARS_CURRENCY} from '@appManagers/constants';
@@ -180,7 +182,7 @@ DsPopupLayout.send-gift-popup(
       )
       h2.send-gift-title {{ headerTitle }}
       FloatingStarsBalance(extra-class="send-gift-balance")
-  DsStack.send-gift-loading(v-if="loading" align="center" justify="center" role="status") {{ t('Loading') }}
+  DsStateBlock(v-if="loading" kind="loading" :message="t('Loading')")
   DsStack.send-gift-body(v-else-if="!chosen" direction="column" gap="none")
     DsSection.send-gift-section(
       v-if="showPremiumSection"
@@ -189,7 +191,7 @@ DsPopupLayout.send-gift-popup(
       gap="sm"
       data-testid="send-gift-premium-section"
     )
-      h3.send-gift-section-title {{ t('GiftPremium') }}
+      DsSectionHeader.send-gift-section-title(:title="t('GiftPremium')")
       p.send-gift-section-subtitle {{ t('GiftTelegramPremiumDescription', [peerName]) }}
       DsGrid.send-gift-premium-grid(:columns="3" gap="sm")
         button.send-gift-premium-card(
@@ -215,7 +217,7 @@ DsPopupLayout.send-gift-popup(
       gap="sm"
       data-testid="send-gift-stars-section"
     )
-      h3.send-gift-section-title(v-if="showPremiumSection") {{ t('StarGiftSendGift') }}
+      DsSectionHeader.send-gift-section-title(v-if="showPremiumSection" :title="t('StarGiftSendGift')")
       p.send-gift-section-subtitle {{ starGiftsSubtitle }}
       DsStack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
         button.send-gift-tab(
@@ -234,7 +236,9 @@ DsPopupLayout.send-gift-popup(
           data-testid="send-gift-tab-collectibles"
           @click="category = 'collectibles'"
         ) {{ t('StarGiftCategoryCollectibles') }}
+      DsStateBlock(v-if="!filteredGiftOptions.length" kind="empty" compact :message="t('NoResults')")
       StarGiftsGrid.send-gift-stars-grid(
+        v-else=""
         :items="filteredGiftOptions"
         :view="'list'"
         :renderer-factory="props.popupProps.rendererFactory"
@@ -324,13 +328,9 @@ DsPopupLayout.send-gift-popup(
   flex-shrink: 0;
 }
 
-.send-gift-loading {
-  min-height: var(--ds-size-192);
-  color: var(--secondary-text-color);
-}
-
 .send-gift-body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding-bottom: var(--ds-space-4);
 }
@@ -340,10 +340,11 @@ DsPopupLayout.send-gift-popup(
 }
 
 .send-gift-section-title {
-  margin: 0 var(--ds-space-4) var(--ds-space-1);
-  text-align: center;
+  justify-content: center;
+  padding: 0 var(--ds-space-4) var(--ds-space-1);
+  color: var(--primary-text-color);
   font-size: var(--ds-text-2xl);
-  font-weight: var(--ds-weight-semibold);
+  text-align: center;
 }
 
 .send-gift-section-subtitle {

@@ -17,6 +17,8 @@ import DsBadge from '@/vue/common/DsBadge.vue';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
@@ -180,27 +182,30 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
     gap="md"
     data-testid="business-chat-links-form"
   )
-    DsStack(gap="xs")
-      label.business-label(for="business-chat-link-title") {{ t('LinkNameHint') }}
-      input#business-chat-link-title.business-input(
-        type="text"
-        :value="formTitle"
-        placeholder="e.g. Support inquiry"
-        data-testid="business-chat-link-title-input"
-        @input="formTitle = $event.target.value"
-      )
-    DsStack(gap="xs")
-      label.business-label(for="business-chat-link-message") {{ t('Message') }}
-      StandardTextarea(
-        input-id="business-chat-link-message"
-        input-test-id="business-chat-link-message-input"
-        :model-value="formMessage"
-        placeholder="Pre-filled message when someone opens this link"
-        :aria-label="t('Message')"
-        variant="plain"
-        @update:model-value="formMessage = $event"
-      )
-    .business-error-message(v-if="errorText" data-testid="business-chat-links-error") {{ errorText }}
+    DsTextField(
+      input-id="business-chat-link-title"
+      input-test-id="business-chat-link-title-input"
+      :label="t('LinkNameHint')"
+      placeholder="e.g. Support inquiry"
+      v-model="formTitle"
+    )
+    StandardTextarea(
+      input-id="business-chat-link-message"
+      input-test-id="business-chat-link-message-input"
+      :label="t('Message')"
+      :model-value="formMessage"
+      placeholder="Pre-filled message when someone opens this link"
+      :aria-label="t('Message')"
+      variant="plain"
+      @update:model-value="formMessage = $event"
+    )
+    DsStateBlock(
+      v-if="errorText"
+      kind="error"
+      :message="errorText"
+      test-id="business-chat-links-error"
+      compact
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -223,8 +228,20 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
     gap="md"
     data-testid="business-chat-links-list"
   )
-    .business-empty-state(v-if="loading" data-testid="business-chat-links-loading") {{ t('Loading') }}
-    .business-empty-state(v-else-if="!links.length" data-testid="business-chat-links-empty") {{ t('SearchEmptyViewTitle') }}
+    DsStateBlock(
+      v-if="loading"
+      kind="loading"
+      :message="t('Loading')"
+      test-id="business-chat-links-loading"
+      compact
+    )
+    DsStateBlock(
+      v-else-if="!links.length"
+      kind="empty"
+      :message="t('SearchEmptyViewTitle')"
+      test-id="business-chat-links-empty"
+      compact
+    )
 
     DsSection.business-item-card(
       v-for="item in links"
@@ -274,49 +291,6 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
 <style scoped>
 .business-chat-links-tab {
   padding-bottom: var(--ds-space-8);
-}
-
-.business-label {
-  font-size: var(--ds-text-xs);
-  line-height: var(--ds-leading-tight);
-  font-weight: var(--ds-weight-medium);
-  color: var(--ds-text-secondary);
-}
-
-.business-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-md);
-  line-height: var(--ds-leading-normal);
-  font-family: inherit;
-  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.business-input:focus {
-  outline: none;
-  border-color: var(--ds-accent-telegram);
-  box-shadow: var(--ds-ring-accent);
-}
-
-.business-error-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
-}
-
-.business-empty-state {
-  padding: var(--ds-space-4);
-  text-align: center;
-  font-size: var(--ds-text-sm);
-  color: var(--ds-text-secondary);
 }
 
 .business-item-card {

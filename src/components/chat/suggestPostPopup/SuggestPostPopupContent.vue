@@ -235,7 +235,7 @@ form.suggest-post-content(
   text-align: start;
 
   @include animation-level-global(2) {
-    transition: all var(--ds-duration-md), font-weight var(--ds-duration-instant) var(--ds-duration-xs);
+    transition: transform var(--ds-duration-md), top var(--ds-duration-md), font-size var(--ds-duration-md), color var(--ds-duration-md), font-weight var(--ds-duration-instant) var(--ds-duration-xs);
   }
 }
 

@@ -1,6 +1,7 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import {createEmailSetupController, getEmailSetupError} from '@components/vueTabs/emailSetupModel';
 
@@ -86,7 +87,15 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
     label(for="login-email") {{ t('EmailSetup.InputCaption') }}
   .email-setup-footer
     .email-setup-error(v-if="error" role="alert" data-testid="login-email-error") {{ t(error) }}
-    button.btn-primary.btn-color-primary.email-setup-button(v-else type="submit" data-testid="login-email-continue" :disabled="loading") {{ t('Continue') }}
+    DsButton.email-setup-button(
+      v-else
+      type="submit"
+      variant="primary"
+      size="lg"
+      full-width
+      test-id="login-email-continue"
+      :disabled="loading"
+    ) {{ t('Continue') }}
 </template>
 
 <style lang="scss">
@@ -138,8 +147,6 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 }
 
 .email-setup-button {
-  width: 100%;
-  height: var(--ds-space-12);
   border-radius: var(--ds-radius-xl);
   text-transform: uppercase;
 }

@@ -5,6 +5,8 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -51,16 +53,15 @@ DsPopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-conf
       h2.payment-card-confirm-title {{ t('Checkout.PasswordEntry.Title') }}
   form.payment-card-confirm-form(autocomplete="off" @submit.prevent="submit")
     p.payment-card-confirm-description {{ t('Checkout.PasswordEntry.Text', [card]) }}
-    label.payment-card-confirm-field
-      span.payment-card-confirm-label {{ hint }}
-      input.payment-card-confirm-input(
-        ref="input"
-        v-model="password"
-        type="password"
-        autocomplete="current-password"
-        :aria-invalid="!!error"
-      )
-    p.payment-card-confirm-error(v-if="error" data-testid="payment-card-confirmation-error") {{ t(error) }}
+    DsTextField(
+      ref="input"
+      v-model="password"
+      :label="hint"
+      type="password"
+      autocomplete="current-password"
+      :class="{'is-invalid': !!error}"
+    )
+    DsStateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="payment-card-confirmation-error")
     DsButton(
       variant="primary"
       size="lg"
@@ -100,38 +101,5 @@ DsPopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-conf
   margin: 0;
   color: var(--secondary-text-color);
   line-height: 1.45;
-}
-
-.payment-card-confirm-field {
-  display: grid;
-  gap: var(--ds-space-2);
-}
-
-.payment-card-confirm-label {
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-md);
-}
-
-.payment-card-confirm-input {
-  width: 100%;
-  min-height: var(--ds-space-12);
-  padding: var(--ds-space-3) var(--ds-space-4);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-35));
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
-  color: var(--text-color);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.payment-card-confirm-input:focus {
-  border-color: var(--primary-color);
-  outline: var(--ds-border-width-medium) solid color-mix(in srgb, var(--primary-color) var(--ds-pct-30), transparent);
-  outline-offset: var(--ds-space-px);
-}
-
-.payment-card-confirm-error {
-  margin: 0;
-  color: var(--danger-color, var(--ds-color-red-soft));
 }
 </style>

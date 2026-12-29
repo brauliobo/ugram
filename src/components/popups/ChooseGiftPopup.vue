@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 
 const props = defineProps({
@@ -55,8 +56,8 @@ DsPopupLayout.choose-gift-popup(
         @click="props.controller.requestClose()"
       )
       h2.choose-gift-title {{ t('StarGiftChoose') }}
-  DsStack.choose-gift-empty(v-if="props.popupProps.loading" align="center" justify="center") {{ t('Loading') }}
-  DsStack.choose-gift-empty(v-else-if="!items.length" align="center" justify="center") {{ t('StarGiftCollectionsEmptyOther') }}
+  DsStateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
+  DsStateBlock(v-else-if="!items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
   .choose-gift-grid-wrap(v-else="")
     StarGiftsGrid(
       :items="items"
@@ -95,12 +96,6 @@ DsPopupLayout.choose-gift-popup(
   max-height: calc(var(--100vh) - var(--ds-size-192));
   overflow-y: auto;
   padding-top: var(--ds-space-2);
-}
-
-.choose-gift-empty {
-  padding: var(--ds-space-12) var(--ds-space-4);
-  text-align: center;
-  color: var(--secondary-text-color, var(--ds-white-68));
 }
 
 .choose-gift-footer {

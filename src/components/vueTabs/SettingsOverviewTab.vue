@@ -24,6 +24,7 @@ import {createSettingsOverviewActions} from '@/vue/settings/settingsOverviewActi
 import {createSettingsOverviewController} from '@/vue/settings/settingsOverviewController';
 import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverviewProfileActions';
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -259,7 +260,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content.profile-buttons
-          .sidebar-left-h2.sidebar-left-section-name.settings-overview-section-title {{ t('Settings.Section.Main') }}
+          DsSectionHeader(variant="muted" :title="t('Settings.Section.Main')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-for="row in filteredMainRows"
             :key="row.id"
@@ -290,7 +291,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name.settings-overview-section-title {{ t('Settings.Section.Services') }}
+          DsSectionHeader(variant="muted" :title="t('Settings.Section.Services')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showPremiumRow" data-testid="settings-row-premium" role="button" tabindex="0" @click="settingsOverviewActions.premium" @keydown="handleRowKeydown($event, settingsOverviewActions.premium)")
             .row-title-row.row-row
               .row-title {{ t('Premium.Boarding.Title') }}
@@ -319,7 +320,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name.settings-overview-section-title {{ t('Settings.Section.Desktop') }}
+          DsSectionHeader(variant="muted" :title="t('Settings.Section.Desktop')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-for="row in filteredDesktopRows"
             :key="row.id"
@@ -345,13 +346,5 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
 <style scoped>
 .settings-overview .sidebar-left-section-content :deep(.row.row-with-padding.row-with-icon) {
   padding-inline-start: var(--ds-space-16);
-}
-
-.settings-overview-section-title {
-  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-1);
-  font-size: var(--ds-text-xs);
-  line-height: var(--ds-leading-tight);
-  font-weight: var(--ds-weight-semibold);
-  color: var(--ds-text-secondary);
 }
 </style>

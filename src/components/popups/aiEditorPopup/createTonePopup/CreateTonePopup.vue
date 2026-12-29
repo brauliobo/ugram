@@ -9,6 +9,8 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
@@ -35,10 +37,6 @@ const canSubmit = computed(() => {
 function t(key) {
   languageVersion.value;
   return i18n.t(key);
-}
-
-function update(key, event) {
-  model.update({[key]: event.currentTarget.value});
 }
 
 async function submit() {
@@ -120,18 +118,16 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
         CustomEmoji(v-if="snapshot.emojiId" :controller="controller" :doc-id="snapshot.emojiId" :size="64" :renderer="popupProps.renderEmoji" @fail="model.update({emojiId: undefined})")
         DsIcon.ai-tone-emoji-icon(v-else="" name="ai_style_tone")
 
-    label.ai-tone-field
-      span {{ t('AiEditor.NewStyle.StyleName') }}
-      input(
-        autofocus
-        type="text"
-        data-testid="create-tone-name"
-        :maxlength="popupProps.limits.title"
-        :value="snapshot.styleName"
-        :disabled="snapshot.loading"
-        @input="update('styleName', $event)"
-      )
-      small {{ snapshot.styleName.length }}/{{ popupProps.limits.title }} · {{ t('AiEditor.NewStyle.StyleNameDescription') }}
+    DsTextField.ai-tone-field(
+      autofocus
+      input-test-id="create-tone-name"
+      :label="t('AiEditor.NewStyle.StyleName')"
+      :maxlength="popupProps.limits.title"
+      :model-value="snapshot.styleName"
+      :disabled="snapshot.loading"
+      :hint="`${snapshot.styleName.length}/${popupProps.limits.title} · ${t('AiEditor.NewStyle.StyleNameDescription')}`"
+      @update:model-value="model.update({styleName: $event})"
+    )
 
     label.ai-tone-field
       span {{ t('AiEditor.NewStyle.Instructions') }}
@@ -154,7 +150,7 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
       @change="model.update({displayAuthor: $event})"
     )
       span.ai-tone-checkbox-text {{ t('AiEditor.NewStyle.AddLink') }}
-    p.ai-tone-error(v-if="snapshot.error" role="alert") {{ t(popupProps.errorLangKey) }}
+    DsStateBlock(v-if="snapshot.error" kind="error" compact :message="t(popupProps.errorLangKey)")
   template(#footer="")
     DsButton.ai-tone-submit(
       variant="primary"
@@ -211,15 +207,6 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
   font-weight: var(--font-weight-bold);
 }
 
-.ai-tone-field input {
-  padding: var(--ds-space-3);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--surface-color);
-  color: var(--primary-text-color);
-  font: inherit;
-}
-
 .ai-tone-field small {
   color: var(--secondary-text-color);
   font-weight: var(--ds-weight-regular);
@@ -233,11 +220,6 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
 .ai-tone-checkbox-text {
   text-align: left;
   max-width: var(--ds-size-240);
-}
-
-.ai-tone-error {
-  color: var(--danger-color);
-  text-align: center;
 }
 
 .ai-tone-submit {

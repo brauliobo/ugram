@@ -1,9 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
-import {getIconContent} from '@components/icon';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -72,17 +77,27 @@ onBeforeUnmount(() => i18n.dispose?.());
 <template lang="pug">
 div.stars-revenue-popup(data-testid="stars-revenue-popup")
   header.stars-revenue-header
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    DsButton(
+      variant="ghost"
+      size="sm"
+      icon="close"
+      :aria-label="t('Close')"
+      @click="props.controller.requestClose()"
+    )
     h2 {{ t('StarsRevenue') }}
-    button.stars-revenue-currency(type="button" data-testid="stars-revenue-currency" @click="toggleCurrency") {{ t(ton ? 'GramBalance' : 'TelegramStars') }}
+    DsButton(
+      variant="secondary"
+      size="sm"
+      test-id="stars-revenue-currency"
+      @click="toggleCurrency"
+    ) {{ t(ton ? 'GramBalance' : 'TelegramStars') }}
   nav.stars-revenue-tabs(role="tablist" :aria-label="t('StarsRevenue')")
     button(type="button" role="tab" :aria-selected="tab === 'overview'" @click="selectTab('overview')") {{ t('StarsRevenueOverview') }}
     button(type="button" role="tab" :aria-selected="tab === 'transactions'" @click="selectTab('transactions')") {{ t('StarsTransactionsAll') }}
     button(type="button" role="tab" :aria-selected="tab === 'affiliates'" @click="selectTab('affiliates')") {{ t('StarsRevenueAffiliates') }}
   div.stars-revenue-body(:aria-busy="loading")
-    p.stars-revenue-error(v-if="error" role="alert") {{ error }}
-    p.stars-revenue-loading(v-else-if="loading" role="status") {{ t('Loading') }}
+    DsStateBlock(v-if="error" kind="error" compact :message="String(error)")
+    DsStateBlock(v-else-if="loading" kind="loading" compact :message="t('Loading')")
     template(v-else-if="tab === 'overview'")
       dl.stars-revenue-cards
         div
@@ -96,40 +111,87 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
           dd {{ formatAmount(status.overall_revenue) }}
       p.stars-revenue-next(v-if="status.next_withdrawal_at") {{ t('StarsRevenueNextWithdrawal') }}: {{ status.next_withdrawal_at }}
       p.stars-revenue-permission(v-if="!withdrawalEnabled") {{ t('StarsRevenueWithdrawalUnavailable') }}
-      label.stars-revenue-amount
-        span {{ t('StarsRevenueAmount') }}
-        input(v-model="amount" inputmode="numeric" :placeholder="formatAmount(available)" :aria-label="t('StarsRevenueAmount')")
-      button.btn-primary(type="button" :disabled="withdrawing || !withdrawalEnabled || availableNumber <= 0" data-testid="stars-revenue-withdraw" @click="withdraw") {{ t(withdrawing ? 'Loading' : 'StarsRevenueWithdraw') }}
-      button.btn-secondary(v-if="props.popupProps.onAds" type="button" data-testid="stars-revenue-ads" @click="props.popupProps.onAds()") {{ t('StarsRevenueAds') }}
+      DsTextField(
+        v-model="amount"
+        inputmode="numeric"
+        :label="t('StarsRevenueAmount')"
+        :placeholder="formatAmount(available)"
+        :aria-label="t('StarsRevenueAmount')"
+      )
+      DsButton(
+        variant="primary"
+        full-width
+        :disabled="withdrawing || !withdrawalEnabled || availableNumber <= 0"
+        :loading="withdrawing"
+        test-id="stars-revenue-withdraw"
+        @click="withdraw"
+      ) {{ t(withdrawing ? 'Loading' : 'StarsRevenueWithdraw') }}
+      DsButton(
+        v-if="props.popupProps.onAds"
+        variant="secondary"
+        full-width
+        test-id="stars-revenue-ads"
+        @click="props.popupProps.onAds()"
+      ) {{ t('StarsRevenueAds') }}
     template(v-else-if="tab === 'transactions'")
-      p.stars-revenue-empty(v-if="!transactions.length") {{ t('StarsRevenueNoTransactions') }}
-      ul.stars-revenue-list(v-else)
-        li(v-for="transaction in transactions" :key="transaction.id || transaction.date")
-          span {{ transaction.title || t('TelegramStars') }}
-          strong {{ formatAmount(transaction.amount) }}
-      button.btn-secondary(v-if="props.popupProps.onLoadMore && props.popupProps.hasMore" type="button" :disabled="props.popupProps.loadingMore" @click="props.popupProps.onLoadMore()") {{ t(props.popupProps.loadingMore ? 'Loading' : 'More') }}
+      DsStateBlock(v-if="!transactions.length" kind="empty" compact :message="t('StarsRevenueNoTransactions')")
+      DsStack(v-else gap="xs" full-width)
+        DsRow.stars-revenue-row(
+          v-for="transaction in transactions"
+          :key="transaction.id || transaction.date"
+          compact
+          single-line
+          :title="transaction.title || t('TelegramStars')"
+          :value="formatAmount(transaction.amount)"
+        )
+      DsButton(
+        v-if="props.popupProps.onLoadMore && props.popupProps.hasMore"
+        variant="secondary"
+        full-width
+        :disabled="props.popupProps.loadingMore"
+        :loading="props.popupProps.loadingMore"
+        @click="props.popupProps.onLoadMore()"
+      ) {{ t(props.popupProps.loadingMore ? 'Loading' : 'More') }}
     template(v-else)
-      p.stars-revenue-empty(v-if="!connected.length && !suggested.length") {{ t('StarsRevenueNoAffiliates') }}
+      DsStateBlock(v-if="!connected.length && !suggested.length" kind="empty" compact :message="t('StarsRevenueNoAffiliates')")
       section(v-if="connected.length")
-        h3 {{ t('StarsRevenueConnected') }}
-        ul.stars-revenue-list
-          li(v-for="item in connected" :key="item.url || item.bot_id")
-            span {{ item.title || item.url || item.bot_id }}
-            span {{ formatAmount(item.revenue) }}
-            button.btn-icon(type="button" :aria-label="t('StarsRevenueRevoke')" @click="props.popupProps.onRevoke?.(item)") ×
+        DsSectionHeader(variant="accent" :title="t('StarsRevenueConnected')")
+        DsStack(gap="xs" full-width)
+          DsRow.stars-revenue-row(
+            v-for="item in connected"
+            :key="item.url || item.bot_id"
+            compact
+            single-line
+            :title="String(item.title || item.url || item.bot_id)"
+            :value="formatAmount(item.revenue)"
+          )
+            template(#trailing="")
+              span.stars-revenue-row-value {{ formatAmount(item.revenue) }}
+              DsButton(
+                variant="danger"
+                size="sm"
+                icon="close"
+                :aria-label="t('StarsRevenueRevoke')"
+                @click="props.popupProps.onRevoke?.(item)"
+              )
       section(v-if="suggested.length")
-        h3 {{ t('StarsRevenueSuggested') }}
-        ul.stars-revenue-list
-          li(v-for="item in suggested" :key="item.bot_id")
-            span {{ item.title || item.bot_id }}
-            button.btn-secondary(type="button" @click="props.popupProps.onConnect?.(item)") {{ t('Add') }}
+        DsSectionHeader(variant="accent" :title="t('StarsRevenueSuggested')")
+        DsStack(gap="xs" full-width)
+          DsRow.stars-revenue-row(
+            v-for="item in suggested"
+            :key="item.bot_id"
+            compact
+            single-line
+            :title="String(item.title || item.bot_id)"
+          )
+            template(#trailing="")
+              DsButton(variant="secondary" size="sm" @click="props.popupProps.onConnect?.(item)") {{ t('Add') }}
 </template>
 
 <style scoped>
 .stars-revenue-popup { display:grid; gap: var(--ds-space-4); width:min(var(--ds-size-600), calc(100vw - var(--ds-space-8))); max-width: 100%; box-sizing: border-box; max-height:min(var(--ds-size-672), 90vh); padding: var(--ds-space-5); overflow:auto; color:var(--primary-text-color); }
 .stars-revenue-header { display:flex; align-items:center; gap: var(--ds-space-3); }
 .stars-revenue-header h2 { flex:1; margin: 0; text-align:center; }
-.stars-revenue-currency { border:0; border-radius: var(--ds-radius-xl); padding: var(--ds-space-1-5) var(--ds-space-3); color:var(--primary-color); background:var(--surface-color); cursor:pointer; }
 .stars-revenue-tabs { display:flex; gap: var(--ds-space-1-5); border-bottom:var(--ds-border); }
 .stars-revenue-tabs button { border:0; border-bottom:var(--ds-border-medium-transparent); padding: var(--ds-space-2) var(--ds-space-3); color:var(--secondary-text-color); background:transparent; cursor:pointer; }
 .stars-revenue-tabs button[aria-selected="true"] { border-bottom-color:var(--primary-color); color:var(--primary-color); }
@@ -138,16 +200,9 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
 .stars-revenue-cards div { display:grid; gap: var(--ds-space-1); border-radius: var(--ds-radius-lg); padding: var(--ds-space-3); background:var(--surface-color); }
 .stars-revenue-cards dt { color:var(--secondary-text-color); font-size: var(--ds-text-base); }
 .stars-revenue-cards dd { margin: 0; font-size: var(--ds-text-xl-lg); font-weight:var(--ds-weight-semibold); }
-.stars-revenue-amount { display:grid; gap: var(--ds-space-1-5); }
-.stars-revenue-amount input { border:var(--ds-border); border-radius: var(--ds-radius-md); padding: var(--ds-space-2-5); color:inherit; background:var(--background-color); font:inherit; }
-.stars-revenue-list { display:grid; gap: var(--ds-space-2); margin: 0; padding: 0; list-style:none; }
-.stars-revenue-list li { display:flex; align-items:center; gap: var(--ds-space-3); border-radius: var(--ds-radius-md); padding: var(--ds-space-2) var(--ds-space-2-5); background:var(--surface-color); }
-.stars-revenue-list li > span:first-child { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.stars-revenue-empty,
-.stars-revenue-loading,
-.stars-revenue-error,
+.stars-revenue-row { background: var(--surface-color); }
+.stars-revenue-row-value { color: var(--secondary-text-color); font-size: var(--ds-text-sm); white-space: nowrap; }
 .stars-revenue-next,
 .stars-revenue-permission { margin: 0; color:var(--secondary-text-color); }
-.stars-revenue-error { color:var(--danger-color); }
 @media (max-width: 32rem) { .stars-revenue-cards { grid-template-columns:1fr; } }
 </style>

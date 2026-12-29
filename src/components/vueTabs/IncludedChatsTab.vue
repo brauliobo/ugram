@@ -3,7 +3,9 @@ import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {REAL_FOLDERS} from '@appManagers/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createIncludedChatsController, getIncludedChatsCategories} from '@components/vueTabs/includedChatsModel';
 
@@ -123,21 +125,30 @@ onBeforeUnmount(() => {
       :aria-label="t('Save')"
       @click="save"
     )
-      span.tgico.tgico-check {{ getIconContent('check') }}
+      DsIcon(name="check" size="lg")
   .included-chats-categories(data-testid="included-chats-categories")
-    button.included-chats-category(
+    DsRow(
       v-for="category in categories"
       :key="category.key"
-      type="button"
+      clickable
+      compact
+      single-line
       role="checkbox"
       :aria-checked="isSelected(category.key)"
-      :data-testid="`included-category-${category.key}`"
+      :selected="isSelected(category.key)"
+      :title="t(category.text)"
+      :test-id="`included-category-${category.key}`"
       @click="controller.toggle(category.key)"
     )
-      span.tgico(:class="`tgico-${isSelected(category.key) && category.icoFilled ? category.icoFilled : category.ico}`")
-      span {{ t(category.text) }}
-      span.included-category-check(aria-hidden="true")
-        span.tgico.tgico-check(v-if="isSelected(category.key)") {{ getIconContent('check') }}
+      template(#leading="")
+        DsIcon(
+          :name="isSelected(category.key) && category.icoFilled ? category.icoFilled : category.ico"
+          size="lg"
+          :accent="isSelected(category.key)"
+          :muted="!isSelected(category.key)"
+        )
+      template(#trailing="")
+        DsCheckCircle(:checked="isSelected(category.key)")
   PeerSelector(
     v-if="controller"
     ref="selector"
@@ -175,29 +186,8 @@ onBeforeUnmount(() => {
 .included-chats-categories {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-1);
   padding: var(--ds-space-2);
-}
-
-.included-chats-category {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--ds-radius-md);
-  color: var(--primary-text-color);
-  display: flex;
-  gap: var(--ds-space-2-5);
-  min-height: var(--ds-space-11-5);
-  padding-inline: var(--ds-space-3);
-  text-align: start;
-}
-
-.included-chats-category:hover,
-.included-chats-category:focus-visible {
-  background: var(--ds-hover-surface);
-}
-
-.included-category-check {
-  margin-inline-start: auto;
 }
 
 @media (max-width: bp.$compact-max) {
@@ -206,7 +196,7 @@ onBeforeUnmount(() => {
   }
 
   .included-chats-tab {
-    min-height: calc(100vh - var(--ds-space-14));
+    height: 100%;
   }
 }
 </style>

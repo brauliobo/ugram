@@ -6,6 +6,7 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -24,7 +25,9 @@ DsPopupLayout.choose-story-popup(gap="sm" data-testid="choose-story-popup-conten
       button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
         DsIcon(name="close" size="lg")
       h2.choose-story-title {{ t('Stories.Albums.AddToAlbum') }}
-  .choose-story-grid
+  DsStateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
+  DsStateBlock(v-else-if="!props.popupProps.storyController" kind="empty" :message="t('NoResults')")
+  .choose-story-grid(v-else="")
     StoriesProfileGrid(
       :controller="props.popupProps.storyController"
       :selection="props.popupProps.selection"

@@ -6,7 +6,9 @@ import usePeers from '@/vue/composables/usePeers';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsSection from '@/vue/common/DsSection.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import CommunityPendingRequestRow from '@components/vueTabs/CommunityPendingRequestRow.vue';
 import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import showCommunityPendingRequestUndo from '@components/communities/communityPendingRequestUndo';
@@ -171,22 +173,24 @@ DsStack.community-pending-requests-tab(
   data-testid="community-pending-requests-tab"
   :data-ready="snapshot.state?.loaded ? 'true' : 'false'"
 )
-  DsSection(v-if="snapshot.loadFailed && !snapshot.state?.loaded" variant="card")
-    DsStack.community-empty(gap="md" align="center")
-      span {{ t('Community.RequestsLoadFailed') }}
-      DsButton(
-        variant="ghost"
-        size="sm"
-        :disabled="snapshot.retrying"
-        test-id="community-pending-retry"
-        @click="controller?.retry()"
-      ) {{ t('Community.Retry') }}
+  DsSection(v-if="snapshot.loadFailed && !snapshot.state?.loaded" variant="card" :padded="false")
+    DsStateBlock(
+      kind="error"
+      :message="t('Community.RequestsLoadFailed')"
+      :action-label="t('Community.Retry')"
+      action-test-id="community-pending-retry"
+      @action="!snapshot.retrying && controller?.retry()"
+    )
   DsSection(
     v-if="snapshot.state?.loaded"
-    :title="snapshot.visibleRequests.length ? t('Community.PendingRequestsCount', [totalCount]) : ''"
     variant="card"
+    :padded="false"
     gap="xs"
   )
+    DsSectionHeader(
+      v-if="snapshot.visibleRequests.length"
+      :title="t('Community.PendingRequestsCount', [totalCount])"
+    )
     p.community-pending-caption(v-if="snapshot.onlyAdminsCanAdd")
       | {{ t('Community.PendingRequestsInfo') }}
       | {{ ' ' }}
@@ -202,7 +206,12 @@ DsStack.community-pending-requests-tab(
         @activate="openRequest"
         @apply="controller?.stage"
       )
-      .community-empty(v-if="!snapshot.visibleRequests.length") {{ t('Community.NoPendingRequests') }}
+      DsStateBlock(
+        v-if="!snapshot.visibleRequests.length"
+        kind="empty"
+        compact
+        :message="t('Community.NoPendingRequests')"
+      )
       .community-load-more-sentinel(ref="loadMoreSentinel" aria-hidden="true")
   Teleport(:to="tab.container")
     DsStack.community-sticky-bulk-actions(
@@ -234,6 +243,7 @@ DsStack.community-pending-requests-tab(
 
 .community-pending-caption {
   margin: 0;
+  padding: var(--ds-space-2) var(--ds-space-4);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-sm);
   line-height: var(--ds-leading-normal);

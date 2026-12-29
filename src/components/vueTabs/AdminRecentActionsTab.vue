@@ -3,7 +3,9 @@ import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLogEntry.vue';
@@ -195,10 +197,12 @@ Teleport(:to="props.tab.header")
 )
   DsStack.admin-recent-actions-list(gap="sm" data-testid="admin-recent-actions-list")
     .admin-empty-overlay(v-if="snapshot.isReady && !snapshot.logs.length" data-testid="admin-recent-actions-empty")
-      DsStack.admin-empty-card(gap="sm" align="center")
-        DsIcon.admin-empty-icon(name="clipboard")
-        .admin-empty-title {{ t(snapshot.committedFilters ? 'AdminRecentActionsPlaceholder.WithFilterTitle' : 'AdminRecentActionsPlaceholder.Title') }}
-        .admin-empty-description {{ t(snapshot.committedFilters ? 'AdminRecentActionsPlaceholder.WithFilterDescription' : 'AdminRecentActionsPlaceholder.Description') }}
+      DsStateBlock.admin-empty-card(
+        kind="empty"
+        icon="clipboard"
+        :title="t(snapshot.committedFilters ? 'AdminRecentActionsPlaceholder.WithFilterTitle' : 'AdminRecentActionsPlaceholder.Title')"
+        :message="t(snapshot.committedFilters ? 'AdminRecentActionsPlaceholder.WithFilterDescription' : 'AdminRecentActionsPlaceholder.Description')"
+      )
 
     template(v-for="item in renderedEntries" :key="String(item.log.id)")
       AdminRecentActionsLogEntry(
@@ -227,7 +231,7 @@ Teleport(:to="props.tab.header")
             @update:model-value="onSearchInput"
           )
         .admin-recent-actions-filter-scroll
-          .admin-filter-section-title {{ t('AdminRecentActionsFilters.ByType') }}
+          DsSectionHeader(variant="muted" :title="t('AdminRecentActionsFilters.ByType')")
           div(v-for="group in filterGroups" :key="group.i18nKey")
             .admin-filter-row(@click="onFilterGroupToggle(group.i18nKey)")
               .admin-filter-checkbox-wrapper
@@ -257,8 +261,14 @@ Teleport(:to="props.tab.header")
                   )
                 .admin-filter-label {{ t(item.i18nKey) }}
 
-          .admin-filter-section-title {{ t('AdminRecentActionsFilters.ByAdmin') }}
-          div(v-if="snapshot.isFiltersLoading" data-testid="admin-recent-actions-admins-loading") {{ t('Loading') }}
+          DsSectionHeader(variant="muted" divider :title="t('AdminRecentActionsFilters.ByAdmin')")
+          DsStateBlock(
+            v-if="snapshot.isFiltersLoading"
+            kind="loading"
+            compact
+            :message="t('Loading')"
+            test-id="admin-recent-actions-admins-loading"
+          )
           template(v-else-if="snapshot.admins.length")
             .admin-filter-row(data-testid="admin-recent-actions-all-admins" @click="controller.toggleAllAdmins()")
               .admin-filter-checkbox-wrapper
@@ -293,7 +303,11 @@ Teleport(:to="props.tab.header")
                   :presentation="presentation"
                   :size="32"
                 )
-          .admin-filter-section-title(v-if="snapshot.adminCount > snapshot.admins.length") {{ t('AdminRecentActionsFilters.NotShowingAdmins', [String(snapshot.adminCount - snapshot.admins.length)]) }}
+          DsSectionHeader(
+            v-if="snapshot.adminCount > snapshot.admins.length"
+            variant="muted"
+            :title="t('AdminRecentActionsFilters.NotShowingAdmins', [String(snapshot.adminCount - snapshot.admins.length)])"
+          )
 
         DsStack.admin-filter-footer(direction="row" gap="sm" justify="end")
           DsButton(
@@ -325,21 +339,10 @@ Teleport(:to="props.tab.header")
 }
 
 .admin-empty-card {
-  padding: var(--ds-space-6);
-  text-align: center;
   background-color: var(--surface-color);
   border: var(--ds-border-width-hairline) solid var(--ds-black-08);
   border-radius: var(--ds-radius-xl);
   max-width: var(--ds-size-280);
-}
-
-.admin-empty-icon {
-  font-size: var(--ds-text-5xl);
-}
-
-.admin-empty-title {
-  font-size: var(--ds-text-xl-lg);
-  font-weight: var(--ds-weight-medium);
 }
 
 .admin-filter-overlay {
@@ -402,13 +405,6 @@ Teleport(:to="props.tab.header")
   overflow-y: auto;
   min-height: 0;
   flex: 1 1 auto;
-}
-
-.admin-filter-section-title {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-medium);
 }
 
 .admin-filter-row {

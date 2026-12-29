@@ -1,6 +1,5 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 import creationStyles from '@components/vueTabs/creationTabs.module.scss';
@@ -8,6 +7,7 @@ import {createNewChannelController, validateNewChannelFields} from '@components/
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import {appImManager} from '@lib/appImManagerInstance';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
+import DsFab from '@/vue/common/DsFab.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
@@ -160,14 +160,13 @@ div.new-channel-tab(:class="creationStyles.root" data-testid="new-channel-tab" :
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('Channel.DescriptionHolderDescrpiton') }}
   p(v-if="snapshot.error" :class="creationStyles.error" role="alert" data-testid="new-channel-error") {{ t('Error.AnError') }}
   Teleport(:to="props.tab.content")
-    button.btn-circle.btn-corner.z-depth-1.is-visible(
-      :class="creationStyles.next"
+    DsFab(
       v-if="validation.canSubmit"
-      type="button"
-      data-testid="new-channel-next"
-      :disabled="snapshot.submitting"
+      :class="creationStyles.next"
+      icon="arrow_next"
       :aria-label="t('PasscodeLock.Next')"
+      :busy="snapshot.submitting"
+      test-id="new-channel-next"
       @click="submit"
     )
-      span.button-icon(aria-hidden="true") {{ getIconContent('arrow_next') }}
 </template>

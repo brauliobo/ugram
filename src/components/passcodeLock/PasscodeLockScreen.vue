@@ -16,6 +16,7 @@ import {createPasscodeLockScreenController} from '@components/passcodeLock/passc
 import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -153,7 +154,12 @@ onBeforeUnmount(() => {
               @click="passwordVisible = !passwordVisible"
             )
               DsIcon(:name="passwordVisible ? 'eye2' : 'eye1'")
-          .passcode-error#passcode-lock-error(v-if="state.error" role="alert") {{ t(state.error) }}
+          DsStateBlock#passcode-lock-error.passcode-error(
+            v-if="state.error"
+            kind="error"
+            compact
+            :message="t(state.error)"
+          )
         DsButton.passcode-lock-submit(
           type="submit"
           variant="primary"
@@ -246,10 +252,8 @@ onBeforeUnmount(() => {
 }
 
 .passcode-error {
-  min-height: var(--ds-space-5);
-  margin-top: var(--ds-space-1-5);
-  color: var(--danger-color);
-  font-size: var(--ds-text-md);
-  line-height: var(--ds-leading-relaxed);
+  padding: var(--ds-space-1-5) 0 0;
+  align-items: flex-start;
+  text-align: start;
 }
 </style>

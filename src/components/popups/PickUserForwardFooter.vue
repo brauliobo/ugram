@@ -1,10 +1,10 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import InputFieldAnimated from '@components/inputFieldAnimated';
-import {getIconContent} from '@components/icon';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
 import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const props = defineProps({
@@ -103,10 +103,10 @@ onBeforeUnmount(() => {
         .simple-message-input-confirm-content
           .simple-message-input-confirm-content-item
             span.simple-message-input-confirm-inner(v-if="snapshot.totalStars")
-              span.tgico.star.simple-message-input-confirm-inner-star(aria-hidden="true")
+              DsIcon.star.simple-message-input-confirm-inner-star(name="star")
               | {{ numberThousandSplitterForStars(String(snapshot.totalStars)) }}
-            span.tgico.logo.simple-message-input-confirm-icon(
+            DsIcon.logo.simple-message-input-confirm-icon(
               v-if="!snapshot.totalStars"
-              aria-hidden="true"
-            ) {{ getIconContent('send') }}
+              name="send"
+            )
 </template>

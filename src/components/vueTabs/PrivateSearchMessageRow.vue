@@ -1,6 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, shallowRef, watch} from 'vue';
 import highlightText from '@helpers/dom/textHighlight';
+import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {formatPrivateSearchTimestamp, getPrivateSearchResultId} from '@components/vueTabs/privateSearchModel';
@@ -39,40 +40,37 @@ onBeforeUnmount(() => highlight?.dispose());
 </script>
 
 <template lang="pug">
-button.private-search-result.row.row-clickable.hover-effect(
-  type="button"
+DsRow.private-search-result(
+  clickable
+  single-line
   role="option"
   :id="getPrivateSearchResultId(row)"
+  :selected="selected"
   :aria-selected="selected"
   :class="{active: selected}"
   :data-mid="row.mid"
-  :data-testid="testId"
+  :test-id="testId"
   @click="emit('open', row)"
 )
-  .row-media.row-media-bigger
+  template(#leading="")
     SessionAvatar(
       :controller-factory="avatarControllerFactory"
       :peer-id="row.senderPeerId"
       :size="48"
       :middleware="middleware"
     )
-  .row-row.private-search-result-content
-    .row-title-row
-      .row-title.private-search-result-title
-        span(v-if="row.fromName") {{ row.fromName }}
-        SessionPeerTitle(v-if="!row.fromName" :peer-id="row.senderPeerId" :peers-adapter="peersAdapter")
-      time.row-title-right(:datetime="datetime") {{ time }}
-    .row-subtitle(ref="preview") {{ row.preview }}
+  .private-search-result-header
+    .private-search-result-title
+      span(v-if="row.fromName") {{ row.fromName }}
+      SessionPeerTitle(v-if="!row.fromName" :peer-id="row.senderPeerId" :peers-adapter="peersAdapter")
+    time.private-search-result-time(:datetime="datetime") {{ time }}
+  .private-search-result-preview(ref="preview") {{ row.preview }}
 </template>
 
 <style scoped>
 .private-search-result {
-  width: 100%;
   min-height: var(--ds-size-72);
-  border: 0;
   border-radius: var(--border-radius-medium, var(--ds-radius-lg));
-  color: inherit;
-  text-align: start;
 }
 
 .private-search-result:hover,
@@ -80,12 +78,38 @@ button.private-search-result.row.row-clickable.hover-effect(
   background: var(--ds-hover-chat);
 }
 
-.private-search-result-content {
+.private-search-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  width: 100%;
   min-width: 0;
 }
 
-.private-search-result-title,
-.row-subtitle {
+.private-search-result-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.private-search-result-time {
+  flex: 0 0 auto;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  white-space: nowrap;
+}
+
+.private-search-result-preview {
+  width: 100%;
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

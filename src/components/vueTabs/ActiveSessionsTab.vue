@@ -5,6 +5,8 @@ import {getIconContent} from '@components/icon';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import ActiveSessionsContextMenu from '@components/vueTabs/ActiveSessionsContextMenu.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {
@@ -172,11 +174,17 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.active-sessions-settings(data-testid="active-sessions-settings")
+  DsStateBlock(
+    v-if="!snapshot.current && !snapshot.rows.length"
+    kind="loading"
+    :message="t('Loading')"
+    compact
+  )
   .sidebar-left-section-container(v-if="snapshot.current" data-testid="active-sessions-current-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('CurrentSession') }}
+          DsSectionHeader(:title="t('CurrentSession')")
           ActiveSessionRow(
             :row="snapshot.current"
             :middleware="props.tab.middleware"
@@ -199,7 +207,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('OtherSessions') }}
+          DsSectionHeader(:title="t('OtherSessions')")
           ActiveSessionRow(
             v-for="row in snapshot.rows"
             :key="row.id"
@@ -214,7 +222,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name Automatically terminate old sessions
+          DsSectionHeader(title="Automatically terminate old sessions")
           .row.no-subtitle.active-sessions-ttl-row
             .row-title-row.row-row
               label.row-title(for="active-sessions-ttl-select") If inactive for

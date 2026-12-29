@@ -1,6 +1,8 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 
 const props = defineProps({
   hint: {type: String, default: ''},
@@ -11,7 +13,13 @@ const props = defineProps({
 const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
+const password = ref('');
 const visible = ref(false);
+
+function handleInput(value) {
+  password.value = value;
+  props.onInput(value);
+}
 
 function t(key, args) {
   languageVersion.value;
@@ -23,17 +31,17 @@ onBeforeUnmount(() => lifecycle.dispose());
 </script>
 
 <template lang="pug">
-.password-popup-content
-  label.password-popup-field
-    span.password-popup-label {{ hint || t('PleaseEnterCurrentPassword') }}
-    .password-popup-input-wrap
-      input.password-popup-input(
-        autofocus
-        :type="visible ? 'text' : 'password'"
-        autocomplete="current-password"
-        data-testid="password-popup-input"
-        @input="onInput($event.target.value)"
-      )
+DsStack.password-popup-content(gap="md")
+  DsTextField(
+    :model-value="password"
+    :label="hint || t('PleaseEnterCurrentPassword')"
+    autofocus
+    :type="visible ? 'text' : 'password'"
+    autocomplete="current-password"
+    input-test-id="password-popup-input"
+    @input="handleInput"
+  )
+    template(#trailing="")
       button.password-popup-toggle.btn-icon(
         type="button"
         :aria-label="t(visible ? 'Hide' : 'Show')"
@@ -47,44 +55,17 @@ onBeforeUnmount(() => lifecycle.dispose());
   ) {{ t('ForgotPassword') }}
 </template>
 
-<style lang="scss">
+<style scoped lang="scss">
 .password-popup-content {
   padding-top: var(--ds-space-2);
 }
 
-.password-popup-field,
-.password-popup-input-wrap {
-  display: grid;
-}
-
-.password-popup-label {
-  margin-bottom: var(--ds-space-1-5);
-  color: var(--secondary-text-color);
-  font-size: var(--type-caption-size);
-}
-
-.password-popup-input-wrap {
-  grid-template-columns: minmax(0, 1fr) var(--ds-space-11);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-lg);
-}
-
-.password-popup-input {
-  min-width: 0;
-  height: var(--ds-space-12);
-  padding: 0 var(--ds-space-3-5);
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--primary-text-color);
-}
-
 .password-popup-toggle {
-  width: var(--ds-space-11);
-  height: var(--ds-space-12);
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
 }
 
 .password-popup-recovery {
-  margin-top: var(--ds-space-3);
+  align-self: flex-start;
 }
 </style>

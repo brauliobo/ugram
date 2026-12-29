@@ -7,7 +7,8 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import {createTranslatePopupModel} from './translatePopupController';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -92,19 +93,19 @@ onBeforeUnmount(() => {
         h2.popup-title {{ title }}
     DsSection.translate-card(variant="card" :padded="false")
       .translate-section
-        h3.translate-section-title {{ originalTitle }}
+        DsSectionHeader.translate-section-title(variant="muted" :title="originalTitle")
         .translate-rich-text(ref="originalContent" @click="handleContentClick")
       .translate-divider
       .translate-section
-        DsStack(direction="row" align="center" justify="between" gap="sm")
-          h3.translate-section-title {{ resultTitle }}
-          button.btn-icon.translate-copy(
-            type="button"
-            :disabled="!snapshot.translation || snapshot.loading"
-            :aria-label="i18n.t('Copy')"
-            @click="copyTranslation"
-          )
-            DsIcon(name="copy" size="md")
+        DsSectionHeader.translate-section-title(variant="muted" :title="resultTitle")
+          template(#trailing="")
+            button.btn-icon.translate-copy(
+              type="button"
+              :disabled="!snapshot.translation || snapshot.loading"
+              :aria-label="i18n.t('Copy')"
+              @click="copyTranslation"
+            )
+              DsIcon(name="copy" size="md")
         button.translate-language-button(type="button" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
         .translate-language-menu(v-if="languageOpen" role="listbox")
           button(
@@ -116,8 +117,8 @@ onBeforeUnmount(() => {
             @click="selectLanguage(language.value)"
           ) {{ language.label }}
         .translate-rich-text(ref="translationContent" @click="handleContentClick")
-        .translate-loading(v-if="snapshot.loading" role="status") {{ i18n.t('Loading') }}
-        .translate-error(v-if="snapshot.error" role="alert") {{ i18n.t('Translate.Error') }}
+        DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="i18n.t('Loading')")
+        DsStateBlock(v-if="snapshot.error" kind="error" compact :message="i18n.t('Translate.Error')")
     template(#footer="")
       DsButton.translate-ok(variant="primary" size="lg" full-width @click="close") {{ i18n.t('OK') }}
 </template>
@@ -151,10 +152,7 @@ onBeforeUnmount(() => {
 }
 
 .translate-section-title {
-  margin: 0 0 var(--ds-space-2);
-  color: var(--secondary-text-color);
-  font-size: var(--type-secondary-size);
-  font-weight: var(--ds-weight-semibold);
+  padding: 0 0 var(--ds-space-2);
 }
 
 .translate-rich-text {
@@ -204,16 +202,6 @@ onBeforeUnmount(() => {
 .translate-language-menu button:hover,
 .translate-language-menu button[aria-selected='true'] {
   background: var(--light-secondary-text-color);
-}
-
-.translate-loading,
-.translate-error {
-  padding: var(--ds-space-3) 0;
-  color: var(--secondary-text-color);
-}
-
-.translate-error {
-  color: var(--danger-color);
 }
 
 .translate-ok {

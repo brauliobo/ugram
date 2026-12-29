@@ -14,6 +14,9 @@ import {
 } from '@components/vueTabs/editBotModel';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
@@ -231,7 +234,7 @@ onBeforeUnmount(() => {
             :data-testid="`edit-bot-botfather-${action.suffix || 'settings'}`"
             @click="openBotFather($event, action.suffix)"
           )
-            span.button-icon(:class="`tgico tgico-${action.icon}`" aria-hidden="true")
+            DsIcon.button-icon(:name="action.icon" size="lg")
             | {{ t(action.text) }}
     EditBotCommunitySection(
       v-if="data.user.pFlags.bot && data.user.pFlags.bot_can_edit"
@@ -279,22 +282,34 @@ onBeforeUnmount(() => {
       :actions="actions"
       @focus-main="focusUsername"
     )
-  .sidebar-left-section-container(v-else-if="loadError" role="alert" data-testid="edit-bot-error")
+  .sidebar-left-section-container(v-else-if="loadError")
     .sidebar-left-section
-      .sidebar-left-section-content.edit-bot-error
-        p {{ t('Error.AnError') }}
-        button.btn-primary(type="button" data-testid="edit-bot-retry" @click="load") {{ t('Community.Retry') }}
-  .sidebar-left-section-caption.sidebar-left-section-content(v-else="" role="status") {{ t('Loading') }}
+      .sidebar-left-section-content
+        DsStateBlock(
+          kind="error"
+          :message="t('Error.AnError')"
+          :action-label="t('Community.Retry')"
+          action-test-id="edit-bot-retry"
+          test-id="edit-bot-error"
+          compact
+          @action="load"
+        )
+  DsStateBlock(
+    v-else=""
+    kind="loading"
+    :message="t('Loading')"
+    compact
+  )
   Teleport(:to="tab.content")
-    button.btn-circle.btn-corner.z-depth-1.edit-bot-save.is-visible(
+    DsFab.edit-bot-save(
       v-if="isDirty"
-      type="button"
-      data-testid="edit-bot-save"
-      :disabled="!canSave"
+      icon="check"
       :aria-label="t('Save')"
+      :disabled="!canSave"
+      :busy="isSaving"
+      test-id="edit-bot-save"
       @click="save"
     )
-      span.tgico.tgico-check.button-icon(aria-hidden="true")
 </template>
 
 <style scoped lang="scss">
@@ -302,12 +317,6 @@ onBeforeUnmount(() => {
 .edit-bot-tab {
   min-width: 0;
   padding-block-end: max(var(--ds-space-4), env(safe-area-inset-bottom));
-}
-
-.edit-bot-error {
-  display: grid;
-  gap: var(--ds-space-3);
-  justify-items: start;
 }
 
 .input-field-status {

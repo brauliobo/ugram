@@ -3,6 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
@@ -359,5 +360,11 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
     .sidebar-left-section
       .sidebar-left-section-content
         button.btn-primary.btn-transparent.danger(type="button" data-testid="edit-chat-delete" @click="props.onDelete?.()") {{ t(snapshot.isBroadcast ? 'PeerInfo.DeleteChannel' : 'DeleteAndExitButton') }}
-  .edit-chat-loading(v-if="snapshot.isLoading" data-testid="edit-chat-loading") {{ t('Loading') }}
+  DsStateBlock(
+    v-if="snapshot.isLoading"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="edit-chat-loading"
+    compact
+  )
 </template>

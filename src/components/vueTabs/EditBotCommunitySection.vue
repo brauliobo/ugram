@@ -1,6 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createEditBotCommunityController} from '@components/vueTabs/editBotModel';
 
@@ -45,15 +47,14 @@ section.sidebar-left-section-container.edit-bot-community(
 )
   .sidebar-left-section
     .sidebar-left-section-content
-      button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(
+      DsRow(
         v-if="!snapshot.linkedCommunityId"
-        type="button"
-        data-testid="edit-bot-community-add"
+        clickable
+        icon="adduser"
+        :title="i18n.t('Community.AddBot')"
+        test-id="edit-bot-community-add"
         @click="actions.openAddCommunity(data.peerId)"
       )
-        span.row-icon.tgico.tgico-adduser(aria-hidden="true")
-        .row-title-row.row-row
-          .row-title {{ i18n.t('Community.AddBot') }}
       CommunityPeerRow(
         v-else-if="linkedCommunity"
         :peer-id="linkedCommunity.id.toPeerId(true)"
@@ -68,7 +69,7 @@ section.sidebar-left-section-container.edit-bot-community(
         data-testid="edit-bot-community-remove"
         @click="controller.remove()"
       )
-        span.tgico.tgico-delete(aria-hidden="true")
+        DsIcon(name="delete" size="lg" danger)
         | {{ i18n.t('Community.RemoveBot') }}
     .sidebar-left-section-caption.sidebar-left-section-content(v-if="!snapshot.linkedCommunityId") {{ i18n.t('Community.BotDescription') }}
 </template>

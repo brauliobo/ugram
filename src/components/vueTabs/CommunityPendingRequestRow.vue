@@ -6,6 +6,7 @@ import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -39,8 +40,8 @@ function apply(reject, event) {
 </script>
 
 <template lang="pug">
-.community-request-row.row.row-clickable.hover-effect.row-with-padding(
-  :class="{disabled}"
+.community-request-row(
+  :class="{'is-disabled': disabled}"
   role="button"
   :tabindex="disabled ? -1 : 0"
   data-testid="community-pending-request-row"
@@ -49,52 +50,71 @@ function apply(reject, event) {
   @keydown.enter.prevent="activate"
   @keydown.space.prevent="activate"
 )
-  .community-request-avatar.row-media.row-media-abitbigger
-    SessionAvatar.community-request-peer-avatar(:peer-id="peerId" :size="42" :middleware="middleware")
-    span.community-request-avatar-overlay(v-if="requester")
-      SessionAvatar(:peer-id="requestedByPeerId" :size="18" :middleware="middleware")
-  .row-title-row.row-row
-    .row-title
-      SessionPeerTitle(:peer-id="peerId")
-      DsStack.community-request-metadata(direction="row" gap="xs" align="center")
-        span.community-request-pill(
-          v-if="membersCount !== undefined"
-          :aria-label="i18n.t('Members', [membersCount])"
-        )
-          DsIcon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
-          span {{ formatNumber(membersCount, 1) }}
-        span.community-request-pill(
-          v-if="!request.pFlags.visible"
-          :aria-label="i18n.t('Community.Hidden')"
-        )
-          DsIcon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
-    .row-subtitle
-      template(v-if="requester")
-        SessionPeerTitle(:peer-id="requestedByPeerId")
-        | {{ ` ${i18n.t(suggestionKey)}` }}
-      template(v-else) {{ i18n.t('Community.SuggestedBySomeone') }}
-    DsStack.community-request-actions(direction="row" gap="sm" align="center")
-      DsButton(
-        variant="primary"
-        size="sm"
-        :disabled="disabled"
-        test-id="community-pending-add"
-        @click="apply(false, $event)"
-      ) {{ i18n.t('Add') }}
-      DsButton(
-        variant="ghost"
-        size="sm"
-        :disabled="disabled"
-        test-id="community-pending-decline"
-        @click="apply(true, $event)"
-      ) {{ i18n.t('Decline') }}
+  DsRow(:disabled="disabled")
+    template(#leading="")
+      .community-request-avatar
+        SessionAvatar.community-request-peer-avatar(:peer-id="peerId" :size="42" :middleware="middleware")
+        span.community-request-avatar-overlay(v-if="requester")
+          SessionAvatar(:peer-id="requestedByPeerId" :size="18" :middleware="middleware")
+    DsStack(gap="xs" full-width)
+      .community-request-title
+        SessionPeerTitle(:peer-id="peerId")
+        DsStack.community-request-metadata(direction="row" gap="xs" align="center")
+          span.community-request-pill(
+            v-if="membersCount !== undefined"
+            :aria-label="i18n.t('Members', [membersCount])"
+          )
+            DsIcon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
+            span {{ formatNumber(membersCount, 1) }}
+          span.community-request-pill(
+            v-if="!request.pFlags.visible"
+            :aria-label="i18n.t('Community.Hidden')"
+          )
+            DsIcon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
+      .community-request-subtitle
+        template(v-if="requester")
+          SessionPeerTitle(:peer-id="requestedByPeerId")
+          | {{ ` ${i18n.t(suggestionKey)}` }}
+        template(v-else) {{ i18n.t('Community.SuggestedBySomeone') }}
+      DsStack.community-request-actions(direction="row" gap="sm" align="center")
+        DsButton(
+          variant="primary"
+          size="sm"
+          :disabled="disabled"
+          test-id="community-pending-add"
+          @click="apply(false, $event)"
+        ) {{ i18n.t('Add') }}
+        DsButton(
+          variant="ghost"
+          size="sm"
+          :disabled="disabled"
+          test-id="community-pending-decline"
+          @click="apply(true, $event)"
+        ) {{ i18n.t('Decline') }}
 </template>
 
 <style scoped>
+.community-request-row {
+  border-radius: var(--ds-radius-md);
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.community-request-row:hover:not(.is-disabled),
+.community-request-row:focus-visible:not(.is-disabled) {
+  background: var(--ds-hover-surface, var(--light-secondary-text-color));
+  outline: none;
+}
+
+.community-request-row.is-disabled {
+  cursor: default;
+}
+
 .community-request-avatar {
   position: relative;
+  display: inline-flex;
+  align-self: flex-start;
   overflow: visible;
-  inset-block-start: var(--ds-space-2-5);
 }
 
 .community-request-peer-avatar {
@@ -108,6 +128,23 @@ function apply(reject, event) {
   display: flex;
   border: var(--ds-border-surface);
   border-radius: var(--ds-radius-round);
+}
+
+.community-request-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+  color: var(--primary-text-color);
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+}
+
+.community-request-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
 }
 
 .community-request-metadata {
@@ -134,7 +171,6 @@ function apply(reject, event) {
 }
 
 .community-request-actions {
-  order: 2;
-  margin-top: var(--ds-space-2);
+  margin-top: var(--ds-space-1);
 }
 </style>

@@ -9,6 +9,15 @@ import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityEditController, getCommunityEditChanges, getCommunityEditInitialState, getCommunityEditPermissions} from '@components/vueTabs/communityManagementModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const props = defineProps({
@@ -117,76 +126,158 @@ onBeforeUnmount(() => { avatarEdit.clear(); uploadAvatar = undefined; controller
 </script>
 
 <template lang="pug">
-div.community-edit-tab(data-testid="community-edit-tab" :data-ready="snapshot ? 'true' : 'false'" :aria-busy="saving || deleting")
+DsStack.community-edit-tab(
+  gap="sm"
+  data-testid="community-edit-tab"
+  :data-ready="snapshot ? 'true' : 'false'"
+  :aria-busy="saving || deleting"
+)
   Teleport(:to="tab.content")
-    button.btn-icon.blue.primary.appear-zoom(v-if="changes.dirty" :class="{'appear-zoom--active': changes.dirty}" type="button" :disabled="!changes.canSave" data-testid="community-edit-save" :aria-label="t('Save')" @click="save")
-      span.tgico.tgico-check
+    DsFab(
+      v-if="changes.dirty"
+      icon="check"
+      :visible="changes.dirty"
+      :disabled="!changes.canSave"
+      :busy="saving"
+      :aria-label="t('Save')"
+      test-id="community-edit-save"
+      @click="save"
+    )
   template(v-if="snapshot")
     .community-edit-hero(data-testid="community-edit-avatar")
-      CommunityAvatarEditor(v-if="permissions.canEditInfo" :editor="avatarEdit" :has-preview="hasAvatarPreview" :middleware="tab.middleware" :peer-id="communityPeerId" :title="title" :upload-label="t('ChatAutomation.EditPhoto')")
-      CommunityAvatar(v-else :community="snapshot.community" :middleware="tab.middleware" :title="title" :size="120")
-    section.sidebar-left-section-container
-      .sidebar-left-section
-        .sidebar-left-section-content
-          .input-wrapper
-            label.input-field-label(for="community-edit-name") {{ t('Community.Name') }}
-            input#community-edit-name.input-field-input(name="community-name" type="text" :maxlength="COMMUNITY_TITLE_MAX_LENGTH" required :disabled="!permissions.canEditInfo" v-model="title" data-testid="community-edit-name")
-          .input-wrapper
-            StandardTextarea(
-              input-id="community-edit-description"
-              name="community-description"
-              :label="t('DescriptionOptionalPlaceholder')"
-              :maxlength="COMMUNITY_DESCRIPTION_MAX_LENGTH"
-              :disabled="!permissions.canEditInfo"
-              :aria-invalid="aboutInvalid"
-              input-test-id="community-edit-description"
-              v-model="about"
-            )
-    section.sidebar-left-section-container(v-if="permissions.canManageChats")
-      .sidebar-left-section
-        .sidebar-left-section-name {{ t('Community.WhoCanAddChats') }}
-        .sidebar-left-section-content(role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
-          label.row.row-clickable.hover-effect.row-with-padding
-            .row-title-row.row-row
-              .row-title
-                .radio-field
-                  input(type="radio" :name="modeRadioName" value="all" v-model="mode" data-testid="community-edit-mode-all")
-                  .radio-field-main {{ t('Community.AllMembers') }}
-          label.row.row-clickable.hover-effect.row-with-padding
-            .row-title-row.row-row
-              .row-title
-                .radio-field
-                  input(type="radio" :name="modeRadioName" value="admins" v-model="mode" data-testid="community-edit-mode-admins")
-                  .radio-field-main {{ t('Community.OnlyAdmins') }}
-    section.sidebar-left-section-container
-      .sidebar-left-section
-        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(type="button" data-testid="community-edit-administrators" @click="navigation.openAdministrators?.(payload.communityId)")
-          span.row-icon.tgico.tgico-admin(aria-hidden="true")
-          .row-title-row.row-row
-            .row-title {{ t('PeerInfo.Administrators') }}
-            .row-title-right {{ snapshot.full.admins_count || 0 }}
-        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending" type="button" data-testid="community-edit-pending" @click="navigation.openPendingRequests?.(payload.communityId)")
-          span.row-icon.tgico.tgico-adduser(aria-hidden="true")
-          .row-title-row.row-row
-            .row-title {{ t('Community.PendingRequests') }}
-            .row-title-right {{ snapshot.full.peer_link_requests_pending }}
-        button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(type="button" data-testid="community-edit-removed" @click="navigation.openRemovedUsers?.(payload.communityId)")
-          span.row-icon.tgico.tgico-deleteuser(aria-hidden="true")
-          .row-title-row.row-row
-            .row-title {{ t('ChannelBlockedUsers') }}
-            .row-title-right {{ snapshot.full.kicked_count || 0 }}
-    section.sidebar-left-section-container
-      .sidebar-left-section
-        .sidebar-left-section-name {{ t('Community.ChatsCount', [linkedPeers.length]) }}
-        .sidebar-left-section-content
-          button.row.row-clickable.hover-effect.row-with-padding.row-with-icon(v-if="permissions.canManageChats" type="button" data-testid="community-edit-add-chat" @click="navigation.openAddChatToCommunity?.(payload.communityId)")
-            span.row-icon.tgico.tgico-add(aria-hidden="true")
-            .row-title-row.row-row
-              .row-title {{ t('Community.AddChat') }}
-          CommunityPeerRow(v-for="linkedPeer in linkedPeers" :key="getPeerId(linkedPeer.peer)" :peer-id="getPeerId(linkedPeer.peer)" :middleware="tab.middleware" :peers-adapter="peersAdapter" :removable="permissions.canManageChats" :disabled="removingPeerId === getPeerId(linkedPeer.peer)" :subtitle="t(linkedPeer.visible === false ? 'Community.Hidden' : 'Community.Visible')" :data-visibility="linkedPeer.visible === false ? 'hidden' : 'visible'" data-testid="community-edit-linked-peer" @activate="openLinkedPeer(linkedPeer)" @remove="removePeer(linkedPeer)")
-    section.sidebar-left-section-container
-      .sidebar-left-section
-        .sidebar-left-section-content
-          button.btn-primary.btn-transparent(type="button" :disabled="saving || deleting" data-testid="community-edit-cancel" @click="tab.close()") {{ t('Cancel') }}
-          button.btn-primary.btn-transparent.danger(v-if="permissions.canDeleteCommunity" type="button" :disabled="deleting" data-testid="community-edit-delete" @click="deleteCommunity") {{ t('Community.Delete') }}
+      CommunityAvatarEditor(
+        v-if="permissions.canEditInfo"
+        :editor="avatarEdit"
+        :has-preview="hasAvatarPreview"
+        :middleware="tab.middleware"
+        :peer-id="communityPeerId"
+        :title="title"
+        :upload-label="t('ChatAutomation.EditPhoto')"
+      )
+      CommunityAvatar(
+        v-else
+        :community="snapshot.community"
+        :middleware="tab.middleware"
+        :title="title"
+        :size="120"
+      )
+    DsSection(variant="card" gap="md")
+      DsTextField(
+        v-model="title"
+        input-id="community-edit-name"
+        name="community-name"
+        :label="t('Community.Name')"
+        :maxlength="COMMUNITY_TITLE_MAX_LENGTH"
+        required
+        :disabled="!permissions.canEditInfo"
+        input-test-id="community-edit-name"
+      )
+      StandardTextarea(
+        input-id="community-edit-description"
+        name="community-description"
+        :label="t('DescriptionOptionalPlaceholder')"
+        :maxlength="COMMUNITY_DESCRIPTION_MAX_LENGTH"
+        :disabled="!permissions.canEditInfo"
+        :aria-invalid="aboutInvalid"
+        input-test-id="community-edit-description"
+        v-model="about"
+      )
+    DsSection(v-if="permissions.canManageChats" variant="card" :padded="false" gap="xs")
+      DsSectionHeader(:title="t('Community.WhoCanAddChats')")
+      DsStack.community-edit-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
+        StandardRadio(
+          v-model="mode"
+          :name="modeRadioName"
+          value="all"
+          :label="t('Community.AllMembers')"
+          input-test-id="community-edit-mode-all"
+        )
+        StandardRadio(
+          v-model="mode"
+          :name="modeRadioName"
+          value="admins"
+          :label="t('Community.OnlyAdmins')"
+          input-test-id="community-edit-mode-admins"
+        )
+    DsSection(variant="card" :padded="false" gap="none")
+      DsRow(
+        clickable
+        icon="admin"
+        :title="t('PeerInfo.Administrators')"
+        :value="snapshot.full.admins_count || 0"
+        test-id="community-edit-administrators"
+        @click="navigation.openAdministrators?.(payload.communityId)"
+      )
+      DsRow(
+        v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending"
+        clickable
+        icon="adduser"
+        :title="t('Community.PendingRequests')"
+        :value="snapshot.full.peer_link_requests_pending"
+        test-id="community-edit-pending"
+        @click="navigation.openPendingRequests?.(payload.communityId)"
+      )
+      DsRow(
+        clickable
+        icon="deleteuser"
+        :title="t('ChannelBlockedUsers')"
+        :value="snapshot.full.kicked_count || 0"
+        test-id="community-edit-removed"
+        @click="navigation.openRemovedUsers?.(payload.communityId)"
+      )
+    DsSection(variant="card" :padded="false" gap="xs")
+      DsSectionHeader(:title="t('Community.ChatsCount', [linkedPeers.length])")
+      DsRow(
+        v-if="permissions.canManageChats"
+        clickable
+        icon="add"
+        :title="t('Community.AddChat')"
+        test-id="community-edit-add-chat"
+        @click="navigation.openAddChatToCommunity?.(payload.communityId)"
+      )
+      CommunityPeerRow(
+        v-for="linkedPeer in linkedPeers"
+        :key="getPeerId(linkedPeer.peer)"
+        :peer-id="getPeerId(linkedPeer.peer)"
+        :middleware="tab.middleware"
+        :peers-adapter="peersAdapter"
+        :removable="permissions.canManageChats"
+        :disabled="removingPeerId === getPeerId(linkedPeer.peer)"
+        :subtitle="t(linkedPeer.visible === false ? 'Community.Hidden' : 'Community.Visible')"
+        :data-visibility="linkedPeer.visible === false ? 'hidden' : 'visible'"
+        data-testid="community-edit-linked-peer"
+        @activate="openLinkedPeer(linkedPeer)"
+        @remove="removePeer(linkedPeer)"
+      )
+    DsSection(variant="card" gap="xs")
+      DsButton(
+        variant="ghost"
+        size="md"
+        full-width
+        :disabled="saving || deleting"
+        test-id="community-edit-cancel"
+        @click="tab.close()"
+      ) {{ t('Cancel') }}
+      DsButton(
+        v-if="permissions.canDeleteCommunity"
+        variant="danger"
+        size="md"
+        full-width
+        :disabled="deleting"
+        test-id="community-edit-delete"
+        @click="deleteCommunity"
+      ) {{ t('Community.Delete') }}
+  DsStateBlock(v-else kind="loading" :message="t('Loading')")
 </template>
+
+<style scoped>
+.community-edit-hero {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--ds-space-4) var(--ds-space-2);
+}
+
+.community-edit-options {
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-3);
+}
+</style>

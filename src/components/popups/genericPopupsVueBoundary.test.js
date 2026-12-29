@@ -42,6 +42,6 @@ describe('generic popup Vue boundary', () => {
     expect(component).toContain("event.key !== 'Tab'");
     expect(component).toContain('@pointerdown="closeFromBackdrop"');
     expect(component).toContain('aria-modal="true"');
-    expect(component).toContain('@media (max-width: 480px)');
+    expect(component).toContain('@media (max-width: bp.$mobile-sm)');
   });
 });

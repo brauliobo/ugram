@@ -16,8 +16,10 @@ import {
   useTooltipHint
 } from '@components/addToFolderDropdownMenu/hooks';
 import {wrapFolderTitleInSpan} from '@components/addToFolderDropdownMenu/utils';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const MAX_VISIBLE_SCROLL_ITEMS = 6;
 const HAVE_SCROLL_WHEN_ABOVE = 8;
@@ -283,7 +285,12 @@ defineExpose({
     @blur="onInputBlur"
     @keydown="onInputKeyDown"
   )
-  span.add-to-folder__empty-tip(v-if="!searchableResult.visibleFoldersCount") {{ emptySearchText }}
+  DsStateBlock.add-to-folder__empty-tip(
+    v-if="!searchableResult.visibleFoldersCount"
+    kind="empty"
+    compact
+    :message="emptySearchText"
+  )
   .scrollable.scrollable-y.add-to-folder__scrollable
     .add-to-folder__label(
       v-if="!IS_MOBILE"
@@ -293,53 +300,64 @@ defineExpose({
       span.add-to-folder__label-text {{ searchLabelText }}
       span.add-to-folder__info-icon(ref="infoIconRef")
         DsIcon(name="info")
-    .btn-menu-item.rp-overflow.add-to-folder__item(
+    .add-to-folder__item-wrap(
       v-for="item in searchableResult.folders"
       :key="item.entry.filter.id"
       :ref="makeItemRef(item.entry.filter.id)"
-      :class="{'is-selected': isSelected(item.entry.filter.id), 'is-hidden': item.hidden}"
-      @click="onItemClick($event, item.entry.filter)"
+      :class="{'is-hidden': item.hidden}"
     )
-      span.btn-menu-item-icon.add-to-folder__item-icon
-        FolderAnimatedIcon(
-          v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
-          color="primary-text-color"
-          :doc-id="item.entry.docId"
-          :emoji="item.entry.emoji"
-          :size="20"
-          :dont-animate="item.entry.dontAnimate"
-          @fail="onIconFail(item.entry.filter.id)"
-        )
-        DsIcon(v-else :name="item.entry.fallbackIcon")
-        span.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)")
-          DsIcon(name="check")
-      DsStack.btn-menu-item-text.add-to-folder__item-label(direction="row" align="center" justify="between" gap="xs" full-width)
-        span(:ref="makeTitleSlotRef(item.entry.filter.id)")
-        DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
+      DsRow.btn-menu-item.rp-overflow.add-to-folder__item(
+        clickable
+        compact
+        single-line
+        :selected="isSelected(item.entry.filter.id)"
+        @click="onItemClick($event, item.entry.filter)"
+      )
+        template(#leading="")
+          span.btn-menu-item-icon.add-to-folder__item-icon
+            FolderAnimatedIcon(
+              v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
+              color="primary-text-color"
+              :doc-id="item.entry.docId"
+              :emoji="item.entry.emoji"
+              :size="20"
+              :dont-animate="item.entry.dontAnimate"
+              @fail="onIconFail(item.entry.filter.id)"
+            )
+            DsIcon(v-else :name="item.entry.fallbackIcon")
+            DsCheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
+        span.btn-menu-item-text(:ref="makeTitleSlotRef(item.entry.filter.id)")
+        template(#trailing="")
+          DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 template(v-else)
-  .btn-menu-item.rp-overflow.add-to-folder__item(
+  .add-to-folder__item-wrap(
     v-for="item in searchableResult.folders"
     :key="item.entry.filter.id"
     :ref="makeItemRef(item.entry.filter.id)"
-    :class="{'is-selected': isSelected(item.entry.filter.id)}"
-    @click="onItemClick($event, item.entry.filter)"
   )
-    span.btn-menu-item-icon.add-to-folder__item-icon
-      FolderAnimatedIcon(
-        v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
-        color="primary-text-color"
-        :doc-id="item.entry.docId"
-        :emoji="item.entry.emoji"
-        :size="20"
-        :dont-animate="item.entry.dontAnimate"
-        @fail="onIconFail(item.entry.filter.id)"
-      )
-      DsIcon(v-else :name="item.entry.fallbackIcon")
-      span.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)")
-        DsIcon(name="check")
-    DsStack.btn-menu-item-text.add-to-folder__item-label(direction="row" align="center" justify="between" gap="xs" full-width)
-      span(:ref="makeTitleSlotRef(item.entry.filter.id)")
-      DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
+    DsRow.btn-menu-item.rp-overflow.add-to-folder__item(
+      clickable
+      compact
+      single-line
+      :selected="isSelected(item.entry.filter.id)"
+      @click="onItemClick($event, item.entry.filter)"
+    )
+      template(#leading="")
+        span.btn-menu-item-icon.add-to-folder__item-icon
+          FolderAnimatedIcon(
+            v-if="(item.entry.docId || item.entry.emoji) && !failedIconIds.has(item.entry.filter.id)"
+            color="primary-text-color"
+            :doc-id="item.entry.docId"
+            :emoji="item.entry.emoji"
+            :size="20"
+            :dont-animate="item.entry.dontAnimate"
+            @fail="onIconFail(item.entry.filter.id)"
+          )
+          DsIcon(v-else :name="item.entry.fallbackIcon")
+          DsCheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
+      span.btn-menu-item-text(:ref="makeTitleSlotRef(item.entry.filter.id)")
+      template(#trailing="")
+        DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 </template>
 
 <style scoped lang="scss">
@@ -381,14 +399,9 @@ template(v-else)
 
 .add-to-folder__empty-tip {
   position: absolute;
-  width: 100%;
   top: var(--ds-pct-50);
   left: 0;
   transform: translateY(var(--ds-pct-neg-50));
-  padding: 0 var(--ds-space-6);
-  font-size: var(--ds-text-xs);
-  text-align: center;
-  word-wrap: break-word;
 }
 
 .add-to-folder__label {
@@ -416,14 +429,8 @@ template(v-else)
   align-items: center;
 }
 
-.add-to-folder__item {
-  &.is-selected {
-    background-color: var(--light-secondary-text-color);
-  }
-
-  &.is-hidden {
-    display: none;
-  }
+.add-to-folder__item-wrap.is-hidden {
+  display: none;
 }
 
 .add-to-folder__item-icon {
@@ -434,17 +441,6 @@ template(v-else)
   position: absolute;
   right: calc(var(--ds-space-1-25) * -1);
   bottom: calc(var(--ds-space-0-5) * -1);
-  font-size: var(--ds-text-xs);
-  line-height: 1;
-  display: flex;
-  color: var(--surface-color);
-  background-color: var(--primary-text-color);
-  border-radius: var(--ds-radius-round);
-  border: var(--ds-border-width-hairline) solid var(--surface-color);
-}
-
-.add-to-folder__item-label {
-  gap: var(--ds-space-1-5);
 }
 
 :deep(.add-to-folder__item-label-text) {

@@ -1,8 +1,9 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {i18n} from '@lib/langPack';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 import creationStyles from '@components/vueTabs/creationTabs.module.scss';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -233,28 +234,51 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
     .sidebar-left-section
       .sidebar-left-section-content
         .sidebar-left-h2.sidebar-left-section-name {{ t('Members', [members.length]) }}
-        .row.row-with-padding(v-for="member in members" :key="member.id" data-testid="new-group-member")
-          .row-media.row-media-40
+        DsRow.new-group-member(
+          v-for="member in members"
+          :key="member.id"
+          single-line
+          test-id="new-group-member"
+        )
+          template(#leading="")
             SessionAvatar(:peer-id="member.id.toPeerId(false)" :size="40" :middleware="props.tab.middleware")
-          .row-title-row.row-row
-            .row-title
-              SessionPeerTitle(:peer-id="member.id.toPeerId(false)")
-            .row-subtitle(v-if="member.username") @{{ member.username }}
+          .new-group-member-title
+            SessionPeerTitle(:peer-id="member.id.toPeerId(false)")
+          .new-group-member-subtitle(v-if="member.username") @{{ member.username }}
   p(v-if="errorText" :class="creationStyles.error" role="alert" data-testid="new-group-error") {{ errorText }}
   Teleport(:to="props.tab.content")
-    button.btn-circle.btn-corner.z-depth-1.is-visible(
-      :class="creationStyles.next"
+    DsFab(
       v-if="validation.canSubmit"
-      type="button"
-      data-testid="new-group-next"
-      :disabled="snapshot.submitting"
+      :class="creationStyles.next"
+      icon="arrow_next"
       :aria-label="t('PasscodeLock.Next')"
+      :busy="snapshot.submitting"
+      test-id="new-group-next"
       @click="submit"
     )
-      span.button-icon(aria-hidden="true") {{ getIconContent('arrow_next') }}
 </template>
 
 <style scoped>
+.new-group-member-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-group-member-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .creation-location-retry {
   color: var(--danger-color);
   display: block;

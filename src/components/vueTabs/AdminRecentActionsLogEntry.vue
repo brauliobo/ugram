@@ -41,8 +41,7 @@ function onIntent(intent) {
   @click="onEntryClick"
 )
   DsStack.admin-log-header(direction="row" gap="sm" align="center")
-    .admin-log-icon
-      DsIcon(:name="entry.icon" size="lg" :class="'tgico-' + entry.icon")
+    DsIcon(:name="entry.icon" size="lg" :class="'tgico-' + entry.icon")
     button.admin-recent-actions-actor-avatar.interactable(
       type="button"
       data-testid="admin-recent-actions-actor-avatar"
@@ -102,11 +101,6 @@ function onIntent(intent) {
 
 .admin-log-header {
   padding: var(--ds-space-2-5) var(--ds-space-3);
-}
-
-.admin-log-icon {
-  display: flex;
-  flex: 0 0 auto;
 }
 
 .admin-recent-actions-actor-avatar {

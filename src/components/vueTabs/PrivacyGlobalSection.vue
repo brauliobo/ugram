@@ -1,6 +1,8 @@
-<script setup>import {computed, onBeforeUnmount, ref} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
     state: {type: Object, required: true},
@@ -59,7 +61,7 @@ div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")
                     :aria-label="t(option.label)"
                   )
                   .radio-field-main(:class="{'is-locked': props.state.locked && option.type !== PrivacyType.Everybody}")
-                    span.radio-field-lock.tgico.tgico-premium_lock(v-if="props.state.locked && option.type !== PrivacyType.Everybody")
+                    DsIcon.radio-field-lock(v-if="props.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
                     | {{ t(option.label) }}
       .sidebar-left-section-caption.sidebar-left-section-content(v-if="props.state.caption") {{ t(props.state.caption) }}
 
@@ -68,15 +70,17 @@ div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-          .row.row-with-padding.row-with-icon.row-clickable.hover-effect(
+          DsRow(
             v-for="key in exceptionKeys"
             v-show="props.state.exceptions[key].visible"
             :key="key"
-            :data-testid="'privacy-exception-' + props.sectionId + '-' + key"
+            clickable
+            single-line
+            :icon="exceptionIcons[key]"
+            :title="t(props.exceptionTexts[key === 'allow' ? 1 : 0])"
+            :subtitle="summaryText(key)"
+            :test-id="'privacy-exception-' + props.sectionId + '-' + key"
             @click="props.onOpenException(key)"
           )
-            .row-title {{ t(props.exceptionTexts[key === 'allow' ? 1 : 0]) }}
-            .row-subtitle {{ summaryText(key) }}
-            span.row-icon.tgico(:class="'tgico-' + exceptionIcons[key]") {{ getIconContent(exceptionIcons[key]) }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacySettingsController.PeerInfo') }}
 </template>

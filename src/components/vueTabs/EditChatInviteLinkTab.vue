@@ -1,7 +1,9 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import ButtonIcon from '@components/buttonIcon';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -27,7 +29,6 @@ const usageLimit = ref('');
 const requestNeeded = ref(false);
 const paid = ref(false);
 const stars = ref('');
-let saveButton;
 function t(key) {
     languageVersion.value;
     return i18nAdapter.t(key);
@@ -63,13 +64,6 @@ const controller = createEditChatInviteLinkController({
     onError: (error) => console.error('edit invite link error', error)
 });
 const isDirty = computed(() => controller.isDirty(currentDraft()));
-function updateSaveButton() {
-    if(!saveButton)
-        return;
-    saveButton.classList.toggle('hide', !isDirty.value || isLoading.value);
-    saveButton.disabled = isSaving.value || isLoading.value || !title.value.trim();
-    saveButton.setAttribute('aria-label', t('Save'));
-}
 async function load() {
     const initial = controller.getInitialDraft();
     title.value = initial.title;
@@ -81,40 +75,30 @@ async function load() {
     isBroadcast.value = await managers.appChatsManager.isBroadcast(props.payload.chatId);
     if(!lifecycle.disposed) {
         isLoading.value = false;
-        updateSaveButton();
     }
 }
 async function save() {
     if(!isDirty.value || isSaving.value || !title.value.trim())
         return;
     isSaving.value = true;
-    updateSaveButton();
     try {
         await controller.save(currentDraft());
     }
     finally {
         isSaving.value = false;
-        updateSaveButton();
     }
 }
-watch([isDirty, isLoading, isSaving, languageVersion], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
 onMounted(() => {
     props.tab.container.classList.add('edit-peer-container', 'edit-invite-link-container');
-    saveButton = ButtonIcon('check blue', {noRipple: true});
-    saveButton.dataset.testid = 'edit-chat-invite-link-save';
-    saveButton.addEventListener('click', () => void save());
-    props.tab.header.append(saveButton);
     void load().catch((error) => {
         console.error('load edit invite link error', error);
         isLoading.value = false;
-        updateSaveButton();
     });
 });
 onBeforeUnmount(() => {
-    saveButton === null || saveButton === void 0 ? void 0 : saveButton.remove();
     controller.dispose();
     props.tab.container.classList.remove('edit-peer-container', 'edit-invite-link-container');
     lifecycle.dispose();
@@ -127,17 +111,15 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
     .sidebar-left-section
       .sidebar-left-section-content
         .input-wrapper
-          .input-field
-            input.input-field-input(
-              id="edit-chat-invite-link-title"
-              type="text"
-              maxlength="32"
-              autocomplete="off"
-              data-testid="edit-chat-invite-link-title"
-              v-model="title"
-            )
-            .input-field-border
-            label(for="edit-chat-invite-link-title") {{ t('LinkNameHint') }}
+          DsTextField(
+            input-id="edit-chat-invite-link-title"
+            input-test-id="edit-chat-invite-link-title"
+            :label="t('LinkNameHint')"
+            :maxlength="32"
+            autocomplete="off"
+            variant="underline"
+            v-model="title"
+          )
   .sidebar-left-section-caption.sidebar-left-section-content {{ t('LinkNameHelp') }}
   .sidebar-left-section-container
     .sidebar-left-section
@@ -152,14 +134,16 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
             :aria-label="t('EditInvitation.ExpiryDate')"
             v-model="expiration"
           )
-        label.row.row-with-padding
+        .row.row-with-padding
           .row-title-row.row-row
             .row-title {{ t('EditInvitation.NumberOfUsers') }}
-          input.input-field-input.edit-chat-invite-link-limit(
+          DsTextField.edit-chat-invite-link-limit(
+            input-id="edit-chat-invite-link-limit"
+            input-test-id="edit-chat-invite-link-limit"
             type="number"
-            min="0"
-            max="9999"
-            data-testid="edit-chat-invite-link-limit"
+            :min="0"
+            :max="9999"
+            :aria-label="t('EditInvitation.NumberOfUsers')"
             v-model="usageLimit"
           )
   .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsesLimitHelp') }}
@@ -181,14 +165,24 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
               .checkbox-toggle
                 .checkbox-toggle-circle
         .input-wrapper(v-if="paid && !payload.invite")
-          .input-field
-            input.input-field-input(
-              type="number"
-              min="1"
-              :max="config?.starsSubscriptionAmountMax"
-              data-testid="edit-chat-invite-link-stars"
-              v-model="stars"
-            )
-            .input-field-border
-            label(for="edit-chat-invite-link-stars") {{ t('InviteLink.Subscription.Placeholder') }}
+          DsTextField(
+            input-id="edit-chat-invite-link-stars"
+            input-test-id="edit-chat-invite-link-stars"
+            type="number"
+            :min="1"
+            :max="config?.starsSubscriptionAmountMax"
+            :label="t('InviteLink.Subscription.Placeholder')"
+            variant="underline"
+            v-model="stars"
+          )
+  DsFab.edit-chat-invite-link-save(
+    icon="check"
+    :aria-label="t('Save')"
+    :visible="isDirty && !isLoading"
+    :class="{hide: !isDirty || isLoading}"
+    :disabled="isSaving || isLoading || !title.trim()"
+    :busy="isSaving"
+    test-id="edit-chat-invite-link-save"
+    @click="save"
+  )
 </template>

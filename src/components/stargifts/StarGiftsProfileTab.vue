@@ -3,6 +3,7 @@ import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
@@ -154,14 +155,16 @@ DsStack.stargifts-profile-tab(
     ) + {{ t('StarGiftCollectionsAdd') }}
   .stargifts-profile-content
     .stargifts-profile-collection
-      DsStack.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" align="center" justify="center" role="status") {{ t('Loading') }}
-      DsStack.stargifts-profile-empty(v-else-if="snapshot.error && !snapshot.items.length" align="center" justify="center" role="alert") {{ t('Error.AnError') }}
-      DsStack.stargifts-profile-empty(v-else-if="!snapshot.items.length && snapshot.chosenCollection !== -1 && snapshot.canManageGifts" direction="column" align="center" justify="center" gap="sm")
-        strong.stargifts-profile-empty-title {{ t('StarGiftCollectionsEmptyTitle') }}
-        span.stargifts-profile-empty-subtitle {{ t('StarGiftCollectionsEmptySubtitle') }}
+      DsStateBlock.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" kind="loading" :message="t('Loading')")
+      DsStateBlock.stargifts-profile-empty(v-else-if="snapshot.error && !snapshot.items.length" kind="error" :message="t('Error.AnError')")
+      DsStateBlock.stargifts-profile-empty(
+        v-else-if="!snapshot.items.length && snapshot.chosenCollection !== -1 && snapshot.canManageGifts"
+        kind="empty"
+        :title="t('StarGiftCollectionsEmptyTitle')"
+        :message="t('StarGiftCollectionsEmptySubtitle')"
+      )
         DsButton(variant="primary" @click="props.onAddGifts()") {{ t('StarGiftCollectionsAddGifts') }}
-      DsStack.stargifts-profile-empty(v-else-if="!snapshot.items.length" align="center" justify="center")
-        span.stargifts-profile-empty-subtitle {{ t('StarGiftCollectionsEmptyOther') }}
+      DsStateBlock.stargifts-profile-empty(v-else-if="!snapshot.items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
       StarGiftsGrid(
         v-else=""
         :items="snapshot.items"
@@ -195,21 +198,6 @@ DsStack.stargifts-profile-tab(
 
 .stargifts-profile-empty {
   height: 100%;
-  width: 100%;
-  text-align: center;
-  padding-inline: var(--ds-space-4);
-}
-
-.stargifts-profile-empty-title {
-  font-weight: var(--ds-weight-medium);
-  font-size: var(--ds-text-2xl);
-  line-height: var(--ds-leading-display);
-}
-
-.stargifts-profile-empty-subtitle {
-  font-size: var(--ds-text-md);
-  color: var(--secondary-text-color);
-  margin-bottom: var(--ds-space-1);
 }
 
 .stargift-collection-tabs {

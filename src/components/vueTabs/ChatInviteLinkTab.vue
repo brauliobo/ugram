@@ -1,6 +1,10 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
@@ -113,10 +117,14 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
   .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
     .sidebar-left-section
       .sidebar-left-section-content
-        button.row.row-clickable.hover-effect.row-with-padding(type="button" data-testid="chat-invite-link-admin" @click="openPeer(payload.chatInvite.admin_id.toPeerId(false))")
-          .row-title-row.row-row
-            .row-title {{ t('LinkCreatedeBy') }}
-            .row-subtitle {{ payload.chatInvite.date }}
+        DsRow(
+          clickable
+          single-line
+          :title="t('LinkCreatedeBy')"
+          :subtitle="String(payload.chatInvite.date)"
+          test-id="chat-invite-link-admin"
+          @click="openPeer(payload.chatInvite.admin_id.toPeerId(false))"
+        )
   .input-wrapper(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
     StandardSearchInput(
       :model-value="query"
@@ -126,20 +134,37 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
       @update:model-value="search"
     )
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    .sidebar-left-section-name.sidebar-left-section-content {{ t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0]) }}
+    DsSectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
     .sidebar-left-section-content
-      .chat-invite-importer-row.row.row-with-padding.row-clickable.hover-effect(
+      DsRow.chat-invite-importer-row.is-clickable(
         v-for="row in snapshot.rows"
         :key="row.peerId"
-        :data-testid="`chat-invite-importer-${row.peerId}`"
+        single-line
+        role="button"
+        tabindex="0"
+        :title="row.title"
+        :subtitle="String(row.username || row.date || '')"
+        :test-id="`chat-invite-importer-${row.peerId}`"
         @click="openPeer(row.peerId)"
+        @keydown.enter.prevent="openPeer(row.peerId)"
+        @keydown.space.prevent="openPeer(row.peerId)"
       )
-        .row-title-row.row-row
-          .row-title {{ row.title }}
-          .row-subtitle {{ row.username || row.date }}
-        .chat-invite-importer-actions(v-if="row.requested")
-          button.btn-primary.btn-control-small(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-approve-${row.peerId}`" @click.stop="toggleRequest(row.peerId, true)") {{ t('AddToGroup') }}
-          button.btn-transparent.btn-control-small.primary(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-dismiss-${row.peerId}`" @click.stop="toggleRequest(row.peerId, false)") {{ t('Dismiss') }}
+        template(v-if="row.requested" #trailing="")
+          .chat-invite-importer-actions
+            button.btn-primary.btn-control-small(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-approve-${row.peerId}`" @click.stop="toggleRequest(row.peerId, true)") {{ t('AddToGroup') }}
+            button.btn-transparent.btn-control-small.primary(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-dismiss-${row.peerId}`" @click.stop="toggleRequest(row.peerId, false)") {{ t('Dismiss') }}
       button.btn-control-small(type="button" data-testid="chat-invite-link-load-more" v-if="snapshot.rows.length && !snapshot.isEnd" :disabled="snapshot.isLoading" @click="loadMore") {{ t('Community.LoadMore') }}
-      .chat-invite-link-empty(v-if="!snapshot.rows.length && !snapshot.isLoading") {{ t('SearchEmptyViewTitle') }}
+      DsStateBlock(
+        v-if="snapshot.isLoading && !snapshot.rows.length"
+        kind="loading"
+        :message="t('Loading')"
+        test-id="chat-invite-link-loading"
+        compact
+      )
+      DsStateBlock(
+        v-else-if="!snapshot.rows.length && !snapshot.isLoading"
+        kind="empty"
+        :message="t('SearchEmptyViewTitle')"
+        compact
+      )
 </template>

@@ -1,7 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
-import {getIconContent} from '@components/icon';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsFab from '@/vue/common/DsFab.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
 
@@ -10,8 +11,16 @@ const props = defineProps({
   selectorControllerFactory: {type: Function, required: false},
   tab: {type: Object, required: true}
 });
+const lifecycle = createAdapterLifecycle();
+const i18n = createI18nAdapter();
+const languageVersion = ref(0);
 const selected = shallowRef(getAddMembersInitialSelection(props.payload));
 const submitting = ref(false);
+
+function t(key) {
+  languageVersion.value;
+  return i18n.t(key);
+}
 
 const isPrivacy = computed(() => props.payload.type === 'privacy');
 const selectorOptions = computed(() => ({
@@ -58,11 +67,15 @@ function onNext() {
   if(props.payload.skippable || result === undefined) props.tab.close();
 }
 
+i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   props.tab.container.classList.add('add-members-container');
   props.payload.attachToPromise = attachToPromise;
 });
-onBeforeUnmount(() => props.tab.container.classList.remove('add-members-container'));
+onBeforeUnmount(() => {
+  props.tab.container.classList.remove('add-members-container');
+  lifecycle.dispose();
+});
 </script>
 
 <template lang="pug">
@@ -78,15 +91,16 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
     @change="onSelectionChange"
     @limit="payload.limitCallback?.()"
   )
-  button.add-members-next.btn-circle.btn-corner.z-depth-1(
+  DsFab(
     v-if="payload.skippable || selected.length"
-    type="button"
-    data-testid="add-members-next"
-    :aria-busy="submitting"
+    icon="arrow_next"
+    fixed
+    :aria-label="t('Next')"
+    :busy="submitting"
     :disabled="submitting"
+    test-id="add-members-next"
     @click="onNext"
   )
-    span.tgico.tgico-arrow_next {{ getIconContent('arrow_next') }}
 </template>
 
 <style scoped lang="scss">
@@ -108,13 +122,6 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
   height: 100%;
   min-height: 0;
   overflow: hidden;
-}
-
-.add-members-next {
-  bottom: var(--ds-space-4);
-  inset-inline-end: var(--ds-space-4);
-  position: fixed;
-  z-index: 3;
 }
 
 @media (max-width: bp.$mobile-max) {

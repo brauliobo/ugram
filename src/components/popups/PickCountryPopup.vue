@@ -6,7 +6,9 @@ import getPollCountryName from '@helpers/getPollCountryName';
 import I18n from '@lib/langPack';
 import {getCountryEmoji} from '@vendor/emoji';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
 const props = defineProps({
@@ -101,23 +103,29 @@ onBeforeUnmount(() => lifecycle.dispose());
       @keydown="handleNavigation"
     )
   ul.pick-country-results#pick-country-results(ref="list" role="listbox" aria-multiselectable="true")
-    li.pick-country-empty(v-if="!countries.length") {{ t('NoResults') }}
+    li(v-if="!countries.length")
+      DsStateBlock(kind="empty" compact :message="t('NoResults')")
     li(
       v-for="(country, index) in countries"
       :id="`pick-country-${index}`"
       :key="country.iso2"
-      :class="['pick-country-row', {'is-active': index === activeIndex}]"
       :data-country-index="index"
       role="option"
       :aria-selected="selected.has(country.iso2)"
       @mousemove="activeIndex = index"
     )
-      StandardCheckbox.pick-country-check(
-        :checked="selected.has(country.iso2)"
-        @change="toggle(country)"
+      DsRow(
+        clickable
+        compact
+        single-line
+        :selected="index === activeIndex"
+        :title="countryName(country)"
+        @click="toggle(country)"
       )
-        span.pick-country-emoji(aria-hidden="true") {{ getCountryEmoji(country.iso2) }}
-        span.pick-country-name {{ countryName(country) }}
+        template(#leading="")
+          span.pick-country-emoji(aria-hidden="true") {{ getCountryEmoji(country.iso2) }}
+        template(#trailing="")
+          DsCheckCircle(:checked="selected.has(country.iso2)" size="md")
 </template>
 
 <style lang="scss">
@@ -125,48 +133,15 @@ onBeforeUnmount(() => lifecycle.dispose());
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }
 
-.pick-country-search input {
-  width: 100%;
-  height: var(--ds-space-12);
-  padding: 0 var(--ds-space-3-5);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-lg);
-  outline: 0;
-  background: transparent;
-  color: var(--primary-text-color);
-}
-
 .pick-country-results {
   max-height: min(var(--ds-size-400), calc(100dvh - var(--ds-size-240)));
   margin: var(--ds-space-3) calc(var(--ds-space-5) * -1) calc(var(--ds-space-3) * -1);
-  padding: var(--ds-space-1) 0;
+  padding: var(--ds-space-1) var(--ds-space-2);
   overflow: auto;
   list-style: none;
 }
 
-.pick-country-row {
-  min-height: var(--ds-space-13);
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
-
-  &:hover,
-  &.is-active {
-    background: var(--ds-hover-surface);
-  }
-
-  .pick-country-check {
-    width: 100%;
-    min-height: var(--ds-space-13);
-    padding: var(--ds-space-1-5) var(--ds-space-5);
-  }
-}
-
 .pick-country-emoji {
   font-size: var(--ds-text-3xl);
-}
-
-.pick-country-empty {
-  padding: var(--ds-space-8) var(--ds-space-5);
-  color: var(--secondary-text-color);
-  text-align: center;
 }
 </style>

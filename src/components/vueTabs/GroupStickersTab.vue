@@ -3,8 +3,10 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import DsButton from '@/vue/common/DsButton.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -195,7 +197,13 @@ DsStack.group-stickers-tab(
   :data-ready="state.status === 'ready' ? 'true' : 'false'"
   :data-error="state.status === 'error' ? 'true' : 'false'"
 )
-  .group-stickers-loading(v-if="state.status === 'loading'" role="status" data-testid="group-stickers-loading") {{ t('Loading') }}
+  DsStateBlock(
+    v-if="state.status === 'loading'"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="group-stickers-loading"
+    compact
+  )
   template(v-else-if="state.status === 'ready'")
     DsSection(
       variant="card"
@@ -217,37 +225,57 @@ DsStack.group-stickers-tab(
             @input="onQuery"
           )
           .input-field-border
-      .group-stickers-search-loading(v-if="state.searching" role="status" aria-live="polite" :aria-label="t('Loading')") {{ t('Loading') }}
+      DsStateBlock(
+        v-if="state.searching"
+        kind="loading"
+        :message="t('Loading')"
+        aria-live="polite"
+        :aria-label="t('Loading')"
+        compact
+      )
       template(v-if="displayedSet")
-        .row.row-clickable.hover-effect.no-subtitle.group-stickers-set-row(
+        DsRow.group-stickers-set-row.is-clickable(
+          single-line
+          role="button"
+          tabindex="0"
           :data-sticker-set="setKey(displayedSet)"
-          data-testid="group-stickers-search-result"
+          test-id="group-stickers-search-result"
           @click="openSet(displayedSet)"
+          @keydown.enter.prevent="openSet(displayedSet)"
+          @keydown.space.prevent="openSet(displayedSet)"
         )
-          .row-title-row.row-row
-            .row-title(v-html="wrapEmojiText(displayedSet.title)")
-          .row-subtitle-row.row-row
-            .row-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
-          .row-right.group-stickers-set-action
-            DsButton(
-              v-if="isCurrent(displayedSet)"
-              variant="danger"
-              size="sm"
-              icon="delete"
-              :aria-label="currentActionLabel(displayedSet)"
-              test-id="group-stickers-remove"
-              @click="applySet(undefined, $event)"
-            )
-            DsButton(
-              v-else
-              variant="primary"
-              size="sm"
-              test-id="group-stickers-apply-search"
-              @click="applySet(displayedSet, $event)"
-            ) {{ t('Stickers.SearchAdd') }}
-          .row-media(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
-            StickerMedia(:set="displayedSet" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
-      .group-stickers-search-empty(v-if="state.searchFinished && !state.foundSet" role="status" aria-live="polite" data-testid="group-stickers-not-found") {{ t(notFoundCaption) }}
+          template(#leading="")
+            .group-stickers-thumb(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
+              StickerMedia(:set="displayedSet" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
+          .group-stickers-title(v-html="wrapEmojiText(displayedSet.title)")
+          .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
+          template(#trailing="")
+            .group-stickers-set-action
+              DsButton(
+                v-if="isCurrent(displayedSet)"
+                variant="danger"
+                size="sm"
+                icon="delete"
+                :aria-label="currentActionLabel(displayedSet)"
+                test-id="group-stickers-remove"
+                @click="applySet(undefined, $event)"
+              )
+              DsButton(
+                v-else
+                variant="primary"
+                size="sm"
+                test-id="group-stickers-apply-search"
+                @click="applySet(displayedSet, $event)"
+              ) {{ t('Stickers.SearchAdd') }}
+      DsStateBlock(
+        v-if="state.searchFinished && !state.foundSet"
+        kind="empty"
+        :message="t(notFoundCaption)"
+        role="status"
+        aria-live="polite"
+        test-id="group-stickers-not-found"
+        compact
+      )
 
     DsSection(
       :title="t(isEmoji ? 'GroupEmojiPack.MyPacks' : 'GroupStickers.MySets')"
@@ -255,24 +283,24 @@ DsStack.group-stickers-tab(
       gap="xs"
       data-group-stickers-section="own"
     )
-      .row.row-clickable.hover-effect.no-subtitle.row-with-padding(
+      DsRow.group-stickers-set-row(
         v-for="set in state.sets"
         :key="setKey(set)"
+        clickable
+        single-line
         :data-sticker-set="setKey(set)"
-        :data-testid="`group-stickers-own-${setKey(set)}`"
-        role="button"
-        tabindex="0"
+        :test-id="`group-stickers-own-${setKey(set)}`"
         @click="!isCurrent(set) && applySet(set)"
         @keydown="onOwnSetKeydown(set, $event)"
       )
-        .row-title-row.row-row
-          .row-title(v-html="wrapEmojiText(set.title)")
-        .row-subtitle-row.row-row
-          .row-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
-        .row-right.group-stickers-set-action
-          span.group-stickers-radio(:class="{'is-checked': isCurrent(set)}" aria-hidden="true")
-        .row-media(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
-          StickerMedia(:set="set" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
+        template(#leading="")
+          .group-stickers-thumb(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
+            StickerMedia(:set="set" :manager="managers.appStickersManager" :controller-factory="mediaControllerFactory" :size="36")
+        .group-stickers-title(v-html="wrapEmojiText(set.title)")
+        .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
+        template(#trailing="")
+          .group-stickers-set-action
+            span.group-stickers-radio(:class="{'is-checked': isCurrent(set)}" aria-hidden="true")
       template(#caption)
         span(ref="createInfoHost")
   StickerSetPreview(
@@ -290,6 +318,33 @@ DsStack.group-stickers-tab(
 <style scoped>
 .group-stickers-set-row {
   min-height: var(--ds-space-14);
+}
+
+.group-stickers-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.group-stickers-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-stickers-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .group-stickers-set-action {

@@ -6,6 +6,8 @@ import {
   createExportDataState,
   MEDIA_MAX_SIZE_PRESETS_MB
 } from '@components/popups/exportData/exportDataController';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 
@@ -128,7 +130,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .export-data-popup(data-testid="export-data-popup")
   .export-data-section
-    .export-data-section-title Scope
+    DsSectionHeader.export-data-section-header(title="Scope" variant="muted")
     .export-data-scope-summary(data-testid="export-data-scope-summary") {{ scopeSummary }}
     .export-data-segmented(v-if="hasSinglePeer")
       button.export-data-chip(
@@ -155,7 +157,7 @@ onBeforeUnmount(() => {
       ) Full Account
 
   .export-data-section
-    .export-data-section-title Format
+    DsSectionHeader.export-data-section-header(title="Format" variant="muted")
     .export-data-segmented
       button.export-data-chip(
         type="button"
@@ -173,7 +175,7 @@ onBeforeUnmount(() => {
       ) Human-readable HTML
 
   .export-data-section
-    .export-data-section-title Date Range
+    DsSectionHeader.export-data-section-header(title="Date Range" variant="muted")
     .export-data-dates
       .export-data-date-field
         StandardDateTimeInput(
@@ -195,7 +197,7 @@ onBeforeUnmount(() => {
         )
 
   .export-data-section(v-if="state.scope === 'account'")
-    .export-data-section-title Account Data
+    DsSectionHeader.export-data-section-header(title="Account Data" variant="muted")
     .export-data-checklist
       StandardCheckbox.export-data-check(
         v-for="item in ACCOUNT_ITEMS"
@@ -208,7 +210,7 @@ onBeforeUnmount(() => {
       )
 
   .export-data-section
-    .export-data-section-title {{ state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata' }}
+    DsSectionHeader.export-data-section-header(:title="state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata'" variant="muted")
     StandardCheckbox.export-data-check(
       input-test-id="export-media-include-files"
       :checked="state.includeMediaFiles"
@@ -244,7 +246,7 @@ onBeforeUnmount(() => {
       .export-data-progress-bar(:style="{width: state.progress.percent + '%'}")
     .export-data-progress-label {{ progressLabel }}
 
-  .export-data-error(v-if="state.error" role="alert" data-testid="export-data-error") {{ state.error }}
+  DsStateBlock(v-if="state.error" kind="error" compact :message="state.error" test-id="export-data-error")
 
   .export-data-actions
     button.btn-primary.btn-transparent(
@@ -286,10 +288,8 @@ onBeforeUnmount(() => {
   background: var(--ds-surface-elevated);
 }
 
-.export-data-section-title {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-semibold);
+.export-data-section-header {
+  padding: 0;
 }
 
 .export-data-scope-summary {
@@ -347,15 +347,6 @@ onBeforeUnmount(() => {
   font-size: var(--ds-text-sm);
 }
 
-.export-data-input {
-  padding: var(--ds-space-1-5) var(--ds-space-2-5);
-  border: var(--ds-space-px) solid var(--ds-border-default);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-base);
-}
-
 .export-data-checklist {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -391,14 +382,6 @@ onBeforeUnmount(() => {
 
 .export-data-progress-label {
   color: var(--ds-text-secondary);
-  font-size: var(--ds-text-sm);
-}
-
-.export-data-error {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  border: var(--ds-space-px) solid var(--ds-danger);
-  color: var(--ds-danger);
   font-size: var(--ds-text-sm);
 }
 

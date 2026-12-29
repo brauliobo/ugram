@@ -16,6 +16,8 @@ import {
   subscribeReplaceEmoticons
 } from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -223,44 +225,42 @@ div.stickers-emoji-settings(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Telegram.InstalledStickerPacksController') }}
-          .stickers-settings-status(v-if="snapshot.status === 'loading'" role="status" data-testid="stickers-installed-loading") {{ t('Loading') }}
-          .stickers-settings-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-installed-error") {{ t('Error.AnError') }}
-          .stickers-settings-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-installed-empty") {{ t('GroupStickers.NotFound') }}
+          DsStateBlock(v-if="snapshot.status === 'loading'" kind="loading" :message="t('Loading')" test-id="stickers-installed-loading" compact)
+          DsStateBlock(v-else-if="snapshot.status === 'error'" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
+          DsStateBlock(v-else-if="snapshot.status === 'empty'" kind="empty" :message="t('GroupStickers.NotFound')" role="status" test-id="stickers-installed-empty" compact)
           .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
-            button.row.row-with-padding.row-clickable.hover-effect(
+            DsRow.stickers-set-row(
               v-for="stickerSet in snapshot.stickerSets"
               :key="String(stickerSet.id)"
-              type="button"
+              clickable
+              single-line
               :data-id="String(stickerSet.id)"
-              :data-testid="'stickers-installed-set-' + String(stickerSet.id)"
+              :test-id="'stickers-installed-set-' + String(stickerSet.id)"
               @click="previewSet = stickerSet"
             )
-              .row-title-row.row-row
-                .row-title(v-html="wrapEmojiText(stickerSet.title)")
-              .row-subtitle-row.row-row
-                .row-subtitle {{ t('Stickers', [stickerSet.count]) }}
-              .row-media.row-media-small
+              template(#leading="")
                 StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
+              .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
+              .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
     .sidebar-left-section-caption {{ t('StickersBotInfo') }}
   .sidebar-left-section-container(v-if="snapshot.myStickerSets.length || snapshot.myStickersError" data-testid="stickers-owned-section")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
-          .stickers-settings-status(v-if="snapshot.myStickersError" role="alert" data-testid="stickers-owned-error") {{ t('Error.AnError') }}
-          button.row.row-with-padding.row-clickable.hover-effect(
+          DsStateBlock(v-if="snapshot.myStickersError" kind="error" :message="t('Error.AnError')" test-id="stickers-owned-error" compact)
+          DsRow.stickers-set-row(
             v-for="stickerSet in snapshot.myStickerSets"
             :key="'owned-' + String(stickerSet.id)"
-            type="button"
-            :data-testid="'stickers-owned-set-' + String(stickerSet.id)"
+            clickable
+            single-line
+            :test-id="'stickers-owned-set-' + String(stickerSet.id)"
             @click="previewSet = stickerSet"
           )
-            .row-title-row.row-row
-              .row-title(v-html="wrapEmojiText(stickerSet.title)")
-            .row-subtitle-row.row-row
-              .row-subtitle {{ t('Stickers', [stickerSet.count]) }}
-            .row-media.row-media-small
+            template(#leading="")
               StickerMedia(:set="stickerSet" :manager="managers.stickersManager" :controller-factory="mediaControllerFactory" :size="36")
+            .stickers-set-title(v-html="wrapEmojiText(stickerSet.title)")
+            .stickers-set-subtitle {{ t('Stickers', [stickerSet.count]) }}
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
@@ -273,12 +273,23 @@ div.stickers-emoji-settings(
 </template>
 
 <style scoped>
-.stickers-settings-status {
-  display: grid;
-  min-height: var(--ds-size-80);
-  place-items: center;
-  padding: var(--ds-space-3);
+.stickers-set-title {
+  font-size: var(--ds-text-xl);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickers-set-subtitle {
   color: var(--secondary-text-color);
-  text-align: center;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

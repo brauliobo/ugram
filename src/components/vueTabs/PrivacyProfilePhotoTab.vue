@@ -1,6 +1,8 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ProgressivePreloader from '@components/preloader';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -171,16 +173,23 @@ div.privacy-profile-photo-tab(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacySettingsController.PublicPhoto') }}
-          .privacy-public-photo-error(v-if="snapshot.error" data-testid="privacy-public-photo-error" role="alert")
-            span {{ t('Error.AnError') }}
-            button.btn-primary.btn-color-primary(type="button" data-testid="privacy-public-photo-retry" @click="controller.refresh") {{ t('Retry') }}
+          DsStateBlock(
+            v-if="snapshot.error"
+            kind="error"
+            :message="t('Error.AnError')"
+            :action-label="t('Retry')"
+            action-test-id="privacy-public-photo-retry"
+            test-id="privacy-public-photo-error"
+            compact
+            @action="controller.refresh"
+          )
           button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             type="button"
             data-testid="privacy-public-photo-set"
             :disabled="snapshot.isLoading || snapshot.isRemoving || snapshot.isUploading"
             @click="setFallback"
           )
-            .row-icon.tgico.cameraadd(aria-hidden="true")
+            DsIcon.row-icon(name="cameraadd" size="lg")
             .row-title-row.row-row
               .row-title {{ t(snapshot.fallback ? 'PrivacySettingsController.UpdatePublicPhoto' : 'PrivacySettingsController.SetPublicPhoto') }}
           button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect.danger.privacy-public-photo-remove(
@@ -217,13 +226,5 @@ div.privacy-profile-photo-tab(
   display: grid;
   overflow: hidden;
   place-items: center;
-}
-
-.privacy-public-photo-error {
-  display: grid;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-3) var(--ds-space-4);
-  place-items: center;
-  text-align: center;
 }
 </style>

@@ -1,7 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 
@@ -181,7 +182,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-zoom-out"
           @click="zoomOut"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('zoomout') }}
+          DsIcon(name="zoomout")
         button.profile-detail-viewer-action.profile-detail-viewer-action-label(
           v-if="snapshot.kind === 'avatar' && snapshot.isZoomed"
           type="button"
@@ -198,7 +199,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-zoom-in"
           @click="zoomIn"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('zoomin') }}
+          DsIcon(name="zoomin")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar'"
           type="button"
@@ -206,7 +207,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-rotate"
           @click="rotatePhoto"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('rotate_right') }}
+          DsIcon(name="rotate_right")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canSetAsMain"
           type="button"
@@ -216,7 +217,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-set-main"
           @click="setAsMainPhoto"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('checkround') }}
+          DsIcon(name="checkround")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canDownload"
           type="button"
@@ -224,7 +225,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-download"
           @click="downloadPhoto"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('download') }}
+          DsIcon(name="download")
         button.profile-detail-viewer-action.profile-detail-viewer-action-danger(
           v-if="snapshot.kind === 'avatar' && snapshot.canDelete"
           type="button"
@@ -233,14 +234,14 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-delete"
           @click="deletePhoto"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+          DsIcon(name="delete")
         button.profile-detail-viewer-close(
           type="button"
           :aria-label="t('Close')"
           data-testid="profile-detail-viewer-close"
           @click="close"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+          DsIcon(name="close")
     main.profile-detail-viewer-stage
       button.profile-detail-viewer-nav.profile-detail-viewer-nav-previous(
         v-if="snapshot.kind === 'avatar'"
@@ -250,7 +251,7 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasPrevious"
         @click="previous"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('previous') }}
+        DsIcon(name="previous")
       article.profile-detail-viewer-card(v-if="snapshot.kind === 'avatar'" data-testid="profile-avatar-viewer")
         .profile-detail-viewer-media(
           :class="{'is-zoomed': snapshot.isZoomed}"
@@ -276,7 +277,7 @@ onBeforeUnmount(() => {
             :style="snapshot.mediaTransformStyle"
             decoding="async"
           )
-          p.profile-detail-viewer-error(v-else-if="snapshot.error") {{ t('Error.AnError') }}
+          DsStateBlock.profile-detail-viewer-error(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
         footer.profile-detail-viewer-caption
           strong {{ snapshot.avatarLabel }}
           .profile-detail-viewer-caption-meta
@@ -327,8 +328,8 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasNext"
         @click="next"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('next') }}
-    p.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'") {{ t('Error.AnError') }}
+        DsIcon(name="next")
+    DsStateBlock.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'" kind="error" compact :message="t('Error.AnError')")
 </template>
 
 <style scoped lang="scss">
@@ -374,8 +375,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-detail-viewer-heading span,
-.profile-detail-viewer-caption span,
-.profile-detail-viewer-status {
+.profile-detail-viewer-caption span {
   color: var(--ds-viewer-text-muted);
   font-size: var(--ds-text-md);
 }
@@ -510,8 +510,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-detail-viewer-error {
-  padding: var(--ds-space-8);
-  color: var(--ds-color-red-light);
+  --danger-color: var(--ds-color-red-light);
 }
 
 .profile-detail-viewer-gift {
@@ -605,7 +604,9 @@ onBeforeUnmount(() => {
   position: absolute;
   bottom: var(--ds-space-3);
   left: var(--ds-pct-50);
+  width: auto;
   transform: translateX(var(--ds-pct-neg-50));
+  --danger-color: var(--ds-color-red-light);
 }
 
 @keyframes profile-detail-viewer-spin {

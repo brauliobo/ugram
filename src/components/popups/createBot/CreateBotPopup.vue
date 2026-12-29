@@ -1,7 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import {AvatarNew} from '@components/avatarNew';
 import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername} from './createBotHelpers';
 
@@ -32,28 +35,47 @@ onBeforeUnmount(() => { unsubscribe?.(); avatar?.dispose?.(); i18n.dispose?.(); 
 <template lang="pug">
 header.popup-header.create-bot-header
   button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.pending" @click="model.requestClose()")
-    span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    DsIcon(name="close" size="lg")
 .popup-body.create-bot-body(data-testid="create-bot-popup-content")
   .create-bot-header-content
     .create-bot-avatar(ref="avatarHost")
     h2.create-bot-title {{ t('CreateBot.Title') }}
     p.create-bot-subtitle {{ t('CreateBot.Description', [snapshot.peerTitle]) }}
   section.create-bot-section
-    label.create-bot-field(:class="{error: !!nameError}")
-      span.create-bot-label {{ t('CreateBot.Name.Label') }}
-      input(type="text" maxlength="128" :value="snapshot.botName" data-testid="create-bot-name" @input="model.setBotName($event.target.value)")
+    DsSectionHeader.create-bot-section-header(:title="t('CreateBot.Name.Label')" variant="muted")
+    DsTextField(
+      :model-value="snapshot.botName"
+      type="text"
+      maxlength="128"
+      :aria-label="t('CreateBot.Name.Label')"
+      :class="{'is-invalid': !!nameError}"
+      input-test-id="create-bot-name"
+      @input="(value) => model.setBotName(value)"
+    )
     p.create-bot-caption {{ t('CreateBot.Name.Caption') }}
   section.create-bot-section
-    label.create-bot-field(:class="{error: usernameError}")
-      span.create-bot-label {{ t('CreateBot.Username.Label') }}
-      .create-bot-username
+    DsSectionHeader.create-bot-section-header(:title="t('CreateBot.Username.Label')" variant="muted")
+    DsTextField(
+      variant="underline"
+      :model-value="snapshot.username"
+      type="text"
+      maxlength="29"
+      autocapitalize="off"
+      autocomplete="off"
+      spellcheck="false"
+      :aria-label="t('CreateBot.Username.Label')"
+      :class="{'is-invalid': usernameError}"
+      input-test-id="create-bot-username"
+      @input="(value) => model.setUsername(value)"
+    )
+      template(#leading="")
         span @
-        input(type="text" maxlength="29" autocapitalize="off" autocomplete="off" spellcheck="false" :value="snapshot.username" data-testid="create-bot-username" @input="model.setUsername($event.target.value)")
+      template(#trailing="")
         span bot
     p.create-bot-caption(:class="{success: snapshot.usernameStatus.state === 'available', error: usernameError}")
       template(v-if="snapshot.usernameStatus.state === 'available'") {{ t('CreateBot.Link', [`t.me/${getFullBotUsername(snapshot.username)}`]) }}
       template(v-else) {{ t(getBotUsernameStatusKey(snapshot.usernameStatus)) }}
-  p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
+  DsStateBlock(v-if="snapshot.error" kind="error" compact :message="snapshot.error")
 footer.popup-buttons.create-bot-footer
   button.popup-button.btn.primary.is-cancel(type="button" :disabled="snapshot.pending" @click="model.requestClose()") {{ t('Cancel') }}
   button.popup-button.btn.primary(type="button" :disabled="!canSubmit" data-testid="create-bot-submit" @click="model.submit()") {{ t('CreateBot.Create') }}
@@ -68,12 +90,7 @@ footer.popup-buttons.create-bot-footer
 .create-bot-subtitle, .create-bot-caption { margin: 0; color: var(--secondary-text-color); font-size: var(--type-caption-size); line-height: 1.35; }
 .create-bot-section { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3); border-radius: var(--ds-radius-xl); background: var(--surface-color); }
 .create-bot-section + .create-bot-section { margin-top: var(--ds-space-3); }
-.create-bot-field { display: grid; gap: var(--ds-space-1); }
-.create-bot-label { color: var(--secondary-text-color); font-size: var(--type-caption-size); }
-.create-bot-field input { min-width: 0; width: 100%; padding: var(--ds-space-2-5) var(--ds-space-3); border: var(--ds-border); border-radius: var(--ds-radius-md-lg); background: transparent; color: var(--primary-text-color); font: inherit; }
-.create-bot-field.error input { border-color: var(--danger-color); }
-.create-bot-username { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-1); }
-.create-bot-username input { border: 0; border-bottom: var(--ds-border); border-radius: 0; padding-inline: var(--ds-space-1); }
+.create-bot-section-header { padding: 0; }
 .create-bot-caption.error { color: var(--danger-color); }
 .create-bot-caption.success { color: var(--primary-color); }
 .create-bot-footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4); }

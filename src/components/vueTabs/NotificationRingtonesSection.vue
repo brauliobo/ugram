@@ -1,7 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import {
   createAdapterLifecycle,
   createI18nAdapter,
@@ -203,64 +205,73 @@ onBeforeUnmount(() => {
           ) {{ t(section.name) }}
 
         .ringtones-list(role="radiogroup" :aria-label="t('Notifications.Sound')")
-          button.ringtone-row(
-            type="button"
+          DsRow.ringtone-row(
+            clickable
+            compact
+            single-line
             role="radio"
-            data-testid="ringtone-option-default"
+            :title="t('Ugram.MessageTools.Forward.Default')"
+            :selected="currentScopeSoundKey === 'default'"
             :aria-checked="currentScopeSoundKey === 'default'"
-            :class="{'is-selected': currentScopeSoundKey === 'default'}"
+            test-id="ringtone-option-default"
             @click="selectBuiltIn('default')"
           )
-            span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'default'}")
-            span.ringtone-info
-              span.ringtone-name {{ t('Ugram.MessageTools.Forward.Default') }}
-            span.tgico.tgico-unmute.ringtone-trailing-icon {{ getIconContent('unmute') }}
+            template(#leading="")
+              span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'default'}" aria-hidden="true")
+            template(#trailing="")
+              DsIcon(name="unmute" size="md" muted)
 
-          button.ringtone-row(
-            type="button"
+          DsRow.ringtone-row(
+            clickable
+            compact
+            single-line
             role="radio"
-            data-testid="ringtone-option-none"
+            title="No Sound"
+            :selected="currentScopeSoundKey === 'none'"
             :aria-checked="currentScopeSoundKey === 'none'"
-            :class="{'is-selected': currentScopeSoundKey === 'none'}"
+            test-id="ringtone-option-none"
             @click="selectBuiltIn('none')"
           )
-            span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'none'}")
-            span.ringtone-info
-              span.ringtone-name No Sound
-            span.tgico.tgico-mute.ringtone-trailing-icon {{ getIconContent('mute') }}
+            template(#leading="")
+              span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'none'}" aria-hidden="true")
+            template(#trailing="")
+              DsIcon(name="mute" size="md" muted)
 
-          .ringtone-row.ringtone-row--custom(
+          DsRow.ringtone-row.ringtone-row--custom.is-clickable(
             v-for="doc in snapshot.ringtones"
             :key="String(doc.id)"
-            :data-testid="'ringtone-item-' + String(doc.id)"
-            :class="{'is-selected': currentScopeSoundKey === 'ringtone:' + String(doc.id)}"
+            compact
+            single-line
+            role="radio"
+            tabindex="0"
+            :title="getRingtoneName(doc)"
+            :subtitle="ringtoneMeta(doc)"
+            :selected="currentScopeSoundKey === 'ringtone:' + String(doc.id)"
+            :aria-checked="currentScopeSoundKey === 'ringtone:' + String(doc.id)"
+            :test-id="'ringtone-item-' + String(doc.id)"
+            @click="selectRingtone(doc)"
+            @keydown.enter.prevent="selectRingtone(doc)"
+            @keydown.space.prevent="selectRingtone(doc)"
           )
-            button.ringtone-select(
-              type="button"
-              role="radio"
-              :aria-checked="currentScopeSoundKey === 'ringtone:' + String(doc.id)"
-              @click="selectRingtone(doc)"
-            )
-              span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'ringtone:' + String(doc.id)}")
-              span.ringtone-info
-                span.ringtone-name {{ getRingtoneName(doc) }}
-                span.ringtone-meta(v-if="ringtoneMeta(doc)") {{ ringtoneMeta(doc) }}
-            .ringtone-actions
-              button.ringtone-action-btn(
-                type="button"
-                :data-testid="'ringtone-preview-' + String(doc.id)"
-                :aria-label="snapshot.playingId === String(doc.id) ? 'Stop preview' : 'Preview sound'"
-                @click.stop="togglePreview(doc)"
-              )
-                span.tgico(:class="snapshot.playingId === String(doc.id) ? 'tgico-stop' : 'tgico-play'") {{ getIconContent(snapshot.playingId === String(doc.id) ? 'stop' : 'play') }}
-              button.ringtone-action-btn.is-danger(
-                type="button"
-                :data-testid="'ringtone-delete-' + String(doc.id)"
-                :disabled="snapshot.deletingId === String(doc.id)"
-                aria-label="Delete sound"
-                @click.stop="removeRingtone(doc)"
-              )
-                span.tgico.tgico-delete {{ getIconContent('delete') }}
+            template(#leading="")
+              span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'ringtone:' + String(doc.id)}" aria-hidden="true")
+            template(#trailing="")
+              .ringtone-actions
+                button.ringtone-action-btn(
+                  type="button"
+                  :data-testid="'ringtone-preview-' + String(doc.id)"
+                  :aria-label="snapshot.playingId === String(doc.id) ? 'Stop preview' : 'Preview sound'"
+                  @click.stop="togglePreview(doc)"
+                )
+                  DsIcon(:name="snapshot.playingId === String(doc.id) ? 'stop' : 'play'" size="md")
+                button.ringtone-action-btn.is-danger(
+                  type="button"
+                  :data-testid="'ringtone-delete-' + String(doc.id)"
+                  :disabled="snapshot.deletingId === String(doc.id)"
+                  aria-label="Delete sound"
+                  @click.stop="removeRingtone(doc)"
+                )
+                  DsIcon(name="delete" size="md")
 
         .ringtones-upload
           input.ringtones-file-input(
@@ -270,14 +281,14 @@ onBeforeUnmount(() => {
             data-testid="ringtones-file-input"
             @change="handleFileChange"
           )
-          button.btn-primary.primary.btn-transparent.ringtones-upload-btn(
-            type="button"
-            data-testid="ringtones-upload-button"
+          DsButton(
+            variant="ghost"
+            size="md"
+            icon="add"
+            test-id="ringtones-upload-button"
             :disabled="snapshot.isUploading"
             @click="triggerUpload"
-          )
-            span.tgico.tgico-add {{ getIconContent('add') }}
-            span {{ snapshot.isUploading ? 'Uploading…' : 'Upload Sound' }}
+          ) {{ snapshot.isUploading ? 'Uploading…' : 'Upload Sound' }}
 
         p.ringtones-error(v-if="errorText" role="alert" data-testid="ringtones-error") {{ errorText }}
   .sidebar-left-section-caption.sidebar-left-section-content {{ limitsCaption }}
@@ -322,46 +333,8 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-1);
 }
 
-.ringtone-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2-5);
-  width: 100%;
-  min-height: var(--ds-space-11);
-  padding: var(--ds-space-1-5) var(--ds-space-2-5);
-  border: none;
-  border-radius: var(--ds-radius-lg);
-  background: transparent;
-  color: var(--ds-text-primary);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.ringtone-row:hover {
-  background: var(--ds-hover-surface);
-}
-
-.ringtone-row.is-selected {
-  background: var(--ds-surface-accent-subtle);
-}
-
 .ringtone-row--custom {
   padding-inline-end: var(--ds-space-1-5);
-}
-
-.ringtone-select {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2-5);
-  flex: 1 1 auto;
-  min-width: var(--ds-space-0);
-  padding: var(--ds-space-0);
-  border: none;
-  background: transparent;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
 .ringtone-radio {
@@ -384,31 +357,6 @@ onBeforeUnmount(() => {
   inset: var(--ds-space-0-75);
   border-radius: var(--ds-radius-pill);
   background: var(--ds-accent-telegram);
-}
-
-.ringtone-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: var(--ds-space-0);
-}
-
-.ringtone-name {
-  font-size: var(--ds-text-md);
-  color: var(--ds-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ringtone-meta {
-  font-size: var(--ds-text-xs);
-  color: var(--ds-text-secondary);
-}
-
-.ringtone-trailing-icon {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xl);
 }
 
 .ringtone-actions {
@@ -452,12 +400,6 @@ onBeforeUnmount(() => {
 
 .ringtones-file-input {
   display: none;
-}
-
-.ringtones-upload-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-2);
 }
 
 .ringtones-error {

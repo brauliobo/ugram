@@ -18,6 +18,7 @@ import {
 import DsButton from '@/vue/common/DsButton.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
@@ -255,7 +256,14 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
           ) {{ t('Add') }}
 
   DsSection(variant="card" gap="md")
-    .business-status-message(v-if="savedNotice" data-testid="business-hours-saved") {{ t('Saved') }}
+    DsStateBlock(
+      v-if="savedNotice"
+      kind="empty"
+      icon="check"
+      :message="t('Saved')"
+      test-id="business-hours-saved"
+      compact
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -307,14 +315,5 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
 .business-interval-sep {
   color: var(--ds-text-secondary);
   font-size: var(--ds-text-sm);
-}
-
-.business-status-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-accent-subtle);
-  color: var(--ds-accent-telegram);
 }
 </style>

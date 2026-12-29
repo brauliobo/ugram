@@ -5,6 +5,8 @@ import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -117,7 +119,7 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
   h2.email-setup-title {{ t(title) }}
   p.email-setup-subtitle {{ t(subtitle, page ? [sentCode?.email_pattern] : undefined) }}
   form.email-setup-form(autocomplete="off" @submit.prevent="submit")
-    input.email-setup-input(
+    DsTextField(
       v-if="!page"
       ref="emailInput"
       v-model="email"
@@ -125,9 +127,9 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
       autocomplete="email"
       :placeholder="t('EmailSetup.InputCaption')"
       :disabled="loading"
-      data-testid="email-setup-email"
+      input-test-id="email-setup-email"
     )
-    input.email-setup-input(
+    DsTextField(
       v-else=""
       ref="codeInput"
       v-model="code"
@@ -135,10 +137,10 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
       autocomplete="one-time-code"
       maxlength="6"
       :disabled="loading"
-      :aria-invalid="!!error"
-      data-testid="email-setup-code"
+      :class="{'is-invalid': !!error}"
+      input-test-id="email-setup-code"
     )
-    p.email-setup-error(v-if="error" role="alert" data-testid="email-setup-error") {{ t(error) }}
+    DsStateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="email-setup-error")
     DsButton(
       variant="primary"
       size="lg"
@@ -191,30 +193,5 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
   display: grid;
   gap: var(--ds-space-3);
   margin-top: var(--ds-space-5);
-}
-
-.email-setup-input {
-  width: 100%;
-  min-height: var(--ds-space-12);
-  padding: var(--ds-space-3) var(--ds-space-4);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-35));
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
-  color: var(--text-color);
-  font: inherit;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-.email-setup-input:focus {
-  border-color: var(--primary-color);
-  outline: var(--ds-border-width-medium) solid color-mix(in srgb, var(--primary-color) var(--ds-pct-30), transparent);
-  outline-offset: var(--ds-space-px);
-}
-
-.email-setup-error {
-  margin: 0;
-  color: var(--danger-color, var(--ds-color-red-soft));
-  text-align: center;
 }
 </style>

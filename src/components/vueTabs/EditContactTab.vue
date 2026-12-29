@@ -3,6 +3,9 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -323,11 +326,13 @@ onBeforeUnmount(() => {
             span.row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row
               .row-title {{ t('SuggestBirthdayRow') }}
-          .row.row-with-padding.row-with-icon(v-if="isNew" data-testid="edit-contact-phone")
-            span.row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
-            .row-title-row.row-row
-              .row-title {{ phoneTitle }}
-              .row-subtitle {{ phoneVisible ? t('Phone') : t('MobileHiddenExceptionInfo', [profileName]) }}
+          DsRow(
+            v-if="isNew"
+            icon="phone"
+            :title="phoneTitle"
+            :subtitle="phoneVisible ? t('Phone') : t('MobileHiddenExceptionInfo', [profileName])"
+            test-id="edit-contact-phone"
+          )
     template(v-if="!isNew")
       section.sidebar-left-section-container(data-testid="edit-contact-photo-section")
         .sidebar-left-section
@@ -383,20 +388,25 @@ onBeforeUnmount(() => {
                 @change="onSharePhoneChange"
               )
           .sidebar-left-section-caption {{ t('NewContact.Exception.ShareMyPhoneNumber.Desc', [profileName]) }}
-  .edit-contact-loading(v-else-if="isLoading" role="status") {{ t('Loading') }}
-  .edit-contact-error(v-else-if="loadError" role="alert")
-    p {{ t('Error.AnError') }}
-    button.btn-primary(type="button" data-testid="edit-contact-retry" @click="initialize") {{ t('Retry') }}
+  DsStateBlock(v-else-if="isLoading" kind="loading" :message="t('Loading')")
+  DsStateBlock(
+    v-else-if="loadError"
+    kind="error"
+    :message="t('Error.AnError')"
+    :action-label="t('Retry')"
+    action-test-id="edit-contact-retry"
+    @action="initialize"
+  )
   Teleport(:to="props.tab.content")
-    button.btn-circle.btn-corner.z-depth-1.edit-contact-save.is-visible(
-      type="button"
-      data-testid="edit-contact-save"
+    DsFab.edit-contact-save(
+      icon="check"
       :class="{hide: !canSave}"
       :disabled="!canSave"
+      :busy="isSaving"
       :aria-label="t('Save')"
+      test-id="edit-contact-save"
       @click="save"
     )
-      span.button-icon.tgico(aria-hidden="true") {{ getIconContent('check') }}
 </template>
 
 <style scoped lang="scss">
@@ -422,15 +432,6 @@ onBeforeUnmount(() => {
   border: 0;
   color: inherit;
   text-align: start;
-}
-
-.edit-contact-loading,
-.edit-contact-error {
-  display: grid;
-  min-height: var(--ds-size-192);
-  padding: var(--ds-space-8);
-  place-content: center;
-  text-align: center;
 }
 
 @media (max-width: bp.$mobile-max) {

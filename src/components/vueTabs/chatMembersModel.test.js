@@ -99,7 +99,7 @@ describe('chat members model', () => {
         const joined = formatChatMemberSubtitle({_: 'channelParticipant', user_id: 1, date: 1789229947}, t);
         expect(joined.startsWith('Joined ')).toBe(true);
         expect(joined.length).toBeGreaterThan('Joined '.length);
-        expect(formatChatMemberSubtitle({_: 'channelParticipantCreator', user_id: 2}, t)).toBe('Owner');
+        expect(formatChatMemberSubtitle({_: 'channelParticipantCreator', user_id: 2}, t)).toBe('');
         expect(getChatMemberRoleBadge({_: 'channelParticipantCreator', user_id: 2}, t)).toBe('Owner');
         expect(getChatMemberRoleBadge({_: 'channelParticipantAdmin', user_id: 3, rank: 'Mod'}, t)).toBe('Mod');
         expect(getChatMemberRoleBadge({_: 'channelParticipant', user_id: 4}, t)).toBe('');

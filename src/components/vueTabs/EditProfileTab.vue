@@ -22,6 +22,8 @@ import {trackAvatarUpload} from '@stores/avatarUpload';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
 const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
@@ -52,6 +54,7 @@ const initialPersonalChannelId = ref(0);
 const hasBirthday = ref(false);
 const uploadAvatar = shallowRef();
 const isLoading = ref(true);
+const loadError = ref(false);
 const isSaving = ref(false);
 const languageVersion = ref(0);
 const usernameSnapshot = ref({value: '', status: 'neutral', changed: false});
@@ -307,6 +310,8 @@ function initializeUsernames(user) {
 }
 
 async function initialize() {
+  isLoading.value = true;
+  loadError.value = false;
   const loaded = await loadEditProfileData(props.payload);
   if(lifecycle.disposed)
     return;
@@ -331,6 +336,16 @@ async function initialize() {
   focusRequestedField();
 }
 
+function startInitialize() {
+  void initialize().catch((error) => {
+    if(lifecycle.disposed)
+      return;
+    isLoading.value = false;
+    loadError.value = true;
+    showError('load edit profile error', error);
+  });
+}
+
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   props.tab.container.classList.add('edit-profile-container');
@@ -345,12 +360,7 @@ onMounted(() => {
       usernamesController.replace(user.usernames);
   }, lifecycle, props.eventSource);
   props.tab.setConfirmationGuard(confirmClose);
-  void initialize().catch((error) => {
-    if(lifecycle.disposed)
-      return;
-    isLoading.value = false;
-    showError('load edit profile error', error);
-  });
+  startInitialize();
 });
 onBeforeUnmount(() => {
   props.tab.setConfirmationGuard();
@@ -448,10 +458,31 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
                 SessionPeerTitle(v-else :peer-id="connectedBotSnapshot.bot.bot_id.toPeerId(false)")
               .row-title(v-else) {{ t('ChatAutomation.ProfileLabel') }}
               span.row-title.row-title-right.primary(v-if="!connectedBotSnapshot.bot") {{ connectedBotSnapshot.failed ? t('ChatAutomation.LoadFailed') : connectedBotSnapshot.loaded ? t('ChatAutomation.Off') : t('Loading') }}
-  .sidebar-left-section-caption.sidebar-left-section-content(v-else) {{ t('Loading') }}
+  DsStateBlock(
+    v-else-if="loadError"
+    kind="error"
+    :message="t('Error.AnError')"
+    :action-label="t('Retry')"
+    action-test-id="edit-profile-retry"
+    test-id="edit-profile-error"
+    compact
+    @action="startInitialize"
+  )
+  DsStateBlock(
+    v-else
+    kind="loading"
+    :message="t('Loading')"
+    compact
+  )
   Teleport(:to="props.tab.content")
-    button.btn-circle.btn-corner.z-depth-1.edit-profile-save.is-visible(v-if="canSave" type="button" data-testid="edit-profile-save" :disabled="isSaving" :aria-label="t('Save')" @click="save")
-      span.button-icon {{ getIconContent('check') }}
+    DsFab.edit-profile-save(
+      v-if="canSave"
+      icon="check"
+      :aria-label="t('Save')"
+      :busy="isSaving"
+      test-id="edit-profile-save"
+      @click="save"
+    )
 </template>
 
 <style scoped lang="scss">

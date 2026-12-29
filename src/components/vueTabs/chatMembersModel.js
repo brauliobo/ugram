@@ -26,9 +26,6 @@ export function formatChatMemberSubtitle(participant, t) {
             return t('PeerInfo.JoinedAt', [formatted]);
         }
     }
-    if(participant._ === 'channelParticipantCreator' || participant._ === 'chatParticipantCreator') {
-        return t('Creator');
-    }
     return '';
 }
 export function getChatMemberActions(options) {

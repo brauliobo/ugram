@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {DOWNLOAD_STATUS} from '@lib/downloadsRegistry';
 import {
   createDownloadsModel,
@@ -9,6 +8,9 @@ import {
   getDownloadProgressPercent
 } from '@components/vueTabs/downloadsModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 
@@ -63,15 +65,6 @@ const FILTER_TABS = [
   {id: DOWNLOAD_FILTERS.COMPLETED, label: 'Completed'},
   {id: DOWNLOAD_FILTERS.FAILED, label: 'Failed'}
 ];
-
-const documentIcon = getIconContent('document');
-const cancelIcon = getIconContent('close');
-const retryIcon = getIconContent('rotate_left');
-const jumpIcon = getIconContent('message');
-const deleteIcon = getIconContent('delete');
-const downloadIcon = getIconContent('download');
-const folderIcon = getIconContent('folder');
-const openIcon = getIconContent('eye');
 
 function getFilterCount(filterId) {
   return snapshot.value.counts[filterId] || 0;
@@ -160,17 +153,18 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
     data-testid="downloads-folder-bar"
   )
     .downloads-folder-info
-      span.tgico.downloads-folder-icon(aria-hidden="true") {{ folderIcon }}
+      DsIcon.downloads-folder-icon(name="folder" size="md" accent)
       .downloads-folder-text
         .downloads-folder-label Downloads folder
         .downloads-folder-path(
           :title="snapshot.downloadsDir"
           data-testid="downloads-folder-path"
         ) {{ snapshot.downloadsDir || 'Default Downloads' }}
-    button.downloads-folder-btn(
+    DsButton(
       v-if="snapshot.canChooseFolder"
-      type="button"
-      data-testid="downloads-change-folder"
+      variant="secondary"
+      size="sm"
+      test-id="downloads-change-folder"
       @click="chooseFolder"
     ) Change Folder
 
@@ -197,16 +191,21 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
       )
         span.downloads-filter-count(v-if="getFilterCount(tabItem.id) > 0") {{ getFilterCount(tabItem.id) }}
     .downloads-toolbar-actions(v-if="snapshot.hasCompleted")
-      button.downloads-clear-btn(
-        type="button"
-        data-testid="downloads-clear-completed"
+      DsButton(
+        variant="ghost"
+        size="sm"
+        test-id="downloads-clear-completed"
         @click="clearCompleted"
       ) Clear completed
 
-  .downloads-empty(v-if="snapshot.isEmpty" data-testid="downloads-empty")
-    span.tgico.downloads-empty-icon(aria-hidden="true") {{ downloadIcon }}
-    .downloads-empty-title No downloads yet
-    .downloads-empty-subtitle Files you save or download from chats will appear here.
+  DsStateBlock(
+    v-if="snapshot.isEmpty"
+    kind="empty"
+    icon="download"
+    title="No downloads yet"
+    message="Files you save or download from chats will appear here."
+    test-id="downloads-empty"
+  )
 
   .downloads-list(v-else data-testid="downloads-list")
     .downloads-item(
@@ -216,7 +215,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
       :data-testid="'downloads-item-' + item.id"
     )
       .downloads-item-icon
-        span.tgico(aria-hidden="true") {{ documentIcon }}
+        DsIcon(name="document" size="md")
       .downloads-item-body
         .downloads-item-name(:title="item.filePath || item.displayName") {{ item.displayName }}
         .downloads-item-meta {{ formatDownloadStatusText(item) }}
@@ -231,7 +230,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-open-btn"
           @click="openItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ openIcon }}
+          DsIcon(name="eye" size="md")
         button.downloads-action-btn(
           v-if="canShowCompletedInFolder(item)"
           type="button"
@@ -240,7 +239,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-show-in-folder-btn"
           @click="showInFolderItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ folderIcon }}
+          DsIcon(name="folder" size="md")
         button.downloads-action-btn(
           v-if="item.canCancel"
           type="button"
@@ -248,7 +247,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Cancel download"
           @click="cancelItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ cancelIcon }}
+          DsIcon(name="close" size="md")
         button.downloads-action-btn(
           v-if="item.canRetry"
           type="button"
@@ -256,7 +255,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Retry download"
           @click="retryItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ retryIcon }}
+          DsIcon(name="rotate_left" size="md")
         button.downloads-action-btn(
           v-if="item.peerId !== undefined && item.peerId !== null"
           type="button"
@@ -265,7 +264,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-show-in-chat-btn"
           @click="jumpItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ jumpIcon }}
+          DsIcon(name="message" size="md")
         button.downloads-action-btn(
           v-if="!isDownloading(item)"
           type="button"
@@ -273,7 +272,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Remove from list"
           @click="removeItem(item)"
         )
-          span.tgico(aria-hidden="true") {{ deleteIcon }}
+          DsIcon(name="delete" size="md")
 </template>
 
 <style scoped>
@@ -332,56 +331,10 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
   text-overflow: ellipsis;
 }
 
-.downloads-folder-btn {
-  flex-shrink: 0;
-  border: var(--ds-space-px) solid var(--ds-border-default);
-  background: var(--ds-surface-base);
-  color: var(--ds-accent-telegram);
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-medium);
-  padding: var(--ds-space-1-5) var(--ds-space-2-5);
-  border-radius: var(--ds-radius-md);
-  cursor: pointer;
-}
-
-.downloads-folder-btn:hover {
-  background: var(--ds-surface-hover);
-}
-
 .downloads-toolbar {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-2);
-}
-
-.downloads-search {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-0) var(--ds-space-3);
-  height: var(--ds-bar-height);
-  border-radius: var(--ds-radius-lg);
-  background: var(--input-search-background-color, var(--ds-surface-base));
-  border: var(--ds-space-px) solid var(--ds-border-default);
-}
-
-.downloads-search-icon {
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-md);
-}
-
-.downloads-search-input {
-  flex: 1;
-  min-width: var(--ds-space-0);
-  border: var(--ds-space-0);
-  outline: 0;
-  background: transparent;
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-base);
-}
-
-.downloads-search-input::placeholder {
-  color: var(--ds-text-secondary);
 }
 
 .downloads-filters {
@@ -397,48 +350,6 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 .downloads-toolbar-actions {
   display: flex;
   justify-content: flex-end;
-}
-
-.downloads-clear-btn {
-  border: var(--ds-space-0);
-  background: transparent;
-  color: var(--ds-accent-telegram);
-  font-size: var(--ds-text-sm);
-  font-weight: var(--ds-weight-medium);
-  padding: var(--ds-space-1) var(--ds-space-1-5);
-  border-radius: var(--ds-radius-sm);
-  cursor: pointer;
-}
-
-.downloads-clear-btn:hover {
-  background: var(--ds-surface-hover);
-}
-
-.downloads-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-8) var(--ds-space-4);
-  color: var(--ds-text-secondary);
-}
-
-.downloads-empty-icon {
-  font-size: var(--ds-text-5xl);
-  opacity: var(--ds-opacity-muted);
-}
-
-.downloads-empty-title {
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-md);
-  font-weight: var(--ds-weight-medium);
-}
-
-.downloads-empty-subtitle {
-  font-size: var(--ds-text-sm);
-  max-width: var(--ds-size-240);
 }
 
 .downloads-list {

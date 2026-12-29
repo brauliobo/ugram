@@ -2,6 +2,13 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsSection from '@/vue/common/DsSection.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
+import StandardRadio from '@/vue/common/StandardRadio.vue';
 import CommunityAvatarEditor from '@components/vueTabs/CommunityAvatarEditor.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCreateController, validateCommunityTitle} from '@components/vueTabs/communityCreateModel';
@@ -93,7 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot.submitting")
+DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-busy="snapshot.submitting")
   .community-create-hero(data-testid="community-create-avatar")
     CommunityAvatarEditor(
       :editor="avatarEdit"
@@ -103,75 +110,66 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
       :title="title || t('Community.Title')"
       :upload-label="t('ChatAutomation.EditPhoto')"
     )
-  section.sidebar-left-section-container
-    .sidebar-left-section
-      .sidebar-left-section-content.community-create-content
-        .input-wrapper
-          .input-field
-            input#community-name.input-field-input(
-              ref="titleInput"
-              name="community-name"
-              type="text"
-              autocomplete="off"
-              maxlength="128"
-              required
-              v-model="title"
-              data-testid="community-create-name"
-              :aria-invalid="!!title && !validateCommunityTitle(title)"
-              @input="controller.clearError()"
-              @keydown.enter.prevent="submit"
-            )
-            .input-field-border
-            label(for="community-name") {{ t('Community.Name') }}
-  section.sidebar-left-section-container
-    .sidebar-left-section
-      .sidebar-left-section-name {{ t('Community.WhoCanAddChats') }}
-      .sidebar-left-section-content.community-create-options(role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
-        label.row.row-clickable.hover-effect.row-with-padding(data-testid="community-create-mode-all-row")
-          .row-title-row.row-row
-            .row-title
-              .radio-field
-                input.community-create-radio(
-                  type="radio"
-                  :name="modeRadioName"
-                  value="all"
-                  v-model="mode"
-                  data-testid="community-create-mode-all"
-                )
-                .radio-field-main {{ t('Community.AllMembers') }}
-          .row-subtitle-row.row-row
-            .row-subtitle {{ t('Community.AllMembersInfo') }}
-        label.row.row-clickable.hover-effect.row-with-padding(data-testid="community-create-mode-admins-row")
-          .row-title-row.row-row
-            .row-title
-              .radio-field
-                input.community-create-radio(
-                  type="radio"
-                  :name="modeRadioName"
-                  value="admins"
-                  v-model="mode"
-                  data-testid="community-create-mode-admins"
-                )
-                .radio-field-main {{ t('Community.OnlyAdmins') }}
-          .row-subtitle-row.row-row
-            .row-subtitle {{ t('Community.OnlyAdminsInfo') }}
-  section.sidebar-left-section-container
-    .sidebar-left-section
-      .sidebar-left-section-name {{ t('Community.ChatsCount', [1]) }}
-      .sidebar-left-section-content
-        CommunityPeerRow(
-          :peer-id="payload.peerId"
-          :middleware="tab.middleware"
-          :peers-adapter="peersAdapter"
-          data-testid="community-create-source"
-          @activate="openVisibility"
+  DsSection(variant="card" gap="sm")
+    DsTextField(
+      ref="titleInput"
+      v-model="title"
+      input-id="community-name"
+      name="community-name"
+      :label="t('Community.Name')"
+      autocomplete="off"
+      :maxlength="128"
+      required
+      input-test-id="community-create-name"
+      :error="title && !validateCommunityTitle(title) ? t('Error.AnError') : ''"
+      @input="controller.clearError()"
+      @keydown.enter.prevent="submit"
+    )
+  DsSection(variant="card" :padded="false" gap="xs")
+    DsSectionHeader(:title="t('Community.WhoCanAddChats')")
+    DsStack.community-create-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
+      .community-create-option(data-testid="community-create-mode-all-row")
+        StandardRadio(
+          v-model="mode"
+          :name="modeRadioName"
+          value="all"
+          :label="t('Community.AllMembers')"
+          :subtitle="t('Community.AllMembersInfo')"
+          input-test-id="community-create-mode-all"
         )
-  p.community-create-error(v-if="snapshot.error" role="alert" data-testid="community-create-error") {{ t('Error.AnError') }}
+      .community-create-option(data-testid="community-create-mode-admins-row")
+        StandardRadio(
+          v-model="mode"
+          :name="modeRadioName"
+          value="admins"
+          :label="t('Community.OnlyAdmins')"
+          :subtitle="t('Community.OnlyAdminsInfo')"
+          input-test-id="community-create-mode-admins"
+        )
+  DsSection(variant="card" :padded="false" gap="xs")
+    DsSectionHeader(:title="t('Community.ChatsCount', [1])")
+    CommunityPeerRow(
+      :peer-id="payload.peerId"
+      :middleware="tab.middleware"
+      :peers-adapter="peersAdapter"
+      data-testid="community-create-source"
+      @activate="openVisibility"
+    )
+  DsStateBlock(
+    v-if="snapshot.error"
+    kind="error"
+    compact
+    :message="t('Error.AnError')"
+    test-id="community-create-error"
+  )
   .community-create-actions
-    button.btn-primary(
-      type="button"
+    DsButton(
+      variant="primary"
+      size="lg"
+      full-width
       :disabled="!canSubmit"
-      data-testid="community-create-submit"
+      :loading="snapshot.submitting"
+      test-id="community-create-submit"
       @click="submit"
     ) {{ t('Community.Create') }}
 </template>
@@ -187,40 +185,17 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
   padding-block: var(--ds-space-4) var(--ds-space-2);
 }
 
-.community-create-content,
 .community-create-options {
-  padding-inline: clamp(var(--ds-space-4), 4vw, var(--ds-space-6));
-}
-
-.community-create-radio {
-  flex: 0 0 auto;
-  margin-inline-end: var(--ds-space-4);
-}
-
-.community-create-error {
-  margin: var(--ds-space-4) var(--ds-space-6);
-  color: var(--danger-color);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-3);
 }
 
 .community-create-actions {
   padding: var(--ds-space-4) clamp(var(--ds-space-4), 4vw, var(--ds-space-6));
 }
 
-.community-create-actions .btn-primary {
-  inline-size: 100%;
-  min-block-size: var(--ds-space-12);
-  border-radius: var(--ds-radius-lg);
-}
-
 @media (max-width: bp.$mobile-max) {
-  .community-create-content,
-  .community-create-options,
   .community-create-actions {
     padding-inline: var(--ds-space-4);
-  }
-
-  .community-create-error {
-    margin-inline: var(--ds-space-4);
   }
 }
 </style>

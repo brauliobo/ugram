@@ -1,8 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {getIconContent} from '@components/icon';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
@@ -219,7 +220,7 @@ section.group-call-chat(aria-label="Group call chat")
     span(v-if="isEncrypted && canSend") {{ t('VoiceChat.Chat.Encrypted') }}
     span(v-else-if="isEncrypted") {{ t('VoiceChat.Chat.EncryptedUnavailable') }}
     button.group-call-chat__stars-toggle(v-else type="button" :aria-expanded="showStars" @click="showStars = !showStars")
-      span.tgico(aria-hidden="true") {{ getIconContent('star') }}
+      DsIcon(name="star")
       span {{ starsTotal() }}
   .group-call-chat__stars(v-if="showStars && !isEncrypted" data-testid="group-call-stars")
     strong {{ t('VoiceChat.Stars.Title') }}
@@ -230,23 +231,26 @@ section.group-call-chat(aria-label="Group call chat")
         strong {{ donor.amount }} ★
     p(v-else) {{ t('VoiceChat.Stars.Empty') }}
   .group-call-chat__messages(role="log" aria-live="polite" aria-relevant="additions removals")
-    p.group-call-chat__empty(v-if="!messages.length && !isEncrypted") {{ t('VoiceChat.Chat.Empty') }}
-    p.group-call-chat__empty(v-else-if="!messages.length && canSend") {{ t('VoiceChat.Chat.Empty') }}
-    p.group-call-chat__empty(v-else-if="!messages.length") {{ t('VoiceChat.Chat.EncryptedUnavailable') }}
+    DsStateBlock.group-call-chat__empty(
+      v-if="!messages.length"
+      kind="empty"
+      compact
+      :message="t(!isEncrypted || canSend ? 'VoiceChat.Chat.Empty' : 'VoiceChat.Chat.EncryptedUnavailable')"
+    )
     article.group-call-chat__message(v-for="message in messages" :key="message.id")
       .group-call-chat__message-copy
         strong {{ senderTitle(message) }}
         div.group-call-chat__rich-text(dir="auto" :ref="(element) => renderMessage(element, message)")
       button.btn-icon.group-call-chat__delete(v-if="!isEncrypted" type="button" :aria-label="t('VoiceChat.Chat.Delete')" @click="deleteMessage(message)")
-        span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+        DsIcon(name="delete")
       button.btn-icon.group-call-chat__delete-all(v-if="canManage && !isEncrypted && message.from_id" type="button" :aria-label="t('VoiceChat.Chat.DeleteAll')" @click="deleteParticipantMessages(message)")
-        span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+        DsIcon(name="delete")
   p.group-call-chat__error(v-if="error" role="alert") {{ error }}
   form.group-call-chat__composer(@submit.prevent="send")
     input(type="text" v-model="draft" :disabled="sending || !canSend" :placeholder="t('VoiceChat.Chat.Placeholder')" :aria-label="t('VoiceChat.Chat.Placeholder')")
     input.group-call-chat__stars-input(v-if="canSendStars" type="number" min="0" step="1" inputmode="numeric" v-model="starsAmount" :disabled="sending" :placeholder="t('VoiceChat.Stars.Amount')" :aria-label="t('VoiceChat.Stars.Amount')")
     button.btn-icon(type="submit" :disabled="sending || !canSend || !draft.trim()" :aria-label="t('VoiceChat.Chat.Send')")
-      span.tgico(aria-hidden="true") {{ getIconContent('send') }}
+      DsIcon(name="send")
 </template>
 
 <style scoped>
@@ -259,7 +263,7 @@ section.group-call-chat(aria-label="Group call chat")
 .group-call-chat__stars li { display: flex; justify-content: space-between; color: var(--secondary-text-color); }
 .group-call-chat__stars li strong { color: var(--primary-color); }
 .group-call-chat__messages { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: var(--ds-space-1-5); overflow: auto; padding: 0 var(--ds-space-2) var(--ds-space-2); }
-.group-call-chat__empty { margin: auto; color: var(--secondary-text-color); font-size: var(--ds-text-base); text-align: center; }
+.group-call-chat__empty { margin: auto; }
 .group-call-chat__message { display: flex; align-items: flex-start; gap: var(--ds-space-1); padding: var(--ds-space-1-5) var(--ds-space-2); border-radius: var(--ds-radius-md); background: var(--ds-white-08); }
 .group-call-chat__message-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--ds-space-0-5); }
 .group-call-chat__message-copy strong { color: var(--secondary-text-color); font-size: var(--ds-text-xs); }

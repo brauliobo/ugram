@@ -2,8 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import SharedFolderPeerRow from '@components/vueTabs/SharedFolderPeerRow.vue';
 import {createSharedFolderActions} from '@components/vueTabs/sharedFolderActions';
@@ -188,7 +189,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Save')"
       @click="save"
     )
-      span.tgico.tgico-check {{ getIconContent('check') }}
+      DsIcon(name="check" size="lg")
 
   .sticker-container(ref="stickerContainer" data-testid="shared-folder-sticker" aria-hidden="true")
 
@@ -217,7 +218,7 @@ onBeforeUnmount(() => {
             :aria-label="t('CopyLink')"
             @click="copyLink"
           )
-            span.tgico.tgico-copy(aria-hidden="true") {{ getIconContent('copy') }}
+            DsIcon(name="copy" size="lg")
           button.btn-icon.danger(
             type="button"
             data-testid="shared-folder-delete-link"
@@ -225,16 +226,29 @@ onBeforeUnmount(() => {
             :aria-label="t('DeleteLink')"
             @click="deleteLink"
           )
-            span.tgico.tgico-delete(aria-hidden="true") {{ getIconContent('delete') }}
+            DsIcon(name="delete" size="lg" danger)
 
   section.shared-folder-selector(data-testid="shared-folder-selector" :aria-labelledby="'shared-folder-chats-title'")
     h3.sidebar-left-section-name#shared-folder-chats-title(data-testid="shared-folder-chats-title") {{ chatsTitle }}
     p.sidebar-left-section-caption {{ t('SharedFolder.Edit.Subtitle') }}
 
-    .shared-folder-status(v-if="snapshot.isLoading" role="status" data-testid="shared-folder-loading") {{ t('Loading') }}
-    .shared-folder-status.error(v-else-if="snapshot.loadError" role="alert" data-testid="shared-folder-load-error")
-      span {{ t('Error.AnError') }}
-      button.btn-primary.btn-transparent.primary(type="button" data-testid="shared-folder-retry" @click="retryLoad") {{ t('Retry') }}
+    DsStateBlock(
+      v-if="snapshot.isLoading"
+      kind="loading"
+      :message="t('Loading')"
+      test-id="shared-folder-loading"
+      compact
+    )
+    DsStateBlock(
+      v-else-if="snapshot.loadError"
+      kind="error"
+      :message="t('Error.AnError')"
+      :action-label="t('Retry')"
+      action-test-id="shared-folder-retry"
+      test-id="shared-folder-load-error"
+      compact
+      @action="retryLoad"
+    )
     .shared-folder-peer-list(v-else="" role="group")
       SharedFolderPeerRow(
         v-for="row in snapshot.rows"
@@ -324,21 +338,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.shared-folder-status,
-.shared-folder-action-error {
-  color: var(--secondary-text-color);
-  padding: var(--ds-space-6) var(--ds-space-3);
-  text-align: center;
-}
-
-.shared-folder-status.error,
 .shared-folder-action-error {
   color: var(--danger-color);
-}
-
-.shared-folder-status.error .btn-primary {
-  display: block;
-  margin: var(--ds-space-2) auto 0;
+  padding: var(--ds-space-6) var(--ds-space-3);
+  text-align: center;
 }
 
 @media (max-width: bp.$mobile-max) {

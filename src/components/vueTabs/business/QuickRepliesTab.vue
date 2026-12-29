@@ -17,6 +17,8 @@ import DsBadge from '@/vue/common/DsBadge.vue';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 
@@ -216,30 +218,32 @@ onBeforeUnmount(() => {
 <template lang="pug">
 DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
   DsSection(title="New Quick Reply" variant="card" gap="md" data-testid="quick-replies-create-section")
-    DsStack(gap="xs")
-      label.business-label(for="quick-reply-shortcut") Shortcut
-      input#quick-reply-shortcut.business-input(
-        type="text"
-        :value="newShortcut"
-        placeholder="/hello"
-        autocapitalize="none"
-        autocorrect="off"
-        spellcheck="false"
-        data-testid="quick-reply-new-shortcut"
-        @input="newShortcut = $event.target.value"
-      )
-    DsStack(gap="xs")
-      label.business-label(for="quick-reply-message") {{ t('Message') }}
-      StandardTextarea(
-        input-id="quick-reply-message"
-        input-test-id="quick-reply-new-message"
-        :model-value="newMessage"
-        placeholder="Type the quick reply message..."
-        :aria-label="t('Message')"
-        variant="plain"
-        @update:model-value="newMessage = $event"
-      )
-    .business-error-message(v-if="errorText" data-testid="quick-replies-error") {{ errorText }}
+    DsTextField(
+      input-id="quick-reply-shortcut"
+      input-test-id="quick-reply-new-shortcut"
+      label="Shortcut"
+      placeholder="/hello"
+      autocapitalize="none"
+      :spellcheck="false"
+      v-model="newShortcut"
+    )
+    StandardTextarea(
+      input-id="quick-reply-message"
+      input-test-id="quick-reply-new-message"
+      :label="t('Message')"
+      :model-value="newMessage"
+      placeholder="Type the quick reply message..."
+      :aria-label="t('Message')"
+      variant="plain"
+      @update:model-value="newMessage = $event"
+    )
+    DsStateBlock(
+      v-if="errorText"
+      kind="error"
+      :message="errorText"
+      test-id="quick-replies-error"
+      compact
+    )
     DsStack(direction="row" gap="sm" align="center" wrap)
       DsButton(
         variant="primary"
@@ -264,8 +268,20 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       @update:model-value="searchQuery = $event"
     )
 
-    .business-empty-state(v-if="loading" data-testid="quick-replies-loading") {{ t('Loading') }}
-    .business-empty-state(v-else-if="!filteredReplies.length" data-testid="quick-replies-empty") {{ t('SearchEmptyViewTitle') }}
+    DsStateBlock(
+      v-if="loading"
+      kind="loading"
+      :message="t('Loading')"
+      test-id="quick-replies-loading"
+      compact
+    )
+    DsStateBlock(
+      v-else-if="!filteredReplies.length"
+      kind="empty"
+      :message="t('SearchEmptyViewTitle')"
+      test-id="quick-replies-empty"
+      compact
+    )
 
     DsSection.business-item-card(
       v-for="(reply, index) in filteredReplies"
@@ -276,11 +292,10 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
     )
       template(v-if="editingShortcutId === reply.shortcut_id")
         DsStack(direction="row" gap="sm" align="center")
-          input.business-input(
-            type="text"
-            :value="editingShortcutName"
-            :data-testid="'quick-reply-edit-input-' + reply.shortcut_id"
-            @input="editingShortcutName = $event.target.value"
+          DsTextField(
+            :input-test-id="'quick-reply-edit-input-' + reply.shortcut_id"
+            aria-label="Shortcut"
+            v-model="editingShortcutName"
           )
           DsButton(
             variant="primary"
@@ -340,49 +355,6 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
 <style scoped>
 .quick-replies-tab {
   padding-bottom: var(--ds-space-8);
-}
-
-.business-label {
-  font-size: var(--ds-text-xs);
-  line-height: var(--ds-leading-tight);
-  font-weight: var(--ds-weight-medium);
-  color: var(--ds-text-secondary);
-}
-
-.business-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-elevated);
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-md);
-  line-height: var(--ds-leading-normal);
-  font-family: inherit;
-  transition: border-color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.business-input:focus {
-  outline: none;
-  border-color: var(--ds-accent-telegram);
-  box-shadow: var(--ds-ring-accent);
-}
-
-.business-error-message {
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border-radius: var(--ds-radius-md);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
-  background: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
-}
-
-.business-empty-state {
-  padding: var(--ds-space-4);
-  text-align: center;
-  font-size: var(--ds-text-sm);
-  color: var(--ds-text-secondary);
 }
 
 .business-item-card {

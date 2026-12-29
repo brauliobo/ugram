@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
@@ -14,6 +13,9 @@ import {
 } from '@components/vueTabs/chatMembersModel';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import {appImManager} from '@lib/appImManagerInstance';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
@@ -29,10 +31,13 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
+const LOADING_DELAY_MS = 180;
 const selector = ref();
 const isReady = ref(false);
 const isLoading = ref(false);
+const showLoading = ref(false);
 const loadError = ref(false);
+let loadingTimer;
 const canAddMembers = ref(false);
 const canHideMembers = ref(false);
 const canChangePermissions = ref(false);
@@ -137,10 +142,23 @@ async function onHideMembersChange(checked) {
   }
 }
 
+function clearLoadingTimer() {
+  if(loadingTimer !== undefined) {
+    window.clearTimeout(loadingTimer);
+    loadingTimer = undefined;
+  }
+}
+
 async function initialize() {
   if(isLoading.value) return;
+  clearLoadingTimer();
   isLoading.value = true;
+  showLoading.value = false;
   loadError.value = false;
+  loadingTimer = window.setTimeout(() => {
+    loadingTimer = undefined;
+    if(!lifecycle.disposed && isLoading.value) showLoading.value = true;
+  }, LOADING_DELAY_MS);
   try {
     const state = await controller.load();
     if(!state || lifecycle.disposed) return;
@@ -161,7 +179,11 @@ async function initialize() {
     console.error('chat members error', error);
     loadError.value = true;
   } finally {
-    if(!lifecycle.disposed) isLoading.value = false;
+    clearLoadingTimer();
+    if(!lifecycle.disposed) {
+      isLoading.value = false;
+      showLoading.value = false;
+    }
   }
 }
 
@@ -174,6 +196,7 @@ onMounted(() => {
   void initialize();
 });
 onBeforeUnmount(() => {
+  clearLoadingTimer();
   controller.dispose();
   props.tab.container.classList.remove('edit-peer-container', 'chat-members-container');
   lifecycle.dispose();
@@ -182,10 +205,21 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .chat-members-tab(data-testid="chat-members-tab" :data-ready="isReady ? 'true' : 'false'")
-  .chat-members-state(v-if="isLoading" role="status" data-testid="chat-members-loading") {{ t('Loading') }}
-  .chat-members-state(v-else-if="loadError" role="alert" data-testid="chat-members-error")
-    span {{ t('Error') }}
-    button(type="button" data-testid="chat-members-retry" @click="initialize") {{ t('Retry') }}
+  DsStateBlock(
+    v-if="showLoading"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="chat-members-loading"
+  )
+  DsStateBlock(
+    v-else-if="loadError"
+    kind="error"
+    :message="t('Error')"
+    :action-label="t('Retry')"
+    action-test-id="chat-members-retry"
+    test-id="chat-members-error"
+    @action="initialize"
+  )
   PeerSelector(
     v-else-if="isReady"
     ref="selector"
@@ -209,18 +243,18 @@ onBeforeUnmount(() => {
       :disabled="isTogglingHidden"
       @change="onHideMembersChange"
     )
-      span.tgico.tgico-hide(aria-hidden="true")
+      DsIcon(name="hide" size="lg" muted)
       span.chat-members-hide-copy
         strong {{ t('ChannelHideMembers') }}
         small {{ t('ChannelHideMembersInfo') }}
-  button.chat-members-add.btn-circle.btn-corner.z-depth-1(
+  DsFab(
     v-if="canAddMembers"
-    type="button"
-    data-testid="chat-members-add"
+    icon="addmember_filled"
+    fixed
     :aria-label="t('AddMembers')"
+    test-id="chat-members-add"
     @click="openAddMembers"
   )
-    span.tgico.tgico-addmember_filled {{ getIconContent('addmember_filled') }}
 </template>
 
 <style scoped lang="scss">
@@ -249,14 +283,6 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-3-5) var(--ds-space-5);
 }
 
-.chat-members-state {
-  color: var(--secondary-text-color);
-  display: grid;
-  gap: var(--ds-space-3);
-  justify-items: center;
-  padding: var(--ds-space-8) var(--ds-space-5);
-}
-
 .chat-members-hide-row {
   align-items: center;
   display: flex;
@@ -271,13 +297,6 @@ onBeforeUnmount(() => {
 
 .chat-members-hide-copy small {
   color: var(--secondary-text-color);
-}
-
-.chat-members-add {
-  bottom: var(--ds-space-4);
-  inset-inline-end: var(--ds-space-4);
-  position: fixed;
-  z-index: 3;
 }
 
 @media (max-width: bp.$mobile-max) {

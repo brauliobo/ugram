@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import DsIcon from '@/vue/common/DsIcon.vue';
 
 const props = defineProps({
   disabled: {type: Boolean, default: false},
@@ -44,7 +44,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     :aria-label="t('QRCode.Title')"
     @click="runAction('qr')"
   )
-    span.tgico(aria-hidden="true") {{ getIconContent('qr') }}
+    DsIcon(name="qr" size="md")
   button.settings-profile-action(
     type="button"
     data-testid="settings-profile-edit"
@@ -52,7 +52,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     :aria-label="t('Edit')"
     @click="runAction('edit')"
   )
-    span.tgico(aria-hidden="true") {{ getIconContent('edit') }}
+    DsIcon(name="edit" size="md")
   .settings-profile-more(ref="menu" @keydown="onMenuKeydown")
     button.settings-profile-action(
       type="button"
@@ -63,7 +63,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       :aria-label="t('Chat.More')"
       @click.stop="toggleMenu"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent('more') }}
+      DsIcon(name="more" size="md")
     .settings-profile-menu(v-if="menuOpen" role="menu" data-testid="settings-profile-menu")
       button.settings-profile-menu-item(
         type="button"
@@ -71,7 +71,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         data-testid="settings-profile-logout"
         @click="runAction('logout')"
       )
-        span.tgico.logout(aria-hidden="true")
+        DsIcon(name="logout" size="md" danger)
         span {{ t('EditAccount.Logout') }}
 </template>
 
@@ -106,11 +106,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 .settings-profile-action:disabled {
   cursor: default;
   opacity: var(--ds-opacity-disabled);
-}
-
-.settings-profile-action .tgico {
-  font-size: var(--ds-text-xl);
-  line-height: var(--ds-leading-none);
 }
 
 .settings-profile-more {

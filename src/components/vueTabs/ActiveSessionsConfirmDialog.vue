@@ -1,6 +1,7 @@
 <script setup>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
+import DsButton from '@/vue/common/DsButton.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
@@ -93,16 +94,18 @@ Teleport(v-if="open" :to="overlayRoot")
         :label="checkboxLabel"
       )
       .active-sessions-dialog-actions
-        button.btn-primary.btn-transparent(
-          type="button"
+        DsButton(
+          variant="ghost"
+          size="md"
           :disabled="busy"
-          :data-testid="`${testId}-cancel`"
+          :test-id="`${testId}-cancel`"
           @click="close"
         ) {{ cancelLabel }}
-        button.btn-primary.danger(
-          type="button"
+        DsButton(
+          variant="danger-solid"
+          size="md"
           :disabled="busy"
-          :data-testid="`${testId}-confirm`"
+          :test-id="`${testId}-confirm`"
           @click="confirm"
         ) {{ confirmLabel }}
 </template>

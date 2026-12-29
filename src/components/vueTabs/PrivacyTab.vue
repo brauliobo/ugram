@@ -1,11 +1,13 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import PrivacySectionController from '@components/privacySectionModel';
 import {copyTextToClipboard} from '@helpers/clipboard';
-import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
 import PopupPremium from '@components/popups/premium';
@@ -221,7 +223,7 @@ div.privacy-tab-content(
                       :aria-label="t(option.label)"
                     )
                     .radio-field-main(:class="{'is-locked': view.state.locked && option.type !== PrivacyType.Everybody}")
-                      span.radio-field-lock.tgico.tgico-premium_lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody")
+                      DsIcon.radio-field-lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
                       | {{ t(option.label) }}
           .sidebar-left-section-caption.sidebar-left-section-content(v-if="view.state.caption")
             template(v-if="isPremiumCaption(view.state.caption)")
@@ -246,15 +248,17 @@ div.privacy-tab-content(
         .sidebar-left-section
           .sidebar-left-section-content
             .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-            .row.row-with-padding.row-with-icon.row-clickable.hover-effect(
+            DsRow(
               v-for="key in exceptionKeys"
               v-show="view.state.exceptions[key].visible"
               :key="key"
-              :data-testid="'privacy-exception-' + view.definition.id + '-' + key"
+              clickable
+              single-line
+              :icon="exceptionIcons[key]"
+              :title="t(view.definition.exceptionTexts[key === 'allow' ? 1 : 0])"
+              :subtitle="summaryText(view, key)"
+              :test-id="'privacy-exception-' + view.definition.id + '-' + key"
               @click="openException(view, key)"
             )
-              .row-title {{ t(view.definition.exceptionTexts[key === 'allow' ? 1 : 0]) }}
-              .row-subtitle {{ summaryText(view, key) }}
-              span.row-icon.tgico(:class="'tgico-' + exceptionIcons[key]") {{ getIconContent(exceptionIcons[key]) }}
           .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacySettingsController.PeerInfo') }}
 </template>

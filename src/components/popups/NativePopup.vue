@@ -2,8 +2,9 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardRadio from '@/vue/common/StandardRadio.vue';
 
@@ -163,7 +164,7 @@ onBeforeUnmount(() => {
           :disabled="snapshot.loading"
           @click="controller.requestClose()"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+          DsIcon(name="close" size="lg")
         CommunityAvatar.popup-native-avatar(
           v-if="snapshot.showAvatar && snapshot.communityId"
           :middleware="controller.middleware"
@@ -181,7 +182,7 @@ onBeforeUnmount(() => {
         h2.popup-title(:id="titleId") {{ title() }}
       .popup-body(:inert="snapshot.loading && snapshot.keepBodyWhileLoading")
         p.popup-description(v-if="description()" :id="descriptionId") {{ description() }}
-        .popup-native-loading(v-if="snapshot.loading" role="status") {{ translate('Loading') }}
+        DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="translate('Loading')")
         component(
           v-if="snapshot.bodyComponent && (!snapshot.loading || snapshot.keepBodyWhileLoading)"
           :is="snapshot.bodyComponent"
@@ -207,7 +208,7 @@ onBeforeUnmount(() => {
             :label="checkboxText(checkbox)"
             @change="controller.toggleCheckbox(checkbox.text, $event)"
           )
-        p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
+        DsStateBlock(v-if="snapshot.error" kind="error" compact :message="String(snapshot.error)")
       .popup-buttons(v-if="snapshot.buttons.length")
         button.popup-button.btn(
           v-for="button in snapshot.buttons"
@@ -295,13 +296,6 @@ onBeforeUnmount(() => {
     &:hover {
       background: var(--ds-hover-surface);
     }
-  }
-
-  .popup-native-error {
-    margin: var(--ds-space-3) 0 0;
-    color: var(--danger-color);
-    font-size: var(--type-caption-size);
-    line-height: var(--type-caption-leading);
   }
 
   .popup-buttons {

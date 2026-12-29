@@ -1,9 +1,12 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import getPollCountryName from '@helpers/getPollCountryName';
 import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import CreatePollMediaAttachment from './CreatePollMediaAttachment.vue';
 import PollRichInput from './PollRichInput.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
@@ -149,7 +152,7 @@ onBeforeUnmount(() => {
 .create-poll
   header.create-poll__header
     button.create-poll__close.btn-icon(type="button" :aria-label="t('Close')" @click="controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+      DsIcon(name="close" size="lg")
     h2.create-poll__title {{ t('NewPoll') }}
     button.create-poll__submit.btn.btn-primary(
       type="button"
@@ -198,7 +201,7 @@ onBeforeUnmount(() => {
       aria-labelledby="poll-options-heading"
       :role="state.hasCorrectAnswer && !state.allowMultipleAnswers ? 'radiogroup' : undefined"
     )
-      h3#poll-options-heading.create-poll__section-title {{ t('PollOptions') }}
+      DsSectionHeader#poll-options-heading.create-poll__section-header(:title="t('PollOptions')")
       .create-poll__option(
         v-for="(option, index) in state.pollOptions"
         :key="index"
@@ -214,7 +217,7 @@ onBeforeUnmount(() => {
           :aria-label="t('NewPoll.SetCorrectAnswer')"
           @click="model.toggleCorrect(index)"
         )
-          span.tgico(aria-hidden="true") {{ option.checked ? getIconContent('check') : '' }}
+          DsCheckCircle(:checked="!!option.checked" :disabled="!option.text && !option.attachment" size="md")
         .create-poll__reorder(v-if="option.text || option.attachment")
           button(type="button" :aria-label="t('MoveUp')" :disabled="index === 0" @click="model.moveOption(index, -1)") ↑
           button(type="button" :aria-label="t('MoveDown')" :disabled="index >= state.pollOptions.length - 2" @click="model.moveOption(index, 1)") ↓
@@ -240,7 +243,7 @@ onBeforeUnmount(() => {
         )
       p.create-poll__caption {{ optionsLeft ? t('NewPoll.OptionsLeft', [optionsLeft]) : t('NewPoll.MaxOptions') }}
     section.create-poll__section(aria-labelledby="poll-settings-heading")
-      h3#poll-settings-heading.create-poll__section-title {{ t('Settings') }}
+      DsSectionHeader#poll-settings-heading.create-poll__section-header(:title="t('Settings')")
       StandardCheckbox.create-poll__setting(
         v-if="!model.isBroadcast"
         variant="toggle"
@@ -376,7 +379,7 @@ onBeforeUnmount(() => {
             :supported-media-types="poll.supportedFor('explanation')"
           )
         p.create-poll__caption {{ t('AddAnExplanationInfo') }}
-    p.create-poll__error(v-if="validationMessage()" role="alert") {{ validationMessage() }}
+    DsStateBlock(v-if="validationMessage()" kind="error" compact :message="validationMessage()")
 </template>
 
 <style scoped lang="scss">
@@ -400,12 +403,8 @@ onBeforeUnmount(() => {
   border-bottom: var(--ds-border);
 }
 
-.create-poll__title,
-.create-poll__section-title {
-  margin: 0;
-}
-
 .create-poll__title {
+  margin: 0;
   font-size: var(--type-heading-size);
 }
 
@@ -426,9 +425,8 @@ onBeforeUnmount(() => {
   border-bottom: var(--ds-border);
 }
 
-.create-poll__section-title {
-  color: var(--primary-color);
-  font-size: var(--ds-text-xl);
+.create-poll__section-header {
+  padding: 0;
 }
 
 .create-poll__field,
@@ -465,15 +463,14 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-2);
 }
 
-.create-poll__correct,
-.create-poll__reorder button {
-  width: var(--ds-space-8);
-  height: var(--ds-space-8);
+.create-poll__correct {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-round);
-  color: var(--primary-color);
+  border: 0;
   background: transparent;
+  cursor: pointer;
 }
 
 .create-poll__reorder {
@@ -484,7 +481,11 @@ onBeforeUnmount(() => {
 .create-poll__reorder button {
   width: var(--ds-space-6);
   height: var(--ds-space-5);
+  padding: 0;
+  border: var(--ds-border);
   border-radius: var(--ds-radius-xs);
+  color: var(--primary-color);
+  background: transparent;
   line-height: 1;
 }
 
@@ -525,12 +526,6 @@ onBeforeUnmount(() => {
 
 .create-poll__duration-row {
   justify-content: space-between;
-}
-
-.create-poll__error {
-  margin: 0;
-  padding: 0 var(--ds-space-4) var(--ds-space-4);
-  color: var(--danger-color);
 }
 
 @media (max-width: bp.$mobile-max) {

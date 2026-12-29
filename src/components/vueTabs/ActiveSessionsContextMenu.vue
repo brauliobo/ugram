@@ -1,7 +1,7 @@
 <script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
 
 const props = defineProps({
   open: {type: Boolean, required: true},
@@ -10,9 +10,17 @@ const props = defineProps({
 });
 const emit = defineEmits(['close', 'terminate']);
 const overlayRoot = getOverlayRoot();
-const menu = ref();
+const menuAnchor = ref();
 const coordinates = ref({left: 0, top: 0});
 let previouslyFocused;
+
+const menuItems = computed(() => [{
+  key: 'terminate',
+  label: props.terminateLabel,
+  icon: 'stop',
+  danger: true,
+  testId: 'active-sessions-context-terminate'
+}]);
 
 function restoreFocus() {
   if(previouslyFocused?.isConnected) previouslyFocused.focus();
@@ -22,23 +30,13 @@ function restoreFocus() {
 async function positionAndFocus() {
   coordinates.value = {left: props.position.x, top: props.position.y};
   await nextTick();
-  if(!menu.value) return;
-  const rect = menu.value.getBoundingClientRect();
+  if(!menuAnchor.value) return;
+  const rect = menuAnchor.value.getBoundingClientRect();
   coordinates.value = {
     left: Math.max(8, Math.min(props.position.x, window.innerWidth - rect.width - 8)),
     top: Math.max(8, Math.min(props.position.y, window.innerHeight - rect.height - 8))
   };
-  menu.value.querySelector('[role="menuitem"]')?.focus();
-}
-
-function onDocumentPointerDown(event) {
-  if(props.open && !menu.value?.contains(event.target)) emit('close');
-}
-
-function onDocumentKeydown(event) {
-  if(!props.open || event.key !== 'Escape') return;
-  event.preventDefault();
-  emit('close');
+  menuAnchor.value.querySelector('[role="menuitem"]')?.focus();
 }
 
 watch(() => props.open, (open) => {
@@ -52,66 +50,36 @@ watch(() => props.open, (open) => {
 watch(() => [props.position.x, props.position.y], () => {
   if(props.open) void positionAndFocus();
 });
-onMounted(() => {
-  document.addEventListener('pointerdown', onDocumentPointerDown);
-  document.addEventListener('keydown', onDocumentKeydown);
-});
 onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', onDocumentPointerDown);
-  document.removeEventListener('keydown', onDocumentKeydown);
   restoreFocus();
 });
 </script>
 
 <template lang="pug">
 Teleport(v-if="open" :to="overlayRoot")
-  #active-sessions-contextmenu.active-sessions-context-menu(
-    ref="menu"
-    role="menu"
-    data-testid="active-sessions-context-menu"
+  .active-sessions-context-anchor(
+    ref="menuAnchor"
     :style="{left: `${coordinates.left}px`, top: `${coordinates.top}px`}"
     @contextmenu.prevent
   )
-    button.active-sessions-context-menu-item(
-      type="button"
-      role="menuitem"
-      data-testid="active-sessions-context-terminate"
-      @click="emit('terminate')"
+    DsActionMenu#active-sessions-contextmenu.active-sessions-context-menu(
+      :open="open"
+      role="menu"
+      :items="menuItems"
+      test-id="active-sessions-context-menu"
+      @select="emit('terminate')"
+      @close="emit('close')"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent('stop') }}
-      span {{ terminateLabel }}
 </template>
 
 <style scoped>
-.active-sessions-context-menu {
+.active-sessions-context-anchor {
   position: fixed;
-  z-index: 1001;
-  min-width: var(--ds-size-160);
-  padding: var(--ds-space-1-5);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--surface-color);
-  box-shadow: 0 var(--ds-space-2) var(--ds-space-6) var(--ds-black-20);
+  z-index: var(--ds-z-popover, 1100);
 }
 
-.active-sessions-context-menu-item {
-  display: flex;
-  width: 100%;
-  min-height: var(--ds-space-10);
-  align-items: center;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-2) var(--ds-space-3);
-  border: 0;
-  border-radius: var(--ds-radius-md);
-  color: var(--danger-color);
-  background: transparent;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.active-sessions-context-menu-item:hover,
-.active-sessions-context-menu-item:focus-visible {
-  background: var(--ds-hover-danger);
+.active-sessions-context-menu {
+  position: static;
+  inset: auto;
 }
 </style>

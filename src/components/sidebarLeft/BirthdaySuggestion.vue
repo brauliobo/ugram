@@ -1,7 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import StackedAvatars from '@components/sidebarLeft/StackedAvatars.vue';
 import birthdayStyles from '@components/sidebarLeft/birthdaySuggestions.module.scss';
 import suggestionStyles from '@components/sidebarLeft/pendingSuggestion.module.scss';
@@ -53,9 +55,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-button.birthday-suggestion-collapsed.hover-effect(
+DsButton.birthday-suggestion-collapsed.hover-effect(
   v-if="snapshot.collapsed"
-  type="button"
+  variant="ghost"
+  full-width
   :class="[suggestionStyles.collapsed, birthdayStyles.collapsed]"
   :aria-label="title"
   @click="onActivate"
@@ -63,35 +66,36 @@ button.birthday-suggestion-collapsed.hover-effect(
   span.birthday-suggestion-emoji(v-if="kind === 'setup'" aria-hidden="true") 🎂
   .birthday-suggestion-avatars(v-else :class="birthdayStyles.avatars")
     StackedAvatars(:peer-ids="peerIds" :avatar-size="avatarSize")
-.row.row-with-padding.row-clickable.hover-effect.birthday-suggestion(
-  v-else
-  :class="[suggestionStyles.suggestion, suggestionStyles.secondary, suggestionStyles.hasClose]"
-  role="button"
-  tabindex="0"
-  :aria-label="title"
-  @click="onActivate"
-  @keydown.enter.prevent="onActivate"
-  @keydown.space.prevent="onActivate"
-)
-  .row-title
-    span.text-bold(:class="suggestionStyles.suggestionTitle") {{ title }}
-  .row-subtitle
-    span(:class="suggestionStyles.suggestionSubtitle") {{ subtitle }}
-  .row-media.row-media-abitbigger(v-if="kind === 'contacts'" :class="birthdayStyles.media")
-    .birthday-suggestion-avatars(:class="birthdayStyles.avatars")
-      StackedAvatars(:peer-ids="peerIds" :avatar-size="avatarSize")
+.birthday-suggestion-wrap(v-else)
+  DsRow.hover-effect.birthday-suggestion(
+    clickable
+    :class="[suggestionStyles.suggestion, suggestionStyles.secondary, suggestionStyles.hasClose]"
+    :title="title"
+    :subtitle="subtitle"
+    :aria-label="title"
+    @click="onActivate"
+  )
+    template(v-if="kind === 'contacts'" #leading="")
+      .birthday-suggestion-avatars(:class="birthdayStyles.avatars")
+        StackedAvatars(:peer-ids="peerIds" :avatar-size="avatarSize")
   button.btn-icon.birthday-suggestion-close(
     type="button"
     :class="suggestionStyles.close"
     :aria-label="i18n.t('Close')"
     @click="onDismiss"
   )
-    span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    DsIcon(name="close")
 </template>
 
 <style scoped>
+.birthday-suggestion-wrap {
+  position: relative;
+}
+
 .birthday-suggestion-collapsed {
-  appearance: none;
+  height: var(--ds-space-15);
+  padding: 0;
+  color: inherit;
 }
 
 .birthday-suggestion-emoji {
@@ -100,7 +104,6 @@ button.birthday-suggestion-collapsed.hover-effect(
 }
 
 .birthday-suggestion {
-  position: relative;
   min-height: var(--ds-size-68);
 }
 

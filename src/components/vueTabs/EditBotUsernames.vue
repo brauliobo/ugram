@@ -1,6 +1,8 @@
 <script setup>
 import {ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import {
   createEditBotUsernamesController,
   getEditBotUsernames
@@ -59,45 +61,54 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
   .sidebar-left-section
     .sidebar-left-section-name {{ i18n.t('UsernamesProfileHeader') }}
     .sidebar-left-section-content.edit-bot-usernames
-      .row.row-clickable.hover-effect.row-with-padding(
+      DsRow.edit-bot-username-row(
         v-for="(username, index) in usernames"
         :key="username.username"
+        single-line
         role="button"
         tabindex="0"
-        :class="{disabled: busyUsername === username.username}"
-        :data-testid="`edit-bot-secondary-${username.username}`"
+        :title="`@${username.username}`"
+        :subtitle="status(username)"
+        :disabled="busyUsername === username.username"
+        :class="{'is-clickable': busyUsername !== username.username, disabled: busyUsername === username.username}"
+        :test-id="`edit-bot-secondary-${username.username}`"
         @click="activate(username)"
         @keydown.enter.prevent="activate(username)"
         @keydown.space.prevent="activate(username)"
       )
-        .row-media.row-media-abitbigger.avatar-gradient
-          span.tgico.tgico-link
-        .row-row
-          .row-title @{{ username.username }}
-          .row-subtitle {{ status(username) }}
-        .edit-bot-username-order(v-if="username.active && !username.editable")
-          button.btn-icon(
-            type="button"
-            :disabled="index === 0"
-            :aria-label="`@${username.username} ↑`"
-            :data-testid="`edit-bot-username-up-${username.username}`"
-            @click.stop="move(index, -1)"
-          )
-            span(aria-hidden="true") ↑
-          button.btn-icon(
-            type="button"
-            :disabled="index === usernames.length - 1"
-            :aria-label="`@${username.username} ↓`"
-            :data-testid="`edit-bot-username-down-${username.username}`"
-            @click.stop="move(index, 1)"
-          )
-            span(aria-hidden="true") ↓
+        template(#leading="")
+          .edit-bot-username-badge.avatar-gradient
+            DsIcon(name="link" size="lg")
+        template(v-if="username.active && !username.editable" #trailing="")
+          .edit-bot-username-order
+            button.btn-icon(
+              type="button"
+              :disabled="index === 0"
+              :aria-label="`@${username.username} ↑`"
+              :data-testid="`edit-bot-username-up-${username.username}`"
+              @click.stop="move(index, -1)"
+            )
+              span(aria-hidden="true") ↑
+            button.btn-icon(
+              type="button"
+              :disabled="index === usernames.length - 1"
+              :aria-label="`@${username.username} ↓`"
+              :data-testid="`edit-bot-username-down-${username.username}`"
+              @click.stop="move(index, 1)"
+            )
+              span(aria-hidden="true") ↓
     .sidebar-left-section-caption.sidebar-left-section-content {{ i18n.t('UsernamesBotHelp') }}
 </template>
 
 <style scoped>
-.edit-bot-usernames .row {
-  min-width: 0;
+.edit-bot-username-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+  border-radius: var(--ds-radius-round);
+  color: var(--ds-color-white);
 }
 
 .edit-bot-username-order {
@@ -107,6 +118,5 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
 
 .disabled {
   pointer-events: none;
-  opacity: .6;
 }
 </style>

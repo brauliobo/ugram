@@ -1,6 +1,7 @@
 <script setup>
 import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
 import pendingSuggestionClasses from '@components/sidebarLeft/pendingSuggestion.module.scss';
 
 const HAS_CLOSE_CLASS = pendingSuggestionClasses.hasClose;
@@ -36,21 +37,17 @@ DsButton.sidebar-suggestion__collapsed(
   @click="emit('activate')"
 )
   span.emoji(aria-hidden="true") {{ emoji }}
-.row.row-with-padding.row-clickable.sidebar-suggestion(
-  v-else
-  :class="[danger ? 'is-danger' : 'is-secondary', danger ? 'hover-danger-effect' : 'hover-effect', closable && HAS_CLOSE_CLASS]"
-  role="button"
-  tabindex="0"
-  :aria-label="title"
-  :data-testid="testId"
-  @click="emit('activate')"
-  @keydown.enter.prevent="emit('activate')"
-  @keydown.space.prevent="emit('activate')"
-)
-  .row-title
-    span.text-bold.sidebar-suggestion__title {{ title }}
-  .row-subtitle
-    span.sidebar-suggestion__subtitle {{ subtitle }}
+.sidebar-suggestion-wrap(v-else)
+  DsRow.sidebar-suggestion(
+    clickable
+    :danger="danger"
+    :title="title"
+    :subtitle="subtitle"
+    :class="[danger ? 'is-danger' : 'is-secondary', danger ? 'hover-danger-effect' : 'hover-effect', closable && HAS_CLOSE_CLASS, {'is-closable': closable}]"
+    :aria-label="title"
+    :test-id="testId"
+    @click="emit('activate')"
+  )
   button.btn-icon.sidebar-suggestion__close(
     v-if="closable"
     type="button"
@@ -61,6 +58,10 @@ DsButton.sidebar-suggestion__collapsed(
 </template>
 
 <style scoped>
+.sidebar-suggestion-wrap {
+  position: relative;
+}
+
 .sidebar-suggestion__collapsed {
   height: var(--ds-space-15);
   padding: 0;
@@ -77,21 +78,12 @@ DsButton.sidebar-suggestion__collapsed(
   background-color: var(--light-filled-danger-color) !important;
 }
 
-.sidebar-suggestion.is-danger .sidebar-suggestion__title {
-  color: var(--danger-color);
-}
-
 .sidebar-suggestion.is-secondary {
   background-color: var(--light-filled-secondary-text-color) !important;
 }
 
-.sidebar-suggestion.hasClose {
+.sidebar-suggestion.is-closable {
   padding-inline-end: var(--ds-space-10);
-}
-
-.sidebar-suggestion__subtitle {
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-leading);
 }
 
 .sidebar-suggestion__close {

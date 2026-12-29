@@ -7,6 +7,8 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import {
   buildStarsOrTonAmount,
@@ -97,10 +99,10 @@ const confirmDisabled = computed(() => (
   loading.value || !!inputError.value || (!sellAmount.value && !allowUnlist.value)
 ));
 
-function handleInput(event) {
-  const clean = sanitizeStarGiftPriceInput(event.target.value, ton.value);
+function handleInput(rawValue, event) {
+  const clean = sanitizeStarGiftPriceInput(rawValue, ton.value);
   sellAmount.value = clean;
-  if(event.target.value !== clean) {
+  if(event?.target && event.target.value !== clean) {
     event.target.value = clean;
   }
 }
@@ -159,25 +161,22 @@ DsPopupLayout.sell-popup(
     data-testid="sell-star-gift-popup-content"
   )
     DsSection(variant="card" gap="sm" :caption="receiveCaption")
-      DsStack.sell-input-wrap(
-        direction="row"
-        align="center"
-        gap="sm"
-        :class="{'is-error': !!errorText}"
+      DsTextField(
+        ref="inputRef"
+        :model-value="sellAmount"
+        type="text"
+        :inputmode="ton ? 'decimal' : 'numeric'"
+        :disabled="loading"
+        :placeholder="t(ton ? 'StarGiftSellTitleTon' : 'StarGiftSellTitleStars')"
+        input-test-id="sell-amount-input"
+        :class="{'is-invalid': !!errorText}"
+        @input="handleInput"
       )
-        DsIcon(:name="currencyIconName" size="md" accent)
-        input.sell-input(
-          ref="inputRef"
-          type="text"
-          :inputmode="ton ? 'decimal' : 'numeric'"
-          :value="sellAmount"
-          :disabled="loading"
-          :placeholder="t(ton ? 'StarGiftSellTitleTon' : 'StarGiftSellTitleStars')"
-          data-testid="sell-amount-input"
-          @input="handleInput"
-        )
-        span.sell-approx {{ approxUsd }}
-      p.sell-error(v-if="errorText" role="alert" data-testid="sell-amount-error") {{ errorText }}
+        template(#leading="")
+          DsIcon(:name="currencyIconName" size="md" accent)
+        template(#trailing="")
+          span.sell-approx {{ approxUsd }}
+      DsStateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="sell-amount-error")
     DsSection(variant="card" gap="sm" :caption="t('StarGiftOnlyAcceptTonInfo')")
       StandardCheckbox.sell-ton-row(
         :checked="ton"
@@ -215,39 +214,10 @@ DsPopupLayout.sell-popup(
   width: 100%;
 }
 
-.sell-input-wrap {
-  margin-top: var(--ds-space-2);
-  padding: 0 var(--ds-space-3);
-  min-height: var(--ds-space-12);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--surface-color);
-}
-
-.sell-input-wrap.is-error {
-  border-color: var(--danger-color);
-}
-
-.sell-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, var(--ds-text-xl));
-}
-
 .sell-approx {
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-base));
   white-space: nowrap;
-}
-
-.sell-error {
-  margin: 0;
-  color: var(--danger-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
 .sell-ton-row {

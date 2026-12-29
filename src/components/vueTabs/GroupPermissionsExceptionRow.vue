@@ -1,6 +1,7 @@
 <script setup>
 import {computed} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 const props = defineProps({
@@ -15,23 +16,21 @@ const subtitle = computed(() => props.exception.restrictionKeys.length ?
 </script>
 
 <template lang="pug">
-button.group-permissions-exception-row.row.row-clickable.hover-effect.row-with-padding(
-  type="button"
+DsRow.group-permissions-exception-row(
+  clickable
+  single-line
+  :title="exception.title"
+  :subtitle="subtitle"
   :data-peer-id="exception.peerId"
-  data-testid="group-permissions-exception-row"
+  test-id="group-permissions-exception-row"
   @click="emit('activate', exception.peerId)"
 )
-  .row-media.row-media-abitbigger
+  template(#leading="")
     SessionAvatar(:peer-id="exception.peerId" :size="42" :middleware="middleware")
-  .row-row
-    .row-title {{ exception.title }}
-    .row-subtitle {{ subtitle }}
 </template>
 
 <style scoped>
 .group-permissions-exception-row {
-  width: 100%;
-  border: 0;
-  text-align: start;
+  min-height: var(--ds-space-15);
 }
 </style>

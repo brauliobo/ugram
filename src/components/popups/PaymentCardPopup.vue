@@ -11,6 +11,8 @@ import DsGrid from '@/vue/common/DsGrid.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 
@@ -59,16 +61,28 @@ function format(value, pattern, field) {
   return formatInputValueByPattern({value, getPattern: pattern, input: field}).value;
 }
 
-function updateCardNumber(event) {
-  cardNumber.value = format(event.target.value, cardFormattingPatterns.cardNumber, event.target);
+function updateCardNumber(value, event) {
+  const formatted = format(value, cardFormattingPatterns.cardNumber, event?.target);
+  cardNumber.value = formatted;
+  if(event?.target && event.target.value !== formatted) {
+    event.target.value = formatted;
+  }
 }
 
-function updateExpiry(event) {
-  expiry.value = format(event.target.value, cardFormattingPatterns.cardExpiry, event.target).slice(0, 5);
+function updateExpiry(value, event) {
+  const formatted = format(value, cardFormattingPatterns.cardExpiry, event?.target).slice(0, 5);
+  expiry.value = formatted;
+  if(event?.target && event.target.value !== formatted) {
+    event.target.value = formatted;
+  }
 }
 
-function updateCvc(event) {
-  cvc.value = event.target.value.replace(/\D/g, '').slice(0, 4);
+function updateCvc(value, event) {
+  const formatted = String(value || '').replace(/\D/g, '').slice(0, 4);
+  cvc.value = formatted;
+  if(event?.target && event.target.value !== formatted) {
+    event.target.value = formatted;
+  }
 }
 
 function data() {
@@ -117,21 +131,45 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
       h2.payment-card-title {{ t('PaymentCardInfo') }}
   .payment-card-frame(v-if="!native" ref="iframeHost")
   form.payment-card-form(v-else="" autocomplete="cc-number" @submit.prevent="submit")
-    label.payment-card-field
-      span {{ t('PaymentCardNumber') }}
-      input(type="tel" inputmode="numeric" autocomplete="cc-number" :value="cardNumber" @input="updateCardNumber" required)
-    label.payment-card-field(v-if="needsName")
-      span {{ t('Checkout.NewCard.CardholderNamePlaceholder') }}
-      input(v-model="cardholderName" autocomplete="cc-name" maxlength="255" required)
+    DsTextField(
+      :model-value="cardNumber"
+      :label="t('PaymentCardNumber')"
+      type="tel"
+      inputmode="numeric"
+      autocomplete="cc-number"
+      required
+      @input="updateCardNumber"
+    )
+    DsTextField(
+      v-if="needsName"
+      v-model="cardholderName"
+      :label="t('Checkout.NewCard.CardholderNamePlaceholder')"
+      autocomplete="cc-name"
+      maxlength="255"
+      required
+    )
     DsGrid(:columns="2" gap="md")
-      label.payment-card-field
-        span {{ t('SecureId.Identity.Placeholder.ExpiryDate') }}
-        input(type="tel" inputmode="numeric" autocomplete="cc-exp" :value="expiry" @input="updateExpiry" placeholder="MM/YY" required)
-      label.payment-card-field
-        span CVC
-        input(type="tel" inputmode="numeric" autocomplete="cc-csc" :value="cvc" @input="updateCvc" required)
-    label.payment-card-field(v-if="needsCountry")
-      span {{ t('Country') }}
+      DsTextField(
+        :model-value="expiry"
+        :label="t('SecureId.Identity.Placeholder.ExpiryDate')"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="cc-exp"
+        placeholder="MM/YY"
+        required
+        @input="updateExpiry"
+      )
+      DsTextField(
+        :model-value="cvc"
+        label="CVC"
+        type="tel"
+        inputmode="numeric"
+        autocomplete="cc-csc"
+        required
+        @input="updateCvc"
+      )
+    DsStack(v-if="needsCountry" gap="xs")
+      span.payment-card-label {{ t('Country') }}
       StandardSelect(
         :model-value="country"
         :options="countryOptions"
@@ -140,15 +178,19 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
         full-width
         @update:model-value="country = $event"
       )
-    label.payment-card-field(v-if="needsZip")
-      span {{ t('PaymentShippingZipPlaceholder') }}
-      input(v-model="zip" autocomplete="postal-code" required)
+    DsTextField(
+      v-if="needsZip"
+      v-model="zip"
+      :label="t('PaymentShippingZipPlaceholder')"
+      autocomplete="postal-code"
+      required
+    )
     StandardCheckbox(
       v-model="save"
       :disabled="!form.pFlags?.can_save_credentials"
       :label="t('PaymentCardSavePaymentInformation')"
     )
-    p.payment-card-error(v-if="error") {{ t(error) }}
+    DsStateBlock(v-if="error" kind="error" compact :message="t(error)")
     DsButton(
       variant="primary"
       size="lg"
@@ -177,28 +219,11 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
   margin-top: var(--ds-space-1);
 }
 
-.payment-card-field {
-  display: grid;
-  gap: var(--ds-space-1-5);
+.payment-card-label {
   color: var(--secondary-text-color);
-  font-size: var(--ds-text-lg);
-}
-
-.payment-card-field input {
-  width: 100%;
-  min-height: var(--ds-space-11);
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-white-14));
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--secondary-bg-color);
-  color: var(--text-color);
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.payment-card-error {
-  margin: 0;
-  color: var(--danger-color);
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-tight);
 }
 
 .payment-card-frame {

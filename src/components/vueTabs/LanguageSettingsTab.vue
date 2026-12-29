@@ -6,6 +6,8 @@ import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {filterAndSortSpellcheckLanguages, rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
 import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
 
@@ -167,7 +169,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name {{ t('TranslateMessages') }}
+          DsSectionHeader(:title="t('TranslateMessages')")
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('ShowTranslateButton') }}
@@ -184,10 +186,15 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
                   input.checkbox-field-input(type="checkbox" data-testid="language-show-translate-chat" :checked="settings.translations.enabled" :disabled="!premium" :aria-label="t('ShowTranslateChatButton')" @change="setTranslationSetting('enabled', getChecked($event))")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-          button.row.no-subtitle.row-clickable.hover-effect(type="button" data-testid="language-do-not-translate" v-if="settings.translations.enabled" @click="openDoNotTranslatePicker")
-            .row-title-row.row-row
-              .row-title {{ t('DoNotTranslate') }}
-              .row-title.row-title-right.row-title-right-secondary {{ doNotTranslateLabel }}
+          DsRow(
+            v-if="settings.translations.enabled"
+            clickable
+            single-line
+            :title="t('DoNotTranslate')"
+            :value="doNotTranslateLabel"
+            test-id="language-do-not-translate"
+            @click="openDoNotTranslatePicker"
+          )
         .sidebar-left-section-caption(v-if="premium") {{ t('Translation.DoNotShow') }}
         button.sidebar-left-section-caption.link(v-else type="button" @click="showPremium") {{ t('Language.TranslateMessages.Channel.Premium') }}
 
@@ -195,7 +202,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          .sidebar-left-h2.sidebar-left-section-name Spell Checker
+          DsSectionHeader(title="Spell Checker")
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title Enable Spell Checker

@@ -7,6 +7,7 @@ import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
@@ -54,7 +55,7 @@ DsPopupLayout.stars-popup(
     p.stars-popup-subtitle {{ t(subtitleKey) }}
     DsSection.stars-popup-balance(variant="subtle" :padded="false" gap="none")
       DsRow(compact :title="t('StarsBalance')" :value="`${numberThousandSplitterForStars(balance)} ★`")
-    DsStack.stars-popup-loading(v-if="props.popupProps.loading" align="center" justify="center" role="status") {{ t('Loading') }}
+    DsStateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
     DsSection.stars-popup-section(v-else="" variant="plain" :padded="false" :title="t('StarsTopUp')" gap="sm")
       DsGrid(:columns="2" gap="sm")
         button.stars-popup-option(
@@ -131,11 +132,6 @@ DsPopupLayout.stars-popup(
 }
 
 .stars-popup-option-price {
-  color: var(--secondary-text-color);
-}
-
-.stars-popup-loading {
-  min-height: var(--ds-size-160);
   color: var(--secondary-text-color);
 }
 </style>

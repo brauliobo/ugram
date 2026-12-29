@@ -1,6 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
+import DsActionMenu from '@/vue/common/DsActionMenu.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
+import DsRow from '@/vue/common/DsRow.vue';
+import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import {createCommunityForumModel} from '@components/forumTab/communityForumModel';
 
@@ -22,11 +27,37 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = ref({sections: {joined: [], viewable: [], requestable: [], hidden: []}, loaded: false});
 const menuOpen = ref(false);
+const loadError = ref(false);
 const model = createCommunityForumModel({
   communityId: props.communityId,
   managers: props.managers,
   lifecycle
 });
+
+const hasAnySections = computed(() => (
+  snapshot.value.sections.joined.length ||
+  snapshot.value.sections.viewable.length ||
+  snapshot.value.sections.requestable.length ||
+  snapshot.value.sections.hidden.length
+));
+
+const moreMenuItems = computed(() => [
+  {
+    key: 'edit',
+    label: t('Edit'),
+    testId: 'community-forum-edit'
+  },
+  {
+    key: 'mute',
+    label: t(props.isMuted() ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute'),
+    testId: 'community-forum-mute'
+  },
+  {
+    key: 'collapse',
+    label: t(snapshot.value.collapsed ? 'ChatList.Context.Uncollapse' : 'ChatList.Context.Collapse'),
+    testId: 'community-forum-collapse'
+  }
+]);
 
 function t(key, args) {
   languageVersion.value;
@@ -62,13 +93,24 @@ function toggleMute() {
   else props.openMute();
 }
 
+function onMoreMenuSelect(item) {
+  menuOpen.value = false;
+  if(item.key === 'edit') props.openEdit();
+  else if(item.key === 'mute') toggleMute();
+  else if(item.key === 'collapse') model.toggleCollapsed();
+}
+
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   lifecycle.onDispose(model.subscribe((next) => {
     snapshot.value = next;
+    if(next.loaded) loadError.value = false;
     if(next.closing) props.close();
   }));
-  void model.start().catch((error) => console.error('community forum load error', error));
+  void model.start().catch((error) => {
+    loadError.value = true;
+    console.error('community forum load error', error);
+  });
 });
 onBeforeUnmount(() => {
   model.dispose();
@@ -81,47 +123,48 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
   .community-forum-toolbar(role="toolbar" :aria-label="t('More')")
     button.btn-primary.btn-transparent(type="button" data-testid="community-forum-add-chat" @click="props.openAddChat") {{ t('Community.AddChat') }}
     button.btn-primary.btn-transparent(v-if="snapshot.pendingCount" type="button" data-testid="community-forum-pending" @click="props.openPendingRequests") {{ t('Community.PendingRequests') }}
-    button.btn-icon(type="button" data-testid="community-forum-more" :aria-expanded="menuOpen" :aria-label="t('More')" @click="toggleMenu")
-      span.tgico.tgico-more {{ t('More') }}
-    .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="community-forum-menu")
-      button.btn-menu-item(type="button" role="menuitem" data-testid="community-forum-edit" @click="menuOpen = false; props.openEdit()") {{ t('Edit') }}
-      button.btn-menu-item(type="button" role="menuitem" data-testid="community-forum-mute" @click="toggleMute") {{ t(props.isMuted() ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute') }}
-      button.btn-menu-item(type="button" role="menuitem" data-testid="community-forum-collapse" @click="menuOpen = false; model.toggleCollapsed()") {{ t(snapshot.collapsed ? 'ChatList.Context.Uncollapse' : 'ChatList.Context.Collapse') }}
+    .community-forum-more
+      button.btn-icon(type="button" data-testid="community-forum-more" :aria-expanded="menuOpen" :aria-label="t('More')" @click.stop="toggleMenu")
+        DsIcon(name="more")
+      DsActionMenu(
+        :open="menuOpen"
+        :items="moreMenuItems"
+        align="end"
+        position="bottom"
+        test-id="community-forum-menu"
+        @select="onMoreMenuSelect"
+        @close="menuOpen = false"
+      )
 
-  .community-forum-state(v-if="!snapshot.loaded" role="status" data-testid="community-forum-loading") {{ t('Loading') }}
-  .community-forum-state(v-else-if="!snapshot.sections.joined.length && !snapshot.sections.viewable.length && !snapshot.sections.requestable.length && !snapshot.sections.hidden.length" data-testid="community-forum-empty") {{ t('NothingFound') }}
+  DsStateBlock(v-if="loadError && !snapshot.loaded" kind="error" :message="t('Error.AnError')" test-id="community-forum-error")
+  DsStateBlock(v-else-if="!snapshot.loaded" kind="loading" :message="t('Loading')" test-id="community-forum-loading")
+  DsStateBlock(v-else-if="!hasAnySections" kind="empty" :message="t('NothingFound')" test-id="community-forum-empty")
   template(v-else v-for="kind in ['joined', 'viewable', 'requestable', 'hidden']" :key="kind")
     section.community-forum-section(v-if="snapshot.sections[kind].length" :data-section="kind")
-      h3.community-forum-section-title {{ sectionTitle(kind) }}
+      DsSectionHeader(variant="muted" uppercase :title="sectionTitle(kind)")
       .community-forum-list(role="list")
-        button.community-forum-item(
+        DsRow.community-forum-item(
           v-for="item in snapshot.sections[kind]"
           :key="String(item.peerId)"
-          type="button"
+          clickable
+          compact
+          single-line
           role="listitem"
+          :title="item.title"
+          :subtitle="item.subtitle"
+          :value="item.action === 'join' ? t('Join') : undefined"
           :data-peer-id="item.peerId"
           :data-action="item.action"
           @click="open(item)"
         )
-          CommunityAvatar(:peer-id="item.peerId" :title="item.title" :size="48" :middleware="props.middleware")
-          span.community-forum-item-copy
-            strong {{ item.title }}
-            small {{ item.subtitle }}
-          span.community-forum-item-action(v-if="item.action === 'join'") {{ t('Join') }}
+          template(#leading="")
+            CommunityAvatar(:peer-id="item.peerId" :title="item.title" :size="48" :middleware="props.middleware")
 </template>
 
 <style scoped>
 .community-forum-surface { padding: var(--ds-space-2) 0 var(--ds-space-8); }
 .community-forum-toolbar { display: flex; gap: var(--ds-space-2); align-items: center; padding: var(--ds-space-2) var(--ds-space-4); position: sticky; top: 0; z-index: 2; background: var(--surface-color, var(--ds-viewer-surface-alt)); }
 .community-forum-toolbar .btn-primary { flex: 1; min-width: 0; }
-.community-forum-toolbar .btn-menu { right: var(--ds-space-4); top: var(--ds-space-12); }
-.community-forum-section-title { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5); margin: 0; font-size: var(--ds-text-base); font-weight: var(--ds-weight-semibold); text-transform: uppercase; color: var(--secondary-text-color); }
+.community-forum-more { position: relative; flex: 0 0 auto; }
 .community-forum-list { display: grid; gap: var(--ds-space-1); padding: 0 var(--ds-space-2); }
-.community-forum-item { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-2); border: 0; border-radius: var(--ds-radius-md-lg); color: inherit; background: transparent; text-align: start; cursor: pointer; }
-.community-forum-item:hover, .community-forum-item:focus-visible { background: var(--hover-color); outline: none; }
-.community-forum-item-copy { display: grid; gap: var(--ds-space-0-5); min-width: 0; flex: 1; }
-.community-forum-item-copy strong, .community-forum-item-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.community-forum-item-copy small { color: var(--secondary-text-color); }
-.community-forum-item-action { color: var(--primary-color); font-weight: var(--ds-weight-semibold); }
-.community-forum-state { padding: var(--ds-space-8) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
 </style>

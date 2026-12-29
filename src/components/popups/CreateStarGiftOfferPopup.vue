@@ -7,6 +7,8 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
@@ -93,10 +95,10 @@ function selectCurrency(nextTon) {
   void nextTick(() => inputRef.value?.focus());
 }
 
-function handleInput(event) {
-  const clean = sanitizeStarGiftPriceInput(event.target.value, ton.value);
+function handleInput(rawValue, event) {
+  const clean = sanitizeStarGiftPriceInput(rawValue, ton.value);
   offerAmount.value = clean;
-  if(event.target.value !== clean) {
+  if(event?.target && event.target.value !== clean) {
     event.target.value = clean;
   }
 }
@@ -187,24 +189,21 @@ DsPopupLayout.offer-popup(
             data-testid="offer-tab-ton"
             @click="selectCurrency(true)"
           ) {{ t('StarGiftOffer.CreateOfferTON') }}
-      DsStack.offer-input-wrap(
-        direction="row"
-        align="center"
-        gap="sm"
-        :class="{'is-error': !!errorText}"
+      DsTextField(
+        ref="inputRef"
+        :model-value="offerAmount"
+        type="text"
+        :inputmode="ton ? 'decimal' : 'numeric'"
+        :placeholder="t(ton ? 'StarGiftOffer.CreateOfferPlaceholderTON' : 'StarGiftOffer.CreateOfferPlacholderStars')"
+        input-test-id="offer-amount-input"
+        :class="{'is-invalid': !!errorText}"
+        @input="handleInput"
       )
-        DsIcon(:name="currencyIconName" size="md" accent)
-        input.offer-input(
-          ref="inputRef"
-          type="text"
-          :inputmode="ton ? 'decimal' : 'numeric'"
-          :value="offerAmount"
-          :placeholder="t(ton ? 'StarGiftOffer.CreateOfferPlaceholderTON' : 'StarGiftOffer.CreateOfferPlacholderStars')"
-          data-testid="offer-amount-input"
-          @input="handleInput"
-        )
-        span.offer-approx {{ approxUsd }}
-      p.offer-error(v-if="errorText" role="alert" data-testid="offer-amount-error") {{ errorText }}
+        template(#leading="")
+          DsIcon(:name="currencyIconName" size="md" accent)
+        template(#trailing="")
+          span.offer-approx {{ approxUsd }}
+      DsStateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="offer-amount-error")
     DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.OfferDurationDescriptionTON' : 'StarGiftOffer.OfferDurationDescriptionStars', [props.popupProps.peerTitle || ''])")
       DsStack.offer-duration-row(direction="row" align="center" justify="between" gap="md")
         span {{ t('StarGiftOffer.OfferDuration') }}
@@ -280,39 +279,10 @@ DsPopupLayout.offer-popup(
   color: var(--surface-color);
 }
 
-.offer-input-wrap {
-  margin-top: var(--ds-space-1);
-  padding: 0 var(--ds-space-3);
-  min-height: var(--ds-space-12);
-  border: var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--surface-color);
-}
-
-.offer-input-wrap.is-error {
-  border-color: var(--danger-color);
-}
-
-.offer-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--primary-text-color);
-  font-size: var(--type-body-size, var(--ds-text-xl));
-}
-
 .offer-approx {
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-base));
   white-space: nowrap;
-}
-
-.offer-error {
-  margin: 0;
-  color: var(--danger-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
 }
 
 .offer-duration-row {

@@ -3,6 +3,8 @@ import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import DsFab from '@/vue/common/DsFab.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import StandardRange from '@/vue/common/StandardRange.vue';
 import {
@@ -28,6 +30,7 @@ const managers = props.managers || {
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const loaded = ref(false);
+const loadError = ref(false);
 const languageVersion = ref(0);
 const isBroadcast = ref(false);
 const availableReactions = shallowRef([]);
@@ -132,6 +135,7 @@ async function hydrateReactionArtwork() {
 }
 
 async function load() {
+  loadError.value = false;
   const [reactions, chatFull, broadcast] = await Promise.all([
     managers.reactionsManager.getActiveAvailableReactions(),
     managers.profileManager.getChatFull(props.chatId),
@@ -172,12 +176,18 @@ watch([loaded, () => snapshot.value.mode, availableReactions], () => {
   }
 });
 
-onMounted(() => {
-  props.tab.container.classList.add('edit-peer-container', 'chat-reactions-container');
+function startLoad() {
   void load().catch((error) => {
+    if(lifecycle.disposed) return;
+    loadError.value = true;
     console.error('load chat reactions error', error);
     notifyError(error);
   });
+}
+
+onMounted(() => {
+  props.tab.container.classList.add('edit-peer-container', 'chat-reactions-container');
+  startLoad();
 });
 
 i18nAdapter.subscribe(() => {
@@ -297,15 +307,32 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
                 )
                 .checkbox-toggle
                   .checkbox-toggle-circle
-    button.btn-circle.btn-corner.z-depth-1.chat-reactions-save(
-      type="button"
-      data-testid="chat-reactions-save"
+    DsFab.chat-reactions-save(
+      icon="check"
       :aria-label="t('Save')"
-      :class="{'is-visible': snapshot.hasChanges, hide: !snapshot.hasChanges}"
-      :disabled="snapshot.isSaving"
+      :visible="snapshot.hasChanges"
+      :class="{hide: !snapshot.hasChanges}"
+      :busy="snapshot.isSaving"
+      test-id="chat-reactions-save"
       @click="controller?.save()"
     )
-      span.tgico.tgico-check(aria-hidden="true")
+  DsStateBlock(
+    v-else-if="loadError"
+    kind="error"
+    :message="t('Error.AnError')"
+    :action-label="t('Retry')"
+    action-test-id="chat-reactions-retry"
+    test-id="chat-reactions-error"
+    compact
+    @action="startLoad"
+  )
+  DsStateBlock(
+    v-else=""
+    kind="loading"
+    :message="t('Loading')"
+    test-id="chat-reactions-loading"
+    compact
+  )
 </template>
 
 <style scoped>

@@ -3,10 +3,10 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import ButtonIcon from '@components/buttonIcon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardRange from '@/vue/common/StandardRange.vue';
 import GroupPermissionsExceptionRow from '@components/vueTabs/GroupPermissionsExceptionRow.vue';
 import GroupPermissionsRange from '@components/vueTabs/GroupPermissionsRange.vue';
@@ -204,10 +204,23 @@ DsStack.group-permissions-tab(
   :data-chat-id="snapshot.chatId"
   :aria-busy="snapshot.isLoading || snapshot.isSaving"
 )
-  .group-permissions-state(v-if="snapshot.isLoading" role="status" data-testid="group-permissions-loading") {{ t('Loading') }}
-  DsStack.group-permissions-state.error(v-else-if="!snapshot.isReady" gap="sm" align="center" role="alert" data-testid="group-permissions-load-error")
-    p {{ errorMessage }}
-    DsButton(variant="primary" size="sm" test-id="group-permissions-retry" @click="controller.retry()") {{ t('Retry') }}
+  DsStateBlock(
+    v-if="snapshot.isLoading"
+    kind="loading"
+    :message="t('Loading')"
+    test-id="group-permissions-loading"
+    compact
+  )
+  DsStateBlock(
+    v-else-if="!snapshot.isReady"
+    kind="error"
+    :message="errorMessage"
+    :action-label="t('Retry')"
+    action-test-id="group-permissions-retry"
+    test-id="group-permissions-load-error"
+    compact
+    @action="controller.retry()"
+  )
 
   template(v-else="")
     DsSection(
@@ -371,20 +384,32 @@ DsStack.group-permissions-tab(
           :middleware="tab.middleware"
           @activate="controller.openException"
         )
-      .group-permissions-state(v-if="snapshot.exceptionsLoading" role="status" data-testid="group-permissions-exceptions-loading") {{ t('Loading') }}
-      DsStack.group-permissions-state.error(v-else-if="snapshot.exceptionsError" align="center" role="alert" data-testid="group-permissions-exceptions-error")
-        DsButton(variant="primary" size="sm" @click="controller.loadMoreExceptions()") {{ t('Retry') }}
-  .group-permissions-save-error(v-if="snapshot.isReady && snapshot.error" role="alert" data-testid="group-permissions-save-error") {{ errorMessage }}
+      DsStateBlock(
+        v-if="snapshot.exceptionsLoading"
+        kind="loading"
+        :message="t('Loading')"
+        test-id="group-permissions-exceptions-loading"
+        compact
+      )
+      DsStateBlock(
+        v-else-if="snapshot.exceptionsError"
+        kind="error"
+        :action-label="t('Retry')"
+        test-id="group-permissions-exceptions-error"
+        compact
+        @action="controller.loadMoreExceptions()"
+      )
+  DsStateBlock(
+    v-if="snapshot.isReady && snapshot.error"
+    kind="error"
+    :message="errorMessage"
+    test-id="group-permissions-save-error"
+    compact
+  )
 </template>
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
-.group-permissions-state,
-.group-permissions-save-error {
-  padding: var(--ds-space-4);
-  text-align: center;
-}
-
 .group-permissions-child-field {
   padding-inline-start: var(--ds-space-12);
 }
