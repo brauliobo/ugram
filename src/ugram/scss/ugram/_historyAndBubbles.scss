@@ -49,12 +49,17 @@ html.ugram-ux-streamer {
 .time-ugram-history {
   display: inline-flex;
   align-items: center;
-  margin-inline-end: var(--ds-space-1);
+  margin-inline-start: var(--ds-space-1);
+  margin-inline-end: var(--ds-space-0-5);
   font-size: inherit !important;
   font-style: normal;
   line-height: var(--ds-leading-none);
   opacity: var(--ds-opacity-muted);
   pointer-events: auto;
+}
+
+.time-ugram-history + .time-ugram-history {
+  margin-inline-start: var(--ds-space-0);
 }
 
 .time-ugram-history-edited,
