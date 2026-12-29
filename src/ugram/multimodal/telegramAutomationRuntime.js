@@ -109,6 +109,35 @@ function formatPeerTitle(peer, peerId, kind) {
   return `Chat ${peerId}`;
 }
 
+export function canSendToPeer(peer, peerId, myId) {
+  if(myId != null && String(peerId) === String(myId)) {
+    return true;
+  }
+  if(!peer) {
+    return true;
+  }
+  if(peer._ === 'channelForbidden' || peer._ === 'chatForbidden' || peer._ === 'chatEmpty') {
+    return false;
+  }
+  const flags = peer.pFlags || {};
+  if(flags.left || flags.deactivated || flags.kicked || flags.deleted) {
+    return false;
+  }
+  if(peer._ === 'channel' && flags.broadcast && !flags.megagroup) {
+    return Boolean(flags.creator || peer.admin_rights?.pFlags?.post_messages);
+  }
+  if(peer._ === 'chat' || flags.megagroup) {
+    if(flags.creator || peer.admin_rights) {
+      return true;
+    }
+    if(peer.banned_rights?.pFlags?.send_messages || peer.default_banned_rights?.pFlags?.send_messages) {
+      return false;
+    }
+    return true;
+  }
+  return true;
+}
+
 export async function listCachedTelegramPeers() {
   const services = getServices();
   const [rootScope, apiManagerProxy] = await Promise.all([
@@ -135,7 +164,8 @@ export async function listCachedTelegramPeers() {
       peerId: myId,
       title: 'Saved Messages',
       kind: 'saved',
-      username: ''
+      username: '',
+      canSend: true
     });
   }
 
@@ -171,12 +201,14 @@ export async function listCachedTelegramPeers() {
       const kind = classifyPeer(peer, peerId, myId);
       const username = extractPeerUsername(peer);
       const title = formatPeerTitle(peer, peerId, kind);
+      const canSend = canSendToPeer(peer, peerId, myId);
 
       peers.push({
         peerId,
         title,
         kind,
-        username
+        username,
+        canSend
       });
     }
   }

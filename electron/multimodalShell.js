@@ -465,23 +465,170 @@ function createMultimodalShell({
     'Digit4': 'reddit'
   };
 
-  function bindWorkspaceShortcutInput(wc) {
+  function resolveShellInputShortcut(input, {platform = process.platform} = {}) {
+    if(!input || input.type !== 'keyDown') {
+      return null;
+    }
+
+    const isMac = platform === 'darwin';
+    const primary = isMac ? Boolean(input.meta) : Boolean(input.control || input.meta);
+    const alt = Boolean(input.alt);
+    const shift = Boolean(input.shift);
+    const key = typeof input.key === 'string' ? input.key : '';
+    const lowerKey = key.toLowerCase();
+    const code = typeof input.code === 'string' ? input.code : '';
+
+    // Workspace switching: Ctrl/Cmd + 1..4
+    if(primary && !alt && !shift) {
+      const targetMode = WORKSPACE_SHORTCUT_MAP[code] || WORKSPACE_SHORTCUT_MAP[key];
+      if(targetMode && isValidMode(targetMode)) {
+        return {type: 'switchMode', mode: targetMode};
+      }
+    }
+
+    // Chrome Back / Forward: Alt+Left/Right (Linux/Windows) and Cmd+[/] or Cmd+Left/Right (macOS)
+    if((alt && !primary && !shift && (key === 'ArrowLeft' || code === 'ArrowLeft')) ||
+      (isMac && primary && !alt && !shift && (key === '[' || code === 'BracketLeft' || key === 'ArrowLeft' || code === 'ArrowLeft'))) {
+      return {type: 'back'};
+    }
+    if((alt && !primary && !shift && (key === 'ArrowRight' || code === 'ArrowRight')) ||
+      (isMac && primary && !alt && !shift && (key === ']' || code === 'BracketRight' || key === 'ArrowRight' || code === 'ArrowRight'))) {
+      return {type: 'forward'};
+    }
+
+    // Chrome Home: Alt+Home
+    if(alt && !primary && !shift && (key === 'Home' || code === 'Home')) {
+      return {type: 'home'};
+    }
+
+    // Chrome Reload / Hard Reload: Ctrl/Cmd+R, Ctrl/Cmd+Shift+R, F5, Ctrl+F5
+    if((primary && !alt && (lowerKey === 'r' || code === 'KeyR')) ||
+      (!alt && (key === 'F5' || code === 'F5'))) {
+      const hard = shift || (primary && (key === 'F5' || code === 'F5'));
+      return {type: 'reload', ignoreCache: hard};
+    }
+
+    // Chrome Zoom: Ctrl/Cmd + = / + / - / 0 (works both shifted and unshifted, including Ctrl+=)
+    if(primary && !alt) {
+      if(key === '+' || key === '=' || code === 'Equal' || code === 'NumpadAdd') {
+        return {type: 'zoom', delta: 1};
+      }
+      if(key === '-' || key === '_' || code === 'Minus' || code === 'NumpadSubtract') {
+        return {type: 'zoom', delta: -1};
+      }
+      if(key === '0' || code === 'Digit0' || code === 'Numpad0') {
+        return {type: 'zoom', delta: 0};
+      }
+    }
+
+    return null;
+  }
+
+  function applyZoomShortcut(mode, delta) {
+    if(mode === 'telegram' || mode === SHELL_TARGET) {
+      const tgWc = getWebContents('telegram', {createIfMissing: false});
+      const scaleDelta = delta === 0 ? 0 : (delta > 0 ? 5 : -5);
+      tgWc?.executeJavaScript?.(`window.__ugramApplyScaleShortcut?.(${scaleDelta})`, true)?.catch?.(() => {});
+      return;
+    }
+
+    if(isExternalMode(mode)) {
+      const wc = getWebContents(mode, {createIfMissing: false});
+      if(!isWebContentsUsable(wc) || typeof wc.setZoomLevel !== 'function') {
+        return;
+      }
+      if(delta === 0) {
+        wc.setZoomLevel(0);
+        return;
+      }
+      const current = typeof wc.getZoomLevel === 'function' ? Number(wc.getZoomLevel()) || 0 : 0;
+      const next = Math.max(-3, Math.min(3, Math.round((current + delta * 0.5) * 10) / 10));
+      wc.setZoomLevel(next);
+    }
+  }
+
+  function triggerNavigationBack(targetMode) {
+    const mode = isValidMode(targetMode) ? targetMode : activeMode;
+    if(isExternalMode(mode)) {
+      goBack(mode);
+      return;
+    }
+    const tgWc = getWebContents('telegram', {createIfMissing: false});
+    if(isWebContentsUsable(tgWc)) {
+      tgWc.executeJavaScript?.('window.appNavigationController?.back?.()', true)?.catch?.(() => {});
+    }
+  }
+
+  function triggerNavigationForward(targetMode) {
+    const mode = isValidMode(targetMode) ? targetMode : activeMode;
+    if(isExternalMode(mode)) {
+      goForward(mode);
+    }
+  }
+
+  function triggerNavigationHome(targetMode) {
+    const mode = isValidMode(targetMode) ? targetMode : activeMode;
+    if(!isExternalMode(mode)) {
+      return;
+    }
+    const homeUrl = EXTERNAL_SERVICE_CONFIG[mode]?.url;
+    if(homeUrl) {
+      void navigate(mode, homeUrl).catch(() => {});
+    }
+  }
+
+  function bindWorkspaceShortcutInput(wc, viewMode = null) {
     if(!wc || typeof wc.on !== 'function') {
       return;
     }
     wc.on('before-input-event', (event, input) => {
-      if(!input || input.type !== 'keyDown') {
+      const resolved = resolveShellInputShortcut(input);
+      if(!resolved) {
         return;
       }
-      if(!(input.control || input.meta) || input.alt || input.shift) {
+
+      const effectiveMode = isValidMode(viewMode) ? viewMode : activeMode;
+
+      if(resolved.type === 'switchMode') {
+        event.preventDefault();
+        void switchMode(resolved.mode);
         return;
       }
-      const targetMode = WORKSPACE_SHORTCUT_MAP[input.code] || WORKSPACE_SHORTCUT_MAP[input.key];
-      if(!targetMode || !isValidMode(targetMode)) {
+
+      if(resolved.type === 'back') {
+        event.preventDefault();
+        triggerNavigationBack(effectiveMode);
         return;
       }
-      event.preventDefault();
-      void switchMode(targetMode);
+
+      if(resolved.type === 'forward') {
+        event.preventDefault();
+        triggerNavigationForward(effectiveMode);
+        return;
+      }
+
+      if(resolved.type === 'home') {
+        if(!isExternalMode(effectiveMode)) {
+          return;
+        }
+        event.preventDefault();
+        triggerNavigationHome(effectiveMode);
+        return;
+      }
+
+      if(resolved.type === 'reload') {
+        if(effectiveMode === 'telegram' && !resolved.ignoreCache) {
+          return;
+        }
+        event.preventDefault();
+        reload(effectiveMode, {ignoreCache: resolved.ignoreCache});
+        return;
+      }
+
+      if(resolved.type === 'zoom') {
+        event.preventDefault();
+        applyZoomShortcut(effectiveMode, resolved.delta);
+      }
     });
   }
 
@@ -897,27 +1044,8 @@ function createMultimodalShell({
     };
     lockTelegramZoom();
     wc.on?.('did-finish-load', lockTelegramZoom);
-    wc.on?.('before-input-event', (event, input) => {
-      if(input.type !== 'keyDown' || (!input.control && !input.meta) || input.alt) {
-        return;
-      }
-      let delta = null;
-      if(input.key === '+' || input.key === '=' || input.code === 'Equal' || input.code === 'NumpadAdd') {
-        delta = 5;
-      } else if(input.key === '-' || input.key === '_' || input.code === 'Minus' || input.code === 'NumpadSubtract') {
-        delta = -5;
-      } else if(input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
-        delta = 0;
-      }
-      if(delta === null) {
-        return;
-      }
-      event.preventDefault();
-      wc.executeJavaScript?.(`window.__ugramApplyScaleShortcut?.(${delta})`, true)?.catch?.(() => {});
-    });
-
     attachConsoleCapture('telegram', wc);
-    bindWorkspaceShortcutInput(wc);
+    bindWorkspaceShortcutInput(wc, 'telegram');
 
     const routeOrOpenExternal = (url) => {
       if(!resolveCrossWorkspaceLink(url)) {
@@ -1003,7 +1131,7 @@ function createMultimodalShell({
     }
 
     attachConsoleCapture(mode, wc);
-    bindWorkspaceShortcutInput(wc);
+    bindWorkspaceShortcutInput(wc, mode);
 
     bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal, routeCrossLink});
 
@@ -1711,17 +1839,26 @@ function createMultimodalShell({
     };
   }
 
-  // Attach console capture to primary webContents (and mount isolated Telegram view when configured)
+  // Attach console capture & consolidated Chrome/workspace shortcuts (including mouse Back/Forward buttons)
+  const onAppCommand = (_event, cmd) => {
+    if(cmd === 'browser-backward') {
+      triggerNavigationBack(activeMode);
+    } else if(cmd === 'browser-forward') {
+      triggerNavigationForward(activeMode);
+    }
+  };
+  mainWindow?.on?.('app-command', onAppCommand);
+
   if(hasIsolatedTelegramView) {
     if(mainWindow?.webContents) {
       attachConsoleCapture(SHELL_TARGET, mainWindow.webContents);
-      bindWorkspaceShortcutInput(mainWindow.webContents);
+      bindWorkspaceShortcutInput(mainWindow.webContents, null);
     }
     ensureTelegramView();
     syncViewLayout();
   } else if(mainWindow?.webContents) {
     attachConsoleCapture('telegram', mainWindow.webContents);
-    bindWorkspaceShortcutInput(mainWindow.webContents);
+    bindWorkspaceShortcutInput(mainWindow.webContents, 'telegram');
   }
 
   // Service preload internal listeners
@@ -1824,6 +1961,8 @@ function createMultimodalShell({
       return;
     }
     destroyed = true;
+
+    mainWindow?.removeListener?.('app-command', onAppCommand);
 
     for(const resolve of pendingDeliveries.values()) {
       resolve({delivered: false, method: 'aborted', reason: 'Multimodal shell destroyed'});

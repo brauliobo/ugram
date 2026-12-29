@@ -1025,6 +1025,61 @@ describe('Electron multi-modal shell', () => {
     expect(preventDefaultIgnored).not.toHaveBeenCalled();
     expect(shell.getState().activeMode).toBe('x');
 
+    // Chrome navigation & zoom shortcuts while focused inside X
+    xWc.navigationHistory = {
+      canGoBack:    vi.fn(() => true),
+      canGoForward: vi.fn(() => true),
+      goBack:       vi.fn(),
+      goForward:    vi.fn()
+    };
+    let xZoom = 0;
+    xWc.getZoomLevel = vi.fn(() => xZoom);
+    xWc.setZoomLevel = vi.fn((level) => {
+      xZoom = level;
+    });
+
+    const backPrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: backPrev}, {
+      type: 'keyDown', alt: true, control: false, meta: false, shift: false, key: 'ArrowLeft', code: 'ArrowLeft'
+    });
+    expect(backPrev).toHaveBeenCalledOnce();
+    expect(xWc.navigationHistory.goBack).toHaveBeenCalledOnce();
+
+    const fwdPrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: fwdPrev}, {
+      type: 'keyDown', alt: true, control: false, meta: false, shift: false, key: 'ArrowRight', code: 'ArrowRight'
+    });
+    expect(fwdPrev).toHaveBeenCalledOnce();
+    expect(xWc.navigationHistory.goForward).toHaveBeenCalledOnce();
+
+    const reloadPrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: reloadPrev}, {
+      type: 'keyDown', alt: false, control: true, meta: false, shift: false, key: 'r', code: 'KeyR'
+    });
+    expect(reloadPrev).toHaveBeenCalledOnce();
+    expect(xWc.reload).toHaveBeenCalledOnce();
+
+    const zoomInPrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: zoomInPrev}, {
+      type: 'keyDown', alt: false, control: true, meta: false, shift: false, key: '=', code: 'Equal'
+    });
+    expect(zoomInPrev).toHaveBeenCalledOnce();
+    expect(xZoom).toBe(0.5);
+
+    const zoomResetPrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: zoomResetPrev}, {
+      type: 'keyDown', alt: false, control: true, meta: false, shift: false, key: '0', code: 'Digit0'
+    });
+    expect(zoomResetPrev).toHaveBeenCalledOnce();
+    expect(xZoom).toBe(0);
+
+    const homePrev = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: homePrev}, {
+      type: 'keyDown', alt: true, control: false, meta: false, shift: false, key: 'Home', code: 'Home'
+    });
+    expect(homePrev).toHaveBeenCalledOnce();
+    expect(xWc.loadURL).toHaveBeenCalledWith('https://x.com/home');
+
     shell.destroy();
   });
 });

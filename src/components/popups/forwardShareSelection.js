@@ -1,3 +1,5 @@
+import {getTargetActionPrefs, saveTargetActionPrefs} from '@helpers/perTargetActionPrefs';
+
 export function shouldOpenForumTopicSelector(options) {
     return !!options.useTopics && (options.isForum ||
         options.isBotforum ||
@@ -44,10 +46,22 @@ export function createForwardFooterController(options) {
     let inputField;
     let messageLength = 0;
     let selectedPeerIds = [];
-    let dropCaptions = Boolean(options.initialDropCaptions);
-    let dropAuthor = Boolean(options.initialDropAuthor) || dropCaptions;
+    const defaultDropCaptions = Boolean(options.initialDropCaptions);
+    const defaultDropAuthor = Boolean(options.initialDropAuthor) || defaultDropCaptions;
+    let dropCaptions = defaultDropCaptions;
+    let dropAuthor = defaultDropAuthor;
+    let userCustomizedForwardOptions = false;
     const hasCaptions = options.hasCaptions !== false;
     const showForwardOptions = options.showForwardOptions !== false;
+    const persistPrefs = (peerIds = selectedPeerIds) => {
+        if(!showForwardOptions || !peerIds.length) {
+            return;
+        }
+        saveTargetActionPrefs('forward', peerIds, {
+            dropAuthor,
+            dropCaptions
+        }, {storage: options.storage});
+    };
     const getSnapshot = () => {
         const messageCount = options.messageCount + (messageLength ? Math.max(1, Math.ceil(messageLength / options.maxMessageLength)) : 0);
         const starsAmountByPeer = options.getStarsAmountByPeer();
@@ -80,19 +94,24 @@ export function createForwardFooterController(options) {
         }),
         getInputField: () => inputField,
         getSnapshot,
+        persistForwardPrefs: persistPrefs,
         send: options.send,
         setDropAuthor(value) {
+            userCustomizedForwardOptions = true;
             dropAuthor = Boolean(value);
             if(!dropAuthor) {
                 dropCaptions = false;
             }
+            persistPrefs();
             notify();
         },
         setDropCaptions(value) {
+            userCustomizedForwardOptions = true;
             dropCaptions = Boolean(value);
             if(dropCaptions) {
                 dropAuthor = true;
             }
+            persistPrefs();
             notify();
         },
         setInputField(value) {
@@ -104,6 +123,21 @@ export function createForwardFooterController(options) {
         },
         setSelectedPeerIds(value) {
             selectedPeerIds = value.slice();
+            if(showForwardOptions && !userCustomizedForwardOptions) {
+                if(selectedPeerIds.length) {
+                    const saved = getTargetActionPrefs('forward', selectedPeerIds, {storage: options.storage});
+                    if(saved) {
+                        dropCaptions = Boolean(saved.dropCaptions);
+                        dropAuthor = Boolean(saved.dropAuthor) || dropCaptions;
+                    } else {
+                        dropCaptions = defaultDropCaptions;
+                        dropAuthor = defaultDropAuthor;
+                    }
+                } else {
+                    dropCaptions = defaultDropCaptions;
+                    dropAuthor = defaultDropAuthor;
+                }
+            }
             notify();
         },
         setSendButton: options.setSendButton,

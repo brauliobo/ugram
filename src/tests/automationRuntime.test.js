@@ -136,11 +136,11 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
     // 1. Direct peer list
     const peers = await listCachedTelegramPeers();
     expect(peers).toEqual([
-      {peerId: 100, title: 'Saved Messages', kind: 'saved', username: ''},
-      {peerId: 777, title: 'Media Bot', kind: 'bot', username: 'mediabot'},
-      {peerId: -1001, title: 'My Clips', kind: 'channel', username: 'myclips'},
-      {peerId: -2002, title: 'Friends Group', kind: 'group', username: ''},
-      {peerId: 42, title: 'Alice', kind: 'user', username: ''}
+      {peerId: 100, title: 'Saved Messages', kind: 'saved', username: '', canSend: true},
+      {peerId: 777, title: 'Media Bot', kind: 'bot', username: 'mediabot', canSend: true},
+      {peerId: -1001, title: 'My Clips', kind: 'channel', username: 'myclips', canSend: false},
+      {peerId: -2002, title: 'Friends Group', kind: 'group', username: '', canSend: true},
+      {peerId: 42, title: 'Alice', kind: 'user', username: '', canSend: true}
     ]);
 
     // 2. Direct send captures sentMid via message_sent

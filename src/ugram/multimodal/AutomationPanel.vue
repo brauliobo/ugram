@@ -84,7 +84,12 @@ const automationState = computed(() => props.snap.automationState || createEmpty
 const masterEnabled = computed(() => automationState.value.masterEnabled !== false);
 const rules = computed(() => (Array.isArray(automationState.value.rules) ? automationState.value.rules : []));
 const pendingJobs = computed(() => (Array.isArray(automationState.value.pendingJobs) ? automationState.value.pendingJobs : []));
-const runs = computed(() => (Array.isArray(automationState.value.runs) ? automationState.value.runs : []));
+const pendingRunIds = computed(() => new Set(pendingJobs.value.map((job) => job?.runId).filter(Boolean)));
+const runs = computed(() => {
+  const list = Array.isArray(automationState.value.runs) ? automationState.value.runs : [];
+  if(pendingRunIds.value.size === 0) return list;
+  return list.filter((run) => !pendingRunIds.value.has(run?.id));
+});
 const seenCount = computed(() => Number(automationState.value.seenCount) || 0);
 const activeRuleCount = computed(() => rules.value.filter((r) => r.enabled).length);
 const telegramPeers = computed(() => (Array.isArray(props.snap.telegramPeers) ? props.snap.telegramPeers : []));
@@ -724,6 +729,7 @@ function clearSeen() {
                 mode="single"
                 :model-value="quickBotPeer"
                 :peers="telegramPeers"
+                :require-send-permission="true"
                 select-label="Select chat…"
                 test-id="quick-bot-peer"
                 @update:model-value="quickBotPeer = $event"
@@ -735,6 +741,7 @@ function clearSeen() {
                 kind-hint="channel"
                 :model-value="quickTargetPeers"
                 :peers="telegramPeers"
+                :require-send-permission="true"
                 add-label="+ Add channel / chat"
                 test-id="quick-target-peers"
                 @update:model-value="quickTargetPeers = $event"
@@ -747,6 +754,7 @@ function clearSeen() {
                 mode="single"
                 :model-value="quickSendPeer"
                 :peers="telegramPeers"
+                :require-send-permission="true"
                 select-label="Select chat…"
                 test-id="quick-send-peer"
                 @update:model-value="quickSendPeer = $event"
@@ -760,6 +768,7 @@ function clearSeen() {
                 kind-hint="channel"
                 :model-value="quickTargetPeers"
                 :peers="telegramPeers"
+                :require-send-permission="true"
                 add-label="+ Add channel / chat"
                 test-id="quick-target-peers"
                 @update:model-value="quickTargetPeers = $event"

@@ -6,6 +6,7 @@ import { ButtonMenuSync } from '@components/buttonMenu';
 import emoticonsDropdown from '@components/emoticonsDropdown';
 import showForwardPopup from '@components/popups/forward';
 import { createAppSettingsContract } from '@lib/appSettingsContract';
+import {getTargetActionPrefs, saveTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import { getForwardFlags } from '@/ugram/features/messageTools';
 import PopupNewMedia, { getCurrentNewMediaPopup } from '@components/popups/newMedia';
 import { toastNew } from '@components/toast';
@@ -3689,15 +3690,22 @@ class ChatInput {
             } : {}));
             if (!editMsgId) {
                 const isEphemeral = !!sendingParams.ephemeral;
+                const forwardParams = this.forwarding ? {
+                    dropAuthor: this.forwardElements && this.forwardElements.hideSender.checkboxField.checked,
+                    dropCaptions: this.isDroppingCaptions()
+                } : undefined;
+                if(forwardParams && this.chat?.peerId) {
+                    saveTargetActionPrefs('forward', this.chat.peerId, {
+                        dropAuthor: Boolean(forwardParams.dropAuthor),
+                        dropCaptions: Boolean(forwardParams.dropCaptions)
+                    });
+                }
                 const result = await ChatInput.sendMessageWithForward({
                     inputField: this.messageInputField,
                     sendingParams,
                     chatType: chat.type,
                     forwarding: this.forwarding,
-                    forwardParams: this.forwarding ? {
-                        dropAuthor: this.forwardElements && this.forwardElements.hideSender.checkboxField.checked,
-                        dropCaptions: this.isDroppingCaptions()
-                    } : undefined,
+                    forwardParams,
                     sendTextParams: {
                         noWebPage,
                         webPage: this.getWebPagePromise ? undefined : this.willSendWebPage,
@@ -3947,19 +3955,22 @@ class ChatInput {
             const { forwardElements } = this;
             const appSettings = appSettingsContract.getSnapshot();
             const ugramForward = getForwardFlags((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.messageTools.forwardMode);
-            if (ugramForward.dropCaptions) {
-                forwardElements.hideCaption.checkboxField.setValueSilently(true);
-            }
-            if (ugramForward.dropAuthor && this.forwardWasDroppingAuthor === undefined) {
+            const rememberedForward = this.chat?.peerId ? getTargetActionPrefs('forward', this.chat.peerId) : null;
+            const effectiveDropCaptions = rememberedForward ? Boolean(rememberedForward.dropCaptions) : Boolean(ugramForward.dropCaptions);
+            const effectiveDropAuthor = rememberedForward ? (Boolean(rememberedForward.dropAuthor) || effectiveDropCaptions) : Boolean(ugramForward.dropAuthor);
+            (effectiveDropCaptions ? forwardElements.hideCaption : forwardElements.showCaption).checkboxField.setValueSilently(true);
+            if(rememberedForward) {
+                (effectiveDropAuthor ? forwardElements.hideSender : forwardElements.showSender).checkboxField.setValueSilently(true);
+            } else if(effectiveDropAuthor && this.forwardWasDroppingAuthor === undefined) {
                 forwardElements.hideSender.checkboxField.setValueSilently(true);
             }
             const form = findUpTag(forwardElements.showCaption.checkboxField.label, 'FORM');
             form.classList.toggle('hide', !messagesWithCaptionsLength);
             const hideCaption = forwardElements.hideCaption.checkboxField.checked;
-            if (messagesWithCaptionsLength && hideCaption) {
+            if(messagesWithCaptionsLength && hideCaption) {
                 forwardElements.hideSender.checkboxField.setValueSilently(true);
             }
-            else if (this.forwardWasDroppingAuthor !== undefined) {
+            else if(!rememberedForward && this.forwardWasDroppingAuthor !== undefined) {
                 (this.forwardWasDroppingAuthor ? forwardElements.hideSender : forwardElements.showSender).checkboxField.setValueSilently(true);
             }
             const titleKey = forwardElements.showSender.checkboxField.checked ? 'Chat.Accessory.Forward' : 'Chat.Accessory.Hidden';

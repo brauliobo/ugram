@@ -338,25 +338,6 @@ async function createMainWindow() {
   };
   lockShellZoom();
   mainWindow.webContents.on('did-finish-load', lockShellZoom);
-  mainWindow.webContents.on('before-input-event', (event, input) => {
-    if(input.type !== 'keyDown' || (!input.control && !input.meta) || input.alt) {
-      return;
-    }
-    let delta = null;
-    if(input.key === '+' || input.key === '=' || input.code === 'Equal' || input.code === 'NumpadAdd') {
-      delta = 5;
-    } else if(input.key === '-' || input.key === '_' || input.code === 'Minus' || input.code === 'NumpadSubtract') {
-      delta = -5;
-    } else if(input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
-      delta = 0;
-    }
-    if(delta === null) {
-      return;
-    }
-    event.preventDefault();
-    const telegramWc = currentMultimodal?.getWebContents?.('telegram', {createIfMissing: false});
-    telegramWc?.executeJavaScript?.(`window.__ugramApplyScaleShortcut?.(${delta})`, true)?.catch?.(() => {});
-  });
 
   mainWindow.once('ready-to-show', () => showWindow(mainWindow));
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url) => {

@@ -27,6 +27,7 @@ const props = defineProps({
   selectLabel: {type: String, default: 'Select Telegram chat…'},
   addLabel: {type: String, default: '+ Add chat or channel'},
   kindHint: {type: String, default: ''},
+  requireSendPermission: {type: Boolean, default: false},
   testId: {type: String, default: 'telegram-peer-picker'}
 });
 
@@ -64,12 +65,13 @@ function normalizePeerEntry(entry) {
       peerId,
       title: typeof entry.title === 'string' && entry.title.trim() ? entry.title.trim() : `Chat ${peerId}`,
       kind: typeof entry.kind === 'string' ? entry.kind : '',
-      username: typeof entry.username === 'string' ? entry.username : ''
+      username: typeof entry.username === 'string' ? entry.username : '',
+      canSend: entry.canSend !== false
     };
   }
   const peerId = normalizePeerId(entry);
   if(peerId === null) return null;
-  return {peerId, title: `Chat ${peerId}`, kind: '', username: ''};
+  return {peerId, title: `Chat ${peerId}`, kind: '', username: '', canSend: true};
 }
 
 const availablePeers = computed(() => {
@@ -122,6 +124,9 @@ const selectedKeys = computed(() => new Set(selectedList.value.map((p) => String
 const filteredPeers = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   const list = availablePeers.value.filter((peer) => {
+    if(props.requireSendPermission && peer.canSend === false) {
+      return false;
+    }
     if(!q) return true;
     const title = (peer.title || '').toLowerCase();
     const username = (peer.username || '').toLowerCase();

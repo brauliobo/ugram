@@ -230,8 +230,12 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         !footerController.getSnapshot().hasMessage;
       const openChat = chosen.length === 1 && !finalizingThroughButton && !isSavedMessagesNoText;
 
+      const forwardParams = footerController.getForwardParams();
+      if(chosen.length) {
+        footerController.persistForwardPrefs(chosen.map(({peerId}) => peerId));
+      }
       for(const item of chosen) {
-        const success = await processSingle(item, openChat);
+        const success = await processSingle(item, openChat, forwardParams);
         if(success) {
           sentToPeerIds.add(item.peerId);
           succeeded.push(item);
