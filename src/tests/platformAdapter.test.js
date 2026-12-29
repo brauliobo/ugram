@@ -11,6 +11,7 @@ import {
   getPlatformDownloads,
   getPlatformHost,
   getPlatformId,
+  getPlatformMediaTranscode,
   getPlatformMultimodal,
   getPlatformPip,
   getPlatformPopout,
@@ -101,7 +102,7 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       });
       expect(Object.isFrozen(PLATFORM_IDS)).toBe(true);
       expect(Object.isFrozen(PLATFORM_CAPABILITIES)).toBe(true);
-      expect(PLATFORM_CAPABILITIES).toHaveLength(16);
+      expect(PLATFORM_CAPABILITIES).toHaveLength(17);
       for(const cap of PLATFORM_CAPABILITIES) {
         expect(DEFAULT_CAPABILITIES[cap]).toBe(false);
       }
@@ -146,7 +147,8 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
         'downloads',
         'spellcheck',
         'proxy',
-        'popout'
+        'popout',
+        'mediaTranscode'
       ]);
       expect(host.window).toBeNull();
       expect(host.multimodal).toBeNull();
@@ -208,6 +210,12 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       const openMediaPopout = vi.fn(async() => ({ok: true}));
       const closeAllPopouts = vi.fn(async() => ({ok: true}));
       const listPopouts = vi.fn(async() => []);
+      const mediaTranscodeApi = {
+        isAvailable: vi.fn(async() => true),
+        createSession: vi.fn(async() => ({ok: true, sessionId: 's1', streamUrl: 'http://127.0.0.1:9999/transcode/s1.mp4?token=t'})),
+        closeSession: vi.fn(async() => ({ok: true})),
+        onRangeRequest: vi.fn(() => () => {})
+      };
 
       window.electronHelpers = {
         openExternal,
@@ -232,7 +240,8 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
           openMediaPopout,
           closeAll: closeAllPopouts,
           list: listPopouts
-        }
+        },
+        mediaTranscode: mediaTranscodeApi
       };
 
       expect(isElectronHost()).toBe(true);
@@ -259,7 +268,9 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       expect(host.capabilities.spellcheck).toBe(true);
       expect(host.capabilities.proxy).toBe(true);
       expect(host.capabilities.popout).toBe(true);
+      expect(host.capabilities.mediaTranscode).toBe(true);
       expect(hasPlatformCapability('popout')).toBe(true);
+      expect(hasPlatformCapability('mediaTranscode')).toBe(true);
 
       // Subsystem delegations
       getPlatformShell().openExternal('https://ugram.dev');
@@ -300,6 +311,7 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       expect(getPlatformDownloads()).toBe(downloadsApi);
       expect(getPlatformSpellcheck()).toBe(spellcheckApi);
       expect(getPlatformProxy()).toBe(proxyApi);
+      expect(getPlatformMediaTranscode()).toBe(mediaTranscodeApi);
 
       const popout = getPlatformPopout();
       await popout.openChat({peerId: '42'});
@@ -544,11 +556,13 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       expect(host.spellcheck).toBeNull();
       expect(host.proxy).toBeNull();
       expect(host.popout).toBeNull();
+      expect(host.mediaTranscode).toBeNull();
       expect(host.capabilities.customWindowControls).toBe(false);
       expect(host.capabilities.multimodal).toBe(false);
       expect(host.capabilities.downloads).toBe(false);
       expect(host.capabilities.proxy).toBe(false);
       expect(host.capabilities.popout).toBe(false);
+      expect(host.capabilities.mediaTranscode).toBe(false);
 
       const webAdapter = createWebAdapter({
         open: vi.fn(),

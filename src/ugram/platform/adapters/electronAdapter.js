@@ -100,6 +100,16 @@ function hasValidPopout(popout) {
     typeof popout.openMediaPopout === 'function';
 }
 
+function hasValidMediaTranscode(mediaTranscode) {
+  if(!isSafeHostObject(mediaTranscode)) {
+    return false;
+  }
+  return typeof mediaTranscode.isAvailable === 'function' &&
+    typeof mediaTranscode.createSession === 'function' &&
+    typeof mediaTranscode.closeSession === 'function' &&
+    typeof mediaTranscode.onRangeRequest === 'function';
+}
+
 export function isElectronHost(win = typeof window !== 'undefined' ? window : undefined) {
   const helpers = readRawElectronHelpers(win);
   if(!helpers) {
@@ -116,7 +126,8 @@ export function isElectronHost(win = typeof window !== 'undefined' ? window : un
     hasValidDownloads(helpers.downloads) ||
     hasValidSpellcheck(helpers.spellcheck) ||
     hasValidProxy(helpers.proxy) ||
-    hasValidPopout(helpers.popout);
+    hasValidPopout(helpers.popout) ||
+    hasValidMediaTranscode(helpers.mediaTranscode);
 }
 
 export function createElectronAdapter(win = typeof window !== 'undefined' ? window : undefined) {
@@ -159,6 +170,7 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
   const downloads = hasValidDownloads(helpers.downloads) ? helpers.downloads : null;
   const spellcheck = hasValidSpellcheck(helpers.spellcheck) ? helpers.spellcheck : null;
   const proxy = hasValidProxy(helpers.proxy) ? helpers.proxy : null;
+  const mediaTranscode = hasValidMediaTranscode(helpers.mediaTranscode) ? helpers.mediaTranscode : null;
 
   const rawPopout = hasValidPopout(helpers.popout) ? helpers.popout : null;
   const popout = rawPopout ? Object.freeze({
@@ -217,6 +229,7 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
     spellcheck,
     proxy,
     popout,
+    mediaTranscode,
     raw: helpers
   });
 }

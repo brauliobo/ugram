@@ -65,7 +65,8 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'downloads',
       'spellcheck',
       'proxy',
-      'popout'
+      'popout',
+      'mediaTranscode'
     ]);
     expect(Object.keys(helpers.windowControls)).toEqual([
       'platform',
@@ -164,6 +165,12 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'closeAll',
       'list'
     ]);
+    expect(Object.keys(helpers.mediaTranscode)).toEqual([
+      'isAvailable',
+      'createSession',
+      'closeSession',
+      'onRangeRequest'
+    ]);
     expect(helpers.pip.supported).toBe(true);
     expect(helpers.windowControls).toMatchObject({
       platform:       'linux',
@@ -246,6 +253,9 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.popout.openMedia({peerId: -10042, mid: 88, title: 'clip.mp4'});
     await helpers.popout.list();
     await helpers.popout.closeAll();
+    await helpers.mediaTranscode.isAvailable();
+    await helpers.mediaTranscode.createSession({mimeType: 'video/mp4', fileSize: 4096, duration: 12});
+    await helpers.mediaTranscode.closeSession('sess-1');
     helpers.automation.reportTelegramIncoming({peerId: 10, mid: 20});
     helpers.automation.sendTelegramResponse({requestId: 'req-1', ok: true, result: {}});
 
@@ -307,7 +317,10 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-popout-open-chat', {peerId: -10042, threadId: 7, title: 'General'}],
       ['ugram-popout-open-media', {peerId: -10042, mid: 88, title: 'clip.mp4'}],
       ['ugram-popout-list'],
-      ['ugram-popout-close-all']
+      ['ugram-popout-close-all'],
+      ['ugram-media-transcode-available'],
+      ['ugram-media-transcode-create', {mimeType: 'video/mp4', fileSize: 4096, duration: 12}],
+      ['ugram-media-transcode-close', 'sess-1']
     ]);
     expect(sentMessages.slice(-2)).toEqual([
       ['ugram-automation-telegram-incoming', {peerId: 10, mid: 20}],
@@ -367,6 +380,25 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
 
     expect(listeners.get('ugram-downloads-progress').size).toBe(0);
     expect(listeners.get('ugram-downloads-completed').size).toBe(0);
+
+    const transcodeRangeEvents = [];
+    const unsubTranscodeRange = helpers.mediaTranscode.onRangeRequest((payload) => transcodeRangeEvents.push(payload));
+    emit('ugram-media-transcode-range-request', {
+      requestId: 'req-1',
+      sessionId: 'sess-1',
+      start: 0,
+      end: 1023,
+      uploadUrl: 'http://127.0.0.1:45678/chunk/req-1?token=abc'
+    });
+    expect(transcodeRangeEvents).toEqual([{
+      requestId: 'req-1',
+      sessionId: 'sess-1',
+      start: 0,
+      end: 1023,
+      uploadUrl: 'http://127.0.0.1:45678/chunk/req-1?token=abc'
+    }]);
+    unsubTranscodeRange();
+    expect(listeners.get('ugram-media-transcode-range-request').size).toBe(0);
   });
 
   it('reports native macOS controls without enabling the custom shell', () => {

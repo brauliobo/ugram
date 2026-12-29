@@ -7,6 +7,10 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import RangeSelector from '@components/rangeSelector';
 import { observeResize } from '@components/resizeObserver';
+import {
+    getEffectiveMediaCurrentTime,
+    getEffectiveMediaDuration
+} from '@lib/mediaPlayer/parts/codecFallback';
 const MIN_VIDEO_TIMESTAMP_SEGMENT_WIDTH = 7; // -2px padding will be 5px
 class MediaProgressLine extends RangeSelector {
     constructor(options = {}) {
@@ -100,7 +104,8 @@ class MediaProgressLine extends RangeSelector {
                 return value;
             }
             const totalWidth = this.segments[this.segments.length - 1].right;
-            const x = value / this.media.duration * totalWidth;
+            const duration = getEffectiveMediaDuration(this.media);
+            const x = duration ? value / duration * totalWidth : 0;
             for (const segment of this.segments) {
                 if (segment.left - 2 <= x && x <= segment.left + 3) {
                     return segment.time;
@@ -124,7 +129,7 @@ class MediaProgressLine extends RangeSelector {
         }
         this.media = media;
         this.streamable = streamable;
-        if (!media.paused || media.currentTime > 0) {
+        if (!media.paused || getEffectiveMediaCurrentTime(media) > 0) {
             this.onPlay();
         }
         this.setTimestampsClipPath();
@@ -142,7 +147,14 @@ class MediaProgressLine extends RangeSelector {
             onMouseUp: (e) => {
                 var _a, _b;
                 // cancelEvent(e.event);
-                wasPlaying && safePlay(this.media);
+                if (this.media._ugramTranscode && this._pendingTranscodeSeek !== undefined) {
+                    const targetTime = this._pendingTranscodeSeek;
+                    this._pendingTranscodeSeek = undefined;
+                    this.media._ugramTranscode.seekTo(targetTime, { autoplay: wasPlaying });
+                }
+                else {
+                    wasPlaying && safePlay(this.media);
+                }
                 (_b = (_a = this.options) === null || _a === void 0 ? void 0 : _a.onSeekEnd) === null || _b === void 0 ? void 0 : _b.call(_a);
                 this.container.classList.remove('media-progress-line--seeking');
             }
@@ -204,7 +216,7 @@ class MediaProgressLine extends RangeSelector {
             this.clearTimeAndSegment();
             return;
         }
-        const formattedTime = toHHMMSS(x / width * this.media.duration | 0);
+        const formattedTime = toHHMMSS(x / width * getEffectiveMediaDuration(this.media) | 0);
         this.currentTimeElement.textContent = formattedTime;
         if (((_a = this.segments) === null || _a === void 0 ? void 0 : _a.length) > 0) {
             const segment = this.segments.find((segment) => segment.left <= x && x <= segment.right);
@@ -252,7 +264,7 @@ class MediaProgressLine extends RangeSelector {
         if (!(videoTimestamps === null || videoTimestamps === void 0 ? void 0 : videoTimestamps.length) || !this.filledContainer) {
             return [];
         }
-        const duration = this.media.duration;
+        const duration = getEffectiveMediaDuration(this.media);
         if (!duration) {
             return [];
         }
@@ -291,9 +303,19 @@ class MediaProgressLine extends RangeSelector {
     }
     scrub(e) {
         let scrubTime = super.scrub(e, this.snapScrubValue);
+        const duration = getEffectiveMediaDuration(this.media);
         // avoid `ended` when scrubbing to the end
-        if (this.media.duration && scrubTime >= this.media.duration) {
-            scrubTime = this.media.duration - 0.1;
+        if (duration && scrubTime >= duration) {
+            scrubTime = duration - 0.1;
+        }
+        if (this.media._ugramTranscode) {
+            if (this.mousedown) {
+                this._pendingTranscodeSeek = scrubTime;
+            }
+            else {
+                this.media._ugramTranscode.seekTo(scrubTime);
+            }
+            return scrubTime;
         }
         setCurrentTime(this.media, scrubTime);
         return scrubTime;
@@ -315,12 +337,15 @@ class MediaProgressLine extends RangeSelector {
             // console.log('onProgress range:', i, buf.start(i), buf.end(i), this.media);
         }
         // console.log('onProgress correct range:', nearestStart, end, this.media);
-        const percents = this.max ? end / this.max : 0;
+        const effectiveEnd = this.media._ugramTranscode
+            ? (this.media._ugramTranscode.baseTime || 0) + end
+            : end;
+        const percents = this.max ? Math.min(1, effectiveEnd / this.max) : 0;
         this.filledLoad.style.width = (percents * 100) + '%';
         // this.filledLoad.style.transform = 'scaleX(' + percents + ')';
     }
     setSeekMax(duration) {
-        const realDuration = this.media.duration || 0;
+        const realDuration = getEffectiveMediaDuration(this.media);
         if (duration === undefined || realDuration)
             duration = realDuration;
         if (this.max = duration) {
@@ -343,10 +368,11 @@ class MediaProgressLine extends RangeSelector {
         // } else {
         //   currentTime = this.media.currentTime;
         // }
-        const currentTime = this.media.currentTime;
+        const currentTime = getEffectiveMediaCurrentTime(this.media);
+        const duration = getEffectiveMediaDuration(this.media);
         (_b = (_a = this.options).onTimeUpdate) === null || _b === void 0 ? void 0 : _b.call(_a, currentTime);
         super.setProgress(currentTime);
-        this.container.style.setProperty('--progress', currentTime / this.media.duration + '');
+        this.container.style.setProperty('--progress', (duration ? currentTime / duration : 0) + '');
     }
     setListeners() {
         super.setListeners();

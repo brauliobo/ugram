@@ -10,6 +10,9 @@ export function shouldIgnoreVideoError(e) {
     }
     try {
         const target = e.target;
+        if (target?._ugramTranscoding) {
+            return true;
+        }
         const error = target.error;
         if (!error || error.message.includes('URL safety check')) {
             console.warn('will ignore video error', e);

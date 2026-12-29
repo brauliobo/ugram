@@ -12,7 +12,7 @@ const DIST_CSP = [
   'script-src \'self\' \'wasm-unsafe-eval\' blob:',
   'style-src \'self\' \'unsafe-inline\' blob:',
   'img-src \'self\' blob: data: https:',
-  'media-src \'self\' blob: data: https:',
+  'media-src \'self\' blob: data: https: http://127.0.0.1:*',
   'font-src \'self\' data: blob:',
   'worker-src \'self\' blob:',
   'connect-src \'self\' https: wss: ws: blob: data: http://127.0.0.1:* http://localhost:*',

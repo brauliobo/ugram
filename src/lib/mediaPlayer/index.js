@@ -13,6 +13,7 @@ import onMediaLoad from '@helpers/onMediaLoad';
 import safePlay from '@helpers/dom/safePlay';
 import Icon from '@components/icon';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
+import toHHMMSS from '@helpers/string/toHHMMSS';
 import {i18n} from '@lib/langPack';
 import {numberThousandSplitterForWatching} from '@helpers/number/numberThousandSplitter';
 import createCanvasStream from '@helpers/canvas/createCanvasStream';
@@ -26,6 +27,7 @@ import {
 } from '@lib/mediaPlayer/parts/pipTitle';
 import {setupElectronPipSession} from '@lib/mediaPlayer/parts/electronPipSession';
 import {buildControlsHtml, stylePlayerControls} from '@lib/mediaPlayer/parts/playerControls';
+import {getEffectiveMediaDuration} from '@lib/mediaPlayer/parts/codecFallback';
 
 const VIDEO_PIP_FRAME_NAME = 'ugram-video-pip';
 const activeElectronPipRef = {current: null};
@@ -198,7 +200,7 @@ export default class VideoPlayer extends ControlsHover {
         },
         onHover: (value) => {
           if(this.previewParams) {
-            this.preview.controls.setTime(value * this.video.duration);
+            this.preview.controls.setTime(value * getEffectiveMediaDuration(this.video));
             this.preview.controls.setVisible(true);
           }
           this.onTimePreviewToggle?.(true);
@@ -213,7 +215,7 @@ export default class VideoPlayer extends ControlsHover {
       this.progress.setMedia({
         media: video,
         streamable,
-        duration
+        duration: duration || video._ugramTranscode?.duration
       });
       controls.prepend(this.progress.container);
     }
@@ -393,8 +395,25 @@ export default class VideoPlayer extends ControlsHover {
   }
 
   setTimestamp(timestamp) {
-    setCurrentTime(this.video, timestamp);
+    if(this.video._ugramTranscode) {
+      this.video._ugramTranscode.seekTo(timestamp);
+    } else {
+      setCurrentTime(this.video, timestamp);
+    }
     this.togglePlay(true);
+  }
+
+  syncTranscodeDuration() {
+    if(!this.video?._ugramTranscode) {
+      return;
+    }
+    const totalDuration = getEffectiveMediaDuration(this.video);
+    if(totalDuration > 0) {
+      this.progress?.setSeekMax(totalDuration);
+      if(this.timeDuration) {
+        this.timeDuration.textContent = toHHMMSS(Math.round(totalDuration));
+      }
+    }
   }
 
   cleanup() {

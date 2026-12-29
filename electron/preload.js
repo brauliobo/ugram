@@ -103,6 +103,13 @@ const POPOUT_CHANNELS = {
   list:      'ugram-popout-list'
 };
 
+const MEDIA_TRANSCODE_CHANNELS = {
+  isAvailable:   'ugram-media-transcode-available',
+  createSession: 'ugram-media-transcode-create',
+  closeSession:  'ugram-media-transcode-close',
+  rangeRequest:  'ugram-media-transcode-range-request'
+};
+
 const platform = process.platform;
 const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
 const isPopoverView = Array.isArray(process.argv) && process.argv.includes('--ugram-popover');
@@ -260,5 +267,11 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     openMedia: (payload) => ipcRenderer.invoke(POPOUT_CHANNELS.openMedia, payload),
     closeAll:  () => ipcRenderer.invoke(POPOUT_CHANNELS.closeAll),
     list:      () => ipcRenderer.invoke(POPOUT_CHANNELS.list)
+  }),
+  mediaTranscode: Object.freeze({
+    isAvailable:    () => ipcRenderer.invoke(MEDIA_TRANSCODE_CHANNELS.isAvailable),
+    createSession:  (options) => ipcRenderer.invoke(MEDIA_TRANSCODE_CHANNELS.createSession, options),
+    closeSession:   (sessionId) => ipcRenderer.invoke(MEDIA_TRANSCODE_CHANNELS.closeSession, sessionId),
+    onRangeRequest: (listener) => subscribe(MEDIA_TRANSCODE_CHANNELS.rangeRequest, listener)
   })
 });

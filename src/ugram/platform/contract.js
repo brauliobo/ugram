@@ -18,6 +18,7 @@ export const PLATFORM_CAPABILITIES = Object.freeze([
   'spellcheck',
   'proxy',
   'popout',
+  'mediaTranscode',
   'haptics',
   'toast',
   'nativeShare',
@@ -79,6 +80,7 @@ export function createPlatformHost(spec = {}) {
   const spellcheck = asSubsystemOrNull(safeSpec.spellcheck);
   const proxy = asSubsystemOrNull(safeSpec.proxy);
   const popout = asSubsystemOrNull(safeSpec.popout);
+  const mediaTranscode = asSubsystemOrNull(safeSpec.mediaTranscode);
 
   const derivedCapabilities = {
     ...DEFAULT_CAPABILITIES,
@@ -100,6 +102,11 @@ export function createPlatformHost(spec = {}) {
     spellcheck: Boolean(spellcheck),
     proxy: Boolean(proxy),
     popout: Boolean(popout),
+    mediaTranscode: Boolean(
+      mediaTranscode &&
+      typeof mediaTranscode.createSession === 'function' &&
+      typeof mediaTranscode.closeSession === 'function'
+    ),
     haptics: Boolean(shell.haptic),
     toast: Boolean(shell.toast),
     nativeShare: Boolean(shell.share),
@@ -131,7 +138,8 @@ export function createPlatformHost(spec = {}) {
     downloads,
     spellcheck,
     proxy,
-    popout
+    popout,
+    mediaTranscode
   };
 
   if(safeSpec.raw !== undefined) {

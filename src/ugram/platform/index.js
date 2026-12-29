@@ -115,6 +115,10 @@ export function getPlatformPopout(win) {
   return getPlatformHost(win).popout;
 }
 
+export function getPlatformMediaTranscode(win) {
+  return getPlatformHost(win).mediaTranscode;
+}
+
 export {
   DEFAULT_CAPABILITIES,
   PLATFORM_CAPABILITIES,

@@ -21,6 +21,10 @@ import {createPlaybackRateButton} from '@lib/mediaPlayer/playbackRateButton';
 import {createSpeedDragHandler} from '@lib/mediaPlayer/speedDragHandler';
 import {isElectronPipSupported} from '@lib/mediaPlayer/parts/pipTitle';
 import {createSubtitlesButton, createSubtitlesController} from '@lib/mediaPlayer/parts/subtitles';
+import {
+  getEffectiveMediaCurrentTime,
+  getEffectiveMediaDuration
+} from '@lib/mediaPlayer/parts/codecFallback';
 
 export const VIDEO_FRAME_STEP_SECONDS = 1 / 30;
 const FRAME_STEP_OSD_DURATION_MS = 900;
@@ -88,12 +92,17 @@ export function stepVideoFrame(player, direction) {
     return false;
   }
   const step = direction >= 0 ? VIDEO_FRAME_STEP_SECONDS : -VIDEO_FRAME_STEP_SECONDS;
-  const current = Number.isFinite(video.currentTime) ? video.currentTime : 0;
-  const maxTime = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
+  const current = getEffectiveMediaCurrentTime(video);
+  const effectiveDuration = getEffectiveMediaDuration(video);
+  const maxTime = effectiveDuration > 0 ? effectiveDuration : Infinity;
   const nextTime = clamp(current + step, 0, maxTime);
-  setCurrentTime(video, nextTime);
+  if(video._ugramTranscode) {
+    video._ugramTranscode.seekTo(nextTime);
+  } else {
+    setCurrentTime(video, nextTime);
+  }
   if(player.timeElapsed) {
-    player.timeElapsed.textContent = toHHMMSS(video.currentTime | 0);
+    player.timeElapsed.textContent = toHHMMSS(getEffectiveMediaCurrentTime(video) | 0);
   }
   showFrameStepOsd(player, direction >= 0 ? '+1 frame' : '-1 frame');
   return true;
@@ -281,7 +290,7 @@ export function stylePlayerControls(player, initDuration) {
           console.warn('video: fixing missing play event');
           simulateEvent(video, 'play');
         }
-        timeElapsed.textContent = toHHMMSS(video.currentTime | 0);
+        timeElapsed.textContent = toHHMMSS(getEffectiveMediaCurrentTime(video) | 0);
       });
     }
     const onPlay = () => {
@@ -321,11 +330,15 @@ export function stylePlayerControls(player, initDuration) {
     onPauseCallbacks.forEach((cb) => cb());
   });
   if(timeDuration) {
-    if(video.duration || initDuration) {
-      timeDuration.textContent = toHHMMSS(Math.round(video.duration || initDuration));
+    const initialDuration = getEffectiveMediaDuration(video) || initDuration;
+    if(initialDuration) {
+      timeDuration.textContent = toHHMMSS(Math.round(initialDuration));
     } else {
       onMediaLoad(video).then(() => {
-        timeDuration.textContent = toHHMMSS(Math.round(video.duration));
+        const loadedDuration = getEffectiveMediaDuration(video) || initDuration;
+        if(loadedDuration) {
+          timeDuration.textContent = toHHMMSS(Math.round(loadedDuration));
+        }
       });
     }
   }

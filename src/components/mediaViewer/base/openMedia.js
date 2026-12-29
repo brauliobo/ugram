@@ -1,6 +1,7 @@
 import mediaSizes from '@helpers/mediaSizes';
 import {IS_MOBILE, IS_MOBILE_SAFARI} from '@environment/userAgent';
 import VideoPlayer, {resolveVideoPipTitle} from '@lib/mediaPlayer';
+import {attachVideoCodecFallback} from '@lib/mediaPlayer/parts/codecFallback';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appNavigationController from '@components/appNavigationController';
 import renderImageFromUrl, {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
@@ -470,11 +471,14 @@ export async function openMediaBase(viewer, {
             return;
           }
           const url = (await getCacheContext()).url;
-          mover.middlewareHelper.get().onClean(pinObjectURL(url));
-          const onError = (e) => {
-            if(shouldIgnoreVideoError(e) || isLiveStream) {
+          const moverMiddleware = mover.middlewareHelper.get();
+          moverMiddleware.onClean(pinObjectURL(url));
+          let showedUnsupportedToast = false;
+          const showUnsupportedToast = () => {
+            if(showedUnsupportedToast) {
               return;
             }
+            showedUnsupportedToast = true;
             toastNew({
               langPackKey: IS_MOBILE ? 'Video.Unsupported.Mobile' : 'Video.Unsupported.Desktop'
             });
@@ -483,6 +487,26 @@ export async function openMediaBase(viewer, {
               viewer.log.error('Error ' + error.code + '; details: ' + error.message);
             }
             preloader?.detach();
+          };
+          if(isVideo && !isLiveStream) {
+            attachVideoCodecFallback({
+              video,
+              sourceUrl: url,
+              mimeType: media.mime_type,
+              fileSize: media.size,
+              duration: media.duration,
+              middleware: moverMiddleware,
+              onTranscodeActive: () => {
+                viewer.videoPlayer?.syncTranscodeDuration?.();
+              },
+              onFallbackFailed: showUnsupportedToast
+            });
+          }
+          const onError = (e) => {
+            if(shouldIgnoreVideoError(e) || isLiveStream || video._ugramTranscoding) {
+              return;
+            }
+            showUnsupportedToast();
           };
           const onMediaLoadPromise = onMediaLoad(video);
           if(!isLiveStream) {

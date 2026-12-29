@@ -36,6 +36,7 @@ const {createShareBridge} = require('./shareBridge');
 const {createSpellcheckManager} = require('./spellcheck');
 const {startDistServer} = require('./distServer');
 const {createTrayManager, resolveIconPath} = require('./trayManager');
+const {createVideoTranscoder} = require('./videoTranscoder');
 const {createWindowStateManager, WINDOW_STATE_FILENAME} = require('./windowState');
 const {
   APP_TITLE,
@@ -106,6 +107,7 @@ let currentNativeDownloads = null;
 let currentSpellcheck = null;
 let currentProxyManager = null;
 let currentPopoutWindows = null;
+let currentVideoTranscoder = null;
 let currentWindowIconPath = null;
 let devControl = null;
 let devControlTransition = null;
@@ -576,6 +578,9 @@ app.whenReady().then(async() => {
     openExternal: routeOrOpenExternal
   });
 
+  currentVideoTranscoder?.destroy();
+  currentVideoTranscoder = createVideoTranscoder({ipcMain});
+
   ipcMain.on('ugram-open-external', (_event, url) => {
     routeOrOpenExternal(url);
   });
@@ -624,6 +629,8 @@ app.whenReady().then(async() => {
 }
 
 app.on('before-quit', () => {
+  currentVideoTranscoder?.destroy();
+  currentVideoTranscoder = null;
   currentPopoutWindows?.destroy();
   currentPopoutWindows = null;
   currentNativeDownloads?.destroy();
