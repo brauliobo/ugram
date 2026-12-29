@@ -1,15 +1,56 @@
 const {randomBytes, timingSafeEqual} = require('node:crypto');
 const http                             = require('node:http');
-const {chmod, mkdir, rename, rm, writeFile} = require('node:fs/promises');
-const {rmSync}                          = require('node:fs');
+const {chmod, mkdir, rename, rm, stat, writeFile} = require('node:fs/promises');
+const {createReadStream, createWriteStream, rmSync} = require('node:fs');
 const path                             = require('node:path');
 
-const CONTROL_HOST        = '127.0.0.1';
-const CONTROL_PATH        = '/control';
-const MAX_CONTROL_PAYLOAD = 8 * 1024 * 1024;
-const WEB_SOCKET_OPEN     = 1;
+const CONTROL_HOST             = '127.0.0.1';
+const CONTROL_PATH             = '/control';
+const CONTROL_FILE_PREFIX      = '/control/file/';
+const CONTROL_UPLOAD_PREFIX    = '/control/upload/';
+const MAX_CONTROL_PAYLOAD      = 8 * 1024 * 1024;
+const DEFAULT_STAGED_TTL_MS    = 120 * 1000;
+const MAX_STAGED_TTL_MS        = 10 * 60 * 1000;
+const WEB_SOCKET_OPEN          = 1;
 const PACKAGED_METADATA_FILENAME = 'ugram-dev-control.json';
 const DEV_CONTROL_FLAGS = new Set(['--dev-control', '--ugram-dev-control']);
+
+const STAGED_MIME_TYPES = {
+  '.apk':  'application/vnd.android.package-archive',
+  '.avif': 'image/avif',
+  '.csv':  'text/csv; charset=utf-8',
+  '.gif':  'image/gif',
+  '.gz':   'application/gzip',
+  '.html': 'text/html; charset=utf-8',
+  '.jpeg': 'image/jpeg',
+  '.jpg':  'image/jpeg',
+  '.json': 'application/json; charset=utf-8',
+  '.m4a':  'audio/mp4',
+  '.md':   'text/markdown; charset=utf-8',
+  '.mkv':  'video/x-matroska',
+  '.mov':  'video/quicktime',
+  '.mp3':  'audio/mpeg',
+  '.mp4':  'video/mp4',
+  '.ogg':  'audio/ogg',
+  '.opus': 'audio/opus',
+  '.pdf':  'application/pdf',
+  '.png':  'image/png',
+  '.svg':  'image/svg+xml',
+  '.tar':  'application/x-tar',
+  '.txt':  'text/plain; charset=utf-8',
+  '.wav':  'audio/wav',
+  '.webm': 'video/webm',
+  '.webp': 'image/webp',
+  '.zip':  'application/zip'
+};
+
+function guessStagedMimeType(filePath) {
+  return STAGED_MIME_TYPES[path.extname(String(filePath || '')).toLowerCase()] || 'application/octet-stream';
+}
+
+function sanitizeHeaderFileName(fileName) {
+  return String(fileName || 'file').replace(/["\\\r\n]/g, '_');
+}
 
 const HOT_RELOADABLE_MODULES = [
   './multimodalConstants',
@@ -108,8 +149,11 @@ function normalizeControlContext(getWindowOrContext, attachedDebuggers) {
       getWindow:         getWindowOrContext,
       getMultimodal:     () => null,
       getBridge:         () => null,
+      getAutomation:     () => null,
       getTray:           () => null,
       getApp:            () => null,
+      stageFile:         null,
+      stageUpload:       null,
       attachedDebuggers: attachedDebuggers || new Set(),
       rootDir:           path.resolve(__dirname, '..'),
       reloadHandlers
@@ -204,6 +248,89 @@ async function startDevControl(options) {
   const token             = randomBytes(32).toString('base64url');
   const attachedDebuggers = new Set();
   const sockets           = new Set();
+  const stagedFiles       = new Map();
+  const stagedUploads     = new Map();
+  let serverPort          = 0;
+
+  function pruneExpiredStaged(map) {
+    const now = Date.now();
+    for(const [entryToken, entry] of map.entries()) {
+      if(entry.expiresAt <= now) {
+        map.delete(entryToken);
+      }
+    }
+  }
+
+  async function stageFile({filePath, name, mime, ttlMs = DEFAULT_STAGED_TTL_MS} = {}) {
+    if(typeof filePath !== 'string' || !filePath.trim()) {
+      throw new Error('file.stage requires a non-empty file path');
+    }
+
+    pruneExpiredStaged(stagedFiles);
+    const resolvedPath = path.resolve(filePath.trim());
+    const fileStats = await stat(resolvedPath);
+    if(!fileStats.isFile()) {
+      throw new Error(`Staged path is not a regular file: ${resolvedPath}`);
+    }
+
+    const fileName = typeof name === 'string' && name.trim()
+      ? path.basename(name.trim())
+      : path.basename(resolvedPath);
+    const resolvedMime = typeof mime === 'string' && mime.trim()
+      ? mime.trim()
+      : guessStagedMimeType(fileName);
+    const numericTtl = Number(ttlMs);
+    const ttl = Number.isFinite(numericTtl) && numericTtl >= 1000
+      ? Math.min(Math.round(numericTtl), MAX_STAGED_TTL_MS)
+      : DEFAULT_STAGED_TTL_MS;
+    const expiresAt = Date.now() + ttl;
+    const fileToken = randomBytes(32).toString('base64url');
+
+    stagedFiles.set(fileToken, {
+      filePath: resolvedPath,
+      fileName,
+      mime:     resolvedMime,
+      size:     fileStats.size,
+      expiresAt
+    });
+
+    return {
+      url:  `http://${CONTROL_HOST}:${serverPort}${CONTROL_FILE_PREFIX}${fileToken}`,
+      name: fileName,
+      mime: resolvedMime,
+      size: fileStats.size,
+      expiresAt
+    };
+  }
+
+  async function stageUpload({filePath, ttlMs = DEFAULT_STAGED_TTL_MS} = {}) {
+    if(typeof filePath !== 'string' || !filePath.trim()) {
+      throw new Error('file.stageUpload requires a non-empty destination path');
+    }
+
+    pruneExpiredStaged(stagedUploads);
+    const resolvedPath = path.resolve(filePath.trim());
+    await mkdir(path.dirname(resolvedPath), {recursive: true});
+
+    const numericTtl = Number(ttlMs);
+    const ttl = Number.isFinite(numericTtl) && numericTtl >= 1000
+      ? Math.min(Math.round(numericTtl), MAX_STAGED_TTL_MS)
+      : DEFAULT_STAGED_TTL_MS;
+    const expiresAt = Date.now() + ttl;
+    const uploadToken = randomBytes(32).toString('base64url');
+
+    stagedUploads.set(uploadToken, {
+      filePath: resolvedPath,
+      expiresAt
+    });
+
+    return {
+      url:  `http://${CONTROL_HOST}:${serverPort}${CONTROL_UPLOAD_PREFIX}${uploadToken}`,
+      path: resolvedPath,
+      expiresAt
+    };
+  }
+
   const WebSocketServerConstructor = options.WebSocketServer !== undefined
     ? options.WebSocketServer
     : loadOptionalWebSocketServer();
@@ -215,8 +342,11 @@ async function startDevControl(options) {
     getWindow:         options.getWindow,
     getMultimodal:     options.getMultimodal || (() => options.multimodal || null),
     getBridge:         options.getBridge || (() => options.bridge || null),
+    getAutomation:     options.getAutomation || (() => options.automation || null),
     getTray:           options.getTray || (() => options.tray || null),
     getApp:            options.getApp || (() => options.app || null),
+    stageFile,
+    stageUpload,
     attachedDebuggers,
     rootDir:           options.rootDir || path.resolve(__dirname, '..'),
     screenshotsDir:    options.screenshotsDir || null,
@@ -230,6 +360,104 @@ async function startDevControl(options) {
       url = new URL(request.url, `http://${CONTROL_HOST}`);
     } catch(error) {
       response.writeHead(400).end();
+      return;
+    }
+
+    if(url.pathname.startsWith(CONTROL_FILE_PREFIX)) {
+      const corsHeaders = {
+        'Access-Control-Allow-Origin':  '*',
+        'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Cache-Control':                'no-store'
+      };
+      if(request.method === 'OPTIONS') {
+        response.writeHead(204, corsHeaders).end();
+        return;
+      }
+      if(request.method !== 'GET' && request.method !== 'HEAD') {
+        response.writeHead(405, {...corsHeaders, Allow: 'GET, HEAD, OPTIONS'}).end();
+        return;
+      }
+      pruneExpiredStaged(stagedFiles);
+      const fileToken = url.pathname.slice(CONTROL_FILE_PREFIX.length);
+      const entry = fileToken ? stagedFiles.get(fileToken) : null;
+      if(!entry || entry.expiresAt <= Date.now()) {
+        if(fileToken) stagedFiles.delete(fileToken);
+        response.writeHead(404, corsHeaders).end();
+        return;
+      }
+
+      response.writeHead(200, {
+        ...corsHeaders,
+        'Content-Type':        entry.mime,
+        'Content-Length':      entry.size,
+        'Content-Disposition': `attachment; filename="${sanitizeHeaderFileName(entry.fileName)}"`
+      });
+
+      if(request.method === 'HEAD') {
+        response.end();
+        return;
+      }
+
+      const stream = createReadStream(entry.filePath);
+      stream.on('error', () => {
+        if(!response.headersSent) {
+          response.writeHead(500, corsHeaders).end();
+        } else {
+          response.destroy();
+        }
+      });
+      stream.pipe(response);
+      return;
+    }
+
+    if(url.pathname.startsWith(CONTROL_UPLOAD_PREFIX)) {
+      const corsHeaders = {
+        'Access-Control-Allow-Origin':  '*',
+        'Access-Control-Allow-Methods': 'PUT, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Cache-Control':                'no-store'
+      };
+      if(request.method === 'OPTIONS') {
+        response.writeHead(204, corsHeaders).end();
+        return;
+      }
+      if(request.method !== 'PUT') {
+        response.writeHead(405, {...corsHeaders, Allow: 'PUT, OPTIONS'}).end();
+        return;
+      }
+      pruneExpiredStaged(stagedUploads);
+      const uploadToken = url.pathname.slice(CONTROL_UPLOAD_PREFIX.length);
+      const entry = uploadToken ? stagedUploads.get(uploadToken) : null;
+      if(!entry || entry.expiresAt <= Date.now()) {
+        if(uploadToken) stagedUploads.delete(uploadToken);
+        response.writeHead(404, corsHeaders).end();
+        return;
+      }
+      stagedUploads.delete(uploadToken);
+
+      try {
+        await mkdir(path.dirname(entry.filePath), {recursive: true});
+        let bytesWritten = 0;
+        await new Promise((resolve, reject) => {
+          const out = createWriteStream(entry.filePath);
+          request.on('data', (chunk) => {
+            bytesWritten += chunk.length;
+          });
+          request.on('error', reject);
+          out.on('error', reject);
+          out.on('finish', resolve);
+          request.pipe(out);
+        });
+        response.writeHead(200, {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8'
+        }).end(JSON.stringify({path: entry.filePath, size: bytesWritten}));
+      } catch(error) {
+        response.writeHead(500, {
+          ...corsHeaders,
+          'Content-Type': 'application/json; charset=utf-8'
+        }).end(JSON.stringify({error: error.message}));
+      }
       return;
     }
 
@@ -347,6 +575,7 @@ async function startDevControl(options) {
   });
 
   const port = server.address().port;
+  serverPort = port;
   const metadata = {
     host:      CONTROL_HOST,
     path:      CONTROL_PATH,
@@ -381,6 +610,8 @@ async function startDevControl(options) {
       }
 
       closed = true;
+      stagedFiles.clear();
+      stagedUploads.clear();
       process.removeListener('exit', removeMetadataOnExit);
       for(const socket of sockets) socket.close(1001, 'Development control stopped');
       for(const debuggerApi of attachedDebuggers) {
@@ -397,9 +628,12 @@ async function startDevControl(options) {
 }
 
 module.exports = {
+  CONTROL_FILE_PREFIX,
   CONTROL_HOST,
   CONTROL_PATH,
+  CONTROL_UPLOAD_PREFIX,
   dispatchControlMessage,
+  guessStagedMimeType,
   hasDevControlFlag,
   isDevControlEnabled,
   MAX_CONTROL_PAYLOAD,

@@ -1144,7 +1144,8 @@ html.ugram-ux-streamer {
   pointer-events: auto;
 }
 
-.time-ugram-history-edited {
+.time-ugram-history-edited,
+.time-ugram-history-deleted {
   cursor: pointer;
 
   &:hover {

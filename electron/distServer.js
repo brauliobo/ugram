@@ -15,7 +15,7 @@ const DIST_CSP = [
   'media-src \'self\' blob: data: https:',
   'font-src \'self\' data: blob:',
   'worker-src \'self\' blob:',
-  'connect-src \'self\' https: wss: ws: blob: data:',
+  'connect-src \'self\' https: wss: ws: blob: data: http://127.0.0.1:* http://localhost:*',
   'frame-src \'self\' https: blob: data:'
 ].join('; ');
 

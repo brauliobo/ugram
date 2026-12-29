@@ -229,6 +229,8 @@ const lang = {
     'Chat.Input.Attach.CancelLoading': 'Cancel attachment loading',
     'Chat.Input.Record.Voice': 'Voice Message',
     'Chat.Input.Record.Video': 'Video Message',
+    'Chat.Input.Record.VoiceTip': 'Hold to record audio. Click to switch to video.',
+    'Chat.Input.Record.VideoTip': 'Hold to record video. Click to switch to audio.',
     'Chat.Input.Record.VideoLimitReached': 'Maximum video message length reached',
     'Chat.Subscribe': 'SUBSCRIBE',
     'Chat.Selection.LimitToast': 'Max selection count reached.',

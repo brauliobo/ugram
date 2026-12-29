@@ -428,10 +428,9 @@ class ChatInput {
                 }
             }
             else {
-                // Empty input + not recording: LMB starts recording in the active media
-                // type. Switching voice ↔ video is done via the button's context menu
-                // (right-click / long-press), not by clicking.
-                this.recordingController.startActive();
+                // Empty input + not recording: match tdesktop — short click toggles
+                // voice ↔ round video (with tip toast), hold starts recording.
+                this.recordingController.toggleOrStartRecording();
             }
         };
         this.onHelperCancel = async(e, force) => {

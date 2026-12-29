@@ -267,7 +267,12 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
     expect(bubble.classList.contains('has-ugram-deletion')).toBe(true);
     expect(bubble.classList.contains('has-ugram-history')).toBe(true);
     expect(timeSpan.querySelectorAll(':scope > .time-ugram-history')).toHaveLength(1);
-    expect(timeSpan.querySelector(':scope > .time-ugram-history').textContent).toBe('deleted');
+    const deletedBadge = timeSpan.querySelector(':scope > .time-ugram-history');
+    expect(deletedBadge.classList.contains('time-ugram-history-deleted')).toBe(true);
+    expect(deletedBadge.querySelector('.time-ugram-history-icon')).toBeTruthy();
+    expect(deletedBadge.dataset.ugramDeleted).toBe('1');
+    expect(deletedBadge.title).toContain('Deleted');
+    expect(deletedBadge.textContent).not.toContain('deleted');
     expect(timeInner.querySelectorAll(':scope > .time-ugram-history')).toHaveLength(1);
 
     // Also test async decorateUgramHistoryBadge on restored bubble
@@ -289,7 +294,7 @@ describe('ugram AyuGram parity — deletion preservation & reload durability', (
 
     expect(restoredBubble.classList.contains('is-ugram-deleted')).toBe(true);
     expect(restoredBubble.classList.contains('has-ugram-deletion')).toBe(true);
-    expect(restoredTimeSpan.querySelector('.time-ugram-history')?.textContent).toBe('deleted');
+    expect(restoredTimeSpan.querySelector('.time-ugram-history-deleted .time-ugram-history-icon')).toBeTruthy();
   });
 });
 

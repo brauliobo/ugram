@@ -798,14 +798,25 @@ export default class ChatRecording {
             !!this.recorder &&
             !!this.videoRecorder;
     }
+    toggleOrStartRecording() {
+        if(this.canSwitchRecordingMode()) {
+            const nextType = this.getActiveRecordingMediaType() === 'video' ? 'voice' : 'video';
+            this.setRecordingMediaType(nextType);
+            toastNew({
+                langPackKey: nextType === 'video' ? 'Chat.Input.Record.VideoTip' : 'Chat.Input.Record.VoiceTip'
+            });
+            return;
+        }
+        this.startActive();
+    }
     setRecordingMediaType(type) {
         this.input.chat.setAppSettings('recordingMediaType', type);
         this.input.updateSendBtn();
     }
     setupRecordingModeMenu() {
-        if (!this.recorder || !this.videoRecorder)
+        if(!this.recorder || !this.videoRecorder)
             return; // nothing to switch between
-        const contextMenu = createContextMenu({
+        createContextMenu({
             buttons: [{
                     icon: 'microphone',
                     text: 'Chat.Input.Record.Voice',
@@ -820,31 +831,35 @@ export default class ChatRecording {
             listenTo: this.input.btnSend,
             listenerSetter: this.input.listenerSetter
         });
-        // Desktop: hold the left mouse button on the record button (~400ms) to open
-        // the same switch menu — more discoverable than the right-click. Touch
-        // devices already get this via attachContextMenuListener (long-press →
-        // contextmenu) inside createContextMenu, so this is mouse-only.
-        if (!IS_TOUCH_SUPPORTED) {
-            let pressTimer;
-            const clearPressTimer = () => {
-                if (pressTimer) {
-                    clearTimeout(pressTimer);
-                    pressTimer = 0;
-                }
-            };
-            this.input.listenerSetter.add(this.input.btnSend)('mousedown', (e) => {
-                this.recordModeLongPressed = false; // clear any stale flag from an aborted press
-                if (e.button !== 0 || !this.canSwitchRecordingMode())
-                    return; // left button, idle record state
-                clearPressTimer();
-                pressTimer = window.setTimeout(() => {
-                    pressTimer = 0;
-                    this.recordModeLongPressed = true; // suppress the release click (see onBtnSendClick)
-                    contextMenu.open(e);
-                }, 400);
-            });
-            this.input.listenerSetter.add(this.input.btnSend)('mouseup', clearPressTimer);
-            this.input.listenerSetter.add(this.input.btnSend)('mouseleave', clearPressTimer);
+        // Match tdesktop (history_view_compose_controls.cpp): a short click toggles
+        // voice ↔ round video and shows the tip toast, while holding (>= 220ms)
+        // immediately starts recording in the active media type.
+        let holdTimer = 0;
+        const clearHoldTimer = () => {
+            if(holdTimer) {
+                clearTimeout(holdTimer);
+                holdTimer = 0;
+            }
+        };
+        const onPressStart = (e) => {
+            this.recordModeLongPressed = false;
+            if((e.type === 'mousedown' && e.button !== 0) || !this.canSwitchRecordingMode())
+                return;
+            clearHoldTimer();
+            holdTimer = window.setTimeout(() => {
+                holdTimer = 0;
+                this.recordModeLongPressed = true;
+                this.startActive();
+            }, 220);
+        };
+        if(!IS_TOUCH_SUPPORTED) {
+            this.input.listenerSetter.add(this.input.btnSend)('mousedown', onPressStart);
+            this.input.listenerSetter.add(this.input.btnSend)('mouseup', clearHoldTimer);
+            this.input.listenerSetter.add(this.input.btnSend)('mouseleave', clearHoldTimer);
+        } else {
+            this.input.listenerSetter.add(this.input.btnSend)('touchstart', onPressStart, {passive: true});
+            this.input.listenerSetter.add(this.input.btnSend)('touchend', clearHoldTimer, {passive: true});
+            this.input.listenerSetter.add(this.input.btnSend)('touchcancel', clearHoldTimer, {passive: true});
         }
     }
     // The recording mode shown on the button. Locked to the active session's

@@ -8,6 +8,7 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n, join} from '@lib/langPack';
 import {useAppConfig, useIsFrozen} from '@stores/appState';
+import {appSettings} from '@stores/appSettings';
 import ChatInput from '@components/chat/input';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SendMenu from '@components/chat/sendContextMenu';
@@ -68,9 +69,17 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
 
   let canCopyLink = false;
   let messageCount = 0;
+  let hasCaptions = false;
   if(peerIdMids) {
     for(const fromPeerId in peerIdMids) {
-      messageCount += peerIdMids[fromPeerId].length;
+      const mids = peerIdMids[fromPeerId];
+      messageCount += mids.length;
+      for(const mid of mids) {
+        const msg = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId.toPeerId(), mid);
+        if(msg?.media && msg?.message) {
+          hasCaptions = true;
+        }
+      }
     }
     const fromPeerIdStr = Object.keys(peerIdMids)[0];
     const fromPeerId = fromPeerIdStr.toPeerId();
@@ -78,6 +87,9 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const firstMessage = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
     canCopyLink = !!firstMessage?.pFlags?.post;
   }
+  const defaultForwardMode = appSettings.ugram?.messageTools?.forwardMode || 'default';
+  const initialDropCaptions = defaultForwardMode === 'dropCaptions';
+  const initialDropAuthor = initialDropCaptions || defaultForwardMode === 'hideSender';
 
   const {message_length_max: MAX_MESSAGE_LENGTH} = await rootScope.managers.apiManager.getConfig();
   const sendMenuMiddleware = getMiddleware();
@@ -127,6 +139,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         scheduleRepeatPeriod: scheduleRepeatPeriod || undefined
       },
       forwarding: peerIdMids,
+      forwardParams: footerController.getForwardParams(),
       slowModeParams: {
         peerId,
         element: btnRef,
@@ -256,8 +269,12 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     canCopyLink,
     copyLink: handleCopyLink,
     getStarsAmountByPeer: () => handle?.selector?.starsAmountByPeer,
+    hasCaptions,
+    initialDropAuthor,
+    initialDropCaptions,
     maxMessageLength: MAX_MESSAGE_LENGTH,
     messageCount,
+    showForwardOptions: Boolean(peerIdMids),
     send: () => {
       resetSendOptions();
       finalizingThroughButton = true;

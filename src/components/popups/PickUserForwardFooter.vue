@@ -39,6 +39,14 @@ function updateMessageLength() {
   props.controller.setMessageLength(trimmed ? value.length : 0);
 }
 
+function toggleHideSender() {
+  props.controller.setDropAuthor?.(!snapshot.value.dropAuthor);
+}
+
+function toggleHideCaption() {
+  props.controller.setDropCaptions?.(!snapshot.value.dropCaptions);
+}
+
 onMounted(async() => {
   configureInput();
   await nextTick();
@@ -61,11 +69,32 @@ onBeforeUnmount(() => {
       @click="controller.copyLink()"
     ) {{ i18n.t('CopyShareLink') }}
   .popup-forward-footer-item(v-show="snapshot.mode !== 'copy-link'")
+    .popup-forward-options(v-if="snapshot.showForwardOptions")
+      button.popup-forward-option-pill(
+        type="button"
+        data-testid="forward-option-hide-sender"
+        :class="{'is-active': snapshot.dropAuthor}"
+        :aria-pressed="snapshot.dropAuthor ? 'true' : 'false'"
+        @click="toggleHideSender"
+      )
+        span.tgico.popup-forward-option-check(aria-hidden="true") {{ getIconContent(snapshot.dropAuthor ? 'check' : 'user') }}
+        span {{ i18n.t('Ugram.MessageTools.Forward.HideSender') }}
+      button.popup-forward-option-pill(
+        v-if="snapshot.hasCaptions"
+        type="button"
+        data-testid="forward-option-hide-caption"
+        :class="{'is-active': snapshot.dropCaptions}"
+        :aria-pressed="snapshot.dropCaptions ? 'true' : 'false'"
+        @click="toggleHideCaption"
+      )
+        span.tgico.popup-forward-option-check(aria-hidden="true") {{ getIconContent(snapshot.dropCaptions ? 'check' : 'hide') }}
+        span {{ i18n.t('Chat.Alert.Forward.Action.HideCaption', [1]) }}
     .simple-message-input-container
       .input-message-container.simple-message-input-inputs(ref="inputs")
       button.btn-primary.btn-color-primary.simple-message-input-confirm(
         ref="sendButton"
         type="button"
+        :class="{'has-stars': !!snapshot.totalStars}"
         :aria-label="i18n.t('Send')"
         :disabled="snapshot.mode !== 'send'"
         @click="controller.send()"

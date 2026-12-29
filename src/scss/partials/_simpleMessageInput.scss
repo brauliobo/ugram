@@ -5,8 +5,10 @@
     --height: var(--ds-space-12);
     --max-height: var(--ds-size-136);
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-1) var(--ds-space-1-5) var(--ds-space-1) var(--ds-space-3);
     margin: var(--section-padding-bottom) var(--section-padding-inline);
     border-radius: $section-rounded-border-radius;
     background-color: var(--surface-color);
@@ -16,32 +18,17 @@
     flex: 0 0 auto;
     overflow: hidden;
     box-shadow: var(--section-box-shadow);
-
-    // &:before {
-    //   content: " ";
-    //   position: absolute;
-    //   height: 1px;
-    //   top: 0;
-    //   left: 0;
-    //   right: 0;
-    //   background-color: var(--border-color);
-    //   opacity: 0;
-
-    //   @include animation-level(2) {
-    //     transition: opacity var(--transition-standard-in);
-    //   }
-    // }
-
-    // &.has-border-top:before {
-    //   opacity: 1;
-    // }
   }
 
   &-inputs {
-    --imc-padding-inline-start: var(--ds-space-0-5);
-    --imc-padding-inline-end: var(--ds-space-0-5);
-    min-height: inherit;
+    --imc-padding-inline-start: 0;
+    --imc-padding-inline-end: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--ds-space-10);
     max-height: inherit;
+    display: flex;
+    align-items: center;
   }
 
   &-input {
@@ -52,18 +39,24 @@
 
   &-confirm {
     flex: 0 0 auto;
-    width: auto;
-    min-width: var(--ds-size-68);
-    padding: 0 var(--ds-space-2);
-    height: var(--ds-space-10-5);
-    line-height: var(--ds-leading-display);
+    align-self: flex-end;
+    width: var(--ds-space-10);
+    min-width: var(--ds-space-10);
+    height: var(--ds-space-10);
+    padding: 0;
+    line-height: var(--ds-leading-none);
     text-transform: uppercase;
-    margin: 0 var(--ds-space-0-5) var(--ds-space-0-5) 0;
+    margin: 0;
     overflow: unset;
-    border-radius: inherit;
-    display: flex;
+    border-radius: var(--ds-radius-pill);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+
+    &.has-stars {
+      width: auto;
+      padding: 0 var(--ds-space-3);
+    }
 
     &-content {
       display: grid;
@@ -72,12 +65,19 @@
 
       &-item {
         grid-area: 1 / 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
     }
 
     &-icon {
-      font-size: var(--ds-text-3xl);
-      margin-inline-start: calc(var(--ds-space-0-5) * -1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--ds-text-2xl);
+      line-height: var(--ds-leading-none);
+      margin-inline-start: var(--ds-space-0-5);
     }
 
     &-inner {

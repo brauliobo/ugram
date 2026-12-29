@@ -282,6 +282,7 @@ function runWindowCommand(window, method, params) {
     'window.maximize':       () => window.maximize(),
     'window.minimize':       () => window.minimize(),
     'window.restore':        () => window.restore(),
+    'window.show':           () => window.show?.(),
     'window.toggleMaximize': () => window.isMaximized() ? window.unmaximize() : window.maximize(),
     'window.unmaximize':     () => window.unmaximize()
   };
@@ -417,6 +418,82 @@ function requireTray(tray) {
   return tray;
 }
 
+function requireAutomation(automation) {
+  if(!automation) {
+    throw new Error('Automation engine is not available');
+  }
+
+  return automation;
+}
+
+async function waitForWebContentsReady(webContents, timeoutMs = 15000) {
+  if(!webContents || typeof webContents.isLoading !== 'function' || !webContents.isLoading()) {
+    return {
+      ready:   true,
+      loading: false,
+      url:     webContents?.getURL?.() || '',
+      title:   webContents?.getTitle?.() || ''
+    };
+  }
+
+  const numericTimeout = Number(timeoutMs);
+  const clampedTimeout = Number.isFinite(numericTimeout) && numericTimeout >= 100
+    ? Math.min(Math.round(numericTimeout), 60000)
+    : 15000;
+
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      webContents.removeListener?.('did-finish-load', onDone);
+      webContents.removeListener?.('did-stop-loading', onDone);
+      webContents.removeListener?.('did-fail-load', onFail);
+    };
+    const onDone = () => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      resolve();
+    };
+    const onFail = (_event, errorCode, errorDescription) => {
+      if(settled) {
+        return;
+      }
+      // -3 is ERR_ABORTED (common on SPA redirects)
+      if(errorCode === -3) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      reject(new Error(`View failed to load: ${errorDescription || errorCode}`));
+    };
+    const timer = setTimeout(() => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      resolve();
+    }, clampedTimeout);
+
+    webContents.once?.('did-finish-load', onDone);
+    webContents.once?.('did-stop-loading', onDone);
+    webContents.once?.('did-fail-load', onFail);
+    if(!webContents.isLoading()) {
+      onDone();
+    }
+  });
+
+  return {
+    ready:   !webContents.isLoading?.(),
+    loading: Boolean(webContents.isLoading?.()),
+    url:     webContents.getURL?.() || '',
+    title:   webContents.getTitle?.() || ''
+  };
+}
+
 async function runViewCommand(window, multimodal, method, params, rootDir, screenshotsDir = null) {
   if(method === 'view.screenshot') {
     return await captureViewScreenshot(window, multimodal, params, rootDir, screenshotsDir);
@@ -533,6 +610,12 @@ async function runViewCommand(window, multimodal, method, params, rootDir, scree
     return {target: 'telegram', opened: true};
   }
 
+  if(method === 'view.waitReady') {
+    const {target, webContents} = resolveTargetWebContents(window, multimodal, params?.target, params?.accountId);
+    const status = await waitForWebContentsReady(webContents, params?.timeoutMs);
+    return {target, ...status};
+  }
+
   throw new Error('Unsupported control method');
 }
 
@@ -605,6 +688,119 @@ function runTrayCommand(tray, method, params) {
   throw new Error('Unsupported control method');
 }
 
+async function runAutomationCommand(automation, method, params) {
+  const activeAutomation = requireAutomation(automation);
+
+  if(method === 'automation.getState') {
+    return activeAutomation.getState();
+  }
+
+  if(method === 'automation.setMasterEnabled') {
+    assertPlainObject(params, 'automation.setMasterEnabled requires a parameters object');
+    if(typeof params.enabled !== 'boolean') {
+      throw new Error('enabled must be a boolean');
+    }
+    return activeAutomation.setMasterEnabled(params.enabled);
+  }
+
+  if(method === 'automation.saveRule') {
+    assertPlainObject(params, 'automation.saveRule requires a rule object');
+    return activeAutomation.saveRule(params);
+  }
+
+  if(method === 'automation.deleteRule') {
+    const ruleId = typeof params === 'string' ? params : (params?.ruleId ?? params?.id);
+    if(typeof ruleId !== 'string' || !ruleId.trim()) {
+      throw new Error('automation.deleteRule requires a ruleId');
+    }
+    return activeAutomation.deleteRule(ruleId.trim());
+  }
+
+  if(method === 'automation.toggleRule') {
+    assertPlainObject(params, 'automation.toggleRule requires a parameters object');
+    const ruleId = params.ruleId ?? params.id;
+    if(typeof ruleId !== 'string' || !ruleId.trim()) {
+      throw new Error('automation.toggleRule requires a ruleId');
+    }
+    if(params.enabled !== undefined && typeof params.enabled !== 'boolean') {
+      throw new Error('enabled must be a boolean');
+    }
+    return activeAutomation.toggleRule(ruleId.trim(), params.enabled);
+  }
+
+  if(method === 'automation.testRule') {
+    const ruleId = typeof params === 'string' ? params : (params?.ruleId ?? params?.id);
+    if(typeof ruleId !== 'string' || !ruleId.trim()) {
+      throw new Error('automation.testRule requires a ruleId');
+    }
+    return await activeAutomation.testRule(ruleId.trim(), params?.sampleEvent ?? null);
+  }
+
+  if(method === 'automation.clearRuns') {
+    return activeAutomation.clearRuns();
+  }
+
+  if(method === 'automation.clearSeen') {
+    const ruleId = typeof params === 'string' ? params : (params?.ruleId ?? null);
+    return activeAutomation.clearSeen(ruleId);
+  }
+
+  if(method === 'automation.listTelegramPeers') {
+    return await activeAutomation.listTelegramPeers();
+  }
+
+  if(method === 'automation.triggerManual') {
+    return await activeAutomation.triggerManual(params && typeof params === 'object' ? params : {});
+  }
+
+  throw new Error('Unsupported control method');
+}
+
+async function runFileCommand(context, method, params) {
+  assertPlainObject(params, `${method} requires a parameters object`);
+
+  if(method === 'file.stage') {
+    if(typeof context.stageFile !== 'function') {
+      throw new Error('File staging is not available');
+    }
+    return await context.stageFile({
+      filePath: params.path,
+      name:     params.name,
+      mime:     params.mime,
+      ttlMs:    params.ttlMs
+    });
+  }
+
+  if(method === 'file.stageUpload') {
+    if(typeof context.stageUpload !== 'function') {
+      throw new Error('File upload staging is not available');
+    }
+    return await context.stageUpload({
+      filePath: params.path,
+      ttlMs:    params.ttlMs
+    });
+  }
+
+  if(method === 'file.save') {
+    if(typeof params.path !== 'string' || !params.path.trim()) {
+      throw new Error('file.save requires a non-empty path');
+    }
+    if(typeof params.base64 !== 'string') {
+      throw new Error('file.save requires a base64 string');
+    }
+    const resolvedPath = path.resolve(params.path.trim());
+    const buffer = Buffer.from(params.base64, 'base64');
+    await mkdir(path.dirname(resolvedPath), {recursive: true});
+    await writeFile(resolvedPath, buffer);
+    return {
+      path: resolvedPath,
+      size: buffer.length
+    };
+  }
+
+  throw new Error('Unsupported control method');
+}
+
 function toSerializableValue(value) {
   if(value === undefined) {
     return null;
@@ -632,15 +828,16 @@ async function evaluateMain(context, window, params) {
     mainWindow:     window,
     multimodal:     context.getMultimodal?.() ?? null,
     bridge:         context.getBridge?.() ?? null,
+    automation:     context.getAutomation?.() ?? null,
     tray:           context.getTray?.() ?? null,
     reloadHandlers: context.reloadHandlers
   };
 
   let fn;
   try {
-    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, tray, reloadHandlers} = __ctx;\nreturn (${expression});`);
+    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, automation, tray, reloadHandlers} = __ctx;\nreturn (${expression});`);
   } catch(syntaxError) {
-    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, tray, reloadHandlers} = __ctx;\n${expression}`);
+    fn = new AsyncFunction('__ctx', `const {app, mainWindow, multimodal, bridge, automation, tray, reloadHandlers} = __ctx;\n${expression}`);
   }
 
   const rawValue = await fn(evalScope);
@@ -677,6 +874,7 @@ async function dispatchControlMessage(message, context) {
   const window = getUsableWindow(context.getWindow);
   const multimodal = context.getMultimodal?.() ?? null;
   const bridge = context.getBridge?.() ?? null;
+  const automation = context.getAutomation?.() ?? null;
   const tray = context.getTray?.() ?? null;
   const rootDir = context.rootDir || path.resolve(__dirname, '..');
 
@@ -702,6 +900,14 @@ async function dispatchControlMessage(message, context) {
 
   if(method.startsWith('bridge.')) {
     return await runBridgeCommand(bridge, method, message.params);
+  }
+
+  if(method.startsWith('automation.')) {
+    return await runAutomationCommand(automation, method, message.params);
+  }
+
+  if(method.startsWith('file.')) {
+    return await runFileCommand(context, method, message.params);
   }
 
   if(method.startsWith('tray.')) {

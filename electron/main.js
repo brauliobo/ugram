@@ -125,6 +125,7 @@ async function setDevControlEnabled(enabled) {
           : BrowserWindow.getAllWindows()[0],
         getMultimodal:   () => currentMultimodal,
         getBridge:       () => currentShareBridge,
+        getAutomation:   () => currentAutomationEngine,
         getTray:         () => currentTray
       });
       if(devControl) {
@@ -404,6 +405,7 @@ app.on('second-instance', (_event, argv) => {
     });
   }
 
+  const noFocus = Array.isArray(argv) && argv.includes('--no-focus');
   const targetWindow = isWindowUsable(currentMainWindow)
     ? currentMainWindow
     : BrowserWindow.getAllWindows().find((win) => isWindowUsable(win));
@@ -412,6 +414,10 @@ app.on('second-instance', (_event, argv) => {
     if(app.isReady()) {
       void createMainWindow();
     }
+    return;
+  }
+
+  if(noFocus) {
     return;
   }
 

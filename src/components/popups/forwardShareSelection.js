@@ -44,6 +44,10 @@ export function createForwardFooterController(options) {
     let inputField;
     let messageLength = 0;
     let selectedPeerIds = [];
+    let dropCaptions = Boolean(options.initialDropCaptions);
+    let dropAuthor = Boolean(options.initialDropAuthor) || dropCaptions;
+    const hasCaptions = options.hasCaptions !== false;
+    const showForwardOptions = options.showForwardOptions !== false;
     const getSnapshot = () => {
         const messageCount = options.messageCount + (messageLength ? Math.max(1, Math.ceil(messageLength / options.maxMessageLength)) : 0);
         const starsAmountByPeer = options.getStarsAmountByPeer();
@@ -51,12 +55,16 @@ export function createForwardFooterController(options) {
             return sum + (starsAmountByPeer.get(peerId) || 0) * messageCount;
         }, 0) : 0;
         return {
+            dropAuthor,
+            dropCaptions,
+            hasCaptions,
             hasMessage: !!messageLength,
             mode: getForwardFooterMode({
                 canCopyLink: options.canCopyLink,
                 hasSelection: !!selectedPeerIds.length,
                 hasMessage: !!messageLength
             }),
+            showForwardOptions,
             totalStars
         };
     };
@@ -66,9 +74,27 @@ export function createForwardFooterController(options) {
     };
     return {
         copyLink: options.copyLink,
+        getForwardParams: () => ({
+            ...(dropAuthor ? {dropAuthor: true} : {}),
+            ...(dropCaptions ? {dropCaptions: true} : {})
+        }),
         getInputField: () => inputField,
         getSnapshot,
         send: options.send,
+        setDropAuthor(value) {
+            dropAuthor = Boolean(value);
+            if(!dropAuthor) {
+                dropCaptions = false;
+            }
+            notify();
+        },
+        setDropCaptions(value) {
+            dropCaptions = Boolean(value);
+            if(dropCaptions) {
+                dropAuthor = true;
+            }
+            notify();
+        },
         setInputField(value) {
             inputField = value;
         },

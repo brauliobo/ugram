@@ -13,31 +13,40 @@ function hideHistoryTooltip() {
     }
 }
 
-function formatEditDetailsSummary(records) {
-    const edits = (records || []).filter((record) => record?.type === 'messageEdit');
-    if(!edits.length) {
+function formatHistoryDetailsSummary(records, isDeleted) {
+    const targetType = isDeleted ? 'messageDeletion' : 'messageEdit';
+    const matching = (records || []).filter((record) => record?.type === targetType);
+    if(!matching.length) {
         return [];
     }
-    return edits.slice(-5).reverse().map((record) => {
+    return matching.slice(-5).reverse().map((record) => {
         const when = record.createdAt ? new Date(record.createdAt).toLocaleString() : '';
+        if(isDeleted) {
+            return {when, text: getMessageText(record.payload?.message || {_: 'messageEmpty'})};
+        }
         const before = getMessageText(record.payload?.before || {_: 'messageEmpty'});
         const after = getMessageText(record.payload?.after || {_: 'messageEmpty'});
-        return {when, before, after};
+        return {when, text: `${before} → ${after}`};
     });
 }
 
-function showEditDetailsTooltip(anchor, summary, details) {
+function showHistoryDetailsTooltip(anchor, summary, details) {
     hideHistoryTooltip();
     if(!anchor || !anchor.isConnected) {
         return;
     }
+    const isDeleted = Boolean(summary?.deletions);
     const doc = anchor.ownerDocument || document;
     const tip = doc.createElement('div');
     tip.className = 'ugram-history-tooltip';
     const header = doc.createElement('div');
     header.className = 'ugram-history-tooltip__title';
-    const count = summary?.edits || details.length || 1;
-    header.textContent = count === 1 ? 'Edited 1 time' : `Edited ${count} times`;
+    if(isDeleted) {
+        header.textContent = 'Deleted message (kept locally)';
+    } else {
+        const count = summary?.edits || details.length || 1;
+        header.textContent = count === 1 ? 'Edited 1 time' : `Edited ${count} times`;
+    }
     tip.append(header);
 
     if(details.length) {
@@ -52,7 +61,7 @@ function showEditDetailsTooltip(anchor, summary, details) {
             }
             const body = doc.createElement('div');
             body.className = 'ugram-history-tooltip__diff';
-            body.textContent = `${entry.before} → ${entry.after}`;
+            body.textContent = entry.text;
             row.append(body);
             tip.append(row);
         }
@@ -69,26 +78,34 @@ function showEditDetailsTooltip(anchor, summary, details) {
     activeHistoryTooltip = tip;
 }
 
-function attachEditHoverHandlers(badge, context, summary) {
-    if(!badge || badge.dataset.ugramHoverBound === '1') {
+function attachHistoryHoverHandlers(badge, context, summary) {
+    if(!badge) {
+        return;
+    }
+    badge._ugramHistorySummary = summary;
+    badge._ugramHistoryContext = context;
+    if(badge.dataset.ugramHoverBound === '1') {
         return;
     }
     badge.dataset.ugramHoverBound = '1';
-    let cachedDetails = null;
     let isHovering = false;
 
     badge.addEventListener('mouseenter', async() => {
         isHovering = true;
-        if(!cachedDetails && context?.managers?.appUgramManager?.getMessageHistory && context?.message) {
+        const currentSummary = badge._ugramHistorySummary;
+        const currentContext = badge._ugramHistoryContext;
+        const isDeleted = Boolean(currentSummary?.deletions);
+        let details = [];
+        if(currentContext?.managers?.appUgramManager?.getMessageHistory && currentContext?.message) {
             try {
-                const records = await context.managers.appUgramManager.getMessageHistory(context.message.peerId, context.message.mid);
-                cachedDetails = formatEditDetailsSummary(records);
+                const records = await currentContext.managers.appUgramManager.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
+                details = formatHistoryDetailsSummary(records, isDeleted);
             } catch(_error) {
-                cachedDetails = [];
+                details = [];
             }
         }
         if(isHovering) {
-            showEditDetailsTooltip(badge, summary, cachedDetails || []);
+            showHistoryDetailsTooltip(badge, currentSummary, details);
         }
     });
 
@@ -98,15 +115,16 @@ function attachEditHoverHandlers(badge, context, summary) {
     });
 
     badge.addEventListener('click', (event) => {
-        if(!context?.managers?.appUgramManager || !context?.message) {
+        const currentContext = badge._ugramHistoryContext;
+        if(!currentContext?.managers?.appUgramManager || !currentContext?.message) {
             return;
         }
         event.stopPropagation();
         hideHistoryTooltip();
         showUgramMessageHistoryPopup({
-            managers: context.managers,
-            peerId: context.message.peerId,
-            mid: context.message.mid
+            managers: currentContext.managers,
+            peerId: currentContext.message.peerId,
+            mid: currentContext.message.mid
         });
     });
 }
@@ -124,20 +142,24 @@ function upsertBadge(target, summary, className, context) {
     if(summary.deletions) {
         badge.classList.remove('time-ugram-history-edited');
         badge.classList.add('time-ugram-history-deleted');
-        badge.textContent = 'deleted';
-        badge.title = 'Deleted message (kept locally)';
+        badge.dataset.ugramDeleted = '1';
         delete badge.dataset.ugramEdits;
-        return;
+        const deleteLabel = 'Deleted message (kept locally)';
+        badge.title = deleteLabel;
+        badge.setAttribute('aria-label', deleteLabel);
+        badge.replaceChildren(Icon('delete', 'time-ugram-history-icon'));
+    } else {
+        badge.classList.remove('time-ugram-history-deleted');
+        badge.classList.add('time-ugram-history-edited');
+        badge.dataset.ugramEdits = String(summary.edits);
+        delete badge.dataset.ugramDeleted;
+        const editLabel = summary.edits === 1 ? 'Edited (1 edit)' : `Edited (${summary.edits} edits)`;
+        badge.title = editLabel;
+        badge.setAttribute('aria-label', editLabel);
+        badge.replaceChildren(Icon('edit', 'time-ugram-history-icon'));
     }
-    badge.classList.remove('time-ugram-history-deleted');
-    badge.classList.add('time-ugram-history-edited');
-    badge.dataset.ugramEdits = String(summary.edits);
-    const editLabel = summary.edits === 1 ? 'Edited (1 edit)' : `Edited (${summary.edits} edits)`;
-    badge.title = editLabel;
-    badge.setAttribute('aria-label', editLabel);
-    badge.replaceChildren(Icon('edit', 'time-ugram-history-icon'));
     if(target.classList?.contains('time-inner') || !target.querySelector('.time-inner')) {
-        attachEditHoverHandlers(badge, context, summary);
+        attachHistoryHoverHandlers(badge, context, summary);
     }
 }
 

@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import {mkdtemp, readFile, stat} from 'node:fs/promises';
+import {mkdtemp, readFile, stat, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -49,6 +49,7 @@ function createWindow() {
     maximize:    vi.fn(),
     minimize:    vi.fn(),
     restore:     vi.fn(),
+    show:        vi.fn(),
     unmaximize:  vi.fn(),
     webContents: {
       debugger:          debuggerApi,
@@ -56,6 +57,7 @@ function createWindow() {
       executeJavaScript: vi.fn(async(code) => `ran:${code}`),
       getTitle:          vi.fn(() => 'Ugram'),
       getURL:            vi.fn(() => 'http://localhost:18180/'),
+      isLoading:         vi.fn(() => false),
       openDevTools:      vi.fn()
     }
   };
@@ -190,6 +192,43 @@ function createTrayMock() {
   };
 }
 
+function createAutomationMock() {
+  const state = {
+    version:       1,
+    masterEnabled: true,
+    rules:         [{id: 'rule-1', name: 'X likes -> Saved', enabled: true, trigger: {type: 'x.like'}, stats: {triggered: 2, succeeded: 2}}],
+    pendingJobs:   [],
+    runs:          [{id: 'run-1', ruleId: 'rule-1', ruleName: 'X likes -> Saved', status: 'succeeded', startedAt: 1700000000000}],
+    seenCount:     3
+  };
+  return {
+    getState:          vi.fn(() => ({...state, rules: state.rules.map((r) => ({...r})), runs: [...state.runs]})),
+    setMasterEnabled:  vi.fn((enabled) => {
+      state.masterEnabled = Boolean(enabled);
+      return {...state};
+    }),
+    saveRule:          vi.fn((rule) => ({rule: {id: rule.id || 'rule-new', ...rule}, state: {...state}})),
+    deleteRule:        vi.fn((ruleId) => ({deletedId: ruleId, state: {...state}})),
+    toggleRule:        vi.fn((ruleId, enabled) => {
+      const rule = state.rules.find((r) => r.id === ruleId);
+      if(!rule) throw new Error(`Automation rule not found: ${ruleId}`);
+      rule.enabled = typeof enabled === 'boolean' ? enabled : !rule.enabled;
+      return {rule: {...rule}, state: {...state}};
+    }),
+    testRule:          vi.fn(async(ruleId) => ({run: {id: 'run-test', ruleId, status: 'succeeded'}, state: {...state}})),
+    clearRuns:         vi.fn(() => {
+      state.runs = [];
+      return {...state};
+    }),
+    clearSeen:         vi.fn(() => {
+      state.seenCount = 0;
+      return {...state};
+    }),
+    listTelegramPeers: vi.fn(async() => ({peers: [{peerId: 100, title: 'Saved Messages'}], error: null})),
+    triggerManual:     vi.fn(async(payload) => ({runs: [{id: 'run-manual', payload}], state: {...state}}))
+  };
+}
+
 function connect(control, options = {}) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(`ws://${control.host}:${control.port}${options.path || CONTROL_PATH}`, {
@@ -236,6 +275,7 @@ async function createControl(extra = {}) {
   const {debuggerApi, pngBuffer, window} = createWindow();
   const {multimodal, xDebugger} = createMultimodalMock();
   const bridge = createBridgeMock();
+  const automation = createAutomationMock();
   const tray = createTrayMock();
   const appMock = {getVersion: () => '1.0.0'};
 
@@ -249,11 +289,12 @@ async function createControl(extra = {}) {
     getWindow:       () => window,
     getMultimodal:   () => (extra.withoutMultimodal ? null : multimodal),
     getBridge:       () => (extra.withoutBridge ? null : bridge),
+    getAutomation:   () => (extra.withoutAutomation ? null : automation),
     getTray:         () => (extra.withoutTray ? null : tray),
     getApp:          () => appMock
   });
 
-  return {bridge, control, debuggerApi, directory, metadataPath, multimodal, pngBuffer, tray, window, xDebugger};
+  return {automation, bridge, control, debuggerApi, directory, metadataPath, multimodal, pngBuffer, tray, window, xDebugger};
 }
 
 describe('Electron development control', () => {
@@ -750,6 +791,89 @@ describe('Electron development control', () => {
       });
       expect(originRes.status).toBe(403);
     } finally {
+      await control.close();
+    }
+  });
+
+  it('supports automation.*, view.waitReady, window.show, and loopback file staging/upload/save', async() => {
+    const {automation, control, directory, window} = await createControl();
+    const socket = await connect(control);
+
+    try {
+      // window.show & view.waitReady
+      await expect(send(socket, {id: 1, method: 'window.show'})).resolves.toEqual({id: 1, result: null});
+      expect(window.show).toHaveBeenCalledOnce();
+
+      const readyRes = await send(socket, {id: 2, method: 'view.waitReady', params: {target: 'telegram'}});
+      expect(readyRes.result).toMatchObject({target: 'telegram', ready: true, loading: false});
+
+      // automation.* commands
+      const autoState = await send(socket, {id: 3, method: 'automation.getState'});
+      expect(autoState.result.masterEnabled).toBe(true);
+      expect(autoState.result.rules).toHaveLength(1);
+
+      const masterOff = await send(socket, {id: 4, method: 'automation.setMasterEnabled', params: {enabled: false}});
+      expect(masterOff.result.masterEnabled).toBe(false);
+
+      const toggleOff = await send(socket, {id: 5, method: 'automation.toggleRule', params: {ruleId: 'rule-1', enabled: false}});
+      expect(toggleOff.result.rule.enabled).toBe(false);
+
+      const testRun = await send(socket, {id: 6, method: 'automation.testRule', params: {ruleId: 'rule-1'}});
+      expect(testRun.result.run.status).toBe('succeeded');
+
+      await send(socket, {id: 7, method: 'automation.clearRuns'});
+      expect(automation.clearRuns).toHaveBeenCalledOnce();
+
+      await send(socket, {id: 8, method: 'automation.clearSeen', params: {ruleId: 'rule-1'}});
+      expect(automation.clearSeen).toHaveBeenCalledWith('rule-1');
+
+      // file.stage + streaming GET /control/file/<token>
+      const samplePath = path.join(directory, 'ugram-android-debug.apk');
+      const payload = Buffer.from('PK\x03\x04fake-apk-binary-contents');
+      await writeFile(samplePath, payload);
+
+      const staged = await send(socket, {id: 9, method: 'file.stage', params: {path: samplePath}});
+      expect(staged.result).toMatchObject({
+        name: 'ugram-android-debug.apk',
+        mime: 'application/vnd.android.package-archive',
+        size: payload.length
+      });
+      expect(staged.result.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/control\/file\//);
+
+      const fetched = await fetch(staged.result.url);
+      expect(fetched.status).toBe(200);
+      expect(fetched.headers.get('access-control-allow-origin')).toBe('*');
+      expect(fetched.headers.get('content-type')).toBe('application/vnd.android.package-archive');
+      const fetchedBytes = Buffer.from(await fetched.arrayBuffer());
+      expect(fetchedBytes.equals(payload)).toBe(true);
+
+      // Unknown staged file token -> 404
+      const missingRes = await fetch(`http://${control.host}:${control.port}/control/file/nonexistent-token`);
+      expect(missingRes.status).toBe(404);
+
+      // file.stageUpload + streaming PUT /control/upload/<token>
+      const uploadDest = path.join(directory, 'downloaded', 'out.bin');
+      const uploadStage = await send(socket, {id: 10, method: 'file.stageUpload', params: {path: uploadDest}});
+      const putRes = await fetch(uploadStage.result.url, {method: 'PUT', body: payload});
+      expect(putRes.status).toBe(200);
+      expect(await putRes.json()).toEqual({path: uploadDest, size: payload.length});
+      expect((await readFile(uploadDest)).equals(payload)).toBe(true);
+
+      // Token is one-time for upload
+      const replayPut = await fetch(uploadStage.result.url, {method: 'PUT', body: payload});
+      expect(replayPut.status).toBe(404);
+
+      // file.save
+      const savedPath = path.join(directory, 'saved.txt');
+      const saved = await send(socket, {
+        id:     11,
+        method: 'file.save',
+        params: {path: savedPath, base64: Buffer.from('hello world').toString('base64')}
+      });
+      expect(saved.result).toEqual({path: savedPath, size: 11});
+      expect(await readFile(savedPath, 'utf8')).toBe('hello world');
+    } finally {
+      socket.close();
       await control.close();
     }
   });
