@@ -3,7 +3,9 @@ import {createPeerSelectorController} from '@components/vueTabs/peerSelectorCont
 import {shouldOpenForumTopicSelector, updateForwardSelection} from '@components/popups/forwardShareSelection';
 import {
   getRecentForwardLists,
+  getRecentForwardTargets,
   isRecentForwardListSelected,
+  partitionByRecentTargets,
   removeRecentForwardList,
   toggleRecentForwardListSelection
 } from '@components/popups/recentForwardLists';
@@ -40,6 +42,7 @@ export function createForwardPickerController(options) {
     starsAmountByPeer: new Map()
   };
   let activeForumPeerId;
+  let cachedRecentChatRows = [];
   let topics = [];
   let topicLoading = false;
   let disposed = false;
@@ -84,29 +87,79 @@ export function createForwardPickerController(options) {
     });
   }
 
+  function formatRecipientRow(row) {
+    const peer = apiManagerProxy.getPeer(row.peerId);
+    return {
+      ...row,
+      isForum: !!peer?.pFlags?.forum,
+      isBotforum: apiManagerProxy.isBotforum(row.peerId),
+      selected: selectedForPeer(row.peerId),
+      title: peerTitle(peer, row.peerId)
+    };
+  }
+
+  function updateCachedRecentChatRows(base) {
+    if(!base.query && base.rows.length > 0) {
+      cachedRecentChatRows = base.rows.slice();
+    }
+  }
+
   function getSnapshot() {
     const base = peerSelector.getSnapshot();
-    const rows = base.rows.map((row) => {
-      const peer = apiManagerProxy.getPeer(row.peerId);
-      return {
-        ...row,
-        isForum: !!peer?.pFlags?.forum,
-        isBotforum: apiManagerProxy.isBotforum(row.peerId),
-        selected: selectedForPeer(row.peerId),
-        title: peerTitle(peer, row.peerId)
-      };
-    });
+    updateCachedRecentChatRows(base);
+
+    const recentTargets = getRecentForwardTargets({storage: recentListsStorage});
+    const rawRows = base.rows.map(formatRecipientRow);
+    const mode = activeForumPeerId === undefined ? 'recipients' : 'topics';
+
+    let rows = rawRows;
+    let recentTargetRows = [];
+    let remainingRows = rawRows;
+    let belowSearchRecentRows = [];
+
+    if(!base.query) {
+      const partitioned = partitionByRecentTargets(rawRows, recentTargets, {matchBy: 'peerId'});
+      recentTargetRows = partitioned.recent;
+      remainingRows = partitioned.remaining;
+      rows = [...recentTargetRows, ...remainingRows];
+    } else if(cachedRecentChatRows.length > 0) {
+      const searchPeerIds = new Set(rawRows.map((row) => row.peerId));
+      const cachedFiltered = cachedRecentChatRows
+        .filter((row) => !searchPeerIds.has(row.peerId))
+        .map(formatRecipientRow);
+      const partitionedCached = partitionByRecentTargets(cachedFiltered, recentTargets, {matchBy: 'peerId'});
+      belowSearchRecentRows = [...partitionedCached.recent, ...partitionedCached.remaining];
+    }
+
+    let recentTopics = [];
+    let remainingTopics = topics.slice();
+    let orderedTopics = remainingTopics;
+    if(mode === 'topics') {
+      const forumRecentTargets = recentTargets.filter(
+        (target) => target.peerId === activeForumPeerId && target.threadId !== undefined
+      );
+      const partitionedTopics = partitionByRecentTargets(topics, forumRecentTargets, {matchBy: 'threadId'});
+      recentTopics = partitionedTopics.recent;
+      remainingTopics = partitionedTopics.remaining;
+      orderedTopics = [...recentTopics, ...remainingTopics];
+    }
+
     return {
       activeForumPeerId,
+      belowSearchRecentRows,
       error: base.error,
       isEnd: base.isEnd,
       loading: base.loading || topicLoading,
-      mode: activeForumPeerId === undefined ? 'recipients' : 'topics',
+      mode,
       query: base.query,
       recentLists: formatRecentLists(),
+      recentTargetRows,
+      recentTopics,
+      remainingRows,
+      remainingTopics,
       rows,
       selected: selected.slice(),
-      topics: topics.slice()
+      topics: orderedTopics
     };
   }
 
@@ -251,8 +304,10 @@ export function createForwardPickerController(options) {
       return selected.slice();
     },
     getSnapshot,
-    loadMore() {
-      return peerSelector.loadMore();
+    async loadMore() {
+      const result = await peerSelector.loadMore();
+      updateCachedRecentChatRows(peerSelector.getSnapshot());
+      return result;
     },
     removeBatch(items) {
       const keys = new Set(items);
@@ -266,6 +321,7 @@ export function createForwardPickerController(options) {
       if(onLimitReached) options.onLimitReached = onLimitReached;
     },
     setQuery(value) {
+      updateCachedRecentChatRows(peerSelector.getSnapshot());
       peerSelector.setQuery(value);
     },
     setSelected(values) {

@@ -17,9 +17,14 @@ const i18n = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const picker = props.popupProps.pickerController;
 const snapshot = shallowRef(picker ? picker.getSnapshot() : {
+  belowSearchRecentRows: [],
   mode: 'legacy',
   query: '',
   recentLists: [],
+  recentTargetRows: [],
+  recentTopics: [],
+  remainingRows: [],
+  remainingTopics: [],
   rows: [],
   selected: [],
   topics: []
@@ -39,6 +44,49 @@ const title = computed(() => {
   languageVersion.value;
   return snapshot.value.mode === 'topics' ? i18n.t('ChooseTopic') : i18n.t(props.popupProps.titleLangKey);
 });
+
+const hasBrowseRecentSplit = computed(() => !snapshot.value.query &&
+  snapshot.value.recentTargetRows.length > 0 &&
+  snapshot.value.remainingRows.length > 0);
+
+const hasSearchRecentSection = computed(() => Boolean(snapshot.value.query) &&
+  snapshot.value.belowSearchRecentRows.length > 0);
+
+const primaryRecipientRows = computed(() => hasBrowseRecentSplit.value ?
+  snapshot.value.recentTargetRows :
+  snapshot.value.rows);
+
+const secondaryRecipientRows = computed(() => {
+  if(hasBrowseRecentSplit.value) return snapshot.value.remainingRows;
+  if(hasSearchRecentSection.value) return snapshot.value.belowSearchRecentRows;
+  return [];
+});
+
+const recipientSeparatorTestId = computed(() => hasSearchRecentSection.value ?
+  'forward-search-recent-separator' :
+  'forward-recent-targets-separator');
+
+const secondaryGridTestId = computed(() => hasSearchRecentSection.value ?
+  'forward-search-recent-list' :
+  'forward-remaining-recipient-list');
+
+const recipientSeparatorLabel = computed(() => {
+  languageVersion.value;
+  return hasSearchRecentSection.value ?
+    i18n.t('Ugram.Share.RecentChats') :
+    i18n.t('Ugram.Share.OtherChats');
+});
+
+const hasTopicsRecentSplit = computed(() => snapshot.value.recentTopics.length > 0 &&
+  snapshot.value.remainingTopics.length > 0);
+
+const primaryTopics = computed(() => hasTopicsRecentSplit.value ?
+  snapshot.value.recentTopics :
+  snapshot.value.topics);
+
+const secondaryTopics = computed(() => hasTopicsRecentSplit.value ?
+  snapshot.value.remainingTopics :
+  []);
 
 function t(key, args) {
   languageVersion.value;
@@ -211,28 +259,60 @@ onBeforeUnmount(() => {
             @click.stop="picker.removeRecentList(list.id)"
           )
             span.tgico(aria-hidden="true") {{ getIconContent('close') }}
-    .popup-forward-grid(
+    .popup-forward-recipients-scroll(
       v-if="snapshot.mode === 'recipients'"
-      role="listbox"
-      aria-multiselectable="true"
-      data-testid="forward-share-recipient-list"
+      data-testid="forward-recipients-scroll"
       @scroll.passive="onScroll"
     )
-      button.popup-forward-recipient(
-        v-for="row in snapshot.rows"
-        :key="String(row.peerId)"
-        type="button"
-        role="option"
-        :aria-selected="row.selected"
-        :data-peer-id="row.peerId"
-        :data-testid="`forward-recipient-${row.peerId}`"
-        @click="picker.activatePeer(row.peerId)"
+      .popup-forward-grid(
+        role="listbox"
+        aria-multiselectable="true"
+        :class="{'is-empty': !primaryRecipientRows.length}"
+        data-testid="forward-share-recipient-list"
       )
-        .popup-forward-avatar
-          SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
-          span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
-            span.tgico {{ getIconContent('check') }}
-        span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+        button.popup-forward-recipient(
+          v-for="row in primaryRecipientRows"
+          :key="String(row.peerId)"
+          type="button"
+          role="option"
+          :aria-selected="row.selected"
+          :data-peer-id="row.peerId"
+          :data-testid="`forward-recipient-${row.peerId}`"
+          @click="picker.activatePeer(row.peerId)"
+        )
+          .popup-forward-avatar
+            SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
+              span.tgico {{ getIconContent('check') }}
+          span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
+      .popup-forward-grid-separator(
+        v-if="hasBrowseRecentSplit || hasSearchRecentSection"
+        role="separator"
+        :data-testid="recipientSeparatorTestId"
+      )
+        span.popup-forward-separator-label {{ recipientSeparatorLabel }}
+        span.popup-forward-separator-line(aria-hidden="true")
+      .popup-forward-grid.popup-forward-secondary-grid(
+        v-if="secondaryRecipientRows.length"
+        role="listbox"
+        aria-multiselectable="true"
+        :data-testid="secondaryGridTestId"
+      )
+        button.popup-forward-recipient(
+          v-for="row in secondaryRecipientRows"
+          :key="String(row.peerId)"
+          type="button"
+          role="option"
+          :aria-selected="row.selected"
+          :data-peer-id="row.peerId"
+          :data-testid="`forward-recipient-${row.peerId}`"
+          @click="picker.activatePeer(row.peerId)"
+        )
+          .popup-forward-avatar
+            SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            span.popup-forward-selection(v-if="row.selected" aria-hidden="true")
+              span.tgico {{ getIconContent('check') }}
+          span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
     .popup-forward-folder-target(v-if="popupProps.folderTabs" ref="folderTabsTarget")
       PickUserFolderTabs(
         :adapter="popupProps.folderTabs.adapter"
@@ -241,7 +321,37 @@ onBeforeUnmount(() => {
       )
     .popup-forward-topics(v-if="snapshot.mode === 'topics'" role="listbox" aria-multiselectable="true" data-testid="forward-topic-list")
       button.popup-forward-topic(
-        v-for="topic in snapshot.topics"
+        v-for="topic in primaryTopics"
+        :key="topic.key"
+        type="button"
+        role="option"
+        :aria-selected="isSelectedTopic(topic)"
+        :data-testid="`forward-topic-${topic.threadId}`"
+        @click="picker.activateTopic(topic)"
+      )
+        SessionAvatar.popup-forward-topic-icon(
+          v-if="topic.isMonoforum && topic.monoforumPeerId"
+          :peer-id="topic.monoforumPeerId"
+          :size="24"
+          :middleware="controller.middleware"
+        )
+        TopicIcon.popup-forward-topic-icon(
+          v-else=""
+          :topic="topic"
+          :middleware="controller.middleware"
+        )
+        span.popup-forward-topic-title {{ topic.title }}
+        span.popup-forward-selection(v-if="isSelectedTopic(topic)" aria-hidden="true")
+          span.tgico {{ getIconContent('check') }}
+      .popup-forward-topics-separator(
+        v-if="hasTopicsRecentSplit"
+        role="separator"
+        :aria-label="t('Ugram.Share.RecentTargets')"
+        data-testid="forward-topics-recent-separator"
+      )
+        span.popup-forward-separator-line(aria-hidden="true")
+      button.popup-forward-topic(
+        v-for="topic in secondaryTopics"
         :key="topic.key"
         type="button"
         role="option"
@@ -467,17 +577,56 @@ onBeforeUnmount(() => {
     }
   }
 
-  .popup-forward-grid {
-    display: grid;
+  .popup-forward-recipients-scroll {
     min-height: 0;
     flex: 1;
+    overflow-y: auto;
+    padding: var(--ds-space-3) var(--ds-space-1) var(--ds-space-4);
+    scrollbar-width: thin;
+  }
+
+  .popup-forward-grid {
+    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-rows: max-content;
     align-content: start;
     gap: var(--ds-space-3) var(--ds-space-2);
-    overflow-y: auto;
-    padding: var(--ds-space-3) var(--ds-space-1) var(--ds-space-4);
-    scrollbar-width: thin;
+
+    &.is-empty {
+      display: none;
+    }
+  }
+
+  .popup-forward-grid-separator {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    margin: var(--ds-space-3) 0 var(--ds-space-2);
+    padding: var(--ds-space-0-5) var(--ds-space-1);
+    color: var(--secondary-text-color);
+  }
+
+  .popup-forward-topics-separator {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-1-5) var(--ds-space-3);
+    color: var(--secondary-text-color);
+  }
+
+  .popup-forward-separator-label {
+    flex: 0 0 auto;
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-medium);
+    line-height: 1.2;
+    opacity: .75;
+  }
+
+  .popup-forward-separator-line {
+    flex: 1;
+    height: var(--ds-border-width-hairline);
+    background: var(--ds-border-subtle);
   }
 
   .popup-forward-recipient {

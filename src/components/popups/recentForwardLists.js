@@ -1,7 +1,9 @@
 import userPreferences from '@lib/userPreferences';
 
 const PREFS_NAMESPACE = 'recentForwardLists';
+const TARGETS_PREFS_NAMESPACE = 'recentForwardTargets';
 export const MAX_RECENT_FORWARD_LISTS = 8;
+export const MAX_RECENT_FORWARD_TARGETS = 24;
 
 function readStoredLists(storage) {
   const raw = userPreferences.getNamespace(PREFS_NAMESPACE, {
@@ -13,6 +15,18 @@ function readStoredLists(storage) {
 
 function writeStoredLists(lists, storage) {
   userPreferences.setNamespace(PREFS_NAMESPACE, lists, {storage});
+}
+
+function readStoredTargets(storage) {
+  const raw = userPreferences.getNamespace(TARGETS_PREFS_NAMESPACE, {
+    fallback: [],
+    storage
+  });
+  return Array.isArray(raw) ? raw : [];
+}
+
+function writeStoredTargets(targets, storage) {
+  userPreferences.setNamespace(TARGETS_PREFS_NAMESPACE, targets, {storage});
 }
 
 function normalizeRecipientItem(item) {
@@ -170,4 +184,117 @@ export function toggleRecentForwardListSelection(currentSelected, listItems) {
     merged.push({...item});
   }
   return merged;
+}
+
+function normalizeStoredTarget(entry) {
+  const item = normalizeRecipientItem(entry);
+  if(!item) {
+    return null;
+  }
+  return {
+    ...item,
+    updatedAt: Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0,
+    useCount: Number.isFinite(entry.useCount) && entry.useCount > 0 ? Math.floor(entry.useCount) : 1
+  };
+}
+
+export function getRecentForwardTargets(options = {}) {
+  const raw = readStoredTargets(options.storage);
+  const byKey = new Map();
+  for(const entry of raw) {
+    const normalized = normalizeStoredTarget(entry);
+    if(!normalized) {
+      continue;
+    }
+    const existing = byKey.get(normalized.key);
+    if(!existing || normalized.updatedAt > existing.updatedAt) {
+      byKey.set(normalized.key, normalized);
+    }
+  }
+  const targets = [...byKey.values()];
+  targets.sort((a, b) => b.updatedAt - a.updatedAt);
+  return targets.slice(0, MAX_RECENT_FORWARD_TARGETS);
+}
+
+export function recordRecentForwardTargets(selectedItems, options = {}) {
+  const items = normalizeRecipientItems(selectedItems);
+  const existing = getRecentForwardTargets(options);
+  if(!items.length) {
+    return existing;
+  }
+  const existingByKey = new Map(existing.map((entry) => [entry.key, entry]));
+  const updatedAt = typeof options.now === 'number' ? options.now : Date.now();
+  const updatedEntries = items.map((item) => {
+    const match = existingByKey.get(item.key);
+    return {
+      ...item,
+      updatedAt,
+      useCount: match ? match.useCount + 1 : 1
+    };
+  });
+  const updatedKeys = new Set(updatedEntries.map((entry) => entry.key));
+  const next = [
+    ...updatedEntries,
+    ...existing.filter((entry) => !updatedKeys.has(entry.key))
+  ];
+  next.sort((a, b) => b.updatedAt - a.updatedAt);
+  const capped = next.slice(0, MAX_RECENT_FORWARD_TARGETS);
+  writeStoredTargets(capped, options.storage);
+  return capped;
+}
+
+export function partitionByRecentTargets(items, recentTargets, {matchBy = 'peerId', getKey} = {}) {
+  const sourceItems = Array.isArray(items) ? items : [];
+  const targets = Array.isArray(recentTargets) ? recentTargets : [];
+  if(!sourceItems.length || !targets.length) {
+    return {recent: [], remaining: sourceItems.slice()};
+  }
+
+  const resolveKey = (entry, isTarget) => {
+    let raw;
+    if(isTarget) {
+      raw = entry?.[matchBy];
+      if((raw === undefined || raw === null || raw === '') && typeof getKey === 'function') {
+        raw = getKey(entry);
+      }
+    } else if(typeof getKey === 'function') {
+      raw = getKey(entry);
+    } else {
+      raw = entry?.[matchBy];
+    }
+    if(raw === undefined || raw === null || raw === '') {
+      return null;
+    }
+    return String(raw);
+  };
+
+  const rankByKey = new Map();
+  for(const target of targets) {
+    const key = resolveKey(target, true);
+    if(key !== null && !rankByKey.has(key)) {
+      rankByKey.set(key, rankByKey.size);
+    }
+  }
+
+  if(!rankByKey.size) {
+    return {recent: [], remaining: sourceItems.slice()};
+  }
+
+  const matched = [];
+  const remaining = [];
+  sourceItems.forEach((item, index) => {
+    const key = resolveKey(item, false);
+    const rank = key !== null ? rankByKey.get(key) : undefined;
+    if(rank !== undefined) {
+      matched.push({item, rank, index});
+    } else {
+      remaining.push(item);
+    }
+  });
+
+  matched.sort((a, b) => (a.rank - b.rank) || (a.index - b.index));
+  return {
+    recent: matched.map((entry) => entry.item),
+    remaining
+  };
 }

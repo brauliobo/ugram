@@ -49,6 +49,15 @@ vi.mock('@components/vueTabs/SessionAvatar.vue', () => ({
   }
 }));
 
+vi.mock('@components/wrappers/messageActionTextNewUnsafe', () => ({
+  wrapTopicIcon: vi.fn(async({topic}) => {
+    const icon = document.createElement('span');
+    icon.className = 'topic-icon';
+    icon.dataset.topicId = String(topic?.id ?? '');
+    return icon;
+  })
+}));
+
 vi.mock('@lib/apiManagerProxy', () => ({
   default: {
     getPeer: (peerId) => ({
@@ -56,19 +65,23 @@ vi.mock('@lib/apiManagerProxy', () => ({
       id: Math.abs(peerId),
       first_name: peerId > 0 ? `User ${peerId}` : undefined,
       title: peerId < 0 ? `Group ${Math.abs(peerId)}` : undefined,
-      pFlags: {}
+      pFlags: peerId === -5010 ? {forum: true} : {}
     }),
     isBotforum: () => false,
-    isForum: () => false
+    isForum: (peerId) => peerId === -5010
   }
 }));
 
 import {
   canonicalizeRecentForwardListId,
   getRecentForwardLists,
+  getRecentForwardTargets,
   isRecentForwardListSelected,
   MAX_RECENT_FORWARD_LISTS,
+  MAX_RECENT_FORWARD_TARGETS,
+  partitionByRecentTargets,
   recordRecentForwardList,
+  recordRecentForwardTargets,
   removeRecentForwardList,
   toggleRecentForwardListSelection
 } from '@components/popups/recentForwardLists';
@@ -178,6 +191,80 @@ describe('recentForwardLists storage & selection helpers', () => {
     expect(deselected.map((item) => item.key)).toEqual(['999']);
     expect(isRecentForwardListSelected(listItems, deselected)).toBe(false);
   });
+
+  it('records single, multi, and topic forward targets, orders newest-first, and caps at 24', () => {
+    const storage = createMemoryStorage();
+
+    // Empty / invalid input is ignored
+    expect(recordRecentForwardTargets([], {storage})).toEqual([]);
+    expect(recordRecentForwardTargets([{peerId: 0}, {peerId: Number.NaN}], {storage})).toEqual([]);
+
+    // Single peer target
+    const first = recordRecentForwardTargets([{peerId: -100}], {storage, now: 1000});
+    expect(first).toEqual([{key: '-100', peerId: -100, updatedAt: 1000, useCount: 1}]);
+
+    // Multi target including a forum topic
+    const second = recordRecentForwardTargets(
+      [{peerId: -200}, {peerId: -5010, threadId: 42}],
+      {storage, now: 2000}
+    );
+    expect(second.map((t) => t.key)).toEqual(['-200', '-5010_42', '-100']);
+    expect(second[1]).toEqual({
+      key: '-5010_42',
+      peerId: -5010,
+      threadId: 42,
+      updatedAt: 2000,
+      useCount: 1
+    });
+
+    // Re-forwarding to an existing target bumps useCount and moves it to front
+    const bumped = recordRecentForwardTargets([{peerId: -100}], {storage, now: 3000});
+    expect(bumped[0]).toEqual({key: '-100', peerId: -100, updatedAt: 3000, useCount: 2});
+
+    // Add 25 more distinct targets to verify cap at MAX_RECENT_FORWARD_TARGETS (24)
+    for(let i = 1; i <= 25; i++) {
+      recordRecentForwardTargets([{peerId: -7000 - i}], {storage, now: 4000 + i * 10});
+    }
+    const stored = getRecentForwardTargets({storage});
+    expect(stored).toHaveLength(MAX_RECENT_FORWARD_TARGETS);
+    expect(stored[0].peerId).toBe(-7025);
+    expect(stored[stored.length - 1].peerId).toBe(-7002);
+  });
+
+  it('partitions items by recent targets in recency order for peers and forum topics', () => {
+    const recentTargets = [
+      {key: '-5010_42', peerId: -5010, threadId: 42, updatedAt: 3000, useCount: 1},
+      {key: '-5005', peerId: -5005, updatedAt: 2000, useCount: 2},
+      {key: '-5010_7', peerId: -5010, threadId: 7, updatedAt: 1000, useCount: 1}
+    ];
+
+    // Peer-level partition rises the forum group itself (-5010) from its topic target
+    const peers = [{peerId: -5001}, {peerId: -5005}, {peerId: -5008}, {peerId: -5010}];
+    const partitionedPeers = partitionByRecentTargets(peers, recentTargets, {matchBy: 'peerId'});
+    expect(partitionedPeers.recent.map((p) => p.peerId)).toEqual([-5010, -5005]);
+    expect(partitionedPeers.remaining.map((p) => p.peerId)).toEqual([-5001, -5008]);
+
+    // Topic-level partition orders recently forwarded topics newest-first
+    const topics = [
+      {key: '-5010_1', peerId: -5010, threadId: 1},
+      {key: '-5010_7', peerId: -5010, threadId: 7},
+      {key: '-5010_42', peerId: -5010, threadId: 42},
+      {key: '-5010_99', peerId: -5010, threadId: 99}
+    ];
+    const forumTargets = recentTargets.filter((t) => t.peerId === -5010 && t.threadId !== undefined);
+    const partitionedTopics = partitionByRecentTargets(topics, forumTargets, {matchBy: 'threadId'});
+    expect(partitionedTopics.recent.map((t) => t.threadId)).toEqual([42, 7]);
+    expect(partitionedTopics.remaining.map((t) => t.threadId)).toEqual([1, 99]);
+
+    // Custom getKey support
+    const byCustomKey = partitionByRecentTargets(
+      [{id: -5001}, {id: -5005}],
+      recentTargets,
+      {getKey: (item) => item.id}
+    );
+    expect(byCustomKey.recent.map((item) => item.id)).toEqual([-5005]);
+    expect(byCustomKey.remaining.map((item) => item.id)).toEqual([-5001]);
+  });
 });
 
 describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
@@ -204,7 +291,30 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
         searchContacts: vi.fn(async() => ({my_results: [], results: []}))
       },
       dialogsStorage: {
-        getDialogs: vi.fn(async() => ({dialogs: fiftyDialogs, isEnd: true}))
+        getDialogs: vi.fn(async({filterId, query} = {}) => {
+          if(filterId === -5010) {
+            return {
+              dialogs: [
+                {id: 1, title: 'General'},
+                {id: 7, title: 'Design'},
+                {id: 42, title: 'Releases'},
+                {id: 99, title: 'Random'}
+              ],
+              isEnd: true
+            };
+          }
+          if(filterId === 0) {
+            if(query) {
+              const needle = String(query).toLowerCase();
+              return {
+                dialogs: fiftyDialogs.filter((d) => `group ${Math.abs(d.peerId)}`.includes(needle)),
+                isEnd: true
+              };
+            }
+            return {dialogs: fiftyDialogs, isEnd: true};
+          }
+          return {dialogs: [], isEnd: true};
+        })
       }
     };
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -286,6 +396,151 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
 
     expect(getRecentForwardLists({storage})).toEqual([]);
     expect(popupEl.querySelector('[data-testid="forward-recent-lists"]')).toBeNull();
+
+    popup.hide();
+  });
+
+  it('orders recently forwarded targets first with a discreet separator in browse mode', async() => {
+    const storage = createMemoryStorage();
+    recordRecentForwardTargets([{peerId: -5020}], {storage, now: 1000});
+    recordRecentForwardTargets([{peerId: -5010, threadId: 42}], {storage, now: 2000});
+
+    const popup = showNativeSharingPickerPopup({
+      multiSelect: 'enabled',
+      peerType: ['dialogs'],
+      storage
+    });
+
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+    const scrollEl = popupEl.querySelector('[data-testid="forward-recipients-scroll"]');
+    const primaryGrid = scrollEl.querySelector('[data-testid="forward-share-recipient-list"]');
+    const separator = scrollEl.querySelector('[data-testid="forward-recent-targets-separator"]');
+    const remainingGrid = scrollEl.querySelector('[data-testid="forward-remaining-recipient-list"]');
+    expect(separator).not.toBeNull();
+    expect(remainingGrid).not.toBeNull();
+
+    const scrollChildren = [...scrollEl.children];
+    expect(scrollChildren.indexOf(primaryGrid)).toBeLessThan(scrollChildren.indexOf(separator));
+    expect(scrollChildren.indexOf(separator)).toBeLessThan(scrollChildren.indexOf(remainingGrid));
+
+    const beforeSeparator = [...primaryGrid.querySelectorAll('.popup-forward-recipient')]
+      .map((el) => Number(el.dataset.peerId));
+    expect(beforeSeparator).toEqual([-5010, -5020]);
+
+    const afterSeparator = [...remainingGrid.querySelectorAll('.popup-forward-recipient')]
+      .map((el) => Number(el.dataset.peerId));
+    expect(afterSeparator).toHaveLength(48);
+    expect(afterSeparator).not.toContain(-5010);
+    expect(afterSeparator).not.toContain(-5020);
+    expect(afterSeparator[0]).toBe(-5000);
+
+    popup.hide();
+  });
+
+  it('keeps recent chats below search results separated by a discreet separator without duplicates', async() => {
+    const storage = createMemoryStorage();
+    recordRecentForwardTargets([{peerId: -5025}], {storage, now: 2000});
+
+    const popup = showNativeSharingPickerPopup({
+      multiSelect: 'enabled',
+      peerType: ['dialogs'],
+      storage
+    });
+
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+    const searchInput = popupEl.querySelector('[data-testid="forward-share-search"]');
+    expect(searchInput).not.toBeNull();
+
+    // Search for "5003" -> matches only Group 5003 (-5003)
+    searchInput.value = '5003';
+    searchInput.dispatchEvent(new Event('input', {bubbles: true}));
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 250));
+    await nextTick();
+
+    const scrollEl = popupEl.querySelector('[data-testid="forward-recipients-scroll"]');
+    const primaryGrid = scrollEl.querySelector('[data-testid="forward-share-recipient-list"]');
+    const separator = scrollEl.querySelector('[data-testid="forward-search-recent-separator"]');
+    const recentGrid = scrollEl.querySelector('[data-testid="forward-search-recent-list"]');
+    expect(separator).not.toBeNull();
+    expect(recentGrid).not.toBeNull();
+
+    const scrollChildren = [...scrollEl.children];
+    expect(scrollChildren.indexOf(primaryGrid)).toBeLessThan(scrollChildren.indexOf(separator));
+    expect(scrollChildren.indexOf(separator)).toBeLessThan(scrollChildren.indexOf(recentGrid));
+
+    const searchResults = [...primaryGrid.querySelectorAll('.popup-forward-recipient')]
+      .map((el) => Number(el.dataset.peerId));
+    const belowRecent = [...recentGrid.querySelectorAll('.popup-forward-recipient')]
+      .map((el) => Number(el.dataset.peerId));
+
+    expect(searchResults).toEqual([-5003]);
+    expect(belowRecent).toHaveLength(49);
+    expect(belowRecent).not.toContain(-5003);
+    // Recently forwarded target (-5025) rises to top of the recent chats section below search results
+    expect(belowRecent[0]).toBe(-5025);
+
+    // Selecting a chat from the below-search recent chats updates selection state
+    const belowTargetBtn = recentGrid.querySelector('[data-testid="forward-recipient--5025"]');
+    belowTargetBtn.click();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 20));
+    await nextTick();
+    expect(belowTargetBtn.getAttribute('aria-selected')).toBe('true');
+    expect(popup.getSelected().map((item) => item.peerId)).toEqual([-5025]);
+
+    popup.hide();
+  });
+
+  it('orders recently forwarded group topics first with a discreet separator in topics mode', async() => {
+    const storage = createMemoryStorage();
+    recordRecentForwardTargets([{peerId: -5010, threadId: 7}], {storage, now: 1000});
+    recordRecentForwardTargets([{peerId: -5010, threadId: 42}], {storage, now: 2000});
+    // Topic from another forum must not leak into -5010
+    recordRecentForwardTargets([{peerId: -9999, threadId: 99}], {storage, now: 3000});
+
+    const popup = showNativeSharingPickerPopup({
+      multiSelect: 'enabled',
+      peerType: ['dialogs'],
+      storage
+    });
+
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+    const forumRecipient = popupEl.querySelector('[data-testid="forward-recipient--5010"]');
+    expect(forumRecipient).not.toBeNull();
+
+    forumRecipient.click();
+    await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+    await nextTick();
+
+    const topicList = popupEl.querySelector('[data-testid="forward-topic-list"]');
+    expect(topicList).not.toBeNull();
+
+    const separator = topicList.querySelector('[data-testid="forward-topics-recent-separator"]');
+    expect(separator).not.toBeNull();
+
+    const children = [...topicList.children];
+    const separatorIndex = children.indexOf(separator);
+    expect(separatorIndex).toBe(2);
+
+    const beforeSeparator = children.slice(0, separatorIndex).map((el) => el.getAttribute('data-testid'));
+    const afterSeparator = children.slice(separatorIndex + 1).map((el) => el.getAttribute('data-testid'));
+    expect(beforeSeparator).toEqual(['forward-topic-42', 'forward-topic-7']);
+    expect(afterSeparator).toEqual(['forward-topic-1', 'forward-topic-99']);
+
+    // Clicking a topic selects it properly
+    const topic42Btn = topicList.querySelector('[data-testid="forward-topic-42"]');
+    topic42Btn.click();
+    await nextTick();
+    expect(topic42Btn.getAttribute('aria-selected')).toBe('true');
+    expect(popup.getSelected()).toEqual([{key: '-5010_42', peerId: -5010, threadId: 42}]);
 
     popup.hide();
   });

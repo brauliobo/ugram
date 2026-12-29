@@ -20,7 +20,10 @@ import {
   getForwardSelectionPeerIds,
   getForwardUseTopics
 } from '@components/popups/forwardShareSelection';
-import {recordRecentForwardList} from '@components/popups/recentForwardLists';
+import {
+  recordRecentForwardList,
+  recordRecentForwardTargets
+} from '@components/popups/recentForwardLists';
 
 const MEDIA_TYPE_TO_RIGHT = {
   audio: 'send_audios',
@@ -222,7 +225,12 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
   };
 
   const onSelect = !peerIdMids && _onSelect ?
-    (chosen) => _onSelect(chosen[0].peerId, chosen[0].threadId) :
+    (chosen) => {
+      if(chosen?.length) {
+        recordRecentForwardTargets(chosen);
+      }
+      return _onSelect(chosen[0].peerId, chosen[0].threadId);
+    } :
     async(chosen) => {
       const sentToPeerIds = new Set();
       const succeeded = [];
@@ -241,6 +249,10 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
           sentToPeerIds.add(item.peerId);
           succeeded.push(item);
         }
+      }
+
+      if(succeeded.length > 0 || (openChat && chosen.length > 0)) {
+        recordRecentForwardTargets(succeeded.length ? succeeded : chosen);
       }
 
       if(chosen.length >= 2 && succeeded.length >= 2) {
