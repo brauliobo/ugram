@@ -8,6 +8,7 @@ import {avatarNew} from '@components/avatarNew';
 import ButtonIcon from '@components/buttonIcon';
 import {wrapRoundVideoBubble} from '@components/chat/bubbleParts/roundVideoBubble';
 import {bindMessageForwardability} from '@components/chat/bubbleStateControllers';
+import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import {shouldRenderGotoOriginalButton} from '@components/chat/forwardButton';
 import {ChatType} from '@components/chat/chatType';
 import {finalizeMessageAttachment} from '@components/chat/messageAttachmentLayout';
@@ -514,7 +515,8 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubbleContainer.append(generateTail());
         }
         if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== rootScope.myId || isOut)))) {
-            if(!isEphemeral && (message.pFlags.unread || context.isOutgoing))
+            const alwaysRead = isMessageOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+            if(!isEphemeral && !alwaysRead && (message.pFlags.unread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
             let status;
             if(message.error)
@@ -524,7 +526,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             else if(isEphemeral)
                 status = 'sent';
             else
-                status = message.pFlags.unread || message.pFlags.is_scheduled ? 'sent' : 'read';
+                status = (!alwaysRead && message.pFlags.unread) || message.pFlags.is_scheduled ? 'sent' : 'read';
             if(isOut || (status !== 'sent' && status !== 'read')) {
                 this.setBubbleSendingStatus(bubble, status, true, message);
             }

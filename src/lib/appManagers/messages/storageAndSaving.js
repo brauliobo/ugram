@@ -7,6 +7,7 @@ import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import wrapMessageEntities from '@lib/richTextProcessor/wrapMessageEntities';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
+import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import filterUnique from '@helpers/array/filterUnique';
@@ -412,6 +413,16 @@ export class MessagesStorageAndSavingMixin {
   setMessageUnreadByDialog(message, dialog = this.getDialogOnly(message.peerId)) {
       if(isSavedDialog(dialog)) {
           return false;
+      }
+      if(message?.pFlags?.out) {
+          const peer = this.appPeersManager?.getPeer?.(message.peerId);
+          if(isMessageOutAlwaysRead(peer, message, this.rootScope?.myId)) {
+              if(message.pFlags.unread) {
+                  delete message.pFlags.unread;
+                  return true;
+              }
+              return false;
+          }
       }
       if(dialog && message.mid) {
           if(message.mid > dialog[message.pFlags.out ?

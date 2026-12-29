@@ -1,5 +1,8 @@
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
+import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
+import apiManagerProxy from '@lib/apiManagerProxy';
+import rootScope from '@lib/rootScope';
 /* import findUpClassName from "@helpers/dom/findUpClassName";
 import rootScope from "@lib/rootScope";
 import Transition from "@components/transition"; */
@@ -10,9 +13,16 @@ export var SENDING_STATUS;
     SENDING_STATUS[SENDING_STATUS["Sent"] = 1] = "Sent";
     SENDING_STATUS[SENDING_STATUS["Read"] = 2] = "Read";
 })(SENDING_STATUS || (SENDING_STATUS = {}));
+function isOutgoingUnread(message) {
+    if(!message?.pFlags?.unread) {
+        return false;
+    }
+    const peer = message.peerId !== undefined ? apiManagerProxy.getPeer(message.peerId) : undefined;
+    return !isMessageOutAlwaysRead(peer, message, rootScope.myId);
+}
 export function getSendingStatus(message) {
     return message.pFlags.is_outgoing ?
-        SENDING_STATUS.Pending : (message.pFlags.unread ?
+        SENDING_STATUS.Pending : (isOutgoingUnread(message) ?
         SENDING_STATUS.Sent :
         SENDING_STATUS.Read);
 }
@@ -28,7 +38,7 @@ export function setSendingStatus(container, message, disableAnimationIfRippleFou
         className = 'sending';
     }
     else if (message === null || message === void 0 ? void 0 : message.pFlags.out) {
-        if (message.pFlags.unread) {
+        if (isOutgoingUnread(message)) {
             className = 'check';
         }
         else {

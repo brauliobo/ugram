@@ -1,4 +1,5 @@
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
+import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import AudioElement from '@components/audio';
 import {canHaveSuggestedPostReplyMarkup} from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
@@ -262,7 +263,9 @@ export const BubblesUpdatesMixin = {
                     bubble.classList.remove('is-outgoing');
                     let status;
                     if(bubble.classList.contains('is-out')) {
-                        status = (this.peerId === rootScope.myId && this.chat.type !== ChatType.Scheduled) || !this.unreadOut.has(mid) ?
+                        const alwaysRead = this.chat.type !== ChatType.Scheduled &&
+                            isMessageOutAlwaysRead(apiManagerProxy.getPeer(this.peerId), message, rootScope.myId);
+                        status = alwaysRead || !this.unreadOut.has(mid) ?
                             'read' :
                             'sent';
                     }
