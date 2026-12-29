@@ -27,8 +27,12 @@ DMG_PATH="${OUT_DIR}/${DMG_NAME}"
 
 ELECTRON_APP="$ROOT_DIR/node_modules/electron/dist/Electron.app"
 if [[ ! -d "$ELECTRON_APP" ]]; then
-  echo "Electron.app not found at $ELECTRON_APP — installing dependencies with Electron binary..."
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile
+  if [[ ! -f "$ROOT_DIR/node_modules/electron/install.js" ]]; then
+    echo "Electron package not found — installing dependencies..."
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile --ignore-scripts
+  fi
+  echo "Downloading Electron.app binary via node_modules/electron/install.js..."
+  node "$ROOT_DIR/node_modules/electron/install.js"
 fi
 if [[ ! -d "$ELECTRON_APP" ]]; then
   echo "ERROR: Electron.app still missing at $ELECTRON_APP" >&2

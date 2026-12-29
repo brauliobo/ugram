@@ -29,10 +29,10 @@ jobs:
           node-version: 22
           cache:        pnpm
 
-      - name: Install dependencies (with Electron macOS binary)
+      - name: Install dependencies
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build macOS DMG
         run: bash scripts/build-macos-dmg.sh
