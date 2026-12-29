@@ -14,6 +14,10 @@
   <strong>Multi-modal Telegram client for desktop, web, Android, and CLI — uniting Telegram, X, WhatsApp, and Reddit with cross-platform automations and local-first privacy.</strong>
 </p>
 
+<p align="center">
+  <img src="docs/assets/demos/01-workspaces.gif" alt="Ugram multi-modal workspaces and cross-link routing" width="840" />
+</p>
+
 ---
 
 ## Highlights
@@ -24,6 +28,18 @@
 - **Local Privacy & Message History:** Ghost Mode (hide read receipts, typing, online status, and story views), local deleted-message and edit-history vault (`7d` / `30d` / `90d` / `Unlimited` retention), compact collapsed bars for deleted/errored/scheduled messages, shadow-hide filters, per-target forward memory (`Hide sender` / `Hide caption`), and automatic slow-mode queueing with live countdown badges.
 - **Desktop Media & Ergonomics:** Always-on-top Picture-in-Picture with full controls, quick playback speed menu, in-app YouTube thumbnail playback, WCAG 2.1 AA theme contrast, and full keyboard navigation.
 - **Android App:** Standalone Android client combining Ugram with persistent X, WhatsApp, and Reddit views, native Share Intents, file uploads, and Picture-in-Picture.
+
+---
+
+## Quick Demos
+
+| Automations & Delivery Tracking | Local History, Forward Prefs & Slow-Mode Queue |
+| :---: | :---: |
+| ![Automations drawer demo](docs/assets/demos/02-automations.gif) | ![Chat features demo](docs/assets/demos/03-chat-features.gif) |
+
+<p align="center">
+  <img src="docs/assets/demos/04-cli.gif" alt="Ugram CLI automation demo" width="840" />
+</p>
 
 ---
 
