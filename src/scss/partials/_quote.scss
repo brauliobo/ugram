@@ -1,5 +1,20 @@
 @use "../shared" as *;
 
+.quote-inline {
+  display: inline;
+  margin-inline-start: var(--ds-space-1);
+  padding-inline: var(--ds-space-1);
+  border-inline-start: var(--ds-border-width-medium) solid var(--primary-color);
+  border-radius: var(--ds-radius-2xs);
+  background-color: var(--ds-surface-subtle);
+  font-style: italic;
+
+  .chatlist-chat.active & {
+    border-inline-start-color: var(--on-primary-active-muted-color, var(--ds-on-accent));
+    background-color: var(--on-primary-active-subtle-bg);
+  }
+}
+
 .quote-like {
   --border-radius: var(--ds-radius-xs);
   --primary-color: rgb(var(--peer-color-rgb));

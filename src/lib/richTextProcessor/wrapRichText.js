@@ -650,7 +650,12 @@ export default function wrapRichText(text, options = {}) {
                 break;
             }
             case 'messageEntityBlockquote': {
-                if(options.noTextFormat || options.noLinebreaks) {
+                if(options.noTextFormat) {
+                    break;
+                }
+                if(options.noLinebreaks) {
+                    element = document.createElement('span');
+                    element.classList.add('quote-inline');
                     break;
                 }
                 if (options.wrappingDraft) {

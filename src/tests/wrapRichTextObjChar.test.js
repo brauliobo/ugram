@@ -36,6 +36,7 @@ describe('wrapRichText U+FFFC sanitization', () => {
     const host = document.createElement('div');
     host.append(fragment);
     expect(host.querySelector('blockquote')).toBeNull();
+    expect(host.querySelector('span.quote-inline')?.textContent).toContain('Um agente do GRU russo');
     expect(host.textContent).toContain('Uma troca justa:');
     expect(host.textContent).toContain('Um agente do GRU russo');
 
