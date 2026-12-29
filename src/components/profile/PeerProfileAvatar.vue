@@ -1,4 +1,4 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
@@ -11,10 +11,14 @@ const props = defineProps({
   size: {type: Number, default: 136}
 });
 
+const video = ref();
+const resolvePhotoSize = (size) => (size >= 96 ? 'photo_big' : 'photo_small');
+
 const controller = (props.controllerFactory || createSessionAvatarController)({
   deleted: props.deleted,
   middleware: props.middleware,
   peerId: props.peerId,
+  photoSize: resolvePhotoSize(props.size),
   size: props.size,
   withVideo: true
 });
@@ -22,8 +26,28 @@ const snapshot = ref(controller.getSnapshot());
 const style = computed(() => ({'--profile-avatar-size': `${props.size}px`}));
 let unsubscribe;
 
-watch(() => props.deleted, (deleted) => {
-  void controller.update?.({deleted});
+function startVideo() {
+  if(!video.value) return;
+  if(snapshot.value.videoStartTs > 0) {
+    const duration = Number.isFinite(video.value.duration) && video.value.duration > 0 ?
+      video.value.duration :
+      snapshot.value.videoStartTs;
+    video.value.currentTime = Math.min(snapshot.value.videoStartTs, duration);
+  }
+  void video.value.play?.().catch(() => {});
+}
+
+function handleVideoError() {
+  controller.videoFailed?.(new Error('Avatar video failed to play'));
+}
+
+watch(() => [props.deleted, props.peerId, props.size], ([deleted, peerId, size]) => {
+  void controller.update?.({
+    deleted,
+    peerId,
+    photoSize: resolvePhotoSize(size),
+    size
+  });
 });
 
 onMounted(() => {
@@ -49,7 +73,19 @@ onBeforeUnmount(() => {
   span.avatar-icon.identity-circle__content.tgico(v-if="snapshot.icon" aria-hidden="true") {{ getIconContent(snapshot.icon) }}
   span.avatar-abbreviation.identity-circle__content(v-else-if="!snapshot.hasPhoto" aria-hidden="true") {{ snapshot.initials }}
   img.identity-circle__fill(v-if="snapshot.imageUrl && !snapshot.imageError" :src="snapshot.imageUrl" alt="" decoding="async" @error="controller.imageFailed")
-  video.identity-circle__fill(v-if="snapshot.videoUrl" :src="snapshot.videoUrl" autoplay loop muted playsinline preload="auto")
+  video.identity-circle__fill(
+    v-if="snapshot.videoUrl"
+    ref="video"
+    :src="snapshot.videoUrl"
+    autoplay
+    loop
+    muted
+    playsinline
+    preload="auto"
+    @loadedmetadata="startVideo"
+    @canplay="startVideo"
+    @error="handleVideoError"
+  )
 </template>
 
 <style scoped>

@@ -21,7 +21,6 @@ import lockTouchScroll from '@helpers/dom/lockTouchScroll';
 import copy from '@helpers/object/copy';
 import safeAssign from '@helpers/object/safeAssign';
 import findAndSplice from '@helpers/array/findAndSplice';
-import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import ListenerSetter from '@helpers/listenerSetter';
 import {hasSensitiveSpoiler, onMediaSpoilerClick} from '@components/wrappers/mediaSpoiler';
@@ -56,18 +55,23 @@ import {
   renderPeerDialogs
 } from '@components/appSearchSuper/tabLoaders';
 import {
+  attachMediaFilterBar,
   canViewGroups,
   canViewMembers,
   canViewSaved,
   canViewSavedDialogs,
   canViewSimilar,
   canViewStories,
+  filterSearchSuperMessagesByType,
   getProfileTabsData,
   loadFirstTime,
   refreshMediaCounters,
   setMediaInputFilter,
-  setPinnedGifts
+  setPinnedGifts,
+  updateMediaFilterBarActive,
+  updateMediaFilterBarCounts
 } from '@components/appSearchSuper/mediaFilter';
+import {attachFilesFilterBar, resetFilesTypeFilter} from '@components/appSearchSuper/fileTypeFilter';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 
 export default class AppSearchSuper {
@@ -217,6 +221,11 @@ export default class AppSearchSuper {
       }
       mediaTab.contentTab = content;
       mediaTab.itemsTab = itemsContainer;
+      if(mediaTab.type === 'media') {
+        attachMediaFilterBar(this, mediaTab);
+      } else if(mediaTab.type === 'files') {
+        attachFilesFilterBar(this, mediaTab);
+      }
     }
 
     this.offlineBadge = document.createElement('div');
@@ -425,6 +434,8 @@ export default class AppSearchSuper {
         this.setMediaCounters({photos: count});
       } else if(inputFilter === 'inputMessagesFilterVideo') {
         this.setMediaCounters({videos: count});
+      } else if(inputFilter === 'inputMessagesFilterGif') {
+        this.setMediaCounters({gifs: count});
       }
     }
     this.onLengthChange?.(type, count);
@@ -433,17 +444,20 @@ export default class AppSearchSuper {
   setMediaCounters(counters) {
     Object.assign(this.mediaCounters, counters);
     ++this.mediaCountersVersion;
-    const {photos, videos} = this.mediaCounters;
+    updateMediaFilterBarCounts(this, this.mediaCounters);
+    const {photos, videos, gifs} = this.mediaCounters;
     if(photos === undefined || videos === undefined) {
       return;
     }
-    this.onMediaCountersChange?.({photos, videos});
+    this.onMediaCountersChange?.({photos, videos, gifs: gifs ?? 0});
   }
 
   updateMediaCountersByMessage(message, difference) {
     const key = this.filterMessagesByType([message], 'inputMessagesFilterPhotos').length ?
       'photos' :
-      this.filterMessagesByType([message], 'inputMessagesFilterVideo').length ? 'videos' : undefined;
+      this.filterMessagesByType([message], 'inputMessagesFilterVideo').length ?
+        'videos' :
+        this.filterMessagesByType([message], 'inputMessagesFilterGif').length ? 'gifs' : undefined;
     if(!key || this.mediaCounters[key] === undefined) {
       return;
     }
@@ -501,7 +515,7 @@ export default class AppSearchSuper {
   }
 
   filterMessagesByType(messages, type) {
-    return filterMessagesByInputFilter({inputFilter: type, messages, limit: messages.length});
+    return filterSearchSuperMessagesByType(messages, type);
   }
 
   processEmptyFilter(args) {
@@ -833,14 +847,21 @@ export default class AppSearchSuper {
     ++this.mediaCountersRefreshId;
     ++this.mediaCountersVersion;
     this.mediaCounters = {};
+    updateMediaFilterBarCounts(this, {});
     this.onMediaCountersChange?.();
     this.mediaFilterCommittedState = undefined;
     this.mediaFilterStagingItemsTab = undefined;
     const mediaTab = this.mediaTabsMap.get('media');
-    if(mediaTab?.inputFilter && mediaTab.itemsTab) {
+    if(mediaTab?.itemsTab) {
+      if(mediaTab.inputFilter && mediaTab.inputFilter !== 'inputMessagesFilterPhotoVideo') {
+        delete this.tabs[mediaTab.inputFilter];
+      }
+      mediaTab.inputFilter = 'inputMessagesFilterPhotoVideo';
       this.mediaFilterCommittedInputFilter = mediaTab.inputFilter;
       this.tabs[mediaTab.inputFilter] = mediaTab.itemsTab;
+      updateMediaFilterBarActive(this, mediaTab.inputFilter);
     }
+    resetFilesTypeFilter(this);
     this.loadPromises = {};
     this.loaded = {};
     this.loadedChats = false;

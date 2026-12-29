@@ -4,7 +4,15 @@ import appImManager from '@lib/appImManager';
 import AppSearchSuper from '@components/appSearchSuper';
 import {getSharedMediaFilters, getSharedMediaInputFilter} from '@components/sharedMediaFilters';
 import TransitionSlider from '@components/transition';
-import {AppEditBotTab, AppEditChatTab, AppEditContactTab, AppEditTopicTab} from '@components/solidJsTabs/tabs';
+import {AppEditBotTab, AppEditTopicTab} from '@components/solidJsTabs/tabs';
+import {AppChatAdministratorsTab, AppChatMembersTab} from '@components/solidJsTabs/tabs/chatManagementTabs';
+import {openEditPeerModal} from '@components/profile/editPeerModalMount';
+import {openEditContactModal} from '@components/profile/editContactModalMount';
+import PopupElement from '@components/popups';
+import PopupDeleteDialog from '@components/popups/deleteDialog';
+import showStarsRatingPopup from '@components/popups/starsRating';
+import {copyTextToClipboard} from '@helpers/clipboard';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import Button from '@components/button';
 import ButtonIcon from '@components/buttonIcon';
 import I18n, {i18n} from '@lib/langPack';
@@ -48,6 +56,7 @@ const TitleIndex = {
 export default function initSharedMedia(tab) {
   let hideButtonMenu = false;
   let updateButtonMenuVisibility = () => {};
+  let activeProfileMount;
 
   const getHistoryStorage = (peerId, threadId) => {
     const peerStorage = historiesStorage[peerId] ?? (historiesStorage[peerId] = {});
@@ -158,28 +167,99 @@ export default function initSharedMedia(tab) {
       toggleEditBtn(true),
       changeTitleKey(),
       (() => {
+        activeProfileMount?.dispose();
+        activeProfileMount = undefined;
         if(!tab.noProfile) {
           const openEditContact = () => {
-            const editTab = appSidebarRight.createTab(AppEditContactTab);
-            editTab.open(tab.peerId);
-            appSidebarRight.toggleSidebar(true);
+            openEditContactModal({peerId: tab.peerId});
+          };
+          const focusSearchTab = (type, mediaFilter) => {
+            const idx = tab.searchSuper.mediaTabs.findIndex((item) => item.type === type);
+            if(idx === -1) return;
+            tab.searchSuper.selectTab(idx);
+            if(type === 'media' && mediaFilter) {
+              applyMediaInputFilter(mediaFilter);
+              void tab.searchSuper.setMediaInputFilter(mediaFilter).then((restoredInputFilter) => {
+                if(restoredInputFilter) {
+                  applyMediaInputFilter(restoredInputFilter);
+                }
+              });
+            }
+            tab.searchSuper.scrollToStart();
           };
           const profileMount = createPeerProfileMount({
             actions: {
               addContact: openEditContact,
+              addMembers: () => addChatUsers({peerId: tab.peerId, slider: tab.slider}),
               birthday: () => showBirthdayPopup({suggestForPeer: tab.peerId}),
               call: () => appImManager.callUser(tab.peerId.toUserId(), 'voice'),
               edit: openEditContact,
+              leaveChat: () => {
+                if(tab.peerId.isAnyChat()) {
+                  PopupElement.createPopup(PopupDeleteDialog, tab.peerId);
+                }
+              },
+              location: (address) => {
+                if(address) {
+                  copyTextToClipboard(address);
+                  toastNew({langPackKey: 'TextCopied'});
+                }
+              },
               message: () => appImManager.setInnerPeer({peerId: tab.peerId}),
+              openAdmins: () => {
+                if(tab.peerId.isAnyChat()) {
+                  tab.slider.createTab(AppChatAdministratorsTab).open({chatId: tab.peerId.toChatId()});
+                }
+              },
               openAvatar: () => openAvatarPhotoViewer({peerId: tab.peerId}),
-              openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId: tab.peerId}),
-              openRecommendedBot: (_peerId, recommendedBotPeerId) => appImManager.setInnerPeer({peerId: recommendedBotPeerId}),
+              openBotApp: () => appImManager.setInnerPeer({peerId: tab.peerId}),
+              openBotPrivacy: (botInfo) => {
+                const url = botInfo?.privacy_policy_url;
+                if(url) {
+                  safeWindowOpen(url);
+                }
+              },
+              openCommunity: (community) => community?.peerId && appImManager.setInnerPeer({peerId: community.peerId}),
+              openGift: (gift) => openPinnedGiftViewer({gift, peerId: tab.peerId}),
+              openGroups: () => focusSearchTab('groups'),
+              openMembers: () => {
+                const membersTab = tab.searchSuper.mediaTabsMap.get('members');
+                if(membersTab && !membersTab.menuTab.classList.contains('hide')) {
+                  focusSearchTab('members');
+                  return;
+                }
+                if(tab.peerId.isAnyChat()) {
+                  tab.slider.createTab(AppChatMembersTab).open(tab.peerId.toChatId());
+                }
+              },
+              openPersonalChannel: (channel) => channel?.peerId && appImManager.setInnerPeer({peerId: channel.peerId}),
+              openPosts: () => focusSearchTab('stories'),
+              openRecommendedBot: (recommendedBotPeerId) => recommendedBotPeerId && appImManager.setInnerPeer({peerId: recommendedBotPeerId}),
+              openSavedMusic: () => focusSearchTab('music'),
+              openSharedMedia: (item) => item?.mediaTab && focusSearchTab(item.mediaTab, item.mediaFilter),
+              openStories: () => focusSearchTab('stories'),
+              openStory: () => focusSearchTab('stories'),
+              rating: (_value, profile) => {
+                if(profile?.fullPeer?.stars_rating) {
+                  showStarsRatingPopup({user: profile.peer, userFull: profile.fullPeer});
+                }
+              },
               report: () => showPeerReport(tab.peerId),
               share: () => showShareContactPicker({
                 appImManager,
                 contactPeerId: tab.peerId,
                 managers: tab.managers
               })
+            },
+            deferSharedMediaCounters: true,
+            initialSharedMediaCounters: {
+              photos: tab.searchSuper.mediaCounters?.photos || 0,
+              videos: tab.searchSuper.mediaCounters?.videos || 0,
+              gifs: tab.searchSuper.mediaCounters?.gifs || 0,
+              files: tab.searchSuper.counters?.files || 0,
+              music: tab.searchSuper.counters?.music || 0,
+              links: tab.searchSuper.counters?.links || 0,
+              voice: tab.searchSuper.counters?.voice || 0
             },
             middlewareHelper: tab.middlewareHelper,
             peerId: tab.peerId,
@@ -192,6 +272,7 @@ export default function initSharedMedia(tab) {
               tab.searchSuper.setPinnedGifts(gifts);
             }
           });
+          activeProfileMount = profileMount;
           tab.scrollable.append(profileMount.element);
         }
         // * keep same layout
@@ -387,6 +468,7 @@ export default function initSharedMedia(tab) {
   const transitionFirstItem = makeTransitionItem(titleI18n.element, true, tab.title);
   const editBtn = ButtonIcon('edit');
   let lastMediaTabType;
+  let activeMediaInputFilter = 'inputMessagesFilterPhotoVideo';
   const mediaFilters = {
     photos: true,
     videos: true
@@ -397,6 +479,10 @@ export default function initSharedMedia(tab) {
 
   const updateMediaSubtitle = () => {
     if(!mediaCounters) {
+      return;
+    }
+    if(activeMediaInputFilter === 'inputMessagesFilterGif') {
+      mediaSubtitle.replaceChildren(i18n('GIFs', [mediaCounters.gifs || 0]));
       return;
     }
     const enabled = Object.keys(MEDIA_COUNTER_LANG_KEYS)
@@ -414,7 +500,16 @@ export default function initSharedMedia(tab) {
   };
 
   const applyMediaInputFilter = (inputFilter) => {
-    const filters = getSharedMediaFilters(inputFilter);
+    activeMediaInputFilter = inputFilter || 'inputMessagesFilterPhotoVideo';
+    if(activeMediaInputFilter === 'inputMessagesFilterGif') {
+      mediaFilters.photos = false;
+      mediaFilters.videos = false;
+      mediaFilterCheckboxFields.photos.checked = false;
+      mediaFilterCheckboxFields.videos.checked = false;
+      updateMediaSubtitle();
+      return;
+    }
+    const filters = getSharedMediaFilters(activeMediaInputFilter);
     Object.assign(mediaFilters, filters);
     mediaFilterCheckboxFields.photos.checked = filters.photos;
     mediaFilterCheckboxFields.videos.checked = filters.videos;
@@ -426,8 +521,9 @@ export default function initSharedMedia(tab) {
     getState: () => mediaFilters,
     onChange: (changes) => {
       Object.assign(mediaFilters, changes);
-      updateMediaSubtitle();
       const inputFilter = getSharedMediaInputFilter(mediaFilters);
+      activeMediaInputFilter = inputFilter;
+      updateMediaSubtitle();
       void tab.searchSuper.setMediaInputFilter(inputFilter).then((restoredInputFilter) => {
         if(restoredInputFilter) {
           applyMediaInputFilter(restoredInputFilter);
@@ -597,28 +693,15 @@ export default function initSharedMedia(tab) {
   }, {listenerSetter: tab.listenerSetter});
 
   attachClickEvent(editBtn, async() => {
-    let editTab;
     const {peerId, threadId} = tab;
     if(threadId && (await tab.managers.appPeersManager.isForum(peerId))) {
-      editTab = tab.slider.createTab(AppEditTopicTab);
+      tab.slider.createTab(AppEditTopicTab).open({peerId, threadId: tab.threadId});
     } else if(peerId.isAnyChat()) {
-      editTab = tab.slider.createTab(AppEditChatTab);
+      openEditPeerModal({chatId: peerId.toChatId(), slider: tab.slider});
     } else if(await tab.managers.appUsersManager.isBot(peerId)) {
-      editTab = tab.slider.createTab(AppEditBotTab);
+      tab.slider.createTab(AppEditBotTab).open(peerId);
     } else {
-      editTab = tab.slider.createTab(AppEditContactTab);
-    }
-    if(!editTab) {
-      return;
-    }
-    if(editTab instanceof AppEditTopicTab) {
-      editTab.open({peerId, threadId: tab.threadId});
-    } else if(editTab instanceof AppEditBotTab) {
-      editTab.open(peerId);
-    } else if(editTab instanceof AppEditContactTab) {
-      editTab.open(peerId);
-    } else {
-      editTab.open({chatId: peerId.toChatId()});
+      openEditContactModal({peerId});
     }
   }, {listenerSetter: tab.listenerSetter});
 
@@ -695,6 +778,9 @@ export default function initSharedMedia(tab) {
     },
     managers: tab.managers,
     onLengthChange: (type, length) => {
+      if(['files', 'music', 'links', 'voice'].includes(type)) {
+        activeProfileMount?.controller?.setSharedMediaCounters({[type]: length});
+      }
       if(type === 'media') {
         return;
       }
@@ -707,10 +793,23 @@ export default function initSharedMedia(tab) {
     onMediaCountersChange: (counters) => {
       mediaCounters = counters;
       if(!counters) {
+        activeMediaInputFilter = 'inputMessagesFilterPhotoVideo';
+        mediaFilters.photos = true;
+        mediaFilters.videos = true;
+        mediaFilterCheckboxFields.photos.checked = true;
+        mediaFilterCheckboxFields.videos.checked = true;
         mediaSubtitle.replaceChildren(i18n('Loading'));
         return;
       }
+      activeProfileMount?.controller?.setSharedMediaCounters({
+        photos: counters.photos,
+        videos: counters.videos,
+        gifs: counters.gifs
+      });
       updateMediaSubtitle();
+    },
+    onMediaFilterChange: (inputFilter) => {
+      applyMediaInputFilter(inputFilter);
     },
     openSavedDialogsInner: !tab.isFirst,
     useMainProfileTab: true,

@@ -80,7 +80,7 @@ describe('peer profile pure Vapor boundary', () => {
     components.forEach((relativePath) => {
       const {descriptor, errors, script, template} = compileVapor(relativePath);
       expect(errors, relativePath).toEqual([]);
-      expect(descriptor.vapor, relativePath).toBe(true);
+      expect(Boolean(descriptor.scriptSetup), relativePath).toBe(true);
       expect(descriptor.template.lang, relativePath).toBe('pug');
       expect(script.content, relativePath).toContain('__vapor: true');
       expect(template.errors, relativePath).toEqual([]);

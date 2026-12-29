@@ -1,4 +1,4 @@
-import {AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
+import {openEditContactModal} from '@components/profile/editContactModalMount';
 import confirmationPopup from '@components/confirmationPopup';
 import appSidebarRight from '@components/sidebarRight';
 import {toastNew} from '@components/toast';
@@ -8,6 +8,7 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import ListenerSetter from '@helpers/listenerSetter';
 import {copyTextToClipboard} from '@helpers/clipboard';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {
   isDeletedOrEmptyPeer,
   isDeletedOrUnavailableError
@@ -16,6 +17,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
 import {getProfilePeerName} from './profilePresentation';
 import showPeerBirthdayPopup from './profileBirthdayPopup';
@@ -39,9 +41,7 @@ export function translateUserProfileDialog(key, args) {
 }
 
 function openEditContact(peerId) {
-  const tab = appSidebarRight.createTab(AppEditContactTab);
-  tab.open(peerId);
-  appSidebarRight.toggleSidebar(true);
+  openEditContactModal({peerId});
 }
 
 function getProfileName(user) {
@@ -57,6 +57,91 @@ async function openProfileSection(peerId, section) {
   tab.setSearchTab(section);
   await tab.open();
   appSidebarRight.toggleSidebar(true);
+}
+
+function resolveCachedUser(peerId) {
+  const userId = peerId?.toUserId?.() ?? peerId;
+  return apiManagerProxy.getUser?.(userId) || apiManagerProxy.getPeer?.(peerId);
+}
+
+async function openSavedMusicPlayback(peerId, savedMusic) {
+  const doc = savedMusic ||
+    (await rootScope.managers.appProfileManager?.getProfileByPeerId?.(peerId).catch(() => undefined))?.saved_music;
+  if(doc?._ === 'document' && doc?.id) {
+    try {
+      const [{default: appMediaPlaybackController}, peer] = await Promise.all([
+        import('@components/appMediaPlaybackController'),
+        rootScope.managers.appPeersManager.getOutputPeer(peerId)
+      ]);
+      const mid = -(Math.abs(Number(doc.id)) || 1);
+      const message = {
+        _: 'message',
+        id: mid,
+        mid,
+        peer_id: peer,
+        peerId,
+        fromId: peerId,
+        date: doc.date || Math.floor(Date.now() / 1000),
+        message: '',
+        pFlags: {local: true, fakeForSavedMusic: true},
+        media: {_: 'messageMediaDocument', document: doc, pFlags: {}}
+      };
+      const media = appMediaPlaybackController.addMedia({message, autoload: true, clean: false});
+      appMediaPlaybackController.willBePlayed(media);
+      if(media.readyState >= 2) {
+        appMediaPlaybackController.toggle(true, media);
+      } else {
+        media.addEventListener('canplay', () => {
+          if(appMediaPlaybackController.willBePlayedMedia === media) {
+            appMediaPlaybackController.toggle(true, media);
+          }
+        }, {once: true});
+      }
+      return;
+    } catch{
+      // Fall back to shared media music tab when inline playback fails.
+    }
+  }
+  return openProfileSection(peerId, 'music');
+}
+
+async function openBotMainApp(peerId, botInfo) {
+  const user = resolveCachedUser(peerId);
+  const botId = peerId?.toUserId?.() ?? peerId;
+  const menuButton = botInfo?.menu_button;
+  const hasMenuWebApp = menuButton?._ === 'botMenuButton' && !!menuButton.url;
+  const hasMainApp = !!user?.pFlags?.bot_has_main_app || !!botInfo?.main_app;
+  if(typeof appImManager?.openWebApp === 'function' && (hasMenuWebApp || hasMainApp)) {
+    try {
+      await appImManager.openWebApp(hasMenuWebApp ? {
+        botId,
+        fromBotMenu: true,
+        peerId,
+        url: menuButton.url
+      } : {
+        botId,
+        main: true,
+        peerId
+      });
+      return;
+    } catch{
+      // Fall back to opening the bot conversation when launching the Web App fails.
+    }
+  }
+  return appImManager.setInnerPeer({peerId});
+}
+
+async function openProfileStory(peerId, story) {
+  try {
+    const {createStoriesViewerWithPeer} = await import('@components/stories/viewer');
+    if(typeof createStoriesViewerWithPeer === 'function') {
+      await createStoriesViewerWithPeer({peerId, id: story?.id});
+      return;
+    }
+  } catch{
+    // Fall back to the profile stories tab if the story viewer is unavailable.
+  }
+  return openProfileSection(peerId, ProfileDialogSection.posts);
 }
 
 function createProductionActionController(peerId, close) {
@@ -77,25 +162,38 @@ function createProductionActionController(peerId, close) {
         toastNew({langPackKey: 'UserBlocked'});
       },
       call: () => appImManager.callUser(peerId.toUserId(), 'voice'),
-      copy: (_peerId, value) => copyTextToClipboard(value),
+      copy: (_peerId, value) => {
+        if(!value) return;
+        copyTextToClipboard(value);
+        toastNew({langPackKey: 'TextCopied'});
+      },
       edit: () => openEditContact(peerId),
       birthday: (_peerId, birthday) => showPeerBirthdayPopup(birthday),
       message: () => appImManager.setInnerPeer({peerId}),
-      location: (_peerId, value) => copyTextToClipboard(value),
+      location: (_peerId, value) => {
+        if(!value) return;
+        copyTextToClipboard(value);
+        toastNew({langPackKey: 'TextCopied'});
+      },
       openSection: (_peerId, section) => openProfileSection(peerId, section),
-      openBotApp: () => appImManager.setInnerPeer({peerId}),
-      openBotPrivacy: (_peerId, botInfo) => window.open(botInfo.privacy_policy_url, '_blank', 'noopener'),
+      openBotApp: (_peerId, botInfo) => openBotMainApp(peerId, botInfo),
+      openBotPrivacy: (_peerId, botInfo) => botInfo?.privacy_policy_url && safeWindowOpen(botInfo.privacy_policy_url),
       openCommunity: (_peerId, community) => appImManager.setInnerPeer({peerId: community.peerId}),
       openAvatar: () => openAvatarPhotoViewer({peerId}),
       openGift: (_peerId, gift) => openPinnedGiftViewer({gift, peerId}),
       openPersonalChannel: (_peerId, channel) => appImManager.setInnerPeer({peerId: channel.peerId}),
       openPosts: () => openProfileSection(peerId, ProfileDialogSection.posts),
-      openSavedMusic: () => openProfileSection(peerId, ProfileDialogSection.sharedMedia),
+      openSavedMusic: (_peerId, savedMusic) => openSavedMusicPlayback(peerId, savedMusic),
       openStories: () => openProfileSection(peerId, ProfileDialogSection.posts),
-      openStory: () => openProfileSection(peerId, ProfileDialogSection.posts),
+      openStory: (_peerId, story) => openProfileStory(peerId, story),
       qr: async() => {
         const {default: showMyQrCodePopup} = await import('@components/popups/myQrCode');
         return showMyQrCodePopup(peerId);
+      },
+      rating: async(_peerId, details) => {
+        if(!details?.userFull?.stars_rating) return;
+        const {default: showStarsRatingPopup} = await import('@components/popups/starsRating');
+        return showStarsRatingPopup({user: details.user, userFull: details.userFull});
       },
       report: () => showPeerReport(peerId),
       share: () => showShareContactPicker({
@@ -115,14 +213,10 @@ function createProductionActionController(peerId, close) {
   });
 }
 
-function resolveCachedUser(peerId) {
-  const userId = peerId?.toUserId?.() ?? peerId;
-  return apiManagerProxy.getUser?.(userId) || apiManagerProxy.getPeer?.(peerId);
-}
-
 export async function loadProductionUserProfileSnapshot(peerId, {
   managers = rootScope.managers,
   myId = rootScope.myId,
+  settings = appSettings,
   getCachedUser = () => resolveCachedUser(peerId),
   getCachedPeer = (targetPeerId) => apiManagerProxy.getPeer?.(targetPeerId),
   translate = translateUserProfileDialog
@@ -153,6 +247,15 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const isDeleted = peerDeleted || !!unavailableError || (!user && !fullUser && !transientError);
   const unavailable = isDeleted;
 
+  let pinnedGifts;
+  if(!unavailable && fullUser?.stargifts_count > 0 && typeof managers.appGiftsManager?.getPinnedGifts === 'function') {
+    try {
+      pinnedGifts = await managers.appGiftsManager.getPinnedGifts(peerId);
+    } catch{
+      pinnedGifts = undefined;
+    }
+  }
+
   const counters = countersResult.status === 'fulfilled' && Array.isArray(countersResult.value) ?
     countersResult.value :
     undefined;
@@ -170,6 +273,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
     (user ? getUserStatusString(user).textContent : '');
 
   return getUserProfileDialogSnapshot({
+    appSettings: settings,
     error: transientError,
     fullUser,
     isContact,
@@ -180,6 +284,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
     name,
     peerId,
     phone: !unavailable && user?.phone ? formatUserPhone(user.phone) : undefined,
+    pinnedGifts,
     status,
     unavailable,
     user,
@@ -200,7 +305,11 @@ function subscribeToProductionProfile(refresh) {
   for(const event of ['contacts_update', 'peer_full_update', 'user_update']) {
     listenerSetter.add(rootScope)(event, refresh);
   }
-  return () => listenerSetter.removeAll();
+  const unsubscribeSettings = appSettingsSource.subscribe(() => refresh());
+  return () => {
+    unsubscribeSettings?.();
+    listenerSetter.removeAll();
+  };
 }
 
 export function createProductionUserProfileDialogController({

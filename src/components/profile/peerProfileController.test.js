@@ -1,4 +1,6 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {nextTick} from 'vue';
+import {mountVueRegion, VueRegionMode} from '@/vue';
 
 const state = vi.hoisted(() => {
   const listeners = new Map();
@@ -56,8 +58,13 @@ const state = vi.hoisted(() => {
   return {eventSource, fullPeer, managers, peer, peerId};
 });
 
+const mockOpenEditPeerModal = vi.hoisted(() => vi.fn());
+const mockSetInnerPeer = vi.hoisted(() => vi.fn());
+
 vi.mock('@lib/rootScope', () => ({default: state.eventSource}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: () => state.peer}}));
+vi.mock('@lib/appImManager', () => ({default: {setInnerPeer: mockSetInnerPeer}}));
+vi.mock('./editPeerModalMount', () => ({openEditPeerModal: mockOpenEditPeerModal}));
 vi.mock('@stores/peers', () => ({
   getPeer: () => state.peer,
   getPeerAccessor: () => Object.assign(() => state.peer, {subscribe: () => () => {}})
@@ -70,7 +77,18 @@ vi.mock('@stores/communities', () => ({communitiesStore: {getCommunityFulls: () 
 vi.mock('@components/popups/myQrCode', () => ({default: vi.fn()}));
 vi.mock('@helpers/clipboard', () => ({copyTextToClipboard: vi.fn()}));
 
+import PeerProfile from './PeerProfile.vue';
 import {createPeerProfileController} from './peerProfileController';
+import {
+  buildChatManagementSummary,
+  buildProfileHeaderActions,
+  buildSharedMediaCounterRows,
+  formatProfilePeerDisplayId,
+  getProfileBusinessWorkHours,
+  getProfilePeerIdPresentation,
+  getProfileStatus,
+  getTelegramDcLocation
+} from './profilePresentation';
 
 function createHost() {
   const classes = new Set();
@@ -87,8 +105,57 @@ function createHost() {
 }
 
 describe('peer profile controller', () => {
+  const activeHosts = [];
+
+  function createDomHost() {
+    const host = document.createElement('div');
+    document.body.append(host);
+    activeHosts.push(host);
+    return host;
+  }
+
+  function createFakeAvatarController() {
+    const snap = {
+      color: 'blue',
+      error: undefined,
+      forum: false,
+      hasPhoto: false,
+      icon: undefined,
+      imageError: false,
+      imageUrl: undefined,
+      initials: 'AL',
+      label: 'Aline',
+      loading: false,
+      monoforum: false,
+      peerId: state.peerId,
+      size: 136,
+      subscribed: false,
+      videoError: undefined,
+      videoStartTs: 0,
+      videoUrl: undefined
+    };
+    return {
+      dispose() {},
+      getSnapshot: () => snap,
+      imageFailed() {},
+      refresh: async() => undefined,
+      subscribe(listener) {
+        listener(snap);
+        return () => {};
+      },
+      update: async() => undefined,
+      videoFailed() {}
+    };
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    while(activeHosts.length) {
+      activeHosts.pop().remove();
+    }
   });
 
   it('loads profile details, pinned gifts, stories, and actions through neutral managers', async() => {
@@ -183,5 +250,308 @@ describe('peer profile controller', () => {
     expect(controller.getSnapshot().recommendedBots).toEqual(recommended);
     expect(controller.getSnapshot().recommendedBotsCount).toBe(1);
     controller.dispose();
+  });
+
+  it('populates shared media counter rows via getSearchCounters and setSharedMediaCounters', async() => {
+    const managers = {
+      ...state.managers,
+      appMessagesManager: {
+        ...state.managers.appMessagesManager,
+        getSearchCounters: vi.fn(async() => [
+          {filter: {_: 'inputMessagesFilterPhotos'}, count: 14},
+          {filter: {_: 'inputMessagesFilterVideo'}, count: 3},
+          {filter: {_: 'inputMessagesFilterDocument'}, count: 0},
+          {filter: {_: 'inputMessagesFilterUrl'}, count: 5},
+          {filter: {_: 'inputMessagesFilterGif'}, count: 2}
+        ])
+      }
+    };
+    const controller = createPeerProfileController({peerId: state.peerId}, {
+      eventSource: state.eventSource,
+      fullPeerAccessor: Object.assign(() => state.fullPeer, {subscribe: () => () => {}}),
+      managers,
+      myId: state.eventSource.myId,
+      peerAccessor: Object.assign(() => state.peer, {subscribe: () => () => {}}),
+      peer: state.peer,
+      fullPeer: state.fullPeer
+    });
+    await controller.refresh();
+
+    expect(controller.getSnapshot().sharedMediaRows.map((r) => [r.id, r.count, r.mediaFilter])).toEqual([
+      ['photos', 14, 'inputMessagesFilterPhotos'],
+      ['videos', 3, 'inputMessagesFilterVideo'],
+      ['links', 5, undefined],
+      ['gifs', 2, 'inputMessagesFilterGif']
+    ]);
+
+    controller.setSharedMediaCounters({files: 7, voice: 4});
+    expect(controller.getSnapshot().sharedMediaRows.map((r) => r.id)).toEqual([
+      'photos',
+      'videos',
+      'files',
+      'links',
+      'voice',
+      'gifs'
+    ]);
+    controller.dispose();
+  });
+
+  it('formats channel/group subtitles, management summary, peer display IDs, and DC resolution accurately', () => {
+    const channel = {
+      _: 'channel',
+      id: 2348018607,
+      title: 'Ugram News',
+      pFlags: {broadcast: true, creator: true},
+      participants_count: 1200,
+      photo: {_: 'chatPhotoEmpty'}
+    };
+    const channelFull = {
+      _: 'channelFull',
+      participants_count: 1520,
+      admins_count: 4,
+      chat_photo: {_: 'photo', dc_id: 1}
+    };
+    const group = {
+      _: 'chat',
+      id: 98765,
+      title: 'Core Team',
+      pFlags: {},
+      participants_count: 12
+    };
+    const groupFull = {
+      _: 'chatFull',
+      participants_count: 12,
+      online_count: 5
+    };
+
+    expect(getProfileStatus(channel, channelFull)).toContain('subscribers');
+    expect(getProfileStatus(group, groupFull)).toContain('12 members');
+    expect(getProfileStatus(group, groupFull)).toContain('5 online');
+
+    const management = buildChatManagementSummary(channel, channelFull);
+    expect(management).toMatchObject({
+      isBroadcast: true,
+      participantsCount: 1520,
+      adminsCount: 4,
+      canInviteUsers: true,
+      canViewAdmins: true,
+      canLeave: true,
+      leaveLangKey: 'LeaveChannelMenu'
+    });
+
+    expect(formatProfilePeerDisplayId('2348018607', channel)).toBe('-1002348018607');
+    expect(formatProfilePeerDisplayId('98765', group)).toBe('-98765');
+    expect(formatProfilePeerDisplayId('7', state.peer)).toBe('7');
+
+    const presentation = getProfilePeerIdPresentation(-2348018607, channel, channelFull, {showPeerIds: true});
+    expect(presentation).toEqual({
+      id: '2348018607',
+      displayId: '-1002348018607',
+      dcId: 1,
+      dcLocation: 'Miami, FL'
+    });
+    expect(getTelegramDcLocation(2)).toBe('Amsterdam');
+    expect(getTelegramDcLocation(5)).toBe('Singapore');
+    expect(getTelegramDcLocation(99)).toBe('');
+
+    const fallbackUser = {_: 'user', id: 10, photo: {_: 'userProfilePhoto', dc_id: 2, pFlags: {personal: true}}};
+    const fallbackFull = {fallback_photo: {_: 'photo', dc_id: 5}};
+    expect(getProfilePeerIdPresentation(10, fallbackUser, fallbackFull, {showPeerIds: true})).toEqual({
+      id: '10',
+      displayId: '10',
+      dcId: 5,
+      dcLocation: 'Singapore'
+    });
+
+    expect(buildSharedMediaCounterRows({photos: 0, videos: 2, music: 1}).map((r) => r.id)).toEqual(['videos', 'music']);
+  });
+
+  it('builds tdesktop-parity contextual header actions for broadcast channels, groups, users, and bots', () => {
+    const broadcastAdmin = buildProfileHeaderActions({
+      peer: {_: 'channel', id: 100, pFlags: {broadcast: true, creator: true}},
+      fullPeer: {_: 'channelFull', linked_chat_id: 200},
+      chatManagement: {isBroadcast: true, canManage: true},
+      capabilities: {discuss: true, manage: true, qr: true, report: true},
+      link: 't.me/news',
+      moreItems: [{action: 'qr', icon: 'qr', label: 'QRCode.Title'}],
+      muted: false
+    });
+    expect(broadcastAdmin.map((item) => item.id)).toEqual(['mute', 'discuss', 'manage', 'more']);
+    expect(broadcastAdmin.some((item) => item.id === 'call')).toBe(false);
+
+    const broadcastViewer = buildProfileHeaderActions({
+      peer: {_: 'channel', id: 101, pFlags: {broadcast: true}},
+      fullPeer: {_: 'channelFull'},
+      chatManagement: {isBroadcast: true, canManage: false},
+      capabilities: {discuss: false, manage: false, qr: true, report: true},
+      link: 't.me/news',
+      moreItems: [{action: 'report', icon: 'flag', label: 'ReportChat'}],
+      muted: true
+    });
+    expect(broadcastViewer.map((item) => item.id)).toEqual(['mute', 'share', 'report', 'more']);
+    expect(broadcastViewer[0].icon).toBe('unmute');
+
+    const groupAdmin = buildProfileHeaderActions({
+      peer: {_: 'channel', id: 102, pFlags: {megagroup: true, creator: true}},
+      fullPeer: {_: 'channelFull'},
+      chatManagement: {isBroadcast: false, canManage: true},
+      capabilities: {manage: true, message: true, qr: true},
+      moreItems: [{action: 'qr', icon: 'qr', label: 'QRCode.Title'}],
+      muted: false
+    });
+    expect(groupAdmin.map((item) => item.id)).toEqual(['mute', 'manage', 'message', 'more']);
+    expect(groupAdmin.some((item) => item.id === 'call')).toBe(false);
+
+    const groupMember = buildProfileHeaderActions({
+      peer: {_: 'chat', id: 103, pFlags: {}},
+      fullPeer: {_: 'chatFull'},
+      chatManagement: {isBroadcast: false, canManage: false},
+      capabilities: {manage: false, message: true, qr: true},
+      link: 't.me/team',
+      moreItems: [{action: 'qr', icon: 'qr', label: 'QRCode.Title'}],
+      muted: false
+    });
+    expect(groupMember.map((item) => item.id)).toEqual(['mute', 'share', 'message', 'more']);
+
+    const callableUser = buildProfileHeaderActions({
+      peer: state.peer,
+      fullPeer: state.fullPeer,
+      capabilities: {call: true, message: true, qr: true},
+      moreItems: [{action: 'qr', icon: 'qr', label: 'QRCode.Title'}],
+      muted: false
+    });
+    expect(callableUser.map((item) => item.id)).toEqual(['message', 'mute', 'call', 'more']);
+
+    const bot = buildProfileHeaderActions({
+      peer: {...state.peer, pFlags: {bot: true}},
+      fullPeer: {_: 'userFull', pFlags: {}},
+      capabilities: {call: false, message: true, qr: true},
+      link: 't.me/helperbot',
+      moreItems: [{action: 'qr', icon: 'qr', label: 'QRCode.Title'}],
+      muted: false
+    });
+    expect(bot.map((item) => item.id)).toEqual(['message', 'mute', 'share', 'more']);
+  });
+
+  it('computes business working hours and wires default manage and openDiscussion actions', async() => {
+    const mondayTenAmUtc = new Date('2026-01-05T10:00:00.000Z');
+    const hours = getProfileBusinessWorkHours({
+      timezone_id: 'UTC',
+      weekly_open: [
+        {start_minute: 9 * 60, end_minute: 17 * 60},
+        {start_minute: 1440 + 9 * 60, end_minute: 1440 + 17 * 60}
+      ]
+    }, mondayTenAmUtc);
+    expect(hours).toMatchObject({
+      isOpenNow: true,
+      summary: '2/7 days',
+      timezoneId: 'UTC'
+    });
+    expect(hours.days).toHaveLength(7);
+    expect(hours.days[0]).toMatchObject({enabled: true, isToday: true, hours: '09:00 – 17:00'});
+    expect(getProfileBusinessWorkHours(undefined)).toBeUndefined();
+
+    const channelPeerId = {
+      isAnyChat: () => true,
+      isUser: () => false,
+      toChatId: () => 555,
+      toString: () => '-555'
+    };
+    const channelPeer = {
+      _: 'channel',
+      id: 555,
+      title: 'Broadcast News',
+      pFlags: {broadcast: true, creator: true, verified: true}
+    };
+    const channelFull = {
+      _: 'channelFull',
+      linked_chat_id: {toPeerId: () => -777},
+      participants_count: 42
+    };
+    const controller = createPeerProfileController({peerId: channelPeerId}, {
+      eventSource: state.eventSource,
+      fullPeer: channelFull,
+      fullPeerAccessor: Object.assign(() => channelFull, {subscribe: () => () => {}}),
+      managers: state.managers,
+      myId: state.eventSource.myId,
+      peer: channelPeer,
+      peerAccessor: Object.assign(() => channelPeer, {subscribe: () => () => {}})
+    });
+    await controller.refresh();
+    expect(controller.getSnapshot().headerActions.map((item) => item.id)).toEqual([
+      'mute',
+      'discuss',
+      'manage',
+      'more'
+    ]);
+
+    await controller.runAction('manage');
+    expect(mockOpenEditPeerModal).toHaveBeenCalledWith({chatId: 555});
+
+    await controller.runAction('openDiscussion');
+    expect(mockSetInnerPeer).toHaveBeenCalledWith({peerId: -777});
+
+    controller.runAction('toggleMute', true);
+    expect(controller.getSnapshot().muted).toBe(true);
+    expect(controller.getSnapshot().headerActions[0].icon).toBe('unmute');
+    controller.dispose();
+  });
+
+  it('mounts PeerProfile with ProfileBadges, contextual channel header actions, and expandable business hours', async() => {
+    const businessUser = {
+      ...state.peer,
+      pFlags: {verified: true, premium: true}
+    };
+    const businessFull = {
+      ...state.fullPeer,
+      business_work_hours: {
+        timezone_id: 'UTC',
+        weekly_open: [{start_minute: 0, end_minute: 1439}]
+      }
+    };
+    const controller = createPeerProfileController({
+      actions: {call: vi.fn(), message: vi.fn()},
+      peerId: state.peerId
+    }, {
+      eventSource: state.eventSource,
+      fullPeer: businessFull,
+      fullPeerAccessor: Object.assign(() => businessFull, {subscribe: () => () => {}}),
+      managers: state.managers,
+      myId: state.eventSource.myId,
+      peer: businessUser,
+      peerAccessor: Object.assign(() => businessUser, {subscribe: () => () => {}})
+    });
+
+    const host = createDomHost();
+    const mount = mountVueRegion({
+      component: PeerProfile,
+      mode: VueRegionMode.PURE_VAPOR,
+      target: host,
+      props: {
+        avatarControllerFactory: createFakeAvatarController,
+        controller,
+        middleware: () => true
+      }
+    });
+
+    await controller.refresh();
+    await nextTick();
+
+    expect(host.querySelector('[data-testid="profile-badges"]')).toBeTruthy();
+    expect(host.querySelector('[data-badge="verified"]')).toBeTruthy();
+    expect(host.querySelector('[data-badge="premium"]')).toBeTruthy();
+    expect(host.querySelector('[data-profile-action="message"]')).toBeTruthy();
+    expect(host.querySelector('[data-profile-action="mute"]')).toBeTruthy();
+    expect(host.querySelector('[data-profile-action="call"]')).toBeTruthy();
+    expect(host.querySelector('[data-profile-action="more"]')).toBeTruthy();
+
+    const hoursToggle = host.querySelector('[data-testid="peer-profile-business-hours-toggle"]');
+    expect(hoursToggle).toBeTruthy();
+    expect(host.querySelector('[data-testid="peer-profile-business-hours-list"]')).toBeNull();
+    hoursToggle.click();
+    await nextTick();
+    expect(host.querySelectorAll('[data-testid="peer-profile-business-hours-list"] li')).toHaveLength(7);
+
+    mount.unmount();
   });
 });

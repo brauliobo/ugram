@@ -16,7 +16,7 @@ html.is-ugram-ux-swift {
     padding-block: var(--ds-space-1);
     border-radius: var(--ds-radius-lg);
     font-size: var(--ds-text-2xs);
-    font-weight: 500;
+    font-weight: var(--ds-weight-medium);
     letter-spacing: var(--ds-tracking-tight);
   }
 
@@ -35,7 +35,7 @@ html.is-ugram-ux-swift {
     padding: 0 var(--ds-space-1);
     border-radius: var(--ds-radius-pill);
     font-size: var(--ds-text-2xs);
-    font-weight: 600;
+    font-weight: var(--ds-weight-semibold);
     font-variant-numeric: tabular-nums;
     line-height: 1 !important;
   }
@@ -116,5 +116,9 @@ html.is-ugram-ux-swift {
     min-height: var(--ugram-shell-toolbar-height);
     height: var(--ugram-shell-toolbar-height);
     border-block-end: var(--ds-border-divider);
+  }
+
+  #column-right .profile-container:not(.header-filled) .sidebar-header {
+    border-block-end-color: transparent;
   }
 }

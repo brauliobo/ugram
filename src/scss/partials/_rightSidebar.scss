@@ -86,6 +86,16 @@
 .shared-media-container {
   $header-offset: $header-height + $section-rounded-padding;
 
+  .peer-profile-vue-mount {
+    position: relative;
+    width: 100%;
+
+    > .search-super {
+      position: relative;
+      top: auto !important;
+    }
+  }
+
   .search-super {
     --super-offset: #{$header-offset};
     top: 100% !important;
@@ -169,7 +179,7 @@
     font-size: var(--type-secondary-size);
     line-height: var(--type-secondary-leading);
       border-radius: var(--ds-radius-xl);
-      font-weight: 400;
+      font-weight: var(--ds-weight-regular);
       width: auto;
   transition: width var(--motion-duration-standard) var(--motion-easing-standard);
 

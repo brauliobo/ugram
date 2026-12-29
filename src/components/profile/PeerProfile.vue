@@ -1,9 +1,11 @@
-<script setup vapor>
+<script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getUserProfileDialogMoreActions} from './userProfileDialogController';
+import DsSwitch from '@/vue/common/DsSwitch.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
+import ProfileBadges from './ProfileBadges.vue';
+import {getRecommendedBotName, getRecommendedBotPeerId} from './profilePresentation';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -16,6 +18,7 @@ const lifecycle = createAdapterLifecycle();
 const snapshot = ref(props.controller.getSnapshot());
 const languageVersion = ref(0);
 const moreOpen = ref(false);
+const businessHoursExpanded = ref(false);
 const moreButton = ref();
 const moreMenu = ref();
 let unsubscribe;
@@ -31,30 +34,6 @@ function runAction(action, value) {
   return props.controller.runAction(action, value);
 }
 
-function getRecommendedBotPeerId(bot) {
-  return bot?.id?.toPeerId?.(false) || bot?.id;
-}
-
-function getRecommendedBotName(bot) {
-  const name = [bot?.first_name, bot?.last_name].filter(Boolean).join(' ');
-  return name || (bot?.username ? `@${bot.username}` : t('FilterAllBots'));
-}
-
-function moreItems() {
-  const capabilities = snapshot.value.capabilities;
-  const items = getUserProfileDialogMoreActions()
-    .filter((item) => capabilities[item.capability])
-    .map((item) => ({action: item.action, icon: item.icon, label: item.text}));
-  if(capabilities.addContact) items.unshift({action: 'addContact', icon: 'adduser', label: 'AddContact'});
-  if(capabilities.qr) items.push({action: 'qr', icon: 'qr', label: 'QRCode.Title'});
-  if(capabilities.block || capabilities.unblock) items.push({
-    action: capabilities.block ? 'block' : 'unblock',
-    icon: capabilities.block ? 'lock' : 'lockoff',
-    label: capabilities.block ? 'BlockUser' : 'Unblock'
-  });
-  return items;
-}
-
 function activateRow(event, action, value) {
   if(event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
@@ -63,6 +42,11 @@ function activateRow(event, action, value) {
 
 function stopRowKeydown(event) {
   event.stopPropagation();
+}
+
+function onNotificationsRowClick(event) {
+  if(event.target?.closest?.('.ds-switch')) return;
+  runAction('toggleMute', !snapshot.value.muted);
 }
 
 function onDocumentPointerDown(event) {
@@ -76,6 +60,11 @@ function onDocumentKeydown(event) {
   }
 }
 
+// Contextual actions built by buildProfileHeaderActions expose stable hooks such as
+// data-profile-action="message", data-profile-action="call", and data-profile-action="more".
+const primaryHeaderActions = computed(() => (snapshot.value.headerActions || []).filter((item) => !item.isMore));
+const moreHeaderAction = computed(() => (snapshot.value.headerActions || []).find((item) => item.isMore));
+
 const isUnavailable = computed(() => !!(snapshot.value.isDeleted || snapshot.value.unavailable));
 
 const displayName = computed(() => (
@@ -86,6 +75,18 @@ const displayStatus = computed(() => (
   snapshot.value.status ||
   (snapshot.value.isDeleted ? t('ALongTimeAgo') : (snapshot.value.unavailable ? t('StarGiftUnavailableTitle') : ''))
 ));
+
+const peerIdText = computed(() => (
+  snapshot.value.peerIdDisplay?.displayId || snapshot.value.peerIdDisplay?.id || ''
+));
+
+const dcValueLabel = computed(() => {
+  const dcId = snapshot.value.peerIdDisplay?.dcId;
+  if(!dcId) return '';
+  const base = t('PeerInfo.DataCenter', [dcId]);
+  const loc = snapshot.value.peerIdDisplay?.dcLocation;
+  return loc ? `${base} (${loc})` : base;
+});
 
 function retry() {
   void props.controller.refresh();
@@ -136,50 +137,38 @@ onBeforeUnmount(() => {
         :size="136"
       )
     .profile-identity
-      h1.profile-name {{ displayName }}
+      .profile-name-row
+        h1.profile-name {{ displayName }}
+        ProfileBadges(v-if="!isUnavailable" :peer="snapshot.peer" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
       button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
         span.tgico(aria-hidden="true") {{ getIconContent('star') }}
         span {{ snapshot.fullPeer.stars_rating.level }}
-    .profile-header-actions(v-if="!isUnavailable")
+    .profile-header-actions(v-if="!isUnavailable" data-testid="peer-profile-actions")
       button.profile-primary-action(
+        v-for="item in primaryHeaderActions"
+        :key="item.id"
         type="button"
-        data-profile-action="message"
-        :disabled="!snapshot.capabilities.message"
-        @click="runAction('message')"
+        :data-profile-action="item.id"
+        :disabled="item.disabled"
+        @click="runAction(item.action, item.value)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('message') }}
-        span {{ t('Message') }}
-      button.profile-primary-action(
-        type="button"
-        data-profile-action="mute"
-        :disabled="!!snapshot.error"
-        @click="runAction('toggleMute', !snapshot.muted)"
-      )
-        span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'unmute' : 'mute') }}
-        span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
-      button.profile-primary-action(
-        type="button"
-        data-profile-action="call"
-        :disabled="!snapshot.capabilities.call"
-        @click="runAction('call')"
-      )
-        span.tgico(aria-hidden="true") {{ getIconContent('phone') }}
-        span {{ t('Call') }}
-      .profile-more
+        span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
+        span {{ t(item.label) }}
+      .profile-more(v-if="moreHeaderAction")
         button.profile-primary-action(
           ref="moreButton"
           type="button"
           data-profile-action="more"
           aria-haspopup="menu"
-          :disabled="!moreItems().length"
+          :disabled="moreHeaderAction.disabled"
           :aria-expanded="moreOpen"
           @click.stop="moreOpen = !moreOpen"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('more') }}
-          span {{ t('More') }}
+          span.tgico(aria-hidden="true") {{ getIconContent(moreHeaderAction.icon) }}
+          span {{ t(moreHeaderAction.label) }}
         .profile-more-menu(v-if="moreOpen" ref="moreMenu" role="menu" @keydown.esc="moreOpen = false")
-          button.profile-more-item(v-for="item in moreItems()" :key="item.action" type="button" role="menuitem" @click="runAction(item.action)")
+          button.profile-more-item(v-for="item in snapshot.moreItems" :key="item.action" type="button" role="menuitem" @click="runAction(item.action)")
             span.tgico(aria-hidden="true") {{ getIconContent(item.icon) }}
             span {{ t(item.label) }}
 
@@ -233,13 +222,16 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.about }}
           small {{ t('About') }}
-      button.profile-row(v-if="snapshot.peerIdDisplay" type="button" data-testid="peer-profile-id" @click="runAction('copyPeerId', snapshot.peerIdDisplay.id)")
+      button.profile-row(v-if="snapshot.peerIdDisplay" type="button" data-testid="peer-profile-id" @click="runAction('copyPeerId', peerIdText)")
         span.profile-row-icon.profile-row-icon-text(aria-hidden="true") ID
         span.profile-row-copy
-          strong(dir="ltr") {{ snapshot.peerIdDisplay.id }}
-          small.profile-row-subtitle-split
-            span {{ t('PeerInfo.Id') }}
-            span(v-if="snapshot.peerIdDisplay.dcId") {{ t('PeerInfo.DataCenter', [snapshot.peerIdDisplay.dcId]) }}
+          strong(dir="ltr") {{ peerIdText }}
+          small {{ t('PeerInfo.Id') }}
+      .profile-row.profile-row-static(v-if="snapshot.peerIdDisplay?.dcId" data-testid="peer-profile-dc")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('data') }}
+        span.profile-row-copy
+          strong(dir="ltr") {{ dcValueLabel }}
+          small Telegram · {{ t('Profile.DataCenter') }}
       button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
         span.profile-row-copy
@@ -252,14 +244,104 @@ onBeforeUnmount(() => {
           strong {{ snapshot.contactNote }}
           small {{ t('Note') }}
 
-    section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length")
+    section.profile-section.profile-section-business-hours(
+      v-if="snapshot.businessWorkHours"
+      data-testid="peer-profile-business-hours"
+    )
+      button.profile-row(
+        type="button"
+        data-testid="peer-profile-business-hours-toggle"
+        :aria-expanded="businessHoursExpanded ? 'true' : 'false'"
+        @click="businessHoursExpanded = !businessHoursExpanded"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('clock') }}
+        span.profile-row-copy
+          strong {{ t('BusinessHoursProfile') }}
+          small.profile-hours-summary
+            span(:class="snapshot.businessWorkHours.isOpenNow ? 'profile-hours-open' : 'profile-hours-closed'") {{ snapshot.businessWorkHours.isOpenNow ? t('BusinessHoursProfileNowOpen') : t('BusinessHoursProfileNowClosed') }}
+            span(v-if="snapshot.businessWorkHours.summary") {{ snapshot.businessWorkHours.summary }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent(businessHoursExpanded ? 'up' : 'down') }}
+      ul.profile-hours-list(v-if="businessHoursExpanded" data-testid="peer-profile-business-hours-list")
+        li.profile-hours-day(v-for="day in snapshot.businessWorkHours.days" :key="day.key" :class="{'is-today': day.isToday}")
+          span.profile-hours-day-name {{ day.label }}
+          span.profile-hours-day-value {{ day.enabled ? day.hours : t('BusinessHoursProfileClose') }}
+
+    section.profile-section.profile-section-settings(v-if="!snapshot.isMe")
+      .profile-toggle-row(
+        data-testid="peer-profile-notifications"
+        @click="onNotificationsRowClick"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'mute' : 'unmute') }}
+        span.profile-row-copy
+          strong {{ t('Notifications') }}
+        DsSwitch(
+          :checked="!snapshot.muted"
+          :aria-label="t('Notifications')"
+          test-id="peer-profile-notifications-switch"
+          @change="runAction('toggleMute', !$event)"
+        )
+
+    section.profile-section.profile-section-shared-media(
+      v-if="snapshot.sharedMediaRows.length"
+      data-testid="peer-profile-shared-media"
+    )
+      button.profile-row.profile-row-compact(
+        v-for="row in snapshot.sharedMediaRows"
+        :key="row.id"
+        type="button"
+        :data-shared-media-row="row.id"
+        @click="runAction('openSharedMedia', row)"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(row.icon) }}
+        span.profile-row-copy
+          strong {{ t(row.langKey, [row.count]) }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+
+    section.profile-section.profile-section-management(
+      v-if="snapshot.chatManagement && (snapshot.chatManagement.canViewMembers || snapshot.chatManagement.canViewAdmins)"
+      data-testid="peer-profile-management"
+    )
+      .profile-row.profile-row-compact.profile-row-interactive(
+        v-if="snapshot.chatManagement.canViewMembers"
+        role="button"
+        tabindex="0"
+        data-testid="peer-profile-members"
+        @click="runAction('openMembers')"
+        @keydown="activateRow($event, 'openMembers')"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('group') }}
+        span.profile-row-copy
+          strong {{ snapshot.chatManagement.participantsCount > 0 ? t(snapshot.chatManagement.membersLangKey, [snapshot.chatManagement.participantsCount]) : t(snapshot.chatManagement.membersTitleLangKey) }}
+        button.profile-row-action(
+          v-if="snapshot.chatManagement.canInviteUsers"
+          type="button"
+          data-testid="peer-profile-add-members"
+          :aria-label="t('AddMembers')"
+          @click.stop="runAction('addMembers')"
+          @keydown="stopRowKeydown"
+        )
+          span.tgico(aria-hidden="true") {{ getIconContent('adduser') }}
+        span.profile-row-action.tgico(v-if="!snapshot.chatManagement.canInviteUsers" aria-hidden="true") {{ getIconContent('next') }}
+      button.profile-row.profile-row-compact(
+        v-if="snapshot.chatManagement.canViewAdmins"
+        type="button"
+        data-testid="peer-profile-admins"
+        @click="runAction('openAdmins')"
+      )
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('admin') }}
+        span.profile-row-copy
+          strong {{ t('Administrators') }}
+        span.profile-row-count(v-if="snapshot.chatManagement.adminsCount") {{ snapshot.chatManagement.adminsCount }}
+        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
+
+    section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length || snapshot.postsCount")
       button.profile-row(v-if="snapshot.link" type="button" @click="runAction('openLink')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('link') }}
         span.profile-row-copy
           strong {{ snapshot.link }}
           small {{ snapshot.usernames.length > 1 ? `${t('UsernameAlso')}: ${snapshot.usernames.slice(1).join(', ')}` : t('SetUrlPlaceholder') }}
       button.profile-row(v-if="snapshot.hasSavedMusic" type="button" data-profile-action="saved-music" @click="runAction('openSavedMusic')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('note') }}
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('music') }}
         span.profile-row-copy
           strong {{ snapshot.music?.label || t('SavedMusic') }}
           small {{ t('SavedMusic') }}
@@ -270,7 +352,7 @@ onBeforeUnmount(() => {
           strong {{ snapshot.personalChannel.title }}
           small {{ t('AccDescrChannel') }}
         span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
-      button.profile-row(v-if="snapshot.stories.length" type="button" @click="runAction('openStories')")
+      button.profile-row(v-if="snapshot.stories.length || snapshot.postsCount" type="button" @click="runAction(snapshot.stories.length ? 'openStories' : 'openPosts')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('story') }}
         span.profile-row-copy
           strong {{ t('ProfileStories') }}
@@ -280,14 +362,8 @@ onBeforeUnmount(() => {
         button.profile-story-preview(v-for="story in snapshot.stories" :key="story.id" type="button" :class="{unread: story.isUnread}" :aria-label="`${t('ProfileStories')} ${story.id}`" @click="runAction('openStory', story)")
           span.tgico(aria-hidden="true") {{ getIconContent('story') }}
 
-    section.profile-section.profile-section-navigation(v-if="snapshot.postsCount || snapshot.commonGroupsCount")
-      button.profile-row(v-if="snapshot.postsCount" type="button" @click="runAction('openPosts')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('story') }}
-        span.profile-row-copy
-          strong {{ t('ProfileStories') }}
-          small {{ snapshot.postsCount }}
-        span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
-      button.profile-row(v-if="snapshot.commonGroupsCount" type="button" @click="runAction('openGroups')")
+    section.profile-section.profile-section-navigation(v-if="snapshot.commonGroupsCount")
+      button.profile-row(type="button" @click="runAction('openGroups')")
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('group') }}
         span.profile-row-copy
           strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
@@ -306,7 +382,7 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ t('BotPrivacyPolicy') }}
       button.profile-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('bot') }}
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('bots') }}
         span.profile-row-copy
           strong {{ t('PeerInfo.AppFooter') }}
       button.profile-row(v-if="snapshot.bot" type="button" @click="runAction('report')")
@@ -319,7 +395,7 @@ onBeforeUnmount(() => {
       button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" type="button" @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
         PeerProfileAvatar(:middleware="middleware" :peer-id="getRecommendedBotPeerId(bot)" :size="48")
         span.profile-row-copy
-          strong {{ getRecommendedBotName(bot) }}
+          strong {{ getRecommendedBotName(bot, t('FilterAllBots')) }}
           small(v-if="bot.username") @{{ bot.username }}
         span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
 
@@ -331,18 +407,13 @@ onBeforeUnmount(() => {
           small {{ snapshot.linkedCommunity.count || t('Community.Title') }}
         span.profile-row-action.tgico(aria-hidden="true") {{ getIconContent('next') }}
 
-    section.profile-section.profile-section-settings(v-if="snapshot.isMe || snapshot.muted")
-      label.profile-toggle-row
-        input(type="checkbox" :checked="!snapshot.muted" @change="runAction('toggleMute', !$event.target.checked)")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('unmute') }}
-        span.profile-row-copy
-          strong {{ t('Notifications') }}
-        span.profile-toggle(aria-hidden="true")
-
-    section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
-      button.profile-danger-row(type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
-        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'block' : 'unblock') }}
+    section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock || snapshot.chatManagement?.canLeave")
+      button.profile-danger-row(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock" type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.capabilities.block ? 'lock' : 'lockoff') }}
         span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
+      button.profile-danger-row(v-if="snapshot.chatManagement?.canLeave" type="button" data-testid="peer-profile-leave" @click="runAction('leaveChat')")
+        span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('logout') }}
+        span {{ t(snapshot.chatManagement.leaveLangKey) }}
 
   .profile-empty(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error") {{ t('Profile.Info.User') }}
 </template>
@@ -352,7 +423,6 @@ onBeforeUnmount(() => {
 .profile-content-native {
   box-sizing: border-box;
   width: 100%;
-  min-height: 100%;
   padding: 0 var(--ds-space-3) var(--ds-space-5);
   color: var(--primary-text-color);
   background: var(--background-color);
@@ -385,11 +455,20 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+.profile-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+  max-width: 100%;
+}
+
 .profile-name {
   max-width: 100%;
   margin: 0;
   font-size: var(--ds-text-2xl);
-  font-weight: 700;
+  font-weight: var(--ds-weight-bold);
   line-height: 1.25;
   text-align: center;
   overflow-wrap: anywhere;
@@ -416,7 +495,8 @@ onBeforeUnmount(() => {
 
 .profile-header-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   width: min(100%, var(--ds-size-520));
   gap: var(--ds-space-2);
   margin-top: var(--ds-space-1);
@@ -482,6 +562,7 @@ onBeforeUnmount(() => {
 .profile-more-item:focus-visible,
 .profile-row:hover,
 .profile-row:focus-visible,
+.profile-toggle-row:hover,
 .profile-community-row:hover,
 .profile-community-row:focus-visible,
 .profile-danger-row:hover,
@@ -522,6 +603,10 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+.profile-row-compact {
+  min-height: var(--ds-space-12-5);
+}
+
 .profile-row:last-child,
 .profile-community-row:last-child,
 .profile-toggle-row:last-child,
@@ -547,14 +632,14 @@ onBeforeUnmount(() => {
 
 .profile-row-icon-text {
   font-size: var(--ds-text-base);
-  font-weight: 700;
+  font-weight: var(--ds-weight-bold);
   letter-spacing: var(--ds-tracking-normal);
 }
 
-.profile-row-subtitle-split {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--ds-space-2);
+.profile-row-count {
+  color: var(--secondary-text-color);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-medium);
 }
 
 .profile-row-copy {
@@ -571,7 +656,7 @@ onBeforeUnmount(() => {
 
 .profile-row-copy strong {
   font-size: var(--ds-text-xl);
-  font-weight: 500;
+  font-weight: var(--ds-weight-medium);
   line-height: 1.35;
 }
 
@@ -602,7 +687,7 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-3-5) var(--ds-space-3-5) var(--ds-space-1);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-base);
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   letter-spacing: var(--ds-tracking-wide);
   text-transform: uppercase;
 }
@@ -657,43 +742,61 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+.profile-hours-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.profile-hours-open {
+  color: var(--primary-color);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.profile-hours-closed {
+  color: var(--danger-color, var(--ds-color-red-profile));
+  font-weight: var(--ds-weight-semibold);
+}
+
+.profile-hours-list {
+  display: grid;
+  gap: var(--ds-space-1-5);
+  margin: 0;
+  padding: var(--ds-space-1-5) var(--ds-space-3-5) var(--ds-space-3-5) var(--ds-space-12-5);
+  list-style: none;
+}
+
+.profile-hours-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  font-size: var(--ds-text-md);
+  line-height: 1.35;
+}
+
+.profile-hours-day.is-today .profile-hours-day-name,
+.profile-hours-day.is-today .profile-hours-day-value {
+  color: var(--primary-text-color);
+  font-weight: var(--ds-weight-semibold);
+}
+
+.profile-hours-day-name {
+  color: var(--secondary-text-color);
+}
+
+.profile-hours-day-value {
+  color: var(--primary-text-color);
+  text-align: end;
+}
+
 .profile-danger-row {
   min-height: var(--ds-space-14-5);
   color: var(--danger-color, var(--ds-color-red-profile));
 }
 
-.profile-toggle-row input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.profile-toggle {
-  position: relative;
-  width: var(--ds-space-10-5);
-  height: var(--ds-space-6);
-  border-radius: var(--ds-radius-pill);
-  background: var(--secondary-text-color);
-}
-
-.profile-toggle::after {
-  position: absolute;
-  top: var(--ds-space-0-75);
-  left: var(--ds-space-0-75);
-  width: var(--ds-space-4-5);
-  height: var(--ds-space-4-5);
-  border-radius: var(--ds-radius-round);
-  background: var(--ds-color-white);
-  content: '';
-  transition: transform var(--ds-duration-normal) ease;
-}
-
-.profile-toggle-row input:checked ~ .profile-toggle {
-  background: var(--primary-color);
-}
-
-.profile-toggle-row input:checked ~ .profile-toggle::after {
-  transform: translateX(var(--ds-space-4-5));
+.profile-danger-row .profile-row-icon {
+  color: inherit;
 }
 
 .profile-avatar-button:disabled {
@@ -736,7 +839,7 @@ onBeforeUnmount(() => {
   color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--ds-weight-semibold);
   cursor: pointer;
 }
 

@@ -1,4 +1,8 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {compileScript, compileTemplate, parse} from '@vue/compiler-sfc';
 import {
+  formatProfileBusinessWorkHours,
   getUserProfileDataCenter,
   getUserProfileDialogCapabilities,
   getUserProfileDialogEntries,
@@ -151,6 +155,75 @@ describe('user profile dialog model', () => {
     expect(snapshot.birthday.label).toEqual(expect.any(String));
     expect(snapshot.music).toMatchObject({label: 'Ugram — Profile theme'});
   });
+
+  test('exposes pinnedGifts override, headerStyle, starsRating, businessWorkHours, peerIdDisplay, and user', () => {
+    const user = {
+      _: 'user',
+      emoji_status: {
+        _: 'emojiStatusCollectible',
+        center_color: 0x112233,
+        edge_color: 0x445566
+      },
+      id: 42,
+      pFlags: {premium: true, verified: true},
+      photo: {_: 'userProfilePhoto', dc_id: 2, photo_id: 'p1'}
+    };
+    const snapshot = getUserProfileDialogSnapshot({
+      appSettings: {showPeerIds: true},
+      fullUser: {
+        business_work_hours: {
+          timezone_id: 'UTC',
+          weekly_open: [
+            {start_minute: 9 * 60, end_minute: 17 * 60}
+          ]
+        },
+        profile_photo: {dc_id: 4},
+        stars_rating: {level: 7, stars: 1500}
+      },
+      isContact: false,
+      muted: false,
+      myId: 7,
+      name: 'Selma Santos',
+      peerId: 42,
+      pinnedGifts: [
+        {id: 77, saved: {pFlags: {pinned_to_top: true}}},
+        {id: 78, saved: {pFlags: {}}}
+      ],
+      status: 'online',
+      user
+    });
+
+    expect(snapshot.user).toBe(user);
+    expect(snapshot.headerStyle).toEqual({
+      background: 'radial-gradient(farthest-side at 50% var(--profile-avatar-center-y, 92px), #112233, #445566)'
+    });
+    expect(snapshot.starsRating).toEqual({level: 7, stars: 1500});
+    expect(snapshot.pinnedGifts).toEqual([{id: 77, saved: {pFlags: {pinned_to_top: true}}}]);
+    expect(snapshot.peerIdDisplay).toEqual({dcId: 2, id: '42'});
+    expect(snapshot.dataCenter).toBe(4);
+    expect(snapshot.businessWorkHours).toMatchObject({
+      summary: '1/7 days',
+      timezoneId: 'UTC'
+    });
+    expect(snapshot.businessWorkHours.days[0]).toMatchObject({
+      enabled: true,
+      hours: '09:00 – 17:00',
+      label: 'Monday'
+    });
+  });
+
+  test('computes open/closed state for business work hours deterministically', () => {
+    const mondayTenUtc = new Date(Date.UTC(2026, 0, 5, 10, 0));
+    const mondayLateUtc = new Date(Date.UTC(2026, 0, 5, 22, 0));
+    const hours = {
+      timezone_id: 'UTC',
+      weekly_open: [{start_minute: 9 * 60, end_minute: 17 * 60}]
+    };
+
+    expect(formatProfileBusinessWorkHours(hours, mondayTenUtc)?.isOpenNow).toBe(true);
+    expect(formatProfileBusinessWorkHours(hours, mondayLateUtc)?.isOpenNow).toBe(false);
+    expect(formatProfileBusinessWorkHours({timezone_id: 'UTC', weekly_open: []}, mondayTenUtc)).toBeUndefined();
+  });
 });
 
 describe('user profile dialog controller', () => {
@@ -225,5 +298,29 @@ describe('user profile dialog controller', () => {
 
     expect(removeSubscription).toHaveBeenCalledOnce();
     expect(load).toHaveBeenCalledOnce();
+  });
+
+  test('compiles ProfileBadges, UserProfileDialog, and PeerProfileAvatar as pure Vapor Pug', () => {
+    for(const relativePath of [
+      'src/components/profile/ProfileBadges.vue',
+      'src/components/profile/UserProfileDialog.vue',
+      'src/components/profile/PeerProfileAvatar.vue'
+    ]) {
+      const source = readFileSync(resolve(relativePath), 'utf8');
+      const {descriptor, errors} = parse(source, {filename: relativePath});
+      const script = compileScript(descriptor, {id: relativePath, vapor: true});
+      const template = compileTemplate({
+        filename: relativePath,
+        id: relativePath,
+        preprocessLang: descriptor.template.lang,
+        source: descriptor.template.content,
+        vapor: true
+      });
+      expect(errors, relativePath).toEqual([]);
+      expect(Boolean(descriptor.scriptSetup), relativePath).toBe(true);
+      expect(descriptor.template.lang, relativePath).toBe('pug');
+      expect(script.content, relativePath).toContain('__vapor: true');
+      expect(template.errors, relativePath).toEqual([]);
+    }
   });
 });

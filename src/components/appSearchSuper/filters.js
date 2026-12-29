@@ -21,6 +21,7 @@ import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import setBlankToAnchor from '@richTextProcessor/setBlankToAnchor';
 import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
+import {classifyDocumentFileType, syncFilesFilterDOM} from '@components/appSearchSuper/fileTypeFilter';
 
 export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab}) {
   const isSaved = mediaTab.type === 'saved';
@@ -106,10 +107,12 @@ export async function processPhotoVideoFilter(searchSuper, {message, promises, m
     });
     div.append(mediaSpoiler);
   }
-  [wrapped.images.thumb, wrapped.images.full].filter(Boolean).forEach((image) => {
+  [wrapped?.images?.thumb, wrapped?.images?.full].filter(Boolean).forEach((image) => {
     image.classList.add('grid-item-media');
   });
-  promises.push(wrapped.loadPromises.thumb);
+  if(wrapped?.loadPromises?.thumb) {
+    promises.push(wrapped.loadPromises.thumb);
+  }
   return {element: div, message};
 }
 
@@ -130,6 +133,9 @@ export async function processDocumentFilter(searchSuper, {message, inputFilter, 
   });
   if(['audio', 'voice', 'round'].includes(document.type)) {
     div.classList.add('audio-48');
+  }
+  if(inputFilter === 'inputMessagesFilterDocument') {
+    div.dataset.fileTypeCategory = classifyDocumentFileType(document);
   }
   return {message, element: div};
 }
@@ -287,6 +293,7 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     case 'inputMessagesFilterPhotos':
     case 'inputMessagesFilterPhotoVideo':
     case 'inputMessagesFilterVideo':
+    case 'inputMessagesFilterGif':
       processCallback = searchSuper.processPhotoVideoFilter;
       break;
     case 'inputMessagesFilterVoice':
@@ -347,6 +354,9 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
         searchSuper.selection.toggleElementCheckbox(element, true);
       }
     });
+    if(mediaTab.type === 'files') {
+      syncFilesFilterDOM(searchSuper);
+    }
     if(isSaved) {
       let chatlist = sharedMediaDiv.querySelector('.chatlist');
       if(!chatlist) {

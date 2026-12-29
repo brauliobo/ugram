@@ -178,13 +178,13 @@ describe('centralized userPreferences store', () => {
       {
         showArchiveInChatList: false,
         tabsInSidebar: false,
-        showPeerIds: true
+        showPeerIds: false
       },
       SETTINGS_INIT
     );
     expect(seeded).toBe(2);
     expect(prefs.getSetting(['showArchiveInChatList'])?.value).toBe(false);
-    expect(prefs.getSetting(['showPeerIds'])?.value).toBe(true);
+    expect(prefs.getSetting(['showPeerIds'])?.value).toBe(false);
     // Default value (tabsInSidebar: false) is not spuriously persisted as an override
     expect(prefs.getSetting(['tabsInSidebar'])).toBeUndefined();
   });

@@ -31,6 +31,7 @@ export function createUserProfileDialogController({peerId, close, actions}) {
     openStories: invoke('openStories', {closeAfter: true}),
     openStory: invoke('openStory', {closeAfter: true}),
     qr: invoke('qr'),
+    rating: invoke('rating'),
     report: invoke('report'),
     share: invoke('share'),
     toggleMute: invoke('toggleMute'),

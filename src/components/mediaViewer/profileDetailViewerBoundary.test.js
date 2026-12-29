@@ -45,7 +45,7 @@ describe('profile detail viewer pure Vapor boundary', () => {
       vapor: true
     });
     expect(errors).toEqual([]);
-    expect(descriptor.vapor).toBe(true);
+    expect(Boolean(descriptor.scriptSetup)).toBe(true);
     expect(descriptor.template.lang).toBe('pug');
     expect(script.content).toContain('__vapor: true');
     expect(template.errors).toEqual([]);

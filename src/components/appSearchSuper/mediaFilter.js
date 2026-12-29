@@ -2,13 +2,102 @@ import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
 import wrapSticker from '@components/wrappers/sticker';
 import {fastRaf} from '@helpers/schedulers';
+import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {getMediaTypeForProfileTab} from '@components/sharedMediaProfileTab';
+import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
+import {createFilterPillElement} from '@components/appSearchSuper/fileTypeFilter';
 import {isManagersOffline} from '@/ugram/storage/offlineSearch';
+
+export const MEDIA_FILTER_PILLS = [
+  {id: 'inputMessagesFilterPhotoVideo', label: 'All', langKey: 'Chart.Tooltip.All'},
+  {id: 'inputMessagesFilterPhotos', label: 'Photos', langKey: 'AutoDownloadPhotos', counterKey: 'photos'},
+  {id: 'inputMessagesFilterVideo', label: 'Videos', langKey: 'AutoDownloadVideos', counterKey: 'videos'},
+  {id: 'inputMessagesFilterGif', label: 'GIFs', counterKey: 'gifs'}
+];
+
+export function filterSearchSuperMessagesByType(messages, type) {
+  if(type === 'inputMessagesFilterGif') {
+    return messages.filter((message) => {
+      if(!message || message._ !== 'message' || message.media?._ !== 'messageMediaDocument' || message.media.ttl_seconds) {
+        return false;
+      }
+      const doc = message.media.document;
+      return doc?.type === 'gif' || !!doc?.attributes?.some((attr) => attr?._ === 'documentAttributeAnimated');
+    });
+  }
+  return filterMessagesByInputFilter({inputFilter: type, messages, limit: messages.length});
+}
+
+export function updateMediaFilterBarActive(searchSuper, inputFilter) {
+  const bar = searchSuper.mediaFilterBar;
+  if(!bar) return;
+  const activeId = inputFilter || 'inputMessagesFilterPhotoVideo';
+  for(const pill of Array.from(bar.children)) {
+    const isActive = pill.dataset.filterId === activeId;
+    pill.classList.toggle('is-active', isActive);
+    pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  }
+}
+
+export function updateMediaFilterBarCounts(searchSuper, counters = {}) {
+  const bar = searchSuper.mediaFilterBar;
+  if(!bar) return;
+  for(const pill of Array.from(bar.children)) {
+    const counterKey = pill.dataset.counterKey;
+    if(!counterKey) continue;
+    const countEl = pill.querySelector('.search-super-filter-pill-count');
+    if(!countEl) continue;
+    const value = counters[counterKey];
+    if(typeof value === 'number' && value > 0) {
+      countEl.textContent = String(value);
+      countEl.classList.remove('hide');
+    } else {
+      countEl.textContent = '';
+      countEl.classList.add('hide');
+    }
+  }
+}
+
+export function attachMediaFilterBar(searchSuper, mediaTab) {
+  if(!mediaTab?.contentTab) return;
+  const bar = document.createElement('div');
+  bar.className = 'search-super-filter-bar search-super-media-filter-bar';
+  bar.setAttribute('role', 'group');
+  bar.dataset.testid = 'search-super-media-filter-bar';
+  for(const item of MEDIA_FILTER_PILLS) {
+    const pill = createFilterPillElement({
+      id: item.id,
+      label: item.label,
+      langKey: item.langKey,
+      active: item.id === (mediaTab.inputFilter || 'inputMessagesFilterPhotoVideo')
+    });
+    if(item.counterKey) {
+      pill.dataset.counterKey = item.counterKey;
+      const countSpan = document.createElement('span');
+      countSpan.className = 'search-super-filter-pill-count hide';
+      pill.append(countSpan);
+    }
+    attachClickEvent(pill, () => {
+      updateMediaFilterBarActive(searchSuper, item.id);
+      searchSuper.onMediaFilterChange?.(item.id);
+      void searchSuper.setMediaInputFilter(item.id).then((restoredInputFilter) => {
+        if(restoredInputFilter) {
+          updateMediaFilterBarActive(searchSuper, restoredInputFilter);
+          searchSuper.onMediaFilterChange?.(restoredInputFilter);
+        }
+      });
+    }, {listenerSetter: searchSuper.listenerSetter});
+    bar.append(pill);
+  }
+  mediaTab.contentTab.prepend(bar);
+  searchSuper.mediaFilterBar = bar;
+}
 
 export function extractPhotoVideoCounters(counters) {
   return {
     photos: counters.find((counter) => counter.filter._ === 'inputMessagesFilterPhotos')?.count,
-    videos: counters.find((counter) => counter.filter._ === 'inputMessagesFilterVideo')?.count
+    videos: counters.find((counter) => counter.filter._ === 'inputMessagesFilterVideo')?.count,
+    gifs: counters.find((counter) => counter.filter._ === 'inputMessagesFilterGif')?.count
   };
 }
 
@@ -19,7 +108,8 @@ export async function refreshMediaCounters(searchSuper) {
   try {
     const counters = await searchSuper.getSearchCounters([
       {_: 'inputMessagesFilterPhotos'},
-      {_: 'inputMessagesFilterVideo'}
+      {_: 'inputMessagesFilterVideo'},
+      {_: 'inputMessagesFilterGif'}
     ], false);
     if(refreshId !== searchSuper.mediaCountersRefreshId ||
       version !== searchSuper.mediaCountersVersion ||
@@ -35,11 +125,15 @@ export async function refreshMediaCounters(searchSuper) {
 export async function setMediaInputFilter(searchSuper, inputFilter) {
   const changeId = ++searchSuper.mediaFilterChangeId;
   const wasChanging = !!searchSuper.mediaFilterCommittedState;
+  if(searchSuper.loadFirstTimePromise) {
+    await searchSuper.loadFirstTimePromise;
+  }
   await searchSuper.loadPromises.media;
   const mediaTab = searchSuper.mediaTabsMap.get('media');
   if(!mediaTab || changeId !== searchSuper.mediaFilterChangeId) {
     return;
   }
+  updateMediaFilterBarActive(searchSuper, inputFilter);
   const committedInputFilter = searchSuper.mediaFilterCommittedInputFilter ??
     (searchSuper.mediaFilterCommittedInputFilter = mediaTab.inputFilter);
   if(!wasChanging && committedInputFilter === inputFilter) {
@@ -55,6 +149,7 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   };
   if(inputFilter === committedInputFilter || searchSuper.mediaTab !== mediaTab) {
     searchSuper.restoreCommittedMediaFilterState(mediaTab, itemsTab);
+    updateMediaFilterBarActive(searchSuper, committedInputFilter);
     return committedInputFilter;
   }
   const stagingItemsTab = itemsTab.cloneNode(false);
@@ -81,6 +176,7 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   if(!Array.isArray(loadResult) || typeof loadResult[0] !== 'number') {
     searchSuper.discardMediaFilterStagingItemsTab(stagingItemsTab);
     searchSuper.restoreCommittedMediaFilterState(mediaTab, itemsTab);
+    updateMediaFilterBarActive(searchSuper, committedInputFilter);
     return committedInputFilter;
   }
   await new Promise((resolve) => fastRaf(() => {
@@ -119,6 +215,7 @@ export async function loadFirstTime(searchSuper) {
   if(searchSuper.mediaTabsMap.has('media')) {
     filterTypes.add('inputMessagesFilterPhotos');
     filterTypes.add('inputMessagesFilterVideo');
+    filterTypes.add('inputMessagesFilterGif');
   }
   const filters = Array.from(filterTypes, (inputFilter) => ({_: inputFilter}));
   const offline = await isManagersOffline(searchSuper.managers);
@@ -154,17 +251,19 @@ export async function loadFirstTime(searchSuper) {
       return;
     }
   }
+  const mediaSubCounters = extractPhotoVideoCounters(counters);
   if(searchSuper.mediaTabsMap.has('media')) {
-    searchSuper.setMediaCounters(extractPhotoVideoCounters(counters));
+    searchSuper.setMediaCounters(mediaSubCounters);
   }
   let firstMediaTab;
   let count = 0;
   mediaTabs.forEach((mediaTab) => {
     const counter = counters.find((c) => c.filter._ === mediaTab.inputFilter);
-    mediaTab.menuTab.classList.toggle('hide', !counter.count);
+    const effectiveCount = mediaTab.type === 'media' ? ((counter?.count || 0) || (mediaSubCounters.gifs || 0)) : (counter?.count || 0);
+    mediaTab.menuTab.classList.toggle('hide', !effectiveCount);
     mediaTab.menuTab.classList.remove('active');
-    searchSuper.setCounter(mediaTab.type, counter.count);
-    if(counter.count) {
+    searchSuper.setCounter(mediaTab.type, counter?.count || 0);
+    if(effectiveCount) {
       firstMediaTab ??= mediaTab;
       ++count;
     }

@@ -48,7 +48,7 @@ describe('conversation user profile dialog Vue boundary', () => {
     expect(popup).not.toContain('mountVue({');
     expect(popup).toContain('UserProfileDialog');
     expect(popup).toContain("host.dataset.vueMountOwner = 'conversation-user-profile-dialog'");
-    expect(dialog).toContain("<script setup vapor>");
+    expect(dialog).toContain("<script setup>");
     expect(dialog).toContain("import PeerProfileAvatar from './PeerProfileAvatar.vue'");
     expect(dialog).toContain('<template lang="pug">');
     expect(dialog).toContain('props.controller.dispose()');
