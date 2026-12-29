@@ -14,6 +14,7 @@ export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
 };
 
 const pendingQueues = new Map();
+const protectedPeersByAccount = new Map();
 
 let workerInstance = null;
 let workerFailed = false;
@@ -312,7 +313,15 @@ async function flushQueue(queue) {
 
   const writeCount = dialogs.length + peers.length + messages.length;
   const shouldPrune = shouldRunPrune(queue, writeCount);
-  const batch = {dialogs, deletedDialogs, peers, messages, shouldPrune};
+  const protectedSet = protectedPeersByAccount.get(queue.accountNumber);
+  const batch = {
+    dialogs,
+    deletedDialogs,
+    peers,
+    messages,
+    shouldPrune,
+    protectedPeerIds: protectedSet ? Array.from(protectedSet) : undefined
+  };
 
   try {
     // Offload to dedicated background Worker whenever no customDb is injected
@@ -548,7 +557,7 @@ export function persistMessagesSnapshot({
   messages,
   db: customDb,
   immediate = false,
-  maxMessagesPerChat = DEFAULT_LOCAL_CACHE_LIMITS.maxMessagesPerChat
+  maxMessagesPerChat
 } = {}) {
   if(peerId === undefined || peerId === null || !Array.isArray(messages) || !messages.length) {
     return immediate ? Promise.resolve({flushed: false, dialogs: 0, peers: 0, messages: 0, deletedDialogs: 0}) : undefined;
@@ -557,12 +566,15 @@ export function persistMessagesSnapshot({
   const queue = getOrCreateQueue(accountNumber, customDb);
   const now = Date.now();
   const peerKey = String(peerId);
+  const effectiveMax = maxMessagesPerChat !== undefined ?
+    maxMessagesPerChat :
+    (isProtectedHistoryPeer(peerId, accountNumber) ? Infinity : DEFAULT_LOCAL_CACHE_LIMITS.maxMessagesPerChat);
 
-  const sorted = messages
+  const sortedAll = messages
     .filter((msg) => msg && (msg.mid !== undefined || msg.id !== undefined))
     .slice()
-    .sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id) - Number(a.mid ?? a.id)))
-    .slice(0, maxMessagesPerChat);
+    .sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id) - Number(a.mid ?? a.id)));
+  const sorted = Number.isFinite(effectiveMax) ? sortedAll.slice(0, effectiveMax) : sortedAll;
 
   let enqueuedAny = false;
   for(const msg of sorted) {
@@ -796,6 +808,79 @@ export async function readForumTopics(peerIdOrOptions, options = {}) {
   );
 }
 
+function purgePendingPeerMessages(queue, peerKey, mids) {
+  if(!queue) return;
+  if(mids) {
+    for(const mid of mids) {
+      const key = `${peerKey}:${mid}`;
+      queue.messages.delete(key);
+      queue.lastMessageSignatures.delete(key);
+    }
+    return;
+  }
+  const prefix = `${peerKey}:`;
+  for(const map of [queue.messages, queue.lastMessageSignatures]) {
+    for(const key of Array.from(map.keys())) {
+      if(key.startsWith(prefix)) map.delete(key);
+    }
+  }
+}
+
+async function waitAndPurgePendingPeer(accountNumber, customDb, peerKey, mids) {
+  const queue = pendingQueues.get(customDb ? customDb : `account:${accountNumber}`);
+  purgePendingPeerMessages(queue, peerKey, mids);
+  if(queue?.flushing) {
+    await queue.flushing.catch(() => {});
+    purgePendingPeerMessages(queue, peerKey, mids);
+  }
+}
+
+export async function setProtectedHistoryPeers({accountNumber = 1, peerIds = [], db: customDb} = {}) {
+  const nextSet = new Set();
+  if(peerIds) {
+    for(const peerId of peerIds) {
+      if(peerId !== undefined && peerId !== null) nextSet.add(String(peerId));
+    }
+  }
+  const normalized = Array.from(nextSet);
+  protectedPeersByAccount.set(accountNumber, nextSet);
+  if(customDb) {
+    customDb.setProtectedPeers?.(normalized);
+    return normalized;
+  }
+  try {
+    getLocalCacheDb(accountNumber).setProtectedPeers?.(normalized);
+  } catch(_err) {}
+  return runWorkerOrDirectRpc('setProtectedPeers', accountNumber, {peerIds: normalized}, undefined, (db) => db.setProtectedPeers(normalized), normalized);
+}
+
+export function isProtectedHistoryPeer(peerId, accountNumber = 1) {
+  if(peerId === undefined || peerId === null) return false;
+  return Boolean(protectedPeersByAccount.get(accountNumber)?.has(String(peerId)));
+}
+
+export async function countCachedPeerMessages({accountNumber = 1, peerId, db: customDb} = {}) {
+  if(peerId === undefined || peerId === null) return 0;
+  return runWorkerOrDirectRpc('countPeerMessages', accountNumber, {peerId: String(peerId)}, customDb, (db) => db.countPeerMessages(peerId), 0);
+}
+
+export async function clearCachedPeerMessages({accountNumber = 1, peerId, db: customDb} = {}) {
+  if(peerId === undefined || peerId === null) return 0;
+  const peerKey = String(peerId);
+  await waitAndPurgePendingPeer(accountNumber, customDb, peerKey);
+  return runWorkerOrDirectRpc('clearPeerMessages', accountNumber, {peerId: peerKey}, customDb, (db) => db.clearPeerMessages(peerKey), 0);
+}
+
+export async function deleteCachedPeerMessagesByMids({accountNumber = 1, peerId, mids, db: customDb} = {}) {
+  if(peerId === undefined || peerId === null || !mids) return 0;
+  const list = Array.isArray(mids) ? mids : [mids];
+  const normalizedMids = [...new Set(list.filter((mid) => mid !== undefined && mid !== null))];
+  if(!normalizedMids.length) return 0;
+  const peerKey = String(peerId);
+  await waitAndPurgePendingPeer(accountNumber, customDb, peerKey, normalizedMids);
+  return runWorkerOrDirectRpc('deletePeerMessagesByMids', accountNumber, {peerId: peerKey, mids: normalizedMids}, customDb, (db) => db.deletePeerMessagesByMids(peerKey, normalizedMids), 0);
+}
+
 /**
  * Flushes any queued background writes for an account or custom db instance.
  */
@@ -815,6 +900,7 @@ export async function flushPendingSnapshots(accountNumber = 1, customDb) {
  * Clears all local cache data for an account (e.g., on auth change or reset).
  */
 export async function clearAccountLocalCache(accountNumber = 1, customDb) {
+  protectedPeersByAccount.delete(accountNumber);
   const key = customDb ? customDb : `account:${accountNumber}`;
   const queue = pendingQueues.get(key);
   if(queue) {

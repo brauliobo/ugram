@@ -8,6 +8,12 @@ import {snapshotMessage} from '@/ugram/features/messageHistory';
 import {isRecordExpired} from '@/ugram/features/retention';
 import LocalVault from '@/ugram/storage/localVault';
 import {getUgramUxPolicy, getUgramUxPreset} from '@/ugram/ux';
+import {
+    clearCachedPeerMessages,
+    countCachedPeerMessages,
+    deleteCachedPeerMessagesByMids,
+    setProtectedHistoryPeers
+} from '@/ugram/storage/localCacheHydrator';
 export default class AppUgramManager extends AppManager {
     constructor() {
         super(...arguments);
@@ -19,6 +25,9 @@ export default class AppUgramManager extends AppManager {
         this.peerMessageHistoryKeys = new Map();
         this.messageHistoryLoaded = false;
         this.messageHistoryLoadPromise = undefined;
+        this.keepFullHistoryPeers = new Set();
+        this.keepFullHistoryLoaded = false;
+        this.keepFullHistoryLoadPromise = undefined;
         this.recordSeq = 0;
     }
     after() {
@@ -40,6 +49,7 @@ export default class AppUgramManager extends AppManager {
             this.rootScope.addEventListener('settings_updated', onSettingsUpdated);
         }
         this.pruneExpiredRecords().catch(() => { });
+        this.ensureKeepFullHistoryLoaded().catch(() => { });
     }
     normalizeSettings(settings) {
         var _a, _b;
@@ -326,18 +336,78 @@ export default class AppUgramManager extends AppManager {
         messages.sort((a, b) => (b.mid ?? 0) - (a.mid ?? 0));
         return messages;
     }
-    async clearMessageDeletions(peerId, mids) {
-        if(Array.isArray(mids) && !mids.length) {
-            return 0;
+    async ensureKeepFullHistoryLoaded() {
+        if(this.keepFullHistoryLoaded) {
+            return this.keepFullHistoryPeers;
         }
+        if(this.keepFullHistoryLoadPromise) {
+            return this.keepFullHistoryLoadPromise;
+        }
+        this.keepFullHistoryLoadPromise = (async() => {
+            try {
+                const record = await this.getRecord('keepFullHistoryPeers');
+                const peerIds = Array.isArray(record?.payload?.peerIds) ? record.payload.peerIds : [];
+                this.keepFullHistoryPeers = new Set(
+                    peerIds.filter((id) => id !== undefined && id !== null).map((id) => String(id))
+                );
+                await setProtectedHistoryPeers({
+                    accountNumber: this.getAccountNumber?.() ?? 1,
+                    peerIds: Array.from(this.keepFullHistoryPeers)
+                });
+            } catch(_err) {
+                // Ignore if vault is unavailable in partial test fixtures
+            } finally {
+                this.keepFullHistoryLoaded = true;
+                this.keepFullHistoryLoadPromise = undefined;
+            }
+            return this.keepFullHistoryPeers;
+        })();
+        return this.keepFullHistoryLoadPromise;
+    }
+    async getKeepFullHistoryPeers() {
+        await this.ensureKeepFullHistoryLoaded();
+        return Array.from(this.keepFullHistoryPeers);
+    }
+    async isKeepFullChatHistory(peerId) {
+        if(peerId === undefined || peerId === null) {
+            return false;
+        }
+        await this.ensureKeepFullHistoryLoaded();
+        return this.keepFullHistoryPeers.has(String(peerId));
+    }
+    async setKeepFullChatHistory(peerId, enabled) {
+        if(peerId === undefined || peerId === null) {
+            return false;
+        }
+        const normalized = Boolean(enabled);
+        await this.ensureKeepFullHistoryLoaded();
+        const peerKey = String(peerId);
+        if(normalized) {
+            this.keepFullHistoryPeers.add(peerKey);
+        } else {
+            this.keepFullHistoryPeers.delete(peerKey);
+        }
+        const peerIds = Array.from(this.keepFullHistoryPeers);
+        await this.saveRecord({
+            id: 'keepFullHistoryPeers',
+            type: 'keepFullHistory',
+            payload: {peerIds}
+        });
+        await setProtectedHistoryPeers({
+            accountNumber: this.getAccountNumber?.() ?? 1,
+            peerIds
+        });
+        this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+        return normalized;
+    }
+    async collectPeerHistoryRecords(peerId, recordType, mids) {
         await this.ensureMessageHistoryIndex();
         const peerKey = String(peerId);
         const midSet = mids !== undefined && mids !== null ?
             new Set((Array.isArray(mids) ? mids : [mids]).map((mid) => String(mid))) :
             null;
-
         const idsToDelete = [];
-        const clearedMids = new Set();
+        const matchedMids = new Set();
         const peerKeys = this.peerMessageHistoryKeys.get(peerKey);
 
         if(peerKeys && peerKeys.size) {
@@ -352,17 +422,17 @@ export default class AppUgramManager extends AppManager {
                     continue;
                 }
                 for(const record of records) {
-                    if(record.type === 'messageDeletion') {
+                    if(record.type === recordType) {
                         idsToDelete.push(record.id);
                         const numMid = Number(record.payload?.mid ?? midStr);
-                        clearedMids.add(Number.isFinite(numMid) ? numMid : midStr);
+                        matchedMids.add(Number.isFinite(numMid) ? numMid : midStr);
                     }
                 }
             }
         } else {
             const allRecords = await this.getRecords();
             for(const record of allRecords) {
-                if(record.type !== 'messageDeletion' || String(record.payload?.peerId) !== peerKey) {
+                if(record.type !== recordType || String(record.payload?.peerId) !== peerKey) {
                     continue;
                 }
                 const midStr = String(record.payload?.mid);
@@ -371,16 +441,34 @@ export default class AppUgramManager extends AppManager {
                 }
                 idsToDelete.push(record.id);
                 const numMid = Number(record.payload?.mid);
-                clearedMids.add(Number.isFinite(numMid) ? numMid : midStr);
+                matchedMids.add(Number.isFinite(numMid) ? numMid : midStr);
             }
         }
+        return {idsToDelete, matchedMids, midSet};
+    }
+    async clearMessageEdits(peerId, mids) {
+        if(Array.isArray(mids) && !mids.length) {
+            return 0;
+        }
+        const {idsToDelete} = await this.collectPeerHistoryRecords(peerId, 'messageEdit', mids);
+        if(idsToDelete.length) {
+            await Promise.all(idsToDelete.map((id) => this.deleteRecord(id)));
+        }
+        this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+        return idsToDelete.length;
+    }
+    async clearMessageDeletions(peerId, mids) {
+        if(Array.isArray(mids) && !mids.length) {
+            return 0;
+        }
+        const {idsToDelete, matchedMids, midSet} = await this.collectPeerHistoryRecords(peerId, 'messageDeletion', mids);
 
         if(idsToDelete.length) {
             await Promise.all(idsToDelete.map((id) => this.deleteRecord(id)));
         }
 
-        const midsToPurge = clearedMids.size ?
-            [...clearedMids] :
+        const midsToPurge = matchedMids.size ?
+            [...matchedMids] :
             (midSet ? [...midSet].map((m) => (Number.isFinite(Number(m)) ? Number(m) : m)) : []);
 
         if(midsToPurge.length && this.appMessagesManager) {
@@ -411,8 +499,71 @@ export default class AppUgramManager extends AppManager {
             } catch(_err) {}
         }
 
+        if(midsToPurge.length) {
+            await deleteCachedPeerMessagesByMids({
+                accountNumber: this.getAccountNumber?.() ?? 1,
+                peerId,
+                mids: midsToPurge
+            });
+        }
+
         this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
         return idsToDelete.length;
+    }
+    async clearPeerCachedMessages(peerId) {
+        if(peerId === undefined || peerId === null) {
+            return 0;
+        }
+        const removed = await clearCachedPeerMessages({
+            accountNumber: this.getAccountNumber?.() ?? 1,
+            peerId
+        });
+        this.rootScope?.dispatchEvent?.('ugram_history_updated', {peerId});
+        return removed;
+    }
+    async clearAllPeerSavedHistory(peerId) {
+        const deletedMessages = await this.clearMessageDeletions(peerId);
+        const editedMessages = await this.clearMessageEdits(peerId);
+        const savedMessages = await this.clearPeerCachedMessages(peerId);
+        return {
+            deletedMessages,
+            editedMessages,
+            savedMessages
+        };
+    }
+    async getPeerHistoryStats(peerId) {
+        if(peerId === undefined || peerId === null) {
+            return {
+                savedMessages: 0,
+                deletedMessages: 0,
+                editedMessages: 0,
+                keepFullHistory: false
+            };
+        }
+        const [savedMessages, summaryMap, keepFullHistory] = await Promise.all([
+            countCachedPeerMessages({
+                accountNumber: this.getAccountNumber?.() ?? 1,
+                peerId
+            }),
+            this.getPeerHistorySummaryMap(peerId),
+            this.isKeepFullChatHistory(peerId)
+        ]);
+        let deletedMessages = 0;
+        let editedMessages = 0;
+        for(const entry of Object.values(summaryMap)) {
+            if(entry?.deletions > 0) {
+                ++deletedMessages;
+            }
+            if(entry?.edits > 0) {
+                ++editedMessages;
+            }
+        }
+        return {
+            savedMessages,
+            deletedMessages,
+            editedMessages,
+            keepFullHistory
+        };
     }
     getForwardMode() {
         return this.settings.messageTools.forwardMode;
@@ -454,6 +605,13 @@ export default class AppUgramManager extends AppManager {
         this.peerMessageHistoryKeys.clear();
         this.messageHistoryLoaded = false;
         this.messageHistoryLoadPromise = undefined;
+        this.keepFullHistoryPeers.clear();
+        this.keepFullHistoryLoaded = false;
+        this.keepFullHistoryLoadPromise = undefined;
+        setProtectedHistoryPeers({
+            accountNumber: this.getAccountNumber?.() ?? 1,
+            peerIds: []
+        }).catch(() => {});
         return this.vault.clear().then((result) => {
             this.rootScope?.dispatchEvent?.('ugram_history_cleared');
             return result;

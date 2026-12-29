@@ -18,8 +18,13 @@ export async function handleLocalCacheWorkerMessage(message) {
         fullPeers = [],
         forumTopics = [],
         deletedDialogs = [],
+        protectedPeerIds,
         shouldPrune = false
       } = payload;
+
+      if(Array.isArray(protectedPeerIds)) {
+        db.setProtectedPeers(protectedPeerIds);
+      }
 
       const ops = [];
       if(peers.length) {
@@ -97,6 +102,26 @@ export async function handleLocalCacheWorkerMessage(message) {
 
     if(type === 'readForumTopics') {
       const result = await db.readForumTopics(payload.peerId);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'setProtectedPeers') {
+      const result = db.setProtectedPeers(payload.peerIds);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'countPeerMessages') {
+      const result = await db.countPeerMessages(payload.peerId);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'clearPeerMessages') {
+      const result = await db.clearPeerMessages(payload.peerId);
+      return {id, ok: true, result};
+    }
+
+    if(type === 'deletePeerMessagesByMids') {
+      const result = await db.deletePeerMessagesByMids(payload.peerId, payload.mids);
       return {id, ok: true, result};
     }
 

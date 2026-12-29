@@ -839,14 +839,34 @@ export function selectMessageKeysToPrune(messages, limits) {
   if(!messages.length) {
     return [];
   }
+  const rawProtected = limits?.protectedPeerIds;
+  let protectedSet = null;
+  if(rawProtected) {
+    protectedSet = new Set();
+    for(const peerId of rawProtected) {
+      if(peerId !== undefined && peerId !== null) {
+        protectedSet.add(String(peerId));
+      }
+    }
+    if(!protectedSet.size) {
+      protectedSet = null;
+    }
+  }
   const byPeer = new Map();
   for(const msg of messages) {
-    let list = byPeer.get(msg.peer_id);
+    const peerKey = String(msg.peer_id);
+    if(protectedSet && protectedSet.has(peerKey)) {
+      continue;
+    }
+    let list = byPeer.get(peerKey);
     if(!list) {
       list = [];
-      byPeer.set(msg.peer_id, list);
+      byPeer.set(peerKey, list);
     }
     list.push(msg);
+  }
+  if(!byPeer.size) {
+    return [];
   }
   const peerRecency = [];
   for(const [peerId, list] of byPeer.entries()) {

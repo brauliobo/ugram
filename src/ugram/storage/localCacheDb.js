@@ -465,11 +465,13 @@ export function createIdbLocalCacheDriver(options = {}) {
       return (await idbRequestToPromise(tx.objectStore(table).getAll())) || [];
     },
 
-    async count(table) {
+    async count(table, indexName, key) {
       assertValidTable(table);
       const db = await open();
       const tx = db.transaction(table, 'readonly');
-      return (await idbRequestToPromise(tx.objectStore(table).count())) || 0;
+      const store = tx.objectStore(table);
+      const target = indexName ? store.index(indexName) : store;
+      return (await idbRequestToPromise(key !== undefined ? target.count(key) : target.count())) || 0;
     },
 
     async deleteOldestByIndex(table, indexName, excess, {tieBreakField} = {}) {
@@ -683,6 +685,7 @@ export class LocalCacheDb {
     this.limits = Object.assign({}, DEFAULT_LOCAL_CACHE_LIMITS, options.limits);
     this.dbName = options.dbName || `${LOCAL_CACHE_DB_PREFIX}-account-${this.accountNumber}`;
     this._schemaChecked = false;
+    this.protectedPeerIds = new Set();
 
     if(options.driver) {
       this.driver = options.driver;
@@ -873,6 +876,45 @@ export class LocalCacheDb {
     return rows.map((row) => row.payload).filter(Boolean);
   }
 
+  setProtectedPeers(peerIds = []) {
+    const next = new Set();
+    if(peerIds) for(const id of peerIds) if(id !== undefined && id !== null) next.add(String(id));
+    this.protectedPeerIds = next;
+    return Array.from(next);
+  }
+
+  async countPeerMessages(peerId) {
+    if(peerId === undefined || peerId === null) return 0;
+    await this.ensureSchemaVersion();
+    const peerKey = String(peerId);
+    if(typeof this.driver.count === 'function' && this.driver.count.length >= 2) {
+      return (await this.driver.count('messages', 'by_peer_id', peerKey)) || 0;
+    }
+    return (await this.query('messages', {where: {peer_id: peerKey}})).length;
+  }
+
+  async clearPeerMessages(peerId) {
+    if(peerId === undefined || peerId === null) return 0;
+    await this.ensureSchemaVersion();
+    const rows = await this.query('messages', {where: {peer_id: String(peerId)}});
+    if(!rows.length) return 0;
+    await this.deleteMany('messages', rows.map((row) => row.key));
+    return rows.length;
+  }
+
+  async deletePeerMessagesByMids(peerId, mids) {
+    if(peerId === undefined || peerId === null || !mids) return 0;
+    const list = Array.isArray(mids) ? mids : [mids];
+    const peerKey = String(peerId);
+    const keys = [...new Set(list.filter((mid) => mid !== undefined && mid !== null).map((mid) => `${peerKey}:${mid}`))];
+    if(!keys.length) return 0;
+    await this.ensureSchemaVersion();
+    const existing = (await Promise.all(keys.map(async(key) => ((await this.get('messages', key)) ? key : null)))).filter(Boolean);
+    if(!existing.length) return 0;
+    await this.deleteMany('messages', existing);
+    return existing.length;
+  }
+
   async _pruneByUpdatedAt(table, maxRows, tieBreakField) {
     if(!(maxRows >= 0)) return 0;
     if(typeof this.driver.count === 'function') {
@@ -896,7 +938,7 @@ export class LocalCacheDb {
    * Enforces bounded per-table LRU caps across dialogs, peers, fullPeers, and messages.
    */
   async prune(customLimits) {
-    const limits = Object.assign({}, this.limits, customLimits);
+    const limits = Object.assign({protectedPeerIds: this.protectedPeerIds}, this.limits, customLimits);
     const prunedDialogs = await this._pruneByUpdatedAt('dialogs', limits.maxDialogs, 'index_key');
     const prunedPeers = await this._pruneByUpdatedAt('peers', limits.maxPeers);
     await this._pruneByUpdatedAt('fullPeers', limits.maxFullPeers ?? DEFAULT_LOCAL_CACHE_LIMITS.maxFullPeers);

@@ -20,10 +20,19 @@ export {
 } from '@/ugram/storage/localCacheDb';
 export {
   clearAccountLocalCache,
+  clearCachedPeerMessages,
+  countCachedPeerMessages,
+  deleteCachedPeerMessagesByMids,
   deleteDialogSnapshot,
   flushPendingSnapshots,
   hydrateColdStart,
+  isProtectedHistoryPeer,
   persistDialogSnapshot,
   persistMessagesSnapshot,
-  readCachedMessages
+  readCachedMessages,
+  setProtectedHistoryPeers
 } from '@/ugram/storage/localCacheHydrator';
+export {
+  chatHistoryDownloader,
+  createChatHistoryDownloader
+} from '@/ugram/storage/chatHistoryDownloader';

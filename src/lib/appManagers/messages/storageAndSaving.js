@@ -12,7 +12,7 @@ import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import filterUnique from '@helpers/array/filterUnique';
 import {GLOBAL_HISTORY_PEER_ID} from '@appManagers/messages/shared';
-import {persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
+import {isProtectedHistoryPeer, persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
 
 export class MessagesStorageAndSavingMixin {
   persistMessagesToLocalCache(messages, fallbackPeerId) {
@@ -42,11 +42,15 @@ export class MessagesStorageAndSavingMixin {
           list.push(message);
       }
       for(const [peerId, list] of byPeer.entries()) {
-          persistMessagesSnapshot({
+          const snapshotOptions = {
               accountNumber,
               peerId,
               messages: list
-          });
+          };
+          if(isProtectedHistoryPeer(peerId, accountNumber)) {
+              snapshotOptions.maxMessagesPerChat = Infinity;
+          }
+          persistMessagesSnapshot(snapshotOptions);
       }
   }
 
