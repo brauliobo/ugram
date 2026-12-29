@@ -1,0 +1,79 @@
+@use "../shared" as *;
+
+.hashtags-helper {
+  min-width: var(--ds-size-200);
+
+  .scrollable {
+    position: relative;
+    max-height: var(--ds-size-240);
+  }
+
+  &-list {
+    padding: var(--ds-space-1-5) 0;
+  }
+
+  .hashtag-autocomplete-row {
+    height: var(--ds-space-9);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    padding-block: 0;
+    padding-inline: var(--ds-space-3) var(--ds-space-2);
+    cursor: pointer;
+    position: relative;
+    font-size: var(--ds-text-md);
+    line-height: var(--ds-leading-snug);
+    color: var(--ds-text-primary);
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+    &:hover,
+    &.active {
+      background-color: var(--ds-hover-surface);
+    }
+  }
+
+  .hashtag-autocomplete-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: var(--ds-weight-medium);
+    @include text-overflow();
+  }
+
+  .hashtag-autocomplete-remove {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ds-radius-round);
+    background: transparent;
+    color: var(--ds-text-secondary);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity var(--ds-duration-fast) var(--ds-ease-standard),
+      background-color var(--ds-duration-fast) var(--ds-ease-standard),
+      color var(--ds-duration-fast) var(--ds-ease-standard);
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+      background-color: var(--ds-hover-surface-strong);
+      color: var(--ds-text-primary);
+    }
+  }
+
+  .hashtag-autocomplete-row:hover .hashtag-autocomplete-remove,
+  .hashtag-autocomplete-row.active .hashtag-autocomplete-remove {
+    opacity: 1;
+  }
+
+  .hashtag-autocomplete-remove-icon {
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-none);
+  }
+}

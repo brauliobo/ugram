@@ -345,6 +345,7 @@ export const draftAndStateMethods = {
     this.unbindChatChrome = undefined;
     this.autocompleteHelperController.destroy();
     this.quickReplyHelper?.destroy();
+    this.hashtagsHelper?.destroy();
     this.placeholderParamsMiddlewareHelper.destroy();
     appNavigationController.removeItem(this.inputHelperNavigationItem);
     this.listenerSetter.removeAll();
@@ -376,6 +377,7 @@ export const draftAndStateMethods = {
     }
     if(this.messageInput) {
       this.quickReplyHelper?.hide();
+      this.hashtagsHelper?.toggle(true, true, true);
       this.clearInput();
       helperToo && this.clearHelper();
     }

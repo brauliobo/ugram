@@ -444,6 +444,7 @@ export const composerAndAutocompleteMethods = {
       const [_value, newEntities] = parseMarkdown(value, entities, true);
       entities = mergeEntities(newEntities, parseEntities(_value));
     }
+    const fullValue = value;
     value = value.slice(0, caretPos);
     if(this.previousQuery === value) {
       return;
@@ -494,6 +495,14 @@ export const composerAndAutocompleteMethods = {
           }
           if(quickReplyMatches) {
             foundHelpers.add(this.quickReplyHelper);
+          }
+        }
+      } else if(!foundHelpers.size && firstChar === '#') {
+        if(this.hashtagsHelper) {
+          if(query.length >= 2 && this.hashtagsHelper.checkQuery(query, fullValue, undefined, caretPos)) {
+            foundHelpers.add(this.hashtagsHelper);
+          } else {
+            this.hashtagsHelper.toggle(true);
           }
         }
       } else if(!foundHelpers.size && this.chat.appSettings.emoji.suggest) {

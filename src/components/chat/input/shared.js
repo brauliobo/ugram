@@ -18,7 +18,7 @@ export const POSTING_NOT_ALLOWED_MAP = {
 export const CLASS_NAME = 'chat-input';
 export const PEER_EXCEPTIONS = new Set([ChatType.Scheduled, ChatType.Stories, ChatType.Saved]);
 
-export const AUTO_COMPLETE_REG_EXP = /(\s|^)((?:(?:@|^\/)\S*)|(?::|^[^:@\/])(?!.*[:@\/]).*)$/;
+export const AUTO_COMPLETE_REG_EXP = /(\s|^)((?:(?:@|#|^\/)\S*)|(?::|^[^:@#\/])(?!.*[:@#\/]).*)$/;
 export const MESSAGE_INPUT_MAX_HEIGHT_DEFAULT = 440; // 27.5rem
 export const MESSAGE_INPUT_MAX_HEIGHT_MOBILE = 160; // 10rem
 export const MESSAGE_INPUT_MAX_HEIGHT_MIN = 36;

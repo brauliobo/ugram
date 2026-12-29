@@ -10,6 +10,7 @@ import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import {ChatType} from '@components/chat/chatType';
 import PopupMakePaid from '@components/popups/makePaid';
 import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
+import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {makeDateFromTimestamp} from '@helpers/date/makeDateFromTimestamp';
 
 export function buildHeaderMenuButtons(popup, canSend) {
@@ -221,6 +222,9 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
   }
   sendingParams.confirmedPaymentResult = preparedPaymentResult;
   let effect = popup.effect?.();
+  if(caption) {
+    recordRecentHashtags(caption);
+  }
   popup.iterate((sendFileParams) => {
     if(caption && sendFileParams.length !== length) {
       popup.managers.appMessagesManager.sendText(Object.assign(

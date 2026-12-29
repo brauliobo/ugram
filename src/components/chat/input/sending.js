@@ -25,6 +25,7 @@ import {showReplyPickerPopup} from '@components/popups/pickUser';
 import accumulate from '@helpers/array/accumulate';
 import splitStringByLength from '@helpers/string/splitStringByLength';
 import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
+import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
 
 export async function showSlowModeTooltipIfNeededImpl({peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
@@ -104,6 +105,9 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
   }
   sendingParams.confirmedPaymentResult = preparedPaymentResult;
   if(trimmedValue || sendingParams.suggestedPost?.hasMedia) {
+    if(trimmedValue) {
+      recordRecentHashtags(value);
+    }
     rootScope.managers.appMessagesManager.sendText({
       ...sendTextParams,
       ...sendingParams,
@@ -404,6 +408,9 @@ export const sendingMethods = {
     const trimmedValue = value.trim();
     const message = this.editMessage;
     if(trimmedValue || message.media) {
+      if(trimmedValue) {
+        recordRecentHashtags(value);
+      }
       this.managers.appMessagesManager.editMessage(message, value, {
         entities,
         noWebPage,

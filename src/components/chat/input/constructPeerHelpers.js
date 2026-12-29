@@ -18,6 +18,7 @@ import CommandsHelper from '@components/chat/commandsHelper';
 import QuickReplyHelper from '@components/chat/quickReplyHelper';
 import AutocompleteHelperController from '@components/chat/autocompleteHelperController';
 import MentionsHelper from '@components/chat/mentionsHelper';
+import HashtagsHelper from '@components/chat/hashtagsHelper';
 import InlineHelper from '@components/chat/inlineHelper';
 import debounce from '@helpers/schedulers/debounce';
 import {BOT_START_PARAM, SEND_WHEN_ONLINE_TIMESTAMP} from '@appManagers/constants';
@@ -455,6 +456,7 @@ export function initPeerHelpersPostControls(input) {
     });
   }
   input.mentionsHelper = new MentionsHelper(input.rowsWrapper, input.autocompleteHelperController, input, input.managers);
+  input.hashtagsHelper = new HashtagsHelper(input.rowsWrapper, input.autocompleteHelperController, input);
   input.inlineHelper = new InlineHelper(input.rowsWrapper, input.autocompleteHelperController, input.chat, input.managers);
   input.rowsWrapper.append(input.composerControls.host);
   input.btnCancelRecord = input.createButtonIcon('binfilled btn-circle btn-record-cancel chat-input-secondary-button chat-secondary-button');
