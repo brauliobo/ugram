@@ -20,6 +20,7 @@ import {
   getForwardSelectionPeerIds,
   getForwardUseTopics
 } from '@components/popups/forwardShareSelection';
+import {recordRecentForwardList} from '@components/popups/recentForwardLists';
 
 const MEDIA_TYPE_TO_RIGHT = {
   audio: 'send_audios',
@@ -240,6 +241,10 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
           sentToPeerIds.add(item.peerId);
           succeeded.push(item);
         }
+      }
+
+      if(chosen.length >= 2 && succeeded.length >= 2) {
+        recordRecentForwardList(succeeded);
       }
 
       if(sentToPeerIds.size === 1 && [...sentToPeerIds.values()][0] === rootScope.myId) {

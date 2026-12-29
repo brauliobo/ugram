@@ -19,6 +19,7 @@ const picker = props.popupProps.pickerController;
 const snapshot = shallowRef(picker ? picker.getSnapshot() : {
   mode: 'legacy',
   query: '',
+  recentLists: [],
   rows: [],
   selected: [],
   topics: []
@@ -175,6 +176,41 @@ onBeforeUnmount(() => {
         input-test-id="forward-share-search"
         @update:model-value="onSearch"
       )
+    .popup-forward-recent-lists(
+      v-if="snapshot.mode === 'recipients' && !snapshot.query && snapshot.recentLists && snapshot.recentLists.length"
+      data-testid="forward-recent-lists"
+    )
+      .popup-forward-recent-lists-label {{ t('Ugram.Share.RecentLists') }}
+      .popup-forward-recent-lists-strip
+        .popup-forward-recent-list-chip(
+          v-for="list in snapshot.recentLists"
+          :key="list.id"
+          :class="{'is-selected': list.selected}"
+          :data-testid="`forward-recent-list-${list.id}`"
+        )
+          button.popup-forward-recent-list-select(
+            type="button"
+            :aria-pressed="list.selected"
+            :title="list.tooltip"
+            @click="picker.applyRecentList(list.id)"
+          )
+            span.popup-forward-recent-list-avatars(aria-hidden="true")
+              SessionAvatar.popup-forward-recent-list-avatar(
+                v-for="peerId in list.avatarPeerIds"
+                :key="String(peerId)"
+                :size="22"
+                :peer-id="peerId"
+                :middleware="controller.middleware"
+              )
+            span.popup-forward-recent-list-name {{ list.label }}
+            span.popup-forward-recent-list-count {{ list.count }}
+          button.popup-forward-recent-list-remove(
+            type="button"
+            :aria-label="t('Remove')"
+            :data-testid="`forward-recent-list-remove-${list.id}`"
+            @click.stop="picker.removeRecentList(list.id)"
+          )
+            span.tgico(aria-hidden="true") {{ getIconContent('close') }}
     .popup-forward-grid(
       v-if="snapshot.mode === 'recipients'"
       role="listbox"
@@ -298,11 +334,144 @@ onBeforeUnmount(() => {
     }
   }
 
+  .popup-forward-recent-lists {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: var(--ds-space-1-5);
+    margin: 0 var(--ds-space-1) var(--ds-space-2);
+  }
+
+  .popup-forward-recent-lists-label {
+    padding: 0 var(--ds-space-1);
+    color: var(--secondary-text-color);
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-medium);
+    line-height: 1.2;
+  }
+
+  .popup-forward-recent-lists-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    overflow-x: auto;
+    padding: var(--ds-space-0-5) var(--ds-space-0-5) var(--ds-space-1);
+    scrollbar-width: thin;
+  }
+
+  .popup-forward-recent-list-chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    max-width: var(--ds-size-240);
+    border: var(--ds-border-subtle-line);
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-surface-chip);
+    color: var(--primary-text-color);
+    transition: background var(--ds-duration-fast) var(--ds-ease-standard),
+      border-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+    &:hover {
+      background: var(--ds-surface-chip-hover);
+    }
+
+    &.is-selected {
+      border-color: var(--ds-border-accent-strong);
+      background: var(--ds-surface-accent-subtle);
+    }
+  }
+
+  .popup-forward-recent-list-select {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 0;
+    align-items: center;
+    gap: var(--ds-space-1-5);
+    border: 0;
+    padding: var(--ds-space-1) var(--ds-space-1-5);
+    border-radius: var(--ds-radius-pill);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+  }
+
+  .popup-forward-recent-list-avatars {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+
+    > .session-avatar {
+      width: var(--ds-space-5-5);
+      height: var(--ds-space-5-5);
+      border: var(--ds-border-surface);
+      border-radius: 50%;
+
+      + .session-avatar {
+        margin-inline-start: calc(var(--ds-space-2) * -1);
+      }
+    }
+  }
+
+  .popup-forward-recent-list-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--ds-text-sm);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .popup-forward-recent-list-count {
+    display: inline-grid;
+    flex: 0 0 auto;
+    min-width: var(--ds-space-4-5);
+    height: var(--ds-space-4-5);
+    place-items: center;
+    padding: 0 var(--ds-space-1);
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-surface-hover-strong);
+    color: var(--secondary-text-color);
+    font-size: var(--ds-text-2xs);
+    font-weight: var(--ds-weight-semibold);
+    line-height: 1;
+  }
+
+  .popup-forward-recent-list-chip.is-selected .popup-forward-recent-list-count {
+    background: var(--primary-color);
+    color: var(--ds-on-accent);
+  }
+
+  .popup-forward-recent-list-remove {
+    display: inline-grid;
+    flex: 0 0 auto;
+    width: var(--ds-space-5-5);
+    height: var(--ds-space-5-5);
+    min-height: 0;
+    place-items: center;
+    margin-inline-end: var(--ds-space-1);
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    background: transparent;
+    color: var(--secondary-text-color);
+    cursor: pointer;
+    font-size: var(--ds-text-xs);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--ds-surface-hover-strong);
+      color: var(--primary-text-color);
+    }
+  }
+
   .popup-forward-grid {
     display: grid;
     min-height: 0;
     flex: 1;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: max-content;
     align-content: start;
     gap: var(--ds-space-3) var(--ds-space-2);
     overflow-y: auto;
@@ -311,8 +480,12 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-recipient {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     min-width: 0;
+    min-height: 0;
+    height: auto;
     gap: var(--ds-space-1-5);
     border: 0;
     padding: var(--ds-space-1-5) var(--ds-space-1);
@@ -332,6 +505,7 @@ onBeforeUnmount(() => {
   .popup-forward-avatar {
     position: relative;
     display: grid;
+    flex: 0 0 auto;
     place-items: center;
     width: var(--ds-space-16);
     height: var(--ds-space-16);
@@ -361,6 +535,8 @@ onBeforeUnmount(() => {
 
   .popup-forward-recipient-title {
     display: block;
+    width: 100%;
+    min-height: var(--ds-em-1-25);
     overflow: hidden;
     font-size: var(--type-secondary-size, var(--ds-text-lg));
     line-height: 1.2;

@@ -18,10 +18,13 @@ export function showNativeSharingPickerPopup(options = {}) {
     folderId: options.folderId,
     includeArchived: options.includeArchived,
     managers,
+    multiSelect,
     onLimitReached: options.limitCallback,
     onSelectionChange: (selected) => options.onSelectionChange?.(selected),
     peerTypes: options.peerType || ['dialogs', 'contacts'],
     selfPeerId: rootScope.myId,
+    showRecentLists: options.showRecentLists ?? multiSelect,
+    storage: options.storage,
     useTopics: options.useTopics
   });
 

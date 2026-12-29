@@ -41,6 +41,7 @@ const lang = {
     'Ugram.MessageShot.Save': 'Save message shot',
     'Ugram.Settings.Caption': 'Local-only privacy, history, filters, and appearance controls.',
     'Ugram.Settings.Title': 'Ugram',
+    'Ugram.Share.RecentLists': 'Recent lists',
     'Ugram.StreamerMode.Enabled': 'Streamer mode',
     'Ugram.UX.Caption': 'TelegramSwift-led desktop UX controls with tdesktop-inspired dense and power-user complements.',
     'Ugram.UX.Density': 'Density',
