@@ -655,7 +655,7 @@ export const BubblesMediaAndLookupMixin = {
         return;
       } */
       if(!scrolledDown) {
-          scrolledDown = this.scrolledDown && (!this.scrollingToBubble ||
+          scrolledDown = this.isScrolledDownOrNear() && (!this.scrollingToBubble ||
               this.scrollingToBubble === this.getLastBubble() ||
               this.scrollingToBubble === this.chatInner);
       }

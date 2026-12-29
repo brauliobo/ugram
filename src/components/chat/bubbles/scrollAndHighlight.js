@@ -12,6 +12,7 @@ import highlightText, {findTextRect} from '@helpers/dom/textHighlight';
 import whichChild from '@helpers/dom/whichChild';
 import {FocusDirection} from '@helpers/fastSmoothScroll';
 import mediaSizes from '@helpers/mediaSizes';
+import {fastRaf} from '@helpers/schedulers';
 import ScrollSaver from '@helpers/scrollSaver';
 import windowSize from '@helpers/windowSize';
 import {BUBBLE_HIGHLIGHT_DURATION, BUBBLE_TEXT_HIGHLIGHT_DURATION, BUBBLE_TEXT_HIGHLIGHT_SKIP, DO_NOT_SLICE_VIEWPORT, DO_NOT_SLICE_VIEWPORT_ON_RENDER, EMPTY_FULL_MID, SCROLLED_DOWN_THRESHOLD, STICKY_OFFSET, getBubbleFullMid, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
@@ -42,7 +43,7 @@ export const BubblesScrollAndHighlightMixin = {
             if(!scrollable)
                 return;
             if(this.reflowWasAtEnd) {
-                scrollable.setScrollPositionSilently(scrollable.scrollSize); // keep the chat pinned to the bottom
+                this.setScrollToBottomSilently(); // keep the chat pinned to the bottom
                 return;
             }
             const anchor = this.reflowAnchor;
@@ -328,7 +329,14 @@ export const BubblesScrollAndHighlightMixin = {
       const containerRect = this.scrollable.container.getBoundingClientRect();
       // For 'end', fastSmoothScroll's path uses raw containerRect.bottom and isn't
       // overridable, so compensate via margin to land at viewport.bottom instead.
-      const margin = 4 + (position === 'end' ? containerRect.bottom - bubblesViewportRect.bottom : 0);
+      // When targeting chatInner itself (scrollToEnd), align with the container's true
+      // scrollable bottom so paddingBottom never yields a negative path (scrolling up).
+      let margin = 4 + (position === 'end' ? containerRect.bottom - bubblesViewportRect.bottom : 0);
+      if(position === 'end' && element === this.chatInner) {
+          const elementRect = element.getBoundingClientRect();
+          const distanceToEnd = Math.max(0, this.scrollable.getDistanceToEnd());
+          margin = distanceToEnd - (elementRect.bottom - containerRect.bottom);
+      }
       // * a bubble that does not fit the screen is centered by its start, so the text we are
       // * jumping to can stay far below it — center that text instead then
       const focus = position === 'center' && textHighlight ?
@@ -381,8 +389,77 @@ export const BubblesScrollAndHighlightMixin = {
       }
       return promise;
   },
-  scrollToEnd() {
-      return this.scrollToBubbleEnd(this.chatInner);
+  isScrolledDownOrNear() {
+      const scrollable = this.scrollable;
+      if(!scrollable?.loadedAll?.bottom) {
+          return false;
+      }
+      return !!(this.scrolledDown || scrollable.isScrolledToEnd || scrollable.getDistanceToEnd() < SCROLLED_DOWN_THRESHOLD);
+  },
+  setScrollToBottomSilently() {
+      const scrollable = this.scrollable;
+      if(!scrollable) {
+          return;
+      }
+      scrollable.setScrollPositionSilently(scrollable.scrollSize);
+      scrollable.lastScrollPosition = scrollable.scrollPosition;
+      if(scrollable.lastScrollDirection < 0) {
+          scrollable.lastScrollDirection = 0;
+      }
+  },
+  pinToBottomSilently() {
+      const scrollable = this.scrollable;
+      if(!scrollable) {
+          return;
+      }
+      this.setScrollToBottomSilently();
+      scrollable.updateThumb?.(scrollable.lastScrollPosition);
+      this.onScroll(true, undefined, true);
+  },
+  pinToBottomIfAtEnd() {
+      const scrollable = this.scrollable;
+      if(!scrollable?.loadedAll?.bottom || this.isHeavyAnimationInProgress || scrollable.lastScrollDirection < 0) {
+          return false;
+      }
+      if(scrollable.getDistanceToEnd() <= 0) {
+          return false;
+      }
+      this.pinToBottomSilently();
+      return true;
+  },
+  schedulePinToBottomIfAtEnd(middleware = this.getMiddleware()) {
+      this.pinToBottomIfAtEnd();
+      fastRaf(() => {
+          if(!middleware() || this.scrollingToBubble) {
+              return;
+          }
+          this.pinToBottomIfAtEnd();
+      });
+  },
+  async scrollToEnd() {
+      const scrollable = this.scrollable;
+      if(!scrollable) {
+          return;
+      }
+      if(scrollable.loadedAll.bottom) {
+          const distanceToEnd = scrollable.getDistanceToEnd();
+          if(distanceToEnd <= 1) {
+              if(distanceToEnd > 0) {
+                  this.pinToBottomSilently();
+              }
+              else if(!this.scrolledDown) {
+                  this.onScroll(true, undefined, true);
+              }
+              return;
+          }
+      }
+      const middleware = this.getMiddleware();
+      const scrollToken = (this.scrollToEndToken = (this.scrollToEndToken || 0) + 1);
+      await this.scrollToBubbleEnd(this.chatInner);
+      if(!middleware() || this.scrollToEndToken !== scrollToken) {
+          return;
+      }
+      this.schedulePinToBottomIfAtEnd(() => middleware() && this.scrollToEndToken === scrollToken);
   },
   async scrollToBubbleEnd(bubble) {
       /* if(DEBUG) {
@@ -394,7 +471,9 @@ export const BubblesScrollAndHighlightMixin = {
           await this.scrollToBubble(bubble, 'end', undefined, undefined);
           if(!middleware())
               return;
-          this.scrollingToBubble = undefined;
+          if(this.scrollingToBubble === bubble) {
+              this.scrollingToBubble = undefined;
+          }
       }
   },
   async scrollToBubbleIfLast(bubble) {

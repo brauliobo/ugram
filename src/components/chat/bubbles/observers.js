@@ -235,8 +235,54 @@ export const BubblesObserversMixin = {
       });
       tracker.endBatch();
   },
+  observeChatInnerResize() {
+      if(!('ResizeObserver' in window) || !this.chatInner) {
+          return;
+      }
+      if(this.chatInnerResizeObserver && this.observedChatInner === this.chatInner) {
+          return;
+      }
+      if(this.chatInnerResizeObserver) {
+          this.chatInnerResizeObserver.disconnect();
+          this.chatInnerResizeObserver = undefined;
+      }
+      const chatInner = this.chatInner;
+      this.observedChatInner = chatInner;
+      const initialHeight = chatInner.getBoundingClientRect?.()?.height || chatInner.offsetHeight || 0;
+      let prevHeight = initialHeight > 0 ? initialHeight : null;
+      const observer = this.chatInnerResizeObserver = new ResizeObserver((entries) => {
+          if(this.chatInner !== chatInner) {
+              return;
+          }
+          const entry = entries[entries.length - 1];
+          if(!entry) {
+              return;
+          }
+          const nextHeight = entry.contentRect?.height ?? chatInner.offsetHeight ?? 0;
+          if(nextHeight <= 0) {
+              return;
+          }
+          if(prevHeight === null) {
+              prevHeight = nextHeight;
+              return;
+          }
+          const grew = nextHeight > prevHeight + 0.5;
+          prevHeight = nextHeight;
+          if(!grew) {
+              return;
+          }
+          if(this.scrolledDown && !this.scrollingToBubble) {
+              this.pinToBottomIfAtEnd();
+          }
+      });
+      observer.observe(chatInner);
+  },
   createResizeObserver() {
-      if(!('ResizeObserver' in window) || this.resizeObserver) {
+      if(!('ResizeObserver' in window)) {
+          return;
+      }
+      this.observeChatInnerResize();
+      if(this.resizeObserver) {
           return;
       }
       const container = this.scrollable.container;
@@ -325,11 +371,16 @@ export const BubblesObserversMixin = {
   },
   destroyResizeObserver() {
       const resizeObserver = this.resizeObserver;
-      if(!resizeObserver) {
-          return;
+      if(resizeObserver) {
+          resizeObserver.disconnect();
+          this.resizeObserver = undefined;
       }
-      resizeObserver.disconnect();
-      this.resizeObserver = undefined;
+      const chatInnerResizeObserver = this.chatInnerResizeObserver;
+      if(chatInnerResizeObserver) {
+          chatInnerResizeObserver.disconnect();
+          this.chatInnerResizeObserver = undefined;
+      }
+      this.observedChatInner = undefined;
   },
   onUnreadedInViewport(type, target, mid) {
       let {unreadedSeen, unreadedObserverCallback, unreaded} = this;

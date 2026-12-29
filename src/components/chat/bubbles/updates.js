@@ -96,10 +96,19 @@ export const BubblesUpdatesMixin = {
             await Promise.all(promises);
             if(!middleware() || !callbacks.length)
                 return;
+            const wasScrolledDown = this.isScrolledDownOrNear();
             const scrollSaver = this.createScrollSaver(true);
             scrollSaver.save();
             await Promise.all(callbacks.map((callback) => callback()));
-            scrollSaver.restore();
+            if(!middleware()) {
+                return;
+            }
+            if(wasScrolledDown && this.scrollable?.loadedAll?.bottom && this.scrollable.lastScrollDirection >= 0) {
+                this.schedulePinToBottomIfAtEnd(middleware);
+            }
+            else {
+                scrollSaver.restore();
+            }
         };
         this.onDatePick = (timestamp) => {
             const peerId = this.peerId;
@@ -334,16 +343,27 @@ export const BubblesUpdatesMixin = {
                     const documentContainer = bubble.querySelector(`.document-container[data-mid="${tempId}"]`);
                     const div = documentContainer === null || documentContainer === void 0 ? void 0 : documentContainer.querySelector(`.document`);
                     if(div && !((_d = (_c = (_b = tempMessage.media) === null || _b === void 0 ? void 0 : _b.document) === null || _c === void 0 ? void 0 : _c.thumbs) === null || _d === void 0 ? void 0 : _d.length) && ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length)) {
+                        const middleware = this.getMiddleware();
                         getHeavyAnimationPromise().then(async() => {
+                            if(!middleware() || !div.isConnected) {
+                                return;
+                            }
+                            const wasScrolledDown = this.isScrolledDownOrNear();
                             const timeSpan = div.querySelector('.time');
                             const newDiv = await wrapDocument({
                                 message,
                                 middleware: bubble.middlewareHelper.get(),
                                 fontSize: this.chat.appSettings.messagesTextSize
                             });
+                            if(!middleware() || !div.isConnected) {
+                                return;
+                            }
                             div.replaceWith(newDiv);
                             if(timeSpan) {
                                 (newDiv.querySelector('.document') || newDiv).append(timeSpan);
+                            }
+                            if(wasScrolledDown) {
+                                this.schedulePinToBottomIfAtEnd(middleware);
                             }
                         });
                     }
@@ -366,10 +386,14 @@ export const BubblesUpdatesMixin = {
                 }
                 else if((webPage === null || webPage === void 0 ? void 0 : webPage._) === 'webPage' && !bubble.querySelector('.web')) {
                     const isLast = this.getLastBubble() === bubble;
+                    const middleware = this.getMiddleware();
                     onMessageEdit(message, true).then(async(result) => {
-                        if(isLast && result) {
+                        if(isLast && result && middleware()) {
                             await this.messagesQueuePromise;
-                            this.scrollToBubbleEnd(result.bubble);
+                            if(!middleware()) {
+                                return;
+                            }
+                            this.scrollToEnd();
                         }
                     });
                 }
@@ -389,9 +413,14 @@ export const BubblesUpdatesMixin = {
             const bubble = this.getBubble(fullMid);
             if(!bubble)
                 return;
+            const middleware = this.getMiddleware();
+            const wasScrolledDown = this.isScrolledDownOrNear();
             const updateLocalOnEdit = this.updateLocalOnEdit.get(bubble);
             if(updateLocalOnEdit) {
-                updateLocalOnEdit(message);
+                await updateLocalOnEdit(message);
+                if(wasScrolledDown && middleware()) {
+                    this.schedulePinToBottomIfAtEnd(middleware);
+                }
                 return;
             }
             // do not edit geo messages
@@ -403,11 +432,21 @@ export const BubblesUpdatesMixin = {
                 const cls = 'avatar-for-suggested-reply-markup';
                 (_a = group === null || group === void 0 ? void 0 : group.querySelector(`.${cls}`)) === null || _a === void 0 ? void 0 : _a.classList.remove(cls);
             }
-            return this.safeRenderMessage({
+            const result = await this.safeRenderMessage({
                 message,
                 reverse,
                 bubble
             });
+            if(!wasScrolledDown || !middleware()) {
+                return result;
+            }
+            if(this.messagesQueuePromise) {
+                await this.messagesQueuePromise;
+            }
+            if(middleware()) {
+                this.schedulePinToBottomIfAtEnd(middleware);
+            }
+            return result;
         };
         this.listenerSetter.add(rootScope)('message_edit', ({storageKey, message}) => {
             if(storageKey !== this.chat.messagesStorageKey)
@@ -536,7 +575,7 @@ export const BubblesUpdatesMixin = {
             }
             // scrollSaver.restore();
         });
-        this.listenerSetter.add(rootScope)('grouped_edit', ({peerId, messages, deletedMids}) => {
+        this.listenerSetter.add(rootScope)('grouped_edit', async({peerId, messages, deletedMids}) => {
             if(peerId !== this.peerId)
                 return;
             const mids = messages.map(({mid}) => mid);
@@ -547,14 +586,25 @@ export const BubblesUpdatesMixin = {
             if(!bubble) {
                 return;
             }
+            const middleware = this.getMiddleware();
+            const wasScrolledDown = this.isScrolledDownOrNear();
             delete this.bubbles[wasFullMid];
             const mainMid = getMainMidForGrouped(mids);
             const message = messages.find((message) => message.mid === mainMid);
-            this.safeRenderMessage({
+            await this.safeRenderMessage({
                 message,
                 reverse: true,
                 bubble
             });
+            if(!wasScrolledDown || !middleware()) {
+                return;
+            }
+            if(this.messagesQueuePromise) {
+                await this.messagesQueuePromise;
+            }
+            if(middleware()) {
+                this.schedulePinToBottomIfAtEnd(middleware);
+            }
         });
         // this.listenerSetter.add(rootScope)('peer_title_edit', async(peerId) => {
         //   if(peerId.isUser()) {

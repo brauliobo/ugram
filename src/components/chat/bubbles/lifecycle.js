@@ -597,6 +597,7 @@ export const BubblesLifecycleMixin = {
       // this.chat.log.error('Bubbles destroying');
       var _a, _b;
       (_a = this.readMetricsTracker) === null || _a === void 0 ? void 0 : _a.finalizeAll();
+      this.destroyResizeObserver();
       this.destroyScrollable();
       this.listenerSetter.removeAll();
       this.appWindowUnsubs.forEach((unsub) => unsub());

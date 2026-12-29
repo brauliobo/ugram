@@ -10,6 +10,7 @@ import DEBUG from '@config/debug';
 import {FocusDirection} from '@helpers/fastSmoothScroll';
 import liteMode from '@helpers/liteMode';
 import middlewarePromise from '@helpers/middlewarePromise';
+import {fastRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import {SliceEnd} from '@helpers/slicedArray';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
@@ -18,6 +19,22 @@ import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
 
 export const BubblesPeerSetupMixin = {
+  doesUnreadFitInViewport(bubble) {
+      const lastBubble = this.getLastBubble();
+      if(!bubble || !lastBubble || !this.scrollable?.loadedAll?.bottom) {
+          return false;
+      }
+      const bubbleRect = bubble.getBoundingClientRect?.();
+      const lastRect = lastBubble.getBoundingClientRect?.();
+      const viewportHeight = this.chat.bubblesViewport?.getBoundingClientRect?.()?.height ||
+          this.scrollable.clientSize ||
+          0;
+      if(!bubbleRect || !lastRect || viewportHeight <= 0) {
+          return false;
+      }
+      const unreadSpanHeight = lastRect.bottom - bubbleRect.top;
+      return unreadSpanHeight > 0 && unreadSpanHeight <= Math.max(0, viewportHeight - 16);
+  },
   tryToForceStartParam(middleware) {
       // start bot instantly if have messages
       const startParam = this.chat.input.startParam;
@@ -150,8 +167,14 @@ export const BubblesPeerSetupMixin = {
           }
           if(bubble) {
               if(followingUnread) {
-                  this.scrollToBubble(bubble, 'start');
-                  this.chat.dispatchEvent('setPeer', lastMsgId, false);
+                  if(this.doesUnreadFitInViewport(bubble)) {
+                      this.scrollToEnd();
+                      this.chat.dispatchEvent('setPeer', lastMsgId, true);
+                  }
+                  else {
+                      this.scrollToBubble(bubble, 'start');
+                      this.chat.dispatchEvent('setPeer', lastMsgId, false);
+                  }
               }
               else if(isTarget) {
                   // * the highlight waits for the scroll to settle (iOS does the same) — otherwise it
@@ -364,6 +387,7 @@ export const BubblesPeerSetupMixin = {
           // not-cached branch above.
           this.chat.revealPreparedBackground();
           scrollable.replaceChildren(this.paddingTop, chatInner, this.paddingBottom);
+          this.observeChatInnerResize();
           if(oldPlaceholderBubble) {
               this.cleanupPlaceholders(oldPlaceholderBubble);
           }
@@ -382,6 +406,7 @@ export const BubblesPeerSetupMixin = {
               setPeerPromise,
               getHeavyAnimationPromise()
           ]);
+          let unreadFitsInViewport = false;
           // if(dialog && lastMsgID && lastMsgID !== topMessage && (this.bubbles[lastMsgID] || this.firstUnreadBubble)) {
           if(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) {
               scrollable.setScrollPositionSilently(savedPosition.top);
@@ -389,7 +414,7 @@ export const BubblesPeerSetupMixin = {
           else if(haveToScrollToBubble) {
               let unsetPadding;
               if(scrollFromDown) {
-                  scrollable.setScrollPositionSilently(99999);
+                  this.setScrollToBottomSilently();
               }
               else if(scrollFromUp) {
                   const set = this.setTopPadding();
@@ -408,23 +433,16 @@ export const BubblesPeerSetupMixin = {
               // ! sometimes there can be no bubble
               if(bubble) {
                   const lastBubble = this.getLastBubble();
-                  let unreadFitsInViewport = false;
-                  if(followingUnread && this.scrollable.loadedAll.bottom && lastBubble) {
-                      const bubbleRect = bubble.getBoundingClientRect?.();
-                      const lastRect = lastBubble.getBoundingClientRect?.();
-                      const viewportHeight = this.chat.bubblesViewport?.getBoundingClientRect?.()?.height || 0;
-                      if(bubbleRect && lastRect && viewportHeight > 0 && (lastRect.bottom - bubbleRect.top) <= Math.max(0, viewportHeight - 48)) {
-                          unreadFitsInViewport = true;
-                      }
-                  }
+                  unreadFitsInViewport = followingUnread && this.doesUnreadFitInViewport(bubble);
                   const position = unreadFitsInViewport ?
                       'end' :
                       (followingUnread ? 'start' : (!isJump && !isTarget && lastBubble === bubble ? 'end' : 'center'));
                   const willHighlight = !followingUnread && isTarget && foundTarget;
-                  if(unreadFitsInViewport && !samePeer) {
-                      scrollable.setScrollPositionSilently(99999);
+                  const isEndPin = unreadFitsInViewport || (position === 'end' && lastBubble === bubble);
+                  if(isEndPin && !samePeer) {
+                      this.setScrollToBottomSilently();
                   }
-                  else if(position === 'end' && (lastBubble === bubble || unreadFitsInViewport) && samePeer) {
+                  else if(isEndPin && samePeer) {
                       promise = this.scrollToEnd();
                   }
                   else {
@@ -452,8 +470,10 @@ export const BubblesPeerSetupMixin = {
               }
           }
           else {
-              scrollable.setScrollPositionSilently(99999);
+              this.setScrollToBottomSilently();
           }
+          const shouldPinToBottom = !(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) &&
+              (!haveToScrollToBubble || unreadFitsInViewport || (!followingUnread && !isTarget && isGoingToBottomEnd));
           scrollable.updateThumb(scrollable.lastScrollPosition);
           // if(!cached) {
           this.onRenderScrollSet();
@@ -464,8 +484,19 @@ export const BubblesPeerSetupMixin = {
               if(!middleware()) {
                   return;
               }
+              if(shouldPinToBottom && !this.scrollingToBubble) {
+                  this.pinToBottomIfAtEnd();
+              }
               // scrollable.checkForTriggers();
               scrollable.onScroll(); // * have to refresh scroll position, not just check with previous position
+              if(shouldPinToBottom) {
+                  fastRaf(() => {
+                      if(!middleware() || this.scrollingToBubble) {
+                          return;
+                      }
+                      this.pinToBottomIfAtEnd();
+                  });
+              }
               if(options.mediaTimestamp !== undefined) {
                   // ! :(
                   const p = cached && !samePeer && liteMode.isAvailable('animations') && this.chat.appImManager.chats.length > 1 ?
