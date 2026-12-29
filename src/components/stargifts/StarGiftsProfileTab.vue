@@ -170,7 +170,7 @@ div(:class="[styles.tab, snapshot.hasCollections && styles.hasCollections]" data
 </template>
 
 <style scoped>
-.stargift-collection-tabs { display:flex; flex:0 0 auto; gap: var(--ds-space-0-5); overflow-x:auto; padding: var(--ds-space-1-5) var(--ds-space-4); scrollbar-width:none; }
+.stargift-collection-tabs { display:flex; flex:0 0 auto; flex-wrap:wrap; gap: var(--ds-space-0-5); overflow:hidden; padding: var(--ds-space-1-5) var(--ds-space-4); }
 .stargift-collection-tabs::-webkit-scrollbar { display:none; }
 .stargift-collection-chip { display:flex; align-items:center; gap: var(--ds-space-1); border:0; border-radius: var(--ds-radius-pill); padding: var(--ds-space-1) var(--ds-space-3); color:var(--secondary-text-color); background:transparent; font:inherit; font-size: var(--ds-text-md); font-weight:500; line-height: var(--ds-leading-normal); white-space:nowrap; cursor:pointer; }
 .stargift-collection-chip.active { color:var(--primary-text-color); background:var(--surface-color); }

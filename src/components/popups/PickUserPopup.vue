@@ -554,11 +554,11 @@ onBeforeUnmount(() => {
 
   .popup-forward-recent-lists-strip {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--ds-space-2);
-    overflow-x: auto;
-    padding: var(--ds-space-0-5) var(--ds-space-0-5) var(--ds-space-1);
-    scrollbar-width: thin;
+    gap: var(--ds-space-1-5);
+    overflow: hidden;
+    padding: var(--ds-space-0-5) 0;
   }
 
   .popup-forward-recent-list-chip {

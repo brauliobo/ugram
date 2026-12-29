@@ -559,9 +559,10 @@ button.user-profile-dialog-row:focus-visible {
 .user-profile-dialog-story-previews,
 .user-profile-dialog-gifts {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ds-space-2-5);
   padding: var(--ds-space-2-5) var(--ds-space-6) var(--ds-space-3);
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .user-profile-dialog-story,

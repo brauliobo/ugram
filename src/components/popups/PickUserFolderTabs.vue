@@ -62,8 +62,9 @@ Teleport(:to="target")
 <style lang="scss">
 .popup-forward-folder-tabs {
   .scrollable-x {
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: flex;
+    flex-wrap: wrap;
+    overflow: hidden;
   }
 
   .menu-horizontal-div-item {

@@ -152,8 +152,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .emoticons-search-input-scrollable {
   display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  overflow: hidden;
 }
 </style>

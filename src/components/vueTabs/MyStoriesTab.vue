@@ -384,8 +384,9 @@ div.my-stories-tab(
 
 .my-stories-albums {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ds-space-2);
-  overflow-x: auto;
+  overflow: hidden;
   padding: var(--ds-space-3);
 }
 

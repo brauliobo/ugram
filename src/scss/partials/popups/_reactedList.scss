@@ -38,10 +38,10 @@
 .reacted-list-native__tabs {
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: var(--ds-space-1-5);
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .reacted-list-native__tab {

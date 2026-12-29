@@ -47,12 +47,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .stories-rail {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--ds-space-2);
   min-height: var(--ds-size-92);
-  max-height: var(--ds-size-92);
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   padding: var(--ds-space-1-5);
   opacity: 1;
   transition: min-height var(--ds-duration-md) ease, max-height var(--ds-duration-md) ease, padding var(--ds-duration-md) ease, opacity var(--ds-duration-md) ease;

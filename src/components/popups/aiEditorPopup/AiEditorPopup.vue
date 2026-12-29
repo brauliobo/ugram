@@ -357,9 +357,10 @@ onBeforeUnmount(() => {
 
 .ai-editor-tone-strip {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ds-space-0-5);
   min-height: var(--ds-size-88);
-  overflow-x: auto;
+  overflow: hidden;
   padding: var(--ds-space-1);
 }
 
