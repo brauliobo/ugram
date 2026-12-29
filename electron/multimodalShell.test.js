@@ -971,4 +971,60 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('intercepts Ctrl+1..4 before-input-event inside X/Telegram WebContentsViews to switch workspaces reliably', async() => {
+    const {createdViews, mainWebContents, shell} = createHarness({
+      telegramUrl: 'http://localhost:18180/'
+    });
+
+    await shell.switchMode('x');
+    expect(shell.getState().activeMode).toBe('x');
+
+    const tgWc = createdViews[0].webContents;
+    const xWc = createdViews[1].webContents;
+
+    // Pressing Ctrl+1 while focused inside X switches back to Telegram and prevents default
+    const preventDefault1 = vi.fn();
+    xWc.emit('before-input-event', {preventDefault: preventDefault1}, {
+      type:    'keyDown',
+      control: true,
+      meta:    false,
+      alt:     false,
+      shift:   false,
+      code:    'Digit1',
+      key:     '1'
+    });
+    expect(preventDefault1).toHaveBeenCalledOnce();
+    expect(shell.getState().activeMode).toBe('telegram');
+
+    // Pressing Ctrl+2 while focused inside Telegram switches to X
+    const preventDefault2 = vi.fn();
+    tgWc.emit('before-input-event', {preventDefault: preventDefault2}, {
+      type:    'keyDown',
+      control: true,
+      meta:    false,
+      alt:     false,
+      shift:   false,
+      code:    'Digit2',
+      key:     '2'
+    });
+    expect(preventDefault2).toHaveBeenCalledOnce();
+    expect(shell.getState().activeMode).toBe('x');
+
+    // Ctrl+Shift+1 is ignored so other shortcuts aren't hijacked
+    const preventDefaultIgnored = vi.fn();
+    mainWebContents.emit('before-input-event', {preventDefault: preventDefaultIgnored}, {
+      type:    'keyDown',
+      control: true,
+      meta:    false,
+      alt:     false,
+      shift:   true,
+      code:    'Digit1',
+      key:     '1'
+    });
+    expect(preventDefaultIgnored).not.toHaveBeenCalled();
+    expect(shell.getState().activeMode).toBe('x');
+
+    shell.destroy();
+  });
 });

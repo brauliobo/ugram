@@ -855,10 +855,26 @@ function installAutomationListeners() {
       if(btn) {
         const article = btn.closest('article');
         const action = classifyXActionButton(btn, article);
-        if(action && !action.active && (action.type === 'x.like' || action.type === 'x.bookmark')) {
-          const payload = extractTweetAutomationPayload(article, action.type, window.location.href, window.location.origin);
-          if(payload) {
-            emitAutomationEvent(payload);
+        if(action && (action.type === 'x.like' || action.type === 'x.bookmark')) {
+          if(!action.active) {
+            const payload = extractTweetAutomationPayload(article, action.type, window.location.href, window.location.origin);
+            if(payload) {
+              emitAutomationEvent(payload);
+            }
+          } else {
+            const tweet = extractXTweetFromArticle(article, window.location.href, window.location.origin);
+            if(tweet?.url) {
+              if(action.type === 'x.like') {
+                seenLikesPageKeys.delete(tweet.url);
+              }
+              emitAutomationEvent({
+                type:      action.type === 'x.like' ? 'x.unlike' : 'x.unbookmark',
+                itemKey:   tweet.url,
+                url:       tweet.url,
+                source:    'x',
+                timestamp: Date.now()
+              });
+            }
           }
         }
       }

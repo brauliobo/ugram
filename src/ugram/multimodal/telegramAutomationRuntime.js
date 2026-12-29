@@ -22,6 +22,9 @@ const defaultServices = Object.freeze({
   getApiManagerProxy() {
     return resolveGlobalOrImport('apiManagerProxy', () => import('@lib/apiManagerProxy'));
   },
+  getAppImManager() {
+    return resolveGlobalOrImport('appImManager', () => import('@lib/appImManager'));
+  },
   getAutomationApi() {
     return getElectronAutomationApi();
   }
@@ -237,6 +240,48 @@ export async function executeTelegramSend({peerId, text}) {
   };
 }
 
+function extractTelegramError(err) {
+  if(!err) {
+    return 'Forward failed';
+  }
+  if(typeof err === 'string') {
+    return err.trim() || 'Forward failed';
+  }
+  if(typeof err.type === 'string' && err.type.trim()) {
+    return err.code ? `CODE#${err.code} ${err.type.trim()}` : err.type.trim();
+  }
+  if(typeof err.message === 'string' && err.message.trim()) {
+    return err.message.trim();
+  }
+  return String(err);
+}
+
+export async function openTelegramChat({peerId, msgId = null} = {}) {
+  if(peerId === null || peerId === undefined || peerId === '') {
+    throw new Error('Missing peerId to open Telegram chat');
+  }
+
+  const appImManager = await getServices().getAppImManager();
+  if(!appImManager || typeof appImManager.setInnerPeer !== 'function') {
+    throw new Error('Telegram chat manager is not ready');
+  }
+
+  const options = {peerId};
+  if(msgId !== null && msgId !== undefined && msgId !== '') {
+    const numericMsgId = Number(msgId);
+    if(Number.isFinite(numericMsgId)) {
+      options.lastMsgId = numericMsgId;
+    }
+  }
+
+  await appImManager.setInnerPeer(options);
+  return {
+    opened: true,
+    peerId,
+    msgId: options.lastMsgId ?? null
+  };
+}
+
 export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, dropAuthor = false}) {
   if(fromPeerId === null || fromPeerId === undefined || fromPeerId === '') {
     throw new Error('Missing fromPeerId for Telegram forward');
@@ -257,20 +302,36 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
     throw new Error('Telegram messages manager is not ready');
   }
 
+  const results = [];
+  let forwardedCount = 0;
+
   for(const targetPeerId of targets) {
-    await forwardMessages.call(rootScope.managers.appMessagesManager, {
-      peerId: targetPeerId,
-      fromPeerId,
-      mids: normalizedMids,
-      dropAuthor: Boolean(dropAuthor)
-    });
+    try {
+      await forwardMessages.call(rootScope.managers.appMessagesManager, {
+        peerId: targetPeerId,
+        fromPeerId,
+        mids: normalizedMids,
+        dropAuthor: Boolean(dropAuthor)
+      });
+      forwardedCount += 1;
+      results.push({peerId: targetPeerId, ok: true});
+    } catch(err) {
+      results.push({
+        peerId: targetPeerId,
+        ok: false,
+        error: extractTelegramError(err)
+      });
+    }
   }
 
   return {
-    forwarded: true,
+    forwarded: forwardedCount > 0,
+    forwardedCount,
+    failedCount: targets.length - forwardedCount,
     fromPeerId,
     targetPeerIds: targets,
-    mids: normalizedMids
+    mids: normalizedMids,
+    results
   };
 }
 
@@ -398,7 +459,7 @@ export async function initTelegramAutomationRuntime() {
     services.getApiManagerProxy()
   ]);
 
-  const reportMessage = (rawMsg) => {
+  const reportMessage = (rawMsg, {isEdit = false} = {}) => {
     if(!runtimeState.shouldWatchIncoming) {
       return;
     }
@@ -406,7 +467,9 @@ export async function initTelegramAutomationRuntime() {
     if(!extracted) {
       return;
     }
-    const dedupeKey = `${extracted.peerId}:${extracted.mid}`;
+    const dedupeKey = isEdit
+      ? `${extracted.peerId}:${extracted.mid}:edit:${extracted.hasMedia ? '1' : '0'}:${extracted.mediaType}:${extracted.text}`
+      : `${extracted.peerId}:${extracted.mid}`;
     if(runtimeState.recentIncomingKeys.has(dedupeKey)) {
       return;
     }
@@ -415,7 +478,10 @@ export async function initTelegramAutomationRuntime() {
       const oldest = runtimeState.recentIncomingKeys.values().next().value;
       runtimeState.recentIncomingKeys.delete(oldest);
     }
-    automationApi.reportTelegramIncoming?.(extracted);
+    automationApi.reportTelegramIncoming?.({
+      ...extracted,
+      isEdit: Boolean(isEdit)
+    });
   };
 
   if(typeof automationApi.onStateChange === 'function') {
@@ -448,6 +514,8 @@ export async function initTelegramAutomationRuntime() {
           result = await executeTelegramSend(req.payload || {});
         } else if(req.action === 'forward') {
           result = await executeTelegramForward(req.payload || {});
+        } else if(req.action === 'openChat') {
+          result = await openTelegramChat(req.payload || {});
         } else {
           throw new Error(`Unsupported Telegram automation action: ${String(req.action)}`);
         }
@@ -466,13 +534,16 @@ export async function initTelegramAutomationRuntime() {
   }
 
   if(typeof rootScope?.addEventListener === 'function' && typeof rootScope?.removeEventListener === 'function') {
-    const onHistoryAppend = ({message} = {}) => reportMessage(message);
-    const onHistoryMultiAppend = (message) => reportMessage(message);
+    const onHistoryAppend = ({message} = {}) => reportMessage(message, {isEdit: false});
+    const onHistoryMultiAppend = (message) => reportMessage(message, {isEdit: false});
+    const onMessageEdit = (payload = {}) => reportMessage(payload?.message, {isEdit: true});
     rootScope.addEventListener('history_append', onHistoryAppend);
     rootScope.addEventListener('history_multiappend', onHistoryMultiAppend);
+    rootScope.addEventListener('message_edit', onMessageEdit);
     runtimeState.cleanups.push(() => {
       rootScope.removeEventListener('history_append', onHistoryAppend);
       rootScope.removeEventListener('history_multiappend', onHistoryMultiAppend);
+      rootScope.removeEventListener('message_edit', onMessageEdit);
     });
   }
 

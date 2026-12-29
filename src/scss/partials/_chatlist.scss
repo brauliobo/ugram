@@ -748,6 +748,16 @@ ul.chatlist {
         margin-inline-end: var(--ds-space-0-5);
       }
     }
+
+    code,
+    pre,
+    .monospace-text,
+    .quote-inline {
+      display: inline;
+      white-space: nowrap;
+      font-size: inherit;
+      line-height: inherit;
+    }
   }
 
   &-group-call-icon {

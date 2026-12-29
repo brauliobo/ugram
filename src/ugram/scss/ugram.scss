@@ -1145,7 +1145,8 @@ html.ugram-ux-streamer {
 }
 
 .time-ugram-history-edited,
-.time-ugram-history-deleted {
+.time-ugram-history-deleted,
+.time-slowmode-queue {
   cursor: pointer;
 
   &:hover {

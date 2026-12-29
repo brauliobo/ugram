@@ -1,5 +1,5 @@
 <script setup vapor>
-import {computed, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, ref, watch} from 'vue';
 import {
   AUTOMATION_ACTION_TYPES,
   AUTOMATION_MEDIA_FILTERS,
@@ -20,7 +20,7 @@ const props = defineProps({
   saving: {type: Boolean, default: false}
 });
 
-const emit = defineEmits(['save', 'cancel']);
+const emit = defineEmits(['save', 'live-save', 'cancel']);
 
 const ruleId = ref(null);
 const templateId = ref(null);
@@ -47,9 +47,13 @@ const filterKeywordExcludesText = ref('');
 // Action steps state
 const actions = ref([]);
 
-// Validation state
+// Validation & live-save state
 const validationErrors = ref([]);
 const submittedOnce = ref(false);
+const liveStatus = ref(''); // '' | 'pending' | 'saved'
+let isHydrating = false;
+let liveSaveTimer = null;
+let lastLiveSavedJson = '';
 
 function createDefaultActionForType(type) {
   if(type === 'telegram.waitReplyAndForward') {
@@ -173,7 +177,16 @@ function toEditorAction(raw) {
   };
 }
 
+function clearLiveSaveTimer() {
+  if(liveSaveTimer) {
+    clearTimeout(liveSaveTimer);
+    liveSaveTimer = null;
+  }
+}
+
 function hydrateFromRule(input) {
+  isHydrating = true;
+  clearLiveSaveTimer();
   const norm = normalizeAutomationRule(input || {});
   ruleId.value = norm.id || null;
   templateId.value = norm.templateId || null;
@@ -202,11 +215,61 @@ function hydrateFromRule(input) {
   }
   validationErrors.value = [];
   submittedOnce.value = false;
+  liveStatus.value = '';
+  lastLiveSavedJson = JSON.stringify(buildRulePayload());
+  isHydrating = false;
 }
 
 watch(() => props.rule, (nextRule) => {
   hydrateFromRule(nextRule);
 }, {immediate: true});
+
+onBeforeUnmount(() => {
+  clearLiveSaveTimer();
+});
+
+const liveBadgeText = computed(() => {
+  if(liveStatus.value === 'pending') return 'Syncing…';
+  if(liveStatus.value === 'saved') return enabled.value ? 'Saved live' : 'Saved';
+  return '';
+});
+
+const liveBadgeTone = computed(() => {
+  if(liveStatus.value === 'pending') return 'warn';
+  if(liveStatus.value === 'saved') return enabled.value ? 'success' : 'neutral';
+  return 'neutral';
+});
+
+const draftSignature = computed(() => JSON.stringify(buildRulePayload()));
+
+watch(draftSignature, (nextJson) => {
+  if(isHydrating || nextJson === lastLiveSavedJson) {
+    return;
+  }
+  clearLiveSaveTimer();
+  const draft = buildRulePayload();
+  const check = validateAutomationRule(draft);
+  if(!check.valid) {
+    liveStatus.value = '';
+    return;
+  }
+  liveStatus.value = 'pending';
+  liveSaveTimer = setTimeout(() => {
+    liveSaveTimer = null;
+    if(!ruleId.value) {
+      ruleId.value = `rule_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const payload = buildRulePayload();
+    const recheck = validateAutomationRule(payload);
+    if(!recheck.valid) {
+      liveStatus.value = '';
+      return;
+    }
+    lastLiveSavedJson = JSON.stringify(payload);
+    liveStatus.value = 'saved';
+    emit('live-save', payload);
+  }, 350);
+});
 
 const isEditingExisting = computed(() => Boolean(ruleId.value));
 const activeTriggerMeta = computed(() => (
@@ -398,6 +461,7 @@ function actionTypeLabel(act) {
 }
 
 function submitRule() {
+  clearLiveSaveTimer();
   submittedOnce.value = true;
   const payload = buildRulePayload();
   const result = validateAutomationRule(payload);
@@ -405,10 +469,13 @@ function submitRule() {
   if(!result.valid) {
     return;
   }
+  lastLiveSavedJson = JSON.stringify(payload);
+  liveStatus.value = 'saved';
   emit('save', payload);
 }
 
 function cancelEdit() {
+  clearLiveSaveTimer();
   emit('cancel');
 }
 </script>
@@ -426,6 +493,12 @@ form.ugram-auto-editor(
         label="Enabled"
         data-rule-field="enabled"
         @change="onEnabledToggle"
+      )
+      DsBadge(
+        v-if="liveBadgeText"
+        :tone="liveBadgeTone"
+        :text="liveBadgeText"
+        data-rule-live-badge=""
       )
     button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
       type="button"
@@ -783,7 +856,7 @@ form.ugram-auto-editor(
       data-rule-action="save"
       :disabled="saving"
     )
-      span {{ saving ? 'Saving…' : (enabled ? 'Save & Enable' : 'Save Rule') }}
+      span {{ saving ? 'Saving…' : (liveStatus === 'saved' ? 'Done' : (enabled ? 'Save & Enable' : 'Save Rule')) }}
     button.ugram-bridge-btn.ugram-bridge-btn--subtle(
       type="button"
       data-rule-action="cancel"

@@ -1309,6 +1309,27 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   border-radius: var(--ds-radius-lg);
   background: var(--ds-surface-reddit-subtle);
   border: var(--ds-border-width-hairline) solid var(--ds-border-reddit-subtle);
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    border-color var(--ds-duration-fast) var(--ds-ease-standard),
+    box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--ds-accent-reddit);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--ds-ring-accent);
+    }
+  }
+
+  &.is-expanded {
+    border-color: var(--ds-accent-reddit);
+  }
 }
 
 .ugram-auto-pending-card__head {
@@ -1352,6 +1373,29 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   gap: var(--ds-space-1);
   padding: var(--ds-space-2) var(--ds-space-2-5);
   background: var(--ds-surface-recessed);
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    border-color var(--ds-duration-fast) var(--ds-ease-standard),
+    box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ds-surface-elevated-hover);
+      border-color: var(--ds-border-strong);
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--ds-border-accent-strong);
+      box-shadow: var(--ds-ring-accent);
+    }
+  }
+
+  &.is-expanded {
+    border-color: var(--ds-border-accent-subtle);
+  }
 }
 
 .ugram-auto-run-item__top {
@@ -1368,6 +1412,232 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ugram-auto-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-none);
+  flex: 0 0 auto;
+  transition: transform var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+
+.ugram-auto-run-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-control-xs);
+  height: var(--ds-control-xs);
+  padding: var(--ds-space-0);
+  border: var(--ds-space-0);
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-family: inherit;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-none);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-surface-danger-subtle);
+    color: var(--ds-danger);
+    outline: none;
+  }
+}
+
+.ugram-auto-live-status {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-base);
+  border: var(--ds-border-subtle-line);
+  font-size: var(--ds-text-xs);
+}
+
+.ugram-auto-live-status__dot {
+  width: var(--ds-dot-size);
+  height: var(--ds-dot-size);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-accent-telegram);
+  flex: 0 0 auto;
+  animation: ugram-auto-pulse var(--ds-duration-ambient) var(--ds-ease-standard) infinite;
+}
+
+.ugram-auto-live-status__text {
+  flex: 1 1 auto;
+  min-width: var(--ds-space-0);
+  color: var(--ds-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ugram-auto-live-status__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--ds-space-0-25) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-accent-subtle);
+  color: var(--ds-accent-telegram);
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--ds-tracking-wide);
+  line-height: var(--ds-leading-none);
+  flex: 0 0 auto;
+}
+
+.ugram-auto-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-1-5);
+  padding-top: var(--ds-space-2);
+  border-top: var(--ds-border-subtle-line);
+  cursor: default;
+}
+
+.ugram-auto-detail__label {
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--ds-tracking-wide);
+  color: var(--ds-text-secondary);
+}
+
+.ugram-auto-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
+}
+
+.ugram-auto-timeline__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-1-5);
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+}
+
+.ugram-auto-timeline__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ds-space-4);
+  height: var(--ds-space-4);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-chip);
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-bold);
+  flex: 0 0 auto;
+
+  &.is-done {
+    background: var(--ds-surface-success-subtle);
+    color: var(--ds-accent-whatsapp);
+  }
+
+  &.is-live {
+    background: var(--ds-surface-accent-subtle);
+    color: var(--ds-accent-telegram);
+    animation: ugram-auto-pulse var(--ds-duration-ambient) var(--ds-ease-standard) infinite;
+  }
+
+  &.is-waiting,
+  &.is-warn {
+    background: var(--ds-surface-reddit-subtle);
+    color: var(--ds-accent-reddit);
+  }
+
+  &.is-error {
+    background: var(--ds-surface-danger-subtle);
+    color: var(--ds-danger);
+  }
+}
+
+.ugram-auto-timeline__body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+  flex: 1 1 auto;
+  min-width: var(--ds-space-0);
+}
+
+.ugram-auto-timeline__text {
+  color: var(--ds-text-primary);
+  word-break: break-word;
+}
+
+.ugram-auto-deliveries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+.ugram-auto-deliveries__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+}
+
+.ugram-auto-delivery-pill {
+  &.is-sent {
+    color: var(--ds-accent-whatsapp);
+    background-color: var(--ds-surface-success-subtle);
+  }
+
+  &.is-failed {
+    color: var(--ds-danger);
+    background-color: var(--ds-surface-danger-subtle);
+  }
+
+  &.is-pending {
+    color: var(--ds-text-secondary);
+  }
+}
+
+.ugram-auto-delivery-errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
+}
+
+.ugram-auto-delivery-error {
+  margin: var(--ds-space-0);
+  font-size: var(--ds-text-2xs);
+  color: var(--ds-danger);
+  word-break: break-word;
+}
+
+.ugram-auto-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1);
+  padding-top: var(--ds-space-0-5);
+}
+
+.ugram-auto-pill-danger {
+  color: var(--ds-danger);
+
+  &:hover:not(:disabled) {
+    background-color: var(--ds-surface-danger-subtle);
+    color: var(--ds-danger);
+  }
 }
 
 .ugram-auto-time {

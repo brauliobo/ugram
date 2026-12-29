@@ -12,6 +12,7 @@ import {
   extractIncomingTelegramMessage,
   initTelegramAutomationRuntime,
   listCachedTelegramPeers,
+  openTelegramChat,
   setTelegramAutomationServices
 } from '@/ugram/multimodal/telegramAutomationRuntime';
 
@@ -272,5 +273,135 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
     expect(multimodalController.getState().automationState.runs).toHaveLength(0);
     await multimodalController.deleteAutomationRule(saved.rule.id);
     expect(multimodalController.getState().automationState.rules).toHaveLength(0);
+  });
+
+  it('forwards per destination independently on partial failure, reports message_edit live progress, and opens chats via appImManager.setInnerPeer', async() => {
+    const rootListeners = new Map();
+    const emitRoot = (event, payload) => {
+      for(const fn of rootListeners.get(event) || []) {
+        fn(payload);
+      }
+    };
+
+    const forwardMessages = vi.fn(async({peerId}) => {
+      if(peerId === -1001) {
+        const err = new Error('CHAT_ADMIN_REQUIRED');
+        err.code = 400;
+        err.type = 'CHAT_ADMIN_REQUIRED';
+        throw err;
+      }
+    });
+    const setInnerPeer = vi.fn(async() => undefined);
+
+    const mockRootScope = {
+      myId: 100,
+      addEventListener: vi.fn((name, fn) => {
+        if(!rootListeners.has(name)) rootListeners.set(name, new Set());
+        rootListeners.get(name).add(fn);
+      }),
+      removeEventListener: vi.fn((name, fn) => {
+        rootListeners.get(name)?.delete(fn);
+      }),
+      managers: {
+        appMessagesManager: {
+          forwardMessages
+        }
+      }
+    };
+
+    const reportedIncoming = [];
+    const sentResponses = [];
+    let telegramReqCb = null;
+    let stateChangeCb = null;
+
+    const mockAutomationApi = {
+      getState: vi.fn(async() => ({hasTelegramWatchers: true})),
+      onStateChange: vi.fn((cb) => {
+        stateChangeCb = cb;
+        return vi.fn();
+      }),
+      onTelegramRequest: vi.fn((cb) => {
+        telegramReqCb = cb;
+        return vi.fn();
+      }),
+      sendTelegramResponse: vi.fn((payload) => sentResponses.push(payload)),
+      reportTelegramIncoming: vi.fn((msg) => reportedIncoming.push(msg))
+    };
+
+    setTelegramAutomationServices({
+      getRootScope: async() => mockRootScope,
+      getApiManagerProxy: async() => ({getPeer: () => null}),
+      getAppImManager: async() => ({setInnerPeer}),
+      getAutomationApi: () => mockAutomationApi
+    });
+
+    // 1. Per-destination resilient forward: -1001 fails, -1002 STILL succeeds!
+    const fwdRes = await executeTelegramForward({
+      fromPeerId: 777,
+      targetPeerIds: [-1001, -1002],
+      mids: [502],
+      dropAuthor: true
+    });
+    expect(forwardMessages).toHaveBeenCalledTimes(2);
+    expect(fwdRes).toMatchObject({
+      forwarded: true,
+      forwardedCount: 1,
+      failedCount: 1,
+      results: [
+        {peerId: -1001, ok: false, error: 'CODE#400 CHAT_ADMIN_REQUIRED'},
+        {peerId: -1002, ok: true}
+      ]
+    });
+
+    // 2. Direct openTelegramChat invokes appImManager.setInnerPeer with peerId + lastMsgId
+    await openTelegramChat({peerId: 777, msgId: 190172});
+    expect(setInnerPeer).toHaveBeenCalledWith({peerId: 777, lastMsgId: 190172});
+
+    // 3. Runtime listens to message_edit and forwards live progress edits even for the same mid
+    await initTelegramAutomationRuntime();
+    stateChangeCb({hasTelegramWatchers: true});
+
+    emitRoot('history_append', {
+      message: {
+        _: 'message',
+        peerId: 777,
+        mid: 190173,
+        message: 'Downloading metadata...'
+      }
+    });
+    emitRoot('message_edit', {
+      peerId: 777,
+      mid: 190173,
+      message: {
+        _: 'message',
+        peerId: 777,
+        mid: 190173,
+        message: 'Uploading 65%...'
+      }
+    });
+
+    expect(reportedIncoming).toHaveLength(2);
+    expect(reportedIncoming[0]).toMatchObject({
+      peerId: 777,
+      mid: 190173,
+      text: 'Downloading metadata...',
+      isEdit: false
+    });
+    expect(reportedIncoming[1]).toMatchObject({
+      peerId: 777,
+      mid: 190173,
+      text: 'Uploading 65%...',
+      isEdit: true
+    });
+
+    // 4. IPC request round-trip for openChat
+    setInnerPeer.mockClear();
+    await telegramReqCb({requestId: 'req-open', action: 'openChat', payload: {peerId: -1002, msgId: 42}});
+    expect(setInnerPeer).toHaveBeenCalledWith({peerId: -1002, lastMsgId: 42});
+    expect(sentResponses.at(-1)).toMatchObject({
+      requestId: 'req-open',
+      ok: true,
+      result: {opened: true, peerId: -1002, msgId: 42}
+    });
   });
 });

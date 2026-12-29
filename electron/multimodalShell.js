@@ -454,6 +454,37 @@ function createMultimodalShell({
     shareHandler = handler;
   }
 
+  const WORKSPACE_SHORTCUT_MAP = {
+    '1':      'telegram',
+    'Digit1': 'telegram',
+    '2':      'x',
+    'Digit2': 'x',
+    '3':      'whatsapp',
+    'Digit3': 'whatsapp',
+    '4':      'reddit',
+    'Digit4': 'reddit'
+  };
+
+  function bindWorkspaceShortcutInput(wc) {
+    if(!wc || typeof wc.on !== 'function') {
+      return;
+    }
+    wc.on('before-input-event', (event, input) => {
+      if(!input || input.type !== 'keyDown') {
+        return;
+      }
+      if(!(input.control || input.meta) || input.alt || input.shift) {
+        return;
+      }
+      const targetMode = WORKSPACE_SHORTCUT_MAP[input.code] || WORKSPACE_SHORTCUT_MAP[input.key];
+      if(!targetMode || !isValidMode(targetMode)) {
+        return;
+      }
+      event.preventDefault();
+      void switchMode(targetMode);
+    });
+  }
+
   function attachConsoleCapture(target, webContents) {
     if(!webContents || typeof webContents.on !== 'function') {
       return;
@@ -886,6 +917,7 @@ function createMultimodalShell({
     });
 
     attachConsoleCapture('telegram', wc);
+    bindWorkspaceShortcutInput(wc);
 
     const routeOrOpenExternal = (url) => {
       if(!resolveCrossWorkspaceLink(url)) {
@@ -971,6 +1003,7 @@ function createMultimodalShell({
     }
 
     attachConsoleCapture(mode, wc);
+    bindWorkspaceShortcutInput(wc);
 
     bindServiceNavigation({wc, mode, mainWindow, dialog, openExternal, routeCrossLink});
 
@@ -1682,11 +1715,13 @@ function createMultimodalShell({
   if(hasIsolatedTelegramView) {
     if(mainWindow?.webContents) {
       attachConsoleCapture(SHELL_TARGET, mainWindow.webContents);
+      bindWorkspaceShortcutInput(mainWindow.webContents);
     }
     ensureTelegramView();
     syncViewLayout();
   } else if(mainWindow?.webContents) {
     attachConsoleCapture('telegram', mainWindow.webContents);
+    bindWorkspaceShortcutInput(mainWindow.webContents);
   }
 
   // Service preload internal listeners

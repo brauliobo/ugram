@@ -10,10 +10,169 @@ const {
 const AUTOMATION_SCHEMA_VERSION = 1;
 const MAX_SEEN_KEYS = 5000;
 const MAX_RUN_LOGS = 100;
+const MAX_TIMELINE_ENTRIES = 40;
 const DEFAULT_WAIT_TIMEOUT_MS = 300000;
 const DEFAULT_ALBUM_DEBOUNCE_MS = 1200;
 const DEFAULT_CLIPBOARD_POLL_MS = 1500;
 const DEFAULT_TELEGRAM_RPC_TIMEOUT_MS = 15000;
+
+const TRIGGER_DISPLAY_LABELS = {
+  'x.like':            'X Like',
+  'x.bookmark':        'X Bookmark',
+  'reddit.upvote':     'Reddit Upvote',
+  'reddit.save':       'Reddit Save',
+  'whatsapp.incoming': 'WhatsApp',
+  'telegram.incoming': 'Telegram',
+  'clipboard.url':     'Clipboard',
+  'manual.bridge':     'Quick Share'
+};
+
+function formatTriggerDisplayLabel(type) {
+  return TRIGGER_DISPLAY_LABELS[type] || type || 'Trigger';
+}
+
+function sanitizeStatusText(text) {
+  if(typeof text !== 'string') {
+    return '';
+  }
+  const collapsed = text.replace(/\s+/g, ' ').trim();
+  if(!collapsed) {
+    return '';
+  }
+  return collapsed.length > 180 ? `${collapsed.slice(0, 177)}...` : collapsed;
+}
+
+function cloneTimeline(entries) {
+  if(!Array.isArray(entries)) {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry && typeof entry === 'object' && typeof entry.text === 'string' && entry.text)
+    .map((entry) => ({
+      at:     typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : null,
+      status: typeof entry.status === 'string' ? entry.status : 'info',
+      text:   entry.text,
+      ...(entry.msgId !== undefined && entry.msgId !== null ? {msgId: entry.msgId} : {})
+    }));
+}
+
+function cloneDeliveries(entries) {
+  if(!Array.isArray(entries)) {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry && typeof entry === 'object' && entry.peerId !== undefined && entry.peerId !== null)
+    .map((entry) => ({
+      peerId: entry.peerId,
+      title:  typeof entry.title === 'string' ? entry.title : '',
+      status: typeof entry.status === 'string' ? entry.status : 'pending',
+      error:  typeof entry.error === 'string' && entry.error ? entry.error : null
+    }));
+}
+
+function resolveTargetPeerTitle(peerId, targetPeers) {
+  if(Array.isArray(targetPeers)) {
+    const found = targetPeers.find((p) => String(p?.peerId ?? p?.id) === String(peerId));
+    if(found && typeof found.title === 'string' && found.title.trim()) {
+      return found.title.trim();
+    }
+  }
+  return `Chat ${peerId}`;
+}
+
+function buildInitialDeliveries(targetPeerIds, targetPeers) {
+  const ids = Array.isArray(targetPeerIds) ? targetPeerIds : [];
+  return ids.map((peerId) => ({
+    peerId,
+    title:  resolveTargetPeerTitle(peerId, targetPeers),
+    status: 'pending',
+    error:  null
+  }));
+}
+
+function buildDeliveriesFromForwardResult(targetPeerIds, targetPeers, forwardResult) {
+  const ids = Array.isArray(targetPeerIds) ? targetPeerIds : [];
+  const rawResults = Array.isArray(forwardResult?.results) ? forwardResult.results : null;
+
+  if(!rawResults) {
+    const ok = forwardResult?.forwarded !== false;
+    return ids.map((peerId) => ({
+      peerId,
+      title:  resolveTargetPeerTitle(peerId, targetPeers),
+      status: ok ? 'sent' : 'failed',
+      error:  ok ? null : (forwardResult?.error || 'Forward failed')
+    }));
+  }
+
+  const byPeerKey = new Map();
+  for(const res of rawResults) {
+    if(res && res.peerId !== undefined && res.peerId !== null) {
+      byPeerKey.set(String(res.peerId), res);
+    }
+  }
+
+  return ids.map((peerId) => {
+    const res = byPeerKey.get(String(peerId));
+    const ok = Boolean(res?.ok);
+    return {
+      peerId,
+      title:  resolveTargetPeerTitle(peerId, targetPeers),
+      status: ok ? 'sent' : 'failed',
+      error:  ok ? null : (typeof res?.error === 'string' && res.error.trim() ? res.error.trim() : 'Forward failed')
+    };
+  });
+}
+
+function settleLiveTimelineEntries(target) {
+  if(!target || !Array.isArray(target.timeline)) {
+    return;
+  }
+  for(const entry of target.timeline) {
+    if(entry.status === 'live') {
+      entry.status = 'info';
+    }
+  }
+}
+
+function appendTimelineEntry(target, {at, status = 'info', text, msgId = null}) {
+  if(!target || typeof text !== 'string' || !text.trim()) {
+    return;
+  }
+  if(!Array.isArray(target.timeline)) {
+    target.timeline = [];
+  }
+
+  const cleanText = text.trim();
+  const last = target.timeline[target.timeline.length - 1];
+
+  // Update live progress entry in-place when editing the same status message
+  if(
+    status === 'live' &&
+    last &&
+    last.status === 'live' &&
+    ((msgId !== null && msgId !== undefined && last.msgId !== undefined && String(last.msgId) === String(msgId)) ||
+      last.text === cleanText)
+  ) {
+    last.text = cleanText;
+    last.at = at;
+    return;
+  }
+
+  if(status !== 'info') {
+    settleLiveTimelineEntries(target);
+  }
+
+  const nextEntry = {
+    at,
+    status,
+    text: cleanText,
+    ...(msgId !== null && msgId !== undefined ? {msgId} : {})
+  };
+  target.timeline.push(nextEntry);
+  if(target.timeline.length > MAX_TIMELINE_ENTRIES) {
+    target.timeline.splice(0, target.timeline.length - MAX_TIMELINE_ENTRIES);
+  }
+}
 
 const VALID_TRIGGER_TYPES = new Set([
   'x.like',
@@ -570,14 +729,28 @@ function loadStore(storePath, nowFn = () => Date.now()) {
           ...job,
           status:              'waiting',
           collectingGroupedId: null,
-          collectedMids:       []
+          collectedMids:       [],
+          lastStatusText:      typeof job.lastStatusText === 'string' ? job.lastStatusText : null,
+          lastStatusAt:        typeof job.lastStatusAt === 'number' && Number.isFinite(job.lastStatusAt) ? job.lastStatusAt : null,
+          liveStatusMid:       job.liveStatusMid ?? null,
+          timeline:            cloneTimeline(job.timeline),
+          deliveries:          Array.isArray(job.deliveries) && job.deliveries.length > 0
+            ? cloneDeliveries(job.deliveries)
+            : buildInitialDeliveries(job.targetPeerIds, job.targetPeers)
         }));
     }
 
     if(Array.isArray(parsed.runs)) {
       store.runs = parsed.runs
         .filter((r) => r && typeof r === 'object' && r.id)
-        .slice(0, MAX_RUN_LOGS);
+        .slice(0, MAX_RUN_LOGS)
+        .map((r) => ({
+          ...r,
+          lastStatusText: typeof r.lastStatusText === 'string' ? r.lastStatusText : null,
+          lastStatusAt:   typeof r.lastStatusAt === 'number' && Number.isFinite(r.lastStatusAt) ? r.lastStatusAt : null,
+          timeline:       cloneTimeline(r.timeline),
+          deliveries:     cloneDeliveries(r.deliveries)
+        }));
     }
   } catch(error) {
     console.warn(`Failed to load automation store (${storePath}):`, error?.message || error);
@@ -668,9 +841,17 @@ function createAutomationEngine({
       pendingJobs:         store.pendingJobs.map((j) => ({
         ...j,
         targetPeerIds: [...(j.targetPeerIds || [])],
-        targetPeers:   Array.isArray(j.targetPeers) ? j.targetPeers.map((p) => ({...p})) : []
+        targetPeers:   Array.isArray(j.targetPeers) ? j.targetPeers.map((p) => ({...p})) : [],
+        sourceEvent:   j.sourceEvent && typeof j.sourceEvent === 'object' ? {...j.sourceEvent} : null,
+        timeline:      cloneTimeline(j.timeline),
+        deliveries:    cloneDeliveries(j.deliveries)
       })),
-      runs:                store.runs.slice(0, MAX_RUN_LOGS),
+      runs:                store.runs.slice(0, MAX_RUN_LOGS).map((r) => ({
+        ...r,
+        steps:      Array.isArray(r.steps) ? r.steps.map((s) => ({...s})) : [],
+        timeline:   cloneTimeline(r.timeline),
+        deliveries: cloneDeliveries(r.deliveries)
+      })),
       seenCount:           Object.keys(store.seenKeys).length,
       hasTelegramWatchers: hasTelegramWatchers()
     };
@@ -724,6 +905,34 @@ function createAutomationEngine({
     return store.runs.find((r) => r.id === runId) || null;
   }
 
+  function clearSeenKey(seenKey) {
+    if(typeof seenKey === 'string' && seenKey && Object.prototype.hasOwnProperty.call(store.seenKeys, seenKey)) {
+      delete store.seenKeys[seenKey];
+      return true;
+    }
+    return false;
+  }
+
+  function recordProgress(job, run, {at = now(), status = 'info', text, msgId = null, updateLastStatus = false}) {
+    if(!text) {
+      return;
+    }
+    if(job) {
+      appendTimelineEntry(job, {at, status, text, msgId});
+      if(updateLastStatus) {
+        job.lastStatusText = text;
+        job.lastStatusAt = at;
+      }
+    }
+    if(run) {
+      appendTimelineEntry(run, {at, status, text, msgId});
+      if(updateLastStatus) {
+        run.lastStatusText = text;
+        run.lastStatusAt = at;
+      }
+    }
+  }
+
   function pruneExpiredPendingJobs() {
     const currentTs = now();
     let changed = false;
@@ -745,10 +954,12 @@ function createAutomationEngine({
           rule.stats.failed += 1;
         }
         const run = findRun(job.runId);
+        clearSeenKey(job.seenKey || run?.seenKey);
         if(run && (run.status === 'waiting_reply' || run.status === 'running')) {
           run.status = 'failed';
-          run.error = 'Timed out waiting for Telegram bot reply';
+          run.error = 'Timed out waiting for Telegram chat reply';
           run.finishedAt = currentTs;
+          appendTimelineEntry(run, {at: currentTs, status: 'error', text: run.error});
         }
         changed = true;
       }
@@ -835,6 +1046,16 @@ function createAutomationEngine({
     job.status = 'forwarding';
     const rule = findRule(job.ruleId);
     const run = findRun(job.runId);
+    const itemLabel = mids.length === 1 ? '1 item' : `${mids.length} items`;
+    const destCount = Array.isArray(job.targetPeerIds) ? job.targetPeerIds.length : 0;
+    const destLabel = destCount === 1 ? '1 destination' : `${destCount} destinations`;
+    recordProgress(job, run, {
+      at:               now(),
+      status:           'live',
+      text:             `Forwarding ${itemLabel} to ${destLabel}...`,
+      updateLastStatus: true
+    });
+    emitStateChange();
 
     try {
       if(!Array.isArray(job.targetPeerIds) || job.targetPeerIds.length === 0) {
@@ -853,42 +1074,130 @@ function createAutomationEngine({
         store.pendingJobs.splice(currentIdx, 1);
       }
 
-      if(rule) {
-        rule.stats.succeeded += 1;
-        rule.stats.lastRunAt = now();
-      }
+      const finishTs = now();
+      const deliveries = buildDeliveriesFromForwardResult(job.targetPeerIds, job.targetPeers, forwardResult);
+      const sentCount = deliveries.filter((d) => d.status === 'sent').length;
+      const failedDeliveries = deliveries.filter((d) => d.status === 'failed');
+
       if(run) {
-        run.status = 'succeeded';
-        run.finishedAt = now();
+        run.deliveries = deliveries;
+        run.finishedAt = finishTs;
         run.steps.push({
           type:          'telegram.forwardedReply',
           fromPeerId:    job.botPeerId,
           targetPeerIds: [...job.targetPeerIds],
           mids,
-          dropAuthor:    Boolean(job.dropAuthor)
+          dropAuthor:    Boolean(job.dropAuthor),
+          deliveries:    cloneDeliveries(deliveries)
         });
       }
 
+      if(failedDeliveries.length === 0 && sentCount > 0) {
+        if(rule) {
+          rule.stats.succeeded += 1;
+          rule.stats.lastRunAt = finishTs;
+        }
+        if(run) {
+          run.status = 'succeeded';
+          run.error = null;
+          appendTimelineEntry(run, {
+            at:     finishTs,
+            status: 'done',
+            text:   `Forwarded ${itemLabel} to ${sentCount} ${sentCount === 1 ? 'destination' : 'destinations'}`
+          });
+        }
+        saveStore();
+        emitStateChange();
+        return {jobId, forwarded: true, mids, targetPeerIds: job.targetPeerIds, deliveries, forwardResult};
+      }
+
+      const failureSummary = failedDeliveries
+        .map((d) => `${d.title}: ${d.error || 'Forward failed'}`)
+        .join('; ');
+
+      if(sentCount > 0) {
+        if(rule) {
+          rule.stats.failed += 1;
+          rule.stats.lastRunAt = finishTs;
+        }
+        if(run) {
+          run.status = 'partial';
+          run.error = failureSummary;
+          appendTimelineEntry(run, {
+            at:     finishTs,
+            status: 'warn',
+            text:   `Forwarded to ${sentCount}/${deliveries.length} destinations (${failedDeliveries.length} failed)`
+          });
+        }
+        saveStore();
+        emitStateChange();
+        return {
+          jobId,
+          forwarded:     true,
+          partial:       true,
+          mids,
+          targetPeerIds: job.targetPeerIds,
+          deliveries,
+          error:         failureSummary,
+          forwardResult
+        };
+      }
+
+      // All destinations failed -> release dedupe seenKey so item can be retried
+      clearSeenKey(job.seenKey || run?.seenKey);
+      if(rule) {
+        rule.stats.failed += 1;
+        rule.stats.lastRunAt = finishTs;
+      }
+      if(run) {
+        run.status = 'failed';
+        run.error = failureSummary || 'Failed to forward reply';
+        appendTimelineEntry(run, {
+          at:     finishTs,
+          status: 'error',
+          text:   run.error
+        });
+      }
       saveStore();
       emitStateChange();
-      return {jobId, forwarded: true, mids, targetPeerIds: job.targetPeerIds, forwardResult};
+      return {
+        jobId,
+        forwarded:  false,
+        deliveries,
+        error:      failureSummary || 'Failed to forward reply',
+        forwardResult
+      };
     } catch(error) {
       const currentIdx = store.pendingJobs.findIndex((j) => j.id === jobId);
       if(currentIdx !== -1) {
         store.pendingJobs.splice(currentIdx, 1);
       }
+      const finishTs = now();
+      const errMsg = error?.message || 'Failed to forward reply';
+      clearSeenKey(job.seenKey || run?.seenKey);
       if(rule) {
         rule.stats.failed += 1;
-        rule.stats.lastRunAt = now();
+        rule.stats.lastRunAt = finishTs;
       }
       if(run) {
         run.status = 'failed';
-        run.error = error?.message || 'Failed to forward bot reply';
-        run.finishedAt = now();
+        run.error = errMsg;
+        run.finishedAt = finishTs;
+        run.deliveries = (job.targetPeerIds || []).map((peerId) => ({
+          peerId,
+          title:  resolveTargetPeerTitle(peerId, job.targetPeers),
+          status: 'failed',
+          error:  errMsg
+        }));
+        appendTimelineEntry(run, {
+          at:     finishTs,
+          status: 'error',
+          text:   errMsg
+        });
       }
       saveStore();
       emitStateChange();
-      return {jobId, forwarded: false, error: error?.message || 'Failed to forward bot reply'};
+      return {jobId, forwarded: false, error: errMsg};
     }
   }
 
@@ -923,6 +1232,7 @@ function createAutomationEngine({
     }
 
     const seenKey = buildSeenKey(rule.id, event);
+    let recordedSeenKey = null;
     if(!bypassDedupe && rule.filters.dedupe !== false && seenKey) {
       if(Object.prototype.hasOwnProperty.call(store.seenKeys, seenKey)) {
         rule.stats.skipped += 1;
@@ -932,29 +1242,46 @@ function createAutomationEngine({
       }
       store.seenKeys[seenKey] = now();
       store.seenKeys = pruneSeenKeys(store.seenKeys, MAX_SEEN_KEYS);
+      recordedSeenKey = seenKey;
     }
 
+    const startTs = now();
     rule.stats.triggered += 1;
-    rule.stats.lastRunAt = now();
+    rule.stats.lastRunAt = startTs;
 
     const runEntry = {
-      id:          `run_${now()}_${++runCounter}`,
-      ruleId:      rule.id,
-      ruleName:    rule.name,
-      triggerType: event.type,
-      source:      event.source || '',
-      url:         event.url || '',
-      summary:     event.title || (event.text || '').slice(0, 120) || event.url || event.type,
-      status:      'running',
-      isTest:      Boolean(isTest),
-      steps:       [],
-      error:       null,
-      startedAt:   now(),
-      finishedAt:  null
+      id:             `run_${startTs}_${++runCounter}`,
+      ruleId:         rule.id,
+      ruleName:       rule.name,
+      triggerType:    event.type,
+      source:         event.source || '',
+      url:            event.url || '',
+      summary:        event.title || (event.text || '').slice(0, 120) || event.url || event.type,
+      status:         'running',
+      isTest:         Boolean(isTest),
+      steps:          [],
+      timeline:       [
+        {
+          at:     startTs,
+          status: 'done',
+          text:   `Triggered from ${formatTriggerDisplayLabel(event.type)}`
+        }
+      ],
+      lastStatusText: null,
+      lastStatusAt:   null,
+      deliveries:     [],
+      botPeerId:      null,
+      botPeerTitle:   '',
+      sentMid:        null,
+      seenKey:        recordedSeenKey,
+      error:          null,
+      startedAt:      startTs,
+      finishedAt:     null
     };
     pushRunLog(runEntry);
 
     let hasAsyncPendingJob = false;
+    let hasPartialFailure = false;
 
     try {
       for(const action of rule.actions) {
@@ -970,10 +1297,27 @@ function createAutomationEngine({
             peerId: action.peerId,
             text
           });
+          const chatLabel = action.peerTitle || `Chat ${action.peerId}`;
+          const sentMid = sendRes?.sentMid ?? null;
+          const midSuffix = sentMid !== null && sentMid !== undefined ? ` (msg #${sentMid})` : '';
+          runEntry.botPeerId = action.peerId;
+          runEntry.botPeerTitle = chatLabel;
+          runEntry.sentMid = sentMid;
+          runEntry.deliveries.push({
+            peerId: action.peerId,
+            title:  chatLabel,
+            status: 'sent',
+            error:  null
+          });
+          appendTimelineEntry(runEntry, {
+            at:     now(),
+            status: 'done',
+            text:   `Sent message to ${chatLabel}${midSuffix}`
+          });
           runEntry.steps.push({
             type:    'telegram.send',
             peerId:  action.peerId,
-            sentMid: sendRes?.sentMid ?? null,
+            sentMid,
             text
           });
           continue;
@@ -981,14 +1325,14 @@ function createAutomationEngine({
 
         if(action.type === 'telegram.waitReplyAndForward') {
           if(action.botPeerId === null || action.botPeerId === undefined) {
-            throw new Error('Bot reply action requires a Telegram bot peer');
+            throw new Error('Wait-for-reply action requires a target Telegram chat');
           }
           if(!Array.isArray(action.targetPeerIds) || action.targetPeerIds.length === 0) {
-            throw new Error('Bot reply action requires at least one target channel or chat');
+            throw new Error('Wait-for-reply action requires at least one target channel or chat');
           }
           const text = renderAutomationTemplate(action.template || '{{url}}', event);
           if(!text) {
-            throw new Error('Rendered bot message template is empty');
+            throw new Error('Rendered chat message template is empty');
           }
           const sendRes = await requestTelegramRuntime('send', {
             peerId: action.botPeerId,
@@ -996,6 +1340,11 @@ function createAutomationEngine({
           });
 
           const createdAt = now();
+          const chatLabel = action.botPeerTitle || `Chat ${action.botPeerId}`;
+          const sentMid = sendRes?.sentMid ?? null;
+          const midSuffix = sentMid !== null && sentMid !== undefined ? ` (msg #${sentMid})` : '';
+          const initialDeliveries = buildInitialDeliveries(action.targetPeerIds, action.targetPeers);
+
           const job = {
             id:                  `job_${createdAt}_${++jobCounter}`,
             ruleId:              rule.id,
@@ -1003,7 +1352,7 @@ function createAutomationEngine({
             runId:               runEntry.id,
             botPeerId:           action.botPeerId,
             botPeerTitle:        action.botPeerTitle || '',
-            sentMid:             sendRes?.sentMid ?? null,
+            sentMid,
             sentText:            text,
             targetPeerIds:       [...action.targetPeerIds],
             targetPeers:         Array.isArray(action.targetPeers) ? action.targetPeers.map((p) => ({...p})) : [],
@@ -1014,11 +1363,27 @@ function createAutomationEngine({
             expiresAt:           createdAt + (Number(action.timeoutMs) || DEFAULT_WAIT_TIMEOUT_MS),
             status:              'waiting',
             collectingGroupedId: null,
-            collectedMids:       []
+            collectedMids:       [],
+            lastStatusText:      null,
+            lastStatusAt:        null,
+            liveStatusMid:       null,
+            seenKey:             recordedSeenKey,
+            timeline:            cloneTimeline(runEntry.timeline),
+            deliveries:          cloneDeliveries(initialDeliveries)
           };
           store.pendingJobs.push(job);
           hasAsyncPendingJob = true;
           runEntry.status = 'waiting_reply';
+          runEntry.botPeerId = action.botPeerId;
+          runEntry.botPeerTitle = chatLabel;
+          runEntry.sentMid = sentMid;
+          runEntry.deliveries = cloneDeliveries(initialDeliveries);
+          recordProgress(job, runEntry, {
+            at:               createdAt,
+            status:           'done',
+            text:             `Sent link to ${chatLabel}${midSuffix}`,
+            updateLastStatus: false
+          });
           runEntry.steps.push({
             type:          'telegram.waitReplyAndForward',
             botPeerId:     action.botPeerId,
@@ -1040,19 +1405,59 @@ function createAutomationEngine({
           if(!Array.isArray(action.targetPeerIds) || action.targetPeerIds.length === 0) {
             throw new Error('Telegram Forward action requires at least one target chat or channel');
           }
-          await requestTelegramRuntime('forward', {
+          const itemLabel = mids.length === 1 ? '1 item' : `${mids.length} items`;
+          const destLabel = action.targetPeerIds.length === 1 ? '1 destination' : `${action.targetPeerIds.length} destinations`;
+          appendTimelineEntry(runEntry, {
+            at:     now(),
+            status: 'live',
+            text:   `Forwarding ${itemLabel} to ${destLabel}...`
+          });
+          const forwardResult = await requestTelegramRuntime('forward', {
             fromPeerId,
             targetPeerIds: action.targetPeerIds,
             mids,
             dropAuthor:    Boolean(action.dropAuthor)
           });
+          const deliveries = buildDeliveriesFromForwardResult(action.targetPeerIds, action.targetPeers, forwardResult);
+          const sentCount = deliveries.filter((d) => d.status === 'sent').length;
+          const failedDeliveries = deliveries.filter((d) => d.status === 'failed');
+          runEntry.botPeerId = fromPeerId;
+          runEntry.botPeerTitle = event.title || `Chat ${fromPeerId}`;
+          runEntry.sentMid = mids[0] ?? null;
+          runEntry.deliveries = deliveries;
           runEntry.steps.push({
             type:          'telegram.forward',
             fromPeerId,
             targetPeerIds: [...action.targetPeerIds],
             mids,
-            dropAuthor:    Boolean(action.dropAuthor)
+            dropAuthor:    Boolean(action.dropAuthor),
+            deliveries:    cloneDeliveries(deliveries)
           });
+
+          if(sentCount === 0 && failedDeliveries.length > 0) {
+            const failureSummary = failedDeliveries
+              .map((d) => `${d.title}: ${d.error || 'Forward failed'}`)
+              .join('; ');
+            throw new Error(failureSummary);
+          }
+
+          if(failedDeliveries.length > 0) {
+            hasPartialFailure = true;
+            runEntry.error = failedDeliveries
+              .map((d) => `${d.title}: ${d.error || 'Forward failed'}`)
+              .join('; ');
+            appendTimelineEntry(runEntry, {
+              at:     now(),
+              status: 'warn',
+              text:   `Forwarded to ${sentCount}/${deliveries.length} destinations (${failedDeliveries.length} failed)`
+            });
+          } else {
+            appendTimelineEntry(runEntry, {
+              at:     now(),
+              status: 'done',
+              text:   `Forwarded ${itemLabel} to ${sentCount} ${sentCount === 1 ? 'destination' : 'destinations'}`
+            });
+          }
           continue;
         }
 
@@ -1070,6 +1475,11 @@ function createAutomationEngine({
             author:    event.author || '',
             switchTab: Boolean(action.switchTab)
           });
+          appendTimelineEntry(runEntry, {
+            at:     now(),
+            status: 'done',
+            text:   `Shared to ${action.target || 'telegram'}`
+          });
           runEntry.steps.push({
             type:   'bridge.share',
             target: action.target || 'telegram'
@@ -1083,6 +1493,11 @@ function createAutomationEngine({
             lastClipboardText = text;
             clipboard.writeText(text);
           }
+          appendTimelineEntry(runEntry, {
+            at:     now(),
+            status: 'done',
+            text:   'Copied to clipboard'
+          });
           runEntry.steps.push({
             type: 'clipboard.copy',
             text
@@ -1093,6 +1508,11 @@ function createAutomationEngine({
         if(action.type === 'notify') {
           const body = renderAutomationTemplate(action.template || 'Automation triggered from {{source}}', event);
           showNotification(rule.name, body);
+          appendTimelineEntry(runEntry, {
+            at:     now(),
+            status: 'done',
+            text:   'Sent desktop notification'
+          });
           runEntry.steps.push({
             type: 'notify',
             body
@@ -1101,14 +1521,27 @@ function createAutomationEngine({
       }
 
       if(!hasAsyncPendingJob) {
-        runEntry.status = 'succeeded';
         runEntry.finishedAt = now();
-        rule.stats.succeeded += 1;
+        if(hasPartialFailure) {
+          runEntry.status = 'partial';
+          rule.stats.failed += 1;
+        } else {
+          runEntry.status = 'succeeded';
+          rule.stats.succeeded += 1;
+        }
       }
     } catch(error) {
+      const failTs = now();
+      const errMsg = error?.message || 'Automation action failed';
+      clearSeenKey(runEntry.seenKey);
       runEntry.status = 'failed';
-      runEntry.error = error?.message || 'Automation action failed';
-      runEntry.finishedAt = now();
+      runEntry.error = errMsg;
+      runEntry.finishedAt = failTs;
+      appendTimelineEntry(runEntry, {
+        at:     failTs,
+        status: 'error',
+        text:   errMsg
+      });
       rule.stats.failed += 1;
     }
 
@@ -1121,6 +1554,27 @@ function createAutomationEngine({
     if(destroyed || !rawEvent || typeof rawEvent !== 'object' || !rawEvent.type) {
       return [];
     }
+
+    // Re-liking / re-bookmarking after unlike / unbookmark should immediately re-trigger
+    if(rawEvent.type === 'x.unlike' || rawEvent.type === 'x.unbookmark') {
+      const targetTrigger = rawEvent.type === 'x.unlike' ? 'x.like' : 'x.bookmark';
+      let cleared = false;
+      for(const rule of store.rules) {
+        if(rule.trigger?.type !== targetTrigger) {
+          continue;
+        }
+        const key = buildSeenKey(rule.id, {url: rawEvent.url, itemKey: rawEvent.itemKey});
+        if(clearSeenKey(key)) {
+          cleared = true;
+        }
+      }
+      if(cleared) {
+        saveStore();
+        emitStateChange();
+      }
+      return [];
+    }
+
     if(!isTest && !store.masterEnabled) {
       return [];
     }
@@ -1168,9 +1622,11 @@ function createAutomationEngine({
 
     const groupedId = rawMsg.groupedId ? String(rawMsg.groupedId) : null;
     const hasMedia = Boolean(rawMsg.hasMedia);
+    const isEdit = Boolean(rawMsg.isEdit);
+    const replyToMsgId = rawMsg.replyToMsgId ?? null;
     let matchedJobs = 0;
 
-    // 1. Match active pending bot reply jobs (album continuation -> exact replyToMsgId -> FIFO)
+    // 1. Match active pending reply jobs (album continuation -> exact replyToMsgId / liveStatusMid -> FIFO)
     const botJobs = store.pendingJobs.filter((job) => String(job.botPeerId) === String(peerId));
     if(botJobs.length > 0) {
       let targetJob = null;
@@ -1183,6 +1639,15 @@ function createAutomationEngine({
         if(!targetJob.collectedMids.includes(mid)) {
           targetJob.collectedMids.push(mid);
         }
+        const run = findRun(targetJob.runId);
+        const count = targetJob.collectedMids.length;
+        recordProgress(targetJob, run, {
+          at:               now(),
+          status:           'live',
+          text:             `Media received — collecting album (${count} ${count === 1 ? 'item' : 'items'})...`,
+          msgId:            groupedId,
+          updateLastStatus: true
+        });
         const existingTimer = albumTimers.get(targetJob.id);
         if(existingTimer) {
           clearTimeout(existingTimer);
@@ -1192,33 +1657,47 @@ function createAutomationEngine({
         }, albumDebounceMs));
         matchedJobs += 1;
         saveStore();
+        emitStateChange();
       } else {
-        const waitingCandidates = botJobs.filter((job) => {
-          if(job.status !== 'waiting') {
+        const waitingJobs = botJobs.filter((job) => job.status === 'waiting');
+        const waitingCandidates = waitingJobs.filter((job) => {
+          if(job.mediaOnly && !hasMedia) {
             return false;
           }
-          if(job.mediaOnly && !hasMedia) {
+          if(isEdit && !hasMedia) {
             return false;
           }
           return true;
         });
 
-        if(waitingCandidates.length > 0) {
-          const replyToMsgId = rawMsg.replyToMsgId ?? null;
+        const pickMatchingWaitingJob = (candidates) => {
+          if(candidates.length === 0) {
+            return null;
+          }
           if(replyToMsgId !== null && replyToMsgId !== undefined) {
-            targetJob = waitingCandidates.find(
+            const byReply = candidates.find(
               (job) => job.sentMid !== null && job.sentMid !== undefined && String(job.sentMid) === String(replyToMsgId)
-            ) || null;
+            );
+            if(byReply) {
+              return byReply;
+            }
           }
+          const byStatusMid = candidates.find(
+            (job) => job.liveStatusMid !== null && job.liveStatusMid !== undefined && String(job.liveStatusMid) === String(mid)
+          );
+          if(byStatusMid) {
+            return byStatusMid;
+          }
+          return candidates.find((job) => {
+            if(job.sentMid !== null && job.sentMid !== undefined && Number.isFinite(Number(mid)) && Number.isFinite(Number(job.sentMid))) {
+              return Number(mid) > Number(job.sentMid);
+            }
+            return true;
+          }) || candidates[0];
+        };
 
-          if(!targetJob) {
-            targetJob = waitingCandidates.find((job) => {
-              if(job.sentMid !== null && job.sentMid !== undefined && Number.isFinite(Number(mid)) && Number.isFinite(Number(job.sentMid))) {
-                return Number(mid) > Number(job.sentMid);
-              }
-              return true;
-            }) || waitingCandidates[0];
-          }
+        if(waitingCandidates.length > 0) {
+          targetJob = pickMatchingWaitingJob(waitingCandidates);
 
           if(targetJob) {
             matchedJobs += 1;
@@ -1226,7 +1705,16 @@ function createAutomationEngine({
             if(groupedId) {
               targetJob.status = 'collecting_album';
               targetJob.collectingGroupedId = groupedId;
+              const run = findRun(targetJob.runId);
+              recordProgress(targetJob, run, {
+                at:               now(),
+                status:           'live',
+                text:             'Media received — collecting album...',
+                msgId:            groupedId,
+                updateLastStatus: true
+              });
               saveStore();
+              emitStateChange();
               albumTimers.set(targetJob.id, setTimeout(() => {
                 void flushPendingJobForward(targetJob.id);
               }, albumDebounceMs));
@@ -1234,8 +1722,33 @@ function createAutomationEngine({
               await flushPendingJobForward(targetJob.id);
             }
           }
+        } else if(waitingJobs.length > 0 && !hasMedia) {
+          // Live status progress update from watched chat (non-media text or edited status message)
+          const statusText = sanitizeStatusText(rawMsg.text);
+          if(statusText) {
+            const statusJob = pickMatchingWaitingJob(waitingJobs);
+            if(statusJob) {
+              const statusTs = now();
+              statusJob.liveStatusMid = mid;
+              const run = findRun(statusJob.runId);
+              recordProgress(statusJob, run, {
+                at:               statusTs,
+                status:           'live',
+                text:             statusText,
+                msgId:            mid,
+                updateLastStatus: true
+              });
+              saveStore();
+              emitStateChange();
+            }
+          }
         }
       }
+    }
+
+    // Edits only update live chat progress or fulfill waiting jobs — never re-trigger telegram.incoming rules
+    if(isEdit) {
+      return {matchedJobs, triggeredRuns: 0};
     }
 
     // 2. Match telegram.incoming automation rules (with album debounce for grouped messages)
@@ -1452,6 +1965,108 @@ function createAutomationEngine({
     return getState();
   }
 
+  function deleteRun(runId) {
+    if(typeof runId !== 'string' || !runId.trim()) {
+      return {deletedId: null, state: getState()};
+    }
+    const idx = store.runs.findIndex((r) => r.id === runId);
+    if(idx === -1) {
+      return {deletedId: null, state: getState()};
+    }
+    store.runs.splice(idx, 1);
+    saveStore();
+    emitStateChange();
+    return {deletedId: runId, state: getState()};
+  }
+
+  function pruneRuns({olderThanMs = 0, keepCount = null} = {}) {
+    const currentTs = now();
+    const isActiveRun = (run) => run?.status === 'waiting_reply' || run?.status === 'running';
+    let removedCount = 0;
+
+    if(Number.isFinite(Number(olderThanMs)) && Number(olderThanMs) > 0) {
+      const cutoff = currentTs - Number(olderThanMs);
+      const next = [];
+      for(const run of store.runs) {
+        const ts = run.finishedAt || run.startedAt || 0;
+        if(!isActiveRun(run) && ts <= cutoff) {
+          removedCount += 1;
+        } else {
+          next.push(run);
+        }
+      }
+      store.runs = next;
+    } else {
+      const keep = Number.isFinite(Number(keepCount)) && Number(keepCount) >= 0 ? Math.floor(Number(keepCount)) : 5;
+      let keptFinished = 0;
+      const next = [];
+      for(const run of store.runs) {
+        if(isActiveRun(run)) {
+          next.push(run);
+        } else if(keptFinished < keep) {
+          keptFinished += 1;
+          next.push(run);
+        } else {
+          removedCount += 1;
+        }
+      }
+      store.runs = next;
+    }
+
+    if(removedCount > 0) {
+      saveStore();
+      emitStateChange();
+    }
+    return {removedCount, state: getState()};
+  }
+
+  function cancelPendingJob(jobId) {
+    const idx = store.pendingJobs.findIndex((j) => j.id === jobId);
+    if(idx === -1) {
+      return {cancelledId: null, state: getState()};
+    }
+    const [job] = store.pendingJobs.splice(idx, 1);
+    const timer = albumTimers.get(jobId);
+    if(timer) {
+      clearTimeout(timer);
+      albumTimers.delete(jobId);
+    }
+    const cancelTs = now();
+    const run = findRun(job.runId);
+    clearSeenKey(job.seenKey || run?.seenKey);
+    if(run && (run.status === 'waiting_reply' || run.status === 'running')) {
+      run.status = 'cancelled';
+      run.finishedAt = cancelTs;
+      appendTimelineEntry(run, {
+        at:     cancelTs,
+        status: 'info',
+        text:   'Cancelled by user'
+      });
+    }
+    saveStore();
+    emitStateChange();
+    return {cancelledId: jobId, state: getState()};
+  }
+
+  async function openTelegramChat(peerId, msgId = null) {
+    const normalizedPeerId = normalizePeerId(peerId);
+    if(normalizedPeerId === null) {
+      throw new Error('Missing peerId to open Telegram chat');
+    }
+    const parsedMsgId = msgId !== null && msgId !== undefined && msgId !== '' ? Number(msgId) : null;
+    const normalizedMsgId = parsedMsgId !== null && Number.isFinite(parsedMsgId) ? parsedMsgId : null;
+
+    if(multimodal && typeof multimodal.focusWorkspace === 'function') {
+      await multimodal.focusWorkspace('telegram');
+    }
+
+    return await requestTelegramRuntime(
+      'openChat',
+      {peerId: normalizedPeerId, msgId: normalizedMsgId},
+      Math.min(telegramRpcTimeoutMs, 6000)
+    );
+  }
+
   function clearSeen(ruleId = null) {
     if(typeof ruleId === 'string' && ruleId.trim()) {
       const prefix = `${ruleId.trim()}::`;
@@ -1539,7 +2154,11 @@ function createAutomationEngine({
     bindHandle(AUTOMATION_CHANNELS.setMasterEnabled, (_event, enabled) => setMasterEnabled(enabled));
     bindHandle(AUTOMATION_CHANNELS.testRule, (_event, payload) => testRule(payload?.ruleId ?? payload, payload?.sampleEvent));
     bindHandle(AUTOMATION_CHANNELS.clearRuns, () => clearRuns());
+    bindHandle(AUTOMATION_CHANNELS.deleteRun, (_event, runId) => deleteRun(runId));
+    bindHandle(AUTOMATION_CHANNELS.pruneRuns, (_event, options) => pruneRuns(options || {}));
     bindHandle(AUTOMATION_CHANNELS.clearSeen, (_event, ruleId) => clearSeen(ruleId));
+    bindHandle(AUTOMATION_CHANNELS.cancelPendingJob, (_event, jobId) => cancelPendingJob(jobId));
+    bindHandle(AUTOMATION_CHANNELS.openChat, (_event, payload) => openTelegramChat(payload?.peerId ?? payload, payload?.msgId));
     bindHandle(AUTOMATION_CHANNELS.listTelegramPeers, () => listTelegramPeers());
     bindHandle(AUTOMATION_CHANNELS.triggerManual, (_event, payload) => triggerManual(payload));
 
@@ -1600,16 +2219,20 @@ function createAutomationEngine({
   expiryTimer.unref?.();
 
   return {
+    cancelPendingJob,
     clearRuns,
     clearSeen,
     deleteRule,
+    deleteRun,
     destroy,
     flushPendingJobForward,
     getState,
     handleEvent,
     handleTelegramIncoming,
     listTelegramPeers,
+    openTelegramChat,
     pruneExpiredPendingJobs,
+    pruneRuns,
     saveRule,
     setMasterEnabled,
     testRule,

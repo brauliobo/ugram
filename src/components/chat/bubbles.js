@@ -114,7 +114,7 @@ import wrapMediaSpoiler, { onMediaSpoilerClick } from '@components/wrappers/medi
 import { copyTextToClipboard } from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
 import { splitDeepPath } from '@helpers/object/setDeepProperty';
-import { decorateUgramHistoryBadge, decorateUgramShadowHide, markBubbleUgramDeleted } from '@components/chat/ugramHistory';
+import { applySlowModeQueueBadge, clearSlowModeQueueBadge, decorateUgramHistoryBadge, decorateUgramShadowHide, markBubbleUgramDeleted } from '@components/chat/ugramHistory';
 import { appSettings, setAppSettings } from '@stores/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
@@ -1716,6 +1716,7 @@ export default class ChatBubbles {
         this.lazyLoadQueue = new LazyLoadQueue(undefined, true);
         this.lazyLoadQueue.queueId = ++queueId;
         this.changedMids = new Map();
+        this.pendingSlowModeQueue = new Map();
         // this.reactions = new Map();
         // * events
         // will call when sent for update pos
@@ -1829,9 +1830,12 @@ export default class ChatBubbles {
             });
             const fullTempMid = makeFullMid(tempMessage);
             const fullMid = makeFullMid(message);
+            this.pendingSlowModeQueue.delete(fullTempMid);
+            this.pendingSlowModeQueue.delete(fullMid);
             let _bubble = this.getBubble(fullTempMid);
             if (_bubble) {
                 const bubble = _bubble;
+                clearSlowModeQueueBadge(bubble, bubble.timeSpan);
                 delete this.bubbles[fullTempMid];
                 this.bubbles[fullMid] = bubble;
                 bubble.dataset.mid = '' + mid;
@@ -1884,6 +1888,9 @@ export default class ChatBubbles {
                     return;
                 }
                 _bubble = this.getBubble(message.peerId, getMainMidForGrouped(mids));
+                if (_bubble) {
+                    clearSlowModeQueueBadge(_bubble, _bubble.timeSpan);
+                }
                 tempIds = Array.from(_bubble.querySelectorAll('.grouped-item')).map((el) => +el.dataset.mid);
                 _bubble.maxBubbleMid = lastMid;
             }
@@ -2017,13 +2024,37 @@ export default class ChatBubbles {
             }
             onMessageEdit(message);
         });
+        this.listenerSetter.add(rootScope)('slowmode_queue_update', ({ peerId, mid, sendAtMs, position }) => {
+            if (this.peerId !== peerId) {
+                return;
+            }
+            const fullMid = makeFullMid(peerId, mid);
+            if (sendAtMs > 0) {
+                this.pendingSlowModeQueue.set(fullMid, { sendAtMs, position });
+            }
+            else {
+                this.pendingSlowModeQueue.delete(fullMid);
+            }
+            const bubble = this.getBubble(fullMid);
+            if (!bubble) {
+                return;
+            }
+            if (sendAtMs > 0) {
+                applySlowModeQueueBadge(bubble, bubble.timeSpan, { sendAtMs, position });
+            }
+            else {
+                clearSlowModeQueueBadge(bubble, bubble.timeSpan);
+            }
+        });
         this.listenerSetter.add(rootScope)('message_error', async ({ storageKey, tempId, peerId }) => {
             if (storageKey !== this.chat.messagesStorageKey)
                 return;
             const fullTempMid = makeFullMid(peerId, tempId);
+            this.pendingSlowModeQueue.delete(fullTempMid);
             const bubble = this.getBubble(fullTempMid);
             if (!bubble)
                 return;
+            clearSlowModeQueueBadge(bubble, bubble.timeSpan);
             await getHeavyAnimationPromise();
             if (this.getBubble(fullTempMid) !== bubble)
                 return;
@@ -4541,6 +4572,7 @@ export default class ChatBubbles {
         this.lazyLoadQueue.clear();
         this.renderNewPromises.clear();
         this.changedMids.clear();
+        this.pendingSlowModeQueue.clear();
         // clear messages
         if (bubblesToo) {
             this.scrollable.replaceChildren(this.paddingTop, this.paddingBottom);
@@ -6750,6 +6782,13 @@ export default class ChatBubbles {
                 timeSpan,
                 middleware
             });
+            const slowModeQueueInfo = this.pendingSlowModeQueue.get(makeFullMid(message)) || (message.slowModeSendAt > Date.now() ? {
+                sendAtMs: message.slowModeSendAt,
+                position: message.slowModeQueuePosition
+            } : undefined);
+            if (slowModeQueueInfo && slowModeQueueInfo.sendAtMs > Date.now()) {
+                applySlowModeQueueBadge(bubble, timeSpan, slowModeQueueInfo);
+            }
             decorateUgramShadowHide(bubble, message);
             let _clearfix;
             appendBubbleTime(bubble, messageDiv, () => {

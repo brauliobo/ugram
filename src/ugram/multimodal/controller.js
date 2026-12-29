@@ -24,7 +24,8 @@ import {
 import {
   destroyTelegramAutomationRuntime,
   initTelegramAutomationRuntime,
-  listCachedTelegramPeers
+  listCachedTelegramPeers,
+  openTelegramChat
 } from '@/ugram/multimodal/telegramAutomationRuntime';
 import {
   addTelegramAccount,
@@ -311,8 +312,20 @@ function cloneAutomationState(source) {
         ...(Array.isArray(a?.targetPeers) ? {targetPeers: a.targetPeers.map((p) => ({...p}))} : {})
       })) : []
     })) : [],
-    pendingJobs: Array.isArray(base.pendingJobs) ? base.pendingJobs.map((j) => ({...j})) : [],
-    runs: Array.isArray(base.runs) ? base.runs.map((r) => ({...r})) : [],
+    pendingJobs: Array.isArray(base.pendingJobs) ? base.pendingJobs.map((j) => ({
+      ...j,
+      targetPeerIds: Array.isArray(j?.targetPeerIds) ? [...j.targetPeerIds] : [],
+      targetPeers: Array.isArray(j?.targetPeers) ? j.targetPeers.map((p) => ({...p})) : [],
+      sourceEvent: j?.sourceEvent && typeof j.sourceEvent === 'object' ? {...j.sourceEvent} : null,
+      timeline: Array.isArray(j?.timeline) ? j.timeline.map((t) => ({...t})) : [],
+      deliveries: Array.isArray(j?.deliveries) ? j.deliveries.map((d) => ({...d})) : []
+    })) : [],
+    runs: Array.isArray(base.runs) ? base.runs.map((r) => ({
+      ...r,
+      steps: Array.isArray(r?.steps) ? r.steps.map((s) => ({...s})) : [],
+      timeline: Array.isArray(r?.timeline) ? r.timeline.map((t) => ({...t})) : [],
+      deliveries: Array.isArray(r?.deliveries) ? r.deliveries.map((d) => ({...d})) : []
+    })) : [],
     seenCount: Number(base.seenCount) || 0,
     hasTelegramWatchers: Boolean(base.hasTelegramWatchers)
   };
@@ -1515,7 +1528,8 @@ async function getAutomationStateImpl() {
   return cloneAutomationState(state.automationState);
 }
 
-async function saveAutomationRuleImpl(ruleInput) {
+async function saveAutomationRuleImpl(ruleInput, options = {}) {
+  const silent = Boolean(options?.silent);
   const automationApi = getElectronAutomationApi();
   if(automationApi) {
     const res = await automationApi.saveRule(ruleInput);
@@ -1524,7 +1538,9 @@ async function saveAutomationRuleImpl(ruleInput) {
     } else {
       await getAutomationStateImpl();
     }
-    showToastImpl(`Saved automation "${res?.rule?.name || ruleInput?.name || 'Rule'}"`);
+    if(!silent) {
+      showToastImpl(`Saved automation "${res?.rule?.name || ruleInput?.name || 'Rule'}"`);
+    }
     return res;
   }
 
@@ -1544,7 +1560,9 @@ async function saveAutomationRuleImpl(ruleInput) {
   }
   saveLocalAutomationState(next);
   applyAutomationState(next);
-  showToastImpl(`Saved automation "${normalized.name}"`);
+  if(!silent) {
+    showToastImpl(`Saved automation "${normalized.name}"`);
+  }
   return {rule: normalized, state: cloneAutomationState(state.automationState)};
 }
 
@@ -1621,7 +1639,7 @@ async function testAutomationRuleImpl(ruleId, sampleEvent) {
     showToastImpl(
       status === 'failed'
         ? `Automation test failed: ${res?.run?.error || 'error'}`
-        : (status === 'waiting_reply' ? 'Test sent to bot — waiting for reply' : 'Automation test completed'),
+        : (status === 'waiting_reply' ? 'Test sent to chat — waiting for reply' : 'Automation test completed'),
       status === 'failed' ? 'error' : 'info'
     );
     return res;
@@ -1670,6 +1688,101 @@ async function clearAutomationRunsImpl() {
   saveLocalAutomationState(next);
   applyAutomationState(next);
   return cloneAutomationState(state.automationState);
+}
+
+async function deleteAutomationRunImpl(runId) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.deleteRun === 'function') {
+    const res = await automationApi.deleteRun(runId);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  next.runs = next.runs.filter((r) => r.id !== runId);
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  return {deletedId: runId, state: cloneAutomationState(state.automationState)};
+}
+
+async function pruneAutomationRunsImpl(options = {}) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.pruneRuns === 'function') {
+    const res = await automationApi.pruneRuns(options);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  const keep = Number.isFinite(Number(options?.keepCount)) ? Math.max(0, Math.floor(Number(options.keepCount))) : 5;
+  let keptFinished = 0;
+  let removedCount = 0;
+  const filtered = [];
+  for(const run of next.runs) {
+    if(run.status === 'waiting_reply' || run.status === 'running') {
+      filtered.push(run);
+    } else if(keptFinished < keep) {
+      keptFinished += 1;
+      filtered.push(run);
+    } else {
+      removedCount += 1;
+    }
+  }
+  next.runs = filtered;
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  return {removedCount, state: cloneAutomationState(state.automationState)};
+}
+
+async function cancelAutomationPendingJobImpl(jobId) {
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.cancelPendingJob === 'function') {
+    const res = await automationApi.cancelPendingJob(jobId);
+    if(res?.state) {
+      applyAutomationState(res.state);
+    } else {
+      await getAutomationStateImpl();
+    }
+    showToastImpl('Cancelled waiting job');
+    return res;
+  }
+
+  const next = cloneAutomationState(state.automationState);
+  const job = next.pendingJobs.find((j) => j.id === jobId);
+  next.pendingJobs = next.pendingJobs.filter((j) => j.id !== jobId);
+  if(job?.runId) {
+    const run = next.runs.find((r) => r.id === job.runId);
+    if(run && (run.status === 'waiting_reply' || run.status === 'running')) {
+      run.status = 'cancelled';
+      run.finishedAt = Date.now();
+    }
+  }
+  saveLocalAutomationState(next);
+  applyAutomationState(next);
+  showToastImpl('Cancelled waiting job');
+  return {cancelledId: jobId, state: cloneAutomationState(state.automationState)};
+}
+
+async function openAutomationChatImpl(peerId, msgId = null) {
+  if(peerId === null || peerId === undefined || peerId === '') {
+    throw new Error('Missing peerId to open Telegram chat');
+  }
+  const automationApi = getElectronAutomationApi();
+  if(automationApi && typeof automationApi.openChat === 'function') {
+    return await automationApi.openChat(peerId, msgId ?? null);
+  }
+  if(state.activeMode !== 'telegram') {
+    await switchModeImpl('telegram');
+  }
+  return await openTelegramChat({peerId, msgId: msgId ?? null});
 }
 
 async function clearAutomationSeenImpl(ruleId) {
@@ -1795,6 +1908,10 @@ export const multimodalController = {
   setAutomationMasterEnabled: (...args) => setAutomationMasterEnabledImpl(...args),
   testAutomationRule: (...args) => testAutomationRuleImpl(...args),
   clearAutomationRuns: (...args) => clearAutomationRunsImpl(...args),
+  deleteAutomationRun: (...args) => deleteAutomationRunImpl(...args),
+  pruneAutomationRuns: (...args) => pruneAutomationRunsImpl(...args),
+  cancelAutomationPendingJob: (...args) => cancelAutomationPendingJobImpl(...args),
+  openAutomationChat: (...args) => openAutomationChatImpl(...args),
   clearAutomationSeen: (...args) => clearAutomationSeenImpl(...args),
   listTelegramPeers: (...args) => listTelegramPeersImpl(...args),
   triggerManualAutomation: (...args) => triggerManualAutomationImpl(...args),

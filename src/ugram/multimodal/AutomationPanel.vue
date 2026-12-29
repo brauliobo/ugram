@@ -6,7 +6,7 @@ import {
   normalizeAutomationRule,
   validateAutomationRule
 } from '@/ugram/multimodal/automationTemplates';
-import {getModeMeta} from '@/ugram/multimodal/constants';
+import {getModeMeta, getSafeElectronHelpers} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 import AutomationRuleEditor from '@/ugram/multimodal/AutomationRuleEditor.vue';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
@@ -45,16 +45,20 @@ const ACTION_LABEL_MAP = QUICK_ACTION_OPTIONS.reduce((acc, item) => {
 
 const STATUS_LABELS = {
   succeeded: 'Succeeded',
+  partial: 'Partial',
   waiting_reply: 'Waiting reply',
   running: 'Running',
+  cancelled: 'Cancelled',
   skipped: 'Skipped',
   failed: 'Failed'
 };
 
 const STATUS_TONES = {
   succeeded: 'success',
+  partial: 'warn',
   waiting_reply: 'warn',
   running: 'warn',
+  cancelled: 'neutral',
   failed: 'danger',
   skipped: 'neutral'
 };
@@ -62,6 +66,7 @@ const STATUS_TONES = {
 const editingRule = ref(null);
 const builderExpanded = ref(false);
 const savingRule = ref(false);
+const expandedCards = ref({});
 
 // Compact options-first builder state
 const quickTrigger = ref('x.like');
@@ -91,6 +96,235 @@ const showMediaOnlyOption = computed(() => (
 const showDropAuthorOption = computed(() => (
   quickAction.value === 'telegram.waitReplyAndForward' || quickAction.value === 'telegram.forward'
 ));
+const hasPrunableRuns = computed(() => (
+  runs.value.filter((r) => r.status !== 'waiting_reply' && r.status !== 'running').length > 5
+));
+
+function toggleCardExpanded(key) {
+  expandedCards.value = {
+    ...expandedCards.value,
+    [key]: !expandedCards.value[key]
+  };
+}
+
+function isCardExpanded(key) {
+  return Boolean(expandedCards.value[key]);
+}
+
+function onCardKeydown(event, key) {
+  if(event.target !== event.currentTarget) return;
+  if(event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    toggleCardExpanded(key);
+  }
+}
+
+function timelineGlyph(status) {
+  if(status === 'done') return '✓';
+  if(status === 'live') return '●';
+  if(status === 'waiting') return '◷';
+  if(status === 'warn') return '!';
+  if(status === 'error') return '✕';
+  return '•';
+}
+
+function deliveryGlyph(status) {
+  if(status === 'sent') return '✓';
+  if(status === 'failed') return '✕';
+  return '◷';
+}
+
+function getPendingTimeline(job) {
+  const entries = Array.isArray(job?.timeline) && job.timeline.length > 0
+    ? job.timeline.map((e) => ({...e}))
+    : [{
+      at: job?.createdAt || null,
+      status: 'done',
+      text: `Sent to ${job?.botPeerTitle || `Chat ${job?.botPeerId}`}`
+    }];
+
+  if(job?.status === 'waiting' || !job?.status) {
+    entries.push({
+      at: job?.lastStatusAt || job?.createdAt || null,
+      status: 'waiting',
+      text: job?.mediaOnly !== false ? 'Waiting for media reply…' : 'Waiting for reply…'
+    });
+  }
+  return entries;
+}
+
+function getJobDeliveries(job) {
+  if(Array.isArray(job?.deliveries) && job.deliveries.length > 0) {
+    return job.deliveries;
+  }
+  if(Array.isArray(job?.targetPeers) && job.targetPeers.length > 0) {
+    return job.targetPeers.map((p) => ({
+      peerId: p.peerId,
+      title: p.title || `Chat ${p.peerId}`,
+      status: 'pending',
+      error: null
+    }));
+  }
+  if(Array.isArray(job?.targetPeerIds) && job.targetPeerIds.length > 0) {
+    return job.targetPeerIds.map((peerId) => ({
+      peerId,
+      title: `Chat ${peerId}`,
+      status: 'pending',
+      error: null
+    }));
+  }
+  return [];
+}
+
+function findLinkedPendingJob(run) {
+  if(!run?.id) return null;
+  return pendingJobs.value.find((job) => job.runId === run.id) || null;
+}
+
+function getRunTimeline(run) {
+  const linkedJob = findLinkedPendingJob(run);
+  if(linkedJob) {
+    return getPendingTimeline(linkedJob);
+  }
+  if(Array.isArray(run?.timeline) && run.timeline.length > 0) {
+    return run.timeline;
+  }
+  const fallback = [];
+  if(run?.triggerType) {
+    fallback.push({
+      at: run.startedAt || null,
+      status: 'done',
+      text: `Triggered from ${triggerLabel(run.triggerType)}`
+    });
+  }
+  if(run?.status === 'waiting_reply') {
+    fallback.push({
+      at: run.lastStatusAt || run.startedAt || null,
+      status: 'waiting',
+      text: 'Waiting for chat reply…'
+    });
+  } else if(run?.status === 'succeeded') {
+    fallback.push({
+      at: run.finishedAt || run.startedAt || null,
+      status: 'done',
+      text: 'Completed successfully'
+    });
+  } else if(run?.error) {
+    fallback.push({
+      at: run.finishedAt || run.startedAt || null,
+      status: run.status === 'partial' ? 'warn' : 'error',
+      text: run.error
+    });
+  }
+  return fallback;
+}
+
+function getRunDeliveries(run) {
+  const linkedJob = findLinkedPendingJob(run);
+  if(linkedJob) {
+    return getJobDeliveries(linkedJob);
+  }
+  if(Array.isArray(run?.deliveries) && run.deliveries.length > 0) {
+    return run.deliveries;
+  }
+  return [];
+}
+
+function getRunFailedDeliveries(run) {
+  return getRunDeliveries(run).filter((d) => d.status === 'failed' && d.error);
+}
+
+function getRunChatTarget(run) {
+  const linkedJob = findLinkedPendingJob(run);
+  if(linkedJob && linkedJob.botPeerId !== null && linkedJob.botPeerId !== undefined) {
+    return {peerId: linkedJob.botPeerId, msgId: linkedJob.sentMid ?? null};
+  }
+  if(run?.botPeerId !== null && run?.botPeerId !== undefined) {
+    return {peerId: run.botPeerId, msgId: run.sentMid ?? null};
+  }
+  if(Array.isArray(run?.steps)) {
+    for(const step of run.steps) {
+      if(step?.botPeerId !== null && step?.botPeerId !== undefined) {
+        return {peerId: step.botPeerId, msgId: step.sentMid ?? null};
+      }
+      if(step?.peerId !== null && step?.peerId !== undefined) {
+        return {peerId: step.peerId, msgId: step.sentMid ?? null};
+      }
+      if(step?.fromPeerId !== null && step?.fromPeerId !== undefined) {
+        return {peerId: step.fromPeerId, msgId: Array.isArray(step.mids) ? (step.mids[0] ?? null) : null};
+      }
+    }
+  }
+  return null;
+}
+
+function canRetryRun(run) {
+  if(!run || !run.ruleId) return false;
+  if(run.status !== 'failed' && run.status !== 'partial' && run.status !== 'cancelled') {
+    return false;
+  }
+  return rules.value.some((r) => r.id === run.ruleId);
+}
+
+async function openChat(peerId, msgId = null) {
+  if(peerId === null || peerId === undefined || peerId === '') return;
+  try {
+    await multimodalController.openAutomationChat(peerId, msgId);
+  } catch(err) {
+    multimodalController.showToast(err?.message || 'Could not open Telegram chat', 'warn');
+  }
+}
+
+function openLink(url) {
+  if(typeof url !== 'string' || !url.trim()) return;
+  const trimmed = url.trim();
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    if(host === 'x.com' || host.endsWith('.x.com') || host === 'twitter.com' || host.endsWith('.twitter.com')) {
+      void multimodalController.switchMode('x').then(() => multimodalController.navigate('x', trimmed));
+      return;
+    }
+    if(host === 'reddit.com' || host.endsWith('.reddit.com') || host === 'redd.it') {
+      void multimodalController.switchMode('reddit').then(() => multimodalController.navigate('reddit', trimmed));
+      return;
+    }
+  } catch(err) {}
+  const helpers = getSafeElectronHelpers();
+  if(helpers && typeof helpers.openExternal === 'function') {
+    helpers.openExternal(trimmed);
+    return;
+  }
+  if(typeof window !== 'undefined' && typeof window.open === 'function') {
+    window.open(trimmed, '_blank', 'noopener,noreferrer');
+  }
+}
+
+function cancelPendingJob(job) {
+  if(!job?.id) return;
+  void multimodalController.cancelAutomationPendingJob(job.id);
+}
+
+function retryRun(run) {
+  if(!run?.ruleId) return;
+  const sampleEvent = run.url
+    ? {
+      url: run.url,
+      itemKey: run.url,
+      text: run.summary || '',
+      source: run.source || ''
+    }
+    : undefined;
+  void multimodalController.testAutomationRule(run.ruleId, sampleEvent);
+}
+
+function deleteRun(run) {
+  if(!run?.id) return;
+  void multimodalController.deleteAutomationRun(run.id);
+}
+
+function pruneOldRuns() {
+  void multimodalController.pruneAutomationRuns({keepCount: 5});
+}
 
 function formatTimestamp(ts) {
   if(typeof props.formatTime === 'function') {
@@ -325,6 +559,14 @@ async function handleSaveRule(rulePayload) {
   }
 }
 
+async function handleLiveSaveRule(rulePayload) {
+  try {
+    await multimodalController.saveAutomationRule(rulePayload, {silent: true});
+  } catch(err) {
+    // Live save retries cleanly on next valid edit or explicit Save
+  }
+}
+
 function toggleRuleEnabled(rule) {
   void multimodalController.toggleAutomationRule(rule.id, !rule.enabled);
 }
@@ -354,6 +596,7 @@ function clearSeen() {
     :peers="telegramPeers"
     :saving="savingRule"
     @save="handleSaveRule"
+    @live-save="handleLiveSaveRule"
     @cancel="cancelEdit"
   )
 
@@ -568,23 +811,103 @@ function clearSeen() {
         .ugram-auto-block__header
           h3.ugram-bridge-feed-section__heading Waiting for Reply ({{ pendingJobs.length }})
         .ugram-auto-pending-list
-          .ugram-auto-pending-card(
+          .ugram-auto-pending-card.is-clickable(
             v-for="job in pendingJobs"
             :key="job.id"
+            role="button"
+            tabindex="0"
+            :aria-expanded="isCardExpanded(`pending:${job.id}`) ? 'true' : 'false'"
+            :class="{'is-expanded': isCardExpanded(`pending:${job.id}`)}"
             :data-pending-job-id="job.id"
+            @click="toggleCardExpanded(`pending:${job.id}`)"
+            @keydown="onCardKeydown($event, `pending:${job.id}`)"
           )
             .ugram-auto-pending-card__head
               span.ugram-auto-pulse-dot(aria-hidden="true")
               span.ugram-auto-pending-card__title Waiting for reply from {{ job.botPeerTitle || `Chat ${job.botPeerId}` }}…
-              span.ugram-auto-time {{ formatTimestamp(job.createdAt) }}
+              span.ugram-auto-time {{ formatTimestamp(job.lastStatusAt || job.createdAt) }}
+              span.ugram-auto-chevron(
+                aria-hidden="true"
+                :class="{'is-open': isCardExpanded(`pending:${job.id}`)}"
+              ) ▾
+            .ugram-auto-live-status(v-if="job.lastStatusText" data-live-status="")
+              span.ugram-auto-live-status__dot(aria-hidden="true")
+              span.ugram-auto-live-status__text {{ job.lastStatusText }}
+              span.ugram-auto-live-status__tag live
             .ugram-auto-pending-card__meta
               span(v-if="formatPendingTargets(job)") → {{ formatPendingTargets(job) }}
               span.ugram-auto-pending-card__url(v-if="job.sourceEvent?.url || job.sentText") {{ job.sourceEvent?.url || job.sentText }}
+
+            .ugram-auto-detail(
+              v-if="isCardExpanded(`pending:${job.id}`)"
+              data-live-detail="pending"
+              @click.stop
+            )
+              .ugram-auto-timeline
+                .ugram-auto-timeline__item(
+                  v-for="(step, stepIdx) in getPendingTimeline(job)"
+                  :key="stepIdx"
+                )
+                  span.ugram-auto-timeline__dot(
+                    aria-hidden="true"
+                    :class="`is-${step.status}`"
+                  ) {{ timelineGlyph(step.status) }}
+                  .ugram-auto-timeline__body
+                    span.ugram-auto-timeline__text {{ step.text }}
+                    span.ugram-auto-live-status__tag(v-if="step.status === 'live'") live
+                  span.ugram-auto-time(v-if="step.at") {{ formatTimestamp(step.at) }}
+
+              .ugram-auto-deliveries(v-if="getJobDeliveries(job).length > 0")
+                span.ugram-auto-detail__label Destinations
+                .ugram-auto-deliveries__list
+                  DsTogglePill.ugram-auto-delivery-pill(
+                    v-for="dest in getJobDeliveries(job)"
+                    :key="dest.peerId"
+                    variant="subtle"
+                    size="sm"
+                    :class="`is-${dest.status}`"
+                    :label="`${deliveryGlyph(dest.status)} ${dest.title || `Chat ${dest.peerId}`}`"
+                    :data-delivery-peer="dest.peerId"
+                    :data-delivery-status="dest.status"
+                    @click="openChat(dest.peerId)"
+                  )
+
+              .ugram-auto-detail__actions
+                DsTogglePill(
+                  variant="subtle"
+                  size="sm"
+                  label="Open Chat"
+                  data-detail-action="open-chat"
+                  @click="openChat(job.botPeerId, job.sentMid)"
+                )
+                DsTogglePill(
+                  v-if="job.sourceEvent?.url"
+                  variant="subtle"
+                  size="sm"
+                  label="Open Link"
+                  data-detail-action="open-link"
+                  @click="openLink(job.sourceEvent.url)"
+                )
+                DsTogglePill.ugram-auto-pill-danger(
+                  variant="subtle"
+                  size="sm"
+                  label="Cancel Wait"
+                  data-detail-action="cancel-job"
+                  @click="cancelPendingJob(job)"
+                )
 
       section.ugram-auto-block(data-automation-section="runs")
         .ugram-auto-block__header
           h3.ugram-bridge-feed-section__heading Recent Activity
           .ugram-auto-block__actions
+            button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
+              v-if="hasPrunableRuns"
+              type="button"
+              data-automation-action="prune-runs"
+              title="Keep only active and the 5 most recent activity entries"
+              @click="pruneOldRuns"
+            )
+              span Drop Old
             button.ugram-bridge-btn.ugram-bridge-btn--mini.ugram-bridge-btn--ghost(
               type="button"
               data-automation-action="clear-seen"
@@ -603,16 +926,113 @@ function clearSeen() {
 
         p.ugram-bridge-feed__empty(v-if="runs.length === 0") No automation activity yet.
         .ugram-auto-runs-list(v-else)
-          article.ugram-auto-run-item.ds-card(
+          article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
             v-for="run in runs"
             :key="run.id"
+            role="button"
+            tabindex="0"
+            :aria-expanded="isCardExpanded(`run:${run.id}`) ? 'true' : 'false'"
+            :class="{'is-expanded': isCardExpanded(`run:${run.id}`)}"
             :data-run-id="run.id"
+            @click="toggleCardExpanded(`run:${run.id}`)"
+            @keydown="onCardKeydown($event, `run:${run.id}`)"
           )
             .ugram-auto-run-item__top
               DsBadge(:tone="statusTone(run.status)" :text="statusLabel(run.status)")
               span.ugram-auto-run-item__name {{ run.ruleName || 'Automation' }}
               DsBadge(v-if="run.isTest" tone="neutral" text="Test")
-              span.ugram-auto-time {{ formatTimestamp(run.startedAt || run.finishedAt) }}
+              span.ugram-auto-time {{ formatTimestamp(run.finishedAt || run.startedAt) }}
+              span.ugram-auto-chevron(
+                aria-hidden="true"
+                :class="{'is-open': isCardExpanded(`run:${run.id}`)}"
+              ) ▾
+              button.ugram-auto-run-dismiss(
+                type="button"
+                aria-label="Dismiss activity"
+                title="Dismiss activity"
+                data-run-action="delete"
+                @click.stop="deleteRun(run)"
+              ) ×
+            .ugram-auto-live-status(
+              v-if="(run.status === 'waiting_reply' || run.status === 'running') && run.lastStatusText"
+              data-live-status=""
+            )
+              span.ugram-auto-live-status__dot(aria-hidden="true")
+              span.ugram-auto-live-status__text {{ run.lastStatusText }}
+              span.ugram-auto-live-status__tag live
             p.ugram-auto-run-item__summary(v-if="run.url || run.summary") {{ run.url || run.summary }}
             p.ugram-auto-run-item__error(v-if="run.error") {{ run.error }}
+
+            .ugram-auto-detail(
+              v-if="isCardExpanded(`run:${run.id}`)"
+              data-live-detail="run"
+              @click.stop
+            )
+              .ugram-auto-timeline(v-if="getRunTimeline(run).length > 0")
+                .ugram-auto-timeline__item(
+                  v-for="(step, stepIdx) in getRunTimeline(run)"
+                  :key="stepIdx"
+                )
+                  span.ugram-auto-timeline__dot(
+                    aria-hidden="true"
+                    :class="`is-${step.status}`"
+                  ) {{ timelineGlyph(step.status) }}
+                  .ugram-auto-timeline__body
+                    span.ugram-auto-timeline__text {{ step.text }}
+                    span.ugram-auto-live-status__tag(v-if="step.status === 'live'") live
+                  span.ugram-auto-time(v-if="step.at") {{ formatTimestamp(step.at) }}
+
+              .ugram-auto-deliveries(v-if="getRunDeliveries(run).length > 0")
+                span.ugram-auto-detail__label Deliveries
+                .ugram-auto-deliveries__list
+                  DsTogglePill.ugram-auto-delivery-pill(
+                    v-for="dest in getRunDeliveries(run)"
+                    :key="dest.peerId"
+                    variant="subtle"
+                    size="sm"
+                    :class="`is-${dest.status}`"
+                    :label="`${deliveryGlyph(dest.status)} ${dest.title || `Chat ${dest.peerId}`}`"
+                    :data-delivery-peer="dest.peerId"
+                    :data-delivery-status="dest.status"
+                    @click="openChat(dest.peerId)"
+                  )
+                .ugram-auto-delivery-errors(v-if="getRunFailedDeliveries(run).length > 0")
+                  p.ugram-auto-delivery-error(
+                    v-for="dest in getRunFailedDeliveries(run)"
+                    :key="dest.peerId"
+                  ) {{ dest.title || `Chat ${dest.peerId}` }}: {{ dest.error }}
+
+              .ugram-auto-detail__actions
+                DsTogglePill(
+                  v-if="getRunChatTarget(run)"
+                  variant="subtle"
+                  size="sm"
+                  label="Open Chat"
+                  data-detail-action="open-chat"
+                  @click="openChat(getRunChatTarget(run).peerId, getRunChatTarget(run).msgId)"
+                )
+                DsTogglePill(
+                  v-if="run.url"
+                  variant="subtle"
+                  size="sm"
+                  label="Open Link"
+                  data-detail-action="open-link"
+                  @click="openLink(run.url)"
+                )
+                DsTogglePill.ugram-auto-pill-danger(
+                  v-if="findLinkedPendingJob(run)"
+                  variant="subtle"
+                  size="sm"
+                  label="Cancel Wait"
+                  data-detail-action="cancel-job"
+                  @click="cancelPendingJob(findLinkedPendingJob(run))"
+                )
+                DsTogglePill(
+                  v-if="canRetryRun(run)"
+                  variant="subtle"
+                  size="sm"
+                  label="Retry"
+                  data-detail-action="retry-run"
+                  @click="retryRun(run)"
+                )
 </template>

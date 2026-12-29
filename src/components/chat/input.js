@@ -3401,48 +3401,26 @@ class ChatInput {
         this.updateSendBtn();
     }
     static async showSlowModeTooltipIfNeeded({ peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown }) {
-            if (peerId.isUser()) {
+            if (!peerId || peerId.isUser()) {
                 return false;
             }
-            _emoticonsDropdown !== null && _emoticonsDropdown !== void 0 ? _emoticonsDropdown : (_emoticonsDropdown = emoticonsDropdown);
             const chatId = peerId.toChatId();
             const chat = await managers.appChatsManager.getChat(chatId);
-            if (!chat.pFlags.slowmode_enabled) {
+            if (!chat || !chat.pFlags || !chat.pFlags.slowmode_enabled) {
                 return false;
             }
-            let textElement, onClose;
-            if (textOverflow) {
-                textElement = i18n('SlowmodeSendErrorTooLong');
+            // Keep chatFull warm so appMessagesManager.slowModeQueue has accurate slow-mode timing,
+            // without blocking outbound sends (messages queue automatically in FIFO order).
+            const getChatFull = managers.appProfileManager && managers.appProfileManager.getChatFull;
+            if (typeof getChatFull === 'function') {
+                Promise.resolve(getChatFull.call(managers.appProfileManager, chatId)).catch(() => {});
             }
-            else if (sendingFew) {
-                textElement = i18n('SlowmodeSendError');
-            }
-            else if (await managers.appMessagesManager.hasOutgoingMessage(peerId)) {
-                textElement = i18n('SlowmodeSendError');
-            }
-            else {
-                const chatFull = await managers.appProfileManager.getChatFull(chatId);
-                const getLeftDuration = () => Math.max(0, (chatFull.slowmode_next_send_date || 0) - tsNow(true));
-                if (!getLeftDuration()) {
-                    return false;
-                }
-                const { element: timerElement, dispose } = slowModeTimer(getLeftDuration);
-                onClose = dispose;
-                textElement = i18n('SlowModeHint', [timerElement]);
-            }
-            showTooltip({
-                element,
-                vertical: 'top',
-                container: container || element.parentElement,
-                textElement,
-                onClose: () => {
-                    onClose === null || onClose === void 0 ? void 0 : onClose();
-                    _emoticonsDropdown.setIgnoreMouseOut('tooltip', false);
-                },
-                auto: true
-            });
-            _emoticonsDropdown.setIgnoreMouseOut('tooltip', true);
-            return true;
+            void element;
+            void container;
+            void sendingFew;
+            void textOverflow;
+            void _emoticonsDropdown;
+            return false;
     }
     getDefaultParamsForSlowModeTooltip() {
         return {

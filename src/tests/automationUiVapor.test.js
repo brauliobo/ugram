@@ -400,6 +400,210 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     expect(typeof automationStateCb).toBe('function');
   });
 
+  it('expands live status timeline on pending & activity cards, shows per-destination deliveries, triggers openAutomationChat/cancel/delete, and live-saves edits in editor', async() => {
+    const nowTs = Date.now();
+    const sampleRule = {
+      id: 'rule_live_1',
+      name: 'X Likes Relay',
+      description: '',
+      enabled: true,
+      trigger: {type: 'x.like', scanLikesPage: false},
+      filters: {onlyWithLinks: false, onlyWithMedia: false, domains: ['x.com'], keywordIncludes: [], keywordExcludes: [], dedupe: true},
+      actions: [{
+        type: 'telegram.waitReplyAndForward',
+        botPeerId: 777001,
+        botPeerTitle: 'Media Downloader',
+        template: '{{url}}',
+        targetPeerIds: [-100111111, -100222222],
+        targetPeers: [
+          {peerId: -100111111, title: 'Censura Livre 2.0'},
+          {peerId: -100222222, title: 'Guerra na Ucrânia'}
+        ],
+        mediaOnly: true,
+        dropAuthor: false,
+        timeoutMs: 300000
+      }],
+      stats: {triggered: 2, succeeded: 1, skipped: 0, failed: 1, lastRunAt: nowTs}
+    };
+
+    const currentState = {
+      version: 1,
+      masterEnabled: true,
+      rules: [sampleRule],
+      pendingJobs: [{
+        id: 'job_live_1',
+        ruleId: 'rule_live_1',
+        ruleName: 'X Likes Relay',
+        runId: 'run_live_wait',
+        botPeerId: 777001,
+        botPeerTitle: 'Media Downloader',
+        sentMid: 190172,
+        targetPeerIds: [-100111111, -100222222],
+        targetPeers: [
+          {peerId: -100111111, title: 'Censura Livre 2.0'},
+          {peerId: -100222222, title: 'Guerra na Ucrânia'}
+        ],
+        sourceEvent: {url: 'https://x.com/demo/status/12345'},
+        status: 'waiting',
+        lastStatusText: 'Downloading metadata...',
+        lastStatusAt: nowTs,
+        timeline: [
+          {at: nowTs - 2000, status: 'done', text: 'Triggered from X Like'},
+          {at: nowTs - 1500, status: 'done', text: 'Sent link to Media Downloader (msg #190172)'},
+          {at: nowTs, status: 'live', text: 'Downloading metadata...'}
+        ],
+        deliveries: [
+          {peerId: -100111111, title: 'Censura Livre 2.0', status: 'pending', error: null},
+          {peerId: -100222222, title: 'Guerra na Ucrânia', status: 'pending', error: null}
+        ],
+        createdAt: nowTs - 2000
+      }],
+      runs: [
+        {
+          id: 'run_partial_1',
+          ruleId: 'rule_live_1',
+          ruleName: 'X Likes Relay',
+          status: 'partial',
+          url: 'https://x.com/demo/status/999',
+          botPeerId: 777001,
+          botPeerTitle: 'Media Downloader',
+          sentMid: 190150,
+          error: 'Censura Livre 2.0: CODE#400 CHAT_ADMIN_REQUIRED',
+          timeline: [
+            {at: nowTs - 8000, status: 'done', text: 'Triggered from X Like'},
+            {at: nowTs - 7000, status: 'done', text: 'Sent link to Media Downloader (msg #190150)'},
+            {at: nowTs - 5000, status: 'warn', text: 'Forwarded to 1/2 destinations (1 failed)'}
+          ],
+          deliveries: [
+            {peerId: -100111111, title: 'Censura Livre 2.0', status: 'failed', error: 'CODE#400 CHAT_ADMIN_REQUIRED'},
+            {peerId: -100222222, title: 'Guerra na Ucrânia', status: 'sent', error: null}
+          ],
+          startedAt: nowTs - 8000,
+          finishedAt: nowTs - 5000
+        }
+      ],
+      seenCount: 2,
+      hasTelegramWatchers: true
+    };
+
+    const automationApi = {
+      getState: vi.fn().mockResolvedValue(currentState),
+      saveRule: vi.fn(async(rule) => {
+        currentState.rules = currentState.rules.map((r) => (r.id === rule.id ? {...r, ...rule} : r));
+        return {rule, state: {...currentState}};
+      }),
+      deleteRule: vi.fn(async(id) => ({deletedId: id, state: currentState})),
+      toggleRule: vi.fn(async(id, enabled) => ({rule: sampleRule, state: currentState})),
+      setMasterEnabled: vi.fn(async() => currentState),
+      testRule: vi.fn(async() => ({run: currentState.runs[0], state: currentState})),
+      clearRuns: vi.fn(async() => currentState),
+      deleteRun: vi.fn(async(runId) => {
+        currentState.runs = currentState.runs.filter((r) => r.id !== runId);
+        return {deletedId: runId, state: {...currentState}};
+      }),
+      pruneRuns: vi.fn(async() => ({removedCount: 0, state: currentState})),
+      cancelPendingJob: vi.fn(async(jobId) => {
+        currentState.pendingJobs = currentState.pendingJobs.filter((j) => j.id !== jobId);
+        return {cancelledId: jobId, state: {...currentState}};
+      }),
+      openChat: vi.fn(async(peerId, msgId) => ({opened: true, peerId, msgId})),
+      clearSeen: vi.fn(async() => currentState),
+      listTelegramPeers: vi.fn().mockResolvedValue({peers: MOCK_PEERS}),
+      onStateChange: vi.fn(() => vi.fn())
+    };
+
+    window.electronHelpers = {automation: automationApi};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const handle = mountVueRegion({
+      component: ShellBar,
+      target: host,
+      mode: VueRegionMode.PURE_VAPOR,
+      props: {isShellHost: true}
+    });
+    mountedHandles.push(handle);
+    await multimodalController.init({shellHost: true});
+    multimodalController.openBridge();
+    await nextTick();
+
+    const drawer = host.querySelector('#ugram-bridge-drawer');
+
+    // 1. Collapsed pending card immediately shows live status text
+    const pendingCard = drawer.querySelector('[data-pending-job-id="job_live_1"]');
+    expect(pendingCard).not.toBeNull();
+    expect(pendingCard.querySelector('[data-live-status]')?.textContent).toContain('Downloading metadata...');
+    expect(pendingCard.querySelector('[data-live-detail="pending"]')).toBeNull();
+
+    // Click pending card -> expands live timeline & actions
+    pendingCard.click();
+    await nextTick();
+    const pendingDetail = pendingCard.querySelector('[data-live-detail="pending"]');
+    expect(pendingDetail).not.toBeNull();
+    expect(pendingDetail.textContent).toContain('Sent link to Media Downloader (msg #190172)');
+    expect(pendingDetail.textContent).toContain('Downloading metadata...');
+    expect(pendingDetail.textContent).toContain('Waiting for media reply');
+
+    // Click Open Chat -> invokes openAutomationChat(777001, 190172)
+    pendingDetail.querySelector('[data-detail-action="open-chat"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.openChat).toHaveBeenCalledWith(777001, 190172);
+    });
+
+    // Click Cancel Wait -> invokes cancelPendingJob('job_live_1')
+    pendingDetail.querySelector('[data-detail-action="cancel-job"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.cancelPendingJob).toHaveBeenCalledWith('job_live_1');
+    });
+
+    // 2. Click Recent Activity partial run card -> expands timeline + per-destination delivery pills
+    const runCard = drawer.querySelector('[data-run-id="run_partial_1"]');
+    expect(runCard).not.toBeNull();
+    expect(runCard.textContent).toContain('Partial');
+    runCard.click();
+    await nextTick();
+
+    const runDetail = runCard.querySelector('[data-live-detail="run"]');
+    expect(runDetail).not.toBeNull();
+    expect(runDetail.textContent).toContain('Forwarded to 1/2 destinations (1 failed)');
+    const failedPill = runDetail.querySelector('[data-delivery-peer="-100111111"]');
+    const sentPill = runDetail.querySelector('[data-delivery-peer="-100222222"]');
+    expect(failedPill?.getAttribute('data-delivery-status')).toBe('failed');
+    expect(sentPill?.getAttribute('data-delivery-status')).toBe('sent');
+    expect(runDetail.textContent).toContain('CODE#400 CHAT_ADMIN_REQUIRED');
+
+    // Clicking a destination pill opens that channel directly
+    sentPill.click();
+    await vi.waitFor(() => {
+      expect(automationApi.openChat).toHaveBeenCalledWith(-100222222, null);
+    });
+
+    // Clicking dismiss × deletes that single activity run
+    runCard.querySelector('[data-run-action="delete"]').click();
+    await vi.waitFor(() => {
+      expect(automationApi.deleteRun).toHaveBeenCalledWith('run_partial_1');
+    });
+
+    // 3. Live editing in AutomationRuleEditor auto-saves valid edits without clicking Save
+    drawer.querySelector('[data-rule-id="rule_live_1"] [data-rule-action="edit"]').click();
+    await nextTick();
+    const editor = drawer.querySelector('[data-testid="automation-rule-editor"]');
+    expect(editor).not.toBeNull();
+    expect(automationApi.saveRule).not.toHaveBeenCalled();
+
+    const nameInput = editor.querySelector('[data-rule-field="name"]');
+    nameInput.value = 'X Likes Live Edited';
+    nameInput.dispatchEvent(new Event('input', {bubbles: true}));
+    await vi.waitFor(() => {
+      expect(automationApi.saveRule).toHaveBeenCalledWith(expect.objectContaining({
+        id: 'rule_live_1',
+        name: 'X Likes Live Edited'
+      }));
+    }, {timeout: 1500});
+    await nextTick();
+    expect(editor.querySelector('[data-rule-live-badge]')?.textContent).toContain('Saved live');
+  });
+
   it('compiles all multimodal Automations Vue SFCs cleanly in Pure Vapor + Pug mode', () => {
     const files = [
       'src/ugram/multimodal/ShellBar.vue',

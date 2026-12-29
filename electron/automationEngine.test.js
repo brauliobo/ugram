@@ -61,10 +61,19 @@ function createHarness(options = {}) {
               result = {sent: true, peerId: payload.payload.peerId, sentMid: ++nextSentMid};
             } else if(payload.action === 'forward') {
               result = {
-                forwarded:     true,
-                fromPeerId:    payload.payload.fromPeerId,
-                targetPeerIds: payload.payload.targetPeerIds,
-                mids:          payload.payload.mids
+                forwarded:      true,
+                forwardedCount: payload.payload.targetPeerIds.length,
+                failedCount:    0,
+                fromPeerId:     payload.payload.fromPeerId,
+                targetPeerIds:  payload.payload.targetPeerIds,
+                mids:           payload.payload.mids,
+                results:        payload.payload.targetPeerIds.map((peerId) => ({peerId, ok: true}))
+              };
+            } else if(payload.action === 'openChat') {
+              result = {
+                opened: true,
+                peerId: payload.payload.peerId,
+                msgId:  payload.payload.msgId ?? null
               };
             }
             ipcListeners.get(AUTOMATION_CHANNELS.telegramResponse)?.(
@@ -96,7 +105,8 @@ function createHarness(options = {}) {
   };
 
   const multimodal = {
-    getWebContents: vi.fn((target) => (target === 'telegram' ? telegramWc : null))
+    getWebContents: vi.fn((target) => (target === 'telegram' ? telegramWc : null)),
+    focusWorkspace: vi.fn(async() => ({activeMode: 'telegram'}))
   };
 
   const shareBridge = {
@@ -143,6 +153,7 @@ function createHarness(options = {}) {
     ipcHandlers,
     ipcListeners,
     mainWebContents,
+    multimodal,
     notifications,
     setClipboardText: (txt) => {
       clipboardText = txt;
@@ -632,5 +643,213 @@ describe('Cross-Platform Automation Engine', () => {
       hasMedia: true,
       source:   'reddit'
     });
+  });
+
+  it('tracks live status updates on non-media replies and edits, handles partial per-destination forwards, and supports openChat/cancel/deleteRun/x.unlike', async() => {
+    const h = createHarness();
+
+    h.engine.saveRule({
+      name:    'X Likes Live Status',
+      trigger: {type: 'x.like'},
+      filters: {dedupe: true},
+      actions: [
+        {
+          type:          'telegram.waitReplyAndForward',
+          botPeerId:     777,
+          botPeerTitle:  'Media Downloader',
+          template:      '{{url}}',
+          targetPeerIds: [-1001, -1002],
+          targetPeers:   [
+            {peerId: -1001, title: 'Censura Livre 2.0'},
+            {peerId: -1002, title: 'Guerra na Ucrânia'}
+          ],
+          mediaOnly:  true,
+          dropAuthor: true
+        }
+      ]
+    });
+
+    // Trigger X Like
+    const runs = await h.engine.handleEvent({
+      type:     'x.like',
+      itemKey:  'https://x.com/demo/status/7001',
+      url:      'https://x.com/demo/status/7001',
+      hasMedia: true,
+      source:   'x'
+    });
+    expect(runs).toHaveLength(1);
+    const job = h.engine.getState().pendingJobs[0];
+    expect(job.timeline.map((t) => t.text)).toEqual([
+      'Triggered from X Like',
+      `Sent link to Media Downloader (msg #${job.sentMid})`
+    ]);
+    expect(job.deliveries).toEqual([
+      {peerId: -1001, title: 'Censura Livre 2.0', status: 'pending', error: null},
+      {peerId: -1002, title: 'Guerra na Ucrânia', status: 'pending', error: null}
+    ]);
+
+    // 1. Live non-media status text from watched chat updates job + linked run + emits state change
+    h.mainWebContents.send.mockClear();
+    const statusMid = job.sentMid + 1;
+    await h.engine.handleTelegramIncoming({
+      peerId:       777,
+      mid:          statusMid,
+      text:         'Downloading metadata...',
+      hasMedia:     false,
+      mediaType:    'text',
+      replyToMsgId: job.sentMid
+    });
+
+    let snap = h.engine.getState();
+    expect(snap.pendingJobs).toHaveLength(1);
+    expect(snap.pendingJobs[0].lastStatusText).toBe('Downloading metadata...');
+    expect(snap.pendingJobs[0].timeline.at(-1)).toMatchObject({
+      status: 'live',
+      text:   'Downloading metadata...'
+    });
+    expect(snap.runs[0].lastStatusText).toBe('Downloading metadata...');
+    expect(snap.runs[0].timeline.at(-1)).toMatchObject({
+      status: 'live',
+      text:   'Downloading metadata...'
+    });
+    expect(h.mainWebContents.send).toHaveBeenCalledWith(AUTOMATION_CHANNELS.stateChanged, expect.any(Object));
+
+    // 2. Edited status message updates the live entry in-place!
+    await h.engine.handleTelegramIncoming({
+      peerId:       777,
+      mid:          statusMid,
+      text:         'Uploading 65%...',
+      hasMedia:     false,
+      mediaType:    'text',
+      isEdit:       true,
+      replyToMsgId: job.sentMid
+    });
+    snap = h.engine.getState();
+    expect(snap.pendingJobs[0].lastStatusText).toBe('Uploading 65%...');
+    expect(snap.pendingJobs[0].timeline.filter((t) => t.status === 'live')).toHaveLength(1);
+    expect(snap.pendingJobs[0].timeline.at(-1).text).toBe('Uploading 65%...');
+
+    // 3. Per-destination partial forward resilience: channel 1 fails CHAT_ADMIN_REQUIRED, channel 2 succeeds!
+    h.setTelegramHandler(async(req) => {
+      if(req.action === 'forward') {
+        return {
+          forwarded:      true,
+          forwardedCount: 1,
+          failedCount:    1,
+          fromPeerId:     req.payload.fromPeerId,
+          targetPeerIds:  req.payload.targetPeerIds,
+          mids:           req.payload.mids,
+          results:        [
+            {peerId: -1001, ok: false, error: 'CODE#400 CHAT_ADMIN_REQUIRED'},
+            {peerId: -1002, ok: true}
+          ]
+        };
+      }
+      if(req.action === 'openChat') {
+        return {opened: true, peerId: req.payload.peerId, msgId: req.payload.msgId};
+      }
+      return {sent: true, peerId: req.payload.peerId, sentMid: 999};
+    });
+
+    await h.engine.handleTelegramIncoming({
+      peerId:       777,
+      mid:          job.sentMid + 2,
+      hasMedia:     true,
+      mediaType:    'video',
+      replyToMsgId: job.sentMid
+    });
+
+    snap = h.engine.getState();
+    expect(snap.pendingJobs).toHaveLength(0);
+    expect(snap.runs[0].status).toBe('partial');
+    expect(snap.runs[0].error).toContain('Censura Livre 2.0: CODE#400 CHAT_ADMIN_REQUIRED');
+    expect(snap.runs[0].deliveries).toEqual([
+      {peerId: -1001, title: 'Censura Livre 2.0', status: 'failed', error: 'CODE#400 CHAT_ADMIN_REQUIRED'},
+      {peerId: -1002, title: 'Guerra na Ucrânia', status: 'sent', error: null}
+    ]);
+
+    // 4. openTelegramChat focuses Telegram workspace and relays openChat RPC with peerId + msgId
+    const openRes = await h.ipcHandlers.get(AUTOMATION_CHANNELS.openChat)({}, {peerId: 777, msgId: job.sentMid});
+    expect(h.multimodal.focusWorkspace).toHaveBeenCalledWith('telegram');
+    expect(openRes).toEqual({opened: true, peerId: 777, msgId: job.sentMid});
+
+    // 5. x.unlike clears seenKeys so re-liking the same tweet immediately re-triggers!
+    const dupBeforeUnlike = await h.engine.handleEvent({
+      type:     'x.like',
+      itemKey:  'https://x.com/demo/status/7001',
+      url:      'https://x.com/demo/status/7001',
+      hasMedia: true,
+      source:   'x'
+    });
+    expect(dupBeforeUnlike).toHaveLength(0);
+
+    await h.engine.handleEvent({
+      type:    'x.unlike',
+      itemKey: 'https://x.com/demo/status/7001',
+      url:     'https://x.com/demo/status/7001',
+      source:  'x'
+    });
+    expect(h.engine.getState().seenCount).toBe(0);
+
+    const reTriggered = await h.engine.handleEvent({
+      type:     'x.like',
+      itemKey:  'https://x.com/demo/status/7001',
+      url:      'https://x.com/demo/status/7001',
+      hasMedia: true,
+      source:   'x'
+    });
+    expect(reTriggered).toHaveLength(1);
+    const secondJob = h.engine.getState().pendingJobs[0];
+
+    // 6. cancelPendingJob cancels waiting job, updates linked run to 'cancelled', and clears seenKey
+    const cancelRes = await h.ipcHandlers.get(AUTOMATION_CHANNELS.cancelPendingJob)({}, secondJob.id);
+    expect(cancelRes.cancelledId).toBe(secondJob.id);
+    expect(h.engine.getState().pendingJobs).toHaveLength(0);
+    expect(h.engine.getState().runs[0].status).toBe('cancelled');
+    expect(h.engine.getState().seenCount).toBe(0);
+
+    // 7. deleteRun removes a single run entry cleanly
+    const runIdToDelete = h.engine.getState().runs[0].id;
+    const delRes = await h.ipcHandlers.get(AUTOMATION_CHANNELS.deleteRun)({}, runIdToDelete);
+    expect(delRes.deletedId).toBe(runIdToDelete);
+    expect(h.engine.getState().runs.some((r) => r.id === runIdToDelete)).toBe(false);
+
+    // 8. When all forward destinations fail, seenKey is cleared so user isn't blocked by dedupe
+    h.setTelegramHandler(async(req) => {
+      if(req.action === 'forward') {
+        return {
+          forwarded:      false,
+          forwardedCount: 0,
+          failedCount:    2,
+          fromPeerId:     req.payload.fromPeerId,
+          targetPeerIds:  req.payload.targetPeerIds,
+          mids:           req.payload.mids,
+          results:        [
+            {peerId: -1001, ok: false, error: 'CODE#400 CHAT_ADMIN_REQUIRED'},
+            {peerId: -1002, ok: false, error: 'CODE#400 CHAT_WRITE_FORBIDDEN'}
+          ]
+        };
+      }
+      return {sent: true, peerId: req.payload.peerId, sentMid: 1200};
+    });
+    await h.engine.handleEvent({
+      type:     'x.like',
+      itemKey:  'https://x.com/demo/status/8008',
+      url:      'https://x.com/demo/status/8008',
+      hasMedia: true,
+      source:   'x'
+    });
+    expect(h.engine.getState().seenCount).toBe(1);
+    await h.engine.handleTelegramIncoming({
+      peerId:       777,
+      mid:          1201,
+      hasMedia:     true,
+      mediaType:    'video',
+      replyToMsgId: 1200
+    });
+    expect(h.engine.getState().runs[0].status).toBe('failed');
+    expect(h.engine.getState().seenCount).toBe(0);
+
+    h.engine.destroy();
   });
 });
