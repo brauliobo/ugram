@@ -162,6 +162,7 @@ export const dialogRenderingMethods = {
       return;
     }
     dom.recentTopicsRenderKey = renderKey;
+    dom.recentTopicsMiddlewareHelper?.clean();
     dom.recentTopicsSpan?.remove();
     dom.recentTopicsSpan = undefined;
     dom.listEl.classList.remove('with-midtitle');
@@ -169,12 +170,16 @@ export const dialogRenderingMethods = {
     if(!recentTopics?.topics.length || !isCurrent()) {
       return;
     }
+    if(!dom.recentTopicsMiddlewareHelper) {
+      dom.recentTopicsMiddlewareHelper = dialogElement.middlewareHelper.get().create();
+    }
+    const wrapMiddleware = dom.recentTopicsMiddlewareHelper.get();
     const line = await renderRecentForumTopics({
       topics: recentTopics.topics,
       middleware,
-      wrapMiddleware: dialogElement.middlewareHelper.get()
+      wrapMiddleware
     });
-    if(!line || !isCurrent()) {
+    if(!line || !isCurrent() || !wrapMiddleware()) {
       return;
     }
     const midtitle = document.createElement('div');

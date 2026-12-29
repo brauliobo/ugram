@@ -130,14 +130,19 @@ export class CustomEmojiRendererElement extends HTMLElement {
     }
     this.offsetsDirty = true;
     this.attachScrollListener();
-    if(emojiRenderers.has(this)) {
-      return;
+    if(this.offscreen) {
+      this.setSuspended(false);
     }
-    const observeElement = this.observeResizeElement ?? this.canvas;
-    if(observeElement) {
-      observeResize(observeElement, this.onResizeEntry);
+    if(!emojiRenderers.has(this)) {
+      const observeElement = this.observeResizeElement ?? this.canvas;
+      if(observeElement) {
+        observeResize(observeElement, this.onResizeEntry);
+      }
+      emojiRenderers.add(this);
     }
-    emojiRenderers.add(this);
+    if(this.playersSynced.size) {
+      this.forceRender?.();
+    }
   }
 
   disconnectedCallback() {

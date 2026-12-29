@@ -290,6 +290,32 @@ describe('Live-profiled runtime performance optimizations', () => {
       hostA.remove();
       hostB.remove();
     });
+
+    it('preserves middleware-owned renderers across virtual-list unmount and remount so topic icons stay alive', async() => {
+      const host = document.createElement('div');
+      document.body.append(host);
+
+      const renderer = new CustomEmojiRendererElement();
+      renderer.autoDestroyOnDisconnect = false;
+      renderer.forceRender = vi.fn();
+
+      host.append(renderer);
+      expect(emojiRenderers.has(renderer)).toBe(true);
+
+      // Virtual-list unmounts row asynchronously
+      renderer.remove();
+      expect(emojiRenderers.has(renderer)).toBe(false);
+      await Promise.resolve();
+      expect(renderer.destroyed).toBeFalsy();
+
+      // Virtual-list remounts cached row -> renderer re-registers and stays alive
+      host.append(renderer);
+      expect(emojiRenderers.has(renderer)).toBe(true);
+      expect(renderer.destroyed).toBeFalsy();
+
+      renderer.destroy();
+      host.remove();
+    });
   });
 
   describe('4. ApiManagerProxy hot-path RPC short-circuits & deduplication', () => {
