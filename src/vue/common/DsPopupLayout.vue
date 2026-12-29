@@ -1,4 +1,6 @@
 <script setup>
+import {useSlots} from 'vue';
+
 defineProps({
   title: {type: String, default: ''},
   subtitle: {type: String, default: ''},
@@ -7,19 +9,21 @@ defineProps({
   compact: {type: Boolean, default: false},
   gap: {type: String, default: 'md'}
 });
+
+const slots = useSlots();
 </script>
 
 <template lang="pug">
 .ds-popup-layout(
   :class="[`ds-popup-layout--gap-${gap}`, {'is-centered': centered, 'is-compact': compact}]"
 )
-  .ds-popup-layout__header(v-if="title || subtitle || $slots.header")
+  .ds-popup-layout__header(v-if="title || subtitle || slots.header")
     slot(name="header")
       .ds-popup-layout__title(v-if="title") {{ title }}
       .ds-popup-layout__subtitle(v-if="subtitle") {{ subtitle }}
   .ds-popup-layout__body(:class="{'is-scrollable': scrollable}")
     slot
-  .ds-popup-layout__footer(v-if="$slots.footer")
+  .ds-popup-layout__footer(v-if="slots.footer")
     slot(name="footer")
 </template>
 

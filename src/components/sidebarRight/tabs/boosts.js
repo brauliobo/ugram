@@ -48,34 +48,52 @@ export function CPrepaidGiveaway({giveaway, clickable = false}) {
 }
 
 export default class AppBoostsTab extends SliderSuperTabEventable {
-  async init(peerId) {
+  init(peerId) {
     this.container.classList.add('boosts-container');
     this.peerId = peerId;
     this.setTitle('Boosts');
-    const middleware = this.middlewareHelper.get();
     const content = document.createElement('div');
     content.className = 'boosts-content';
     this.scrollable.append(content);
-    const status = await this.managers.appBoostsManager.getBoostsStatus(peerId);
-    const overview = document.createElement('section');
-    overview.className = 'section boosts-overview';
-    overview.textContent = i18n('BoostsLevel', [status.level]).textContent;
-    content.append(overview);
-    const list = document.createElement('div');
-    list.className = 'boosts-users-list';
-    content.append(list);
-    const result = await this.managers.appBoostsManager.getBoostsList({peerId, offset: '', limit: 20, gifts: false});
-    result.boosts.forEach(boost => appendRow(list, boost, middleware));
-    if(result.next_offset) {
-      const more = document.createElement('button');
-      more.className = 'btn btn-primary btn-transparent primary';
-      more.textContent = i18n('BoostingShowMoreBoosts').textContent;
-      more.onclick = async() => {
-        more.remove();
-        const next = await this.managers.appBoostsManager.getBoostsList({peerId, offset: result.next_offset, limit: 100, gifts: false});
-        next.boosts.forEach(boost => appendRow(list, boost, middleware));
-      };
-      content.append(more);
+    const statusEl = document.createElement('div');
+    statusEl.className = 'boosts-state';
+    statusEl.textContent = i18n('Loading').textContent;
+    content.append(statusEl);
+    void this.loadBoosts(peerId, content, statusEl);
+  }
+
+  async loadBoosts(peerId, content, statusEl) {
+    const middleware = this.middlewareHelper.get();
+    try {
+      const [status, result] = await Promise.all([
+        this.managers.appBoostsManager.getBoostsStatus(peerId),
+        this.managers.appBoostsManager.getBoostsList({peerId, offset: '', limit: 20, gifts: false})
+      ]);
+      if(!middleware()) return;
+      statusEl.remove();
+      const overview = document.createElement('section');
+      overview.className = 'section boosts-overview';
+      overview.textContent = i18n('BoostsLevel', [status.level]).textContent;
+      content.append(overview);
+      const list = document.createElement('div');
+      list.className = 'boosts-users-list';
+      content.append(list);
+      result.boosts.forEach((boost) => appendRow(list, boost, middleware));
+      if(result.next_offset) {
+        const more = document.createElement('button');
+        more.className = 'btn btn-primary btn-transparent primary';
+        more.textContent = i18n('BoostingShowMoreBoosts').textContent;
+        more.onclick = async() => {
+          more.remove();
+          const next = await this.managers.appBoostsManager.getBoostsList({peerId, offset: result.next_offset, limit: 100, gifts: false});
+          if(!middleware()) return;
+          next.boosts.forEach((boost) => appendRow(list, boost, middleware));
+        };
+        content.append(more);
+      }
+    } catch(error) {
+      if(!middleware()) return;
+      statusEl.textContent = i18n(typeof error === 'string' ? error : error?.type || error?.message || 'Error.AnError').textContent;
     }
   }
 }

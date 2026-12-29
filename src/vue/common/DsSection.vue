@@ -1,4 +1,6 @@
 <script setup>
+import {useSlots} from 'vue';
+
 defineProps({
   title: {type: String, default: ''},
   caption: {type: String, default: ''},
@@ -6,18 +8,20 @@ defineProps({
   padded: {type: Boolean, default: true},
   gap: {type: String, default: 'sm'}
 });
+
+const slots = useSlots();
 </script>
 
 <template lang="pug">
 section.ds-section(
   :class="[`ds-section--${variant}`, `ds-section--gap-${gap}`, {'is-padded': padded}]"
 )
-  .ds-section__header(v-if="title || $slots.header")
+  .ds-section__header(v-if="title || slots.header")
     slot(name="header")
       h3.ds-section__title {{ title }}
   .ds-section__body
     slot
-  p.ds-section__caption(v-if="caption || $slots.caption")
+  p.ds-section__caption(v-if="caption || slots.caption")
     slot(name="caption") {{ caption }}
 </template>
 

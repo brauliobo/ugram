@@ -27,9 +27,20 @@ export function MoreButton({count, callback, key = 'PollResults.LoadMore'}) {
   return button;
 }
 
+function formatStatValue(value) {
+  if(value === undefined || value === null) return undefined;
+  if(value._ === 'statsPercentValue') {
+    const pct = value.total ? Math.round((value.part / value.total) * 1000) / 10 : 0;
+    return `${pct}%`;
+  }
+  const current = value.current ?? value;
+  const formatted = typeof current === 'number' ? formatNumber(current, 1) : String(current);
+  return `${value.approximate ? '≈' : ''}${formatted}`;
+}
+
 function appendValue(parent, title, value) {
-  if(value === undefined || value === null)
-    return;
+  const text = formatStatValue(value);
+  if(text === undefined) return;
   const row = document.createElement('div');
   row.className = 'statistics-overview-item';
   const name = document.createElement('span');
@@ -37,8 +48,7 @@ function appendValue(parent, title, value) {
   name.textContent = i18n(title).textContent;
   const result = document.createElement('strong');
   result.className = 'statistics-overview-item-value';
-  const current = value.current ?? value;
-  result.textContent = `${value.approximate ? '≈' : ''}${typeof current === 'number' ? formatNumber(current, 1) : current}`;
+  result.textContent = text;
   row.append(name, result);
   parent.append(row);
 }
@@ -48,7 +58,7 @@ function errorText(error) {
 }
 
 export default class AppStatisticsTab extends SliderSuperTabEventable {
-  async init(chatIdOrPeerId, mid, storyId, mode) {
+  init(chatIdOrPeerId, mid, storyId, mode) {
     this.container.classList.add('statistics-container');
     const isPoll = mode === 'poll';
     const chatId = isPoll ? chatIdOrPeerId.toChatId() : chatIdOrPeerId;
@@ -61,19 +71,49 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     status.className = 'statistics-state';
     status.textContent = i18n('LoadingStats').textContent;
     content.append(status);
+    // Load asynchronously so SliderSuperTab.open() activates the tab immediately
+    // instead of leaving it invisible while waiting on the stats DC RPC.
+    void this.loadStats({chatId, peerId, mid, storyId, isPoll, content, status});
+  }
+
+  async loadStats({chatId, peerId, mid, storyId, isPoll, content, status}) {
+    const middleware = this.middlewareHelper.get();
     try {
       const manager = this.managers.appStatisticsManager;
-      const result = isPoll ? await manager.getPollStats({peerId, mid, dark: themeController.isNight()}) : await manager.getBroadcastStats({peerId, storyId, mid, dark: themeController.isNight()});
+      const dark = themeController.isNight();
+      let result;
+      if(isPoll) {
+        result = await manager.getPollStats({peerId, mid, dark});
+      } else {
+        const isBroadcast = await this.managers.appChatsManager.isBroadcast(chatId);
+        if(!middleware()) return;
+        result = isBroadcast ?
+          await manager.getBroadcastStats({peerId, storyId, mid, dark}) :
+          await manager.getMegagroupStats({peerId, dark});
+      }
+      if(!middleware()) return;
       const stats = result?.stats || result || {};
       status.remove();
       const overview = document.createElement('section');
       overview.className = 'statistics-overview section';
-      appendValue(overview, isPoll ? 'PollStats.Votes' : 'StatisticViews', stats.views || stats.votes || stats.members);
-      appendValue(overview, 'Reactions', stats.reactions);
-      appendValue(overview, 'PublicShares', stats.public_shares);
-      appendValue(overview, 'PrivateShares', stats.private_shares);
-      appendValue(overview, 'MessagesChartTitle', stats.messages);
-      content.append(overview);
+      if(isPoll) {
+        appendValue(overview, 'PollStats.Votes', stats.votes || stats.views);
+      } else {
+        appendValue(overview, stats.followers ? 'FollowersChartTitle' : 'MembersOverviewTitle', stats.followers || stats.members);
+        appendValue(overview, 'ViewsPerPost', stats.views_per_post || stats.views);
+        appendValue(overview, 'SharesPerPost', stats.shares_per_post || stats.public_shares);
+        appendValue(overview, 'ReactionsPerPost', stats.reactions_per_post || stats.reactions);
+        appendValue(overview, 'EnabledNotifications', stats.enabled_notifications);
+        appendValue(overview, 'ViewsPerStory', stats.views_per_story);
+        appendValue(overview, 'SharesPerStory', stats.shares_per_story);
+        appendValue(overview, 'ReactionsPerStory', stats.reactions_per_story);
+        appendValue(overview, 'MessagesOverview', stats.messages);
+        appendValue(overview, 'ViewingMembers', stats.viewers);
+        appendValue(overview, 'PostingMembers', stats.posters);
+      }
+      if(overview.childElementCount) {
+        content.append(overview);
+      }
       for(const [key, value] of Object.entries(stats)) {
         if(!value || !value._?.includes('statsGraph'))
           continue;
@@ -83,8 +123,12 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         graph.textContent = i18n(`${key}ChartTitle` in stats ? `${key}ChartTitle` : 'Statistics').textContent;
         content.append(graph);
       }
-    }
-    catch(error) {
+      if(!content.childElementCount) {
+        status.textContent = i18n('NoResult').textContent;
+        content.append(status);
+      }
+    } catch(error) {
+      if(!middleware()) return;
       status.className = 'statistics-state error';
       status.textContent = i18n(errorText(error)).textContent;
     }

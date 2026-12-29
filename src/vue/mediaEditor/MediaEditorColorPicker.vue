@@ -6,7 +6,7 @@ defineProps({
   modelValue: {type: String, required: true},
   swatches: {type: Array, required: true}
 });
-defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue']);
 </script>
 
 <template lang="pug">
@@ -20,7 +20,7 @@ defineEmits(['update:modelValue']);
       :aria-pressed="modelValue === color ? 'true' : 'false'"
       :class="{'media-editor__color-picker-swatch--active': modelValue === color}"
       :style="{'--color-rgb': hexToRgb(color).join(' ')}"
-      @click="$emit('update:modelValue', color)"
+      @click="emit('update:modelValue', color)"
     )
       .media-editor__color-picker-swatch-color
     label.media-editor__color-picker-swatch.media-editor__color-picker-swatch--gradient(
@@ -32,6 +32,6 @@ defineEmits(['update:modelValue']);
         type="color"
         :aria-label="label"
         :value="modelValue"
-        @input="$emit('update:modelValue', $event.currentTarget.value)"
+        @input="emit('update:modelValue', $event.currentTarget.value)"
       )
 </template>

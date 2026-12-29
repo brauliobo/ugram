@@ -4,7 +4,7 @@ defineProps({
   disabled: {type: Boolean, default: false},
   label: {type: String, required: true}
 });
-defineEmits(['click']);
+const emit = defineEmits(['click']);
 </script>
 
 <template lang="pug">
@@ -14,7 +14,7 @@ button.media-editor__large-button(
   :disabled="disabled"
   :aria-label="label"
   :aria-pressed="active ? 'true' : 'false'"
-  @click="$emit('click')"
+  @click="emit('click')"
 )
   slot
 </template>

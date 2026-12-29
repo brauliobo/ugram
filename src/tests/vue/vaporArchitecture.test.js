@@ -131,6 +131,19 @@ describe('Vue Vapor architecture', () => {
     expect(incompatible).toEqual([]);
   });
 
+  it('forbids VDOM-only template globals ($slots, $attrs, $emit) in Vapor SFC templates', () => {
+    const violations = getAllVueFiles()
+      .filter((path) => {
+        const {descriptor} = parse(readFileSync(path, 'utf8'), {filename: path});
+        const tpl = descriptor.template?.content || '';
+        return /\$slots\b|\$attrs\b|\$emit\s*\(/.test(tpl);
+      })
+      .map((path) => relative(process.cwd(), path))
+      .sort();
+
+    expect(violations).toEqual([]);
+  });
+
   it('does not declare redundant per-file vapor attributes on any SFC in src/', () => {
     const redundantVapor = getAllVueFiles()
       .filter((path) => {

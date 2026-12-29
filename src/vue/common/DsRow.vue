@@ -1,4 +1,5 @@
 <script setup>
+import {useSlots} from 'vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 
 const props = defineProps({
@@ -16,6 +17,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['click']);
+const slots = useSlots();
 
 function onClick(event) {
   if(props.disabled) return;
@@ -32,14 +34,14 @@ button.ds-row(
   :class="{'is-clickable': true, 'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled}"
   @click="onClick"
 )
-  .ds-row__leading(v-if="icon || $slots.leading")
+  .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
       DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
       .ds-row__title(v-if="title") {{ title }}
       .ds-row__subtitle(v-if="subtitle") {{ subtitle }}
-  .ds-row__trailing(v-if="value !== undefined || $slots.trailing")
+  .ds-row__trailing(v-if="value !== undefined || slots.trailing")
     slot(name="trailing")
       span.ds-row__value {{ value }}
 .ds-row(
@@ -47,14 +49,14 @@ button.ds-row(
   :data-testid="testId"
   :class="{'is-danger': danger, 'is-selected': selected, 'is-compact': compact, 'is-bordered': bordered, 'is-disabled': disabled}"
 )
-  .ds-row__leading(v-if="icon || $slots.leading")
+  .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
       DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
       .ds-row__title(v-if="title") {{ title }}
       .ds-row__subtitle(v-if="subtitle") {{ subtitle }}
-  .ds-row__trailing(v-if="value !== undefined || $slots.trailing")
+  .ds-row__trailing(v-if="value !== undefined || slots.trailing")
     slot(name="trailing")
       span.ds-row__value {{ value }}
 </template>

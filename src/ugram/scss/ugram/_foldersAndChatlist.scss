@@ -118,7 +118,7 @@ html.is-ugram-ux-swift {
     border-block-end: var(--ds-border-divider);
   }
 
-  #column-right .profile-container:not(.header-filled) .sidebar-header {
+  #column-right .profile-container:is(:not(.header-filled), .scrolled-start) .sidebar-header {
     border-block-end-color: transparent;
   }
 }
