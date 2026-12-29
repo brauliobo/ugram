@@ -549,7 +549,11 @@ class TLDeserialization {
                 const aligned = (uncompressed.byteOffset % 4 !== 0 || uncompressed.byteLength % 4 !== 0) ?
                     uncompressed.slice() :
                     uncompressed;
-                const newDeserializer = new TLDeserialization(aligned); // rpc_result is packed here
+                const newDeserializer = new TLDeserialization(aligned, {
+                    mtproto: this.mtproto,
+                    override: this.override,
+                    debug: this.debug
+                }); // rpc_result or API result may be packed here
                 return newDeserializer.fetchObject(type, field);
             }
             if (constructorCmp === vector) {
@@ -593,7 +597,7 @@ class TLDeserialization {
         const result = { '_': predicate };
         const overrideKey = (this.mtproto ? 'mt_' : '') + predicate;
         if (this.override[overrideKey]) {
-            this.override[overrideKey](result, field + '[' + predicate + ']');
+            this.override[overrideKey](result, field + '[' + predicate + ']', this);
         }
         else {
             // * will use local flags storage to avoid passing 'flags' property anywhere

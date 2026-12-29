@@ -182,13 +182,13 @@ export const cryptoMethods = {
     const deserializer = new TLDeserialization(messageBody, {
       mtproto: true,
       override: {
-        mt_message: (result, field) => {
-          result.msg_id = deserializer.fetchLong(field + '[msg_id]');
-          result.seqno = deserializer.fetchInt(field + '[seqno]');
-          result.bytes = deserializer.fetchInt(field + '[bytes]');
-          const offset = deserializer.getOffset();
+        mt_message: (result, field, activeDeserializer = deserializer) => {
+          result.msg_id = activeDeserializer.fetchLong(field + '[msg_id]');
+          result.seqno = activeDeserializer.fetchInt(field + '[seqno]');
+          result.bytes = activeDeserializer.fetchInt(field + '[bytes]');
+          const offset = activeDeserializer.getOffset();
           try {
-            result.body = deserializer.fetchObject('Object', field + '[body]');
+            result.body = activeDeserializer.fetchObject('Object', field + '[body]');
           } catch(e) {
             this.log.error('parse error', e.message, e.stack);
             result.body = {
@@ -196,19 +196,19 @@ export const cryptoMethods = {
               error: e
             };
           }
-          if(deserializer.getOffset() !== (offset + result.bytes)) {
-            deserializer.setOffset(offset + result.bytes);
+          if(activeDeserializer.getOffset() !== (offset + result.bytes)) {
+            activeDeserializer.setOffset(offset + result.bytes);
           }
         },
-        mt_rpc_result: (result, field) => {
-          result.req_msg_id = deserializer.fetchLong(field + '[req_msg_id]');
+        mt_rpc_result: (result, field, activeDeserializer = deserializer) => {
+          result.req_msg_id = activeDeserializer.fetchLong(field + '[req_msg_id]');
           const sentMessage = this.sentMessages[result.req_msg_id];
           const type = sentMessage && sentMessage.resultType || 'Object';
           if(result.req_msg_id && !sentMessage) {
             return;
           }
           try {
-            result.result = deserializer.fetchObject(type, field + '[result]');
+            result.result = activeDeserializer.fetchObject(type, field + '[result]');
           } catch(e) {
             this.log.error('rpc_result parse error', type, e?.message, e?.stack);
             result.result = {
