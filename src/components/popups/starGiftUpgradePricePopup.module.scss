@@ -1,8 +1,7 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: hidden;
-  padding: var(--ds-space-4) 0 0;
+  @include popup-shell(var(--ds-size-420), $padding: var(--ds-space-4) 0 0, $overflow: hidden);
 }
 
 .header {
@@ -10,8 +9,7 @@
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .content {
@@ -62,23 +60,15 @@
 }
 
 .table {
+  @include popup-kv-table();
   margin: var(--ds-space-6) 0 0;
-  overflow: hidden;
-  border-radius: var(--ds-radius-lg-xl);
-  background: var(--surface-color, var(--ds-gray-12));
 }
 
 .row {
+  @include popup-kv-row();
   display: flex;
   justify-content: space-between;
-  gap: var(--ds-space-4);
-  min-height: var(--ds-space-12);
   padding: var(--ds-space-3) var(--ds-space-3-5);
-  border-bottom: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-14));
-}
-
-.row:last-child {
-  border-bottom: 0;
 }
 
 .row dt {

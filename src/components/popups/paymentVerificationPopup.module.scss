@@ -1,23 +1,20 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
+  @include popup-shell(var(--ds-size-512), $padding: 0, $overflow: hidden, $max-height: null);
   display: flex;
   flex-direction: column;
-  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
-  max-width: 100%;
-  box-sizing: border-box;
   height: min(var(--ds-size-640), calc(100vh - var(--ds-space-8)));
-  overflow: hidden;
-  padding: 0;
 }
 
 .header {
-  display: flex;
+  @include popup-header($align: null, $gap: null);
   min-height: var(--ds-space-14);
   padding: var(--ds-space-2);
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .frame {
@@ -31,4 +28,3 @@
   height: 100%;
   border: 0;
 }
-

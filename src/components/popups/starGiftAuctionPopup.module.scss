@@ -1,20 +1,11 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  display: grid;
-  gap: var(--ds-space-4);
-  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
-  max-width: 100%;
-  box-sizing: border-box;
-  max-height: min(var(--ds-size-672), 90vh);
-  padding: var(--ds-space-5);
-  overflow: auto;
-  color: var(--primary-text-color);
+  @include popup-grid-shell();
 }
 
 .header {
-  display: grid;
-  grid-template-columns: var(--ds-space-8) var(--ds-space-10) 1fr;
-  align-items: center;
-  gap: var(--ds-space-2);
+  @include popup-grid-header();
 }
 
 .header h2 {
@@ -23,13 +14,7 @@
 }
 
 .icon {
-  display: grid;
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
-  place-items: center;
-  border-radius: var(--ds-radius-round);
-  background: var(--surface-color);
-  font-size: var(--ds-text-2xl);
+  @include popup-circle-emblem(var(--ds-space-10), var(--surface-color), var(--ds-text-2xl));
 }
 
 .body {
@@ -50,11 +35,9 @@
 }
 
 .details div {
+  @include popup-card($padding: var(--ds-space-2-5), $radius: var(--ds-radius-md-lg), $bg: var(--surface-color));
   display: grid;
   gap: var(--ds-space-1);
-  border-radius: var(--ds-radius-md-lg);
-  padding: var(--ds-space-2-5);
-  background: var(--surface-color);
 }
 
 .details dt {
@@ -92,7 +75,5 @@
 }
 
 .footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--ds-space-2);
+  @include popup-footer($gap: var(--ds-space-2));
 }

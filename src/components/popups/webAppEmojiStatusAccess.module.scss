@@ -1,21 +1,7 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  :global(.popup-container) {
-    width: var(--ds-size-320);
-    border-radius: var(--ds-radius-lg-xl);
-    padding: 0;
-  }
-
-  :global(.popup-buttons) {
-    padding: 0 var(--ds-space-1);
-    margin: var(--ds-space-2);
-  }
-
-  :global(.popup-body) {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: var(--ds-space-2);
-  }
+  @include popup-centered-container(var(--ds-size-320));
 }
 
 .sticker {

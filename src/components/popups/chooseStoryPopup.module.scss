@@ -1,33 +1,11 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  :global {
-    .popup-container {
-      width: var(--ds-size-420);
-      height: calc(var(--100vh) - var(--ds-size-100));
-      border-radius: var(--ds-radius-lg-xl);
-      padding: 0;
-    }
-
-    .popup-header {
-      padding: var(--ds-space-2);
-      margin-bottom: 0;
-    }
-
-    .popup-buttons {
-      padding: var(--ds-space-2);
-      flex-shrink: 0;
-    }
-
-    .popup-body {
-      background: var(--background-color);
-    }
-  }
-
+  @include popup-container-host($height: calc(var(--100vh) - var(--ds-size-100)));
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
+  @include popup-header();
   padding: var(--ds-space-4);
 }
 
@@ -47,8 +25,5 @@
 }
 
 .footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--ds-space-2);
-  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
+  @include popup-footer($gap: var(--ds-space-2), $padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4));
 }

@@ -1,19 +1,15 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-4);
+  @include popup-shell(var(--ds-size-420), $padding: var(--ds-space-4));
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
+  @include popup-header();
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .header h2 {
@@ -30,22 +26,18 @@
 }
 
 .row {
+  @include popup-card($padding: var(--ds-space-2) var(--ds-space-3));
+  @include popup-row-hover();
   display: grid;
   grid-template-columns: var(--ds-space-10) minmax(0, 1fr) var(--ds-space-6);
   gap: var(--ds-space-3);
   align-items: center;
   width: 100%;
   min-height: var(--ds-space-14);
-  padding: var(--ds-space-2) var(--ds-space-3);
   border: 0;
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
   color: var(--text-color);
   text-align: start;
-}
-
-.row:hover {
-  background: var(--surface-color-hover, var(--ds-gray-18));
+  cursor: pointer;
 }
 
 .icon {
@@ -65,4 +57,3 @@
   font-size: var(--ds-text-2xl);
   text-align: center;
 }
-

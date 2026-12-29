@@ -1,17 +1,15 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-4);
+  @include popup-shell(var(--ds-size-420), $padding: var(--ds-space-4));
 }
 
 .header {
-  display: flex;
+  @include popup-header($align: null, $gap: null);
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .hero {
@@ -20,14 +18,8 @@
 }
 
 .sticker {
-  display: grid;
-  place-items: center;
-  width: var(--ds-size-120);
-  height: var(--ds-size-120);
+  @include popup-circle-emblem(var(--ds-size-120), var(--secondary-bg-color));
   margin: 0 auto;
-  border-radius: var(--ds-radius-round);
-  background: var(--secondary-bg-color);
-  font-size: var(--ds-text-5xl);
 }
 
 .title {
@@ -72,10 +64,8 @@
 }
 
 .caption {
+  @include popup-card($padding: var(--ds-space-3-5));
   margin-top: var(--ds-space-5);
-  padding: var(--ds-space-3-5);
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
 }
 
 .caption p {
@@ -94,9 +84,7 @@
 }
 
 .secondary {
+  @include popup-card($padding: 0, $radius: var(--ds-radius-md-lg));
   border: 0;
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--secondary-bg-color);
   color: var(--primary-color);
 }
-

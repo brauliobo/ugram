@@ -1,17 +1,15 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-4);
+  @include popup-shell(var(--ds-size-420), $padding: var(--ds-space-4));
 }
 
 .header {
-  display: flex;
+  @include popup-header($align: null, $gap: null);
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .progress {

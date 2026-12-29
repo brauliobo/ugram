@@ -1,16 +1,11 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
-  max-width: 100%;
-  box-sizing: border-box;
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-5);
+  @include popup-shell(var(--ds-size-520));
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
+  @include popup-header();
 }
 
 .header h2,
@@ -29,9 +24,7 @@
 }
 
 .section {
-  padding: var(--ds-space-4);
-  border-radius: var(--ds-radius-lg-xl);
-  background: var(--secondary-bg-color);
+  @include popup-card($padding: var(--ds-space-4), $radius: var(--ds-radius-lg-xl));
 }
 
 .field {
@@ -43,13 +36,13 @@
 
 .field input,
 .field select {
-  min-height: var(--ds-space-11);
-  padding: var(--ds-space-2-5) var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-white-14));
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--primary-bg-color);
-  color: var(--text-color);
-  font: inherit;
+  @include popup-input(
+    $min-height: var(--ds-space-11),
+    $padding: var(--ds-space-2-5) var(--ds-space-3),
+    $radius: var(--ds-radius-md-lg),
+    $bg: var(--primary-bg-color),
+    $border-fallback: var(--ds-white-14)
+  );
 }
 
 .row {

@@ -1,3 +1,5 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
   min-width: min(var(--ds-size-384), calc(100vw - var(--ds-space-8)));
   padding: var(--ds-space-6);
@@ -17,14 +19,8 @@
 }
 
 .avatar {
-  display: grid;
-  width: var(--ds-space-16);
-  height: var(--ds-space-16);
-  place-items: center;
-  border-radius: var(--ds-radius-round);
+  @include popup-circle-emblem(var(--ds-space-16), var(--primary-color), var(--ds-text-xl-lg));
   color: var(--ds-color-white);
-  background: var(--primary-color);
-  font-size: var(--ds-text-xl-lg);
   font-weight: 600;
 }
 
@@ -40,13 +36,8 @@
 }
 
 .emoji {
-  display: grid;
-  width: var(--ds-size-96);
-  height: var(--ds-size-96);
-  place-items: center;
+  @include popup-circle-emblem(var(--ds-size-96), var(--surface-color));
   border-radius: var(--ds-radius-3xl);
-  background: var(--surface-color);
-  font-size: var(--ds-text-5xl);
 }
 
 .title {

@@ -1,33 +1,27 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-4) 0 0;
+  @include popup-shell(var(--ds-size-420), $padding: var(--ds-space-4) 0 0);
   text-align: center;
 }
 
 .header {
-  display: flex;
-  justify-content: flex-start;
+  @include popup-header($justify: flex-start, $align: null, $gap: null);
   padding: 0 var(--ds-space-2);
 }
 
 .header button {
-  width: var(--ds-space-10);
-  height: var(--ds-space-10);
+  @include popup-close-button();
 }
 
 .sticker {
-  display: grid;
-  place-items: center;
-  width: var(--ds-size-120);
-  height: var(--ds-size-120);
+  @include popup-circle-emblem(
+    var(--ds-size-120),
+    linear-gradient(145deg, var(--primary-color), var(--secondary-color))
+  );
   margin: var(--ds-space-1) auto 0;
-  border-radius: var(--ds-radius-round);
-  background: linear-gradient(145deg, var(--primary-color), var(--secondary-color));
   color: var(--ds-color-white);
   font-family: var(--font-rounded);
-  font-size: var(--ds-text-5xl);
   font-weight: 700;
 }
 
@@ -53,26 +47,18 @@
 }
 
 .table {
+  @include popup-kv-table();
   width: calc(100% - var(--ds-space-8));
   margin: var(--ds-space-6) var(--ds-space-4) 0;
-  overflow: hidden;
-  border-radius: var(--ds-radius-lg-xl);
-  background: var(--surface-color, var(--ds-gray-12));
   text-align: start;
 }
 
 .row {
+  @include popup-kv-row();
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--ds-space-4);
   align-items: center;
-  min-height: var(--ds-space-12);
   padding: var(--ds-space-2-5) var(--ds-space-3-5);
-  border-bottom: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-14));
-}
-
-.row:last-child {
-  border-bottom: 0;
 }
 
 .row dt {
@@ -88,10 +74,11 @@
 }
 
 .badge {
+  @include popup-row-hover();
   padding: var(--ds-space-1) var(--ds-space-2);
   border: 0;
   border-radius: var(--ds-radius-md);
-  background: var(--surface-color-hover, var(--ds-gray-18));
+  background: var(--ds-hover-surface);
   color: var(--primary-color);
 }
 
@@ -103,6 +90,7 @@
 }
 
 .action {
+  @include popup-row-hover();
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,4 +102,5 @@
   color: var(--primary-color);
   font-size: var(--ds-text-xl);
   text-align: start;
+  cursor: pointer;
 }

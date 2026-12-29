@@ -1,16 +1,11 @@
+@use "../../scss/modulePartials/popupPrimitives" as *;
+
 .popup {
-  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
-  max-width: 100%;
-  box-sizing: border-box;
-  max-height: calc(100vh - var(--ds-space-8));
-  overflow: auto;
-  padding: var(--ds-space-5);
+  @include popup-shell(var(--ds-size-512));
 }
 
 .header {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-3);
+  @include popup-header();
 }
 
 .header h2 {
@@ -28,13 +23,12 @@
 }
 
 .option {
+  @include popup-card();
+  @include popup-row-hover();
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
   gap: var(--ds-space-3);
-  padding: var(--ds-space-3);
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
   cursor: pointer;
 }
 
