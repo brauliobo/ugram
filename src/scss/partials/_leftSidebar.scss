@@ -803,7 +803,7 @@
     flex: 1;
     min-width: 0;
     min-height: var(--ds-space-14);
-    padding: var(--ds-space-2) var(--ds-space-14) var(--ds-space-2) var(--ds-space-3);
+    padding: var(--ds-space-2) var(--ds-space-3);
     border: 0;
     border-radius: var(--ds-radius-lg);
     background: transparent;
@@ -873,17 +873,17 @@
   }
 
   .folder-category-add {
-    position: absolute;
-    inset-inline-end: var(--ds-space-2);
-    top: 50%;
-    transform: translateY(-50%);
+    position: static;
+    flex: 0 0 auto;
+    margin-inline-end: var(--ds-space-2);
+    transform: none;
   }
 
   .folder-reorder-handle {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    width: var(--ds-space-14);
+    position: static;
+    flex: 0 0 var(--ds-space-12);
+    align-self: stretch;
+    width: var(--ds-space-12);
     min-height: var(--ds-space-11);
     border: 0;
     background: transparent;

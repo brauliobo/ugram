@@ -65,7 +65,7 @@ button.birthday-suggestion-collapsed.hover-effect(
     StackedAvatars(:peer-ids="peerIds" :avatar-size="avatarSize")
 .row.row-with-padding.row-clickable.hover-effect.birthday-suggestion(
   v-else
-  :class="[suggestionStyles.suggestion, suggestionStyles.secondary]"
+  :class="[suggestionStyles.suggestion, suggestionStyles.secondary, suggestionStyles.hasClose]"
   role="button"
   tabindex="0"
   :aria-label="title"

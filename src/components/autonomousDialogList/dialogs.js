@@ -18,7 +18,7 @@ import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinn
 import { isDialog, isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
-import { BADGE_TRANSITION_TIME } from '@components/autonomousDialogList/constants';
+import { BADGE_TRANSITION_TIME, DIALOG_LIST_ROW_HEIGHT } from '@components/autonomousDialogList/constants';
 import groupCallActiveIcon from '@components/groupCallActiveIcon';
 import Scrollable from '@components/scrollable';
 import SetTransition from '@components/singleTransition';
@@ -318,9 +318,10 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             log: this.log,
             scrollable: scrollable,
             indexKey,
+            filterId,
             requestItemForIdx: this.requestItemForIdx,
             onListShrinked: this.onListShrinked,
-            itemSize: 72,
+            itemSize: DIALOG_LIST_ROW_HEIGHT,
             onListLengthChange: () => {
                 var _a, _b;
                 scrollable.onSizeChange();

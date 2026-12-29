@@ -4,6 +4,7 @@ import appDialogsManager from '@lib/appDialogsManager';
 import { isDialog } from '@appManagers/utils/dialogs/isDialog';
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import { AutonomousMonoforumThreadList } from '@components/autonomousDialogList/monoforumThreads';
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -14,7 +15,7 @@ export class MonoforumTab extends ForumTab {
         const autonomousList = new AutonomousMonoforumThreadList({ peerId: this.peerId, appDialogsManager });
         autonomousList.scrollable = this.scrollable;
         const sortedList = autonomousList.sortedList = new SortedDialogList({
-            itemSize: 72,
+            itemSize: DIALOG_LIST_ROW_HEIGHT,
             appDialogsManager,
             scrollable: this.scrollable,
             managers: rootScope.managers,

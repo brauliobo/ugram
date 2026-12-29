@@ -34,7 +34,7 @@ button(
   span.emoji(aria-hidden="true") {{ emoji }}
 .row.row-with-padding.row-clickable(
   v-else
-  :class="[styles.suggestion, danger ? styles.danger : styles.secondary, danger ? 'hover-danger-effect' : 'hover-effect']"
+  :class="[styles.suggestion, danger ? styles.danger : styles.secondary, danger ? 'hover-danger-effect' : 'hover-effect', closable && styles.hasClose]"
   role="button"
   tabindex="0"
   :aria-label="title"

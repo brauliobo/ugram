@@ -128,6 +128,9 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
 }
 
 .quick-switcher-container {
+  width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  box-sizing: border-box;
   padding: var(--ds-space-0);
   overflow: hidden;
   border-radius: var(--ds-radius-xl);

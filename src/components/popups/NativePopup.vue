@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 .popup.vue-popup-dialog(
   v-if="snapshot.visible"
   ref="overlay"
-  :class="[snapshot.className, {active: !snapshot.hiding, hiding: snapshot.hiding, 'no-popup-animation': !animate}]"
+  :class="[snapshot.className, {active: !snapshot.hiding, hiding: snapshot.hiding, 'has-layout-component': !!snapshot.layoutComponent, 'no-popup-animation': !animate}]"
   :data-testid="`${snapshot.testId}-overlay`"
   :dir="direction"
   role="presentation"
@@ -227,6 +227,12 @@ onBeforeUnmount(() => {
   z-index: 100;
   padding: var(--ds-space-4);
 
+  &.has-layout-component {
+    --popup-width: auto;
+    --popup-min-width: 0;
+    --popup-max-width: calc(100vw - var(--ds-space-8));
+  }
+
   &.no-popup-animation,
   &.no-popup-animation .popup-container {
     transition: none;
@@ -320,6 +326,10 @@ onBeforeUnmount(() => {
 @media (max-width: 480px) {
   .vue-popup-dialog {
     padding: var(--ds-space-3);
+
+    &.has-layout-component {
+      --popup-max-width: calc(100vw - var(--ds-space-6));
+    }
 
     .popup-container {
       width: 100%;

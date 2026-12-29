@@ -1,3 +1,4 @@
+import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
 import rootScope from '@lib/rootScope';
 import { animate } from '@helpers/animation';
 import { drawCircleFromStart } from '@helpers/canvas/drawCircle';
@@ -31,15 +32,15 @@ export default class DialogsPlaceholder {
         this.canvas.classList.add('dialogs-placeholder-canvas');
         this.ctx = this.canvas.getContext('2d');
         this.generatedValues = [];
-        this.avatarSize = (_a = sizes.avatarSize) !== null && _a !== void 0 ? _a : 54;
-        this.avatarMarginRight = (_b = sizes.avatarMarginRight) !== null && _b !== void 0 ? _b : 10;
-        this.marginVertical = (_c = sizes.marginVertical) !== null && _c !== void 0 ? _c : 9;
-        this.marginLeft = (_d = sizes.marginLeft) !== null && _d !== void 0 ? _d : 17;
+        this.avatarSize = (_a = sizes.avatarSize) !== null && _a !== void 0 ? _a : DIALOG_LIST_AVATAR_SIZE;
+        this.avatarMarginRight = (_b = sizes.avatarMarginRight) !== null && _b !== void 0 ? _b : 12;
+        this.marginVertical = (_c = sizes.marginVertical) !== null && _c !== void 0 ? _c : 8;
+        this.marginLeft = (_d = sizes.marginLeft) !== null && _d !== void 0 ? _d : 18;
         this.gapVertical = (_e = sizes.gapVertical) !== null && _e !== void 0 ? _e : 0;
         this.totalHeight = (_f = sizes.totalHeight) !== null && _f !== void 0 ? _f : (this.avatarSize + this.marginVertical * 2);
         this.lineHeight = 10;
         this.lineBorderRadius = 6;
-        this.lineMarginVertical = (_g = sizes.lineMarginVertical) !== null && _g !== void 0 ? _g : 8;
+        this.lineMarginVertical = (_g = sizes.lineMarginVertical) !== null && _g !== void 0 ? _g : 6;
         this.statusWidth = (_h = sizes.statusWidth) !== null && _h !== void 0 ? _h : 24;
         this.noSecondLine = sizes.noSecondLine;
     }

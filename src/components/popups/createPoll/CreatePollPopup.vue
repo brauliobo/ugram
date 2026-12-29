@@ -319,6 +319,8 @@ onBeforeUnmount(() => {
 .create-poll {
   display: flex;
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  box-sizing: border-box;
   max-height: min(var(--ds-size-800), calc(100vh - var(--ds-space-8)));
   flex-direction: column;
 }

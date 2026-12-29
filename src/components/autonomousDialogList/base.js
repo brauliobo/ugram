@@ -10,6 +10,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import { isForumTopic } from '@appManagers/utils/dialogs/isDialog';
 import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
+import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
@@ -164,7 +165,7 @@ export class AutonomousDialogListBase {
     }
     guessLoadCount() {
         // Make sure we have some scroll even when the screen is very huge
-        return Math.max(windowSize.height / 64 * 1.25 | 0, DIALOG_LOAD_COUNT);
+        return Math.max(windowSize.height / DIALOG_LIST_ROW_HEIGHT * 1.25 | 0, DIALOG_LOAD_COUNT);
     }
     preloadDialogs() {
         const dialogs = this.getLocalDialogs().slice(0, this.guessLoadCount());

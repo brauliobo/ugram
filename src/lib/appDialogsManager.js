@@ -5,7 +5,7 @@ import { horizontalMenuObjArgs } from '@components/horizontalMenu';
 import { formatDateAccordingToTodayNew } from '@helpers/date';
 import { IS_MOBILE_SAFARI } from '@environment/userAgent';
 import { logger, LogTypes } from '@lib/logger';
-import isMuted from '@appManagers/utils/notify/isMuted';
+import isNotifyMuted from '@appManagers/utils/notify/isMuted';
 import rootScope from '@lib/rootScope';
 import appImManager, { APP_TABS } from '@lib/appImManager';
 import Button from '@components/button';
@@ -92,7 +92,7 @@ import { renderUnreadOnlyBar } from '@components/sidebarLeft/unreadOnlyBar';
 import useChatListUnreadOnly from '@stores/chatListUnreadOnly';
 import {useHasFolders} from '@stores/foldersSidebar';
 import { useAppState } from '@stores/appState';
-import { BADGE_TRANSITION_TIME } from '@components/autonomousDialogList/constants';
+import {BADGE_TRANSITION_TIME, DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
 import { AutonomousDialogList } from '@components/autonomousDialogList/dialogs';
 import { setDialogTyping } from '@components/autonomousDialogList/base';
 import { ForumTab } from '@components/forumTab/forumTab';
@@ -158,17 +158,35 @@ function isRenderedSubtitleIntact(dom) {
         parts.length === childNodes.length &&
         parts.every((part, idx) => part === childNodes[idx]);
 }
+function normalizeNotifyPeerTypeSettings(settings, base) {
+    if(Array.isArray(settings)) {
+        const [notifyBroadcasts, notifyUsers, notifyChats] = settings;
+        return {
+            ...(base || {}),
+            ...(notifyBroadcasts ? {notifyBroadcasts} : {}),
+            ...(notifyUsers ? {notifyUsers} : {}),
+            ...(notifyChats ? {notifyChats} : {})
+        };
+    }
+    if(settings) {
+        return {
+            ...(base || {}),
+            ...settings
+        };
+    }
+    return base;
+}
 function getFolderTitleTextColor(active) {
     return active ? 'primary-color' : 'secondary-text-color';
 }
 const BADGE_SIZE = 22;
 const avatarSizeMap = {
-    bigger: 54,
+    bigger: DIALOG_LIST_AVATAR_SIZE,
     abitbigger: 42,
     small: 32
 };
 export class DialogElement extends Row {
-    constructor({ peerId, rippleEnabled = true, onlyFirstName = false, meAsSaved = true, avatarSize = 'bigger', autonomous, loadPromises, fromName, noIcons, threadId, monoforumParentPeerId, wrapOptions = {}, isMainList, withStories, controlled, dontSetActive, asAllChats, autoDeletePeriod, avatarElement, isBatch }) {
+    constructor({ peerId, rippleEnabled = true, onlyFirstName = false, meAsSaved = true, avatarSize = 'bigger', autonomous, loadPromises, fromName, noIcons, threadId, monoforumParentPeerId, wrapOptions = {}, isMainList, filterId, withStories, controlled, dontSetActive, asAllChats, autoDeletePeriod, avatarElement, isBatch }) {
         var _a;
         super({
             clickable: true,
@@ -182,6 +200,7 @@ export class DialogElement extends Row {
             asLink: true
         });
         this.isMainList = isMainList;
+        this.filterId = filterId;
         this.subtitleRight.remove();
         const wrapMiddleware = wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware;
         this.middlewareHelper = wrapMiddleware ? wrapOptions.middleware.create() : (controlled ? getMiddleware() : undefined);
@@ -372,11 +391,11 @@ export class DialogElement extends Row {
         });
     }
     createPinnedBadge() {
-        if (this.dom.pinnedBadge)
+        if(this.dom.pinnedBadge)
             return;
         const badge = this.dom.pinnedBadge = document.createElement('div');
-        badge.className = `dialog-subtitle-badge badge identity-circle badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`;
-        badge.append(Icon('chatspinned'));
+        badge.className = `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} dialog-subtitle-badge-pinned`;
+        badge.append(Icon('pinnedchat_filled'));
         this.dom.subtitleEl.append(badge);
     }
     createUnreadBadge() {
@@ -1401,7 +1420,7 @@ export class AppDialogsManager {
         }
         haveFilters && this.showFiltersPromise && (await wrapPromiseWithMiddleware(this.showFiltersPromise));
         this.managers.appNotificationsManager.getNotifyPeerTypeSettings().then((settings) => {
-            this.notifyPeerTypeSettings = settings;
+            this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
         }, noop);
         rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
             if(key && settings) {
@@ -2319,159 +2338,177 @@ export class AppDialogsManager {
         const { dom } = dialogElement;
         const { peerId } = dialog;
         const isSaved = isSavedDialog(dialog);
-        const { deferred: promise, middleware } = setPromiseMiddleware(dom, 'setLastMessagePromise');
-        const { draftMessage, lastMessage } = this.getLastMessageForDialog(dialog, _lastMessage);
-        const recentTopics = await middleware(this.getRecentForumTopicsForDialog(dialog));
-        const isCurrent = () => dom.setLastMessagePromise === promise;
-        if (!isCurrent()) {
-            return;
-        }
-        await this.setRecentForumTopics(dialogElement, recentTopics, middleware, isCurrent);
-        const isSearch = setUnread !== null && !setUnread;
-        // * do not uncomment `setUnread` - unsetTyping right after this call will interrupt setting unread badges
-        if ( /* setUnread */!isSearch) {
-            this.setUnreadMessagesN({ dialog, dialogElement, isBatch, setLastMessagePromise: promise });
-        }
-        const isRestricted = !!lastMessage && isMessageRestricted(lastMessage);
-        const isSensitive = !!lastMessage && isMessageSensitive(lastMessage);
-        const renderKey = this.getLastMessageRenderKey({
-            peerId,
-            isSaved,
-            lastMessage,
-            draftMessage,
-            highlightWord,
-            noForwardIcon,
-            subtitlePeerId,
-            isRestricted,
-            isSensitive,
-            recentTopicsKey: recentTopics === null || recentTopics === void 0 ? void 0 : recentTopics.key
-        });
-        // * the key is dropped for the whole render and only restored once the new
-        // * subtitle is in the DOM, so a render interrupted by the middleware can
-        // * never leave a stale key behind
-        const previousRenderParts = dom.lastMessageRenderParts;
-        const canSkipRender = dom.lastMessageRenderKey === renderKey &&
-            isRenderedSubtitleIntact(dom);
-        delete dom.lastMessageRenderKey;
-        delete dom.lastMessageRenderParts;
-        if (!lastMessage && !draftMessage && !subtitlePeerId /*  || (lastMessage._ === 'messageService' && !lastMessage.rReply) */) {
-            // * not guarded by the key: the placeholder also depends on the peer being a
-            // * botforum / community dialog, and rendering it costs a single element
-            const emptySubtitle = this.getEmptySubtitle(peerId, dom.listEl);
-            disposeTextHighlight(dom);
-            dom.lastMessageSpan.replaceChildren(...(emptySubtitle ? [emptySubtitle] : []));
-            dom.lastTimeSpan.replaceChildren();
-            delete dom.listEl.dataset.mid;
-            delete dom.listEl.dataset.searchQuery;
-            promise.resolve();
-            return;
-        }
-        // set it before content so won't have bug in appSearch
-        if (isSearch && setMessageId && lastMessage) {
-            dom.listEl.dataset.mid = '' + lastMessage.mid;
-            const replyTo = lastMessage.reply_to;
-            if ((_b = replyTo === null || replyTo === void 0 ? void 0 : replyTo.pFlags) === null || _b === void 0 ? void 0 : _b.forum_topic) {
-                dom.listEl.dataset.threadId = '' + getMessageThreadId(lastMessage);
+        const {deferred: promise, middleware} = setPromiseMiddleware(dom, 'setLastMessagePromise');
+        try {
+            const {draftMessage, lastMessage} = this.getLastMessageForDialog(dialog, _lastMessage);
+            const recentTopics = await middleware(this.getRecentForumTopicsForDialog(dialog));
+            const isCurrent = () => dom.setLastMessagePromise === promise;
+            if(!isCurrent()) {
+                return;
             }
-        }
-        // * the click on the row carries the query on to the chat, so the found text
-        // * lights up in the bubble too
-        if (highlightWord)
-            dom.listEl.dataset.searchQuery = highlightWord;
-        else
-            delete dom.listEl.dataset.searchQuery;
-        let renderedParts = canSkipRender ? previousRenderParts : undefined;
-        /* if(!dom.lastMessageSpan.classList.contains('user-typing')) */ if (!canSkipRender) {
-            let mediaContainer;
-            const mediaParts = [];
-            if (lastMessage && !draftMessage && !isRestricted) {
-                const media = getMediaFromMessage(lastMessage, true);
-                const videoTypes = new Set(['video', 'gif', 'round']);
-                if (media && (media._ === 'photo' || videoTypes.has(media.type)) && !((_c = ((lastMessage.media))) === null || _c === void 0 ? void 0 : _c.ttl_seconds)) {
-                    const spoiler = (_e = (_d = lastMessage.media) === null || _d === void 0 ? void 0 : _d.pFlags) === null || _e === void 0 ? void 0 : _e.spoiler;
-                    const size = choosePhotoSize(media, 20, 20);
-                    if (size._ !== 'photoSizeEmpty') {
-                        mediaContainer = document.createElement('div');
-                        mediaContainer.classList.add('dialog-subtitle-media');
-                        if (media.type === 'round') {
-                            mediaContainer.classList.add('is-round');
-                        }
-                        mediaParts.push(wrapPhoto({
-                            photo: media,
-                            message: lastMessage,
-                            container: mediaContainer,
-                            withoutPreloader: true,
-                            size
-                        }).then(() => {
-                            if (spoiler || isSensitive) {
-                                return wrapMediaSpoiler({
-                                    media: media,
-                                    width: 20,
-                                    height: 20,
-                                    multiply: 0.1,
-                                    middleware: this.stateMiddlewareHelper.get(),
-                                    animationGroup: 'none'
-                                }).then((el) => {
-                                    mediaContainer.append(el);
-                                    return mediaContainer;
-                                });
-                            }
-                            return mediaContainer;
-                        }));
-                        if (videoTypes.has(media.type)) {
-                            const playIcon = Icon('play', 'dialog-subtitle-media-play');
-                            mediaContainer.append(playIcon);
-                        }
-                    }
-                }
+            await this.setRecentForumTopics(dialogElement, recentTopics, middleware, isCurrent);
+            if(!isCurrent()) {
+                return;
             }
-            const withoutMediaType = !!mediaContainer && !!(lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.message);
-            const parts = await renderDialogSubtitleParts({
+            const isSearch = setUnread !== null && !setUnread;
+            // * do not uncomment `setUnread` - unsetTyping right after this call will interrupt setting unread badges
+            if( /* setUnread */!isSearch) {
+                this.setUnreadMessagesN({dialog, dialogElement, isBatch, setLastMessagePromise: promise});
+            }
+            const isRestricted = !!lastMessage && isMessageRestricted(lastMessage);
+            const isSensitive = !!lastMessage && isMessageSensitive(lastMessage);
+            const renderKey = this.getLastMessageRenderKey({
                 peerId,
                 isSaved,
                 lastMessage,
                 draftMessage,
+                highlightWord,
                 noForwardIcon,
-                mediaParts,
-                withoutMediaType,
-                prependPeerId: subtitlePeerId,
-                middleware,
-                messageRenderer: wrapMessageForReply,
-                peerTitleRenderer: wrapPeerTitle,
-                textColor: this.getTextColor(dom.listEl.classList.contains('active'))
+                subtitlePeerId,
+                isRestricted,
+                isSensitive,
+                recentTopicsKey: recentTopics === null || recentTopics === void 0 ? void 0 : recentTopics.key
             });
-            dom.lastMessageSpan.classList.add('dialog-subtitle-flex');
-            disposeTextHighlight(dom);
-            dom.lastMessageSpan.replaceChildren(...parts);
-            renderedParts = parts;
-            // * the last part is the message text itself (the ones before are the sender, the
-            // * draft label, media thumbs) — that is where the query was matched
-            if (highlightWord && lastMessage) {
-                dom.textHighlight = highlightText({
-                    container: parts[parts.length - 1],
-                    match: { type: 'search', query: highlightWord }
+            // * the key is dropped for the whole render and only restored once the new
+            // * subtitle is in the DOM, so a render interrupted by the middleware can
+            // * never leave a stale key behind
+            const previousRenderParts = dom.lastMessageRenderParts;
+            const canSkipRender = dom.lastMessageRenderKey === renderKey &&
+                isRenderedSubtitleIntact(dom);
+            delete dom.lastMessageRenderKey;
+            delete dom.lastMessageRenderParts;
+            if(!lastMessage && !draftMessage && !subtitlePeerId /*  || (lastMessage._ === 'messageService' && !lastMessage.rReply) */) {
+                // * not guarded by the key: the placeholder also depends on the peer being a
+                // * botforum / community dialog, and rendering it costs a single element
+                const emptySubtitle = this.getEmptySubtitle(peerId, dom.listEl);
+                disposeTextHighlight(dom);
+                dom.lastMessageSpan.replaceChildren(...(emptySubtitle ? [emptySubtitle] : []));
+                dom.lastTimeSpan.replaceChildren();
+                delete dom.listEl.dataset.mid;
+                delete dom.listEl.dataset.searchQuery;
+                promise.resolve();
+                return;
+            }
+            // set it before content so won't have bug in appSearch
+            if(isSearch && setMessageId && lastMessage) {
+                dom.listEl.dataset.mid = '' + lastMessage.mid;
+                const replyTo = lastMessage.reply_to;
+                if((_b = replyTo === null || replyTo === void 0 ? void 0 : replyTo.pFlags) === null || _b === void 0 ? void 0 : _b.forum_topic) {
+                    dom.listEl.dataset.threadId = '' + getMessageThreadId(lastMessage);
+                }
+            }
+            // * the click on the row carries the query on to the chat, so the found text
+            // * lights up in the bubble too
+            if(highlightWord)
+                dom.listEl.dataset.searchQuery = highlightWord;
+            else
+                delete dom.listEl.dataset.searchQuery;
+            let renderedParts = canSkipRender ? previousRenderParts : undefined;
+            /* if(!dom.lastMessageSpan.classList.contains('user-typing')) */ if(!canSkipRender) {
+                let mediaContainer;
+                const mediaParts = [];
+                if(lastMessage && !draftMessage && !isRestricted) {
+                    const media = getMediaFromMessage(lastMessage, true);
+                    const videoTypes = new Set(['video', 'gif', 'round']);
+                    if(media && (media._ === 'photo' || videoTypes.has(media.type)) && !((_c = ((lastMessage.media))) === null || _c === void 0 ? void 0 : _c.ttl_seconds)) {
+                        const spoiler = (_e = (_d = lastMessage.media) === null || _d === void 0 ? void 0 : _d.pFlags) === null || _e === void 0 ? void 0 : _e.spoiler;
+                        const size = choosePhotoSize(media, 20, 20);
+                        if(size._ !== 'photoSizeEmpty') {
+                            mediaContainer = document.createElement('div');
+                            mediaContainer.classList.add('dialog-subtitle-media');
+                            if(media.type === 'round') {
+                                mediaContainer.classList.add('is-round');
+                            }
+                            mediaParts.push(wrapPhoto({
+                                photo: media,
+                                message: lastMessage,
+                                container: mediaContainer,
+                                withoutPreloader: true,
+                                size
+                            }).then(() => {
+                                if(spoiler || isSensitive) {
+                                    return wrapMediaSpoiler({
+                                        media: media,
+                                        width: 20,
+                                        height: 20,
+                                        multiply: 0.1,
+                                        middleware: this.stateMiddlewareHelper.get(),
+                                        animationGroup: 'none'
+                                    }).then((el) => {
+                                        mediaContainer.append(el);
+                                        return mediaContainer;
+                                    });
+                                }
+                                return mediaContainer;
+                            }));
+                            if(videoTypes.has(media.type)) {
+                                const playIcon = Icon('play', 'dialog-subtitle-media-play');
+                                mediaContainer.append(playIcon);
+                            }
+                        }
+                    }
+                }
+                const withoutMediaType = !!mediaContainer && !!(lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.message);
+                const parts = await renderDialogSubtitleParts({
+                    peerId,
+                    isSaved,
+                    lastMessage,
+                    draftMessage,
+                    noForwardIcon,
+                    mediaParts,
+                    withoutMediaType,
+                    prependPeerId: subtitlePeerId,
+                    middleware,
+                    messageRenderer: wrapMessageForReply,
+                    peerTitleRenderer: wrapPeerTitle,
+                    textColor: this.getTextColor(dom.listEl.classList.contains('active'))
                 });
+                dom.lastMessageSpan.classList.add('dialog-subtitle-flex');
+                disposeTextHighlight(dom);
+                dom.lastMessageSpan.replaceChildren(...parts);
+                renderedParts = parts;
+                // * the last part is the message text itself (the ones before are the sender, the
+                // * draft label, media thumbs) — that is where the query was matched
+                if(highlightWord && lastMessage) {
+                    dom.textHighlight = highlightText({
+                        container: parts[parts.length - 1],
+                        match: {type: 'search', query: highlightWord}
+                    });
+                }
+            }
+            // * the label is relative to the current day, so it is refreshed even when
+            // * the subtitle itself was left alone
+            if(lastMessage || draftMessage /*  && lastMessage._ !== 'draftMessage' */) {
+                const date = draftMessage ? Math.max(draftMessage.date, (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.date) || 0) : lastMessage.date;
+                replaceContent(dom.lastTimeSpan, formatDateAccordingToTodayNew(new Date(date * 1000)));
+            }
+            else
+                dom.lastTimeSpan.textContent = '';
+            dom.lastMessageRenderKey = renderKey;
+            dom.lastMessageRenderParts = renderedParts;
+            promise.resolve();
+        }
+        catch(err) {
+            promise.reject(err);
+            throw err;
+        }
+        finally {
+            if(!promise.isFulfilled && !promise.isRejected) {
+                promise.resolve();
             }
         }
-        // * the label is relative to the current day, so it is refreshed even when
-        // * the subtitle itself was left alone
-        if (lastMessage || draftMessage /*  && lastMessage._ !== 'draftMessage' */) {
-            const date = draftMessage ? Math.max(draftMessage.date, (lastMessage === null || lastMessage === void 0 ? void 0 : lastMessage.date) || 0) : lastMessage.date;
-            replaceContent(dom.lastTimeSpan, formatDateAccordingToTodayNew(new Date(date * 1000)));
-        }
-        else
-            dom.lastTimeSpan.textContent = '';
-        dom.lastMessageRenderKey = renderKey;
-        dom.lastMessageRenderParts = renderedParts;
-        promise.resolve();
     }
     setUnreadMessagesN(options) {
-        return this.setUnreadMessages(options).catch(() => { });
+        return this.setUnreadMessages(options).catch((err) => {
+            if(err?.type !== 'MIDDLEWARE') {
+                this.log?.error('set unread messages error', err);
+            }
+        });
     }
-    async setUnreadMessages({ dialog, dialogElement, isBatch = false, setLastMessagePromise, forumUnreadCount: resolvedForumUnreadCount }) {
+    async setUnreadMessages({dialog, dialogElement, isBatch = false, setLastMessagePromise, forumUnreadCount: resolvedForumUnreadCount}) {
         var _b, _c, _d;
-        const { dom } = dialogElement;
-        if (!dom) {
+        const {dom} = dialogElement;
+        if(!dom) {
             // this.log.error('setUnreadMessages no dom!', dialog);
             return;
         }
@@ -2479,146 +2516,169 @@ export class AppDialogsManager {
         const isSaved = isSavedDialog(dialog);
         const isMonoforumThread = isMonoforumDialog(dialog);
         const isAllChats = !!((_d = (_c = (_b = dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.dom) === null || _b === void 0 ? void 0 : _b.listEl) === null || _c === void 0 ? void 0 : _c.dataset) === null || _d === void 0 ? void 0 : _d.isAllChats);
-        const { deferred, middleware } = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
-        const { peerId } = dialog;
-        const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
-        const notifySettings = dialog.notify_settings;
-        let localMuted;
-        if (!isTopic && notifySettings) {
-            if (notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
-                localMuted = isMuted(notifySettings);
+        const {deferred, middleware} = setPromiseMiddleware(dom, 'setUnreadMessagePromise');
+        try {
+            const {peerId} = dialog;
+            const shouldCheckForumUnread = peerId.isAnyChat() && !isTopic && apiManagerProxy.isForum(peerId) && !dialog.pFlags?.view_forum_as_messages;
+            const notifySettings = dialog.notify_settings;
+            let localMuted;
+            if(peerId === rootScope.myId) {
+                localMuted = false;
             }
-            else if (this.notifyPeerTypeSettings && !apiManagerProxy.getPeer(peerId)?.linked_community_id) {
-                const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
-                const typeSettings = this.notifyPeerTypeSettings[peerTypeKey];
-                if (typeSettings) {
-                    localMuted = isMuted(typeSettings);
+            else if(!isTopic && notifySettings) {
+                if(notifySettings.mute_until !== undefined || notifySettings.silent !== undefined) {
+                    localMuted = isNotifyMuted(notifySettings);
+                }
+                else if(this.notifyPeerTypeSettings && !apiManagerProxy.getPeer(peerId)?.linked_community_id) {
+                    const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (apiManagerProxy.isBroadcast(peerId) ? 'notifyBroadcasts' : 'notifyChats');
+                    const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
+                    const typeSettings = peerTypeSettings?.[peerTypeKey];
+                    if(typeSettings) {
+                        localMuted = isNotifyMuted(typeSettings);
+                    }
                 }
             }
-        }
-        const activeFilterId = dialogElement.isMainList ? FOLDER_ID_ALL : this.filterId;
-        const localPinned = isTopic || isSaved || REAL_FOLDERS.has(activeFilterId) ?
-            !!dialog.pFlags?.pinned :
-            (this.filtersRendered[activeFilterId]?.filter?.pinnedPeerIds ?
-                this.filtersRendered[activeFilterId].filter.pinnedPeerIds.includes(peerId) :
-                undefined);
-        const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
-        const promises = Promise.all([
-            localMuted !== undefined ?
-                localMuted :
-                this.managers.appNotificationsManager.isPeerLocalMuted({ peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined }),
-            !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
-            localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, activeFilterId),
-            localUnread,
-            shouldCheckForumUnread ? (() => {
-                if(resolvedForumUnreadCount !== undefined) {
-                    return resolvedForumUnreadCount;
+            const activeFilterId = dialogElement.filterId !== undefined ?
+                dialogElement.filterId :
+                (dialogElement.isMainList ? FOLDER_ID_ALL : this.filterId);
+            const renderedPinnedPeerIds = this.filtersRendered?.[activeFilterId]?.filter?.pinnedPeerIds;
+            const listPinnedPeerIds = this.xds?.[activeFilterId]?.filterPinnedPeerIds;
+            const localPinned = isTopic || isSaved || REAL_FOLDERS.has(activeFilterId) ?
+                !!dialog.pFlags?.pinned :
+                (renderedPinnedPeerIds ?
+                    renderedPinnedPeerIds.includes(peerId) :
+                    (listPinnedPeerIds instanceof Set && listPinnedPeerIds.size ?
+                        listPinnedPeerIds.has(peerId) :
+                        undefined));
+            const localUnread = !isSaved && Boolean(dialog.unread_count || dialog.pFlags?.unread_mark);
+            const promises = Promise.all([
+                localMuted !== undefined ?
+                    localMuted :
+                    this.managers.appNotificationsManager.isPeerLocalMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
+                !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
+                localPinned !== undefined ? localPinned : this.managers.dialogsStorage.isDialogPinned(peerId, activeFilterId),
+                localUnread,
+                shouldCheckForumUnread ? (() => {
+                    if(resolvedForumUnreadCount !== undefined) {
+                        return resolvedForumUnreadCount;
+                    }
+                    const topics = getForumTopics(peerId);
+                    const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
+                    void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then((fresh) => {
+                        if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
+                            return;
+                        }
+                        this.setUnreadMessagesN({dialog, dialogElement, forumUnreadCount: fresh});
+                    }).catch(noop);
+                    return localCount;
+                })() : undefined
+            ]);
+            let [isPeerMuted, m, isPinned, isDialogUnread, forumUnreadCount] = await middleware(promises);
+            const {count: unreadTopicsCount, hasUnmuted: hasUnmutedTopic} = forumUnreadCount || {};
+            const {draftMessage, lastMessage} = m || {};
+            let setStatusMessage;
+            if(!draftMessage && lastMessage && lastMessage.pFlags.out && lastMessage.peerId !== rootScope.myId) {
+                setStatusMessage = lastMessage;
+            }
+            const unreadCount = unreadTopicsCount !== null && unreadTopicsCount !== void 0 ? unreadTopicsCount : (isSaved ? 0 : dialog.unread_count);
+            if(unreadTopicsCount !== undefined) {
+                isDialogUnread = !!unreadCount;
+            }
+            if(isTopic && !isDialogUnread) {
+                isDialogUnread = !getServerMessageId(dialog.read_inbox_max_id);
+            }
+            if(isAllChats) {
+                isDialogUnread = false;
+            }
+            // dom.messageEl.classList.toggle('has-badge', hasBadge);
+            // * have to await all promises before modifying something
+            if(setLastMessagePromise) {
+                try {
+                    await middleware(setLastMessagePromise);
                 }
-                const topics = getForumTopics(peerId);
-                const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
-                void this.managers.dialogsStorage.getForumUnreadCount(peerId, true).then((fresh) => {
-                    if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
+                catch(err) {
+                    if(dom.setUnreadMessagePromise !== deferred) {
                         return;
                     }
-                    this.setUnreadMessagesN({dialog, dialogElement, forumUnreadCount: fresh});
-                }).catch(noop);
-                return localCount;
-            })() : undefined
-        ]);
-        let [isMuted, m, isPinned, isDialogUnread, forumUnreadCount] = await middleware(promises);
-        const { count: unreadTopicsCount, hasUnmuted: hasUnmutedTopic } = forumUnreadCount || {};
-        const { draftMessage, lastMessage } = m || {};
-        let setStatusMessage;
-        if (!draftMessage && lastMessage && lastMessage.pFlags.out && lastMessage.peerId !== rootScope.myId) {
-            setStatusMessage = lastMessage;
-        }
-        const unreadCount = unreadTopicsCount !== null && unreadTopicsCount !== void 0 ? unreadTopicsCount : (isSaved ? 0 : dialog.unread_count);
-        if (unreadTopicsCount !== undefined) {
-            isDialogUnread = !!unreadCount;
-        }
-        if (isTopic && !isDialogUnread) {
-            isDialogUnread = !getServerMessageId(dialog.read_inbox_max_id);
-        }
-        if (isAllChats) {
-            isDialogUnread = false;
-        }
-        // dom.messageEl.classList.toggle('has-badge', hasBadge);
-        // * have to await all promises before modifying something
-        if (setLastMessagePromise) {
-            try {
-                await middleware(setLastMessagePromise);
+                }
             }
-            catch (err) {
-                return;
+            const transitionDuration = isBatch ? 0 : BADGE_TRANSITION_TIME;
+            dom.listEl.classList.toggle('no-unmuted-topic', !isPeerMuted && hasUnmutedTopic !== undefined && !hasUnmutedTopic);
+            setSendingStatus(dom.statusSpan, isTopic && dialog.pFlags.closed ? 'premium_lock' : setStatusMessage, true);
+            // if(isTopic) {
+            //   dom.statusSpan.parentElement.classList.toggle('is-closed', !!dialog.pFlags.closed);
+            // }
+            const hasPinnedBadge = isPinned && !isMonoforumThread && !isAllChats;
+            const hasUnreadBadge = isDialogUnread;
+            const hasUnreadAvatarBadge = dialogElement.isMainList !== false &&
+                this.xd !== this.xds[FOLDER_ID_ARCHIVE] &&
+                !isTopic &&
+                !isMonoforumThread &&
+                !isAllChats &&
+                (!!this.forumTab || appSidebarLeft.isCollapsed()) &&
+                isDialogUnread;
+            // * `unreadCount` counts the unread topics for a forum, so the mention state
+            // * must be derived from it too — not from `dialog.unread_count`
+            const {isMention, hasMentionsBadge} = getDialogMentionBadgeState({
+                unreadCount,
+                unreadMessagesCount: dialog.unread_count,
+                unreadMentionsCount: isSaved || isMonoforumThread ? 0 : dialog.unread_mentions_count,
+                hasUnreadBadge
+            });
+            const hasReactionsBadge = isSaved ? false : !!dialog.unread_reactions_count;
+            const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
+            // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
+            // * where the row has nothing unread to show in its place
+            dialogElement.hasBotMainApp = peerId.isUser() && !!apiManagerProxy.getUser(peerId.toUserId())?.pFlags?.bot_has_main_app;
+            const hasBotAppButton = !!dialogElement.isMainList &&
+                dialogElement.hasBotMainApp &&
+                !hasUnreadBadge &&
+                !hasMentionsBadge &&
+                !hasReactionsBadge &&
+                !hasPollVotesBadge;
+            let unreadBadgeText;
+            if(hasUnreadBadge) {
+                // dom.unreadMessagesSpan.innerText = '' + (unreadCount ? formatNumber(unreadCount, 1) : ' ');
+                unreadBadgeText = isMention ? '@' : '' + (unreadCount ? formatNumber(unreadCount, 1) : ' ');
+            }
+            dialogElement.setBadgeState({
+                muted: isPeerMuted,
+                pinned: hasPinnedBadge,
+                unread: hasUnreadBadge,
+                unreadText: unreadBadgeText,
+                unreadMention: isMention,
+                unreadAvatar: hasUnreadAvatarBadge,
+                unreadAvatarText: unreadBadgeText || undefined,
+                mentions: hasMentionsBadge,
+                reactions: hasReactionsBadge,
+                pollVotes: hasPollVotesBadge,
+                botApp: hasBotAppButton,
+                transitionDuration
+            });
+            if(isTopic && dom.unreadBadge) {
+                const notVisited = isDialogUnread && unreadBadgeText === ' ';
+                dom.unreadBadge.classList.toggle('not-visited', notVisited);
+            }
+            // if(isPinned && !isUnread && !isMention) {
+            //   dom.unreadBadge.classList.add('badge-icon', 'dialog-pinned-icon');
+            //   dom.unreadBadge.replaceChildren(Icon('chatspinned'));
+            // } else if(dom.unreadBadge) {
+            //   dom.unreadBadge.classList.remove('badge-icon', 'dialog-pinned-icon');
+            //   if(!unreadBadgeText) {
+            //     dom.unreadBadge.replaceChildren();
+            //   }
+            // }
+            deferred.resolve();
+        }
+        catch(err) {
+            deferred.reject(err);
+            throw err;
+        }
+        finally {
+            if(!deferred.isFulfilled && !deferred.isRejected) {
+                deferred.resolve();
             }
         }
-        const transitionDuration = isBatch ? 0 : BADGE_TRANSITION_TIME;
-        dom.listEl.classList.toggle('no-unmuted-topic', !isMuted && hasUnmutedTopic !== undefined && !hasUnmutedTopic);
-        setSendingStatus(dom.statusSpan, isTopic && dialog.pFlags.closed ? 'premium_lock' : setStatusMessage, true);
-        // if(isTopic) {
-        //   dom.statusSpan.parentElement.classList.toggle('is-closed', !!dialog.pFlags.closed);
-        // }
-        const hasPinnedBadge = isPinned && !isMonoforumThread && !isAllChats;
-        const hasUnreadBadge = isDialogUnread;
-        const hasUnreadAvatarBadge = dialogElement.isMainList !== false &&
-            this.xd !== this.xds[FOLDER_ID_ARCHIVE] &&
-            !isTopic &&
-            !isMonoforumThread &&
-            !isAllChats &&
-            (!!this.forumTab || appSidebarLeft.isCollapsed()) &&
-            isDialogUnread;
-        // * `unreadCount` counts the unread topics for a forum, so the mention state
-        // * must be derived from it too — not from `dialog.unread_count`
-        const { isMention, hasMentionsBadge } = getDialogMentionBadgeState({
-            unreadCount,
-            unreadMessagesCount: dialog.unread_count,
-            unreadMentionsCount: isSaved || isMonoforumThread ? 0 : dialog.unread_mentions_count,
-            hasUnreadBadge
-        });
-        const hasReactionsBadge = isSaved ? false : !!dialog.unread_reactions_count;
-        const hasPollVotesBadge = isSaved || isMonoforumThread ? false : !!dialog.unread_poll_votes_count;
-        // * a bot's main mini app opens right from its row in the chat list, as in the official apps -
-        // * where the row has nothing unread to show in its place
-        dialogElement.hasBotMainApp = peerId.isUser() && !!apiManagerProxy.getUser(peerId.toUserId())?.pFlags?.bot_has_main_app;
-        const hasBotAppButton = !!dialogElement.isMainList &&
-            dialogElement.hasBotMainApp &&
-            !hasUnreadBadge &&
-            !hasMentionsBadge &&
-            !hasReactionsBadge &&
-            !hasPollVotesBadge;
-        let unreadBadgeText;
-        if (hasUnreadBadge) {
-            // dom.unreadMessagesSpan.innerText = '' + (unreadCount ? formatNumber(unreadCount, 1) : ' ');
-            unreadBadgeText = isMention ? '@' : '' + (unreadCount ? formatNumber(unreadCount, 1) : ' ');
-        }
-        dialogElement.setBadgeState({
-            muted: isMuted,
-            pinned: hasPinnedBadge,
-            unread: hasUnreadBadge,
-            unreadText: unreadBadgeText,
-            unreadMention: isMention,
-            unreadAvatar: hasUnreadAvatarBadge,
-            unreadAvatarText: unreadBadgeText || undefined,
-            mentions: hasMentionsBadge,
-            reactions: hasReactionsBadge,
-            pollVotes: hasPollVotesBadge,
-            botApp: hasBotAppButton,
-            transitionDuration
-        });
-        if (isTopic && dom.unreadBadge) {
-            const notVisited = isDialogUnread && unreadBadgeText === ' ';
-            dom.unreadBadge.classList.toggle('not-visited', notVisited);
-        }
-        // if(isPinned && !isUnread && !isMention) {
-        //   dom.unreadBadge.classList.add('badge-icon', 'dialog-pinned-icon');
-        //   dom.unreadBadge.replaceChildren(Icon('chatspinned'));
-        // } else if(dom.unreadBadge) {
-        //   dom.unreadBadge.classList.remove('badge-icon', 'dialog-pinned-icon');
-        //   if(!unreadBadgeText) {
-        //     dom.unreadBadge.replaceChildren();
-        //   }
-        // }
-        deferred.resolve();
     }
     async getDialog(dialog, { threadOrSavedId, monoforumParentPeerId } = {}) {
         if (typeof (dialog) !== 'object') {

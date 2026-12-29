@@ -1,7 +1,9 @@
 .popup {
   display: grid;
   gap: var(--ds-space-4);
-  min-width: min(var(--ds-size-512), 92vw);
+  width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  box-sizing: border-box;
   max-height: min(var(--ds-size-672), 90vh);
   padding: var(--ds-space-5);
   overflow: auto;

@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
       :controller="popupProps.folderTabs.controller"
       :target="popupProps.folderTabs.target"
     )
-  .popup-footer.popup-footer-abitlarger.popup-footer-floating.popup-forward-footer(v-if="popupProps.showFooter")
+  .popup-footer.popup-footer-abitlarger.popup-forward-footer(v-if="popupProps.showFooter")
     PickUserForwardFooter(
       v-if="hasForwardFooter()"
       :controller="popupProps.footer.controller"
@@ -408,7 +408,32 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-footer {
-    min-height: var(--ds-size-68);
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 0;
+    background: var(--surface-color);
+    transform: none;
+  }
+
+  .popup-forward-footer > .popup-footer-button.btn-primary {
+    width: calc(100% - var(--ds-space-6));
+    margin: var(--ds-space-2-5) var(--ds-space-3) var(--ds-space-3);
+  }
+
+  .popup-forward-footer-content {
+    padding: var(--ds-space-2-5) var(--ds-space-3) var(--ds-space-3);
+    border-top: var(--ds-border);
+
+    &.is-hidden {
+      display: none;
+    }
+  }
+
+  .popup-forward-footer-item {
+    position: static !important;
+    inset: auto;
+    width: 100%;
   }
 }
 

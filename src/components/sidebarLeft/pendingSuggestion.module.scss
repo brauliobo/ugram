@@ -31,6 +31,10 @@
   &.secondary {
     background-color: var(--light-filled-secondary-text-color) !important;
   }
+
+  &.hasClose {
+    padding-inline-end: var(--ds-space-10);
+  }
 }
 
 .collapsed {

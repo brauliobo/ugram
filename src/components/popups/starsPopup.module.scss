@@ -1,5 +1,7 @@
 .popup {
   width: min(var(--ds-size-520), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  box-sizing: border-box;
   max-height: calc(100vh - var(--ds-space-8));
   overflow: auto;
   padding: var(--ds-space-5);

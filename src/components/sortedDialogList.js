@@ -22,6 +22,7 @@ export default class SortedDialogList {
             'managers',
             'log',
             'indexKey',
+            'filterId',
             'virtualFilterId',
             'monoforumParentPeerId',
             'onListLengthChange'
@@ -136,6 +137,7 @@ export default class SortedDialogList {
             isBatch: true,
             threadId: (this.virtualFilterId && key !== this.virtualFilterId) || rootScope.myId === this.virtualFilterId ? key : undefined,
             isMainList: this.indexKey === 'index_0',
+            filterId: this.filterId,
             controlled: true,
             monoforumParentPeerId: key !== this.monoforumParentPeerId ? this.monoforumParentPeerId : undefined,
             asAllChats: this.getAsAllChats(key),

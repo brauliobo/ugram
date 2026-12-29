@@ -1,3 +1,4 @@
+import {DIALOG_LIST_AVATAR_SIZE, DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {getShellCssVariables} from './shellGeometry';
 
 export const DEFAULT_UGRAM_UX_PRESET_ID = 'swift';
@@ -64,8 +65,8 @@ export const UGRAM_UX_PRESETS = {
                 sidebarMode: 'split'
             },
             chatList: {
-                rowHeight: 72,
-                avatarSize: 48,
+                rowHeight: DIALOG_LIST_ROW_HEIGHT,
+                avatarSize: DIALOG_LIST_AVATAR_SIZE,
                 previewLines: 2,
                 pinnedSections: true
             },
@@ -94,8 +95,8 @@ export const UGRAM_UX_PRESETS = {
         },
         css: {
             ...getShellCssVariables(),
-            '--ugram-ux-chat-list-row-height': '68px',
-            '--ugram-ux-chat-list-avatar-size': '48px',
+            '--ugram-ux-chat-list-row-height': `${DIALOG_LIST_ROW_HEIGHT}px`,
+            '--ugram-ux-chat-list-avatar-size': `${DIALOG_LIST_AVATAR_SIZE}px`,
             '--ugram-ux-composer-min-height': '52px',
             '--ugram-ux-density-scale': '1',
             '--ugram-ux-menu-item-height': '44px',
@@ -124,8 +125,8 @@ export const UGRAM_UX_PRESETS = {
                 sidebarMode: 'wide'
             },
             chatList: {
-                rowHeight: 64,
-                avatarSize: 48,
+                rowHeight: DIALOG_LIST_ROW_HEIGHT,
+                avatarSize: DIALOG_LIST_AVATAR_SIZE,
                 previewLines: 2,
                 pinnedSections: true
             },
@@ -153,8 +154,8 @@ export const UGRAM_UX_PRESETS = {
             }
         },
         css: {
-            '--ugram-ux-chat-list-row-height': '64px',
-            '--ugram-ux-chat-list-avatar-size': '48px',
+            '--ugram-ux-chat-list-row-height': `${DIALOG_LIST_ROW_HEIGHT}px`,
+            '--ugram-ux-chat-list-avatar-size': `${DIALOG_LIST_AVATAR_SIZE}px`,
             '--ugram-ux-composer-min-height': '50px',
             '--ugram-ux-density-scale': '0.92',
             '--ugram-ux-menu-item-height': '42px',

@@ -200,7 +200,7 @@
       color: #3ba748;
       font-weight: var(--font-weight-bold);
       font-size: var(--type-body-size);
-      line-height: var(--ds-leading-display);
+      line-height: var(--ds-space-10);
       margin-top: var(--ds-space-2);
 
       @include animation-level(2) {

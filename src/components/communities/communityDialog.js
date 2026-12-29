@@ -1,3 +1,4 @@
+import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
 import createCommunityAvatarElement from '@components/communities/communityAvatarElement';
 import mountCommunityChildBadge from '@components/communities/communityChildBadge';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -9,7 +10,7 @@ import styles from '@components/communities/communityDialog.module.scss';
 
 export function createCommunityDialogListElement(manager, communityId) {
   const peerId = communityId.toPeerId(true);
-  const avatar = createCommunityAvatarElement(communityId, 54);
+  const avatar = createCommunityAvatarElement(communityId, DIALOG_LIST_AVATAR_SIZE);
   const dialogElement = manager.addDialogNew({
     peerId,
     avatarElement: avatar.element,

@@ -68,7 +68,7 @@ div.story-editor-popup(data-testid="story-editor-popup")
 </template>
 
 <style scoped>
-.story-editor-popup { display:grid; gap: var(--ds-space-4); min-width:min(var(--ds-size-480), 90vw); padding: var(--ds-space-5); color:var(--primary-text-color); }
+.story-editor-popup { display:grid; gap: var(--ds-space-4); width:min(var(--ds-size-480), calc(100vw - var(--ds-space-8))); max-width: 100%; box-sizing: border-box; padding: var(--ds-space-5); color:var(--primary-text-color); }
 .story-editor-header { display:flex; align-items:center; gap: var(--ds-space-3); }
 .story-editor-header h2 { flex:1; margin: 0; font-size: var(--ds-text-2xl); text-align:center; }
 .story-editor-form { display:grid; gap: var(--ds-space-4); }

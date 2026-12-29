@@ -74,7 +74,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 			}
 
 			.chat-info {
-				padding-inline-start: 0;
+				margin-inline-start: 0;
 			}
 		}
 	}
@@ -135,7 +135,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 
 	.chat-info {
 		flex: 1 1 auto;
-		padding-inline-start: var(--ds-space-12);
+		margin-inline-start: var(--ds-space-12);
+		padding-inline-start: 0;
     width: var(--ds-space-px); // * fix width
 
     &-button {

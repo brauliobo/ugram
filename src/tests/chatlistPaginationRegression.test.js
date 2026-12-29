@@ -161,6 +161,7 @@ describe('chatlist virtual pagination regression', () => {
     // Scroll to show slot index 21 (which is unpinned dialog index 20 when 1 pinned item precedes it)
     host.scrollTop = 1440;
     host.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(20);
 
     expect(requested.some(({idx, itemsLength}) => idx === 20 && itemsLength === 20)).toBe(true);
     list.dispose();

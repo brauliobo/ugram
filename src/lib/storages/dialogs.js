@@ -609,7 +609,7 @@ export default class DialogsStorage extends AppManager {
             isPinned = filter.pinnedPeerIds.indexOf(peerId) !== -1;
         }
         else {
-            isPinned = !!this.getDialogOnly(peerId).pFlags.pinned;
+            isPinned = !!this.getDialogOnly(peerId)?.pFlags?.pinned;
         }
         return isPinned;
     }

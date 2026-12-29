@@ -17,6 +17,8 @@
 }
 
 .gridItem {
+  min-width: 0;
+  overflow: hidden;
   padding: var(--ds-space-2-5);
   padding-top: var(--ds-space-3-5);
   gap: var(--ds-space-2-5);

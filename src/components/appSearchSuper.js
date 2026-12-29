@@ -1,3 +1,4 @@
+import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {getOverlayRoot} from '@helpers/appWindow';
 import appDialogsManager, {DIALOG_LIST_ELEMENT_TAG} from '@lib/appDialogsManager';
 import {logger} from '@lib/logger';
@@ -1723,7 +1724,7 @@ export default class AppSearchSuper {
                 log: this.log,
                 requestItemForIdx: xd.requestItemForIdx,
                 onListShrinked: xd.onListShrinked,
-                itemSize: 72,
+                itemSize: DIALOG_LIST_ROW_HEIGHT,
                 scrollable: this.scrollable,
                 indexKey: 'index_0',
                 virtualFilterId: rootScope.myId,

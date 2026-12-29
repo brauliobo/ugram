@@ -100,7 +100,19 @@ ul.chatlist {
     --row-subtitle-size: var(--ds-text-base);
     --row-subtitle-leading: var(--ds-leading-snug);
     --background: unset;
-    min-height: var(--ugram-ux-chat-list-row-height, var(--ds-size-68));
+    min-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+
+    &.chatlist-chat-bigger {
+      min-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+      padding-block: var(--ds-space-2);
+      padding-inline: var(--ds-space-2-5);
+
+      .row-media-bigger {
+        width: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;
+        height: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;
+        inset-inline-start: var(--ds-space-2-5) !important;
+      }
+    }
 
     .row-title {
       font-weight: var(--ds-weight-medium);
@@ -269,6 +281,12 @@ ul.chatlist {
         .primary-text,
         .danger {
           color: var(--on-primary-active-color) !important;
+        }
+
+        .dialog-subtitle-badge-pinned {
+          > .tgico {
+            opacity: 1;
+          }
         }
 
         .dialog-muted-icon {
@@ -611,8 +629,8 @@ ul.chatlist {
         --size: var(--ds-space-6-5);
         margin: 0;
         position: absolute;
-        right: calc(100% - var(--ds-size-68));
-        top: var(--ds-space-9-5);
+        right: calc(100% - var(--ds-space-15-5));
+        top: var(--ds-space-8);
         // border: 2px solid var(--surface-color);
         border: var(--ds-border-width-medium) solid var(--background, var(--surface-color));
         pointer-events: none;
@@ -641,13 +659,22 @@ ul.chatlist {
       }
 
       &-pinned {
-        .has-multiple-badges & {
-          margin-inline-start: calc(var(--ds-space-5) * -1);
-        }
-
+        --size: var(--ds-space-5);
+        font-size: var(--ds-space-5-5);
+        border: none;
+        border-radius: 0;
+        background: transparent;
         color: var(--chatlist-pinned-color);
         order: 4;
         z-index: 0;
+
+        > .tgico {
+          opacity: .65;
+        }
+
+        .has-multiple-badges & {
+          margin-inline-start: calc(var(--ds-space-5) * -1);
+        }
       }
 
       &-pollvote {
@@ -762,8 +789,8 @@ ul.chatlist {
 
   &-group-call-icon {
     position: absolute;
-    inset-inline-start: var(--ds-space-11);
-    top: var(--ds-space-11);
+    inset-inline-start: var(--ds-space-9-5);
+    top: var(--ds-space-9);
     border: var(--ds-border-surface);
     overflow: hidden;
     border-radius: 50%;

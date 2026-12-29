@@ -126,7 +126,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
 </template>
 
 <style scoped>
-.stars-revenue-popup { display:grid; gap: var(--ds-space-4); min-width:min(var(--ds-size-600), 92vw); max-height:min(var(--ds-size-672), 90vh); padding: var(--ds-space-5); overflow:auto; color:var(--primary-text-color); }
+.stars-revenue-popup { display:grid; gap: var(--ds-space-4); width:min(var(--ds-size-600), calc(100vw - var(--ds-space-8))); max-width: 100%; box-sizing: border-box; max-height:min(var(--ds-size-672), 90vh); padding: var(--ds-space-5); overflow:auto; color:var(--primary-text-color); }
 .stars-revenue-header { display:flex; align-items:center; gap: var(--ds-space-3); }
 .stars-revenue-header h2 { flex:1; margin: 0; text-align:center; }
 .stars-revenue-currency { border:0; border-radius: var(--ds-radius-xl); padding: var(--ds-space-1-5) var(--ds-space-3); color:var(--primary-color); background:var(--surface-color); cursor:pointer; }

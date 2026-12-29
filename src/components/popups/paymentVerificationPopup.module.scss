@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   width: min(var(--ds-size-512), calc(100vw - var(--ds-space-8)));
+  max-width: 100%;
+  box-sizing: border-box;
   height: min(var(--ds-size-640), calc(100vh - var(--ds-space-8)));
   overflow: hidden;
   padding: 0;

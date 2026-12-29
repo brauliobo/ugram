@@ -1,3 +1,4 @@
+import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import LoadingDialogSkeleton from '@components/loadingDialogSkeleton';
 import VerticalVirtualList from '@components/verticalVirtualList';
 import styles from '@components/deferredSortedVirtualList.module.scss';
@@ -28,7 +29,7 @@ export const createDeferredSortedVirtualList = (args) => {
     noAvatar,
     extraPaddingBottom = 8
   } = args;
-  const itemHeight = Number.isFinite(Number(itemSize)) && Number(itemSize) > 0 ? Number(itemSize) : 64;
+  const itemHeight = Number.isFinite(Number(itemSize)) && Number(itemSize) > 0 ? Number(itemSize) : DIALOG_LIST_ROW_HEIGHT;
   let items = [];
   let pinnedItems = [];
   let totalCount = 0;
@@ -103,7 +104,7 @@ export const createDeferredSortedVirtualList = (args) => {
     forceHostHeight: !wasAtLeastOnceFetched,
     animate: true,
     scrollableHost: scrollable,
-    thresholdPadding: 72 * 4,
+    thresholdPadding: itemHeight * 4,
     extraPaddingBottom,
     getItemRenderKey: ({idx}) => isItemRevealed(idx),
     onItemUnmount: (index, item, element) => {
