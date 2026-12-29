@@ -1,4 +1,5 @@
 import {APP_TITLE, sanitizeAppTitle} from '@config/app';
+import {getPlatformHost} from '@/ugram/platform';
 
 const PIP_TITLE_MAX_LENGTH = 120;
 
@@ -62,8 +63,14 @@ export function resolveVideoPipTitle({title, message, media, fallback = APP_TITL
   return fallback;
 }
 
+export function isNativePipSupported() {
+  const host = getPlatformHost();
+  return Boolean(host.isNative && host.pip?.supported);
+}
+
 export function isElectronPipSupported() {
-  return Boolean(typeof window !== 'undefined' && window.electronHelpers?.pip?.supported);
+  const host = getPlatformHost();
+  return Boolean(host.isNative && host.isDesktop && host.pip?.supported);
 }
 
 export function computeElectronPipSize(width, height) {

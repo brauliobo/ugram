@@ -1,3 +1,12 @@
+import {
+  PLATFORM_IDS,
+  getPlatformAutomation,
+  getPlatformBridge,
+  getPlatformHost,
+  getPlatformMultimodal,
+  getPlatformWindow
+} from '@/ugram/platform';
+
 export const BRIDGE_CHANNEL_NAME = 'ugram-multimodal-bridge';
 export const MAX_BRIDGE_HISTORY = 100;
 export const DEFAULT_DRAWER_WIDTH = 400;
@@ -46,51 +55,63 @@ export function getModeMeta(mode) {
   return MODE_MAP[mode] || MODE_MAP.telegram;
 }
 
-export function getSafeElectronHelpers() {
-  const helpers = typeof window !== 'undefined' ? window.electronHelpers : undefined;
-  if(
-    !helpers ||
-    typeof helpers !== 'object' ||
-    (typeof Node !== 'undefined' && helpers instanceof Node) ||
-    (typeof HTMLCollection !== 'undefined' && helpers instanceof HTMLCollection)
-  ) {
-    return null;
-  }
-  return helpers;
+export function getSafeElectronHelpers(win) {
+  const host = getPlatformHost(win);
+  return host.id === PLATFORM_IDS.ELECTRON ? (host.raw || null) : null;
 }
 
-export function getElectronMultimodalApi() {
-  const mm = getSafeElectronHelpers()?.multimodal;
+export function getPlatformMultimodalApi(win) {
+  const mm = getPlatformMultimodal(win);
   if(mm && typeof mm.switchMode === 'function' && typeof mm.getState === 'function') {
     return mm;
   }
   return null;
 }
 
-export function getElectronBridgeApi() {
-  const bridge = getSafeElectronHelpers()?.bridge;
+export function getElectronMultimodalApi(win) {
+  return getPlatformMultimodalApi(win);
+}
+
+export function getPlatformBridgeApi(win) {
+  const bridge = getPlatformBridge(win);
   if(bridge && typeof bridge.share === 'function' && typeof bridge.getHistory === 'function') {
     return bridge;
   }
   return null;
 }
 
-export function getElectronAutomationApi() {
-  const automation = getSafeElectronHelpers()?.automation;
+export function getElectronBridgeApi(win) {
+  return getPlatformBridgeApi(win);
+}
+
+export function getPlatformAutomationApi(win) {
+  const automation = getPlatformAutomation(win);
   if(automation && typeof automation.getState === 'function' && typeof automation.saveRule === 'function') {
     return automation;
   }
   return null;
 }
 
-export function getElectronWindowControls() {
-  const controls = getSafeElectronHelpers()?.windowControls;
-  return controls && typeof controls === 'object' ? controls : null;
+export function getElectronAutomationApi(win) {
+  return getPlatformAutomationApi(win);
 }
 
-export function isElectronEnvironment() {
-  const helpers = getSafeElectronHelpers();
-  return Boolean(getElectronMultimodalApi() || typeof helpers?.openExternal === 'function');
+export function getPlatformWindowControls(win) {
+  return getPlatformWindow(win);
+}
+
+export function getElectronWindowControls(win) {
+  return getPlatformWindowControls(win);
+}
+
+export function isNativeMultimodalHost(win) {
+  const host = getPlatformHost(win);
+  return Boolean(getPlatformMultimodalApi(win) || (host.isNative && host.capabilities.externalLinks));
+}
+
+export function isElectronEnvironment(win) {
+  const host = getPlatformHost(win);
+  return host.id === PLATFORM_IDS.ELECTRON && Boolean(getPlatformMultimodalApi(win) || host.capabilities.externalLinks);
 }
 
 export function clampBounds(rect) {

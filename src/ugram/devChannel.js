@@ -1,7 +1,5 @@
-import {
-  MULTIMODAL_MODES,
-  isElectronEnvironment
-} from '@/ugram/multimodal/constants';
+import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
+import {getPlatformId, isNativeDesktop} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
 
 const DEV_CHANNEL_STATE_KEY = Symbol.for('ugram.devChannel.state');
@@ -300,10 +298,12 @@ function clickImpl(selector) {
 function getStateImpl() {
   const mm = multimodalController.getState();
   const activeChatFull = getActiveChatSnapshot();
-  const isElectron = isElectronEnvironment();
+  const platform = getPlatformId();
+  const isElectron = isNativeDesktop();
 
   return {
     activeMode: mm.activeMode,
+    platform,
     isElectron,
     auth: getAuthSnapshot(),
     activeChat: {

@@ -6,6 +6,7 @@ import {APP_TITLE} from '@config/app';
 import {BRAND_LOGO_SVG_PATH} from '@config/brand';
 import mirrorDocumentStyles from '@helpers/dom/mirrorDocumentStyles';
 import {PIP_ICONS, createPipIconSvg} from '@lib/mediaPlayer/parts/pipTitle';
+import {getPlatformPip} from '@/ugram/platform';
 
 export function setupElectronPipSession(player, {pipWin, doc, pipTitle, activeRef}) {
   const disposeStyles = mirrorDocumentStyles(document, doc);
@@ -300,7 +301,7 @@ export function setupElectronPipSession(player, {pipWin, doc, pipTitle, activeRe
       if(closeViewer) {
         player.onPipClose?.();
       } else {
-        window.electronHelpers?.pip?.focusMainWindow?.();
+        getPlatformPip()?.focusMainWindow?.();
       }
     } else {
       player._inPip = false;

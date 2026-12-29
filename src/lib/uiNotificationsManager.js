@@ -36,6 +36,7 @@ import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockS
 import { useAppSettings } from '@stores/appSettings';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import appNavigationController from '@components/appNavigationController';
+import {getPlatformMultimodal} from '@/ugram/platform';
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = false;
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
 const STORY_REACTION_LOC_KEY = 'REACT_STORY';
@@ -62,7 +63,7 @@ function wrapUserName(user) {
     return wrapPlainText(name);
 }
 function focusTelegramWorkspace() {
-    const multimodal = typeof window !== 'undefined' ? window.electronHelpers?.multimodal : undefined;
+    const multimodal = getPlatformMultimodal();
     if(typeof multimodal?.focusWorkspace === 'function') {
         return Promise.resolve(multimodal.focusWorkspace('telegram')).catch(() => {});
     }

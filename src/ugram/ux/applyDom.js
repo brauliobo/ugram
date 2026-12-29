@@ -1,4 +1,4 @@
-import { getElectronHelpers } from '@helpers/electronHelpers';
+import {getPlatformShell} from '@/ugram/platform';
 import { DEFAULT_UGRAM_UX_PRESET_ID, UGRAM_UX_PRESETS } from './presets';
 import { UGRAM_UX_PRESET_IDS } from './types';
 const UGRAM_UX_CLASS_PREFIX = 'is-ugram-ux-';
@@ -23,7 +23,7 @@ export function getUgramUxPolicy(settings) {
     return getUgramUxPreset(settings).policy;
 }
 export function applyUgramUx(settings = {}, root) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _j;
     const preset = getUgramUxPreset(settings);
     const target = root !== null && root !== void 0 ? root : document.documentElement;
     const density = (_b = (_a = settings.ux) === null || _a === void 0 ? void 0 : _a.density) !== null && _b !== void 0 ? _b : preset.policy.shell.density;
@@ -39,7 +39,7 @@ export function applyUgramUx(settings = {}, root) {
     target.classList.add(`${UGRAM_UX_CLASS_PREFIX}motion-${motion}`);
     target.classList.toggle('ugram-ux-extras', !!((_e = settings.appearance) === null || _e === void 0 ? void 0 : _e.localVisualExtras));
     target.classList.toggle('ugram-ux-streamer', !!((_f = settings.appearance) === null || _f === void 0 ? void 0 : _f.streamerMode));
-    (_h = (_g = getElectronHelpers()) === null || _g === void 0 ? void 0 : _g.setContentProtection) === null || _h === void 0 ? void 0 : _h.call(_g, !!((_j = settings.appearance) === null || _j === void 0 ? void 0 : _j.streamerMode));
+    getPlatformShell()?.setContentProtection?.(!!((_j = settings.appearance) === null || _j === void 0 ? void 0 : _j.streamerMode));
     for (const name of UGRAM_UX_CSS_VARIABLE_NAMES) {
         target.style.removeProperty(name);
     }

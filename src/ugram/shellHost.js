@@ -3,7 +3,7 @@ import '@/scss/components/_primitives.scss';
 import '@/ugram/scss/multimodal.scss';
 import {mountVueRegion} from '@/vue';
 import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
-import {getElectronWindowControls} from '@/ugram/multimodal/constants';
+import {getPlatformWindow} from '@/ugram/platform';
 import multimodalController from '@/ugram/multimodal/controller';
 import {initMultiModalShell} from '@/ugram/multimodal/shellBar';
 import AccountPopoverHost from '@/ugram/multimodal/AccountPopoverHost.vue';
@@ -69,7 +69,7 @@ export function bootShellHost() {
   }
 
   document.documentElement.classList.add('is-ugram-shell-host');
-  if(getElectronWindowControls()?.isCustomWindow) {
+  if(getPlatformWindow()?.isCustomWindow) {
     document.documentElement.classList.add('is-ugram-electron-custom-shell');
   }
   applyThemeHint({applyPalette: true});

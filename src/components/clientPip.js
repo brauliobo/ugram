@@ -6,6 +6,7 @@ import {APP_TITLE, sanitizeAppTitle} from '@config/app';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import ClientPipPlaceholder from '@components/clientPipPlaceholder';
 import {logger} from '@lib/logger';
+import {getPlatformHost, getPlatformPip} from '@/ugram/platform';
 
 const log = logger('CLIENT-PIP');
 const APP_ROOT_ID = 'page-chats';
@@ -14,8 +15,14 @@ const PIP_WIDTH = 430;
 const PIP_HEIGHT = 760;
 let state;
 
-function isElectronPipSupported() {
-  return Boolean(typeof window !== 'undefined' && window.electronHelpers?.pip?.supported);
+export function isNativePipSupported() {
+  const host = getPlatformHost();
+  return Boolean(host.isNative && host.pip?.supported);
+}
+
+export function isElectronPipSupported() {
+  const host = getPlatformHost();
+  return Boolean(host.isNative && host.isDesktop && host.pip?.supported);
 }
 
 function createElectronClientPipBar(doc, onReturn) {
@@ -34,7 +41,7 @@ function createElectronClientPipBar(doc, onReturn) {
   backBtn.setAttribute('aria-label', `Back to ${APP_TITLE}`);
   backBtn.addEventListener('click', () => {
     onReturn?.();
-    window.electronHelpers?.pip?.focusMainWindow?.();
+    getPlatformPip()?.focusMainWindow?.();
   });
   const closeBtn = doc.createElement('button');
   closeBtn.type = 'button';
