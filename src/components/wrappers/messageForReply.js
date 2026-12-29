@@ -104,7 +104,7 @@ export default async function wrapMessageForReply(options) {
                     entities = [];
                 }
             let i = 1;
-            if ((!usingFullGrouped && !withoutMediaType) || !options.text || isSelfDestructingMedia) {
+            if ((!usingFullGrouped && !withoutMediaType) || (!withoutMediaType && !options.text) || isSelfDestructingMedia) {
                 const media = message.media;
                 switch (media === null || media === void 0 ? void 0 : media._) {
                     case 'messageMediaPhoto':

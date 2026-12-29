@@ -92,21 +92,27 @@ onBeforeUnmount(() => {
       )
     .simple-message-input-container
       .input-message-container.simple-message-input-inputs(ref="inputs")
-      button.btn-primary.btn-color-primary.simple-message-input-confirm(
-        ref="sendButton"
-        type="button"
-        :class="{'has-stars': !!snapshot.totalStars}"
-        :aria-label="i18n.t('Send')"
-        :disabled="snapshot.mode !== 'send'"
-        @click="controller.send()"
-      )
-        .simple-message-input-confirm-content
-          .simple-message-input-confirm-content-item
-            span.simple-message-input-confirm-inner(v-if="snapshot.totalStars")
-              DsIcon.star.simple-message-input-confirm-inner-star(name="star")
-              | {{ numberThousandSplitterForStars(String(snapshot.totalStars)) }}
-            DsIcon.logo.simple-message-input-confirm-icon(
-              v-if="!snapshot.totalStars"
-              name="send"
-            )
+      .popup-forward-send-actions
+        span.popup-forward-send-count(
+          v-if="snapshot.selectedCount > 0"
+          data-testid="forward-send-count"
+          :aria-label="String(snapshot.selectedCount)"
+        ) {{ snapshot.selectedCount }}
+        button.btn-primary.btn-color-primary.simple-message-input-confirm(
+          ref="sendButton"
+          type="button"
+          :class="{'has-stars': !!snapshot.totalStars}"
+          :aria-label="i18n.t('Send')"
+          :disabled="snapshot.mode !== 'send'"
+          @click="controller.send()"
+        )
+          .simple-message-input-confirm-content
+            .simple-message-input-confirm-content-item
+              span.simple-message-input-confirm-inner(v-if="snapshot.totalStars")
+                DsIcon.star.simple-message-input-confirm-inner-star(name="star")
+                | {{ numberThousandSplitterForStars(String(snapshot.totalStars)) }}
+              DsIcon.logo.simple-message-input-confirm-icon(
+                v-if="!snapshot.totalStars"
+                name="send"
+              )
 </template>

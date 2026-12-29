@@ -3,15 +3,14 @@ import isNotifyMuted from '@appManagers/utils/notify/isMuted';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import wrapPhoto from '@components/wrappers/photo';
 import appSidebarLeft from '@components/sidebarLeft';
 import replaceContent from '@helpers/dom/replaceContent';
 import highlightText from '@helpers/dom/textHighlight';
 import {setSendingStatus} from '@components/sendingStatus';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, NULL_PEER_ID, REAL_FOLDERS} from '@appManagers/constants';
 import mediaSizes from '@helpers/mediaSizes';
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import renderDialogSubtitleParts from '@components/wrappers/dialogSubtitle';
+import {buildDialogSubtitleMedia} from './dialogSubtitleMedia';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
@@ -28,7 +27,6 @@ import formatNumber from '@helpers/number/formatNumber';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import Icon from '@components/icon';
 import {isDialog, isForumTopic, isMonoforumDialog, isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
-import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import {BADGE_TRANSITION_TIME} from '@components/autonomousDialogList/constants';
 import {setDialogTyping} from '@components/autonomousDialogList/base';
 import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
@@ -129,6 +127,8 @@ export const dialogRenderingMethods = {
       message?.reply_to?._,
       media?.id,
       media?.type,
+      media?.thumbs?.length,
+      messageMedia?.video_cover?.id,
       messageMedia?.pFlags?.spoiler,
       messageMedia?.ttl_seconds,
       message?.message
@@ -161,34 +161,52 @@ export const dialogRenderingMethods = {
     if(dom.recentTopicsRenderKey === renderKey) {
       return;
     }
-    dom.recentTopicsRenderKey = renderKey;
-    dom.recentTopicsMiddlewareHelper?.clean();
-    dom.recentTopicsSpan?.remove();
-    dom.recentTopicsSpan = undefined;
-    dom.listEl.classList.remove('with-midtitle');
-    dialogElement.syncBadgeHost?.();
-    if(!recentTopics?.topics.length || !isCurrent()) {
+    if(!isCurrent()) {
       return;
     }
-    if(!dom.recentTopicsMiddlewareHelper) {
-      dom.recentTopicsMiddlewareHelper = dialogElement.middlewareHelper.get().create();
+    if(!recentTopics?.topics?.length) {
+      dom.recentTopicsRenderKey = renderKey;
+      dom.recentTopicsMiddlewareHelper?.destroy();
+      dom.recentTopicsMiddlewareHelper = undefined;
+      dom.recentTopicsSpan?.remove();
+      dom.recentTopicsSpan = undefined;
+      dom.listEl.classList.remove('with-midtitle');
+      dialogElement.syncBadgeHost?.();
+      return;
     }
-    const wrapMiddleware = dom.recentTopicsMiddlewareHelper.get();
-    const line = await renderRecentForumTopics({
-      topics: recentTopics.topics,
-      middleware,
-      wrapMiddleware
-    });
+    const nextMiddlewareHelper = dialogElement.middlewareHelper.get().create();
+    const wrapMiddleware = nextMiddlewareHelper.get();
+    let line;
+    try {
+      line = await renderRecentForumTopics({
+        topics: recentTopics.topics,
+        middleware,
+        wrapMiddleware
+      });
+    } catch(err) {
+      nextMiddlewareHelper.destroy();
+      throw err;
+    }
     if(!line || !isCurrent() || !wrapMiddleware()) {
+      nextMiddlewareHelper.destroy();
       return;
     }
     const midtitle = document.createElement('div');
     midtitle.className = 'row-midtitle dialog-recent-topics';
     midtitle.replaceChildren(...line.childNodes);
-    dialogElement.container.insertBefore(midtitle, dom.subtitleEl);
+    const previousSpan = dom.recentTopicsSpan;
+    const previousMiddlewareHelper = dom.recentTopicsMiddlewareHelper;
+    if(previousSpan && previousSpan.parentNode) {
+      previousSpan.replaceWith(midtitle);
+    } else {
+      dialogElement.container.insertBefore(midtitle, dom.subtitleEl);
+    }
     dom.recentTopicsSpan = midtitle;
+    dom.recentTopicsMiddlewareHelper = nextMiddlewareHelper;
+    dom.recentTopicsRenderKey = renderKey;
     dom.listEl.classList.add('with-midtitle');
     dialogElement.syncBadgeHost?.();
+    previousMiddlewareHelper?.destroy();
   },
 
   async setLastMessage({
@@ -279,50 +297,13 @@ export const dialogRenderingMethods = {
       }
       let renderedParts = canSkipRender ? previousRenderParts : undefined;
       if(!canSkipRender) {
-        let mediaContainer;
-        const mediaParts = [];
-        if(lastMessage && !draftMessage && !isRestricted) {
-          const media = getMediaFromMessage(lastMessage, true);
-          const videoTypes = new Set(['video', 'gif', 'round']);
-          if(media && (media._ === 'photo' || videoTypes.has(media.type)) && !lastMessage.media?.ttl_seconds) {
-            const spoiler = lastMessage.media?.pFlags?.spoiler;
-            const size = choosePhotoSize(media, 20, 20);
-            if(size._ !== 'photoSizeEmpty') {
-              mediaContainer = document.createElement('div');
-              mediaContainer.classList.add('dialog-subtitle-media');
-              if(media.type === 'round') {
-                mediaContainer.classList.add('is-round');
-              }
-              mediaParts.push(wrapPhoto({
-                photo: media,
-                message: lastMessage,
-                container: mediaContainer,
-                withoutPreloader: true,
-                size
-              }).then(() => {
-                if(spoiler || isSensitive) {
-                  return wrapMediaSpoiler({
-                    media: media,
-                    width: 20,
-                    height: 20,
-                    multiply: 0.1,
-                    middleware: this.stateMiddlewareHelper.get(),
-                    animationGroup: 'none'
-                  }).then((el) => {
-                    mediaContainer.append(el);
-                    return mediaContainer;
-                  });
-                }
-                return mediaContainer;
-              }));
-              if(videoTypes.has(media.type)) {
-                const playIcon = Icon('play', 'dialog-subtitle-media-play');
-                mediaContainer.append(playIcon);
-              }
-            }
-          }
-        }
-        const withoutMediaType = !!mediaContainer && !!lastMessage?.message;
+        const {mediaParts, withoutMediaType} = (lastMessage && !draftMessage && !isRestricted)
+          ? buildDialogSubtitleMedia({
+            lastMessage,
+            isSensitive,
+            middleware: this.stateMiddlewareHelper.get()
+          })
+          : {mediaParts: [], withoutMediaType: false};
         const parts = await renderDialogSubtitleParts({
           peerId,
           isSaved,

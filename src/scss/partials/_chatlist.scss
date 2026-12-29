@@ -322,6 +322,11 @@ ul.chatlist {
           color: var(--on-primary-active-color) !important;
         }
 
+        .dialog-subtitle-media.is-fallback {
+          background-color: var(--ds-white-20);
+          color: var(--on-primary-active-color);
+        }
+
         .avatar-stories-svg-circle {
           stroke: var(--on-primary-active-color) !important;
         }
@@ -822,9 +827,27 @@ ul.chatlist {
         border-radius: var(--ds-radius-round);
 
         .dialog-subtitle-media-play {
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
+          font-size: var(--type-caption-size);
+          line-height: var(--type-caption-leading);
         }
+      }
+
+      &.is-fallback {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--light-primary-color);
+        color: var(--primary-color);
+        vertical-align: middle;
+
+        &:before {
+          display: none;
+        }
+      }
+
+      &-icon {
+        font-size: var(--ds-text-xs);
+        line-height: 1;
       }
 
       &-play {

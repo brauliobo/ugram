@@ -78,6 +78,7 @@ export function createForwardFooterController(options) {
                 hasSelection: !!selectedPeerIds.length,
                 hasMessage: !!messageLength
             }),
+            selectedCount: selectedPeerIds.length,
             showForwardOptions,
             totalStars
         };
