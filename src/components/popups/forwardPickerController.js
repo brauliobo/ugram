@@ -26,7 +26,7 @@ function topicTitle(topic, fallback) {
 
 function normalizeSearchText(value) {
   return String(value || '')
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
@@ -300,8 +300,8 @@ export function createForwardPickerController(options) {
         await managers.appPeersManager.isMonoforum(peerId);
       activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
-        await managers.monoforumDialogsStorage.getDialogs({parentPeerId: peerId, limit: 50}) :
-        await managers.dialogsStorage.getDialogs({filterId: peerId, limit: 50, skipMigrated: true});
+        await managers.monoforumDialogsStorage.getDialogs({parentPeerId: peerId, limit: 100}) :
+        await managers.dialogsStorage.getDialogs({filterId: peerId, limit: 100, skipMigrated: true});
       if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
         return;
       }

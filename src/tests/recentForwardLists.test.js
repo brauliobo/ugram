@@ -598,6 +598,56 @@ describe('PickUserPopup runtime with 50 recipients and recent lists', () => {
 
     popup.hide();
   });
+
+  it('matches Unicode mathematical bold/italic and accented topic titles via NFKD normalization', async() => {
+    const storage = createMemoryStorage();
+    const origGetDialogs = rootScope.managers.dialogsStorage.getDialogs;
+    rootScope.managers.dialogsStorage.getDialogs = vi.fn(async(opts = {}) => {
+      if(opts.filterId === -5010) {
+        return {
+          dialogs: [
+            {id: 101, peerId: -5010, title: '𝑯𝒊𝒔𝒕ó𝒓𝒊𝒂 · 歴史'},
+            {id: 102, peerId: -5010, title: '𝑴𝒆𝒅𝒊𝒄𝒊𝒏𝒂 · 医学'},
+            {id: 103, peerId: -5010, title: '𝑴𝑬𝑫𝑰𝑻𝑨𝑹'}
+          ],
+          isEnd: true
+        };
+      }
+      return origGetDialogs(opts);
+    });
+
+    try {
+      const popup = showNativeSharingPickerPopup({
+        multiSelect: 'enabled',
+        peerType: ['dialogs'],
+        storage
+      });
+      await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+      await nextTick();
+
+      const popupEl = document.querySelector('[data-testid="forward-share-popup"]');
+      popupEl.querySelector('[data-testid="forward-recipient--5010"]').click();
+      await new Promise((resolveTimer) => setTimeout(resolveTimer, 30));
+      await nextTick();
+
+      const topicSearch = popupEl.querySelector('[data-testid="forward-topic-search"]');
+      topicSearch.value = 'medici';
+      topicSearch.dispatchEvent(new Event('input', {bubbles: true}));
+      await nextTick();
+
+      const topicList = popupEl.querySelector('[data-testid="forward-topic-list"]');
+      const separator = topicList.querySelector('[data-testid="forward-topic-search-recent-separator"]');
+      expect(separator).not.toBeNull();
+      const children = [...topicList.children];
+      const sepIdx = children.indexOf(separator);
+      const matchedIds = children.slice(0, sepIdx).map((el) => el.getAttribute('data-testid'));
+      expect(matchedIds).toEqual(['forward-topic-102']);
+
+      popup.hide();
+    } finally {
+      rootScope.managers.dialogsStorage.getDialogs = origGetDialogs;
+    }
+  });
 });
 
 describe('CSS module scoping guard', () => {
