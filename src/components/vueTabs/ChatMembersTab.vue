@@ -6,7 +6,12 @@ import {getIconContent} from '@components/icon';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
-import {createChatMembersController, getChatMemberActions} from '@components/vueTabs/chatMembersModel';
+import {
+  createChatMembersController,
+  formatChatMemberSubtitle,
+  getChatMemberActions,
+  getChatMemberRoleBadge
+} from '@components/vueTabs/chatMembersModel';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import {appImManager} from '@lib/appImManagerInstance';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
@@ -35,6 +40,8 @@ const canManageAdmins = ref(false);
 const participantsHidden = ref(false);
 const initialParticipantsHidden = ref(false);
 const isTogglingHidden = ref(false);
+const isBroadcast = ref(false);
+const isChannel = ref(false);
 const languageVersion = ref(0);
 const titleKey = ref();
 const managers = props.managers || props.tab.managers;
@@ -49,17 +56,30 @@ const controller = createChatMembersController({
 });
 let chat;
 
-function t(key) {
+function t(key, args) {
   languageVersion.value;
-  return i18n.t(key);
+  return i18n.t(key, args);
 }
 
 const selectorOptions = computed(() => ({
   channelPeerId: props.chatId.toPeerId(true),
   managers: selectorManagers,
   participantFilterResult: (participant) => !!participant,
-  peerTypes: ['channelParticipants']
+  peerTypes: isChannel.value ? ['channelParticipantsContacts', 'channelParticipants'] : ['channelParticipants']
 }));
+
+const sectionTitles = computed(() => (isChannel.value ? {
+  contacts: 'Contacts',
+  members: isBroadcast.value ? 'PeerInfo.Subscribers' : 'GroupMembers'
+} : undefined));
+
+function memberSubtitle(row) {
+  return formatChatMemberSubtitle(row?.participant, t);
+}
+
+function memberBadge(row) {
+  return getChatMemberRoleBadge(row?.participant, t);
+}
 
 function actions(row) {
   return getChatMemberActions({
@@ -125,6 +145,8 @@ async function initialize() {
     const state = await controller.load();
     if(!state || lifecycle.disposed) return;
     chat = state.chat;
+    isBroadcast.value = !!state.isBroadcast;
+    isChannel.value = chat?._ === 'channel';
     canAddMembers.value = state.canAddMembers;
     canHideMembers.value = state.canHideMembers;
     canChangePermissions.value = state.canChangePermissions;
@@ -168,10 +190,13 @@ onBeforeUnmount(() => {
     v-else-if="isReady"
     ref="selector"
     :actions="actions"
+    :badge="memberBadge"
     :controller-factory="selectorControllerFactory"
     :middleware="tab.middleware"
     :multi-select="false"
     :options="selectorOptions"
+    :section-titles="sectionTitles"
+    :subtitle="memberSubtitle"
     @action="onAction"
     @activate="(row) => openPeer(row.peerId)"
   )
@@ -200,10 +225,23 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+:global(.chat-members-container > .sidebar-content > .scrollable),
+:global(.chat-members-container > .sidebar-content > .scrollable > .vue-tab-host) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .chat-members-tab {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  min-height: min(72vh, var(--ds-size-720));
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .chat-members-hide-section {
@@ -244,7 +282,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: bp.$mobile-max) {
   .chat-members-tab {
-    min-height: calc(100vh - var(--ds-space-14));
+    height: 100%;
   }
 }
 </style>

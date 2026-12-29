@@ -85,6 +85,7 @@ const lang = {
     'EditPeer.RemovePhoto': 'Remove photo',
     'EditPeer.WelcomeMessage': 'Welcome Message',
     'EditPeer.AffiliatePrograms': 'Affiliate Programs',
+    'PeerInfo.JoinedAt': 'Joined %s',
     'EditContact.OriginalName': 'original name',
     'EditProfile.FirstNameLabel': 'Name',
     'EditProfile.BioLabel': 'Bio (optional)',

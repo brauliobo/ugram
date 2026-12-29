@@ -9,7 +9,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import '@helpers/peerIdPolyfill';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChatMembersController, getChatMemberActions, getChatMembersState } from '@components/vueTabs/chatMembersModel';
+import {
+    createChatMembersController,
+    formatChatMemberSubtitle,
+    getChatMemberActions,
+    getChatMemberRoleBadge,
+    getChatMembersState
+} from '@components/vueTabs/chatMembersModel';
 const chat = {
     _: 'chat',
     id: 42,
@@ -82,4 +88,20 @@ describe('chat members model', () => {
         expect(managers.appChatsManager.getChat).not.toHaveBeenCalled();
         expect(managers.appChatsManager.toggleParticipantsHidden).not.toHaveBeenCalled();
     }));
+
+    it('formats participant join dates and admin/creator badges', () => {
+        const t = (key, args) => {
+            if(key === 'PeerInfo.JoinedAt') return `Joined ${args[0]}`;
+            if(key === 'Creator') return 'Owner';
+            if(key === 'Admin') return 'Admin';
+            return key;
+        };
+        const joined = formatChatMemberSubtitle({_: 'channelParticipant', user_id: 1, date: 1789229947}, t);
+        expect(joined.startsWith('Joined ')).toBe(true);
+        expect(joined.length).toBeGreaterThan('Joined '.length);
+        expect(formatChatMemberSubtitle({_: 'channelParticipantCreator', user_id: 2}, t)).toBe('Owner');
+        expect(getChatMemberRoleBadge({_: 'channelParticipantCreator', user_id: 2}, t)).toBe('Owner');
+        expect(getChatMemberRoleBadge({_: 'channelParticipantAdmin', user_id: 3, rank: 'Mod'}, t)).toBe('Mod');
+        expect(getChatMemberRoleBadge({_: 'channelParticipant', user_id: 4}, t)).toBe('');
+    });
 });

@@ -104,6 +104,47 @@ describe('peer selector controller', () => {
     });
     await participants.loadMore();
     expect(participants.getSnapshot().rows[0]).toMatchObject({peerId: 7});
-    expect(source.appProfileManager.getParticipants).toHaveBeenCalledWith(expect.objectContaining({limit: 50, offset: 0}));
+    expect(source.appProfileManager.getParticipants).toHaveBeenCalledWith(expect.objectContaining({
+      filter: {_: 'channelParticipantsRecent'},
+      limit: 50,
+      offset: 0
+    }));
+  });
+
+  it('loads channel contacts first in a dedicated section, deduplicates them from subscribers, and uses search filter on query', async() => {
+    const source = managers();
+    source.appProfileManager.getParticipants
+      .mockResolvedValueOnce({
+        count: 2,
+        participants: [
+          {_: 'channelParticipant', user_id: 101, date: 1789229947},
+          {_: 'channelParticipantAdmin', user_id: 102, date: 1786318534}
+        ]
+      })
+      .mockResolvedValueOnce({
+        count: 3,
+        participants: [
+          {_: 'channelParticipant', user_id: 101, date: 1789229947},
+          {_: 'channelParticipant', user_id: 201, date: 1798407504}
+        ]
+      });
+    const selector = createPeerSelectorController({
+      channelPeerId: (-42).toPeerId(),
+      managers: source,
+      peerTypes: ['channelParticipantsContacts', 'channelParticipants']
+    });
+    await selector.loadMore();
+
+    expect(selector.getSnapshot().rows).toEqual([
+      {participant: {_: 'channelParticipant', user_id: 101, date: 1789229947}, peerId: 101, section: 'contacts'},
+      {participant: {_: 'channelParticipantAdmin', user_id: 102, date: 1786318534}, peerId: 102, section: 'contacts'},
+      {participant: {_: 'channelParticipant', user_id: 201, date: 1798407504}, peerId: 201, section: 'members'}
+    ]);
+    expect(source.appProfileManager.getParticipants).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      filter: {_: 'channelParticipantsContacts', q: ''}
+    }));
+    expect(source.appProfileManager.getParticipants).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      filter: {_: 'channelParticipantsRecent'}
+    }));
   });
 });

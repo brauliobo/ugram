@@ -1,6 +1,36 @@
 import hasRights from '@appManagers/utils/chats/hasRights';
 import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
-import { isParticipantAdmin, isParticipantCreator } from '@lib/appManagers/utils/chats/isParticipantAdmin';
+import {formatDate} from '@helpers/date';
+import {isParticipantAdmin, isParticipantCreator} from '@lib/appManagers/utils/chats/isParticipantAdmin';
+
+export function getChatMemberRoleBadge(participant, t) {
+    if(!participant) return '';
+    if(participant._ === 'channelParticipantCreator' || participant._ === 'chatParticipantCreator') {
+        return participant.rank || t('Creator');
+    }
+    if(participant._ === 'channelParticipantAdmin' || participant._ === 'chatParticipantAdmin') {
+        return participant.rank || t('Admin');
+    }
+    return '';
+}
+
+export function formatChatMemberSubtitle(participant, t) {
+    if(!participant) return '';
+    const date = participant.date;
+    if(typeof date === 'number' && Number.isFinite(date) && date > 0) {
+        const formatted = formatDate(new Date(date * 1000), {
+            withTime: true,
+            shortMonth: true
+        })?.textContent?.trim();
+        if(formatted) {
+            return t('PeerInfo.JoinedAt', [formatted]);
+        }
+    }
+    if(participant._ === 'channelParticipantCreator' || participant._ === 'chatParticipantCreator') {
+        return t('Creator');
+    }
+    return '';
+}
 export function getChatMemberActions(options) {
     const { canChangePermissions, canManageAdmins, chat, myId, participant, peerId } = options;
     const actions = [{ key: 'message', label: 'SendMessage' }];
@@ -37,6 +67,7 @@ export function getChatMembersState(chat, isBroadcast, channelFull, hiddenMember
         participantsHidden: !!((_a = channelFull === null || channelFull === void 0 ? void 0 : channelFull.pFlags) === null || _a === void 0 ? void 0 : _a.participants_hidden),
         canChangePermissions: !!rights.canChangePermissions,
         canManageAdmins: !!rights.canManageAdmins,
+        isBroadcast: !!isBroadcast,
         chat
     };
 }

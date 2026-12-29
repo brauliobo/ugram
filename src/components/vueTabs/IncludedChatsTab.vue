@@ -153,10 +153,23 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+:global(.included-chats-container > .sidebar-content > .scrollable),
+:global(.included-chats-container > .sidebar-content > .scrollable > .vue-tab-host) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .included-chats-tab {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  min-height: min(72vh, var(--ds-size-720));
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .included-chats-categories {

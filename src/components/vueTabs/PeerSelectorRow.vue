@@ -9,6 +9,7 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 const props = defineProps({
   actions: {type: Array, default: () => []},
+  badge: {type: String, required: false},
   checkboxSide: {type: String, default: 'left'},
   managers: {type: Object, required: false},
   middleware: {type: [Function, Object], required: true},
@@ -78,9 +79,11 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
       span.tgico.tgico-check(v-if="selected") {{ getIconContent('check') }}
     .row-media.row-media-abitbigger
       SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
-    .row-row
-      .row-title {{ title }}
-      .row-subtitle(v-if="role") {{ role }}
+    .peer-selector-copy
+      .peer-selector-title-row
+        .peer-selector-title {{ title }}
+        span.peer-selector-badge(v-if="badge") {{ badge }}
+      .peer-selector-subtitle(v-if="role") {{ role }}
     span.peer-selector-check(v-if="multiSelect && checkboxSide === 'right'" aria-hidden="true")
       span.tgico.tgico-check(v-if="selected") {{ getIconContent('check') }}
   button.btn-icon.peer-selector-more(
@@ -90,7 +93,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
     :aria-label="t('More')"
     @click="menuOpen = !menuOpen"
   )
-    span.tgico.tgico-more
+    span.tgico.tgico-more {{ getIconContent('more') }}
   .peer-selector-actions(v-if="menuOpen" role="menu")
     button.peer-selector-action(
       v-for="action in actions"
@@ -114,10 +117,55 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
   color: var(--primary-text-color);
   cursor: pointer;
   display: flex;
+  gap: var(--ds-space-3);
   min-height: var(--ds-space-15);
   padding-inline-end: var(--ds-space-12);
   text-align: start;
   width: 100%;
+}
+
+.peer-selector-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
+  min-width: 0;
+}
+
+.peer-selector-title-row {
+  align-items: center;
+  display: flex;
+  gap: var(--ds-space-2);
+  min-width: 0;
+}
+
+.peer-selector-title {
+  color: var(--primary-text-color);
+  flex: 1 1 auto;
+  font-size: var(--type-body-size, var(--ds-text-xl));
+  font-weight: var(--ds-weight-medium);
+  line-height: 1.3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peer-selector-badge {
+  color: var(--primary-color);
+  flex: 0 0 auto;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  white-space: nowrap;
+}
+
+.peer-selector-subtitle {
+  color: var(--secondary-text-color);
+  font-size: var(--type-secondary-size, var(--ds-text-md));
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .peer-selector-check {

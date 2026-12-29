@@ -9,6 +9,7 @@ import {createPeerSelectorController} from '@components/vueTabs/peerSelectorCont
 
 const props = defineProps({
   actions: {type: Function, required: false},
+  badge: {type: Function, required: false},
   checkboxSide: {type: String, default: 'left'},
   controllerFactory: {type: Function, required: false},
   emptyKey: {type: String, default: 'NoContacts'},
@@ -19,6 +20,7 @@ const props = defineProps({
   options: {type: Object, required: true},
   peersAdapter: {type: Object, required: false},
   placeholder: {type: String, default: 'SearchPlaceholder'},
+  sectionTitles: {type: Object, required: false},
   subtitle: {type: Function, required: false}
 });
 const emit = defineEmits(['action', 'activate', 'change', 'limit']);
@@ -37,6 +39,15 @@ const selected = computed(() => new Set(snapshot.value.selected));
 function t(key) {
   languageVersion.value;
   return i18n.t(key);
+}
+
+function getSectionHeaderKey(row, index) {
+  const section = row?.section;
+  if(!section || !props.sectionTitles?.[section]) return '';
+  if(index === 0 || snapshot.value.rows[index - 1]?.section !== section) {
+    return props.sectionTitles[section];
+  }
+  return '';
 }
 
 function onScroll() {
@@ -102,22 +113,26 @@ onBeforeUnmount(() => {
       span.peer-selector-extra-check(aria-hidden="true")
         span.tgico.tgico-check(v-if="selected.has(item.key)") {{ getIconContent('check') }}
   .peer-selector-scroll(ref="scroller" tabindex="0" @scroll.passive="onScroll")
-    PeerSelectorRow(
-      v-for="row in snapshot.rows"
-      :key="row.peerId"
-      :actions="actions?.(row) || []"
-      :checkbox-side="checkboxSide"
-      :middleware="middleware"
-      :managers="options.managers"
-      :multi-select="multiSelect"
-      :peers-adapter="peersAdapter"
-      :row="row"
-      :selected="selected.has(row.peerId)"
-      :subtitle="subtitle?.(row)"
-      @action="(key, selectedRow) => emit('action', key, selectedRow)"
-      @activate="emit('activate', row)"
-      @toggle="toggle"
-    )
+    template(v-for="(row, index) in snapshot.rows" :key="row.peerId")
+      .peer-selector-section-header(
+        v-if="getSectionHeaderKey(row, index)"
+        :data-testid="`peer-selector-section-${row.section}`"
+      ) {{ t(getSectionHeaderKey(row, index)) }}
+      PeerSelectorRow(
+        :actions="actions?.(row) || []"
+        :badge="badge?.(row)"
+        :checkbox-side="checkboxSide"
+        :middleware="middleware"
+        :managers="options.managers"
+        :multi-select="multiSelect"
+        :peers-adapter="peersAdapter"
+        :row="row"
+        :selected="selected.has(row.peerId)"
+        :subtitle="subtitle?.(row)"
+        @action="(key, selectedRow) => emit('action', key, selectedRow)"
+        @activate="emit('activate', row)"
+        @toggle="toggle"
+      )
     .peer-selector-state(v-if="snapshot.loading" role="status" data-testid="peer-selector-loading") {{ t('Loading') }}
     .peer-selector-state(v-else-if="snapshot.error" role="alert" data-testid="peer-selector-error")
       span {{ t('Error') }}
@@ -129,9 +144,11 @@ onBeforeUnmount(() => {
 @use 'responsive-breakpoints' as bp;
 .peer-selector {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
+  height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .peer-selector-search {
@@ -139,6 +156,7 @@ onBeforeUnmount(() => {
   background: var(--input-background-color);
   border-radius: var(--ds-radius-2xl);
   display: flex;
+  flex: 0 0 auto;
   margin: var(--ds-space-2) var(--ds-space-4);
   padding-inline: var(--ds-space-3-5);
 }
@@ -206,10 +224,25 @@ onBeforeUnmount(() => {
 }
 
 .peer-selector-scroll {
-  flex: 1 1 auto;
-  min-height: var(--ds-size-160);
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding-block-end: var(--ds-space-16);
+}
+
+.peer-selector-section-header {
+  color: var(--primary-color);
+  font-size: var(--ds-text-md);
+  font-weight: var(--ds-weight-semibold);
+  padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5);
+}
+
+.peer-selector-section-header:not(:first-child) {
+  border-block-start: var(--ds-border-divider);
+  margin-block-start: var(--ds-space-2);
+  padding-block-start: var(--ds-space-3-5);
 }
 
 .peer-selector-state {
@@ -221,10 +254,6 @@ onBeforeUnmount(() => {
 @media (max-width: bp.$mobile-max) {
   .peer-selector-search {
     margin-inline: var(--ds-space-2-5);
-  }
-
-  .peer-selector-scroll {
-    min-height: var(--ds-size-120);
   }
 }
 </style>

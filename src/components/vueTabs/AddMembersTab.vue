@@ -91,10 +91,23 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+:global(.add-members-container > .sidebar-content > .scrollable),
+:global(.add-members-container > .sidebar-content > .scrollable > .vue-tab-host) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .add-members-tab {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  min-height: min(70vh, var(--ds-size-720));
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .add-members-next {
@@ -106,7 +119,7 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
 
 @media (max-width: bp.$mobile-max) {
   .add-members-tab {
-    min-height: calc(100vh - var(--ds-space-14));
+    height: 100%;
   }
 }
 </style>

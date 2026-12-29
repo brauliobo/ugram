@@ -21,6 +21,7 @@ export function createPeerSelectorController(options) {
   let dialogsOffset = 0;
   let dialogsFolder = options.folderId || 0;
   let participantOffset = 0;
+  let contactsParticipantsOffset = 0;
   let sourceIndex = 0;
   let query = '';
   let loading = false;
@@ -107,19 +108,54 @@ export function createPeerSelectorController(options) {
     return page;
   }
 
+  async function loadParticipantsContacts(requestRevision) {
+    if(!options.channelPeerId) return {isEnd: true, rows: []};
+    try {
+      const result = await options.managers.appProfileManager.getParticipants({
+        filter: {_: 'channelParticipantsContacts', q: query},
+        id: options.channelPeerId.toChatId(),
+        limit: PAGE_SIZE,
+        offset: contactsParticipantsOffset
+      });
+      if(!isCurrent(requestRevision)) return;
+      const raw = result?.participants || [];
+      const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
+      contactsParticipantsOffset += raw.length;
+      return {
+        isEnd: contactsParticipantsOffset >= (result?.count ?? contactsParticipantsOffset) || raw.length < PAGE_SIZE,
+        rows: participants.map((participant) => ({
+          participant,
+          peerId: getParticipantPeerId(participant),
+          section: 'contacts'
+        }))
+      };
+    } catch{
+      return {isEnd: true, rows: []};
+    }
+  }
+
   async function loadParticipants(requestRevision) {
+    const defaultFilter = query ?
+      {_: 'channelParticipantsSearch', q: query} :
+      {_: 'channelParticipantsRecent'};
     const result = await options.managers.appProfileManager.getParticipants({
-      filter: options.participantFilter?.(query) || {_: 'channelParticipantsSearch', q: query},
+      filter: options.participantFilter?.(query) || defaultFilter,
       id: options.channelPeerId.toChatId(),
       limit: PAGE_SIZE,
       offset: participantOffset
     });
     if(!isCurrent(requestRevision)) return;
-    const participants = (result.participants || []).filter((participant) => options.participantFilterResult?.(participant) ?? true);
-    participantOffset += result.participants?.length || 0;
+    const raw = result.participants || [];
+    const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
+    participantOffset += raw.length;
+    const hasContactsSection = peerTypes.includes('channelParticipantsContacts');
     return {
-      isEnd: participantOffset >= (result.count ?? participantOffset) || (result.participants?.length || 0) < PAGE_SIZE,
-      rows: participants.map((participant) => ({participant, peerId: getParticipantPeerId(participant)}))
+      isEnd: participantOffset >= (result.count ?? participantOffset) || raw.length < PAGE_SIZE,
+      rows: participants.map((participant) => ({
+        participant,
+        peerId: getParticipantPeerId(participant),
+        ...(hasContactsSection ? {section: 'members'} : {})
+      }))
     };
   }
 
@@ -133,6 +169,7 @@ export function createPeerSelectorController(options) {
   async function loadSource(type, requestRevision) {
     if(type === 'contacts') return loadContacts(requestRevision);
     if(type === 'dialogs') return loadDialogs(requestRevision);
+    if(type === 'channelParticipantsContacts') return loadParticipantsContacts(requestRevision);
     if(type === 'channelParticipants') return loadParticipants(requestRevision);
     if(type === 'custom') return loadCustom(requestRevision);
     throw new Error(`Unsupported peer selector source: ${type}`);
@@ -145,16 +182,22 @@ export function createPeerSelectorController(options) {
     error = undefined;
     emit();
     try {
+      let addedCount = 0;
       while(isCurrent(requestRevision) && sourceIndex < peerTypes.length) {
-        const page = await loadSource(peerTypes[sourceIndex], requestRevision);
+        const currentSource = peerTypes[sourceIndex];
+        const page = await loadSource(currentSource, requestRevision);
         if(!isCurrent(requestRevision) || !page) return;
         for(const row of page.rows) {
           if(rowKeys.has(row.peerId)) continue;
           rowKeys.add(row.peerId);
           rows.push(row);
+          addedCount++;
         }
         if(!page.isEnd) break;
         sourceIndex++;
+        if(currentSource === 'channelParticipantsContacts' && addedCount < PAGE_SIZE) {
+          continue;
+        }
         if(page.rows.length) break;
       }
     } catch(nextError) {
@@ -175,6 +218,7 @@ export function createPeerSelectorController(options) {
     dialogsOffset = 0;
     dialogsFolder = options.folderId || 0;
     participantOffset = 0;
+    contactsParticipantsOffset = 0;
     sourceIndex = 0;
     rows.length = 0;
     rowKeys.clear();
