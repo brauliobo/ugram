@@ -7,7 +7,8 @@ import encodeEntities from '@helpers/string/encodeEntities';
 import encodeSpoiler from '@lib/richTextProcessor/encodeSpoiler';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
-import setExternalToAnchor, { getElectronHelpers } from '@helpers/electronHelpers';
+import setExternalToAnchor from '@helpers/electronHelpers';
+import {getPlatformHost} from '@/ugram/platform';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import EMOJI_VERSIONS_SUPPORTED from '@environment/emojiVersionsSupport';
 import { CLICK_EVENT_NAME } from '@helpers/dom/clickEvent';
@@ -486,8 +487,9 @@ export default function wrapRichText(text, options = {}) {
                     element.className = 'anchor-url';
                     element.href = url;
                     if (!currentContext) {
-                        // under Electron the link belongs to the system browser rather than the app window
-                        (getElectronHelpers() ? setExternalToAnchor : setBlankToAnchor)(element);
+                        // under native hosts (Electron, Android, iOS) the link belongs to the system browser
+                        const host = getPlatformHost();
+                        (host.isNative && host.capabilities.externalLinks ? setExternalToAnchor : setBlankToAnchor)(element);
                     }
                     if (onclick) {
                         element.setAttribute('onclick', onclick + '(this)');

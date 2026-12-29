@@ -119,6 +119,18 @@ export function getPlatformMediaTranscode(win) {
   return getPlatformHost(win).mediaTranscode;
 }
 
+export function openPlatformExternalUrl(url, win) {
+  return getPlatformShell(win).openExternal?.(url);
+}
+
+export function savePlatformFile(options, win) {
+  return getPlatformShell(win).saveFile?.(options);
+}
+
+export function copyPlatformText(text, win) {
+  return getPlatformShell(win).copyText?.(text);
+}
+
 export {
   DEFAULT_CAPABILITIES,
   PLATFORM_CAPABILITIES,

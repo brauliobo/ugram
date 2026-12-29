@@ -289,7 +289,7 @@ describe('tdesktop parity: YouTube & video webpage thumbnail play button and emb
     const openExternalBtn = popupEl.querySelector('.webpage-video-open-external');
     expect(openExternalBtn).not.toBeNull();
     simulateClickEvent(openExternalBtn);
-    expect(openSpy).toHaveBeenCalledWith(webPage.url, '_blank', 'noreferrer');
+    expect(openSpy).toHaveBeenCalledWith(webPage.url, '_blank', 'noopener,noreferrer');
 
     // 2. Pressing Escape closes the popup and immediately tears down the iframe
     window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
@@ -339,7 +339,7 @@ describe('tdesktop parity: YouTube & video webpage thumbnail play button and emb
     expect(info).not.toBeNull();
     expect(info.embedUrl).toBeNull();
     expect(playWebPageVideo(info)).toBeNull();
-    expect(openSpy).toHaveBeenCalledWith('https://example.com/videos/42', '_blank', 'noreferrer');
+    expect(openSpy).toHaveBeenCalledWith('https://example.com/videos/42', '_blank', 'noopener,noreferrer');
   });
 
   it('wires webpage video decoration & styles in bubbles.js and _chatBubble.scss', () => {

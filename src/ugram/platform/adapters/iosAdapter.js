@@ -1,4 +1,5 @@
 import {PLATFORM_IDS, createPlatformHost, isSafeHostObject} from '../contract';
+import {saveFileInBrowser} from './webAdapter';
 
 const iosRuntimeStates = new WeakMap();
 
@@ -170,7 +171,10 @@ export function createIosAdapter(win = typeof window !== 'undefined' ? window : 
       : (hasAsyncTransport ? (text) => invokeNative('shell.copyText', {text: String(text || '')}) : null),
     readText: typeof direct?.readText === 'function'
       ? () => direct.readText()
-      : (hasAsyncTransport ? () => invokeNative('shell.readText') : null)
+      : (hasAsyncTransport ? () => invokeNative('shell.readText') : null),
+    saveFile: typeof direct?.saveFile === 'function'
+      ? (options) => direct.saveFile(options)
+      : (options) => saveFileInBrowser(options, win)
   };
 
   const directBridge = isSafeHostObject(direct?.bridge) ? direct.bridge : null;

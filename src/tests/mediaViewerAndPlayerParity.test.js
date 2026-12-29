@@ -17,6 +17,12 @@ import contextMenuController from '@helpers/contextMenuController';
 import {simulateClickEvent} from '@helpers/dom/clickEvent';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import AppMediaViewerBase from '@components/mediaViewer/base';
+import {
+  saveCurrentMediaAs,
+  showCurrentMediaInFolder
+} from '@components/mediaViewer/base/zoomAndRotate';
+import appDownloadManager from '@lib/appDownloadManager';
+import downloadsRegistry from '@lib/downloadsRegistry';
 import VideoPlayer from '@lib/mediaPlayer';
 import {VIDEO_FRAME_STEP_SECONDS} from '@lib/mediaPlayer/parts/playerControls';
 import {
@@ -89,11 +95,13 @@ describe('Media Viewer flip transforms & right-click context menu', () => {
   beforeEach(() => {
     prevElectronHelpers = window.electronHelpers;
     delete window.electronHelpers;
+    downloadsRegistry.clear();
   });
 
   afterEach(() => {
     contextMenuController.close();
     window.electronHelpers = prevElectronHelpers;
+    downloadsRegistry.clear();
     document.body.innerHTML = '';
     vi.restoreAllMocks();
   });
@@ -242,6 +250,173 @@ describe('Media Viewer flip transforms & right-click context menu', () => {
     viewer.topbar.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: 10, clientY: 10}));
     await flushUi();
     expect(document.body.querySelector('.btn-menu.contextmenu.active')).toBeNull();
+  });
+
+  it('invokes native downloads.saveFileAs for Save As with photo/document bytes, caches target.filePath, and falls back when unavailable', async() => {
+    const {viewer, onDownloadClick} = createMockViewer();
+    const photoMedia = {
+      _: 'photo',
+      id: '98765',
+      sizes: [
+        {_: 'photoSize', type: 'm', w: 320, h: 240, size: 5000},
+        {_: 'photoSize', type: 'y', w: 1280, h: 960, size: 42000}
+      ]
+    };
+    viewer.target = {
+      element: viewer.content.media,
+      peerId: 1001,
+      mid: 42,
+      media: photoMedia
+    };
+
+    const photoBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x01, 0x02]);
+    const downloadSpy = vi.spyOn(appDownloadManager, 'downloadMedia').mockResolvedValue(
+      new Blob([photoBytes], {type: 'image/jpeg'})
+    );
+    const saveFileAs = vi.fn(async() => ({
+      ok: true,
+      canceled: false,
+      filePath: '/home/user/Pictures/saved_photo.jpg',
+      fileName: 'saved_photo.jpg',
+      size: photoBytes.length
+    }));
+    window.electronHelpers = {downloads: {saveFileAs}};
+
+    await saveCurrentMediaAs(viewer);
+
+    expect(downloadSpy).toHaveBeenCalledWith({
+      media: photoMedia,
+      thumb: photoMedia.sizes[1]
+    });
+    expect(saveFileAs).toHaveBeenCalledOnce();
+    const saveArg = saveFileAs.mock.calls[0][0];
+    expect(saveArg.fileName).toBe('photo_98765.jpg');
+    expect(saveArg.displayName).toBe('photo_98765.jpg');
+    expect(saveArg.mimeType).toBe('image/jpeg');
+    expect(Array.from(saveArg.data)).toEqual(Array.from(photoBytes));
+    expect(viewer.target.filePath).toBe('/home/user/Pictures/saved_photo.jpg');
+    expect(onDownloadClick).not.toHaveBeenCalled();
+
+    // Document media preserves explicit file_name and canceled Save As does not trigger fallback
+    const docBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    downloadSpy.mockResolvedValueOnce(new Blob([docBytes], {type: 'application/pdf'}));
+    saveFileAs.mockResolvedValueOnce({ok: false, canceled: true, filePath: null});
+    viewer.target = {
+      element: viewer.content.media,
+      media: {
+        _: 'document',
+        id: '333',
+        mime_type: 'application/pdf',
+        file_name: 'quarterly_report.pdf'
+      }
+    };
+
+    await saveCurrentMediaAs(viewer);
+    expect(saveFileAs).toHaveBeenCalledTimes(2);
+    expect(saveFileAs.mock.calls[1][0].fileName).toBe('quarterly_report.pdf');
+    expect(Array.from(saveFileAs.mock.calls[1][0].data)).toEqual(Array.from(docBytes));
+    expect(onDownloadClick).not.toHaveBeenCalled();
+
+    // Error response falls back to viewer.onDownloadClick
+    downloadSpy.mockResolvedValueOnce(new Blob([docBytes], {type: 'application/pdf'}));
+    saveFileAs.mockResolvedValueOnce({ok: false, canceled: false, error: 'Dialog failed'});
+    await saveCurrentMediaAs(viewer);
+    expect(onDownloadClick).toHaveBeenCalledOnce();
+
+    // Without saveFileAs helper (web mode), immediately delegates to viewer.onDownloadClick
+    delete window.electronHelpers;
+    await saveCurrentMediaAs(viewer);
+    expect(onDownloadClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('reveals existing filePath or history match in Show in Folder, and downloads via saveToDownloads when a Telegram photo is not yet on disk', async() => {
+    const {viewer} = createMockViewer();
+    const photoMedia = {
+      _: 'photo',
+      id: '7777',
+      sizes: [
+        {_: 'photoSize', type: 'x', w: 800, h: 600, size: 24000}
+      ]
+    };
+    const photoBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xdb]);
+    const downloadSpy = vi.spyOn(appDownloadManager, 'downloadMedia').mockResolvedValue(
+      new Blob([photoBytes], {type: 'image/jpeg'})
+    );
+
+    const showInFolder = vi.fn(async(filePath) => ({ok: true, filePath}));
+    const saveToDownloads = vi.fn(async({fileName}) => ({
+      ok: true,
+      filePath: `/home/user/Downloads/${fileName}`,
+      fileName,
+      size: photoBytes.length
+    }));
+    const getHistory = vi.fn(async() => []);
+    window.electronHelpers = {
+      downloads: {showInFolder, saveToDownloads, getHistory}
+    };
+
+    // Case 1: Telegram photo not yet on disk -> downloads, saves via saveToDownloads, reveals saved path
+    viewer.target = {
+      element: viewer.content.media,
+      peerId: 2002,
+      mid: 88,
+      media: photoMedia
+    };
+
+    const revealed = await showCurrentMediaInFolder(viewer);
+    expect(revealed).toBe(true);
+    expect(downloadSpy).toHaveBeenCalledWith({
+      media: photoMedia,
+      thumb: photoMedia.sizes[0]
+    });
+    expect(saveToDownloads).toHaveBeenCalledOnce();
+    expect(saveToDownloads.mock.calls[0][0]).toMatchObject({
+      fileName: 'photo_7777.jpg',
+      displayName: 'photo_7777.jpg',
+      mimeType: 'image/jpeg',
+      peerId: 2002,
+      mid: 88
+    });
+    expect(Array.from(saveToDownloads.mock.calls[0][0].data)).toEqual(Array.from(photoBytes));
+    expect(showInFolder).toHaveBeenCalledWith('/home/user/Downloads/photo_7777.jpg');
+    expect(viewer.target.filePath).toBe('/home/user/Downloads/photo_7777.jpg');
+
+    // Case 2: Subsequent call uses cached viewer.target.filePath directly without re-saving
+    showInFolder.mockClear();
+    saveToDownloads.mockClear();
+    await showCurrentMediaInFolder(viewer);
+    expect(saveToDownloads).not.toHaveBeenCalled();
+    expect(showInFolder).toHaveBeenCalledWith('/home/user/Downloads/photo_7777.jpg');
+
+    // Case 3: Fresh viewer target without filePath resolves existing file from native history match
+    delete viewer.target.filePath;
+    showInFolder.mockClear();
+    getHistory.mockResolvedValueOnce([{
+      id: 'hist-1',
+      fileName: 'photo_7777.jpg',
+      displayName: 'photo_7777.jpg',
+      filePath: '/home/user/Downloads/photo_7777.jpg',
+      peerId: 2002,
+      mid: 88,
+      status: 'completed'
+    }]);
+    await showCurrentMediaInFolder(viewer);
+    expect(saveToDownloads).not.toHaveBeenCalled();
+    expect(showInFolder).toHaveBeenCalledWith('/home/user/Downloads/photo_7777.jpg');
+    expect(viewer.target.filePath).toBe('/home/user/Downloads/photo_7777.jpg');
+
+    // Case 4: If cached filePath was deleted from disk (showInFolder returns ok:false), re-saves via saveToDownloads and reveals
+    showInFolder.mockReset();
+    showInFolder
+      .mockResolvedValueOnce({ok: false, filePath: '/home/user/Downloads/photo_7777.jpg', error: 'File not found'})
+      .mockResolvedValueOnce({ok: true, filePath: '/home/user/Downloads/photo_7777.jpg'});
+    saveToDownloads.mockClear();
+
+    const recovered = await showCurrentMediaInFolder(viewer);
+    expect(recovered).toBe(true);
+    expect(saveToDownloads).toHaveBeenCalledOnce();
+    expect(showInFolder).toHaveBeenCalledTimes(2);
+    expect(showInFolder).toHaveBeenLastCalledWith('/home/user/Downloads/photo_7777.jpg');
   });
 });
 

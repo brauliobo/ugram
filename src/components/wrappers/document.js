@@ -26,6 +26,7 @@ import wrapSenderToPeer from '@components/wrappers/senderToPeer';
 import wrapSentTime from '@components/wrappers/sentTime';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
+import {getPlatformShell} from '@/ugram/platform';
 rootScope.addEventListener('document_downloading', (docId) => {
     const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
     elements.forEach((element) => {
@@ -268,7 +269,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     download.then(() => {
                         setTimeout(async() => {
                             const url = (getCacheContext()).url;
-                            window.open(url);
+                            getPlatformShell().openExternal?.(url);
                         }, liteMode.isAvailable('animations') ? 250 : 0);
                     });
                 }

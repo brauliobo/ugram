@@ -37,7 +37,7 @@ import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockS
 import { useAppSettings } from '@stores/appSettings';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import appNavigationController from '@components/appNavigationController';
-import {getPlatformMultimodal} from '@/ugram/platform';
+import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = false;
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
 const STORY_REACTION_LOC_KEY = 'REACT_STORY';
@@ -457,7 +457,7 @@ export class UiNotificationsManager {
                     message: '' + (message.mid || ''),
                     thread: '' + (threadId || '')
                 });
-                window.open(url, '_blank');
+                getPlatformShell().openExternal?.(url);
             }
             else {
                 appImManager.setInnerPeer({ peerId, lastMsgId: message.mid, threadId });
@@ -508,7 +508,7 @@ export class UiNotificationsManager {
                 onclick: () => {
                     if (isDifferentAccount) {
                         const url = createAppURLForAccount(accountNumber, { p: '' + peerId, story: '1' });
-                        window.open(url, '_blank');
+                        getPlatformShell().openExternal?.(url);
                     }
                     else {
                         appImManager.openStoriesForPeer(peerId);
@@ -561,7 +561,7 @@ export class UiNotificationsManager {
                             story: '1',
                             story_id: '' + storyId
                         });
-                        window.open(url, '_blank');
+                        getPlatformShell().openExternal?.(url);
                     }
                     else {
                         appImManager.openStoriesForPeer(selfPeerId, storyId);

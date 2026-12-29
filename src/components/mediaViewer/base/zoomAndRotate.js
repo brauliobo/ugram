@@ -17,6 +17,10 @@ import {canWriteClipboardItem, writeClipboardItem} from '@helpers/clipboard';
 import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import {toastNew} from '@components/toast';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
+import appDownloadManager from '@lib/appDownloadManager';
+import downloadsRegistry from '@lib/downloadsRegistry';
+import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 import {getPlatformDownloads} from '@/ugram/platform';
 import {
   normalizeRotation,
@@ -394,20 +398,30 @@ export function resetFlip(viewer, noTransition = true) {
   viewer.updateVideoControlsLock();
 }
 
-export function getElectronDownloadsHelper() {
+function hasShowInFolderMethod(downloads) {
+  return !!downloads && (
+    typeof downloads.showInFolder === 'function' ||
+    typeof downloads.showItemInFolder === 'function' ||
+    typeof downloads.openFolder === 'function'
+  );
+}
+
+export function getPlatformDownloadsHelper() {
   const downloads = getPlatformDownloads();
   if(!downloads || typeof downloads !== 'object') {
     return undefined;
   }
   if(
-    typeof downloads.showInFolder === 'function' ||
-    typeof downloads.showItemInFolder === 'function' ||
-    typeof downloads.openFolder === 'function'
+    typeof downloads.saveFileAs === 'function' ||
+    typeof downloads.saveToDownloads === 'function' ||
+    hasShowInFolderMethod(downloads)
   ) {
     return downloads;
   }
   return undefined;
 }
+
+export {getPlatformDownloadsHelper as getElectronDownloadsHelper};
 
 function resolveTargetMedia(viewer) {
   const target = viewer.target;
@@ -426,6 +440,19 @@ function resolveTargetMedia(viewer) {
   return undefined;
 }
 
+function resolveExplicitMediaFileName(media) {
+  if(typeof media?.file_name === 'string' && media.file_name.trim()) {
+    return media.file_name.trim();
+  }
+  if(Array.isArray(media?.attributes)) {
+    const attr = media.attributes.find((item) => item?._ === 'documentAttributeFilename' && typeof item.file_name === 'string' && item.file_name.trim());
+    if(attr) {
+      return attr.file_name.trim();
+    }
+  }
+  return '';
+}
+
 function resolveMediaFilePathOrName(target, media) {
   if(target?.filePath) {
     return target.filePath;
@@ -433,37 +460,282 @@ function resolveMediaFilePathOrName(target, media) {
   if(target?.path) {
     return target.path;
   }
-  if(typeof media?.file_name === 'string' && media.file_name.trim()) {
-    return media.file_name;
+  return resolveExplicitMediaFileName(media);
+}
+
+function isAbsolutePath(filePath) {
+  if(typeof filePath !== 'string') {
+    return false;
   }
-  if(Array.isArray(media?.attributes)) {
-    const attr = media.attributes.find((item) => item?._ === 'documentAttributeFilename' && typeof item.file_name === 'string' && item.file_name.trim());
-    if(attr) {
-      return attr.file_name;
-    }
+  const trimmed = filePath.trim();
+  if(!trimmed) {
+    return false;
+  }
+  return trimmed.startsWith('/') ||
+    /^[a-zA-Z]:[\\/]/.test(trimmed) ||
+    trimmed.startsWith('\\\\');
+}
+
+function resolveDirectAbsolutePath(target) {
+  if(isAbsolutePath(target?.filePath)) {
+    return target.filePath.trim();
+  }
+  if(isAbsolutePath(target?.path)) {
+    return target.path.trim();
   }
   return '';
 }
 
-async function copyRenderedImageFallback(viewer) {
-  const source = viewer.content.mover?.querySelector('img, canvas');
+function resolvePhotoThumb(media) {
+  if(media?._ !== 'photo') {
+    return undefined;
+  }
+  const chosen = choosePhotoSize(media, 2560, 2560);
+  if(chosen && chosen._ !== 'photoSizeEmpty') {
+    return chosen;
+  }
+  const sizes = media.sizes || media.thumbs;
+  if(Array.isArray(sizes)) {
+    for(let i = sizes.length - 1; i >= 0; --i) {
+      const size = sizes[i];
+      if(size && size._ !== 'photoSizeEmpty') {
+        return size;
+      }
+    }
+  }
+  return undefined;
+}
+
+function resolveExtensionFromMimeType(mimeType) {
+  if(typeof mimeType !== 'string' || !mimeType.trim()) {
+    return '';
+  }
+  const normalized = mimeType.split(';')[0].trim().toLowerCase();
+  return MIME_TYPE_EXTENSION_MAP[normalized] || '';
+}
+
+function resolveMediaMimeType(viewer, media, blob) {
+  if(typeof blob?.type === 'string' && blob.type.trim()) {
+    return blob.type.trim();
+  }
+  if(typeof media?.mime_type === 'string' && media.mime_type.trim()) {
+    return media.mime_type.trim();
+  }
+  if(media?._ === 'photo') {
+    return 'image/jpeg';
+  }
+  const rendered = viewer.content?.mover?.querySelector('video, img, canvas');
+  if(rendered instanceof HTMLVideoElement) {
+    return 'video/mp4';
+  }
+  if(rendered instanceof HTMLImageElement || rendered instanceof HTMLCanvasElement) {
+    return 'image/png';
+  }
+  return '';
+}
+
+function buildMediaFileName(media, mimeType) {
+  const explicit = resolveExplicitMediaFileName(media);
+  if(explicit) {
+    return explicit;
+  }
+  const ext = resolveExtensionFromMimeType(mimeType);
+  const mediaId = media?.id !== undefined && media?.id !== null && String(media.id).trim()
+    ? String(media.id).trim()
+    : '';
+  if(media?._ === 'photo') {
+    return `photo_${mediaId || Date.now()}.${ext || 'jpg'}`;
+  }
+  if(mimeType.startsWith('video/')) {
+    return `video_${mediaId || Date.now()}.${ext || 'mp4'}`;
+  }
+  return `media_${mediaId || Date.now()}${ext ? `.${ext}` : ''}`;
+}
+
+async function renderedElementToPngBlob(viewer) {
+  const source = viewer.content?.mover?.querySelector('img, canvas');
   if(!source) {
-    return;
+    return null;
+  }
+  if(source instanceof HTMLCanvasElement) {
+    return await canvasToBlob(source, 'image/png');
   }
   const canvas = document.createElement('canvas');
   const width = source instanceof HTMLImageElement ? (source.naturalWidth || source.width) : source.width;
   const height = source instanceof HTMLImageElement ? (source.naturalHeight || source.height) : source.height;
   if(!width || !height) {
-    return;
+    return null;
   }
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if(!ctx) {
-    return;
+    return null;
   }
   ctx.drawImage(source, 0, 0, width, height);
-  const blob = await canvasToBlob(canvas, 'image/png');
+  return await canvasToBlob(canvas, 'image/png');
+}
+
+async function resolveMediaBlobFromDom(viewer) {
+  const mediaEl = viewer.content?.mover?.querySelector('img, video');
+  const src = mediaEl?.currentSrc || mediaEl?.getAttribute?.('src') || mediaEl?.src;
+  if(typeof src === 'string' && src.trim() && typeof fetch === 'function') {
+    try {
+      const response = await fetch(src);
+      if(response?.ok) {
+        const blob = await response.blob();
+        if(blob && blob.size > 0) {
+          return blob;
+        }
+      }
+    } catch{}
+  }
+  try {
+    return await renderedElementToPngBlob(viewer);
+  } catch{
+    return null;
+  }
+}
+
+async function blobToUint8Array(blob) {
+  if(!blob) {
+    return null;
+  }
+  if(blob instanceof Uint8Array) {
+    return blob;
+  }
+  if(typeof blob.arrayBuffer === 'function') {
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  if(typeof Response === 'function') {
+    return new Uint8Array(await new Response(blob).arrayBuffer());
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result));
+    reader.onerror = () => reject(reader.error || new Error('Failed to read blob'));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+async function resolveMediaBlobAndName(viewer) {
+  const media = resolveTargetMedia(viewer);
+  let blob = null;
+
+  if(media && typeof appDownloadManager?.downloadMedia === 'function') {
+    const thumb = resolvePhotoThumb(media);
+    try {
+      const downloaded = await appDownloadManager.downloadMedia({
+        media,
+        ...(thumb ? {thumb} : {})
+      });
+      if(downloaded instanceof Blob || (downloaded && typeof downloaded.arrayBuffer === 'function')) {
+        blob = downloaded;
+      }
+    } catch{}
+  }
+
+  if(!blob) {
+    blob = await resolveMediaBlobFromDom(viewer);
+  }
+
+  const mimeType = resolveMediaMimeType(viewer, media, blob);
+  const fileName = buildMediaFileName(media, mimeType);
+  return {blob, fileName, mimeType, media};
+}
+
+function isCompletedHistoryEntry(entry) {
+  if(!entry || !isAbsolutePath(entry.filePath)) {
+    return false;
+  }
+  if(entry.status && entry.status !== 'completed') {
+    return false;
+  }
+  if(entry.state && entry.state !== 'completed') {
+    return false;
+  }
+  return true;
+}
+
+function findMatchingEntryFilePath(entries, target, media) {
+  if(!Array.isArray(entries) || !entries.length) {
+    return '';
+  }
+  const hasPeerMid = target?.peerId !== undefined && target?.mid !== undefined;
+  const targetPeerId = hasPeerMid ? String(target.peerId) : '';
+  const targetMid = hasPeerMid ? Number(target.mid) : NaN;
+
+  if(hasPeerMid && Number.isFinite(targetMid)) {
+    const peerMatch = entries.find((entry) =>
+      isCompletedHistoryEntry(entry) &&
+      entry.peerId !== undefined &&
+      entry.mid !== undefined &&
+      String(entry.peerId) === targetPeerId &&
+      Number(entry.mid) === targetMid
+    );
+    if(peerMatch) {
+      return peerMatch.filePath.trim();
+    }
+  }
+
+  const candidateNames = new Set();
+  const explicitName = resolveExplicitMediaFileName(media);
+  if(explicitName) {
+    candidateNames.add(explicitName);
+  }
+  if(media?._ === 'photo' && media.id !== undefined && media.id !== null) {
+    candidateNames.add(`photo_${String(media.id).trim()}.jpg`);
+  }
+  if(!candidateNames.size) {
+    return '';
+  }
+
+  const nameMatch = entries.find((entry) =>
+    isCompletedHistoryEntry(entry) && (
+      candidateNames.has(entry.displayName?.trim?.() || '') ||
+      candidateNames.has(entry.fileName?.trim?.() || '')
+    )
+  );
+  return nameMatch ? nameMatch.filePath.trim() : '';
+}
+
+function findRegisteredFilePath(target, media) {
+  const items = typeof downloadsRegistry?.getItems === 'function'
+    ? downloadsRegistry.getItems()
+    : downloadsRegistry?.getSnapshot?.()?.items;
+  return findMatchingEntryFilePath(items, target, media);
+}
+
+async function findHistoryFilePath(downloads, target, media) {
+  if(typeof downloads?.getHistory !== 'function') {
+    return '';
+  }
+  try {
+    const history = await downloads.getHistory();
+    return findMatchingEntryFilePath(history, target, media);
+  } catch{
+    return '';
+  }
+}
+
+function invokeShowInFolder(downloads, targetPath) {
+  if(typeof downloads.showInFolder === 'function') {
+    return downloads.showInFolder(targetPath);
+  }
+  if(typeof downloads.showItemInFolder === 'function') {
+    return downloads.showItemInFolder(targetPath);
+  }
+  if(typeof downloads.openFolder === 'function') {
+    return downloads.openFolder(targetPath);
+  }
+  return {ok: false, error: 'Show in folder unavailable'};
+}
+
+async function copyRenderedImageFallback(viewer) {
+  const blob = await renderedElementToPngBlob(viewer);
+  if(!blob) {
+    return;
+  }
   await writeClipboardItem({'image/png': blob});
 }
 
@@ -497,21 +769,110 @@ export function copyCurrentImage(viewer, e) {
   });
 }
 
-export function showCurrentMediaInFolder(viewer) {
-  const downloads = getElectronDownloadsHelper();
-  if(!downloads) {
+export async function saveCurrentMediaAs(viewer, e) {
+  const downloads = getPlatformDownloadsHelper();
+  if(typeof downloads?.saveFileAs !== 'function') {
+    viewer.onDownloadClick?.(e);
+    return undefined;
+  }
+
+  try {
+    const {blob, fileName, mimeType} = await resolveMediaBlobAndName(viewer);
+    if(!blob) {
+      viewer.onDownloadClick?.(e);
+      return undefined;
+    }
+
+    const data = await blobToUint8Array(blob);
+    const res = await downloads.saveFileAs({
+      fileName,
+      displayName: fileName,
+      mimeType,
+      data,
+      ...(viewer.target?.peerId !== undefined ? {peerId: viewer.target.peerId} : {}),
+      ...(viewer.target?.mid !== undefined ? {mid: viewer.target.mid} : {})
+    });
+
+    if(res?.ok && res.filePath) {
+      if(viewer.target) {
+        viewer.target.filePath = res.filePath;
+      }
+      return res;
+    }
+    if(res?.canceled && !res?.error) {
+      return res;
+    }
+    if(res?.ok === false) {
+      viewer.onDownloadClick?.(e);
+    }
+    return res;
+  } catch{
+    viewer.onDownloadClick?.(e);
+    return undefined;
+  }
+}
+
+export async function showCurrentMediaInFolder(viewer) {
+  const downloads = getPlatformDownloadsHelper();
+  if(!hasShowInFolderMethod(downloads)) {
     return false;
   }
+
   const media = resolveTargetMedia(viewer);
-  const targetPath = resolveMediaFilePathOrName(viewer.target, media);
-  if(typeof downloads.showInFolder === 'function') {
-    downloads.showInFolder(targetPath);
-  } else if(typeof downloads.showItemInFolder === 'function') {
-    downloads.showItemInFolder(targetPath);
-  } else if(typeof downloads.openFolder === 'function') {
-    downloads.openFolder(targetPath);
+  const existingPath = resolveDirectAbsolutePath(viewer.target) ||
+    findRegisteredFilePath(viewer.target, media) ||
+    await findHistoryFilePath(downloads, viewer.target, media);
+
+  if(existingPath) {
+    try {
+      const res = await invokeShowInFolder(downloads, existingPath);
+      if(res?.ok !== false) {
+        if(viewer.target) {
+          viewer.target.filePath = existingPath;
+        }
+        return true;
+      }
+    } catch{}
+    if(viewer.target?.filePath === existingPath) {
+      delete viewer.target.filePath;
+    }
   }
-  return true;
+
+  if(typeof downloads.saveToDownloads === 'function') {
+    try {
+      const {blob, fileName, mimeType} = await resolveMediaBlobAndName(viewer);
+      if(!blob) {
+        return false;
+      }
+      const data = await blobToUint8Array(blob);
+      const saved = await downloads.saveToDownloads({
+        fileName,
+        displayName: fileName,
+        mimeType,
+        data,
+        ...(viewer.target?.peerId !== undefined ? {peerId: viewer.target.peerId} : {}),
+        ...(viewer.target?.mid !== undefined ? {mid: viewer.target.mid} : {})
+      });
+      if(saved?.ok !== false && saved?.filePath) {
+        if(viewer.target) {
+          viewer.target.filePath = saved.filePath;
+        }
+        const revealRes = await invokeShowInFolder(downloads, saved.filePath);
+        return revealRes?.ok !== false;
+      }
+    } catch{
+      return false;
+    }
+    return false;
+  }
+
+  try {
+    const fallbackTarget = resolveMediaFilePathOrName(viewer.target, media);
+    const res = await invokeShowInFolder(downloads, fallbackTarget);
+    return res?.ok !== false;
+  } catch{
+    return false;
+  }
 }
 
 export function buildMediaViewerContextMenuButtons(viewer) {
@@ -548,16 +909,20 @@ export function buildMediaViewerContextMenuButtons(viewer) {
     verify: () => !viewer.live &&
       !viewer.wholeDiv.classList.contains('no-forwards') &&
       !viewer.buttons.download?.classList.contains('hide') &&
-      typeof viewer.onDownloadClick === 'function',
-    onClick: (e) => viewer.onDownloadClick(e)
+      (typeof viewer.onDownloadClick === 'function' || typeof getPlatformDownloadsHelper()?.saveFileAs === 'function'),
+    onClick: (e) => {
+      void saveCurrentMediaAs(viewer, e);
+    }
   }, {
     icon: 'folder',
     regularText: 'Show in Folder',
     className: 'media-viewer-context-show-in-folder',
     verify: () => !viewer.live &&
       !viewer.wholeDiv.classList.contains('no-forwards') &&
-      !!getElectronDownloadsHelper(),
-    onClick: () => showCurrentMediaInFolder(viewer)
+      hasShowInFolderMethod(getPlatformDownloadsHelper()),
+    onClick: () => {
+      void showCurrentMediaInFolder(viewer);
+    }
   }];
 }
 

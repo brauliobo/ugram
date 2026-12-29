@@ -205,6 +205,96 @@ describe('electron/nativeDownloads', () => {
     expect(shell.showItemInFolder).toHaveBeenCalledWith(targetPath);
     expect(showRes).toEqual({ok: true, filePath: targetPath});
 
+    // showInFolder rejects relative filenames and non-existent absolute paths
+    shell.showItemInFolder.mockClear();
+    const relRes = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.showInFolder, 'saved-note.txt');
+    expect(relRes).toEqual({ok: false, filePath: 'saved-note.txt', error: 'File not found'});
+    const missingPath = path.join(root, 'does-not-exist.jpg');
+    const missingRes = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.showInFolder, missingPath);
+    expect(missingRes).toEqual({ok: false, filePath: missingPath, error: 'File not found'});
+    expect(shell.showItemInFolder).not.toHaveBeenCalled();
+
+    manager.destroy();
+  });
+
+  it('supports saveToDownloads with atomic write, collision avoidance, history recording, and showInFolder reveal', async() => {
+    const {root, defaultDownloadsDir, prefsPath} = await createTempEnv();
+    const ipcMain = createIpcMainMock();
+    const session = createSessionMock();
+    const dialog = {
+      showOpenDialog: vi.fn(),
+      showSaveDialog: vi.fn()
+    };
+    const shell = {
+      openPath: vi.fn(async() => ''),
+      showItemInFolder: vi.fn()
+    };
+    const app = {
+      getPath: vi.fn((name) => name === 'downloads' ? defaultDownloadsDir : root)
+    };
+    const emitted = [];
+
+    const manager = registerNativeDownloads({
+      ipcMain,
+      session,
+      dialog,
+      shell,
+      app,
+      prefsPath,
+      onEvent: (channel, payload) => emitted.push({channel, payload})
+    });
+
+    const first = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.saveToDownloads, {
+      fileName: 'photo_42.jpg',
+      displayName: 'photo_42.jpg',
+      mimeType: 'image/jpeg',
+      peerId: 1001,
+      mid: 55,
+      data: new Uint8Array(Buffer.from('jpeg-bytes-1'))
+    });
+
+    const expectedFirstPath = path.join(defaultDownloadsDir, 'photo_42.jpg');
+    expect(first).toEqual({
+      ok: true,
+      filePath: expectedFirstPath,
+      fileName: 'photo_42.jpg',
+      size: 12
+    });
+    expect(await readFile(expectedFirstPath, 'utf8')).toBe('jpeg-bytes-1');
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0].channel).toBe(NATIVE_DOWNLOADS_CHANNELS.completed);
+    expect(emitted[0].payload).toMatchObject({
+      fileName: 'photo_42.jpg',
+      filePath: expectedFirstPath,
+      peerId: 1001,
+      mid: 55,
+      status: 'completed'
+    });
+
+    // Second save with same name avoids overwriting
+    const second = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.saveToDownloads, {
+      fileName: 'photo_42.jpg',
+      data: new Uint8Array(Buffer.from('jpeg-bytes-2'))
+    });
+    const expectedSecondPath = path.join(defaultDownloadsDir, 'photo_42 (1).jpg');
+    expect(second).toEqual({
+      ok: true,
+      filePath: expectedSecondPath,
+      fileName: 'photo_42 (1).jpg',
+      size: 12
+    });
+    expect(await readFile(expectedSecondPath, 'utf8')).toBe('jpeg-bytes-2');
+
+    // Recorded in history and revealable with showInFolder
+    const history = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.getHistory);
+    expect(history).toHaveLength(2);
+    expect(history[0].filePath).toBe(expectedSecondPath);
+    expect(history[1].filePath).toBe(expectedFirstPath);
+
+    const showRes = await ipcMain.invoke(NATIVE_DOWNLOADS_CHANNELS.showInFolder, expectedFirstPath);
+    expect(showRes).toEqual({ok: true, filePath: expectedFirstPath});
+    expect(shell.showItemInFolder).toHaveBeenCalledWith(expectedFirstPath);
+
     manager.destroy();
   });
 

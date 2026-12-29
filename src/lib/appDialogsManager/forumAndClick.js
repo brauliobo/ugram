@@ -25,6 +25,7 @@ import ArchiveDialog, {archiveDialogTagName} from '@components/archiveDialog';
 import {createArchiveDialogContextMenu} from '@components/archiveDialogContextMenu';
 import {coordinateForumNavigation, getClickedRecentForumTopicId} from '@components/wrappers/recentForumTopics';
 import {findDialogListElement} from '@lib/appDialogsManager/shared';
+import {getPlatformShell} from '@/ugram/platform';
 
 export const forumAndClickMethods = {
   async toggleForumTab(newTab, hideTab = this.forumTab) {
@@ -230,7 +231,7 @@ export const forumAndClickMethods = {
       params.set('thread', '' + threadId);
     }
     const url = `#/im?${params.toString()}`;
-    window.open(url, '_blank');
+    getPlatformShell().openExternal?.(url);
   },
 
   setListClickListener({list, onFound, withContext = false, withArchiveContext = false, autonomous = false, openInner = false}) {

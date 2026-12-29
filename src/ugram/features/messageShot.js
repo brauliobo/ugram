@@ -1,3 +1,5 @@
+import {getPlatformShell} from '@/ugram/platform';
+
 export function buildMessageShotFilename(peerId, mid) {
     return `ugram-message-${peerId}-${mid}.png`;
 }
@@ -52,12 +54,9 @@ export async function copyMessageShot(element) {
 }
 export async function downloadMessageShot(element, filename) {
     const blob = await renderElementToPngBlob(element);
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    requestAnimationFrame(() => URL.revokeObjectURL(url));
+    return getPlatformShell().saveFile?.({
+        blob,
+        fileName: filename,
+        mimeType: blob.type || 'image/png'
+    });
 }

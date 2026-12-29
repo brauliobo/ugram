@@ -67,7 +67,8 @@ export function createPlatformHost(spec = {}) {
     haptic: asFunctionOrNull(rawShell.haptic),
     toast: asFunctionOrNull(rawShell.toast),
     copyText: asFunctionOrNull(rawShell.copyText),
-    readText: asFunctionOrNull(rawShell.readText)
+    readText: asFunctionOrNull(rawShell.readText),
+    saveFile: asFunctionOrNull(rawShell.saveFile)
   });
 
   const windowSub = asSubsystemOrNull(safeSpec.window);

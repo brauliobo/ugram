@@ -1,4 +1,5 @@
-import { getAppWindow } from '@helpers/appWindow';
+import {getAppWindow} from '@helpers/appWindow';
+import {getPlatformShell} from '@/ugram/platform';
 function getClipboardContext(appWindow = getAppWindow()) {
     const ClipboardItemConstructor = appWindow.ClipboardItem;
     const clipboard = appWindow.navigator.clipboard;
@@ -61,25 +62,33 @@ function fallbackCopyTextToClipboard(text, html, options, appWindow = getAppWind
     }
 }
 export async function copyTextToClipboard(text, html, options) {
-    const appWindow = getAppWindow();
-    const BlobConstructor = appWindow.Blob;
-    if (!appWindow.navigator.clipboard) {
-        fallbackCopyTextToClipboard(text, undefined, options, appWindow);
+  const appWindow = getAppWindow();
+  const BlobConstructor = appWindow.Blob;
+  if(!html) {
+    const shell = getPlatformShell(appWindow);
+    if(typeof shell?.copyText === 'function') {
+      try {
+        await shell.copyText(text);
         return;
-    }
-    try {
-        if (!html) {
-            await appWindow.navigator.clipboard.writeText(text);
-            return;
-        }
-        await writeClipboardItem({
-            'text/plain': new BlobConstructor([text], { type: 'text/plain' }),
-            'text/html': new BlobConstructor([html], { type: 'text/html' })
-        }, appWindow);
-    }
-    catch (err) {
+      } catch(err) {
         console.error('clipboard error', err);
-        // The fallback will rethrow if it also fails and the caller opted in
-        fallbackCopyTextToClipboard(text, html, options, appWindow);
+      }
     }
+    fallbackCopyTextToClipboard(text, undefined, options, appWindow);
+    return;
+  }
+  if(!appWindow.navigator.clipboard) {
+    fallbackCopyTextToClipboard(text, undefined, options, appWindow);
+    return;
+  }
+  try {
+    await writeClipboardItem({
+      'text/plain': new BlobConstructor([text], {type: 'text/plain'}),
+      'text/html': new BlobConstructor([html], {type: 'text/html'})
+    }, appWindow);
+  } catch(err) {
+    console.error('clipboard error', err);
+    // The fallback will rethrow if it also fails and the caller opted in
+    fallbackCopyTextToClipboard(text, html, options, appWindow);
+  }
 }

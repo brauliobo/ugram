@@ -1,4 +1,5 @@
 import {PLATFORM_IDS, createPlatformHost, isSafeHostObject} from '../contract';
+import {saveFileInBrowser} from './webAdapter';
 
 function readRawAndroidBridge(win) {
   if(!win || typeof win !== 'object') {
@@ -75,7 +76,10 @@ export function createAndroidAdapter(win = typeof window !== 'undefined' ? windo
         : null),
     readText: typeof raw.readClipboard === 'function'
       ? () => String(raw.readClipboard() || '')
-      : null
+      : null,
+    saveFile: typeof raw.saveFile === 'function'
+      ? (options) => raw.saveFile(options)
+      : (options) => saveFileInBrowser(options, win)
   };
 
   const hasBridge = typeof raw.shareToWorkspace === 'function' ||

@@ -11,6 +11,7 @@ const NATIVE_DOWNLOADS_CHANNELS = Object.freeze({
   setDownloadsDir:    'ugram-downloads-set-dir',
   chooseDownloadsDir: 'ugram-downloads-choose-dir',
   saveFileAs:         'ugram-downloads-save-as',
+  saveToDownloads:    'ugram-downloads-save-to-dir',
   openFile:           'ugram-downloads-open-file',
   showInFolder:       'ugram-downloads-show-in-folder',
   getHistory:         'ugram-downloads-get-history',
@@ -248,6 +249,31 @@ function registerNativeDownloads({
     return {ok: true, canceled: false, downloadsDir: currentDownloadsDir};
   }
 
+  function commitSavedFile(targetPath, size, options, senderWebContents) {
+    const fileName = path.basename(targetPath);
+    const timestamp = Date.now();
+    const record = {
+      id: options.id || `native-save-${++downloadSeq}-${timestamp}`,
+      fileName,
+      displayName: options.displayName || fileName,
+      filePath: targetPath,
+      mimeType: options.mimeType || '',
+      size,
+      receivedBytes: size,
+      totalBytes: size,
+      progress: 1,
+      state: 'completed',
+      status: 'completed',
+      timestamp,
+      completedAt: timestamp,
+      ...(options.peerId !== undefined ? {peerId: options.peerId} : {}),
+      ...(options.mid !== undefined ? {mid: options.mid} : {})
+    };
+    recordCompleted(record);
+    emitToTarget(senderWebContents, NATIVE_DOWNLOADS_CHANNELS.completed, record);
+    return {fileName, record};
+  }
+
   async function saveFileAs(options = {}, senderWebContents = null) {
     if(!dialog || typeof dialog.showSaveDialog !== 'function') {
       return {ok: false, canceled: true, filePath: null, error: 'Dialog unavailable'};
@@ -275,29 +301,28 @@ function registerNativeDownloads({
       data: options.data,
       sourcePath: options.sourcePath
     });
-    const fileName = path.basename(targetPath);
-    const timestamp = Date.now();
-    const record = {
-      id: options.id || `native-save-${++downloadSeq}-${timestamp}`,
-      fileName,
-      displayName: options.displayName || fileName,
-      filePath: targetPath,
-      mimeType: options.mimeType || '',
-      size,
-      receivedBytes: size,
-      totalBytes: size,
-      progress: 1,
-      state: 'completed',
-      status: 'completed',
-      timestamp,
-      completedAt: timestamp
-    };
-    recordCompleted(record);
-    emitToTarget(senderWebContents, NATIVE_DOWNLOADS_CHANNELS.completed, record);
+    const {fileName} = commitSavedFile(targetPath, size, options, senderWebContents);
 
     return {
       ok: true,
       canceled: false,
+      filePath: targetPath,
+      fileName,
+      size
+    };
+  }
+
+  async function saveToDownloads(options = {}, senderWebContents = null) {
+    const safeName = sanitizeFileName(options.fileName || options.displayName || 'download');
+    const targetPath = resolveUniqueDownloadPath(currentDownloadsDir, safeName);
+    const {size} = await writeFileAtomic(targetPath, {
+      data: options.data,
+      sourcePath: options.sourcePath
+    });
+    const {fileName} = commitSavedFile(targetPath, size, options, senderWebContents);
+
+    return {
+      ok: true,
       filePath: targetPath,
       fileName,
       size
@@ -328,6 +353,9 @@ function registerNativeDownloads({
       return {ok: false, filePath: filePath.trim(), error: 'Shell unavailable'};
     }
     const trimmed = filePath.trim();
+    if(!path.isAbsolute(trimmed) || !fs.existsSync(trimmed)) {
+      return {ok: false, filePath: trimmed, error: 'File not found'};
+    }
     shell.showItemInFolder(trimmed);
     return {ok: true, filePath: trimmed};
   }
@@ -432,6 +460,7 @@ function registerNativeDownloads({
     bind(NATIVE_DOWNLOADS_CHANNELS.setDownloadsDir, (_event, dir) => setDownloadsDir(dir));
     bind(NATIVE_DOWNLOADS_CHANNELS.chooseDownloadsDir, () => chooseDownloadsDir());
     bind(NATIVE_DOWNLOADS_CHANNELS.saveFileAs, (event, options) => saveFileAs(options, event?.sender || null));
+    bind(NATIVE_DOWNLOADS_CHANNELS.saveToDownloads, (event, options) => saveToDownloads(options, event?.sender || null));
     bind(NATIVE_DOWNLOADS_CHANNELS.openFile, (_event, filePath) => openFile(filePath));
     bind(NATIVE_DOWNLOADS_CHANNELS.showInFolder, (_event, filePath) => showInFolder(filePath));
     bind(NATIVE_DOWNLOADS_CHANNELS.getHistory, () => getHistory());
@@ -459,6 +488,7 @@ function registerNativeDownloads({
     setDownloadsDir,
     chooseDownloadsDir,
     saveFileAs,
+    saveToDownloads,
     openFile,
     showInFolder,
     getHistory,

@@ -33,6 +33,7 @@ import tabId from '@config/tabId';
 import appNavigationController from '@components/appNavigationController';
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
+import {getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {COMMON_EVENT_NAMES} from '@lib/apiManagerProxy/shared';
@@ -198,7 +199,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
             p: '' + peerId.toPeerId(),
             call: '' + payload.callId
           });
-          window.open(url, '_blank');
+          getPlatformShell().openExternal?.(url);
           notification.close();
         };
         setTimeout(() => {

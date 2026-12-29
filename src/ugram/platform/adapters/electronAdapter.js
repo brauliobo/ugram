@@ -1,4 +1,43 @@
 import {PLATFORM_IDS, createPlatformHost, isSafeHostObject} from '../contract';
+import {saveFileInBrowser} from './webAdapter';
+
+async function blobOrContentToUint8Array({blob, content, url, mimeType}) {
+  if(blob instanceof Uint8Array) {
+    return blob;
+  }
+  if(content instanceof Uint8Array) {
+    return content;
+  }
+  let resolvedBlob = blob;
+  if(!resolvedBlob && content !== undefined) {
+    resolvedBlob = content instanceof Blob
+      ? content
+      : new Blob([content], {type: mimeType || 'application/octet-stream'});
+  }
+  if(!resolvedBlob && typeof url === 'string' && url && typeof fetch === 'function') {
+    try {
+      const response = await fetch(url);
+      if(response?.ok) {
+        resolvedBlob = await response.blob();
+      }
+    } catch(_err) {}
+  }
+  if(!resolvedBlob) {
+    return null;
+  }
+  if(typeof resolvedBlob.arrayBuffer === 'function') {
+    return new Uint8Array(await resolvedBlob.arrayBuffer());
+  }
+  if(typeof Response === 'function') {
+    return new Uint8Array(await new Response(resolvedBlob).arrayBuffer());
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result));
+    reader.onerror = () => reject(reader.error || new Error('Failed to read blob'));
+    reader.readAsArrayBuffer(resolvedBlob);
+  });
+}
 
 function readRawElectronHelpers(win) {
   if(!win || typeof win !== 'object') {
@@ -64,7 +103,8 @@ function hasValidDownloads(downloads) {
     typeof downloads.showInFolder === 'function' ||
     typeof downloads.showItemInFolder === 'function' ||
     typeof downloads.openFolder === 'function' ||
-    typeof downloads.saveFileAs === 'function';
+    typeof downloads.saveFileAs === 'function' ||
+    typeof downloads.saveToDownloads === 'function';
 }
 
 function hasValidSpellcheck(spellcheck) {
@@ -194,6 +234,43 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
     list: typeof rawPopout.list === 'function' ? () => rawPopout.list() : null
   }) : null;
 
+  const saveFile = async(options = {}) => {
+    const {
+      blob,
+      content,
+      url,
+      fileName = 'download',
+      displayName,
+      mimeType = '',
+      saveAs = false,
+      peerId,
+      mid,
+      onComplete
+    } = options || {};
+
+    const nativeSaveFn = saveAs
+      ? (typeof downloads?.saveFileAs === 'function' ? downloads.saveFileAs : null)
+      : (typeof downloads?.saveToDownloads === 'function' ? downloads.saveToDownloads : null);
+
+    if(nativeSaveFn) {
+      const data = await blobOrContentToUint8Array({blob, content, url, mimeType});
+      if(data) {
+        const res = await nativeSaveFn({
+          fileName,
+          displayName: displayName || fileName,
+          mimeType: mimeType || blob?.type || '',
+          data,
+          ...(peerId !== undefined ? {peerId} : {}),
+          ...(mid !== undefined ? {mid} : {})
+        });
+        onComplete?.();
+        return res;
+      }
+    }
+
+    return saveFileInBrowser(options, win);
+  };
+
   const shell = {
     openExternal: typeof helpers.openExternal === 'function'
       ? (url) => helpers.openExternal(url)
@@ -209,7 +286,8 @@ export function createElectronAdapter(win = typeof window !== 'undefined' ? wind
       : null,
     readText: typeof nav?.clipboard?.readText === 'function'
       ? () => nav.clipboard.readText()
-      : null
+      : null,
+    saveFile
   };
 
   return createPlatformHost({

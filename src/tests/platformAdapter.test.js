@@ -33,6 +33,7 @@ import {createAndroidAdapter, isAndroidHost} from '@/ugram/platform/adapters/and
 import {createIosAdapter, isIosHost} from '@/ugram/platform/adapters/iosAdapter';
 import {createWebAdapter} from '@/ugram/platform/adapters/webAdapter';
 import setExternalToAnchor, {getElectronHelpers} from '@helpers/electronHelpers';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 
 function walkSourceFiles(dir, results = []) {
   const entries = fs.readdirSync(dir, {withFileTypes: true});
@@ -159,7 +160,8 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
         haptic: null,
         toast: null,
         copyText: null,
-        readText: null
+        readText: null,
+        saveFile: null
       });
     });
   });
@@ -192,7 +194,9 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       const downloadsApi = {
         getDownloadsDir: vi.fn(async() => '/tmp'),
         openFile: vi.fn(async() => ({ok: true})),
-        showInFolder: vi.fn(async() => ({ok: true}))
+        showInFolder: vi.fn(async() => ({ok: true})),
+        saveFileAs: vi.fn(async() => ({ok: true})),
+        saveToDownloads: vi.fn(async() => ({ok: true}))
       };
       const spellcheckApi = {
         getState: vi.fn(async() => ({enabled: true, languages: ['en-US']})),
@@ -325,6 +329,37 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
 
       // Backwards-compatible raw getter
       expect(getElectronHelpers()).toBe(window.electronHelpers);
+
+      // shell.saveFile delegates to downloads.saveToDownloads and saveFileAs
+      const sampleBlob = new Blob(['hello electron'], {type: 'text/plain'});
+      await getPlatformShell().saveFile({
+        blob: sampleBlob,
+        fileName: 'note.txt',
+        mimeType: 'text/plain',
+        peerId: 101,
+        mid: 202
+      });
+      expect(downloadsApi.saveToDownloads).toHaveBeenCalledWith(expect.objectContaining({
+        fileName: 'note.txt',
+        displayName: 'note.txt',
+        mimeType: 'text/plain',
+        peerId: 101,
+        mid: 202,
+        data: expect.any(Uint8Array)
+      }));
+
+      await getPlatformShell().saveFile({
+        blob: sampleBlob,
+        fileName: 'saved-as.txt',
+        mimeType: 'text/plain',
+        saveAs: true
+      });
+      expect(downloadsApi.saveFileAs).toHaveBeenCalledWith(expect.objectContaining({
+        fileName: 'saved-as.txt',
+        displayName: 'saved-as.txt',
+        mimeType: 'text/plain',
+        data: expect.any(Uint8Array)
+      }));
     });
   });
 
@@ -579,6 +614,67 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
       expect(webAdapter.capabilities.nativeShare).toBe(true);
       expect(webAdapter.capabilities.clipboard).toBe(true);
     });
+
+    it('implements browser file download cleanly inside webAdapter shell.saveFile', async() => {
+      vi.useFakeTimers();
+      try {
+        const createdUrls = [];
+        const revokedUrls = [];
+        const scope = {
+          create: vi.fn((blob) => {
+            const url = `blob:web-test/${blob.size}`;
+            createdUrls.push(url);
+            return url;
+          }),
+          release: vi.fn((url) => revokedUrls.push(url))
+        };
+        const clickedAnchors = [];
+        const origCreateElement = document.createElement.bind(document);
+        vi.spyOn(document, 'createElement').mockImplementation((tagName) => {
+          const el = origCreateElement(tagName);
+          if(String(tagName).toLowerCase() === 'a') {
+            el.dispatchEvent = vi.fn(() => {
+              clickedAnchors.push({href: el.getAttribute('href'), download: el.download});
+              return true;
+            });
+          }
+          return el;
+        });
+
+        const onComplete = vi.fn();
+        const result = await getPlatformShell().saveFile({
+          blob: new Blob(['export-data'], {type: 'application/json'}),
+          fileName: 'export.json',
+          mimeType: 'application/json',
+          objectUrlScope: scope,
+          onComplete
+        });
+
+        expect(result).toMatchObject({ok: true, fileName: 'export.json'});
+        expect(scope.create).toHaveBeenCalledOnce();
+        expect(clickedAnchors).toEqual([{href: createdUrls[0], download: 'export.json'}]);
+        expect(onComplete).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1000);
+        expect(scope.release).toHaveBeenCalledWith(createdUrls[0]);
+        expect(revokedUrls).toEqual([createdUrls[0]]);
+        expect(onComplete).toHaveBeenCalledOnce();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('routes safeWindowOpen through getPlatformShell().openExternal on both web and native hosts', () => {
+      const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+      safeWindowOpen('https://example.org/docs');
+      expect(openSpy).toHaveBeenCalledWith('https://example.org/docs', '_blank', 'noopener,noreferrer');
+
+      const nativeOpen = vi.fn();
+      window.electronHelpers = {openExternal: nativeOpen};
+      safeWindowOpen('https://example.org/electron');
+      expect(nativeOpen).toHaveBeenCalledWith('https://example.org/electron');
+      expect(openSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('registerPlatformAdapter / resetPlatformAdapter DI override', () => {
@@ -623,6 +719,29 @@ describe('Platform Host Abstraction Layer (@/ugram/platform)', () => {
 
       for(const file of files) {
         if(file === allowedFile) {
+          continue;
+        }
+        const content = fs.readFileSync(file, 'utf8');
+        if(forbiddenPattern.test(content)) {
+          violations.push(path.relative(process.cwd(), file));
+        }
+      }
+
+      expect(violations).toEqual([]);
+    });
+
+    it('contains zero getElectronHelpers references outside src/ugram/platform/ and src/helpers/electronHelpers.js', () => {
+      const srcRoot = path.resolve(process.cwd(), 'src');
+      const allowedFiles = new Set([
+        path.resolve(srcRoot, 'helpers/electronHelpers.js')
+      ]);
+      const platformDir = path.resolve(srcRoot, 'ugram/platform');
+      const files = walkSourceFiles(srcRoot);
+      const forbiddenPattern = /\bgetElectronHelpers\b/;
+      const violations = [];
+
+      for(const file of files) {
+        if(allowedFiles.has(file) || file.startsWith(platformDir + path.sep)) {
           continue;
         }
         const content = fs.readFileSync(file, 'utf8');

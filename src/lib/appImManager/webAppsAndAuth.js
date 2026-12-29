@@ -22,6 +22,7 @@ import {setPeerColors} from '@appManagers/utils/peers/getPeerColorById';
 import {useAppState} from '@stores/appState';
 import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 
 export const webAppsAndAuthMethods = {
   async confirmBotWebViewInner({botId, requestWriteAccess, showDisclaimer}) {
@@ -317,7 +318,7 @@ export const webAppsAndAuthMethods = {
   handleUrlAuth(options) {
     const {peerId, mid, buttonId, url} = options;
     const openWindow = (url) => {
-      window.open(url, '_blank');
+      safeWindowOpen(url);
     };
     const onUrlAuthResultAccepted = (urlAuthResult) => {
       openWindow(urlAuthResult.url);

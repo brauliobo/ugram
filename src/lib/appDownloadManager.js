@@ -7,7 +7,7 @@ import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMedi
 import getDownloadFileNameFromOptions from '@appManagers/utils/download/getDownloadFileNameFromOptions';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
-import createDownloadAnchor from '@helpers/dom/createDownloadAnchor';
+import {getPlatformDownloads, getPlatformShell} from '@/ugram/platform';
 import { getFileNameByLocation } from '@helpers/fileName';
 import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownloadOptions';
 import getPhotoDownloadOptions from '@appManagers/utils/photos/getPhotoDownloadOptions';
@@ -245,7 +245,8 @@ export class AppDownloadManager {
         if (!isDocument && !isWebFile && !options.thumb) {
             options.thumb = media.sizes.slice().pop();
         }
-        const USE_SW = !IS_MOBILE_SAFARI && !!apiManagerProxy.serviceMessagePort;
+        const hasNativeSaveToDownloads = typeof getPlatformDownloads()?.saveToDownloads === 'function';
+        const USE_SW = !hasNativeSaveToDownloads && !IS_MOBILE_SAFARI && !!apiManagerProxy.serviceMessagePort;
         // const USE_SW = true;
         const getOutFileName = () => {
             if (options.fileName)
@@ -313,10 +314,11 @@ export class AppDownloadManager {
             }
         }
         const promise = this.downloadMedia(options, 'disc', pingPromise);
+        let trackId, displayName;
         if (!justAttach) {
             const {fileName: cacheFileName} = getDownloadMediaDetails(options);
-            const trackId = `disc:${cacheFileName}`;
-            const displayName = getOutFileName();
+            trackId = `disc:${cacheFileName}`;
+            displayName = getOutFileName();
             downloadsRegistry.start({
                 id: trackId,
                 fileName: cacheFileName,
@@ -329,10 +331,7 @@ export class AppDownloadManager {
                 cancel: () => promise.cancel?.(),
                 retry: () => this.downloadToDisc(Object.assign({}, options), justAttach)
             });
-            promise.then(
-                (blob) => downloadsRegistry.complete(trackId, {size: blob?.size || media?.size || 0, displayName}),
-                (error) => downloadsRegistry.fail(trackId, error)
-            );
+            promise.catch((error) => downloadsRegistry.fail(trackId, error));
         }
         // this.downloadsToDisc[cacheFileName] = promise;
         if (justAttach) {
@@ -348,14 +347,28 @@ export class AppDownloadManager {
             indexOfAndSplice(promise.listeners, onProgress);
         };
         promise.addNotifyListener(onProgress);
-        promise.then((blob) => {
+        promise.then(async(blob) => {
             if (!blob) {
+                if (trackId) {
+                    downloadsRegistry.complete(trackId, {size: media?.size || 0, displayName});
+                }
                 return;
             }
-            const url = URL.createObjectURL(blob);
-            createDownloadAnchor(url, getOutFileName(), () => {
-                URL.revokeObjectURL(url);
+            const outFileName = displayName || getOutFileName();
+            const saved = await getPlatformShell().saveFile?.({
+                blob,
+                fileName: outFileName,
+                mimeType: blob?.type || media?.mime_type || '',
+                ...(options.peerId !== undefined ? {peerId: options.peerId} : {}),
+                ...(options.mid !== undefined ? {mid: options.mid} : {})
             });
+            if (trackId) {
+                downloadsRegistry.complete(trackId, {
+                    size: blob?.size || media?.size || 0,
+                    displayName: outFileName,
+                    ...(saved?.filePath ? {filePath: saved.filePath} : {})
+                });
+            }
         }).catch(noop).finally(() => {
             if (!hadProgress) {
                 onProgress();

@@ -1,4 +1,5 @@
 import {ObjectURLScope} from '@helpers/objectUrl';
+import {getPlatformShell} from '@/ugram/platform';
 import appDownloadManager from '@lib/appDownloadManager';
 import {createZipArchive} from '@lib/export/exportArchive';
 import {
@@ -276,30 +277,15 @@ export function triggerBrowserDownload({
   content,
   mimeType,
   fileName,
-  objectUrlScope,
-  createAnchor
+  objectUrlScope
 }) {
-  const scope = objectUrlScope || new ObjectURLScope();
-  const blob = new Blob([content], {type: mimeType});
-  const url = scope.create(blob);
-  const anchor = createAnchor ? createAnchor() : document.createElement('a');
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.rel = 'noopener';
-  if(typeof document !== 'undefined' && document.body && !createAnchor) {
-    anchor.style.display = 'none';
-    document.body.append(anchor);
-  }
-  anchor.click();
-  if(typeof anchor.remove === 'function') {
-    anchor.remove();
-  }
-  if(typeof setTimeout === 'function') {
-    setTimeout(() => {
-      scope.release(url);
-    }, 1000);
-  }
-  return url;
+  const blob = content instanceof Blob ? content : new Blob([content], {type: mimeType});
+  return getPlatformShell().saveFile?.({
+    blob,
+    fileName,
+    mimeType,
+    objectUrlScope
+  });
 }
 
 function errorMessage(error) {

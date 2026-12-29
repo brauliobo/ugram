@@ -9,6 +9,7 @@
 import Modes from '@config/modes';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import {getPlatformShell} from '@/ugram/platform';
 import {getLogEntries} from './logsBuffer';
 const WORKER_TIMEOUT = 5000;
 /** Merge this window's buffer with the MTProto worker's, oldest-first. */
@@ -70,13 +71,12 @@ export async function serializeLogs() {
 }
 export async function downloadLogs(filename) {
     const payload = await serializeLogs();
+    const fileName = filename || `tweb-logs-${new Date().toISOString().replace(/[:.]/g, '-')}.ndjson`;
     const blob = new Blob([payload], {type: 'application/x-ndjson'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename || `tweb-logs-${new Date().toISOString().replace(/[:.]/g, '-')}.ndjson`;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return getPlatformShell().saveFile?.({
+        blob,
+        fileName,
+        mimeType: 'application/x-ndjson',
+        revokeDelayMs: 10000
+    });
 }

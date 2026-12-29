@@ -1,4 +1,5 @@
 import {VueRegionMode} from '@/vue';
+import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
@@ -121,14 +122,14 @@ export class StarsRevenueController {
     const url = await this.managers.appPaymentsManager.getStarsRevenueAdsAccountUrl(this.peerId);
     this.options.openUrl?.(url);
     if(!this.options.openUrl && url)
-      window.open(url, '_blank', 'noopener,noreferrer');
+      safeWindowOpen(url);
   }
 
   async withdraw(options) {
     const url = await this.managers.appPaymentsManager.getStarsRevenueWithdrawalUrl({peerId: this.peerId, ...options});
     this.options.openUrl?.(url);
     if(!this.options.openUrl && url)
-      window.open(url, '_blank', 'noopener,noreferrer');
+      safeWindowOpen(url);
   }
 
   async connect(item) {

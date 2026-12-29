@@ -137,6 +137,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       'setDownloadsDir',
       'chooseDownloadsDir',
       'saveFileAs',
+      'saveToDownloads',
       'openFile',
       'showInFolder',
       'getHistory',
@@ -233,6 +234,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
     await helpers.downloads.setDownloadsDir('/tmp/ugram-downloads');
     await helpers.downloads.chooseDownloadsDir();
     await helpers.downloads.saveFileAs({fileName: 'report.pdf', data: new Uint8Array([1, 2])});
+    await helpers.downloads.saveToDownloads({fileName: 'photo_1.jpg', data: new Uint8Array([3, 4])});
     await helpers.downloads.openFile('/tmp/ugram-downloads/report.pdf');
     await helpers.downloads.showInFolder('/tmp/ugram-downloads/report.pdf');
     await helpers.downloads.getHistory();
@@ -298,6 +300,7 @@ describe('Electron preload window shell, multimodal, and bridge APIs', () => {
       ['ugram-downloads-set-dir', '/tmp/ugram-downloads'],
       ['ugram-downloads-choose-dir'],
       ['ugram-downloads-save-as', {fileName: 'report.pdf', data: new Uint8Array([1, 2])}],
+      ['ugram-downloads-save-to-dir', {fileName: 'photo_1.jpg', data: new Uint8Array([3, 4])}],
       ['ugram-downloads-open-file', '/tmp/ugram-downloads/report.pdf'],
       ['ugram-downloads-show-in-folder', '/tmp/ugram-downloads/report.pdf'],
       ['ugram-downloads-get-history'],

@@ -3,9 +3,9 @@ import {
   DEFAULT_DRAWER_WIDTH,
   getElectronMultimodalApi,
   getModeMeta,
-  getSafeElectronHelpers,
   isValidMode
 } from '@/ugram/multimodal/constants';
+import {getPlatformHost} from '@/ugram/platform';
 import {
   applyExternalState,
   emitState,
@@ -243,9 +243,9 @@ export async function openExternalViewImpl(mode) {
     return;
   }
   const targetUrl = state.views[targetMode]?.url || getModeMeta(targetMode).url;
-  const helpers = getSafeElectronHelpers();
-  if(helpers && typeof helpers.openExternal === 'function') {
-    helpers.openExternal(targetUrl);
+  const host = getPlatformHost();
+  if(host.isNative && typeof host.shell.openExternal === 'function') {
+    host.shell.openExternal(targetUrl);
     return;
   }
   openCompanionWindowImpl(targetMode, targetUrl);
