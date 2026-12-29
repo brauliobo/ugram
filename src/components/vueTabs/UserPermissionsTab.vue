@@ -8,6 +8,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import appImManager from '@lib/appImManager';
 import {formatDate, formatFullSentTime} from '@helpers/date';
 import formatDuration from '@helpers/formatDuration';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
@@ -60,9 +61,7 @@ function t(key) {
 }
 const userName = computed(() => {
     const user = snapshot.value.user;
-    if(!user)
-        return '';
-    return [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || String(user.id);
+    return user ? getPeerDisplayName(user, {fallback: String(user.id)}) : '';
 });
 const isBroadcast = computed(() => {
     const chat = snapshot.value.chat;

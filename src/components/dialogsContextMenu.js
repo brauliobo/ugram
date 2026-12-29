@@ -11,6 +11,7 @@ import createContextMenu from '@helpers/dom/createContextMenu';
 import PopupElement from '@components/popups';
 import showChatPreviewPopup, { chatPreviewAnchorFromDialogRow } from '@components/popups/chatPreview';
 import cancelEvent from '@helpers/dom/cancelEvent';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import IS_SHARED_WORKER_SUPPORTED from '@environment/sharedWorkerSupport';
 import appImManager from '@lib/appImManager';
 import { isDialog, isForumTopic, isMonoforumDialog, isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
@@ -229,10 +230,7 @@ export default class DialogsContextMenu {
             const threadId = this.threadId;
             const titleFromDom = this.li?.querySelector?.('.peer-title')?.textContent?.trim();
             const peer = apiManagerProxy.getPeer?.(peerId);
-            const titleFromPeer = peer?.title ||
-                [peer?.first_name, peer?.last_name].filter(Boolean).join(' ').trim() ||
-                peer?.username ||
-                undefined;
+            const titleFromPeer = getPeerDisplayName(peer) || undefined;
             const title = titleFromDom || titleFromPeer;
             void openChatInNewWindow({peerId, threadId, title});
             cancelEvent(e);

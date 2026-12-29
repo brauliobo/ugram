@@ -1,5 +1,6 @@
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {emojiFingerprint} from '@lib/calls/e2e/emojiFingerprint';
 import {
   GROUP_CALL_MICROPHONE_BUTTON_STATE,
@@ -7,12 +8,6 @@ import {
   getGroupCallParticipantMutedState,
   getGroupCallParticipantStatusKey
 } from '@components/groupCall/model';
-
-function plainPeerTitle(peer, peerId) {
-  if(!peer) return String(peerId);
-  if(peer._ === 'user') return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(peerId);
-  return peer.title || String(peerId);
-}
 
 export function createGroupCallController(options) {
   const {instance, managers, eventSource, onChange} = options;
@@ -37,7 +32,7 @@ export function createGroupCallController(options) {
 
   async function titleForPeer(peerId) {
     const peer = await managers.appPeersManager.getPeer(peerId);
-    return plainPeerTitle(peer, peerId);
+    return getPeerDisplayName(peer, {fallback: String(peerId)});
   }
 
   function projectParticipant(participant, previous = {}) {

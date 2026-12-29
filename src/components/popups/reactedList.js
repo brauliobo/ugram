@@ -13,19 +13,12 @@ import wrapCustomEmoji from '@components/wrappers/customEmoji';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {formatFullSentTime} from '@helpers/date';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import positionMenu from '@helpers/positionMenu';
 import rootScope from '@lib/rootScope';
 import {appImManager} from '@lib/appImManagerInstance';
 
 const size = 24;
-
-function getPeerTitle(peer, peerId) {
-  if(!peer) return String(peerId);
-  if(peer._ === 'user') {
-    return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(peerId);
-  }
-  return peer.title || String(peerId);
-}
 
 function getContentText(content) {
   return content?.textContent?.trim() || '';
@@ -268,7 +261,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
       peerId,
       reaction,
       subtitle,
-      title: getPeerTitle(peer, peerId)
+      title: getPeerDisplayName(peer, {fallback: String(peerId)})
     };
   }
 

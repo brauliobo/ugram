@@ -1,4 +1,5 @@
 import ListenerSetter from '@helpers/listenerSetter';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import throttle from '@helpers/schedulers/throttle';
 import CALL_STATE from '@lib/calls/callState';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
@@ -26,11 +27,11 @@ const emptySnapshot = () => ({
 });
 
 async function loadPeerTitle(managers, peerId) {
-  if(peerId.isUser()) {
-    const user = await managers.appUsersManager.getUser(peerId.toUserId());
-    return [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.username || '';
-  }
-  return (await managers.appChatsManager.getChat(peerId.toChatId()))?.title || '';
+  const isUser = peerId.isUser();
+  const peer = isUser ?
+    await managers.appUsersManager.getUser(peerId.toUserId()) :
+    await managers.appChatsManager.getChat(peerId.toChatId());
+  return getPeerDisplayName(peer, {includeUsername: isUser});
 }
 
 export function createCallTopbarController(options) {

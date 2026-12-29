@@ -1,4 +1,5 @@
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import {getUserFullName} from '@helpers/peerDisplayName';
 import { inviteTitle, isActiveInvite } from '@components/vueTabs/inviteLinkSharedModel';
 function peerKey(peerId) {
     return String(peerId);
@@ -34,18 +35,13 @@ function getPrimaryInvite(chat, chatFull, adminId, invites) {
         return undefined;
     return asChatInvite(chatFull.exported_invite);
 }
-function getUserTitle(user, peerId) {
-    if (!user || user._ === 'userEmpty')
-        return String(peerId);
-    return [user.first_name, user.last_name].filter(Boolean).join(' ') || String(peerId);
-}
 function createImporterRows(importers, users, requested) {
     return importers.map((importer) => {
         const peerId = importer.user_id.toPeerId(false);
         const user = users.find((candidate) => String(candidate.id) === String(importer.user_id));
         return {
             peerId,
-            title: getUserTitle(user, peerId),
+            title: (user && user._ !== 'userEmpty' && getUserFullName(user)) || String(peerId),
             username: user && user._ !== 'userEmpty' ? user.username : undefined,
             date: importer.date,
             requested

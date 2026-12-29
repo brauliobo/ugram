@@ -1,5 +1,6 @@
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {getUserFullName} from '@helpers/peerDisplayName';
 import {createEditContactActions} from '@components/vueTabs/editContactActions';
 import {
   createContactNote,
@@ -68,7 +69,7 @@ export function createEditContactModalController(options) {
     const isNew = !!data?.isNew;
     const hasPersonalPhoto = !!data?.fullUser?.personal_photo;
     const showSharePhone = !!data && isNew && shouldSharePhone(data);
-    const profileName = [data?.user?.first_name, data?.user?.last_name].filter(Boolean).join(' ');
+    const profileName = getUserFullName(data?.user);
     const phoneTitle = data?.user?.phone ? (formattedPhone || data.user.phone) : t('MobileHidden');
 
     return {

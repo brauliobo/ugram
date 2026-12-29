@@ -1,5 +1,6 @@
 import {createCommunitiesAdapter} from '@/vue/adapters/communities';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {
   getCommunityChatSections,
   getCommunityLinkedChatKind,
@@ -7,12 +8,6 @@ import {
   shouldCloseCommunityForum
 } from '@components/forumTab/communityChatsModel';
 import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
-
-function getTitle(peer, peerId) {
-  if(!peer) return String(peerId);
-  if(peer._ === 'user') return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(peerId);
-  return peer.title || String(peerId);
-}
 
 export function createCommunityForumModel(options) {
   const adapter = options.adapter || createCommunitiesAdapter();
@@ -35,7 +30,7 @@ export function createCommunityForumModel(options) {
         peerId,
         kind,
         order,
-        title: getTitle(peer, peerId),
+        title: getPeerDisplayName(peer, {fallback: String(peerId)}),
         subtitle: getCommunityPeerSubtitle(peer),
         action: getCommunityLinkedChatOpenAction({
           kind,

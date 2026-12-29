@@ -1,14 +1,10 @@
 import {groupToIconMap, resolveAdminLogEntryModel} from '@components/sidebarRight/tabs/adminRecentActions/logEntryModel';
 import {formatDate} from '@helpers/date';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {fullPeersStore} from '@stores/fullPeers';
 import {peersStore} from '@stores/peers';
 
 const peerKey = (peerId) => String(peerId);
-
-function getPeerTitle(peer, fullPeer) {
-  const name = [peer?.first_name, peer?.last_name].filter(Boolean).join(' ');
-  return name || peer?.title || peer?.username || fullPeer?.private_forward_name || '';
-}
 
 export function createAdminRecentActionsPresentation(options = {}) {
   const peers = options.peers || peersStore;
@@ -70,7 +66,7 @@ export function createAdminRecentActionsPresentation(options = {}) {
         fullPeer,
         peer,
         peerId,
-        title: getPeerTitle(peer, fullPeer) || String(peerId)
+        title: getPeerDisplayName(peer, {fallback: fullPeer?.private_forward_name || String(peerId)})
       };
     },
     resolveEntry(args) {

@@ -1,10 +1,6 @@
 import '@helpers/peerIdPolyfill';
+import {getUserFullName} from '@helpers/peerDisplayName';
 const PAGE_SIZE = 50;
-function getUserTitle(user, peerId) {
-    if (!user || user._ === 'userEmpty')
-        return String(peerId);
-    return [user.first_name, user.last_name].filter(Boolean).join(' ') || String(peerId);
-}
 function getUserUsername(user) {
     return user && user._ !== 'userEmpty' ? user.username : undefined;
 }
@@ -13,7 +9,7 @@ function createRow(importer, users) {
     const user = users.find((candidate) => String(candidate.id) === String(importer.user_id));
     return {
         peerId,
-        title: getUserTitle(user, peerId),
+        title: (user && user._ !== 'userEmpty' && getUserFullName(user)) || String(peerId),
         username: getUserUsername(user),
         date: importer.date
     };

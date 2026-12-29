@@ -1,3 +1,4 @@
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {composeShareText, inferShareKind, isValidMode} from '@/ugram/multimodal/constants';
 import multimodalController from '@/ugram/multimodal/controller';
 export {
@@ -186,12 +187,9 @@ async function resolvePeerLabel(message, peerId) {
     if(!peer) {
       return '';
     }
-    if(typeof peer.title === 'string' && peer.title.trim()) {
-      return peer.title.trim();
-    }
-    const fullName = [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
-    if(fullName) {
-      return fullName;
+    const displayName = getPeerDisplayName(peer, {includeUsername: false});
+    if(displayName) {
+      return displayName;
     }
     if(typeof peer.username === 'string' && peer.username.trim()) {
       return `@${peer.username.trim()}`;

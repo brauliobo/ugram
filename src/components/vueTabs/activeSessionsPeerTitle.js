@@ -1,4 +1,5 @@
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import {getUserFullName} from '@helpers/peerDisplayName';
 
 export function getActiveSessionPeerTitle(peer, peerId, options = {}) {
   if(options.username) {
@@ -8,7 +9,7 @@ export function getActiveSessionPeerTitle(peer, peerId, options = {}) {
 
   if(peer?._ === 'user') {
     if(options.onlyFirstName && peer.first_name) return peer.first_name;
-    const name = [peer.first_name, peer.last_name].filter(Boolean).join(' ');
+    const name = getUserFullName(peer);
     if(name) return name;
     const username = getPeerActiveUsernames(peer)[0];
     if(username) return username;

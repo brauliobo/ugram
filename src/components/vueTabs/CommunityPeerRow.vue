@@ -6,6 +6,7 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 
 const props = defineProps({
   disabled: {type: Boolean, required: false},
@@ -20,12 +21,7 @@ const emit = defineEmits(['activate', 'remove']);
 const i18n = createI18nAdapter();
 const {peer} = usePeers({adapter: props.peersAdapter});
 const value = peer(() => props.peerId);
-const title = computed(() => {
-  const current = value.value;
-  if(!current) return String(props.peerId);
-  if(current._ === 'user') return [current.first_name, current.last_name].filter(Boolean).join(' ') || current.username || String(props.peerId);
-  return current.title || String(props.peerId);
-});
+const title = computed(() => getPeerDisplayName(value.value, {fallback: String(props.peerId)}));
 const status = computed(() => {
   if(props.subtitle) return props.subtitle;
   const current = value.value;

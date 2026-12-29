@@ -1,12 +1,13 @@
 import {VueRegionMode} from '@/vue';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
 
 function titleForPeer(managers, peerId, botId) {
   const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
-  return id ? Promise.resolve(managers.appPeersManager.getPeer(id)).then((peer) => peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ')) : Promise.resolve(undefined);
+  return id ? Promise.resolve(managers.appPeersManager.getPeer(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
 
 export class StarsRevenueController {

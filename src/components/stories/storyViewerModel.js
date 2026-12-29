@@ -1,4 +1,5 @@
 import {createStoryMediaController} from '@components/stories/storyMediaController';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import rootScope from '@lib/rootScope';
 
 function getCaption(story) {
@@ -32,14 +33,6 @@ export function createStoryViewerController(options) {
   let reactionsStoryId;
   let reactionsLoaded = false;
   const managers = options.managers || rootScope.managers;
-
-  const getViewerTitle = (peer, userId) => {
-    if(!peer)
-      return String(userId);
-    if(peer._ === 'user')
-      return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(userId);
-    return peer.title || String(userId);
-  };
 
   const getSnapshot = () => ({
     index,
@@ -123,7 +116,7 @@ export function createStoryViewerController(options) {
           date: view.date,
           peerId,
           reaction: view.reaction,
-          title: getViewerTitle(peer, userId)
+          title: getPeerDisplayName(peer, {fallback: String(userId)})
         };
       }));
       viewersCount = result.count;
@@ -168,7 +161,7 @@ export function createStoryViewerController(options) {
           date: reaction.date,
           peerId,
           reaction: reaction.reaction,
-          title: getViewerTitle(peer, userId)
+          title: getPeerDisplayName(peer, {fallback: String(userId)})
         };
       }));
       reactionsCount = result.count;

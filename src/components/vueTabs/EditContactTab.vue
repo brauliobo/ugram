@@ -10,6 +10,7 @@ import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {getUserFullName} from '@helpers/peerDisplayName';
 import {createEditContactActions} from '@components/vueTabs/editContactActions';
 import {
   createContactNote,
@@ -75,7 +76,7 @@ const isDirty = computed(() => !!data.value && isEditContactDirty(currentDraft()
 const canSave = computed(() => isDirty.value && validation.value.valid && !isLoading.value && !isSaving.value);
 const isNew = computed(() => !!data.value?.isNew);
 const hasPersonalPhoto = computed(() => !!data.value?.fullUser?.personal_photo);
-const profileName = computed(() => [data.value?.user?.first_name, data.value?.user?.last_name].filter(Boolean).join(' '));
+const profileName = computed(() => getUserFullName(data.value?.user));
 const phoneTitle = computed(() => data.value?.user.phone ? formattedPhone.value || data.value.user.phone : t('MobileHidden'));
 const phoneVisible = computed(() => !!data.value?.user.phone);
 

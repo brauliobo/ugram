@@ -12,6 +12,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import limitSymbols from '@helpers/string/limitSymbols';
 import classNames from '@helpers/string/classNames';
+import {getPeerDisplayName, getUserFullName} from '@helpers/peerDisplayName';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
@@ -280,13 +281,13 @@ function createCataloguePage() {
     list.replaceChildren();
     peers.filter((peerId) => {
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
-      const names = [peer?.first_name, peer?.last_name, ...getPeerActiveUsernames(peer || {})].filter(Boolean).join(' ').toLocaleLowerCase();
+      const names = [getUserFullName(peer), ...getPeerActiveUsernames(peer || {})].filter(Boolean).join(' ').toLocaleLowerCase();
       return !query || names.includes(query);
     }).forEach((peerId) => {
       const button = document.createElement('button');
       button.className = 'similar-channels-channel';
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
-      button.textContent = peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ') || String(peerId);
+      button.textContent = getPeerDisplayName(peer, {fallback: String(peerId), includeUsername: false});
       button.addEventListener('click', async() => {
         internalLinkProcessor.processWebAppLink({_: INTERNAL_LINK_TYPE.WEB_APP, appname: '', domain: getPeerActiveUsernames(peer || {})[0]});
       });

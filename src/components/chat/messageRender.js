@@ -2,6 +2,7 @@ import { formatDate, formatTime } from '@helpers/date';
 import { getFullDate } from '@helpers/date/getFullDate';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
 import formatNumber from '@helpers/number/formatNumber';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import I18n, { i18n, _i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -224,7 +225,7 @@ export var MessageRender;
             }
             if (message.via_business_bot_id) {
                 const bot = apiManagerProxy.getUser(message.via_business_bot_id);
-                const botName = [bot === null || bot === void 0 ? void 0 : bot.first_name, bot === null || bot === void 0 ? void 0 : bot.last_name].filter(Boolean).join(' ') || (bot === null || bot === void 0 ? void 0 : bot.username) || 'Bot';
+                const botName = getPeerDisplayName(bot, {fallback: 'Bot'});
                 const span = document.createElement('span');
                 span.classList.add('time-post-author', 'time-business-bot');
                 span.title = I18n.format('ChatAutomation.ViaBotTooltip', true);

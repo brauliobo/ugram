@@ -8,6 +8,7 @@ import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import eachMinute from '@helpers/eachMinute';
 import fastSmoothScroll from '@helpers/fastSmoothScroll';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
@@ -58,7 +59,7 @@ let cancelTimeUpdates;
 
 function readSelfProfile() {
   const peer = rootScope.myId ? apiManagerProxy.getUser?.(rootScope.myId) : null;
-  const name = [peer?.first_name, peer?.last_name].filter(Boolean).join(' ') || peer?.username || 'You';
+  const name = getPeerDisplayName(peer, {fallback: 'You'});
   const colorId = peer?.color?.color ?? (rootScope.myId ? Math.abs(Number(rootScope.myId)) % 7 : 0);
   return {name, colorId};
 }

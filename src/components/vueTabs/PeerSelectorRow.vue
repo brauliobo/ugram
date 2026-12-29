@@ -7,6 +7,7 @@ import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsRow from '@/vue/common/DsRow.vue';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
@@ -30,14 +31,7 @@ const {peer} = usePeers({adapter: props.peersAdapter});
 const value = peer(() => props.row.peerId);
 const menuOpen = ref(false);
 
-const title = computed(() => {
-  const current = value.value;
-  if(!current) return String(props.row.peerId);
-  if(current._ === 'user') {
-    return [current.first_name, current.last_name].filter(Boolean).join(' ') || current.username || String(props.row.peerId);
-  }
-  return current.title || String(props.row.peerId);
-});
+const title = computed(() => getPeerDisplayName(value.value, {fallback: String(props.row.peerId)}));
 
 const role = computed(() => {
   languageVersion.value;

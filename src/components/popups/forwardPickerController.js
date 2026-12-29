@@ -1,4 +1,5 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {getForumTopic} from '@stores/dialogs';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
 import {shouldOpenForumTopicSelector, updateForwardSelection} from '@components/popups/forwardShareSelection';
@@ -10,13 +11,6 @@ import {
   removeRecentForwardList,
   toggleRecentForwardListSelection
 } from '@components/popups/recentForwardLists';
-
-function peerTitle(peer, peerId) {
-  if(peer?._ === 'user') {
-    return [peer.first_name, peer.last_name].filter(Boolean).join(' ') || peer.username || String(peerId);
-  }
-  return peer?.title || String(peerId);
-}
 
 function topicTitle(topic, fallback) {
   if(typeof topic?.title === 'string') return topic.title;
@@ -103,7 +97,7 @@ export function createForwardPickerController(options) {
     }
     return storedRecentLists.map((entry) => {
       const peerIds = [...new Set(entry.items.map((item) => item.peerId))];
-      const titles = entry.items.map((item) => peerTitle(apiManagerProxy.getPeer(item.peerId), item.peerId));
+      const titles = entry.items.map((item) => getPeerDisplayName(apiManagerProxy.getPeer(item.peerId), {fallback: String(item.peerId)}));
       const label = titles.slice(0, 2).join(', ');
       return {
         id: entry.id,
@@ -158,7 +152,7 @@ export function createForwardPickerController(options) {
       isBotforum: apiManagerProxy.isBotforum(row.peerId),
       selected: selectedForPeer(row.peerId),
       selectedTopic: resolveSelectedTopicForPeer(row.peerId),
-      title: peerTitle(peer, row.peerId)
+      title: getPeerDisplayName(peer, {fallback: String(row.peerId)})
     };
   }
 
@@ -466,7 +460,7 @@ export function createForwardPickerController(options) {
       listeners.clear();
     },
     getPeerTitle(peerId) {
-      return peerTitle(apiManagerProxy.getPeer(peerId), peerId);
+      return getPeerDisplayName(apiManagerProxy.getPeer(peerId), {fallback: String(peerId)});
     },
     getSelected() {
       return selected.slice();
