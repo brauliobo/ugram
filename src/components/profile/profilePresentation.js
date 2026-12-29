@@ -512,3 +512,54 @@ export function getRecommendedBotName(bot, fallbackLabel = '') {
   const name = [bot?.first_name, bot?.last_name].filter(Boolean).join(' ');
   return name || (bot?.username ? `@${bot.username}` : fallbackLabel);
 }
+
+const TELEGRAM_ABOUT_WHITELISTED_DOMAINS = Object.freeze([
+  't.me',
+  'telegram.me',
+  'telegram.dog'
+]);
+
+/**
+ * Mirrors tdesktop's Info::Profile::AboutWithEntities (`info_profile_values.cpp`):
+ * - Always allows mentions and Telegram links;
+ * - Allows hashtags on channels, groups, and bots;
+ * - Allows bot commands on bots;
+ * - Restricts external non-Telegram URLs on basic chats, megagroups, and non-premium users.
+ */
+export function getProfileAboutEntityPolicy(peer) {
+  const isUser = peer?._ === 'user';
+  const isBot = isUser && Boolean(peer?.pFlags?.bot);
+  const isPremium = isUser && Boolean(peer?.pFlags?.premium);
+  const isChat = peer?._ === 'chat';
+  const isMegagroup = peer?._ === 'channel' && Boolean(peer?.pFlags?.megagroup);
+
+  const allowHashtags = !isUser || isBot;
+  const allowBotCommands = isBot;
+  const stripExternalLinks = isChat || isMegagroup || (isUser && !isBot && !isPremium);
+
+  return {
+    allowHashtags,
+    allowBotCommands,
+    stripExternalLinks,
+    whitelistedDomains: stripExternalLinks ? TELEGRAM_ABOUT_WHITELISTED_DOMAINS : undefined
+  };
+}
+
+export function filterProfileAboutEntities(entities, peer) {
+  if(!Array.isArray(entities) || !entities.length) return [];
+  const policy = getProfileAboutEntityPolicy(peer);
+  return entities.filter((entity) => {
+    if(!entity?._) return false;
+    if((entity._ === 'messageEntityHashtag' || entity._ === 'messageEntityCashtag') && !policy.allowHashtags) {
+      return false;
+    }
+    if(entity._ === 'messageEntityBotCommand' && !policy.allowBotCommands) {
+      return false;
+    }
+    return true;
+  });
+}
+
+export function getProfileAboutLabelKey(peer) {
+  return peer?._ === 'user' ? 'UserBio' : 'DescriptionPlaceholder';
+}

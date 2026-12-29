@@ -8,6 +8,7 @@ import {rgbIntToHex} from '@helpers/color';
 import getPreviewURLFromThumb from '@helpers/getPreviewURLFromThumb';
 import appDownloadManager from '@lib/appDownloadManager';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
+import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
 
 const props = defineProps({
@@ -89,6 +90,12 @@ function activateRow(event, action, value) {
 
 function stopRowKeydown(event) {
   event.stopPropagation();
+}
+
+function onAboutRowClick(event) {
+  if(event.target?.closest?.('a')) return;
+  if(window.getSelection?.()?.toString()) return;
+  runAction('copy', snapshot.value.about);
 }
 
 function storyKey(story) {
@@ -389,16 +396,15 @@ onBeforeUnmount(() => {
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.location }}
           .user-profile-dialog-subtitle {{ t('ChatLocation') }}
-      button.user-profile-dialog-row.user-profile-dialog-row-multiline(
+      .user-profile-dialog-row.user-profile-dialog-row-multiline.user-profile-dialog-row-about(
         v-if="snapshot.about"
-        type="button"
         data-testid="user-profile-dialog-about"
-        @click="runAction('copy', snapshot.about)"
+        @click="onAboutRowClick"
       )
         span.tgico(aria-hidden="true") {{ getIconContent('info') }}
         .user-profile-dialog-copy
-          .user-profile-dialog-title {{ snapshot.about }}
-          .user-profile-dialog-subtitle {{ t('About') }}
+          ProfileAboutText(:text="snapshot.about" :peer="snapshot.user" :middleware="middleware")
+          .user-profile-dialog-subtitle {{ t('UserBio') }}
       button.user-profile-dialog-row(
         v-if="snapshot.birthday"
         type="button"
@@ -758,8 +764,12 @@ button.user-profile-dialog-row:focus-visible,
 }
 
 .user-profile-dialog-row-multiline .user-profile-dialog-title {
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.user-profile-dialog-row-about {
+  cursor: default;
 }
 
 .user-profile-dialog-icon-text {

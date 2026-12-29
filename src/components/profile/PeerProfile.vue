@@ -4,8 +4,13 @@ import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
+import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
-import {getRecommendedBotName, getRecommendedBotPeerId} from './profilePresentation';
+import {
+  getProfileAboutLabelKey,
+  getRecommendedBotName,
+  getRecommendedBotPeerId
+} from './profilePresentation';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -49,6 +54,12 @@ function onNotificationsRowClick(event) {
   runAction('toggleMute', !snapshot.value.muted);
 }
 
+function onAboutRowClick(event) {
+  if(event.target?.closest?.('a')) return;
+  if(window.getSelection?.()?.toString()) return;
+  runAction('copy', snapshot.value.about);
+}
+
 function onDocumentPointerDown(event) {
   if(moreOpen.value && !moreMenu.value?.contains(event.target) && event.target !== moreButton.value) moreOpen.value = false;
 }
@@ -79,6 +90,8 @@ const displayStatus = computed(() => (
 const peerIdText = computed(() => (
   snapshot.value.peerIdDisplay?.displayId || snapshot.value.peerIdDisplay?.id || ''
 ));
+
+const aboutLabelKey = computed(() => getProfileAboutLabelKey(snapshot.value.peer));
 
 const dcValueLabel = computed(() => {
   const dcId = snapshot.value.peerIdDisplay?.dcId;
@@ -217,11 +230,15 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.location }}
           small {{ t('ChatLocation') }}
-      button.profile-row.profile-row-multiline(v-if="snapshot.about" type="button" @click="runAction('copy', snapshot.about)")
+      .profile-row.profile-row-multiline.profile-row-about(
+        v-if="snapshot.about"
+        data-testid="peer-profile-about"
+        @click="onAboutRowClick"
+      )
         span.profile-row-icon.tgico(aria-hidden="true") {{ getIconContent('info') }}
         span.profile-row-copy
-          strong {{ snapshot.about }}
-          small {{ t('About') }}
+          ProfileAboutText(:text="snapshot.about" :peer="snapshot.peer" :middleware="middleware")
+          small {{ t(aboutLabelKey) }}
       button.profile-row(v-if="snapshot.peerIdDisplay" type="button" data-testid="peer-profile-id" @click="runAction('copyPeerId', peerIdText)")
         span.profile-row-icon.profile-row-icon-text(aria-hidden="true") ID
         span.profile-row-copy
@@ -505,16 +522,26 @@ onBeforeUnmount(() => {
 .profile-primary-action {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: var(--ds-space-1);
   min-width: 0;
   min-height: var(--ds-space-16);
-  padding: var(--ds-space-2) var(--ds-space-1-5);
+  padding: var(--ds-space-2) var(--ds-space-1);
   border: 0;
   border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
   background: var(--surface-color, var(--ds-profile-surface-90));
   font: inherit;
+  font-size: var(--ds-text-sm);
+  line-height: 1.25;
   cursor: pointer;
+}
+
+.profile-primary-action span:not(.tgico) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-primary-action:disabled {
@@ -616,6 +643,18 @@ onBeforeUnmount(() => {
 
 .profile-row-multiline {
   align-items: flex-start;
+}
+
+.profile-row-multiline .profile-row-copy strong {
+  white-space: pre-wrap;
+}
+
+.profile-row-about {
+  cursor: default;
+}
+
+.profile-row-about:hover {
+  background: transparent;
 }
 
 .profile-row-interactive {

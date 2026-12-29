@@ -87,6 +87,9 @@ import {
   getProfileBusinessWorkHours,
   getProfilePeerIdPresentation,
   getProfileStatus,
+  filterProfileAboutEntities,
+  getProfileAboutEntityPolicy,
+  getProfileAboutLabelKey,
   getTelegramDcLocation
 } from './profilePresentation';
 
@@ -551,6 +554,100 @@ describe('peer profile controller', () => {
     hoursToggle.click();
     await nextTick();
     expect(host.querySelectorAll('[data-testid="peer-profile-business-hours-list"] li')).toHaveLength(7);
+
+    mount.unmount();
+  });
+
+  it('formats channel and user About text with tdesktop entity rules, preserved linebreaks, and clickable links', async() => {
+    expect(getProfileAboutLabelKey({_: 'channel', pFlags: {broadcast: true}})).toBe('DescriptionPlaceholder');
+    expect(getProfileAboutLabelKey({_: 'user', pFlags: {}})).toBe('UserBio');
+
+    expect(getProfileAboutEntityPolicy({_: 'channel', pFlags: {broadcast: true}})).toMatchObject({
+      allowHashtags: true,
+      allowBotCommands: false,
+      stripExternalLinks: false,
+      whitelistedDomains: undefined
+    });
+    expect(getProfileAboutEntityPolicy({_: 'channel', pFlags: {megagroup: true}})).toMatchObject({
+      allowHashtags: true,
+      stripExternalLinks: true
+    });
+    expect(getProfileAboutEntityPolicy({_: 'user', pFlags: {bot: true}})).toMatchObject({
+      allowHashtags: true,
+      allowBotCommands: true,
+      stripExternalLinks: false
+    });
+    expect(getProfileAboutEntityPolicy({_: 'user', pFlags: {}})).toMatchObject({
+      allowHashtags: false,
+      allowBotCommands: false,
+      stripExternalLinks: true
+    });
+
+    const filteredUserEntities = filterProfileAboutEntities([
+      {_: 'messageEntityHashtag', offset: 0, length: 4},
+      {_: 'messageEntityBotCommand', offset: 5, length: 6},
+      {_: 'messageEntityUrl', offset: 12, length: 10}
+    ], {_: 'user', pFlags: {}});
+    expect(filteredUserEntities).toEqual([{_: 'messageEntityUrl', offset: 12, length: 10}]);
+
+    const aboutText = 'Grupos:\nt.me/CDSNOBRASIL\nt.me/MedicinaIntegrativa\n\nt.me/ScientiaDeiDietaGAPS';
+    const copyAction = vi.fn();
+    const channelPeer = {
+      _: 'channel',
+      id: 2348018607,
+      title: 'Indústria da Saúde',
+      pFlags: {broadcast: true}
+    };
+    const channelFull = {
+      _: 'channelFull',
+      about: aboutText
+    };
+    const controller = createPeerProfileController({
+      actions: {copy: copyAction},
+      peerId: -2348018607
+    }, {
+      eventSource: state.eventSource,
+      fullPeer: channelFull,
+      fullPeerAccessor: Object.assign(() => channelFull, {subscribe: () => () => {}}),
+      managers: state.managers,
+      myId: state.eventSource.myId,
+      peer: channelPeer,
+      peerAccessor: Object.assign(() => channelPeer, {subscribe: () => () => {}})
+    });
+
+    const host = createDomHost();
+    const mount = mountVueRegion({
+      component: PeerProfile,
+      mode: VueRegionMode.PURE_VAPOR,
+      target: host,
+      props: {
+        avatarControllerFactory: createFakeAvatarController,
+        controller,
+        middleware: () => true
+      }
+    });
+
+    await controller.refresh();
+    await nextTick();
+
+    const aboutRow = host.querySelector('[data-testid="peer-profile-about"]');
+    expect(aboutRow).toBeTruthy();
+    const aboutContent = aboutRow.querySelector('.profile-about-text');
+    expect(aboutContent).toBeTruthy();
+    expect(aboutContent.textContent).toBe(aboutText);
+
+    const links = Array.from(aboutContent.querySelectorAll('a.anchor-url'));
+    expect(links.map((a) => a.textContent)).toEqual([
+      't.me/CDSNOBRASIL',
+      't.me/MedicinaIntegrativa',
+      't.me/ScientiaDeiDietaGAPS'
+    ]);
+
+    links[0].dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+    expect(copyAction).not.toHaveBeenCalled();
+
+    aboutRow.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    expect(copyAction).toHaveBeenCalledWith(aboutText, expect.any(Object));
 
     mount.unmount();
   });
