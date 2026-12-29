@@ -99,7 +99,7 @@ ul.chatlist {
     --row-title-leading: var(--ds-leading-snug);
     --row-subtitle-size: var(--ds-text-base);
     --row-subtitle-leading: var(--ds-leading-snug);
-    --background: unset;
+    --background: transparent;
     min-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
 
     &.chatlist-chat-bigger {
@@ -171,7 +171,7 @@ ul.chatlist {
       line-height: var(--ds-leading-tight);
       font-variant-numeric: tabular-nums;
     }
-    background: var(--background) !important;
+    background-color: var(--background);
     transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
     -webkit-user-drag: none;
 

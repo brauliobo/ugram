@@ -143,7 +143,7 @@ export default class PopupNewMedia extends PopupElement {
         (shouldCompress ? this.attachMedia(params) : this.attachDocument(params));
       willAttach.sendFileDetails.push(params);
       return promise.catch((err) => {
-        itemDiv.style.backgroundColor = '#000';
+        itemDiv.style.backgroundColor = 'var(--ds-color-black)';
         console.error('error rendering file', err);
       }).finally(() => {
         if(!middleware()) {

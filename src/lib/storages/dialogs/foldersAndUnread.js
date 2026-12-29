@@ -282,9 +282,31 @@ export const foldersAndUnreadMethods = {
     return getDialogIndex(dialog, indexKey);
   },
 
-  generateDialogIndex(date, isPinned) {
+  generateDialogIndex(date, isPinned, existingIndex) {
     date ?? (date = tsNow(true) + this.timeManager.getServerTimeOffset());
-    return (date * 0x10000) + (isPinned ? 0 : (++this.dialogsNum & 0xFFFF));
+    if(isPinned) {
+      return date * 0x10000;
+    }
+    // Keep exact existing sub-second rank when re-indexing an unchanged activity second
+    // (e.g. clicking a chat, marking read, toggling mute) so same-second chats never reorder.
+    if(typeof existingIndex === 'number' && Math.floor(existingIndex / 0x10000) === date) {
+      return existingIndex;
+    }
+    const subSecond = typeof performance !== 'undefined' && typeof performance.now === 'function' ?
+      Math.floor(((performance.now() * 1000) % 1000000) * 0.065535) :
+      Math.floor((Date.now() % 1000) * 65.535);
+    const seq = (++this.dialogsNum) & 0xFFFF;
+    const prevDate = this._lastDialogIndexDate;
+    let slot;
+    if(prevDate === date) {
+      const prevSlot = this._lastDialogIndexSlot ?? 0;
+      slot = Math.min(0xFFFF, Math.max(subSecond, prevSlot + 1));
+    } else {
+      slot = subSecond || seq;
+    }
+    this._lastDialogIndexDate = date;
+    this._lastDialogIndexSlot = slot;
+    return (date * 0x10000) + (slot & 0xFFFF);
   },
 
   getDialogFilterId(dialog) {
@@ -500,11 +522,12 @@ export const foldersAndUnreadMethods = {
       topDate = this.getDialogActivityDate(dialog, message);
     }
     topDate || (topDate = tsNow(true));
-    const index = this.generateDialogIndex(topDate, isPinned);
+    const indexKey = getDialogIndexKey(dialog.folder_id);
+    const existingIndex = getDialogIndex(dialog, indexKey);
+    const index = this.generateDialogIndex(topDate, isPinned, existingIndex);
     if(justReturn) {
       return index;
     }
-    const indexKey = getDialogIndexKey(dialog.folder_id);
     setDialogIndex(dialog, indexKey, index);
   },
 

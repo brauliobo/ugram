@@ -42,7 +42,17 @@ export const createDeferredSortedVirtualList = (args) => {
   const queuedToBeRevealed = new Set();
   const renderedItems = new Map();
 
-  const sortedItems = () => items.slice().sort((a, b) => sortWith(a.index, b.index));
+  const compareItems = (a, b) => {
+    const diff = sortWith(a.index, b.index);
+    if(diff !== 0) {
+      return diff;
+    }
+    if(a.id === b.id) {
+      return 0;
+    }
+    return a.id > b.id ? -1 : 1;
+  };
+  const sortedItems = () => items.slice().sort(compareItems);
   const itemsMap = () => new Map([...pinnedItems, ...sortedItems()].map((item) => [item.id, item.value]));
   const fullItems = () => {
     const realItems = [...pinnedItems, ...sortedItems()];
@@ -122,13 +132,10 @@ export const createDeferredSortedVirtualList = (args) => {
         }
       }
     },
-    ListItem: ({idx, item, top, animating}) => {
+    ListItem: ({idx, item, top}) => {
       const element = createListItem(item, idx);
       if(element) {
         element.style.top = `${top}px`;
-        if(animating && element !== list) {
-          element.style.setProperty('--background', 'var(--surface-color)');
-        }
         renderedItems.set(idx, {item, element});
       }
       return element;
@@ -146,9 +153,25 @@ export const createDeferredSortedVirtualList = (args) => {
     if(!newItems.length) {
       return;
     }
-    const ids = new Set(newItems.map((item) => item.id));
+    const byId = new Map(newItems.map((item) => [item.id, item]));
     const replaced = replacedBy(items, newItems);
-    items = [...items.filter((item) => !ids.has(item.id)), ...newItems];
+    const updated = [];
+    const seen = new Set();
+    for(const existing of items) {
+      if(byId.has(existing.id)) {
+        updated.push(byId.get(existing.id));
+        seen.add(existing.id);
+      } else {
+        updated.push(existing);
+      }
+    }
+    for(const item of newItems) {
+      if(!seen.has(item.id)) {
+        updated.push(item);
+        seen.add(item.id);
+      }
+    }
+    items = updated;
     discardAndRemoveRendered(replaced);
     refresh();
   };
