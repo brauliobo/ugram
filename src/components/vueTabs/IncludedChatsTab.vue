@@ -151,7 +151,8 @@ onBeforeUnmount(() => {
   )
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .included-chats-tab {
   display: flex;
   flex-direction: column;
@@ -186,7 +187,7 @@ onBeforeUnmount(() => {
   margin-inline-start: auto;
 }
 
-@media (max-width: 420px) {
+@media (max-width: bp.$compact-max) {
   .included-chats-categories {
     grid-template-columns: 1fr;
   }

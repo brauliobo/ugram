@@ -129,7 +129,7 @@ html.is-ugram-ux-swift {
     color: var(--secondary-text-color) !important;
     box-shadow: none !important;
     min-width: var(--ds-space-10);
-    border-radius: 50% !important;
+    border-radius: var(--ds-radius-round) !important;
     transition: color var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard);
 
     &:hover,

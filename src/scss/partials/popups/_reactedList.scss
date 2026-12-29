@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 @use "../../shared" as *;
 
 .popup-reacted-list-native {
@@ -178,7 +179,7 @@
   margin: 0 auto var(--ds-space-4);
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .popup-reacted-list-native {
     --popup-height: min(var(--ds-size-600), calc(100dvh - var(--ds-space-6)));
 

@@ -223,7 +223,7 @@
     }
 
     &Privacy {
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       width: var(--ds-space-6);
       height: var(--ds-space-6);
       margin-inline-end: var(--ds-space-2);
@@ -339,11 +339,11 @@
     &Shadow {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent 10.86%);
+      background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent var(--ds-pct-10-86));
       pointer-events: none;
 
       &.hasCaption {
-        background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent 11%, transparent 90%, var(--ds-black-50) 100%);
+        background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent var(--ds-pct-11), transparent var(--ds-pct-90), var(--ds-black-50) 100%);
       }
     }
 
@@ -352,9 +352,9 @@
       flex-direction: column;
       align-items: center;
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       opacity: 0;
       pointer-events: none;
       max-width: 100%;
@@ -449,7 +449,7 @@
 
     &MediaArea {
       position: absolute;
-      transform: translate(-50%, -50%) rotate(var(--rotate));
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) rotate(var(--rotate));
       pointer-events: all;
       cursor: pointer;
       overflow: hidden;
@@ -467,7 +467,7 @@
           position: absolute;
           inset: 0;
           background-color: var(--ds-color-white);
-          border-radius: 50%;
+          border-radius: var(--ds-radius-round);
           filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-1) var(--ds-black-10));
           pointer-events: none;
 
@@ -480,27 +480,27 @@
         &Bubble {
           position: absolute;
           background-color: inherit;
-          border-radius: 50%;
-          width: 24%;
-          height: 24%;
-          top: 71%;
-          left: 71%;
+          border-radius: var(--ds-radius-round);
+          width: var(--ds-pct-24);
+          height: var(--ds-pct-24);
+          top: var(--ds-pct-71);
+          left: var(--ds-pct-71);
 
           &.small {
-            width: 10%;
-            height: 10%;
-            top: 93%;
-            left: 93%;
+            width: var(--ds-pct-10);
+            height: var(--ds-pct-10);
+            top: var(--ds-pct-93);
+            left: var(--ds-pct-93);
           }
         }
 
         &Inner {
           position: absolute;
-          width: 72%;
-          height: 72%;
+          width: var(--ds-pct-72);
+          height: var(--ds-pct-72);
           pointer-events: none;
           transform: scale(1);
-          transform-origin: center 5%;
+          transform-origin: center var(--ds-pct-5);
 
           @include animation-level-global(2) {
             transition: transform var(--ds-duration-normal) ease-in-out;
@@ -551,8 +551,8 @@
       --other-side-offset: 0px;
       position: absolute;
       bottom: var(--ds-space-2);
-      left: 50%;
-      transform: translateX(-50%);
+      left: var(--ds-pct-50);
+      transform: translateX(var(--ds-pct-neg-50));
       background-color: var(--ds-black-50) !important;
       backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
       opacity: 1 !important;

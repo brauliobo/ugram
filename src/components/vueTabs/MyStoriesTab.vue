@@ -458,7 +458,7 @@ div.my-stories-tab(
   position: absolute;
   z-index: 2;
   color: var(--ds-color-white);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--primary-color);
   padding: var(--ds-space-1);
 }

@@ -252,7 +252,8 @@ onBeforeUnmount(() => {
   ) {{ t('Error.AnError') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .shared-folder-tab {
   box-sizing: border-box;
   margin: 0 auto;
@@ -340,7 +341,7 @@ onBeforeUnmount(() => {
   margin: var(--ds-space-2) auto 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .shared-folder-tab {
     max-width: none;
     padding-inline: 0;
@@ -357,7 +358,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (min-width: 601px) and (max-width: 1024px) {
+@media (min-width: bp.$mobile-min) and (max-width: bp.$tablet-lg) {
   .shared-folder-tab {
     max-width: var(--ds-size-600);
     padding-inline: var(--ds-space-6);

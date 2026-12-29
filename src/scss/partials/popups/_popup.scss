@@ -17,7 +17,7 @@
   --popup-footer-padding: #{$popup-footer-abitlarger-padding};
   --popup-footer-button-height: #{$popup-footer-abitlarger-button-size};
   --popup-footer-height: calc(var(--popup-footer-padding) * 2 + var(--popup-footer-button-height));
-  --popup-footer-gradient-start: 50%;
+  --popup-footer-gradient-start: var(--ds-pct-50);
 
   --link-color: var(--primary-color);
   position: fixed !important;

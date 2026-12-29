@@ -23,7 +23,7 @@ poll-element {
       @include text-overflow(false);
   
       @include respond-to(handhelds) {
-        max-width: 88%;
+        max-width: var(--ds-pct-88);
         white-space: normal;
       }
     }
@@ -117,7 +117,7 @@ poll-element {
         left: var(--ds-space-3-5);
         color: var(--ds-color-white);
         background: var(--primary-color);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         height: var(--ds-space-4);
         width: var(--ds-space-4);
         font-weight: var(--font-weight-bold);
@@ -273,9 +273,9 @@ poll-element {
     .poll-answer-selected {
       display: flex!important;
       opacity: 0;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
+      left: var(--ds-pct-50);
+      top: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       width: var(--ds-space-5);
       height: var(--ds-space-5);
       font-size: var(--ds-text-2xl);
@@ -290,7 +290,7 @@ poll-element {
 
   .animation-ring {
     display: block;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     height: var(--ds-space-8-5);
     width: var(--ds-space-8-5);
     background-color: var(--light-secondary-text-color);

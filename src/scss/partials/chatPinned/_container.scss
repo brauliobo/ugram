@@ -130,8 +130,8 @@
     &-button {
       position: absolute;
       inset-inline-end: 0;
-      top: 50%;
-      transform: translateY(-50%);
+      top: var(--ds-pct-50);
+      transform: translateY(var(--ds-pct-neg-50));
     }
   }
 

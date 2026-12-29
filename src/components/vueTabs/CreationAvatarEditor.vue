@@ -67,7 +67,8 @@ onBeforeUnmount(() => {
 )
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .creation-avatar-editor {
   position: relative;
   display: grid;
@@ -77,12 +78,12 @@ onBeforeUnmount(() => {
 }
 
 .creation-avatar-editor:focus-visible {
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   outline: var(--ds-border-width-medium) solid var(--primary-color);
   outline-offset: var(--ds-space-1);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .creation-avatar-editor {
     min-block-size: var(--ds-size-100);
     margin-block: var(--ds-space-4);

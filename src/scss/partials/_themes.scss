@@ -80,7 +80,7 @@
       right: calc(var(--ds-space-1) * -1);
       bottom: calc(var(--ds-space-1) * -1);
       left: calc(var(--ds-space-1) * -1);
-      border-radius: #{$border-radius-medium + 4px};
+      border-radius: calc(#{$border-radius-medium} + var(--ds-space-1));
       border: var(--ds-border-primary);
       opacity: 0;
       transform: scale(.86);
@@ -115,7 +115,7 @@
   &-emoticon {
     position: absolute;
     bottom: var(--ds-space-2);
-    left: 50%;
+    left: var(--ds-pct-50);
     width: var(--ds-space-7);
     height: var(--ds-space-7);
     margin-left: calc(var(--ds-space-3-5) * -1);
@@ -190,7 +190,7 @@
   // Pair-margin replaces flex `gap` so adjacent circles get .75rem between them, matching the
   // way .theme-container handles inter-thumbnail spacing inside the same scroll strip.
   margin: 0 var(--ds-space-1-5);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   cursor: pointer;
   position: relative;
   flex: 0 0 auto;
@@ -200,7 +200,7 @@
   &__inner {
     position: absolute;
     inset: var(--ds-space-1);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background: linear-gradient(135deg, var(--accent-circle-fill-1), var(--accent-circle-fill-2));
   }
 
@@ -209,7 +209,7 @@
     position: absolute;
     content: " ";
     inset: calc(var(--ds-space-0-75) * -1);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     border: var(--ds-border-width-medium) solid var(--accent-circle-ring);
     opacity: 0;
     transform: scale(.86);

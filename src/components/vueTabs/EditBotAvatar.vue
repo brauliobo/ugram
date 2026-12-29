@@ -35,7 +35,7 @@ button.edit-bot-avatar.avatar-edit(
   margin: var(--ds-space-4) auto;
   overflow: hidden;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: transparent;
   cursor: pointer;
 }
@@ -61,9 +61,9 @@ button.edit-bot-avatar.avatar-edit(
 
 .avatar-edit-icon {
   position: absolute;
-  inset: 50% auto auto 50%;
+  inset: var(--ds-pct-50) auto auto var(--ds-pct-50);
   color: var(--ds-color-white);
   font-size: var(--ds-text-5xl);
-  transform: translate(-50%, -50%);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 }
 </style>

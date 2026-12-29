@@ -72,9 +72,9 @@
 
     &AttachBtn {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       color: inherit;
 
       @include hoverable;
@@ -293,17 +293,17 @@
 
 .checkbox {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 }
 
 .percent {
   font-size: var(--ds-text-xs);
   position: absolute;
-  top: 50%;
+  top: var(--ds-pct-50);
   right: 0;
-  transform: translate(var(--ds-space-2), -50%);
+  transform: translate(var(--ds-space-2), var(--ds-pct-neg-50));
   white-space: nowrap;
   font-weight: var(--font-weight-bold);
   user-select: none;
@@ -338,7 +338,7 @@
     width: var(--ds-space-2);
     height: var(--ds-space-2);
     background-color: var(--primary-color);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
 
     &.correct {
       background-color: var(--gc-green-text-color);
@@ -437,7 +437,7 @@
   &Wrapper {
     width: var(--ds-space-6-5);
     height: var(--ds-space-6-5);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     border: var(--ds-border-surface);
   }
 
@@ -448,17 +448,17 @@
 
 .addOptionPlus {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   font-size: var(--ds-text-3xl);
 }
 
 .emojiDropdownButton {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   padding: var(--ds-space-1);
   color: inherit;
 
@@ -581,9 +581,9 @@
   position: absolute;
   width: var(--ds-space-5);
   height: var(--ds-space-5);
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 
   & circle {
     stroke: var(--secondary-text-color);

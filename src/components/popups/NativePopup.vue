@@ -220,6 +220,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .vue-popup-dialog {
   --popup-width: var(--ds-size-420);
   --popup-max-width: var(--ds-size-420);
@@ -323,7 +324,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .vue-popup-dialog {
     padding: var(--ds-space-3);
 

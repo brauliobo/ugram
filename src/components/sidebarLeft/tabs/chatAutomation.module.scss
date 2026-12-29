@@ -8,7 +8,7 @@
 }
 
 .recipientRow {
-  grid-template-columns: 0 minmax(0, 1fr) fit-content(50%);
+  grid-template-columns: 0 minmax(0, 1fr) fit-content(var(--ds-pct-50));
 }
 
 .recipientTitle {

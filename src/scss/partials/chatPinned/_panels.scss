@@ -52,7 +52,7 @@
       }
 
       @include respond-to(large-screens) {
-        width: 50%;
+        width: var(--ds-pct-50);
       }
     }
 

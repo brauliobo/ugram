@@ -57,11 +57,11 @@ html.no-backdrop {
   // literally and would otherwise emit the `min(...)` text unevaluated, making
   // the var (and any calc() consuming it) invalid.
   :root {
-    --safe-area-inset-inline-end: #{'min(16px, env(safe-area-inset-right))'};
+    --safe-area-inset-inline-end: #{'min(var(--ds-space-4), env(safe-area-inset-right))'};
   }
 
   :root.is-rtl {
-    --safe-area-inset-inline-end: #{'min(16px, env(safe-area-inset-left))'};
+    --safe-area-inset-inline-end: #{'min(var(--ds-space-4), env(safe-area-inset-left))'};
   }
 }
 
@@ -186,7 +186,7 @@ h4 {
   font-size: var(--ds-text-5xl);
   //margin: 1.5rem 0 1rem 0;
   margin: var(--ds-space-5-5) 0 var(--ds-space-3-5);
-  line-height: 110%;
+  line-height: var(--ds-pct-110);
 
   @include respond-to(handhelds) {
     font-size: var(--ds-text-2xl);
@@ -299,9 +299,9 @@ input:-webkit-autofill:active {
   height: var(--ds-space-12-5);
 
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 
   // ! do not change it to &-path
   .preloader-path {

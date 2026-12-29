@@ -199,7 +199,8 @@ onBeforeUnmount(() => {
     span.tgico.tgico-addmember_filled {{ getIconContent('addmember_filled') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .chat-members-tab {
   display: flex;
   flex-direction: column;
@@ -242,7 +243,7 @@ onBeforeUnmount(() => {
   z-index: 3;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .chat-members-tab {
     min-height: calc(100vh - var(--ds-space-14));
   }

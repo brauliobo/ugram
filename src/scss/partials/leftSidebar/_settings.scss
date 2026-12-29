@@ -158,7 +158,7 @@
     position: relative;
     width: var(--ds-space-9);
     height: var(--ds-space-9);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
   }
 
   &.is-uploading {
@@ -245,8 +245,8 @@
 
     &-text {
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      left: var(--ds-pct-50);
+      transform: translateX(var(--ds-pct-neg-50));
       white-space: nowrap;
       top: calc(var(--ds-space-7-5) * -1);
     }

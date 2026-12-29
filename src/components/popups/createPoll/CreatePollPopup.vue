@@ -316,6 +316,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .create-poll {
   display: flex;
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
@@ -416,7 +417,7 @@ onBeforeUnmount(() => {
   height: var(--ds-space-8);
   padding: 0;
   border: var(--ds-border);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--primary-color);
   background: transparent;
 }
@@ -483,7 +484,7 @@ onBeforeUnmount(() => {
   color: var(--danger-color);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .create-poll {
     width: calc(100vw - var(--ds-space-8));
     max-height: calc(100dvh - var(--ds-space-8));
@@ -497,7 +498,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (min-width: 601px) and (max-width: 900px) {
+@media (min-width: bp.$mobile-min) and (max-width: bp.$desktop-sm) {
   .create-poll {
     width: min(var(--ds-size-512), calc(100vw - var(--ds-space-12)));
   }

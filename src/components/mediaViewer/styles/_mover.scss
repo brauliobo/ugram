@@ -65,8 +65,8 @@
     color: var(--ds-color-white);
     font-size: var(--ds-text-5xl);
     left: var(--ds-space-4);
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     opacity: 0;
     transition: var(--open-duration) opacity;
     z-index: 5;
@@ -82,7 +82,7 @@
   &-next-button {
     left: auto;
     right: var(--ds-space-4);
-    transform: translateY(-50%);
+    transform: translateY(var(--ds-pct-neg-50));
 
     @include respond-to(not-handhelds) {
       right: var(--ds-space-8);

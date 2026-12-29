@@ -29,7 +29,7 @@
 
 .video-recording-circle {
   position: relative;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   overflow: hidden;
   background-color: var(--ds-color-black);
   box-shadow: 0 var(--ds-space-2) var(--ds-space-10) var(--ds-black-60), 0 0 0 var(--ds-space-px) var(--ds-white-04);

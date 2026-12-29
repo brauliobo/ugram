@@ -67,9 +67,9 @@
     filter: drop-shadow(0 0 var(--ds-space-0-5) var(--ds-black-15));
     display: flex;
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -100%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), -100%);
     z-index: 1;
 
     &-avatar {
@@ -81,15 +81,15 @@
 
     &-heading {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, var(--ds-space-1-25)) rotate(var(--heading));
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-space-1-25)) rotate(var(--heading));
       transform-origin: bottom;
       width: var(--ds-space-6);
       height: var(--ds-space-8);
       clip-path: polygon(50% 100%, 0 0, 100% 0);
       background: radial-gradient(circle, var(--primary-color) -100%, transparent 100%);
-      border-radius: 40%;
+      border-radius: var(--ds-pct-40);
 
       @include animation-level(2) {
         transition: transform var(--transition-standard-in);
@@ -99,9 +99,9 @@
     &-svg {
       fill: var(--ds-color-white);
       position: absolute;
-      left: 50%;
+      left: var(--ds-pct-50);
       bottom: 0;
-      transform: translate(-50%, 0);
+      transform: translate(var(--ds-pct-neg-50), 0);
       width: var(--ds-size-80);
 
       bottom: var(--ds-space-2);
@@ -112,9 +112,9 @@
       content: "";
       position: absolute;
       bottom: 0;
-      left: 50%;
-      transform: translate(-50%, 50%);
-      border-radius: 50%;
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-50));
+      border-radius: var(--ds-radius-round);
     }
 
     &:before {
@@ -127,12 +127,12 @@
 
       @keyframes accuracy-wave {
         0% {
-          transform: translate(-50%, 50%) scale(0);
+          transform: translate(var(--ds-pct-neg-50), var(--ds-pct-50)) scale(0);
           background-color: var(--primary-color);
         }
 
         100% {
-          transform: translate(-50%, 50%) scale(1);
+          transform: translate(var(--ds-pct-neg-50), var(--ds-pct-50)) scale(1);
           background-color: transparent;
         }
       }
@@ -149,9 +149,9 @@
 
   &-pin {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     z-index: 2;
     margin-top: calc(var(--ds-space-6) * -1);
     width: var(--ds-space-8);
@@ -175,9 +175,9 @@
 
     &-timer {
       position: absolute;
-      top: 50%;
+      top: var(--ds-pct-50);
       right: var(--ds-space-0-75);
-      transform: translateY(-50%);
+      transform: translateY(var(--ds-pct-neg-50));
       width: var(--ds-space-7-5);
       height: var(--ds-space-7-5);
 

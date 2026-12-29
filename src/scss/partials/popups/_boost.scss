@@ -32,7 +32,7 @@
     margin: var(--ds-space-1-5) auto 0;
     display: inline-flex;
     vertical-align: middle;
-    max-width: 90%;
+    max-width: var(--ds-pct-90);
     position: relative;
     overflow: unset;
 
@@ -106,7 +106,7 @@
         bottom: calc(var(--ds-space-0-5) * -1);
         right: calc(var(--ds-space-0-5) * -1);
         background-color: var(--ds-color-white);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         transform: scale(0);
 
         &.is-visible {

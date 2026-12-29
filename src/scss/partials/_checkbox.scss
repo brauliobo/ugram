@@ -27,8 +27,8 @@
   .checkbox-box {
     position: absolute;
     inset-inline-start: var(--offset-left);
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     width: var(--size);
     height: var(--size);
     border-radius: var(--ds-radius-xs);
@@ -57,11 +57,11 @@
 
     &-background {
       // it is needed for circle scale animation
-      inset: -15%;
+      inset: calc(var(--ds-pct-15) * -1);
 
       background-color: var(--primary-color);
       transform: scale(0);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       transition: transform var(--motion-duration-standard) var(--motion-easing-standard) var(--motion-duration-instant);
 
       @include animation-level(0) {
@@ -73,9 +73,9 @@
       --offset: var(--ds-space-1-75);
       width: calc(var(--size) - var(--offset));
       height: calc(var(--size) - var(--offset));
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 
       use {
         stroke: var(--ds-color-white);
@@ -140,7 +140,7 @@
   --size: var(--ds-space-6);
 
   .checkbox-box {
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     overflow: auto;
 
     &-background {
@@ -166,7 +166,7 @@
 
   &.checkbox-color-white {
     background: var(--ds-color-white);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
 
     &::before {
       --inner-size: var(--ds-space-0-5);
@@ -218,7 +218,7 @@
         }
 
         &::after {
-          transform: translateY(-50%) scale(1);
+          transform: translateY(var(--ds-pct-neg-50)) scale(1);
         }
       }
     }
@@ -241,17 +241,17 @@
       display: block;
       position: absolute;
       inset-inline-start: var(--offset-left);
-      top: 50%;
+      top: var(--ds-pct-50);
       width: var(--size);
       height: var(--size);
       box-sizing: border-box;
-      transform: translateY(-50%);
+      transform: translateY(var(--ds-pct-neg-50));
       pointer-events: none;
     }
 
     &::before {
       border: var(--ds-border-secondary);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       opacity: 1;
 
       @include animation-level(2) {
@@ -263,9 +263,9 @@
       inset-inline-start: calc(var(--offset-left) + var(--ds-space-1-25));
       width: var(--ds-space-3);
       height: var(--ds-space-3);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background: var(--primary-color);
-      transform: translateY(-50%) scale(0);
+      transform: translateY(var(--ds-pct-neg-50)) scale(0);
       transform-origin: center;
 
       @include animation-level(2) {
@@ -289,8 +289,8 @@
   &-lock {
     position: absolute;
     inset-inline-start: var(--offset-left);
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     color: var(--secondary-text-color);
     font-size: var(--ds-text-3xl);
   }
@@ -429,7 +429,7 @@
       background-color: var(--surface-color);
       content: " ";
       transform: translateX(calc(var(--offset) * var(--reflect) * -1));
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       position: absolute;
       inset-inline-start: 0;
 

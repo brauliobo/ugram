@@ -139,7 +139,7 @@ div.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
 .avatar-star {
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--primary-color);
   color: var(--ds-color-white);
   font-size: calc(var(--size) * .24);

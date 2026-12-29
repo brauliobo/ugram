@@ -26,9 +26,9 @@
   &-dots {
     width: var(--ds-size-320) !important;
     height: var(--ds-space-8) !important;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) !important;
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) !important;
     pointer-events: none;
   }
 

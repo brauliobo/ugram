@@ -51,10 +51,10 @@
       }
 
       &.fromLeft {
-        transform: rotateY(90deg) translateX(50%) rotateY(-90deg) translateX(-50%) rotateY(-90deg);
+        transform: rotateY(90deg) translateX(var(--ds-pct-50)) rotateY(-90deg) translateX(var(--ds-pct-neg-50)) rotateY(-90deg);
 
         &.current {
-          transform: rotateY(90deg) translateX(50%) rotateY(0deg) translateX(-50%) rotateY(-90deg);
+          transform: rotateY(90deg) translateX(var(--ds-pct-50)) rotateY(0deg) translateX(var(--ds-pct-neg-50)) rotateY(-90deg);
         }
       }
 
@@ -65,10 +65,10 @@
       }
 
       &.fromRight {
-        transform: rotateY(-90deg) translateX(-50%) rotateY(90deg) translateX(50%) rotateY(90deg);
+        transform: rotateY(-90deg) translateX(var(--ds-pct-neg-50)) rotateY(90deg) translateX(var(--ds-pct-50)) rotateY(90deg);
 
         &.current {
-          transform: rotateY(-90deg) translateX(-50%) rotateY(0deg) translateX(50%) rotateY(90deg);
+          transform: rotateY(-90deg) translateX(var(--ds-pct-neg-50)) rotateY(0deg) translateX(var(--ds-pct-50)) rotateY(90deg);
         }
       }
     }

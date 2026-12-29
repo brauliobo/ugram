@@ -25,7 +25,7 @@
     width: min-content;
     margin-bottom: var(--ds-space-2);
 
-    transform-origin: 50% 100%;
+    transform-origin: var(--ds-pct-50) 100%;
 
     animation: accounts-limit-pin-animation var(--ds-duration-long) forwards linear;
   }
@@ -75,7 +75,7 @@
     flex: 1;
     padding: var(--ds-space-1-5) var(--ds-space-3);
     color: var(--ds-color-white);
-    background: linear-gradient(84.4deg, var(--ds-premium-blue) -4.85%, var(--ds-premium-violet) 51.72%, var(--ds-premium-pink) 110.7%);
+    background: linear-gradient(84.4deg, var(--ds-premium-blue) calc(var(--ds-pct-4-85) * -1), var(--ds-premium-violet) var(--ds-pct-51-72), var(--ds-premium-pink) var(--ds-pct-110-7));
     border-top-right-radius: var(--radius);
     border-bottom-right-radius: var(--radius);
 

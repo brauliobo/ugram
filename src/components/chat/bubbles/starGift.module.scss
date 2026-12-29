@@ -143,7 +143,7 @@
   height: var(--ds-size-120);
   position: relative;
   z-index: 1;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  left: var(--ds-pct-50);
+  top: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 }

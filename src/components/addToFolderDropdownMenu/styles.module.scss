@@ -75,9 +75,9 @@
 .EmptySearchTip {
   position: absolute;
   width: 100%;
-  top: 50%;
+  top: var(--ds-pct-50);
   left: 0;
-  transform: translateY(-50%);
+  transform: translateY(var(--ds-pct-neg-50));
 
   padding: 0 var(--ds-space-6);
   font-size: var(--ds-text-xs);
@@ -163,7 +163,7 @@
       color: var(--surface-color);
       background-color: var(--primary-text-color);
 
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       border: var(--ds-border-width-hairline) solid var(--surface-color);
     }
   }

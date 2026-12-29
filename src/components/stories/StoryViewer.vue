@@ -104,7 +104,8 @@ onBeforeUnmount(() => {
       ) ›
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .story-viewer {
   position: fixed;
   z-index: 1000;
@@ -151,7 +152,7 @@ onBeforeUnmount(() => {
   height: var(--ds-space-11);
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--ds-color-white);
   background: var(--ds-viewer-control-bg);
   font-size: var(--ds-text-5xl);
@@ -279,7 +280,7 @@ onBeforeUnmount(() => {
   color: var(--ds-star-gold-pale);
 }
 
-@media (max-width: 700px) {
+@media (max-width: bp.$tablet-md) {
   .story-viewer-shell {
     width: 100%;
     height: 100%;

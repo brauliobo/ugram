@@ -30,9 +30,9 @@ $round-border-radius: var(--ds-radius-pill);
 
   &.floating {
     position: absolute;
-    left: 50%;
+    left: var(--ds-pct-50);
     top: var(--top, 0);
-    transform: translateX(-50%) translateY(calc((1 - var(--scale, 1)) * -75%)) scale(var(--scale, 1));
+    transform: translateX(var(--ds-pct-neg-50)) translateY(calc((1 - var(--scale, 1)) * calc(var(--ds-pct-75) * -1))) scale(var(--scale, 1));
 
     white-space: nowrap;
     width: min-content;
@@ -67,8 +67,8 @@ $round-border-radius: var(--ds-radius-pill);
 
 .Separator {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  top: var(--ds-pct-50);
+  transform: translateY(var(--ds-pct-neg-50));
   width: 50vw;
   height: var(--ds-space-0-5);
 
@@ -83,7 +83,7 @@ $round-border-radius: var(--ds-radius-pill);
     left: calc(100% + var(--ds-space-0-5));
 
     &.center {
-      left: calc(50%);
+      left: calc(var(--ds-pct-50));
     }
   }
 
@@ -91,7 +91,7 @@ $round-border-radius: var(--ds-radius-pill);
     right: calc(100% + var(--ds-space-0-5));
 
     &.center {
-      right: calc(50%);
+      right: calc(var(--ds-pct-50));
     }
   }
 }

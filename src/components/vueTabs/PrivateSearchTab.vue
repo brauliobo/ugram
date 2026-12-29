@@ -235,7 +235,8 @@ onBeforeUnmount(() => {
     .private-search-progress(v-if="snapshot.loadingMore" role="status") {{ t('Loading') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .private-search-tab,
 .private-search-scroll {
   min-height: 100%;
@@ -290,7 +291,7 @@ onBeforeUnmount(() => {
 .private-search-date {
   width: var(--ds-space-11);
   height: var(--ds-space-11);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--secondary-text-color);
 }
 
@@ -317,7 +318,7 @@ onBeforeUnmount(() => {
   margin: var(--ds-space-4) auto;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .private-search-scroll {
     padding-inline: var(--ds-space-2);
   }

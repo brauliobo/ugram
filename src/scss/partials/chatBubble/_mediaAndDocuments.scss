@@ -278,11 +278,11 @@
     }
 
     &.mt-shorter {
-      margin-top: #{$message-padding-top - 2px};
+      margin-top: calc(#{$message-padding-top} - var(--ds-space-0-5));
     }
 
     &.mb-shorter {
-      margin-bottom: #{$message-padding-bottom - 2px};
+      margin-bottom: calc(#{$message-padding-bottom} - var(--ds-space-0-5));
     }
 
     &.margin-bigger {

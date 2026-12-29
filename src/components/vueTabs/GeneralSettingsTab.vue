@@ -598,13 +598,13 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
 }
 
 .theme-card__bubble--in {
-  width: 68%;
+  width: var(--ds-pct-68);
   align-self: flex-start;
   background: var(--theme-card-in);
 }
 
 .theme-card__bubble--out {
-  width: 62%;
+  width: var(--ds-pct-62);
   align-self: flex-end;
   background: var(--theme-card-out);
 }
@@ -724,12 +724,12 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
 }
 
 .general-wallpaper-preview__bubble--in {
-  width: 66%;
+  width: var(--ds-pct-66);
   background: var(--message-background-color, var(--ds-surface-elevated));
 }
 
 .general-wallpaper-preview__bubble--out {
-  width: 60%;
+  width: var(--ds-pct-60);
   align-self: flex-end;
   background: var(--light-filled-message-out-primary-color, var(--ds-accent-telegram));
 }

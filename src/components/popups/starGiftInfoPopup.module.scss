@@ -33,7 +33,7 @@
   height: var(--ds-size-112);
   place-items: center;
   margin: var(--ds-space-2) auto var(--ds-space-4);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--ds-white-14);
   font-size: var(--ds-text-5xl);
 }

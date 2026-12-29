@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 @use "../shared" as *;
 
 .drops-container {
@@ -90,7 +91,7 @@
     margin-top: calc(var(--ds-space-2-5) * -1);
   }
 
-  @media only screen and (max-height: 670px) {
+  @media only screen and (max-height: bp.$height-short-max) {
     &-icon {
       font-size: 0;
     }

@@ -132,10 +132,10 @@
         position: absolute;
         width: var(--date-picker-cell) !important;
         height: var(--date-picker-cell) !important;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        border-radius: 50%;
+        left: var(--ds-pct-50);
+        top: var(--ds-pct-50);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
+        border-radius: var(--ds-radius-round);
       }
 
       &::before {
@@ -214,10 +214,10 @@
       // (no neighbouring cell in this row to absorb the overflow). Endpoints
       // are handled by .range-start / .range-end below.
       &.range-edge-left:not(.range-start)::after {
-        left: calc(50% - var(--date-picker-cell) / 2);
+        left: calc(var(--ds-pct-50) - var(--date-picker-cell) / 2);
       }
       &.range-edge-right:not(.range-end)::after {
-        right: calc(50% - var(--date-picker-cell) / 2);
+        right: calc(var(--ds-pct-50) - var(--date-picker-cell) / 2);
       }
 
       // Range endpoints — the .active circle visually IS the bar's terminus,
@@ -225,12 +225,12 @@
       // (it would otherwise stick out past the circle). These rules come
       // AFTER range-edge-* so they win at equal specificity.
       &.range-start::after {
-        left: 50%;
+        left: var(--ds-pct-50);
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
       }
       &.range-end::after {
-        right: 50%;
+        right: var(--ds-pct-50);
         border-top-right-radius: 0;
         border-bottom-right-radius: 0;
       }
@@ -252,13 +252,13 @@
       .date-picker-native-layout.is-rtl & {
         &.range-start::after {
           left: 0;
-          right: 50%;
+          right: var(--ds-pct-50);
           border-top-right-radius: 0;
           border-bottom-right-radius: 0;
         }
 
         &.range-end::after {
-          left: 50%;
+          left: var(--ds-pct-50);
           right: 0;
           border-top-left-radius: 0;
           border-bottom-left-radius: 0;
@@ -286,7 +286,7 @@
           z-index: 1;
           // Animate the thumb shrink/grow when the cell enters/leaves the
           // multi-select range — handed off to the .in-range rule below.
-          transform: translate(-50%, -50%) scale(1);
+          transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(1);
           transition: transform var(--transition-standard-in);
 
           img,
@@ -312,7 +312,7 @@
         &.in-range,
         &.active {
           .date-picker-cell-photo {
-            transform: translate(-50%, -50%) scale(.8);
+            transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(.8);
           }
         }
       }

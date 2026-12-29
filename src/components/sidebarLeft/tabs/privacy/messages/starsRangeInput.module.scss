@@ -64,11 +64,11 @@
 
   width: var(--size);
   height: var(--size);
-  top: 50%;
+  top: var(--ds-pct-50);
   left: calc((100% - var(--size)) * var(--normalized) + var(--size) / 2);
 
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  border-radius: var(--ds-radius-round);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(var(--scale, 1));
   background-color: var(--primary-color);
 
   @include animation-level-global(2) {

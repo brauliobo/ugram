@@ -305,7 +305,8 @@ onBeforeUnmount(() => {
           .user-profile-dialog-title {{ snapshot.capabilities.block ? t('BlockUser') : t('Unblock') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .user-profile-dialog-content {
   width: 100%;
   min-width: 0;
@@ -326,7 +327,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: transparent;
   cursor: pointer;
 }
@@ -485,7 +486,7 @@ button.user-profile-dialog-row:focus-visible {
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--secondary-text-color);
   background: transparent;
   cursor: pointer;
@@ -513,7 +514,7 @@ button.user-profile-dialog-row:focus-visible {
   flex: 0 0 var(--ds-space-12);
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--primary-color);
   background: var(--light-secondary-text-color);
   cursor: pointer;
@@ -540,10 +541,10 @@ button.user-profile-dialog-row:focus-visible {
 }
 
 .user-profile-dialog-loading-line:last-child {
-  width: 70%;
+  width: var(--ds-pct-70);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .user-profile-dialog-header {
     padding-block-start: var(--ds-space-6);
   }

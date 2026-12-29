@@ -350,8 +350,8 @@ $menu-search-translateY: -#{$menu-height};
       .btn-icon {
         position: absolute;
         inset-inline-end: var(--ds-space-2);
-        top: 50%;
-        transform: translateY(-50%);
+        top: var(--ds-pct-50);
+        transform: translateY(var(--ds-pct-neg-50));
         font-size: var(--ds-text-2xl);
         z-index: 1;
         pointer-events: all;
@@ -471,7 +471,7 @@ $menu-search-translateY: -#{$menu-height};
       &-category {
         width: var(--ds-space-7);
         height: var(--ds-space-7);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         cursor: pointer;
         padding: var(--ds-space-0-5);
 
@@ -527,9 +527,9 @@ $menu-search-translateY: -#{$menu-height};
 
   &-not-found {
     color: rgba(var(--primary-text-color-rgb), .42);
-    top: 50%;
-    left: 50%;
-    transform: translateX(-50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50));
     font-weight: var(--font-weight-bold);
   }
 

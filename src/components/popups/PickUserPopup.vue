@@ -287,6 +287,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .vue-popup-dialog.popup-forward {
   padding: var(--ds-space-4);
 
@@ -406,7 +407,7 @@ onBeforeUnmount(() => {
       width: var(--ds-space-5-5);
       height: var(--ds-space-5-5);
       border: var(--ds-border-surface);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
 
       + .session-avatar {
         margin-inline-start: calc(var(--ds-space-2) * -1);
@@ -452,7 +453,7 @@ onBeforeUnmount(() => {
     place-items: center;
     margin-inline-end: var(--ds-space-1);
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     padding: 0;
     background: transparent;
     color: var(--secondary-text-color);
@@ -527,7 +528,7 @@ onBeforeUnmount(() => {
     width: var(--ds-space-5-5);
     height: var(--ds-space-5-5);
     border: var(--ds-border-width-medium) solid var(--surface-color, var(--ds-color-gray-925));
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background: var(--primary-color);
     color: var(--ds-color-white);
     font-size: var(--ds-text-xs);
@@ -626,7 +627,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .vue-popup-dialog.popup-forward {
     padding: 0;
 

@@ -2,7 +2,7 @@
 
 .Slideshow {
   --secondary-opacity-max: 1;
-  --padding-bottom: 56.25%;
+  --padding-bottom: var(--ds-pct-56-25);
   width: 100%;
   padding-bottom: var(--padding-bottom);
   position: relative;
@@ -117,8 +117,8 @@
 
   &Icon {
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     font-size: var(--ds-text-5xl);
     color: var(--ds-color-white);
     left: var(--ds-space-2-5);

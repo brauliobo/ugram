@@ -46,7 +46,7 @@
       opacity var(--transition-time);
 
     --actual-scale: var(--scale, 1);
-    transform: translate(-50%, -50%) scale(var(--actual-scale, 1));
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(var(--actual-scale, 1));
 
     // .lock-icon-shackle {
     //   transition: transform .1s;
@@ -69,7 +69,7 @@
       }
 
       .lock-icon-shackle {
-        transform-origin: 56.5% center;
+        transform-origin: var(--ds-pct-56-5) center;
         transform: rotateY(180deg) translate(/* -3.25px */ 0, var(--ds-space-px));
       }
     }

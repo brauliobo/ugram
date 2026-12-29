@@ -129,7 +129,7 @@
     &-name {
       pointer-events: none;
 
-      max-width: 80%;
+      max-width: var(--ds-pct-80);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -174,8 +174,8 @@
     display: none;
     position: absolute !important;
     bottom: var(--ds-space-5);
-    left: 50%;
-    transform: translateX(-50%) !important;
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50)) !important;
 
     @include respond-to(no-floating-left-sidebar) {
       html:has(#column-left.is-collapsed) & {
@@ -188,7 +188,7 @@
     position: absolute;
     top: calc(var(--offset) * var(--ds-space-px));
     inset-inline-end: 0;
-    transform: translate(calc(100% * var(--reflect)), -50%);
+    transform: translate(calc(100% * var(--reflect)), var(--ds-pct-neg-50));
 
     display: none;
     flex-direction: column;

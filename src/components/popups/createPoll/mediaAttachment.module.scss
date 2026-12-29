@@ -28,7 +28,7 @@
   position: relative;
   width: var(--ds-space-6);
   height: var(--ds-space-6);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background-color: var(--ds-black-60);
   display: flex;
   align-items: center;

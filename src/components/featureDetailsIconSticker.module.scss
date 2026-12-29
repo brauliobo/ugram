@@ -9,7 +9,7 @@
   width: var(--size);
   height: var(--size);
 
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background-color: var(--primary-color);
 
   color: var(--ds-color-white);

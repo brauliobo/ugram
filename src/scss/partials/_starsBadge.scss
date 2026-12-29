@@ -27,11 +27,11 @@
 
 .btn-send-stars-badge {
   top: 0;
-  left: 50%;
+  left: var(--ds-pct-50);
 
   --scale: 0;
 
-  transform: translate(-50%, calc(var(--ds-space-2-5) * -1)) scale(var(--scale));
+  transform: translate(var(--ds-pct-neg-50), calc(var(--ds-space-2-5) * -1)) scale(var(--scale));
   transform-origin: center var(--ds-space-12-5);
   transition: transform var(--motion-duration-standard) var(--motion-easing-standard), opacity var(--motion-duration-standard) var(--motion-easing-standard);
 

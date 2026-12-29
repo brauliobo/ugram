@@ -43,7 +43,7 @@
   }
 
   &:hover {
-    --item-background-color: color-mix(in srgb, var(--message-primary-color) 8%, var(--message-background-color));
+    --item-background-color: color-mix(in srgb, var(--message-primary-color) var(--ds-pct-8), var(--message-background-color));
   }
 }
 
@@ -61,7 +61,7 @@
     z-index: 1;
 
     :global(.checkbox-box) {
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
     }
 
     :global(.bubble.is-out .checkbox-box-border) {
@@ -70,7 +70,7 @@
 
     .itemCompleted & {
       box-shadow: 0px 0px 0px var(--ds-space-0-5) var(--item-background-color);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
     }
 
     :global(html.night .bubble.is-out) & :global(.checkbox-box-check use) {
@@ -109,7 +109,7 @@
 .itemIconDot {
   width: var(--ds-space-1-25);
   height: var(--ds-space-1-25);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   margin-left: var(--ds-space-1);
   background-color: var(--primary-color);
 }

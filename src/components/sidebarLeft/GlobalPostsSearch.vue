@@ -96,7 +96,8 @@ onBeforeUnmount(() => {
     .global-posts-empty(v-else) {{ t(state.error ? 'Error.AnError' : 'Chat.Search.NothingFound') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .global-posts-search {
   min-width: 0;
 }
@@ -111,7 +112,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .global-posts-placeholder {
     margin-top: clamp(var(--ds-space-16), 22vh, var(--ds-space-16));
   }

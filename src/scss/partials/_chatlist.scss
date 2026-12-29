@@ -420,7 +420,7 @@ ul.chatlist {
         display: inline-flex;
         align-items: center;
         min-width: 0;
-        max-width: 72%;
+        max-width: var(--ds-pct-72);
         flex: 0 0 auto;
 
         &.is-unread {
@@ -573,7 +573,7 @@ ul.chatlist {
         }
 
         .empty-placeholder-dialogs {
-          top: 50%;
+          top: var(--ds-pct-50);
         }
       }
     }
@@ -813,7 +813,7 @@ ul.chatlist {
       }
 
       &.is-round {
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
 
         .dialog-subtitle-media-play {
       font-size: var(--type-caption-size);
@@ -825,9 +825,9 @@ ul.chatlist {
         position: absolute;
         z-index: 1;
         color: var(--ds-color-white);
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
+        left: var(--ds-pct-50);
+        top: var(--ds-pct-50);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         line-height: 1;
         font-size: var(--ds-text-xl);
       }
@@ -873,7 +873,7 @@ ul.chatlist {
     top: var(--ds-space-9);
     border: var(--ds-border-surface);
     overflow: hidden;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background-color: var(--avatar-online-color);
     width: var(--ds-space-5);
     height: var(--ds-space-5);

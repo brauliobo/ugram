@@ -16,17 +16,17 @@
       width: var(--message-beside-button-size);
       height: var(--message-beside-button-size);
       position: absolute;
-      top: 50%;
+      top: var(--ds-pct-50);
       right: var(--message-beside-button-margin);
-      transform: translateY(-50%);
+      transform: translateY(var(--ds-pct-neg-50));
       color: var(--ds-color-white);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background-color: var(--message-highlighting-color);
       opacity: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: translateY(-50%) scale(0.6);
+      transform: translateY(var(--ds-pct-neg-50)) scale(0.6);
       visibility: hidden;
       font-size: var(--ds-text-xl-lg) !important;
 
@@ -37,7 +37,7 @@
       &.is-visible {
         visibility: visible;
         // opacity: 1;
-        transform: translateY(-50%) scale(1);
+        transform: translateY(var(--ds-pct-neg-50)) scale(1);
       }
 
       // fade the icon out on release instead of dropping it in a single frame (it fades IN via the
@@ -57,8 +57,8 @@
   /* .bubbles.is-selecting */ & {
     &:after {
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      left: var(--ds-pct-50);
+      transform: translateX(var(--ds-pct-neg-50));
       /* top: 0;
       bottom: 0; */
       top: -#{$bubble-overflow};
@@ -106,8 +106,8 @@
       content: var(--unread-messages-text);
       height: var(--ds-space-7-5);
       margin-bottom: $bubble-overflow-big;
-      margin-left: -50%;
-      margin-right: -50%;
+      margin-left: var(--ds-pct-neg-50);
+      margin-right: var(--ds-pct-neg-50);
       width: 200vw;
       text-align: center;
       color: var(--primary-color);
@@ -122,7 +122,7 @@
     &.is-highlighted,
     &.is-selected {
       &:after {
-        top: calc(#{$bubble-overflow} + 30px);
+        top: calc(#{$bubble-overflow} + var(--ds-space-7-5));
       }
     }
   }
@@ -383,9 +383,9 @@
     &.is-fake {
       position: absolute;
       top: 0;
-      left: 50%;
+      left: var(--ds-pct-50);
       width: 100%;
-      transform: translateX(-50%);
+      transform: translateX(var(--ds-pct-neg-50));
       opacity: 1 !important;
       transition: none !important;
       visibility: visible !important;
@@ -403,7 +403,7 @@
     display: flex;
     justify-content: center;
     color: var(--badge-text-color);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     //background: rgba(0, 0, 0, .16);
     background: var(--message-highlighting-color);
     cursor: pointer;

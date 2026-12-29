@@ -27,7 +27,7 @@
   width: var(--ds-space-10);
   height: var(--ds-space-10);
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--surface-color);
   font-size: var(--ds-text-2xl);
 }

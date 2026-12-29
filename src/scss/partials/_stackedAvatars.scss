@@ -19,7 +19,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       overflow: hidden;
       position: relative;
       margin-inline-end: var(--margin-right);

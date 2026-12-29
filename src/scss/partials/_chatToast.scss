@@ -7,7 +7,7 @@
   // so the toast lands at the top of the message area with a gap and never
   // overlaps the header/pinned bars, tracking them dynamically.
   top: var(--chat-padding-top);
-  left: 50%;
+  left: var(--ds-pct-50);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27,17 +27,17 @@
     // #column-center — the same containing block as .topbar — so the gap above
     // is consistent across breakpoints.
     position: absolute;
-    transform: translate(-50%, 0);
+    transform: translate(var(--ds-pct-neg-50), 0);
   }
 
   // Rises into place while the tooltip parts fade in.
   &--fade.tooltip {
     &.mounted {
-      transform: translate(-50%, calc(var(--ds-space-4) * -1));
+      transform: translate(var(--ds-pct-neg-50), calc(var(--ds-space-4) * -1));
     }
 
     &.is-visible.forwards {
-      transform: translate(-50%, 0);
+      transform: translate(var(--ds-pct-neg-50), 0);
     }
   }
 
@@ -48,11 +48,11 @@
     z-index: 1;
 
     &.mounted {
-      transform: translate(-50%, calc(-100% - var(--ds-space-2-5)));
+      transform: translate(var(--ds-pct-neg-50), calc(-100% - var(--ds-space-2-5)));
     }
 
     &.is-visible.forwards {
-      transform: translate(-50%, 0);
+      transform: translate(var(--ds-pct-neg-50), 0);
     }
 
     .tooltip-part {

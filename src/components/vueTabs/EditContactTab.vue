@@ -386,7 +386,8 @@ onBeforeUnmount(() => {
       span.button-icon.tgico(aria-hidden="true") {{ getIconContent('check') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .edit-contact-tab {
   min-height: 100%;
   padding-block-end: var(--settings-section-gap, var(--ds-space-4));
@@ -420,7 +421,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .edit-contact-profile {
     padding-block-start: var(--ds-space-4);
   }

@@ -447,7 +447,8 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
       span.button-icon {{ getIconContent('check') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .edit-profile-usernames,
 .edit-profile-username-row,
 .edit-profile-username-main {
@@ -487,7 +488,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
   margin-block-end: var(--ds-space-3);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .edit-profile-username-row {
     padding-inline-end: var(--ds-space-2);
   }

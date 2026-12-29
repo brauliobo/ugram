@@ -118,7 +118,8 @@ onBeforeUnmount(() => {
     p.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'") Unable to load gift artwork.
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .profile-detail-viewer {
   position: fixed;
   z-index: 1000;
@@ -173,7 +174,7 @@ onBeforeUnmount(() => {
   height: var(--ds-space-11);
   place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--ds-color-white);
   background: var(--ds-viewer-control-bg);
   font-size: var(--ds-text-5xl);
@@ -243,7 +244,7 @@ onBeforeUnmount(() => {
   height: var(--ds-space-8);
   border: var(--ds-border-width-thick) solid var(--ds-viewer-text-slate-dark);
   border-top-color: var(--ds-color-blue-tg);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   animation: profile-detail-viewer-spin var(--ds-duration-long) linear infinite;
 }
 
@@ -272,7 +273,7 @@ onBeforeUnmount(() => {
   position: absolute;
   width: var(--ds-size-240);
   height: var(--ds-size-240);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--ds-white-10);
   filter: blur(var(--ds-blur-lg));
 }
@@ -280,7 +281,7 @@ onBeforeUnmount(() => {
 .profile-detail-viewer-gift-art img {
   position: relative;
   z-index: 1;
-  width: min(70%, var(--ds-size-240));
+  width: min(var(--ds-pct-70), var(--ds-size-240));
   max-height: var(--ds-size-240);
   object-fit: contain;
 }
@@ -333,15 +334,15 @@ onBeforeUnmount(() => {
 .profile-detail-viewer-status {
   position: absolute;
   bottom: var(--ds-space-3);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--ds-pct-50);
+  transform: translateX(var(--ds-pct-neg-50));
 }
 
 @keyframes profile-detail-viewer-spin {
   to { transform: rotate(360deg); }
 }
 
-@media (max-width: 640px) {
+@media (max-width: bp.$tablet-sm) {
   .profile-detail-viewer-shell {
     height: 100%;
     padding: var(--ds-space-2);

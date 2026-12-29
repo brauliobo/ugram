@@ -1,3 +1,4 @@
+@use "responsive-breakpoints" as responsive;
 @use "../variables" as *;
 
 @mixin respond-to($media) {
@@ -28,6 +29,6 @@
   // instead of an @media query.
 
   @else if $media == esg-top { // topbar + chat input + margin bottom + height of ESG 
-    @media only screen and (min-height: 570px) and (min-width: $small-screen + 1) { @content; }
+    @media only screen and (min-height: responsive.$height-esg-min) and (min-width: $small-screen + 1) { @content; }
   }
 }

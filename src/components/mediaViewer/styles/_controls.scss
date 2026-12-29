@@ -24,10 +24,10 @@
   &__speed {
     color: var(--ds-color-white);
     position: absolute;
-    left: 50%;
+    left: var(--ds-pct-50);
     top: var(--ds-space-4);
     // top: 54px;
-    transform: translateX(-50%);
+    transform: translateX(var(--ds-pct-neg-50));
 
     padding: 0px var(--ds-space-2-5);
     border-radius: var(--ds-radius-3xl);
@@ -70,7 +70,7 @@
     position: absolute;
     left: var(--left);
     top: var(--top);
-    transform: translate(calc(-50% + var(--ds-space-1)), calc(var(--ds-space-1-5) * -1));
+    transform: translate(calc(var(--ds-pct-neg-50) + var(--ds-space-1)), calc(var(--ds-space-1-5) * -1));
 
     padding: var(--ds-space-1) var(--ds-space-3-5);
     width: var(--ds-size-240);
@@ -164,11 +164,11 @@
 
   &__thumb {
     position: absolute;
-    top: 50%;
+    top: var(--ds-pct-50);
     left: calc(var(--progress) * 100%);
-    transform: translate(-50%, -50%);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
   
     background-color: var(--primary-color);
   
@@ -184,10 +184,10 @@
     &::after {
       content: '';
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
+      border-radius: var(--ds-radius-round);
       width: var(--ds-space-4);
       height: var(--ds-space-4);
     }
@@ -203,7 +203,7 @@
     position: absolute;
     left: var(--current-time-info-x);
     bottom: 100%;
-    transform: translateX(-50%);
+    transform: translateX(var(--ds-pct-neg-50));
 
     padding: var(--ds-space-3) 0;
     width: max-content;

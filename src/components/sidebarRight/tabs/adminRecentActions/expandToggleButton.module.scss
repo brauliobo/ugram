@@ -7,10 +7,10 @@
 
 .Icon {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: var(--ds-pct-50);
+  top: var(--ds-pct-50);
 
-  transform: translate(-50%, -50%) translateY(var(--translate-y)) rotate(var(--rotate)) scale(0.75);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) translateY(var(--translate-y)) rotate(var(--rotate)) scale(0.75);
 
   @include animation-level-global(2) {
     transition: transform var(--ds-duration-xs);

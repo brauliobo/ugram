@@ -81,7 +81,8 @@ section.settings-profile-card(
     | {{ snapshot.error.message || t('Error.AnError') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .settings-profile-card {
   container-type: inline-size;
   margin-block-end: var(--ds-space-3);
@@ -180,7 +181,7 @@ section.settings-profile-card(
   line-height: var(--type-secondary-leading);
 }
 
-@container (max-width: 420px) {
+@container (max-width: #{bp.$compact-max}) {
   .settings-profile-main {
     grid-template-columns: var(--ds-space-14) minmax(0, 1fr);
     gap: var(--ds-space-2-5) var(--ds-space-3);
@@ -199,7 +200,7 @@ section.settings-profile-card(
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .settings-profile-main {
     grid-template-columns: var(--ds-space-14) minmax(0, 1fr);
     gap: var(--ds-space-2-5) var(--ds-space-3);

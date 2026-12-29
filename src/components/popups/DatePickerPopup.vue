@@ -391,6 +391,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .popup-date-picker-native .popup-container {
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-6)));
   max-height: calc(100dvh - var(--ds-space-6));
@@ -449,7 +450,7 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .popup-date-picker-native .popup-container {
     width: min(var(--ds-size-320), calc(100vw - var(--ds-space-6)));
   }

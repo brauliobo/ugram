@@ -191,7 +191,7 @@
 
         .reaction-paid-counter {
           opacity: 1;
-          transform: translate(-50%, 0);
+          transform: translate(var(--ds-pct-neg-50), 0);
         }
       }
 
@@ -281,7 +281,7 @@
       width: var(--ds-space-1-25);
       height: var(--ds-space-1-25);
       background-color: var(--dot-color);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       order: 999;
     }
 
@@ -333,8 +333,8 @@
 
   &-paid-background {
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50));
     fill: var(--ds-star-orange-dark);
   }
 
@@ -342,8 +342,8 @@
     width: auto !important;
     position: absolute;
     top: calc(var(--ds-space-8) * -1);
-    left: 50%;
-    transform: translate(-50%, var(--ds-space-2));
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-space-2));
     z-index: 2;
 
     opacity: 0;

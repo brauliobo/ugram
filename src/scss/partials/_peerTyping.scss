@@ -32,7 +32,7 @@
     &-dot {
       width: var(--ds-space-1-5);
       height: var(--ds-space-1-5);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background-color: currentColor;
       margin: 0 var(--ds-space-px);
       display: inline-block;
@@ -87,7 +87,7 @@
       display: block;
       width: var(--ds-space-1-5);
       height: var(--ds-space-1-5);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background-color: currentColor;
       animation: recordBlink var(--ds-duration-long) infinite;
     }
@@ -103,7 +103,7 @@
     &-eye {
       width: var(--ds-space-2);
       height: var(--ds-space-3-5);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       display: inline-block;
       vertical-align: middle;
       border: var(--ds-border-width-hairline) solid currentColor;
@@ -117,13 +117,13 @@
         width: var(--ds-space-1);
         height: var(--ds-space-1);
         background-color: currentColor;
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         position: absolute;
         // left: 50%;
-        top: 50%;
+        top: var(--ds-pct-50);
         // transform: translate(-50%, -50%);
         animation: eye-move var(--ds-duration-ambient) ease-in-out infinite;
-        transform: translate(calc(var(--ds-space-px) * -1), -50%);
+        transform: translate(calc(var(--ds-space-px) * -1), var(--ds-pct-neg-50));
       }
     }
   }
@@ -250,22 +250,22 @@ $opacity-min: $opacity-max - ($opacity-step * 2);
 
 @keyframes eye-move {
   0% {
-    transform: translate(calc(var(--ds-space-px) * -1), -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), var(--ds-pct-neg-50));
   }
 
   25% {
-    transform: translate(var(--ds-space-0-75), -50%);
+    transform: translate(var(--ds-space-0-75), var(--ds-pct-neg-50));
   }
   
   50% {
-    transform: translate(var(--ds-space-0-75), -50%);
+    transform: translate(var(--ds-space-0-75), var(--ds-pct-neg-50));
   }
 
   75% {
-    transform: translate(calc(var(--ds-space-px) * -1), -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), var(--ds-pct-neg-50));
   }
   
   100% {
-    transform: translate(calc(var(--ds-space-px) * -1), -50%);
+    transform: translate(calc(var(--ds-space-px) * -1), var(--ds-pct-neg-50));
   }
 }

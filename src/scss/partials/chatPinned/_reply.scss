@@ -11,8 +11,8 @@
 
     &-wrapper-1 {
       position: relative;
-      top: 50%;
-      transform: translateY(-50%);
+      top: var(--ds-pct-50);
+      transform: translateY(var(--ds-pct-neg-50));
       height: var(--ds-space-10);
       width: var(--ds-space-0-75);
       border-radius: var(--ds-radius-2xs);
@@ -147,7 +147,7 @@
     top: var(--ds-space-0-5);
 
     &.is-round {
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
     }
 
     // sticker

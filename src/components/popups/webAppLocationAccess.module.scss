@@ -36,7 +36,7 @@
   bottom: calc(var(--ds-space-1) * -1);
   background: var(--primary-color);
   color: var(--white);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   width: var(--ds-space-6);
   height: var(--ds-space-6);
   font-size: var(--ds-text-xs);

@@ -10,7 +10,7 @@
   height: var(--ds-space-4-5);
   padding: 0;
   border: var(--ds-border-width-medium) solid var(--background, var(--surface-color));
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   appearance: none;
   background: var(--surface-color);
   box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) var(--ds-black-18);

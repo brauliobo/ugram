@@ -187,7 +187,7 @@
         margin-inline-end: var(--ds-space-2);
         overflow: hidden;
         position: relative;
-        border-radius: 50% !important;
+        border-radius: var(--ds-radius-round) !important;
         color: var(--ds-color-white);
         flex: 0 0 auto;
         pointer-events: none;
@@ -261,8 +261,8 @@
     position: absolute !important;
     margin: 0 !important;
     padding: 0 !important;
-    transform: translateY(-50%);
-    top: 50%;
+    transform: translateY(var(--ds-pct-neg-50));
+    top: var(--ds-pct-50);
     z-index: 1;
 
     &:first-child {
@@ -312,9 +312,9 @@
 
   &-empty-placeholder {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -370,7 +370,7 @@
 
   &.is-countries {
     .selector-countries-emoji {
-      font-size: 125%;
+      font-size: var(--ds-pct-125);
     }
 
     .row-title {
@@ -401,7 +401,7 @@
     width: var(--ds-space-6);
     height: var(--ds-space-6);
     background-color: var(--premium-color);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     text-align: center;
     line-height: var(--ds-leading-relaxed);
     inset-inline-start: var(--ds-space-9);

@@ -1,10 +1,11 @@
+@use 'responsive-breakpoints' as bp;
 @mixin media-editor-mobile {
-  @media (max-width: 800px) {
+  @media (max-width: bp.$editor-mobile-max) {
     @content;
   }
 }
 @mixin media-editor-desktop {
-  @media (min-width: 801px) {
+  @media (min-width: bp.$editor-desktop-min) {
     @content;
   }
 }

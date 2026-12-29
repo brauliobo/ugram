@@ -125,7 +125,7 @@ b {
 
 .avatar-edit {
   position: relative;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   cursor: pointer;
   overflow: hidden;
 
@@ -143,13 +143,13 @@ b {
 
   html.no-touch body.animation-level-2 & {
     .avatar-edit-icon {
-      transform: translateY(-50%) translateX(-50%) scale(1);
+      transform: translateY(var(--ds-pct-neg-50)) translateX(var(--ds-pct-neg-50)) scale(1);
       transition: transform var(--ds-duration-md) ease-in-out;
     }
 
     &:hover {
       .avatar-edit-icon {
-        transform: translateY(-50%) translateX(-50%) scale(1.2);
+        transform: translateY(var(--ds-pct-neg-50)) translateX(var(--ds-pct-neg-50)) scale(1.2);
       }
     }
   }
@@ -160,9 +160,9 @@ b {
 	  line-height: 1;
     width: var(--ds-space-12);
     height: var(--ds-space-12);
-    top: 50%;
-    left: 50%;
-    transform: translateY(-50%) translateX(-50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50)) translateX(var(--ds-pct-neg-50));
     z-index: 2;
     color: var(--ds-color-white);
   }

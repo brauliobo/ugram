@@ -39,7 +39,7 @@
       right: var(--ds-space-1-25);
       bottom: var(--ds-space-1-25);
       left: var(--ds-space-1-25);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       overflow: hidden;
       pointer-events: none;
       // cursor: pointer;

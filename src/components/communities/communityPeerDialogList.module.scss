@@ -9,10 +9,10 @@
 .rightInteractive {
   position: absolute;
   z-index: 2;
-  top: 50%;
+  top: var(--ds-pct-50);
   inset-inline-end: var(--ds-space-3);
   display: flex;
   align-items: center;
-  transform: translateY(-50%);
+  transform: translateY(var(--ds-pct-neg-50));
   pointer-events: auto;
 }

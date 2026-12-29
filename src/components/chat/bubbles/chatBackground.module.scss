@@ -61,8 +61,8 @@
 }
 
 .GradientCanvas {
-  height: 150%;
-  top: -25%;
+  height: var(--ds-pct-150);
+  top: calc(var(--ds-pct-25) * -1);
 }
 
 .Blend {

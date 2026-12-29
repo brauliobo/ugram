@@ -65,7 +65,7 @@
 
     &.isMasked {
       :global(.avatar-stories-simple) {
-        mask-image: linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) 73%, transparent 0);
+        mask-image: linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) var(--ds-pct-73), transparent 0);
         mask-composite: xor;
       }
     }
@@ -84,7 +84,7 @@
           bottom: 0;
           left: 0;
           background-color: var(--background-color);
-          border-radius: 50%;
+          border-radius: var(--ds-radius-round);
         }
 
         &-stories-svg {

@@ -39,7 +39,7 @@
       }
   
       .inner-shadow {
-        --inner-shadow-size: 50%;
+        --inner-shadow-size: var(--ds-pct-50);
         z-index: 3;
       }
     }
@@ -76,8 +76,8 @@
         line-height: var(--badge-size);
         font-size: var(--type-caption-size);
         padding: 0 var(--ds-space-1);
-        top: 50%;
-        transform: translateY(-50%);
+        top: var(--ds-pct-50);
+        transform: translateY(var(--ds-pct-neg-50));
         opacity: 1;
 
         @include animation-level(2) {

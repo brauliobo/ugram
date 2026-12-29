@@ -125,9 +125,9 @@
   // its midpoint while leaving it out of the flex flow.
   &-emojis {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%) scale(1.3125);
+    left: var(--ds-pct-50);
+    top: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(1.3125);
     transform-origin: center;
     pointer-events: none;
     white-space: nowrap;
@@ -151,8 +151,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -199,7 +199,7 @@
     position: relative;
     width: var(--ds-size-136);
     height: var(--ds-size-136);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     overflow: hidden;
     flex: 0 0 auto;
     margin-bottom: var(--ds-space-6);
@@ -498,7 +498,7 @@
     // once the call connects `.two-button-rows` is gone and `:not(.no-video)`
     // pins the column to the top instead.
     .call-info {
-      transform: translateY(calc(-50% - var(--ds-size-80)));
+      transform: translateY(calc(var(--ds-pct-neg-50) - var(--ds-size-80)));
     }
 
     .call-buttons {

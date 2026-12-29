@@ -334,8 +334,8 @@
 .ugram-multimodal-toast {
   position: fixed;
   bottom: var(--ds-space-4);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--ds-pct-50);
+  transform: translateX(var(--ds-pct-neg-50));
   z-index: var(--ds-z-toast);
   padding: var(--ds-space-2) var(--ds-space-4);
   border-radius: var(--ds-radius-pill);

@@ -299,7 +299,7 @@
         left: auto;
         top: auto;
         background: var(--ds-color-white);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         margin-left: calc(var(--padding-left) * -1 + var(--icon-size) - var(--size) + var(--margin-left));
         margin-top: calc(var(--icon-size) - var(--size) + var(--margin-top));
 
@@ -340,7 +340,7 @@
 
         .document,
         .audio {
-          margin-bottom: #{8px - $message-padding-bottom};
+          margin-bottom: calc(var(--ds-space-2) - #{$message-padding-bottom});
         }
 
         .document-selection {

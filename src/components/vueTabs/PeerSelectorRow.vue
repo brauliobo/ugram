@@ -123,7 +123,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 .peer-selector-check {
   align-items: center;
   border: var(--ds-border-secondary);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   display: flex;
   flex: 0 0 var(--ds-space-5-5);
   height: var(--ds-space-5-5);

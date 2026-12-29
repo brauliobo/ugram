@@ -69,8 +69,8 @@ const archiveTarget = ref();
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  top: 50%;
-  transform: translateY(-50%);
+  top: var(--ds-pct-50);
+  transform: translateY(var(--ds-pct-neg-50));
 }
 .archive-dialog-media-content {
   display: grid;

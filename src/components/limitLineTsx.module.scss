@@ -6,8 +6,8 @@
   flex-direction: column;
   align-items: center;
   position: relative;
-  --limit-progress: 50%;
-  --limit-background: linear-gradient(84.4deg, var(--ds-premium-blue) -4.85%, var(--ds-premium-violet) 51.72%, var(--ds-premium-pink) 110.7%);
+  --limit-progress: var(--ds-pct-50);
+  --limit-background: linear-gradient(84.4deg, var(--ds-premium-blue) calc(var(--ds-pct-4-85) * -1), var(--ds-premium-violet) var(--ds-pct-51-72), var(--ds-premium-pink) var(--ds-pct-110-7));
   --limit-height: var(--ds-space-8);
   --hint-background: var(--limit-background);
   --hint-height: var(--ds-space-8);
@@ -48,7 +48,7 @@
     mask-image: linear-gradient(
       to right,
       var(--ds-color-black) var(--limit-progress),
-      transparent calc(var(--limit-progress) + 0.01%)
+      transparent calc(var(--limit-progress) + var(--ds-pct-0-01))
     );
     color: var(--ds-color-white);
     background: var(--limit-background);
@@ -57,7 +57,7 @@
       mask-image: linear-gradient(
         to left,
         var(--ds-color-black) var(--limit-progress),
-        transparent calc(var(--limit-progress) + 0.01%)
+        transparent calc(var(--limit-progress) + var(--ds-pct-0-01))
       );
     }
   }

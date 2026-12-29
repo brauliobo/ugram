@@ -124,9 +124,9 @@
 
     .sensitive-content-warning {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       color: var(--ds-color-white);
       background-color: var(--ds-black-60);
       padding: var(--ds-space-2) var(--ds-space-3);
@@ -324,9 +324,9 @@
     width: var(--size);
     height: var(--size);
     position: absolute;
-    top: 50%;
+    top: var(--ds-pct-50);
     inset-inline-end: var(--ds-space-4);
-    transform: translateY(-50%);
+    transform: translateY(var(--ds-pct-neg-50));
   }
 
   &-checks {

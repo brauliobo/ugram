@@ -366,7 +366,8 @@ onBeforeUnmount(() => {
   .group-permissions-save-error(v-if="snapshot.isReady && snapshot.error" role="alert" data-testid="group-permissions-save-error") {{ errorMessage }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .group-permissions-state,
 .group-permissions-save-error {
   padding: var(--ds-space-4);
@@ -388,7 +389,7 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .group-permissions-child-field {
     padding-inline-start: var(--ds-space-10);
   }

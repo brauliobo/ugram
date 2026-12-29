@@ -236,7 +236,7 @@
   margin: var(--ds-space-4) auto;
   height: var(--ds-space-px);
   background-color: var(--border-color);
-  width: 50%;
+  width: var(--ds-pct-50);
 }
 
 .List {
@@ -368,7 +368,7 @@
       :global(.media-photo) {
         width: 100%;
         height: 100%;
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
       }
     }
   }

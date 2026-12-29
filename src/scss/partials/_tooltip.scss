@@ -83,9 +83,9 @@
   &-icon {
     font-size: var(--ds-text-3xl);
     position: absolute;
-    top: 50%;
+    top: var(--ds-pct-50);
     inset-inline-start: 0;
-    transform: translateY(-50%);
+    transform: translateY(var(--ds-pct-neg-50));
   }
 
   &-subtitle {

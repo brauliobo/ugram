@@ -6,13 +6,13 @@
   touch-action: none;
 
   bottom: 0;
-  left: 50%;
+  left: var(--ds-pct-50);
 
   max-width: 100%;
 
   padding: var(--ds-space-6) var(--ds-space-2);
 
-  transform: translateX(-50%);
+  transform: translateX(var(--ds-pct-neg-50));
 
   animation: container-fade-in var(--ds-duration-md) forwards;
 
@@ -167,11 +167,11 @@
 
 .TimeStick {
   position: absolute;
-  top: 50%;
+  top: var(--ds-pct-50);
   width: var(--ds-space-1-5);
   height: var(--ds-space-15);
 
-  transform: translate(-50%, -50%);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   left: calc((100% - 2 * var(--handle-width)) * var(--current-time) + var(--handle-width));
 
   cursor: col-resize;
@@ -189,9 +189,9 @@
 
 .CroppedTime {
   position: absolute;
-  left: 50%;
+  left: var(--ds-pct-50);
   top: 0;
-  transform: translate(-50%, calc(-100% - var(--ds-space-0-5)));
+  transform: translate(var(--ds-pct-neg-50), calc(-100% - var(--ds-space-0-5)));
 
   font-size: var(--ds-text-base);
   font-weight: 500;
@@ -214,7 +214,7 @@
   width: var(--ds-space-5);
   height: var(--ds-space-6);
 
-  transform: translate(-50%, calc(-100% - var(--ds-space-2)));
+  transform: translate(var(--ds-pct-neg-50), calc(-100% - var(--ds-space-2)));
   left: calc((100% - 2 * var(--handle-width)) * var(--position) + var(--handle-width));
 
   opacity: 0;

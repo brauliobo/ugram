@@ -257,6 +257,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .popup-my-qr-native {
   --popup-width: var(--ds-size-384);
   --popup-min-width: var(--ds-size-360);
@@ -346,7 +347,7 @@ onBeforeUnmount(() => {
   border-radius: var(--ds-radius-3xl);
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .popup-my-qr-native {
     --popup-min-width: 0;
     padding: var(--ds-space-2);

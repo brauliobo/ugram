@@ -81,10 +81,10 @@
 .my-stories-container {
   .my-stories-placeholder {
     position: absolute;
-    top: 50%;
+    top: var(--ds-pct-50);
     left: 0;
     right: 0;
-    transform: translateY(-50%);
+    transform: translateY(var(--ds-pct-neg-50));
   }
 
   .sticker-container {
@@ -99,8 +99,8 @@
 
 .animations-icon-off {
   position: relative;
-  --amount: 8.4%;
-  --shift: 5.8%;
+  --amount: var(--ds-pct-8-4);
+  --shift: var(--ds-pct-5-8);
   --opposite: calc(100% - var(--amount));
   clip-path: polygon(
     calc(var(--amount) - var(--shift)) 0,
@@ -120,12 +120,12 @@
     display: block;
 
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-47%, -111%) rotate(45deg);
+    left: var(--ds-pct-50);
+    top: var(--ds-pct-50);
+    transform: translate(calc(var(--ds-pct-47) * -1), calc(var(--ds-pct-111) * -1)) rotate(45deg);
 
-    width: 115%;
-    height: 8.4%;
+    width: var(--ds-pct-115);
+    height: var(--ds-pct-8-4);
 
     border-radius: var(--ds-radius-md-lg);
     background-color: currentColor;
@@ -210,8 +210,8 @@
       position: absolute;
 
       top: 0;
-      left: 50%;
-      transform: translate(-50%, 0);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), 0);
       width: var(--ds-space-8);
       height: 100%;
     }

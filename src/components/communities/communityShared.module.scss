@@ -21,7 +21,7 @@
   bottom: calc(var(--ds-space-0-75) * -1);
   display: flex;
   border: var(--ds-border-surface);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
 }
 
 .hiddenPeerIcon {

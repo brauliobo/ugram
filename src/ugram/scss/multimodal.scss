@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 @use "./multimodal/accountMenu";
 @use "./multimodal/viewport";
 @use "./multimodal/drawer";
@@ -379,7 +380,7 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   margin-right: calc(var(--ds-space-2-5) * -1);
 }
 
-@media (max-width: 860px) {
+@media (max-width: bp.$shell-compact-max) {
   .ugram-multimodal-bar {
     gap: var(--ds-space-1-5);
     padding: var(--ds-space-0) var(--ds-space-2);
@@ -421,7 +422,7 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: bp.$tablet-sm) {
   .ugram-multimodal-bar {
     gap: var(--ds-space-1);
     padding: var(--ds-space-0) var(--ds-space-1-5);

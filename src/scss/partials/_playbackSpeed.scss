@@ -54,8 +54,8 @@
     background: linear-gradient(
       to right,
       var(--primary-color) 0%,
-      var(--primary-color) var(--playback-speed-progress, 25%),
-      var(--ds-dot-inactive) var(--playback-speed-progress, 25%),
+      var(--primary-color) var(--playback-speed-progress, var(--ds-pct-25)),
+      var(--ds-dot-inactive) var(--playback-speed-progress, var(--ds-pct-25)),
       var(--ds-dot-inactive) 100%
     );
     cursor: pointer;

@@ -326,6 +326,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .vue-popup-dialog.ai-editor-popup {
   .popup-container {
     max-height: min(var(--ds-size-800), 100%);
@@ -396,7 +397,7 @@ onBeforeUnmount(() => {
 .ai-editor-creator { padding: var(--ds-space-3) var(--ds-space-4); text-align: center; color: var(--secondary-text-color); }
 .ai-editor-send-wrapper { position: relative; }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .vue-popup-dialog.ai-editor-popup {
     --popup-min-width: min(var(--ds-size-400), calc(100vw - var(--ds-space-4)));
     --popup-max-width: min(var(--ds-size-400), calc(100vw - var(--ds-space-4)));

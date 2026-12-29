@@ -163,7 +163,7 @@
 
 .btn-circle {
   --size: var(--ds-space-13-5);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   height: var(--size);
   width: var(--size);
   line-height: var(--size);
@@ -205,7 +205,7 @@
   cursor: pointer;
   font-size: var(--ds-text-3xl);
   position: relative;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
 
   &-container {

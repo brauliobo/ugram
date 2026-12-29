@@ -84,7 +84,7 @@
     flex-direction: column;
     justify-content: center;
     position: absolute;
-    width: calc(50% - var(--ds-space-1));
+    width: calc(var(--ds-pct-50) - var(--ds-space-1));
     opacity: 1;
 
     // @include hover() {
@@ -167,7 +167,7 @@
     &-media {
       position: absolute;
       inset: 0;
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -188,9 +188,9 @@
         font-size: var(--ds-text-3xl);
         font-weight: var(--font-weight-bold);
         position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+        top: var(--ds-pct-50);
+        left: var(--ds-pct-50);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         z-index: 1;
         text-shadow: 0px 0 var(--ds-space-0-75) var(--ds-black-45);
       }
@@ -204,8 +204,8 @@
   &-gift-avatar {
     position: absolute;
     top: var(--ds-space-8);
-    left: 50%;
-    transform: translateX(-50%);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50));
   }
 
   .media-photo {
@@ -274,7 +274,7 @@
     width: var(--ds-size-88) !important;
     height: var(--ds-size-88) !important;
     position: relative;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     margin-right: calc(var(--ds-space-5) * -1);
     outline: var(--ds-border-width-heavy) solid var(--surface-color);
     z-index: 1;
@@ -285,9 +285,9 @@
     width: var(--ds-size-128);
     height: var(--ds-size-128);
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     z-index: 1;
     margin-top: calc(var(--ds-space-4) * -1);
   }
@@ -394,8 +394,8 @@
     padding-right: var(--ds-space-2);
     border-radius: var(--ds-radius-xl);
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50));
     top: var(--ds-space-3);
     display: flex;
     gap: var(--ds-space-2);
@@ -533,7 +533,7 @@
         width: var(--ds-space-15);
         height: var(--ds-space-15);
         background-color: var(--secondary-color);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -560,8 +560,8 @@
     &-amount {
       position: absolute;
       bottom: calc(var(--ds-space-1) * -1);
-      left: 50%;
-      transform: translateX(calc(-50% + var(--ds-space-px)));
+      left: var(--ds-pct-50);
+      transform: translateX(calc(var(--ds-pct-neg-50) + var(--ds-space-px)));
       font-size: var(--ds-text-xs);
       line-height: 1;
       display: flex;

@@ -59,7 +59,7 @@
   gap: var(--ds-space-1);
 
   :global(.emoji-native) {
-    font-size: 130%;
+    font-size: var(--ds-pct-130);
   }
 }
 

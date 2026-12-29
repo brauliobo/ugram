@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
   width: var(--ds-space-5);
   height: var(--ds-space-5);
   border: var(--ds-border-secondary);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
 }
 
 .reassign-boost-check.is-checked {

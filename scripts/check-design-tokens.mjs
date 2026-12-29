@@ -15,6 +15,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {transformColorDeclarationValue} from './designTokenColors.mjs';
+import {
+  ensureResponsiveBreakpointImport,
+  RADIUS_PROP_RE,
+  transformPercentageDeclarationValue,
+  transformResponsiveAtRuleHeader
+} from './designTokenScales.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set(['vendor', 'tests', 'node_modules', 'scripts']);
@@ -22,6 +28,7 @@ const SKIP_DIRS = new Set(['vendor', 'tests', 'node_modules', 'scripts']);
 export const SKIP_FILES = new Set([
   'src/scss/components/_tokens.scss',
   'src/scss/components/_colorTokens.scss',
+  'src/scss/components/_percentageTokens.scss',
   'src/scss/base/_variables.scss',
   'src/scss/variables.scss',
   'src/scss/partials/_chatVariables.scss',
@@ -250,7 +257,6 @@ const SEMANTIC_BORDER_SHORTHANDS = [
 
 const BORDER_SHORTHAND_PROP_RE = /^border(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?$/i;
 const BORDER_WIDTH_PROP_RE = /^(?:border(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?(?:-width)?|outline(?:-width)?|column-rule(?:-width)?|stroke-width|text-decoration-thickness)$/i;
-const RADIUS_PROP_RE = /border(?:-[a-z-]+)?-radius$|^--.*radius/i;
 const BLUR_CALL_RE = /blur\(\s*(-?(?:\d+\.?\d*|\.\d+))(px|rem)\s*\)/gi;
 const LITERAL_RE = /(?<![a-zA-Z0-9_.-])(-?(?:\d+\.?\d*|\.\d+))(px|rem|em|ms|s)(?![a-zA-Z0-9_-])/gi;
 
@@ -361,8 +367,8 @@ function maskProtectedSpans(value) {
       i += slice.length;
       continue;
     }
-    // url(...) or path(...)
-    if(/^(?:url|path)\(/i.test(value.slice(i))) {
+    // url(...), path(...), or polygon(...)
+    if(/^(?:url|path|polygon)\(/i.test(value.slice(i))) {
       const openIdx = value.indexOf('(', i);
       let depth = 1;
       let j = openIdx + 1;
@@ -467,6 +473,14 @@ function transformDeclarationValue(prop, rawValue, {fix = false, isHtmlBlock = f
     working = colorRes.nextValue;
   }
 
+  // 5. Replace non-0% / non-100% / non--100% percentage literals
+  const pctRes = transformPercentageDeclarationValue(lowerProp, working, {fix});
+  if(pctRes.hadViolation) {
+    hadViolation = true;
+    replacements += pctRes.replacements;
+    working = pctRes.nextValue;
+  }
+
   return {
     nextValue: fix ? restore(working) : rawValue,
     hadViolation,
@@ -513,6 +527,7 @@ function processDeclarationText(declText, {fix = false, blockStack = []} = {}) {
 export function processCssSegment(css, {fix = false} = {}) {
   const violations = [];
   let replacedLiterals = 0;
+  let usedResponsiveBreakpoint = false;
   const blockStack = [];
   let out = '';
   let i = 0;
@@ -604,9 +619,18 @@ export function processCssSegment(css, {fix = false} = {}) {
     const term = i < len ? css[i] : '';
 
     if(term === '{') {
-      // Selector or at-rule header — never tokenize
-      blockStack.push(segment.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim());
-      out += segment + '{';
+      // Selector or at-rule header — validate/fix responsive @media/@container px breakpoints
+      const cleanedHeader = segment.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').trim();
+      blockStack.push(cleanedHeader);
+      const bpRes = transformResponsiveAtRuleHeader(segment, {fix});
+      if(bpRes.hadViolation && !fix) {
+        violations.push(cleanedHeader.replace(/\s+/g, ' '));
+      }
+      if(bpRes.usedBreakpointVar) {
+        usedResponsiveBreakpoint = true;
+      }
+      replacedLiterals += bpRes.replacements;
+      out += bpRes.nextHeader + '{';
       i++;
     } else if(term === ';') {
       const {nextText, violation, replacements} = processDeclarationText(segment, {fix, blockStack});
@@ -626,7 +650,8 @@ export function processCssSegment(css, {fix = false} = {}) {
     }
   }
 
-  return {nextCss: fix ? out : css, violations, replacedLiterals};
+  const finalCss = fix && usedResponsiveBreakpoint ? ensureResponsiveBreakpointImport(out) : out;
+  return {nextCss: fix ? finalCss : css, violations, replacedLiterals, usedResponsiveBreakpoint};
 }
 
 export function processVueInlineStyles(template, {fix = false} = {}) {
@@ -715,10 +740,15 @@ export function auditDesignTokens({
 
       // 1. Audit / fix <style> blocks
       updated = updated.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (m, open, body, close) => {
-        const {nextCss, violations, replacedLiterals: reps} = processCssSegment(body, {fix});
+        const {nextCss, violations, replacedLiterals: reps, usedResponsiveBreakpoint} = processCssSegment(body, {fix});
         fileViolations.push(...violations);
         replacedLiterals += reps;
-        return fix ? `${open}${nextCss}${close}` : m;
+        if(!fix) return m;
+        let nextOpen = open;
+        if(usedResponsiveBreakpoint && !/\blang\s*=\s*["']scss["']/i.test(open)) {
+          nextOpen = open.replace(/>$/, ' lang="scss">');
+        }
+        return `${nextOpen}${nextCss}${close}`;
       });
 
       // 2. Audit / fix static inline style="..." attributes in <template>

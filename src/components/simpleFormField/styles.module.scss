@@ -144,8 +144,8 @@
 .Label {
   position: absolute;
   left: var(--offset, 0px);
-  top: 50%;
-  transform: translateY(-50%);
+  top: var(--ds-pct-50);
+  transform: translateY(var(--ds-pct-neg-50));
   font-size: var(--ds-text-xl);
   line-height: 1;
   color: $placeholder-color;

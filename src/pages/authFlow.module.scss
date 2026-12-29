@@ -10,8 +10,8 @@
 
 // Inset and `.btn-icon` box size of the fixed corner buttons (`.closeButton` /
 // `.themeButton`). `.placeholderTop` reuses both to reserve matching clearance.
-$corner-button-inset: 24px;
-$corner-button-size: 2.5rem;
+$corner-button-inset: var(--ds-space-6);
+$corner-button-size: var(--ds-space-10);
 
 // ----- Shell ---------------------------------------------------------
 
@@ -97,7 +97,7 @@ $corner-button-size: 2.5rem;
 // would otherwise collapse to `min-height` and tuck the first card under them.
 // Floor it at button inset + button box + a 1rem breathing gap.
 .placeholderTop {
-  min-height: calc(#{$corner-button-inset} + #{$corner-button-size} + 1rem);
+  min-height: calc(#{$corner-button-inset} + #{$corner-button-size} + var(--ds-space-4));
 }
 
 // Horizontal max-width container around the active card.
@@ -214,7 +214,7 @@ $corner-button-size: 2.5rem;
   justify-content: center;
   width: var(--marker-size);
   height: var(--marker-size);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background-color: var(--light-primary-color);
   color: var(--primary-color);
   font-weight: var(--font-weight-bold);

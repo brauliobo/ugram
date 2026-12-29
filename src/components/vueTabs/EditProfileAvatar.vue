@@ -90,7 +90,8 @@ button.edit-profile-avatar.avatar-edit(
   span.tgico.avatar-edit-icon(aria-hidden="true") {{ getIconContent('cameraadd') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .edit-profile-avatar {
   position: relative;
   display: grid;
@@ -117,7 +118,7 @@ button.edit-profile-avatar.avatar-edit(
   font-size: var(--ds-text-5xl);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .edit-profile-avatar {
     margin-block: var(--ds-space-4);
   }

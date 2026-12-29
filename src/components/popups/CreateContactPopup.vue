@@ -93,6 +93,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .popup-create-contact-native .popup-container {
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }
@@ -109,7 +110,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   align-self: center;
   width: var(--ds-size-100);
   height: var(--ds-size-100);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--primary-color);
   color: var(--badge-text-color);
   font-size: var(--ds-text-5xl);
@@ -148,7 +149,7 @@ onBeforeUnmount(() => lifecycle.dispose());
   grid-column: 1 / -1;
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .create-contact-native-content {
     grid-template-columns: var(--ds-space-16) minmax(0, 1fr);
   }

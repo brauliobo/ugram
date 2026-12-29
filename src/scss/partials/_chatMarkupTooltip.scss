@@ -1,8 +1,8 @@
 @use "../shared" as *;
 
 .markup-tooltip {
-	$widthRegular: 312px;
-	$widthLink: 420px;
+	$widthRegular: calc(var(--ds-size-320) - var(--ds-space-2));
+	$widthLink: var(--ds-size-420);
 	$padding: var(--ds-space-1-5);
 
 	background: var(--surface-color);
@@ -34,7 +34,7 @@
 		align-items: center;
 		justify-content: flex-start;
 		//width: 420px;
-		width: #{$widthRegular + $widthLink};
+		width: calc(#{$widthRegular} + #{$widthLink});
 		height: 100%;
 		transform: translateX(0);
 		transition: transform var(--layer-transition);
@@ -97,7 +97,7 @@
 	}
 
 	&.is-link &-wrapper {
-		transform: translateX(#{-$widthRegular});
+		transform: translateX(calc(#{$widthRegular} * -1));
 	}
 
 	&-link-apply {

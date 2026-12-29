@@ -24,7 +24,7 @@
     position: absolute;
     left: calc(var(--x) * var(--ds-space-px));
     top: calc(var(--y) * var(--ds-space-px));
-    transform: translateX(-50%);
+    transform: translateX(var(--ds-pct-neg-50));
 
     padding: var(--ds-space-8);
   }

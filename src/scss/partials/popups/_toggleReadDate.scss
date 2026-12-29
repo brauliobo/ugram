@@ -18,7 +18,7 @@
     width: var(--ds-size-84);
     height: var(--ds-size-84);
     position: relative;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background-color: var(--primary-color);
     margin: 0 auto var(--ds-space-4);
   }

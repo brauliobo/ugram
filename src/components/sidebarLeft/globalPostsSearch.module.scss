@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 .placeholder {
   display: flex;
   flex-direction: column;
@@ -66,7 +67,7 @@
   overflow: hidden;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .placeholder {
     margin-top: clamp(var(--ds-space-16), 18vh, var(--ds-space-16));
   }

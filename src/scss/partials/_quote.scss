@@ -58,7 +58,7 @@
       top: var(--ds-space-0-5);
       inset-inline-end: var(--ds-space-0-75);
       color: var(--primary-color);
-      font-size: 78.571428%;
+      font-size: var(--ds-pct-78-57);
       line-height: 1;
     }
 
@@ -82,7 +82,7 @@
       position: relative;
       inset: auto;
       content: $tgico-arrowhead;
-      font-size: 110%;
+      font-size: var(--ds-pct-110);
       display: inline-block;
       transform: rotate(0deg);
 

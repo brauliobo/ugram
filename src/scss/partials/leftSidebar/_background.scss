@@ -16,7 +16,7 @@
         transition: opacity var(--ds-duration-md) ease-in-out;
       }
 
-      $media-corner-radius: calc(#{$border-radius-big} - 4px);
+      $media-corner-radius: calc(#{$border-radius-big} - var(--ds-space-1));
       &.is-corner-tl {
         &:after { border-top-left-radius: $border-radius-big; }
         .grid-item-media { border-top-left-radius: $media-corner-radius; }
@@ -100,8 +100,8 @@
   // left: 50%;
   // transform: translate(-50%, -50%);
   // position: absolute;
-  top: 40%;
-  transform: translateY(-50%);
+  top: var(--ds-pct-40);
+  transform: translateY(var(--ds-pct-neg-50));
   text-align: center;
   line-height: var(--line-height);
   margin: 0 auto;

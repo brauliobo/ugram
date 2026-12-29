@@ -125,7 +125,8 @@ onBeforeUnmount(() => {
     .peer-selector-state(v-else-if="snapshot.isEnd && !snapshot.rows.length" data-testid="peer-selector-empty") {{ t(emptyKey) }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .peer-selector {
   display: flex;
   flex: 1 1 auto;
@@ -190,7 +191,7 @@ onBeforeUnmount(() => {
 
 .peer-selector-extra-check {
   border: var(--ds-border-secondary);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   display: grid;
   height: var(--ds-space-5-5);
   margin-inline-start: auto;
@@ -217,7 +218,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .peer-selector-search {
     margin-inline: var(--ds-space-2-5);
   }

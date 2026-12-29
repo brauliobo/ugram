@@ -30,7 +30,7 @@
   .sidebar-emoji-status-emoji {
     width: var(--ds-space-7);
     height: var(--ds-space-7);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background: var(--primary-color);
   }
 

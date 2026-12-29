@@ -49,13 +49,13 @@
   position: absolute;
   right: var(--content-padding-x);
   top: calc(var(--padding-top) + var(--ds-space-3));
-  transform: translateY(-50%) rotate(180deg);
+  transform: translateY(var(--ds-pct-neg-50)) rotate(180deg);
 
   color: var(--primary-color);
   transition: transform var(--ds-duration-md), background-color var(--ds-duration-md);
 
   padding: var(--ds-space-1);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,7 +67,7 @@
   }
 
   &.toggled {
-    transform: translateY(-50%) rotate(0deg);
+    transform: translateY(var(--ds-pct-neg-50)) rotate(0deg);
   }
 
   &.toggled &Icon {
@@ -79,7 +79,7 @@
   position: absolute !important;
   right: var(--content-padding-x);
   top: calc(var(--padding-top) + var(--ds-space-3));
-  transform: translateY(-50%);
+  transform: translateY(var(--ds-pct-neg-50));
 }
 
 .originalContent {

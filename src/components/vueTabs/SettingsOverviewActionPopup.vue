@@ -229,6 +229,7 @@ Teleport(:to="overlayRoot")
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .settings-overview-popup {
   display: flex;
   align-items: center;
@@ -329,7 +330,7 @@ Teleport(:to="overlayRoot")
   width: 100%;
 }
 
-@media(max-width: 480px) {
+@media(max-width: bp.$mobile-sm) {
   .settings-overview-popup {
     align-items: flex-end;
     padding: 0;

@@ -32,7 +32,7 @@
     &-button {
       font-size: calc(var(--font-size) + var(--ds-space-1));
       pointer-events: all;
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       padding: var(--ds-space-1);
 
       @include hover() {
@@ -200,7 +200,7 @@
   .skeleton {
     background-color: var(--light-filled-secondary-text-color);
     position: absolute;
-    width: 75%;
+    width: var(--ds-pct-75);
     top: 0;
     z-index: 1;
     border-radius: var(--ds-radius-md);
@@ -227,7 +227,7 @@
 // * animation from WebA
 .text-loading {
   --background-gradient-size: var(--ds-size-320);
-  background-image: linear-gradient(to right, transparent 10%, var(--skeleton-color) 50%, transparent 90%);
+  background-image: linear-gradient(to right, transparent var(--ds-pct-10), var(--skeleton-color) var(--ds-pct-50), transparent var(--ds-pct-90));
   background-size: var(--background-gradient-size);
   box-decoration-break: clone;
   border-radius: var(--ds-radius-xs);
@@ -339,9 +339,9 @@
 
 .extended-media-buy {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: var(--ds-pct-50);
+  left: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   height: var(--ds-space-10);
   padding: 0 var(--ds-space-4);
   background-color: var(--ds-black-30);
@@ -447,10 +447,10 @@
   display: inline-flex;
 
   &__floating-icon {
-    --original-transform: translate(-50%, -50%);
+    --original-transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     position: absolute;
-    top: 50%;
-    left: 50%;
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
     transform: var(--original-transform);
   }
 }

@@ -95,7 +95,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
 .shared-folder-peer-checkbox {
   align-items: center;
   border: var(--ds-border-secondary);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   display: flex;
   flex: 0 0 var(--ds-space-5-5);
   height: var(--ds-space-5-5);

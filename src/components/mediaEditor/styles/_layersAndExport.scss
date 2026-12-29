@@ -123,7 +123,7 @@
 
   &__resizable-container {
     position: absolute;
-    transform: translate(-50%, -50%) rotate(var(--rotation)) scale(var(--scale));
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) rotate(var(--rotation)) scale(var(--scale));
     padding: var(--ds-space-2-5) var(--ds-space-4);
 
     pointer-events: initial;
@@ -134,7 +134,7 @@
       --pointer-events: auto;
 
       position: absolute;
-      transform: translate(-50%, -50%) rotate(var(--rotation));
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) rotate(var(--rotation));
     }
 
     &-circle {
@@ -142,7 +142,7 @@
       background-color: var(--ds-color-white);
       width: var(--ds-space-2);
       height: var(--ds-space-2);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
 
       cursor: pointer;
 
@@ -157,11 +157,11 @@
           content: '';
           display: block;
           position: absolute;
-          top: 50%;
-          left: 50%;
+          top: var(--ds-pct-50);
+          left: var(--ds-pct-50);
           height: var(--ds-space-6);
           width: var(--ds-space-6);
-          transform: translate(-50%, -50%);
+          transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         }
       }
 
@@ -170,11 +170,11 @@
         content: '';
         display: block;
         position: absolute;
-        top: 50%;
-        left: 50%;
+        top: var(--ds-pct-50);
+        left: var(--ds-pct-50);
         height: var(--ds-space-3);
         width: var(--ds-space-3);
-        transform: translate(-50%, -50%);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       }
 
     }
@@ -246,15 +246,15 @@
   }
 
   .crop-grid-h-one {
-    top: 33%;
+    top: var(--ds-pct-33);
   }
 
   .crop-grid-h-two {
-    top: 66%;
+    top: var(--ds-pct-66);
   }
 
-  .crop-grid-v-one { inset-inline-start: 33%; }
-  .crop-grid-v-two { inset-inline-start: 66%; }
+  .crop-grid-v-one { inset-inline-start: var(--ds-pct-33); }
+  .crop-grid-v-two { inset-inline-start: var(--ds-pct-66); }
 
   .layer-border-left { left: 0; }
   .layer-border-right { right: 0; }
@@ -288,9 +288,9 @@
 
   &__preview-brush-size {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     border-radius: 100%;
 
     --color: 230, 230, 230;
@@ -301,7 +301,7 @@
     box-shadow: 0 0 var(--ds-space-1) var(--ds-black-25);
 
     @include media-editor-mobile() {
-      top: 45%;
+      top: var(--ds-pct-45);
     }
   }
 
@@ -325,7 +325,7 @@
 
     background-color: var(--primary-color);
     box-shadow: 0px var(--ds-space-px) var(--ds-space-1) var(--ds-black-25);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
 
     cursor: pointer;
 
@@ -401,9 +401,9 @@
   &__export-error {
     position: absolute;
     z-index: 4;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    left: var(--ds-pct-50);
+    top: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
     border-radius: var(--ds-radius-xl);
     padding: var(--ds-space-4);
     color: var(--ds-color-white);

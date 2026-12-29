@@ -154,6 +154,7 @@ Teleport(v-if="open" :to="overlayRoot")
 </template>
 
 <style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .speakers-camera-picker-overlay {
   position: fixed;
   z-index: 1000;
@@ -197,7 +198,7 @@ Teleport(v-if="open" :to="overlayRoot")
   width: var(--ds-space-11);
   height: var(--ds-space-11);
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -248,7 +249,7 @@ Teleport(v-if="open" :to="overlayRoot")
   width: var(--ds-space-5);
   height: var(--ds-space-5);
   border: var(--ds-border-secondary);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   box-shadow: inset 0 0 0 var(--ds-space-1) var(--surface-color);
 }
 
@@ -275,7 +276,7 @@ Teleport(v-if="open" :to="overlayRoot")
   gap: var(--ds-space-3);
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .speakers-camera-picker-overlay {
     align-items: end;
     padding: 0;

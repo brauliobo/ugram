@@ -308,7 +308,8 @@ onBeforeUnmount(() => {
   .profile-empty(v-if="!snapshot.loading && !snapshot.name") {{ t('Profile.Info.User') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .profile-content-native {
   box-sizing: border-box;
   width: 100%;
@@ -334,7 +335,7 @@ onBeforeUnmount(() => {
   height: var(--ds-size-136);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: transparent;
   cursor: pointer;
 }
@@ -370,7 +371,7 @@ onBeforeUnmount(() => {
   border: 0;
   border-radius: var(--ds-radius-pill);
   color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
   cursor: pointer;
 }
 
@@ -446,7 +447,7 @@ onBeforeUnmount(() => {
 .profile-community-row:focus-visible,
 .profile-danger-row:hover,
 .profile-danger-row:focus-visible {
-  background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
   outline: none;
 }
 
@@ -474,7 +475,7 @@ onBeforeUnmount(() => {
   min-height: var(--ds-space-15-5);
   padding: var(--ds-space-2-5) var(--ds-space-3-5);
   border: 0;
-  border-bottom: var(--ds-border-width-hairline) solid color-mix(in srgb, var(--secondary-text-color) 12%, transparent);
+  border-bottom: var(--ds-border-width-hairline) solid color-mix(in srgb, var(--secondary-text-color) var(--ds-pct-12), transparent);
   color: var(--primary-text-color);
   background: transparent;
   font: inherit;
@@ -585,10 +586,10 @@ onBeforeUnmount(() => {
   height: var(--ds-space-12);
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   color: var(--primary-text-color);
   background: var(--primary-color);
-  box-shadow: 0 0 0 var(--ds-space-0-75) color-mix(in srgb, var(--primary-color) 22%, transparent);
+  box-shadow: 0 0 0 var(--ds-space-0-75) color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
   animation: none;
   cursor: pointer;
 }
@@ -642,7 +643,7 @@ onBeforeUnmount(() => {
   left: var(--ds-space-0-75);
   width: var(--ds-space-4-5);
   height: var(--ds-space-4-5);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--ds-color-white);
   content: '';
   transition: transform var(--ds-duration-normal) ease;
@@ -662,7 +663,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-@media (max-width: 560px) {
+@media (max-width: bp.$mobile-md) {
   .profile-content-native {
     padding-inline: var(--ds-space-2);
   }

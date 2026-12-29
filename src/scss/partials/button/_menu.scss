@@ -148,7 +148,7 @@
   &.bottom-center {
     --transform-origin-x: center;
     --transform-origin-y: top;
-    --transform-extra: translateX(calc(-50% + var(--parent-half-width)));
+    --transform-extra: translateX(calc(var(--ds-pct-neg-50) + var(--parent-half-width)));
     inset-block: 100% auto;
     inset-inline: 0 auto;
   }

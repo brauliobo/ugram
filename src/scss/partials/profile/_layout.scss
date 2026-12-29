@@ -62,12 +62,12 @@
   &-container {
     &.is-collapsed {
       .profile-avatars-container {
-        padding-bottom: 66%;
+        padding-bottom: var(--ds-pct-66);
       }
 
       .profile-avatars-avatar.active {
-        transform: translateY(-3%) scale(calc(120 / 400));
-        border-radius: 50%;
+        transform: translateY(calc(var(--ds-pct-3) * -1)) scale(calc(120 / 400));
+        border-radius: var(--ds-radius-round);
       }
 
       // The topic icon is already avatar-120 — don't shrink it like a full photo.
@@ -91,12 +91,12 @@
       }
 
       .profile-avatars-info {
-        transform: translateY(-33%);
+        transform: translateY(calc(var(--ds-pct-33) * -1));
 
         .profile-name,
         .profile-subtitle {
-          inset-inline-start: 50%;
-          transform: translateX(-50%);
+          inset-inline-start: var(--ds-pct-50);
+          transform: translateX(var(--ds-pct-neg-50));
         }
 
         .profile-name {
@@ -106,7 +106,7 @@
 
       .has-music {
         .profile-avatars-info {
-          transform: translateY(-10%);
+          transform: translateY(calc(var(--ds-pct-10) * -1));
         }
       }
 

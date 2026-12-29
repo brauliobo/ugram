@@ -15,15 +15,19 @@ describe('responsive breakpoint ownership', () => {
     ]);
   });
 
-  test('publishes the mobile and floating-sidebar limits once', () => {
-    expect(RESPONSIVE_BREAKPOINTS).toEqual({
-      mobileMax: 600,
-      floatingSidebarMax: 680
-    });
-    expect(getResponsiveScssSource()).toBe([
-      '$mobile-max: 600px;',
-      '$floating-sidebar-max: 680px;'
-    ].join('\n'));
+  test('publishes the responsive breakpoints and Sass tokens once', () => {
+    expect(RESPONSIVE_BREAKPOINTS.mobileMax).toBe(600);
+    expect(RESPONSIVE_BREAKPOINTS.floatingSidebarMax).toBe(680);
+    expect(RESPONSIVE_BREAKPOINTS.mobileSm).toBe(480);
+    expect(RESPONSIVE_BREAKPOINTS.tabletLg).toBe(1024);
+    expect(RESPONSIVE_BREAKPOINTS.heightEsgMin).toBe(570);
+    const scss = getResponsiveScssSource();
+    expect(scss).toContain('$mobile-max: 600px;');
+    expect(scss).toContain('$floating-sidebar-max: 680px;');
+    expect(scss).toContain('$mobile-sm: 480px;');
+    expect(scss).toContain('$tablet-lg: 1024px;');
+    expect(scss).toContain('$container-compact: 320px;');
+    expect(scss).toContain('$height-esg-min: 570px;');
   });
 
   test('makes the shared limits available to Sass media queries', async() => {

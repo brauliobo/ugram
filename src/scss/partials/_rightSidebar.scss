@@ -435,7 +435,7 @@
 
     &-story {
       .statistics-post-media {
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         padding: var(--ds-space-0-5);
       }
 

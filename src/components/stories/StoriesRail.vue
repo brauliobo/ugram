@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 .stories-rail-item { display:grid; flex:0 0 var(--ds-size-68); gap: var(--ds-space-1); justify-items:center; border:0; color:var(--primary-text-color); background:transparent; cursor:pointer; }
-.stories-rail-avatar { display:grid; width:var(--ds-space-13-5); height:var(--ds-space-13-5); place-items:center; overflow:hidden; border:var(--ds-border-width-medium) solid var(--accent-color, var(--ds-premium-accent)); border-radius: 50%; background:var(--secondary-bg-color, var(--ds-viewer-surface-hover)); font-size: var(--ds-text-2xl); }
+.stories-rail-avatar { display:grid; width:var(--ds-space-13-5); height:var(--ds-space-13-5); place-items:center; overflow:hidden; border:var(--ds-border-width-medium) solid var(--accent-color, var(--ds-premium-accent)); border-radius: var(--ds-radius-round); background:var(--secondary-bg-color, var(--ds-viewer-surface-hover)); font-size: var(--ds-text-2xl); }
 .stories-rail-avatar.is-read { border-color:var(--secondary-text-color, var(--ds-viewer-text-faint)); }
 .stories-rail-avatar img { width:100%; height:100%; object-fit:cover; }
 .stories-rail-name { max-width:var(--ds-size-68); overflow:hidden; font-size: var(--ds-text-xs); text-overflow:ellipsis; white-space:nowrap; }

@@ -255,11 +255,11 @@
 
 .sectionArrow {
   position: absolute;
-  top: 50%;
+  top: var(--ds-pct-50);
   font-size: var(--ds-text-xs);
   display: flex;
   pointer-events: none;
-  transform: translateY(-50%);
+  transform: translateY(var(--ds-pct-neg-50));
   transition: opacity var(--ds-duration-md);
   border-radius: var(--ds-radius-xs);
 
@@ -267,12 +267,12 @@
 
   &Left {
     left: var(--ds-space-0-5);
-    transform: translateY(-50%) rotate(90deg);
+    transform: translateY(var(--ds-pct-neg-50)) rotate(90deg);
   }
 
   &Right {
     right: var(--ds-space-0-5);
-    transform: translateY(-50%) rotate(-90deg);
+    transform: translateY(var(--ds-pct-neg-50)) rotate(-90deg);
   }
 
   &.hidden {

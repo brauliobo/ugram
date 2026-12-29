@@ -297,7 +297,8 @@ onBeforeUnmount(() => {
       span.tgico.tgico-check.button-icon(aria-hidden="true")
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .edit-bot-tab {
   min-width: 0;
   padding-block-end: max(var(--ds-space-4), env(safe-area-inset-bottom));
@@ -325,14 +326,14 @@ onBeforeUnmount(() => {
   margin-block-start: var(--ds-space-2);
 }
 
-@media (min-width: 600px) and (max-width: 1024px) {
+@media (min-width: bp.$mobile-max) and (max-width: bp.$tablet-lg) {
   .edit-bot-tab {
     max-width: var(--ds-size-696);
     margin-inline: auto;
   }
 }
 
-@media (max-width: 599px) {
+@media (max-width: bp.$mobile-below) {
   .edit-bot-tab :deep(.sidebar-left-section-content) {
     padding-inline: max(var(--ds-space-4), env(safe-area-inset-left));
   }

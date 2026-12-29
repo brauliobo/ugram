@@ -1,112 +1,124 @@
 // Canonical Design System Tokens for Ugram
 // Single source of truth for spacing, sizing, borders, radii, typography,
-// tracking, relative em scale, blur, semantic colors, brand accents,
+// tracking, relative em scale, blur, percentages, semantic colors, brand accents,
 // elevation, motion, and shell chrome dimensions.
+// All scales are derived proportionally from base foundation primitives.
 
 @use 'colorTokens';
+@use 'percentageTokens';
 
 :root {
-  // Spacing scale (4px base grid with fine micro & 2px steps up to 64px)
+  // Base foundation primitives (proportional design-system quanta)
+  --ds-unit: .25rem; // 4px base spatial quantum
+  --ds-type-base: .8125rem; // 13px base body/message typography (tdesktop st::fsize)
+  --ds-radius-unit: .25rem; // 4px base corner radius quantum
+  --ds-border-unit: 1px; // 1px hairline border quantum
+  --ds-duration-unit: 50ms; // 50ms base motion quantum
+  --ds-blur-unit: 4px; // 4px base blur quantum
+  --ds-pct-unit: 1%; // 1% base proportional percentage quantum
+
+  // Spacing scale (4px base grid derived proportionally from --ds-unit)
   --ds-space-0: 0;
-  --ds-space-0-25: 0.5px;
-  --ds-space-px: 1px;
-  --ds-space-0-5: .125rem;
-  --ds-space-0-75: .1875rem;
-  --ds-space-1: .25rem;
-  --ds-space-1-25: .3125rem;
-  --ds-space-1-5: .375rem;
-  --ds-space-1-75: .4375rem;
-  --ds-space-2: .5rem;
-  --ds-space-2-25: .5625rem;
-  --ds-space-2-5: .625rem;
-  --ds-space-3: .75rem;
-  --ds-space-3-5: .875rem;
-  --ds-space-4: 1rem;
-  --ds-space-4-5: 1.125rem;
-  --ds-space-5: 1.25rem;
-  --ds-space-5-5: 1.375rem;
-  --ds-space-6: 1.5rem;
-  --ds-space-6-5: 1.625rem;
-  --ds-space-7: 1.75rem;
-  --ds-space-7-5: 1.875rem;
-  --ds-space-8: 2rem;
-  --ds-space-8-5: 2.125rem;
-  --ds-space-9: 2.25rem;
-  --ds-space-9-5: 2.375rem;
-  --ds-space-10: 2.5rem;
-  --ds-space-10-5: 2.625rem;
-  --ds-space-11: 2.75rem;
-  --ds-space-11-5: 2.875rem;
-  --ds-space-12: 3rem;
-  --ds-space-12-5: 3.125rem;
-  --ds-space-13: 3.25rem;
-  --ds-space-13-5: 3.375rem;
-  --ds-space-14: 3.5rem;
-  --ds-space-14-5: 3.625rem;
-  --ds-space-15: 3.75rem;
-  --ds-space-15-5: 3.875rem;
-  --ds-space-16: 4rem;
+  --ds-space-0-25: calc(var(--ds-unit) * 0.125);
+  --ds-space-px: var(--ds-border-unit);
+  --ds-space-0-5: calc(var(--ds-unit) * 0.5);
+  --ds-space-0-75: calc(var(--ds-unit) * 0.75);
+  --ds-space-1: var(--ds-unit);
+  --ds-space-1-25: calc(var(--ds-unit) * 1.25);
+  --ds-space-1-5: calc(var(--ds-unit) * 1.5);
+  --ds-space-1-75: calc(var(--ds-unit) * 1.75);
+  --ds-space-2: calc(var(--ds-unit) * 2);
+  --ds-space-2-25: calc(var(--ds-unit) * 2.25);
+  --ds-space-2-5: calc(var(--ds-unit) * 2.5);
+  --ds-space-3: calc(var(--ds-unit) * 3);
+  --ds-space-3-5: calc(var(--ds-unit) * 3.5);
+  --ds-space-4: calc(var(--ds-unit) * 4);
+  --ds-space-4-5: calc(var(--ds-unit) * 4.5);
+  --ds-space-5: calc(var(--ds-unit) * 5);
+  --ds-space-5-5: calc(var(--ds-unit) * 5.5);
+  --ds-space-6: calc(var(--ds-unit) * 6);
+  --ds-space-6-5: calc(var(--ds-unit) * 6.5);
+  --ds-space-7: calc(var(--ds-unit) * 7);
+  --ds-space-7-5: calc(var(--ds-unit) * 7.5);
+  --ds-space-8: calc(var(--ds-unit) * 8);
+  --ds-space-8-5: calc(var(--ds-unit) * 8.5);
+  --ds-space-9: calc(var(--ds-unit) * 9);
+  --ds-space-9-5: calc(var(--ds-unit) * 9.5);
+  --ds-space-10: calc(var(--ds-unit) * 10);
+  --ds-space-10-5: calc(var(--ds-unit) * 10.5);
+  --ds-space-11: calc(var(--ds-unit) * 11);
+  --ds-space-11-5: calc(var(--ds-unit) * 11.5);
+  --ds-space-12: calc(var(--ds-unit) * 12);
+  --ds-space-12-5: calc(var(--ds-unit) * 12.5);
+  --ds-space-13: calc(var(--ds-unit) * 13);
+  --ds-space-13-5: calc(var(--ds-unit) * 13.5);
+  --ds-space-14: calc(var(--ds-unit) * 14);
+  --ds-space-14-5: calc(var(--ds-unit) * 14.5);
+  --ds-space-15: calc(var(--ds-unit) * 15);
+  --ds-space-15-5: calc(var(--ds-unit) * 15.5);
+  --ds-space-16: calc(var(--ds-unit) * 16);
 
-  // Layout & container size scale (> 64px)
-  --ds-size-68: 4.25rem;
-  --ds-size-72: 4.5rem;
-  --ds-size-80: 5rem;
-  --ds-size-84: 5.25rem;
-  --ds-size-88: 5.5rem;
-  --ds-size-92: 5.75rem;
-  --ds-size-96: 6rem;
-  --ds-size-100: 6.25rem;
-  --ds-size-112: 7rem;
-  --ds-size-120: 7.5rem;
-  --ds-size-128: 8rem;
-  --ds-size-136: 8.5rem;
-  --ds-size-140: 8.75rem;
-  --ds-size-144: 9rem;
-  --ds-size-150: 9.375rem;
-  --ds-size-160: 10rem;
-  --ds-size-180: 11.25rem;
-  --ds-size-192: 12rem;
-  --ds-size-200: 12.5rem;
-  --ds-size-240: 15rem;
-  --ds-size-280: 17.5rem;
-  --ds-size-320: 20rem;
-  --ds-size-360: 22.5rem;
-  --ds-size-384: 24rem;
-  --ds-size-400: 25rem;
-  --ds-size-420: 26.25rem;
-  --ds-size-480: 30rem;
-  --ds-size-512: 32rem;
-  --ds-size-520: 32.5rem;
-  --ds-size-600: 37.5rem;
-  --ds-size-640: 40rem;
-  --ds-size-672: 42rem;
-  --ds-size-696: 43.5rem;
-  --ds-size-720: 45rem;
-  --ds-size-800: 50rem;
-  --ds-size-960: 60rem;
-  --ds-size-1024: 64rem;
-  --ds-size-1280: 80rem;
-  --ds-size-offscreen: 10000px;
+  // Layout & container size scale (> 64px, derived proportionally from --ds-unit)
+  --ds-size-68: calc(var(--ds-unit) * 17);
+  --ds-size-72: calc(var(--ds-unit) * 18);
+  --ds-size-80: calc(var(--ds-unit) * 20);
+  --ds-size-84: calc(var(--ds-unit) * 21);
+  --ds-size-88: calc(var(--ds-unit) * 22);
+  --ds-size-92: calc(var(--ds-unit) * 23);
+  --ds-size-96: calc(var(--ds-unit) * 24);
+  --ds-size-100: calc(var(--ds-unit) * 25);
+  --ds-size-112: calc(var(--ds-unit) * 28);
+  --ds-size-120: calc(var(--ds-unit) * 30);
+  --ds-size-128: calc(var(--ds-unit) * 32);
+  --ds-size-136: calc(var(--ds-unit) * 34);
+  --ds-size-140: calc(var(--ds-unit) * 35);
+  --ds-size-144: calc(var(--ds-unit) * 36);
+  --ds-size-150: calc(var(--ds-unit) * 37.5);
+  --ds-size-160: calc(var(--ds-unit) * 40);
+  --ds-size-180: calc(var(--ds-unit) * 45);
+  --ds-size-192: calc(var(--ds-unit) * 48);
+  --ds-size-200: calc(var(--ds-unit) * 50);
+  --ds-size-240: calc(var(--ds-unit) * 60);
+  --ds-size-280: calc(var(--ds-unit) * 70);
+  --ds-size-320: calc(var(--ds-unit) * 80);
+  --ds-size-360: calc(var(--ds-unit) * 90);
+  --ds-size-384: calc(var(--ds-unit) * 96);
+  --ds-size-400: calc(var(--ds-unit) * 100);
+  --ds-size-420: calc(var(--ds-unit) * 105);
+  --ds-size-480: calc(var(--ds-unit) * 120);
+  --ds-size-512: calc(var(--ds-unit) * 128);
+  --ds-size-520: calc(var(--ds-unit) * 130);
+  --ds-size-600: calc(var(--ds-unit) * 150);
+  --ds-size-640: calc(var(--ds-unit) * 160);
+  --ds-size-672: calc(var(--ds-unit) * 168);
+  --ds-size-696: calc(var(--ds-unit) * 174);
+  --ds-size-720: calc(var(--ds-unit) * 180);
+  --ds-size-800: calc(var(--ds-unit) * 200);
+  --ds-size-960: calc(var(--ds-unit) * 240);
+  --ds-size-1024: calc(var(--ds-unit) * 256);
+  --ds-size-1280: calc(var(--ds-unit) * 320);
+  --ds-size-offscreen: calc(var(--ds-unit) * 2500);
 
-  // Border widths
-  --ds-border-width-hairline: 1px;
-  --ds-border-width-thin: 1.5px;
-  --ds-border-width-medium: 2px;
-  --ds-border-width-thick: 3px;
-  --ds-border-width-heavy: 4px;
+  // Border widths (derived proportionally from --ds-border-unit)
+  --ds-border-width-hairline: var(--ds-border-unit);
+  --ds-border-width-thin: calc(var(--ds-border-unit) * 1.5);
+  --ds-border-width-medium: calc(var(--ds-border-unit) * 2);
+  --ds-border-width-thick: calc(var(--ds-border-unit) * 3);
+  --ds-border-width-heavy: calc(var(--ds-border-unit) * 4);
 
-  // Border radii
-  --ds-radius-2xs: .125rem;
-  --ds-radius-xs: .25rem;
-  --ds-radius-sm: .375rem;
-  --ds-radius-md: .5rem;
-  --ds-radius-md-lg: .625rem;
-  --ds-radius-lg: .75rem;
-  --ds-radius-lg-xl: .875rem;
-  --ds-radius-xl: 1rem;
-  --ds-radius-2xl: 1.25rem;
-  --ds-radius-3xl: 1.5rem;
-  --ds-radius-4xl: 2rem;
+  // Border radii (derived proportionally from --ds-radius-unit & --ds-pct-unit)
+  --ds-radius-2xs: calc(var(--ds-radius-unit) * 0.5);
+  --ds-radius-xs: var(--ds-radius-unit);
+  --ds-radius-sm: calc(var(--ds-radius-unit) * 1.5);
+  --ds-radius-md: calc(var(--ds-radius-unit) * 2);
+  --ds-radius-md-lg: calc(var(--ds-radius-unit) * 2.5);
+  --ds-radius-lg: calc(var(--ds-radius-unit) * 3);
+  --ds-radius-lg-xl: calc(var(--ds-radius-unit) * 3.5);
+  --ds-radius-xl: calc(var(--ds-radius-unit) * 4);
+  --ds-radius-2xl: calc(var(--ds-radius-unit) * 5);
+  --ds-radius-3xl: calc(var(--ds-radius-unit) * 6);
+  --ds-radius-4xl: calc(var(--ds-radius-unit) * 8);
+  --ds-radius-round: var(--ds-pct-50);
   --ds-radius-pill: 9999px;
 
   // Typography families
@@ -115,33 +127,33 @@
   --ds-font-rounded: ui-rounded, "Numbers Rounded", "Roboto", "Helvetica Neue", sans-serif;
   --ds-root-font-size: 16px;
 
-  // Calibrated desktop typography scale (matched to Telegram Desktop at 100%)
-  --ds-text-2xs: .625rem; // 10px (micro badge counts)
-  --ds-text-xs: .71875rem; // 11.5px (timestamps, captions, compact controls)
-  --ds-text-sm: .78125rem; // 12.5px (chrome controls, secondary labels)
-  --ds-text-base: .8125rem; // 13px (chatlist subtitles, secondary body)
-  --ds-text-md: .875rem; // 14px (chatlist titles, row labels, primary body, composer)
-  --ds-text-lg: .8125rem; // 13px (messages default — matched to tdesktop st::fsize)
-  --ds-text-xl: 1rem; // 16px (headings, modal titles, profile name)
-  --ds-text-xl-lg: 1.125rem; // 18px (large icons, sub-display)
-  --ds-text-2xl: 1.25rem; // 20px (display titles)
-  --ds-text-3xl: 1.5rem; // 24px (icon glyphs, large headings)
-  --ds-text-4xl: 1.75rem; // 28px (hero icons)
-  --ds-text-5xl: 2rem; // 32px (splash icons)
-  --ds-text-6xl: 2.5rem; // 40px (feature icons)
-  --ds-text-7xl: 3rem; // 48px (hero emblems)
+  // Calibrated desktop typography scale (derived proportionally from --ds-type-base = 13px)
+  --ds-text-2xs: calc(var(--ds-type-base) * 0.7692); // 10px (micro badge counts)
+  --ds-text-xs: calc(var(--ds-type-base) * 0.8846); // 11.5px (timestamps, captions, compact controls)
+  --ds-text-sm: calc(var(--ds-type-base) * 0.9615); // 12.5px (chrome controls, secondary labels)
+  --ds-text-base: var(--ds-type-base); // 13px (chatlist subtitles, secondary body)
+  --ds-text-md: calc(var(--ds-type-base) * 1.0769); // 14px (chatlist titles, row labels, primary body, composer)
+  --ds-text-lg: var(--ds-type-base); // 13px (messages default — matched to tdesktop st::fsize)
+  --ds-text-xl: calc(var(--ds-type-base) * 1.2308); // 16px (headings, modal titles, profile name)
+  --ds-text-xl-lg: calc(var(--ds-type-base) * 1.3846); // 18px (large icons, sub-display)
+  --ds-text-2xl: calc(var(--ds-type-base) * 1.5385); // 20px (display titles)
+  --ds-text-3xl: calc(var(--ds-type-base) * 1.8462); // 24px (icon glyphs, large headings)
+  --ds-text-4xl: calc(var(--ds-type-base) * 2.1538); // 28px (hero icons)
+  --ds-text-5xl: calc(var(--ds-type-base) * 2.4615); // 32px (splash icons)
+  --ds-text-6xl: calc(var(--ds-type-base) * 3.0769); // 40px (feature icons)
+  --ds-text-7xl: calc(var(--ds-type-base) * 3.6923); // 48px (hero emblems)
 
-  // Line heights (compact desktop rhythm)
+  // Line heights (compact desktop rhythm, derived proportionally from --ds-type-base)
   --ds-leading-none: 1;
-  --ds-leading-tight: .9375rem; // 15px
-  --ds-leading-snug: 1.125rem; // 18px
-  --ds-leading-normal: 1.1875rem; // 19px
-  --ds-leading-relaxed: 1.25rem; // 20px
-  --ds-leading-message: 1.28125rem; // 20.5px
-  --ds-leading-heading: 1.375rem; // 22px
-  --ds-leading-display: 1.5625rem; // 25px
-  --ds-leading-xl: 1.75rem; // 28px
-  --ds-leading-2xl: 2rem; // 32px
+  --ds-leading-tight: calc(var(--ds-type-base) * 1.1538); // 15px
+  --ds-leading-snug: calc(var(--ds-type-base) * 1.3846); // 18px
+  --ds-leading-normal: calc(var(--ds-type-base) * 1.4615); // 19px
+  --ds-leading-relaxed: calc(var(--ds-type-base) * 1.5385); // 20px
+  --ds-leading-message: calc(var(--ds-type-base) * 1.5769); // 20.5px
+  --ds-leading-heading: calc(var(--ds-type-base) * 1.6923); // 22px
+  --ds-leading-display: calc(var(--ds-type-base) * 1.9231); // 25px
+  --ds-leading-xl: calc(var(--ds-type-base) * 2.1538); // 28px
+  --ds-leading-2xl: calc(var(--ds-type-base) * 2.4615); // 32px
 
   // Theme preview card tokens (Classic, Day, Tinted, Night)
   --ds-theme-preview-classic-bg: linear-gradient(145deg, #dbddbb, #6ba587);
@@ -200,10 +212,10 @@
   --ds-surface-base: var(--background-color-true, var(--surface-color));
   --ds-surface-recessed: var(--background-color, var(--ds-surface-base));
   --ds-surface-elevated: var(--surface-color);
-  --ds-surface-elevated-hover: color-mix(in srgb, var(--surface-color) 86%, var(--primary-text-color));
-  --ds-surface-elevated-active: color-mix(in srgb, var(--surface-color) 78%, var(--primary-text-color));
-  --ds-surface-chip: color-mix(in srgb, var(--surface-color) 92%, var(--primary-text-color));
-  --ds-surface-chip-hover: color-mix(in srgb, var(--surface-color) 82%, var(--primary-text-color));
+  --ds-surface-elevated-hover: color-mix(in srgb, var(--surface-color) var(--ds-pct-86), var(--primary-text-color));
+  --ds-surface-elevated-active: color-mix(in srgb, var(--surface-color) var(--ds-pct-78), var(--primary-text-color));
+  --ds-surface-chip: color-mix(in srgb, var(--surface-color) var(--ds-pct-92), var(--primary-text-color));
+  --ds-surface-chip-hover: color-mix(in srgb, var(--surface-color) var(--ds-pct-82), var(--primary-text-color));
   --ds-pill-bg: var(--ds-surface-elevated);
   --ds-pill-hover-bg: var(--ds-surface-elevated-hover);
   --ds-pill-active-bg: var(--primary-active-bg, var(--primary-color));
@@ -243,65 +255,69 @@
   --ds-inset-border-accent: inset 0 0 0 1px var(--ds-border-accent-subtle);
   --ds-inset-border-reddit: inset 0 0 0 1px var(--ds-border-reddit-subtle);
 
-  // Elevation shadows & blur
+  // Elevation shadows & blur (derived proportionally from --ds-blur-unit)
   --ds-shadow-sm: 0 2px 8px rgba(0, 0, 0, .12);
   --ds-shadow-md: 0 6px 20px rgba(0, 0, 0, .24);
   --ds-shadow-lg: 0 12px 32px rgba(0, 0, 0, .24);
   --ds-shadow-drawer: -8px 0 28px rgba(0, 0, 0, .18);
-  --ds-blur-xs: 2px;
-  --ds-blur-sm: 4px;
-  --ds-blur-md: 8px;
-  --ds-blur-lg: 16px;
-  --ds-blur-xl: 24px;
-  --ds-blur-2xl: 40px;
+  --ds-blur-xs: calc(var(--ds-blur-unit) * 0.5);
+  --ds-blur-sm: var(--ds-blur-unit);
+  --ds-blur-md: calc(var(--ds-blur-unit) * 2);
+  --ds-blur-lg: calc(var(--ds-blur-unit) * 4);
+  --ds-blur-xl: calc(var(--ds-blur-unit) * 6);
+  --ds-blur-2xl: calc(var(--ds-blur-unit) * 10);
 
-  // Shell chrome heights & control dimensions
-  --ds-topbar-height: 3.125rem;
-  --ds-bar-height: 2.375rem;
-  --ds-bar-darwin-inset: 4.875rem;
-  --ds-control-xs: 1.25rem;
-  --ds-control-sm: 1.5rem;
-  --ds-control-md: 1.625rem;
-  --ds-control-lg: 1.875rem;
-  --ds-control-xl: 2rem;
+  // Shell chrome heights & control dimensions (derived from --ds-unit)
+  --ds-topbar-height: calc(var(--ds-unit) * 12.5);
+  --ds-bar-height: calc(var(--ds-unit) * 9.5);
+  --ds-bar-darwin-inset: calc(var(--ds-unit) * 19.5);
+  --ds-control-xs: calc(var(--ds-unit) * 5);
+  --ds-control-sm: calc(var(--ds-unit) * 6);
+  --ds-control-md: calc(var(--ds-unit) * 6.5);
+  --ds-control-lg: calc(var(--ds-unit) * 7.5);
+  --ds-control-xl: calc(var(--ds-unit) * 8);
 
-  // Component sizing tokens
-  --ds-badge-sm: .9375rem;
-  --ds-badge-md: 1rem;
-  --ds-icon-xs: .8125rem;
-  --ds-icon-sm: .875rem;
-  --ds-icon-md: .9375rem;
-  --ds-icon-lg: 1.75rem;
-  --ds-icon-xl: 2rem;
-  --ds-dot-size: .4375rem;
-  --ds-thumb-size: 3.5rem;
-  --ds-textarea-min-height: 4rem;
-  --ds-select-min-width: 7.5rem;
-  --ds-label-max-width: 7.5rem;
-  --ds-menu-offset-left: 16.25rem;
-  --ds-menu-width: 17.5rem;
-  --ds-menu-list-max-height: 17.5rem;
-  --ds-url-pill-max-width: 18.75rem;
-  --ds-drawer-width: 24.375rem;
-  --ds-placeholder-max-width: 26.25rem;
-  --ds-nav-max-width: 41.25rem;
-  --ds-workspace-max-width: 42.5rem;
+  // Message avatar tokens (matched to tdesktop st::msgPhotoSize 33px / st::msgPhotoSkip 40px)
+  --ds-msg-avatar-size: calc(var(--ds-unit) * 8.25);
+  --ds-msg-avatar-skip: calc(var(--ds-unit) * 10);
 
-  // Motion & opacity
-  --ds-duration-instant: 50ms;
-  --ds-duration-xs: 100ms;
-  --ds-duration-fast: 120ms;
-  --ds-duration-normal: 140ms;
-  --ds-duration-md: 200ms;
-  --ds-duration-slow: 250ms;
-  --ds-duration-slower: 300ms;
-  --ds-duration-xl: 400ms;
-  --ds-duration-2xl: 500ms;
-  --ds-duration-long: 1000ms;
-  --ds-duration-xlong: 1500ms;
-  --ds-duration-ambient: 2000ms;
-  --ds-duration-ambient-slow: 3200ms;
-  --ds-duration-ambient-long: 5000ms;
+  // Component sizing tokens (derived proportionally from --ds-unit)
+  --ds-badge-sm: calc(var(--ds-unit) * 3.75);
+  --ds-badge-md: calc(var(--ds-unit) * 4);
+  --ds-icon-xs: calc(var(--ds-unit) * 3.25);
+  --ds-icon-sm: calc(var(--ds-unit) * 3.5);
+  --ds-icon-md: calc(var(--ds-unit) * 3.75);
+  --ds-icon-lg: calc(var(--ds-unit) * 7);
+  --ds-icon-xl: calc(var(--ds-unit) * 8);
+  --ds-dot-size: calc(var(--ds-unit) * 1.75);
+  --ds-thumb-size: calc(var(--ds-unit) * 14);
+  --ds-textarea-min-height: calc(var(--ds-unit) * 16);
+  --ds-select-min-width: calc(var(--ds-unit) * 30);
+  --ds-label-max-width: calc(var(--ds-unit) * 30);
+  --ds-menu-offset-left: calc(var(--ds-unit) * 65);
+  --ds-menu-width: calc(var(--ds-unit) * 70);
+  --ds-menu-list-max-height: calc(var(--ds-unit) * 70);
+  --ds-url-pill-max-width: calc(var(--ds-unit) * 75);
+  --ds-drawer-width: calc(var(--ds-unit) * 97.5);
+  --ds-placeholder-max-width: calc(var(--ds-unit) * 105);
+  --ds-nav-max-width: calc(var(--ds-unit) * 165);
+  --ds-workspace-max-width: calc(var(--ds-unit) * 170);
+
+  // Motion & opacity (durations derived proportionally from --ds-duration-unit)
+  --ds-duration-instant: var(--ds-duration-unit);
+  --ds-duration-xs: calc(var(--ds-duration-unit) * 2);
+  --ds-duration-fast: calc(var(--ds-duration-unit) * 2.4);
+  --ds-duration-normal: calc(var(--ds-duration-unit) * 2.8);
+  --ds-duration-md: calc(var(--ds-duration-unit) * 4);
+  --ds-duration-slow: calc(var(--ds-duration-unit) * 5);
+  --ds-duration-slower: calc(var(--ds-duration-unit) * 6);
+  --ds-duration-xl: calc(var(--ds-duration-unit) * 8);
+  --ds-duration-2xl: calc(var(--ds-duration-unit) * 10);
+  --ds-duration-long: calc(var(--ds-duration-unit) * 20);
+  --ds-duration-xlong: calc(var(--ds-duration-unit) * 30);
+  --ds-duration-ambient: calc(var(--ds-duration-unit) * 40);
+  --ds-duration-ambient-slow: calc(var(--ds-duration-unit) * 64);
+  --ds-duration-ambient-long: calc(var(--ds-duration-unit) * 100);
   --ds-ease-standard: ease;
   --ds-opacity-disabled: .45;
   --ds-opacity-muted: .8;
@@ -315,13 +331,10 @@
 }
 
 body.animation-level-0 {
-  --ds-duration-fast: 0ms;
-  --ds-duration-normal: 0ms;
-}
-
-body.animation-level-0 {
   --ds-duration-instant: 0ms;
   --ds-duration-xs: 0ms;
+  --ds-duration-fast: 0ms;
+  --ds-duration-normal: 0ms;
   --ds-duration-md: 0ms;
   --ds-duration-slow: 0ms;
   --ds-duration-slower: 0ms;
@@ -331,15 +344,10 @@ body.animation-level-0 {
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --ds-duration-fast: 0ms;
-    --ds-duration-normal: 0ms;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
     --ds-duration-instant: 0ms;
     --ds-duration-xs: 0ms;
+    --ds-duration-fast: 0ms;
+    --ds-duration-normal: 0ms;
     --ds-duration-md: 0ms;
     --ds-duration-slow: 0ms;
     --ds-duration-slower: 0ms;

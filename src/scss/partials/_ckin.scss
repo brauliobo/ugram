@@ -203,9 +203,9 @@ body.ugram-pip-body {
       padding: 0;
       position: absolute;
       opacity: 1;
-      top: 50%;
-      left: 50%;
-      transform: translate3d(-50%, -50%, 0) scale(1);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate3d(var(--ds-pct-neg-50), var(--ds-pct-neg-50), 0) scale(1);
       font-size: var(--ds-text-5xl);
 
       // pointer-events:none lets the click fall through to the <video> (which toggles play). Gate on
@@ -477,7 +477,7 @@ video::-webkit-media-controls-enclosure {
         display: block;
         height: var(--thumb-size);
         width: var(--thumb-size);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         background-color: var(--color);
         cursor: pointer;
         position: absolute;
@@ -568,7 +568,7 @@ input[type=range] {
   position: absolute;
   inset: 0;
 
-  background: linear-gradient(90deg, transparent 0%, var(--ds-white-50) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--ds-white-50) var(--ds-pct-50), transparent 100%);
   animation: rtmp-loading-animation calc(var(--ds-duration-normal) * 10) infinite cubic-bezier(.4, 0, .2, 1);
 
   @keyframes rtmp-loading-animation {
@@ -641,7 +641,7 @@ input[type=range] {
   }
 
   .controls-live {
-    background: linear-gradient(75deg, var(--ds-color-blue-rtmp) -79.42%, var(--ds-premium-violet) 20.35%, var(--ds-premium-pink-bright) 100.03%), var(--ds-color-red-live);
+    background: linear-gradient(75deg, var(--ds-color-blue-rtmp) calc(var(--ds-pct-79-42) * -1), var(--ds-premium-violet) var(--ds-pct-20-35), var(--ds-premium-pink-bright) var(--ds-pct-100-03)), var(--ds-color-red-live);
     display: flex;
     padding: var(--ds-space-1) var(--ds-space-1-5);
     justify-content: center;

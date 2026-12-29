@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 .wrap {
   position: relative;
   pointer-events: none;
@@ -87,7 +88,7 @@
   }
 }
 
-@container (width <= 320px) {
+@container (width <= #{bp.$container-compact}) {
   .digit {
     width: var(--ds-space-10);
     height: var(--ds-space-10);

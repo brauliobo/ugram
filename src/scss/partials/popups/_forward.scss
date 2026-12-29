@@ -251,7 +251,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
 
       .avatar-photo {
         object-fit: cover;
@@ -311,7 +311,7 @@
 
   .popup-forward-footer {
     padding: var(--ds-space-2-5) var(--ds-space-3) var(--ds-space-3);
-    background: linear-gradient(0deg, var(--surface-color) 78%, transparent 100%);
+    background: linear-gradient(0deg, var(--surface-color) var(--ds-pct-78), transparent 100%);
 
     .popup-footer-button.btn-primary {
       width: 100%;

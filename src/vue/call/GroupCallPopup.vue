@@ -203,7 +203,8 @@ onBeforeUnmount(() => {
       span.tgico(aria-hidden="true") {{ getIconContent('close') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .group-call-native {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -252,13 +253,13 @@ onBeforeUnmount(() => {
 .group-call-buttons { justify-content: center; }
 .group-call-participant__moderate { color: var(--secondary-text-color); }
 .group-call-participant__block { color: var(--danger-color); }
-.group-call-button { display: grid; width: var(--ds-space-14); height: var(--ds-space-14); place-items: center; border: 0; border-radius: 50%; background: var(--ds-white-14); color: var(--ds-color-white); font-size: var(--ds-text-3xl); }
+.group-call-button { display: grid; width: var(--ds-space-14); height: var(--ds-space-14); place-items: center; border: 0; border-radius: var(--ds-radius-round); background: var(--ds-white-14); color: var(--ds-color-white); font-size: var(--ds-text-3xl); }
 .group-call-button.active { background: var(--ds-color-white); color: var(--ds-color-gray-950); }
 .group-call-button-red { background: var(--danger-color); }
 
-@media (max-width: 680px) {
+@media (max-width: bp.$floating-sidebar-max) {
   .group-call-native__body { grid-template-columns: 1fr; }
-  .group-call-native__stage { min-height: 45%; }
+  .group-call-native__stage { min-height: var(--ds-pct-45); }
   .group-call-native__participants { border-top: var(--ds-border-width-hairline) solid var(--ds-white-08); }
   .group-call-native__header,
   .group-call-buttons { padding-inline: var(--ds-space-2-5); }

@@ -59,7 +59,7 @@ span.admin-recent-actions-peer(:aria-label="peer.title" :title="peer.title")
 .admin-recent-actions-peer-initial {
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background: var(--primary-color);
   color: var(--ds-color-white);
   font-size: var(--type-caption-size);

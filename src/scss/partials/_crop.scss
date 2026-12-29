@@ -43,7 +43,7 @@
     /* box-shadow: 0 0 0 3px white; */
     overflow: hidden;
     box-sizing: content-box;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
   
     html.no-touch &:hover, 
     &:active {

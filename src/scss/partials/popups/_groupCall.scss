@@ -49,7 +49,7 @@
     bottom: 0;
     left: 0;
     height: var(--ds-size-120);
-    background: linear-gradient(180deg, transparent 0%, var(--ds-surface-dark-65) 48.54%, var(--gc-background-color) 100%);
+    background: linear-gradient(180deg, transparent 0%, var(--ds-surface-dark-65) var(--ds-pct-48-54), var(--gc-background-color) 100%);
   }
 
   &-header {
@@ -128,15 +128,15 @@
 
   &-microphone-button {
     .group-call[data-mic-state="unmuted"] & {
-      background: linear-gradient(230.46deg, var(--ds-color-cyan-dark) 12.94%, var(--ds-color-green-active) 86.29%);
+      background: linear-gradient(230.46deg, var(--ds-color-cyan-dark) var(--ds-pct-12-94), var(--ds-color-green-active) var(--ds-pct-86-29));
     }
     
     .group-call[data-mic-state="muted"] & {
-      background: linear-gradient(225deg, var(--ds-color-blue-light) 14.73%, var(--ds-color-blue-vivid) 85.27%);
+      background: linear-gradient(225deg, var(--ds-color-blue-light) var(--ds-pct-14-73), var(--ds-color-blue-vivid) var(--ds-pct-85-27));
     }
     
     .group-call[data-mic-state="hand"] & {
-      background: linear-gradient(225deg, var(--ds-premium-magenta) 14.73%, var(--ds-color-blue-royal) 85.27%);
+      background: linear-gradient(225deg, var(--ds-premium-magenta) var(--ds-pct-14-73), var(--ds-color-blue-royal) var(--ds-pct-85-27));
     }
   }
 
@@ -195,7 +195,7 @@
         background-color: var(--ds-color-black);
         overflow: hidden;
         margin: var(--ds-space-1);
-        width: 33%;
+        width: var(--ds-pct-33);
         flex: 1 1 auto;
         cursor: pointer;
 
@@ -206,7 +206,7 @@
           right: 0;
           bottom: 0;
           left: 0;
-          background: linear-gradient(180deg, transparent 55.62%, var(--ds-black-50) 86.46%);
+          background: linear-gradient(180deg, transparent var(--ds-pct-55-62), var(--ds-black-50) var(--ds-pct-86-46));
         }
 
         .group-call-participant-status-icon {
@@ -426,7 +426,7 @@
       height: auto;
 
       &:before {
-        padding-top: 56.25% !important;
+        padding-top: var(--ds-pct-56-25) !important;
       }
     }
   }

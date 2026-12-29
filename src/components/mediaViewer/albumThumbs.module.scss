@@ -12,8 +12,8 @@
 // * a zero-width anchor at the middle of the screen: every thumb is placed by its offset from it
 .track {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: var(--ds-pct-50);
+  top: var(--ds-pct-50);
   height: var(--thumb-height);
   margin-top: calc(var(--thumb-height) / -2);
 }

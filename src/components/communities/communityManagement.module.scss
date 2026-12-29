@@ -76,7 +76,7 @@
 }
 
 .bulkActionsScrollable {
-  bottom: calc(#{$button-height} + 1.5rem + 1px);
+  bottom: calc(#{$button-height} + var(--ds-space-6) + var(--ds-space-px));
   height: auto;
 }
 

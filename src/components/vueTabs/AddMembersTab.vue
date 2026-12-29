@@ -89,7 +89,8 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
     span.tgico.tgico-arrow_next {{ getIconContent('arrow_next') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .add-members-tab {
   display: flex;
   flex-direction: column;
@@ -103,7 +104,7 @@ onBeforeUnmount(() => props.tab.container.classList.remove('add-members-containe
   z-index: 3;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .add-members-tab {
     min-height: calc(100vh - var(--ds-space-14));
   }

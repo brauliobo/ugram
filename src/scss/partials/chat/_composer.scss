@@ -292,7 +292,7 @@
         background-color: var(--primary-color);
         font-size: var(--ds-text-2xl);
         color: var(--ds-color-white);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -379,7 +379,7 @@
 .input-message-container {
   --imc-padding-inline-start: 0px;
   --imc-padding-inline-end: 0px;
-  width: 1%;
+  width: var(--ds-pct-1);
   max-height: inherit;
   flex: 1 1 auto;
   position: relative;

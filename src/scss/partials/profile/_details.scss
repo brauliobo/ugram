@@ -96,8 +96,8 @@
     width: var(--ds-size-120);
     height: var(--ds-size-120);
     top: var(--ds-size-72);
-    left: 50%;
-    transform: translateX(-50%) scale(1);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50)) scale(1);
     opacity: 1;
     transition: opacity var(--ds-duration-xs) ease-in-out, transform var(--ds-duration-xs) ease-in-out;
     transform-origin: center;
@@ -105,14 +105,14 @@
     @include respond-to(handhelds) {
       // костыль из-за того что аватар в мобилке имеет странные размеры
       top: calc(var(--ds-space-10) + 5vw);
-      width: 28.5%;
+      width: var(--ds-pct-28-5);
       height: auto;
       aspect-ratio: 1/1;
     }
 
     .profile-container:not(.is-collapsed) & {
       opacity: 0;
-      transform: translateX(-50%) scale(1.2);
+      transform: translateX(var(--ds-pct-neg-50)) scale(1.2);
       // The gifts layer paints on top of the avatar; once the header is
       // expanded it's invisible but would still swallow clicks meant for the
       // avatar underneath — make it click-through so the avatar handles them.
@@ -126,7 +126,7 @@
       position: absolute;
       inset: calc(var(--ds-space-px) * -1);
       background: var(--halo-color);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       filter: blur(var(--ds-blur-lg)) saturate(1.5);
     }
 
@@ -201,7 +201,7 @@
       .avatar-stories-simple {
         mask:
           radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, var(--ds-color-white) 0);
+          linear-gradient(calc(90deg * var(--reflect)), transparent var(--ds-pct-27), var(--ds-color-white) 0);
         mask-composite: intersect;
       }
     }
@@ -210,7 +210,7 @@
       .avatar-stories-simple {
         mask:
           radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) 73%, transparent 0);
+          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) var(--ds-pct-73), transparent 0);
         mask-composite: intersect;
       }
     }
@@ -219,14 +219,14 @@
       .avatar-stories-simple {
         mask:
           radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) 73%, transparent 0),
-          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, var(--ds-color-white) 0);
+          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) var(--ds-pct-73), transparent 0),
+          linear-gradient(calc(90deg * var(--reflect)), transparent var(--ds-pct-27), var(--ds-color-white) 0);
         mask-composite: intersect;
       }
     }
 
     &-media {
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       overflow: hidden;
       position: relative;
       transform: scale(0.95);

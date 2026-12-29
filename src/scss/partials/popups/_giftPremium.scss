@@ -85,7 +85,7 @@
 
   &-confirm {
     --ripple-color: rgba(var(--ds-color-white-rgb), var(--hover-alpha));
-    background: linear-gradient(88.39deg, var(--ds-premium-blue) -2.56%, var(--ds-premium-violet) 51.27%, var(--ds-premium-pink) 107.39%) !important;
+    background: linear-gradient(88.39deg, var(--ds-premium-blue) calc(var(--ds-pct-2-56) * -1), var(--ds-premium-violet) var(--ds-pct-51-27), var(--ds-premium-pink) var(--ds-pct-107-39)) !important;
     font-weight: var(--font-weight-bold);
     color: var(--ds-color-white);
     text-transform: uppercase;

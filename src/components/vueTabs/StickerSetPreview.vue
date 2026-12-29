@@ -135,7 +135,8 @@ Teleport(to="body")
         ) {{ actionLabel }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .sticker-set-preview-backdrop {
   position: fixed;
   z-index: 1000;
@@ -220,7 +221,7 @@ Teleport(to="body")
   width: 100%;
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .sticker-set-preview-backdrop {
     align-items: end;
     padding: 0;

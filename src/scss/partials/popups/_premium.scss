@@ -142,8 +142,8 @@
       text-align: center;
       height: var(--ds-size-100);
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      left: var(--ds-pct-50);
+      transform: translateX(var(--ds-pct-neg-50));
       top: calc(var(--ds-space-3) * -1);
 
       &.is-emoji-status {
@@ -218,8 +218,8 @@
   }
 
   .device-frame {
-    --y-static: -5%;
-    --y-dynamic: -10%;
+    --y-static: calc(var(--ds-pct-5) * -1);
+    --y-dynamic: calc(var(--ds-pct-10) * -1);
     --abs-scroll-progress-converted: var(--abs-scroll-progress, -1);
     --scroll-progress-converted: var(--scroll-progress, 0);
     position: relative;
@@ -236,25 +236,25 @@
       width: calc(100%);
 
       &:not(.bottom) {
-        --y-static: 3%;
+        --y-static: var(--ds-pct-3);
       }
     }
 
     &.bottom {
-      --y-static: -41.3%;
+      --y-static: calc(var(--ds-pct-41-3) * -1);
       border-radius: 0 0 var(--ds-radius-pill) var(--ds-radius-pill);
 
       .media-video {
-        top: 28.3%;
+        top: var(--ds-pct-28-3);
         border-radius: 0 0 var(--ds-radius-pill) var(--ds-radius-pill);
       }
 
       .shimmer {
-        margin: 6% 4%;
+        margin: var(--ds-pct-6) var(--ds-pct-4);
       }
 
       .device-frame-preload-icon {
-        top: 50%;
+        top: var(--ds-pct-50);
       }
     }
 
@@ -267,9 +267,9 @@
 
     &-preload-icon {
       position: absolute;
-      top: 30%;
-      left: 50%;
-      transform: translateX(-50%);
+      top: var(--ds-pct-30);
+      left: var(--ds-pct-50);
+      transform: translateX(var(--ds-pct-neg-50));
       z-index: 1;
       opacity: .7;
       font-size: var(--ds-text-5xl);
@@ -287,7 +287,7 @@
     .media-video,
     .thumbnail {
       max-width: 100%;
-      padding: 4%;
+      padding: var(--ds-pct-4);
       border-radius: var(--ds-radius-pill) var(--ds-radius-pill) 0 0;
     }
   }
@@ -416,21 +416,21 @@
 
               &.top-sibling {
                 top: calc(var(--ds-size-120) * -1);
-                right: 300%;
+                right: var(--ds-pct-300);
 
                 &.visible {
                   top: calc(var(--ds-space-14) * -1);
-                  right: 50%;
+                  right: var(--ds-pct-50);
                 }
               }
 
               &.bottom-sibling {
                 top: var(--ds-size-420);
-                right: 300%;
+                right: var(--ds-pct-300);
 
                 &.visible {
                   top: var(--ds-size-320);
-                  right: 50%;
+                  right: var(--ds-pct-50);
                 }
               }
 
@@ -505,7 +505,7 @@
   &-controls {
     position: absolute;
     bottom: 0;
-    left: 50%;
+    left: var(--ds-pct-50);
     display: flex;
     justify-content: center;
     margin-left: auto;
@@ -513,7 +513,7 @@
     width: var(--ds-size-136);
     overflow: hidden;
     height: var(--ds-space-13);
-    transform: translateX(-50%);
+    transform: translateX(var(--ds-pct-neg-50));
 
     &-dots {
       --dots-color: var(--border-color);
@@ -541,7 +541,7 @@
       width: var(--ds-space-2);
       height: var(--ds-space-2);
       background-color: var(--dots-color);
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       cursor: pointer;
 
       @include animation-level(2) {

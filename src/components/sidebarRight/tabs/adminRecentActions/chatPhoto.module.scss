@@ -7,11 +7,11 @@
   align-items: center;
 
   &.rounded .Photo {
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
   }
 
   &.forum .Photo {
-    border-radius: 40%;
+    border-radius: var(--ds-pct-40);
   }
 }
 

@@ -1,3 +1,4 @@
+@use 'responsive-breakpoints' as bp;
 .root {
   min-inline-size: 0;
   padding-block-end: var(--ds-space-16);
@@ -17,7 +18,7 @@
   transform: scaleX(-1);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .content {
     padding-inline: var(--ds-space-4);
   }

@@ -15,8 +15,8 @@
   
   position: absolute;
   bottom: var(--ds-space-5);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--ds-pct-50);
+  transform: translateX(var(--ds-pct-neg-50));
   z-index: 5;
 
   @include animation-level(2) {
@@ -184,9 +184,9 @@
       // rather than the black bars around it.
       .preloader-template {
         inset: auto;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+        top: var(--ds-pct-50);
+        left: var(--ds-pct-50);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         width: 100%;
         height: auto;
         aspect-ratio: 1080 / 608;
@@ -215,9 +215,9 @@
   display: inline-flex;
 
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  left: var(--ds-pct-50);
+  top: var(--ds-pct-50);
+  transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 
   font-size: var(--ds-text-xs);
 }

@@ -114,7 +114,7 @@
       padding: 0;
       position: absolute !important;
       top: var(--ds-size-100);
-      transform: translate(-50%);
+      transform: translate(var(--ds-pct-neg-50));
 
       > svg {
         height: var(--ds-space-12-5);
@@ -335,7 +335,7 @@
       overflow: hidden;
 
       &-item {
-        padding-bottom: 136.36363636%;
+        padding-bottom: var(--ds-pct-136-36);
       }
 
       &.one {

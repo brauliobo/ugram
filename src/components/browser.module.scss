@@ -132,7 +132,7 @@ $transition: .2s var(--transition-standard-easing);
           border: var(--ds-border-width-thin) solid transparent;
           width: var(--ds-space-6-5);
           height: var(--ds-space-6-5);
-          border-radius: 50%;
+          border-radius: var(--ds-radius-round);
 
           @include animation-level-global(2) {
             transition: border-color $transition;
@@ -144,11 +144,11 @@ $transition: .2s var(--transition-standard-easing);
         position: absolute;
         width: var(--ds-space-6);
         height: var(--ds-space-6);
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+        top: var(--ds-pct-50);
+        left: var(--ds-pct-50);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         font-size: var(--ds-text-2xl);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         background-color: var(--ds-black-40);
         color: var(--ds-color-white);
         display: flex;
@@ -172,8 +172,8 @@ $transition: .2s var(--transition-standard-easing);
         width: var(--text-width);
         background: linear-gradient(
           90deg,
-          transparent 50%,
-          rgba(var(--surface-color-rgb), 1) 80%,
+          transparent var(--ds-pct-50),
+          rgba(var(--surface-color-rgb), 1) var(--ds-pct-80),
           rgba(var(--surface-color-rgb), 1) 100%
         );
         pointer-events: none !important;
@@ -304,9 +304,9 @@ $transition: .2s var(--transition-standard-easing);
   }
 
   &.noMovable {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    top: var(--ds-pct-50);
+    left: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
   }
 
   &.collapsed {
@@ -411,7 +411,7 @@ $transition: .2s var(--transition-standard-easing);
   &Smaller,
   &Bigger {
     flex: 0 0 auto;
-    width: 35%;
+    width: var(--ds-pct-35);
     height: 100%;
     cursor: pointer;
     border-radius: inherit;
@@ -421,15 +421,15 @@ $transition: .2s var(--transition-standard-easing);
   }
 
   &Smaller {
-    font-size: 87.5%;
+    font-size: var(--ds-pct-87-5);
   }
 
   &Bigger {
-    font-size: 112.5%;
+    font-size: var(--ds-pct-112-5);
   }
 
   &Scale {
-    width: 30%;
+    width: var(--ds-pct-30);
     flex: 0 0 auto;
     color: var(--secondary-text-color);
   }

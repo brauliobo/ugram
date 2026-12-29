@@ -21,8 +21,8 @@
     width: var(--ds-space-4-5);
     height: var(--ds-space-1-75);
     top: calc(var(--ds-space-1-75) * -1);
-    left: 50%;
-    transform: translateX(-50%);
+    left: var(--ds-pct-50);
+    transform: translateX(var(--ds-pct-neg-50));
 
     &-path {
       fill: var(--surface-color);
@@ -111,7 +111,7 @@
           background-color: var(--secondary-color);
           width: 100%;
           height: 100%;
-          border-radius: 50%;
+          border-radius: var(--ds-radius-round);
         }
 
         &-first {

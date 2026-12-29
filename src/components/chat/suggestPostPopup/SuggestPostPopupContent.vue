@@ -129,6 +129,7 @@ form.suggest-post-content(
 </template>
 
 <style lang="scss">
+@use 'responsive-breakpoints' as bp;
 .suggest-post-content {
   padding: var(--ds-space-2) 0;
 }
@@ -194,7 +195,7 @@ form.suggest-post-content(
   width: 100%;
 }
 
-@media (max-width: 480px) {
+@media (max-width: bp.$mobile-sm) {
   .suggest-post-content {
     padding-bottom: max(var(--ds-space-2), env(safe-area-inset-bottom));
   }

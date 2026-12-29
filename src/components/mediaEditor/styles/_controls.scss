@@ -46,11 +46,11 @@
 
       width: var(--ds-space-5);
       height: var(--ds-space-5);
-      top: 50%;
+      top: var(--ds-pct-50);
       left: calc((100% - var(--ds-space-5)) * var(--normalized) + var(--ds-space-2-5));
 
-      border-radius: 50%;
-      transform: translate(-50%, -50%);
+      border-radius: var(--ds-radius-round);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       background-color: var(--color);
       transition: width var(--ds-duration-xs), height var(--ds-duration-xs), box-shadow var(--ds-duration-xs);
     }
@@ -114,7 +114,7 @@
       flex: 0 0 var(--ds-space-2);
       height: var(--ds-space-2);
 
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background-color: var(--ds-color-gray-800);
 
       transition: transform var(--ds-duration-md);
@@ -245,7 +245,7 @@
 
       aspect-ratio: 1 / 1;
 
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -257,7 +257,7 @@
       &-color {
         width: var(--ds-space-5);
         height: var(--ds-space-5);
-        border-radius: 50%;
+        border-radius: var(--ds-radius-round);
         background-color: rgb(var(--color-rgb));
       }
 
@@ -272,7 +272,7 @@
 
       &--gradient &-color {
         background:
-          radial-gradient(var(--ds-color-white), transparent 75%),
+          radial-gradient(var(--ds-color-white), transparent var(--ds-pct-75)),
           conic-gradient(var(--ds-hue-360),
             var(--ds-hue-315),
             var(--ds-hue-270),
@@ -292,9 +292,9 @@
 
     &-slider {
       position: absolute;
-      top: 50%;
+      top: var(--ds-pct-50);
       left: var(--ds-space-4);
-      transform: translateY(-50%);
+      transform: translateY(var(--ds-pct-neg-50));
 
       transition: var(--ds-duration-md);
     }

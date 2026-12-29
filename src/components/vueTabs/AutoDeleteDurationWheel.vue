@@ -210,19 +210,19 @@ div.auto-delete-duration-wheel(:style="{'--option-size': optionSize + 'px'}" dat
 
 .auto-delete-duration-wheel-divider {
   position: absolute;
-  top: 50%;
+  top: var(--ds-pct-50);
   left: 0;
   width: 100%;
   height: var(--ds-space-px);
-  background: linear-gradient(to right, transparent 5%, var(--primary-color) 45%, var(--primary-color) 55%, transparent 95%);
+  background: linear-gradient(to right, transparent var(--ds-pct-5), var(--primary-color) var(--ds-pct-45), var(--primary-color) var(--ds-pct-55), transparent var(--ds-pct-95));
   pointer-events: none;
 }
 
 .auto-delete-duration-wheel-divider-upper {
-  transform: translateY(calc(-50% - var(--option-size) / 2));
+  transform: translateY(calc(var(--ds-pct-neg-50) - var(--option-size) / 2));
 }
 
 .auto-delete-duration-wheel-divider-lower {
-  transform: translateY(calc(-50% + var(--option-size) / 2));
+  transform: translateY(calc(var(--ds-pct-neg-50) + var(--option-size) / 2));
 }
 </style>

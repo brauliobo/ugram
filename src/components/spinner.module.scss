@@ -14,7 +14,7 @@
   height: 100%;
 
   circle {
-    transform-origin: 50% 50%; /* Center rotation */
+    transform-origin: var(--ds-pct-50) var(--ds-pct-50); /* Center rotation */
     animation: transcribe-button-spinner-animation var(--ds-duration-long) linear infinite, transcribe-button-spinner-length-animation var(--ds-duration-long) linear infinite alternate;
   }
 }

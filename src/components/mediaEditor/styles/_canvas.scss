@@ -80,7 +80,7 @@
   }
 
   &__canvas-crop-overlay {
-    inset: 12%;
+    inset: var(--ds-pct-12);
   }
 
   &__video-source {
@@ -230,15 +230,15 @@
 
   &__video-duration {
     position: absolute;
-    inset-inline-start: 50%;
+    inset-inline-start: var(--ds-pct-50);
     bottom: calc(100% + var(--ds-space-1));
-    transform: translateX(-50%);
+    transform: translateX(var(--ds-pct-neg-50));
     font-size: var(--ds-text-base);
     font-weight: 500;
     text-shadow: 0 0 var(--ds-space-1) var(--ds-black-50);
   }
 
   &__canvas-surface[dir='rtl'] &__video-duration {
-    transform: translateX(50%);
+    transform: translateX(var(--ds-pct-50));
   }
 }

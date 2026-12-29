@@ -9,7 +9,7 @@
   &-toggle, 
   &-download {
     // overflow: hidden;
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     background-color: var(--primary-color);
     align-items: center;
   }
@@ -21,8 +21,8 @@
       height: var(--ds-space-5-5);
       // margin: 2rem 2rem 0;
       margin: 0 !important;
-      top: 57.5%;
-      left: 57.5%;
+      top: var(--ds-pct-57-5);
+      left: var(--ds-pct-57-5);
       background: none;
       display: flex !important;
     }
@@ -58,9 +58,9 @@
     .part {
       position: absolute;
       background-color: var(--ds-color-white);
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-50);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
 
       @include animation-level(2) {
         transition: clip-path var(--ds-duration-slow) ease-in-out;
@@ -602,7 +602,7 @@
           width: var(--ds-space-2);
           height: var(--ds-space-2);
           background-color: var(--primary-color);
-          border-radius: 50%;
+          border-radius: var(--ds-radius-round);
           margin-left: var(--ds-space-1-5);
         }
       }

@@ -22,7 +22,7 @@
   .arrow-down {
     position: absolute;
     content: " ";
-    top: 50%;
+    top: var(--ds-pct-50);
     bottom: 0;
     right: var(--ds-space-5);
     cursor: pointer;
@@ -84,8 +84,8 @@
     position: absolute;
     right: var(--ds-space-4);
     z-index: 1;
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     width: var(--ds-space-6);
     height: var(--ds-space-6);
     border-radius: var(--ds-radius-sm);
@@ -256,8 +256,8 @@
   &-right-label {
     position: absolute;
     inset-inline-end: var(--ds-space-4);
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
     z-index: 1;
     color: var(--secondary-text-color);
   }
@@ -268,7 +268,7 @@
 
   .input-field {
     flex: 1 1 auto;
-    width: 1%; // fix width because of contenteditable
+    width: var(--ds-pct-1); // fix width because of contenteditable
   }
 }
 
@@ -349,8 +349,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    top: 50%;
-    transform: translateY(-50%);
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
 
     @include hover() {
       color: var(--primary-text-color);

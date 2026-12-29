@@ -14,10 +14,10 @@
       min-height: var(--ds-size-280);
       // * the middle of the circle in the collapsed header, higher over the buttons: the circle's own
       // * place (`-fake`) and the middle of a collectible status's background
-      --profile-avatar-center-y: 48%;
+      --profile-avatar-center-y: var(--ds-pct-48);
 
       .has-actions & {
-        --profile-avatar-center-y: calc(48% - var(--profile-actions-room, 0px) / 2);
+        --profile-avatar-center-y: calc(var(--ds-pct-48) - var(--profile-actions-room, 0px) / 2);
       }
 
       @include animation-level(2) {
@@ -94,7 +94,7 @@
             content: "";
             position: absolute;
             inset: 0;
-            border-radius: 50%;
+            border-radius: var(--ds-radius-round);
             background-color: var(--ds-black-45);
             z-index: 2;
             pointer-events: none;
@@ -185,9 +185,9 @@
 
       &-fake {
         position: absolute !important;
-        left: 50%;
+        left: var(--ds-pct-50);
         top: var(--profile-avatar-center-y);
-        transform: translate(-50%, -50%);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         visibility: hidden;
       }
     }
@@ -198,7 +198,7 @@
       right: 0;
       bottom: 0;
       height: var(--ds-size-100);
-      background: linear-gradient(360deg, var(--ds-black-30) 8.98%, transparent 100%);
+      background: linear-gradient(360deg, var(--ds-black-30) var(--ds-pct-8-98), transparent 100%);
       pointer-events: none;
 
       @include animation-level(2) {
@@ -348,8 +348,8 @@
 
       &-icon {
         position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
+        top: var(--ds-pct-50);
+        transform: translateY(var(--ds-pct-neg-50));
         font-size: var(--ds-text-5xl);
         color: var(--ds-color-white);
         left: var(--ds-space-2-5);
@@ -381,25 +381,25 @@
 
     &-pattern {
       position: absolute;
-      top: 49%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      top: var(--ds-pct-49);
+      left: var(--ds-pct-50);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
       mix-blend-mode: overlay;
       transition: opacity var(--ds-duration-xs) ease-in-out, transform var(--ds-duration-xs) ease-in-out;
-      transform-origin: 50% 25%;
+      transform-origin: var(--ds-pct-50) var(--ds-pct-25);
 
       .profile-container:not(.is-collapsed) & {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(1.2);
+        transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(1.2);
       }
 
       @include respond-to(handhelds) {
         top: var(--ds-space-6);
-        transform: translateX(-50%) scale(calc(var(--middle-column-width-value) / 420));
+        transform: translateX(var(--ds-pct-neg-50)) scale(calc(var(--middle-column-width-value) / 420));
         height: auto;
 
         .profile-container:not(.is-collapsed) & {
-          transform: translateX(-50%) scale(1.2);
+          transform: translateX(var(--ds-pct-neg-50)) scale(1.2);
         }
       }
     }

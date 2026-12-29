@@ -12,20 +12,20 @@
 
   width: var(--size);
   height: var(--size);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
 
   border: var(--ds-border-secondary);
 
   &::before {
     content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%) scale(0);
+    left: var(--ds-pct-50);
+    top: var(--ds-pct-50);
+    transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(0);
 
     width: var(--ds-space-3);
     height: var(--ds-space-3);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
 
     background: var(--primary-color);
 
@@ -47,7 +47,7 @@
     border-color: var(--primary-color);
 
     &::before {
-      transform: translate(-50%, -50%) scale(1);
+      transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50)) scale(1);
     }
   }
 }

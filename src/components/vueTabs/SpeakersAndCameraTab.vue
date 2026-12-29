@@ -362,6 +362,7 @@ div.speakers-camera-settings(
 </template>
 
 <style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .speakers-camera-settings {
   display: flex;
   min-width: 0;
@@ -381,7 +382,7 @@ div.speakers-camera-settings(
 }
 
 .speakers-camera-settings .row-title-right-secondary {
-  max-width: min(52%, var(--ds-size-240));
+  max-width: min(var(--ds-pct-52), var(--ds-size-240));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -484,7 +485,7 @@ div.speakers-camera-settings(
   cursor: pointer;
 }
 
-@media (max-width: 560px) {
+@media (max-width: bp.$mobile-md) {
   .speakers-camera-settings {
     gap: var(--ds-space-2-5);
     padding: var(--ds-space-2-5) var(--ds-space-2) var(--ds-space-4);
@@ -496,7 +497,7 @@ div.speakers-camera-settings(
   }
 
   .speakers-camera-settings .row-title-right-secondary {
-    max-width: 48%;
+    max-width: var(--ds-pct-48);
   }
 }
 </style>

@@ -44,7 +44,7 @@
 .chat-secondary-button {
   position: absolute;
 	background-color: var(--surface-color) !important;
-	border-radius: 50%;
+	border-radius: var(--ds-radius-round);
 	color: var(--secondary-text-color);
 	font-size: var(--ds-text-3xl);
 	display: flex;
@@ -126,7 +126,7 @@
     z-index: 3;
     bottom: calc(var(--bottom) + 0rem);
     background-color: var(--surface-color);
-    border-radius: 50%;
+    border-radius: var(--ds-radius-round);
     display: flex;
     align-items: center;
     justify-content: center;

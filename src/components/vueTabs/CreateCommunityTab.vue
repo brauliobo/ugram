@@ -176,7 +176,8 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
     ) {{ t('Community.Create') }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .community-create-tab {
   min-inline-size: 0;
   padding-block-end: max(var(--ds-space-6), env(safe-area-inset-bottom));
@@ -211,7 +212,7 @@ div.community-create-tab(data-testid="community-create-tab" :aria-busy="snapshot
   border-radius: var(--ds-radius-lg);
 }
 
-@media (max-width: 600px) {
+@media (max-width: bp.$mobile-max) {
   .community-create-content,
   .community-create-options,
   .community-create-actions {

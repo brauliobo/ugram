@@ -3,7 +3,7 @@
 .usernames {
   &-username {
     &-icon {
-      border-radius: 50%;
+      border-radius: var(--ds-radius-round);
       background-color: var(--secondary-color);
       color: var(--ds-color-white);
       font-size: var(--ds-text-2xl);

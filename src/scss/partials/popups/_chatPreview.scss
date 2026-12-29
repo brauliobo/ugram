@@ -19,8 +19,8 @@
 
   .popup-container {
     position: absolute;
-    top: var(--preview-top, 50%);
-    left: var(--preview-left, 50%);
+    top: var(--preview-top, var(--ds-pct-50));
+    left: var(--preview-left, var(--ds-pct-50));
     // Default to the fixed 432×540; `positionFromAnchor` overrides both with a viewport-fitted
     // size on handhelds so the popup never overflows a small screen.
     width: var(--preview-width, var(--ds-size-420));

@@ -8,7 +8,7 @@
 .IconContainer {
   width: var(--ds-size-80);
   height: var(--ds-size-80);
-  border-radius: 50%;
+  border-radius: var(--ds-radius-round);
   background-color: rgba(var(--message-highlighting-color-rgb), 0.8);
   margin-bottom: var(--ds-space-3);
 }

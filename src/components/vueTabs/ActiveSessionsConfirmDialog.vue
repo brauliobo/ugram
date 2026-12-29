@@ -103,7 +103,8 @@ Teleport(v-if="open" :to="overlayRoot")
         ) {{ confirmLabel }}
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 .active-sessions-dialog-overlay {
   position: fixed;
   z-index: 1000;
@@ -154,7 +155,7 @@ Teleport(v-if="open" :to="overlayRoot")
   margin-block-start: var(--ds-space-5);
 }
 
-@media (max-width: 420px) {
+@media (max-width: bp.$compact-max) {
   .active-sessions-dialog-overlay {
     align-items: end;
     padding: 0;
