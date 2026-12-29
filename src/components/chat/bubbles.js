@@ -114,7 +114,7 @@ import wrapMediaSpoiler, { onMediaSpoilerClick } from '@components/wrappers/medi
 import { copyTextToClipboard } from '@helpers/clipboard';
 import liteMode from '@helpers/liteMode';
 import { splitDeepPath } from '@helpers/object/setDeepProperty';
-import { applySlowModeQueueBadge, clearSlowModeQueueBadge, decorateUgramHistoryBadge, decorateUgramShadowHide, markBubbleUgramDeleted } from '@components/chat/ugramHistory';
+import { applyScheduledBubbleCollapse, applySlowModeQueueBadge, clearCollapsedBubbleBar, clearSlowModeQueueBadge, decorateUgramHistoryBadge, decorateUgramShadowHide, ensureCollapsedBubbleBar, markBubbleUgramDeleted } from '@components/chat/ugramHistory';
 import { appSettings, setAppSettings } from '@stores/appSettings';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
@@ -925,6 +925,9 @@ export default class ChatBubbles {
             if (this.chat.isPreview)
                 return;
             let target = e.target;
+            if (findUpClassName(target, 'ugram-collapsed-bar')) {
+                return;
+            }
             let bubble = null, bubbleFullMid;
             try {
                 bubble = findUpClassName(target, 'bubble');
@@ -1836,6 +1839,7 @@ export default class ChatBubbles {
             if (_bubble) {
                 const bubble = _bubble;
                 clearSlowModeQueueBadge(bubble, bubble.timeSpan);
+                applyScheduledBubbleCollapse(bubble, message);
                 delete this.bubbles[fullTempMid];
                 this.bubbles[fullMid] = bubble;
                 bubble.dataset.mid = '' + mid;
@@ -2059,8 +2063,8 @@ export default class ChatBubbles {
             if (this.getBubble(fullTempMid) !== bubble)
                 return;
             bubble.classList.remove('is-outgoing');
-            this.setBubbleSendingStatus(bubble, 'error');
             const message = apiManagerProxy.getMessageById(+bubble.dataset.mid);
+            this.setBubbleSendingStatus(bubble, 'error', false, message);
             if (!message || !('repayRequest' in message) || !message.repayRequest)
                 return;
             const serviceMsgText = bubble.querySelector('.service-msg-i18n-element');
@@ -5688,7 +5692,7 @@ export default class ChatBubbles {
         this.renderingMessages.delete(fullMid);
         return result;
     }
-    setBubbleSendingStatus(bubble, status, first) {
+    setBubbleSendingStatus(bubble, status, first, message) {
         !first && bubble.classList.remove('is-sending', 'is-error', 'is-sent', 'is-read');
         status && bubble.classList.add('is-' + status);
         bubble.querySelectorAll('.time, .time-inner').forEach((element) => {
@@ -5716,6 +5720,12 @@ export default class ChatBubbles {
                 element.prepend(newIcon);
             }
         });
+        if (status === 'error') {
+            ensureCollapsedBubbleBar(bubble, 'error', message);
+        }
+        else {
+            clearCollapsedBubbleBar(bubble, 'error');
+        }
     }
     setBubbleRepliesCount(bubble, count) {
         if (this.chat.threadId)
@@ -8640,8 +8650,15 @@ export default class ChatBubbles {
             else
                 status = message.pFlags.unread || message.pFlags.is_scheduled ? 'sent' : 'read';
             if (isOut || (status !== 'sent' && status !== 'read')) {
-                this.setBubbleSendingStatus(bubble, status, true);
+                this.setBubbleSendingStatus(bubble, status, true, message);
             }
+        }
+        if (!previewOnly && isMessage && message.pFlags && message.pFlags.is_scheduled) {
+            applyScheduledBubbleCollapse(bubble, message);
+        }
+        const existingCollapsedBar = bubbleContainer.querySelector(':scope > .ugram-collapsed-bar');
+        if (existingCollapsedBar && bubbleContainer.firstElementChild !== existingCollapsedBar) {
+            bubbleContainer.prepend(existingCollapsedBar);
         }
         if (isMessage) {
             bindMessageForwardability({

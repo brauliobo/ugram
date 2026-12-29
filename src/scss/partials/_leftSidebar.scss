@@ -265,10 +265,13 @@
     top: 0;
     bottom: 0;
     inset-inline-start: 0;
+    z-index: 4;
+    background-color: var(--surface-color);
     // Slide fully off-screen (own width + the outer page padding) so no peek
     // shows through the chat when the drawer is closed.
     transform: translate3d(calc((var(--left-column-visual-width) + var(--page-chats-padding)) * -1 * var(--reflect)), 0, 0);
     transition: transform var(--layer-transition);
+    pointer-events: none;
 
     body.animation-level-0 & {
       transition: none;
@@ -276,6 +279,8 @@
 
     body.is-left-column-shown & {
       transform: translateZ(0);
+      box-shadow: var(--ds-shadow-lg);
+      pointer-events: auto;
     }
   }
 
@@ -535,6 +540,13 @@
     html:has(#column-left.is-collapsed.has-open-tabs) &:not(.force-hide) {
       opacity: 1;
       pointer-events: initial;
+    }
+  }
+
+  @include respond-to(floating-left-sidebar) {
+    html:not(.is-ugram-settings-open) body.is-left-column-shown &:not(.force-hide) {
+      opacity: 1;
+      pointer-events: auto;
     }
   }
 }

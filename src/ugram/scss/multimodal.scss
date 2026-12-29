@@ -98,11 +98,13 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   display: flex;
   align-items: center;
   gap: var(--ds-space-2);
+  min-width: var(--ds-space-0);
   height: var(--ugram-multimodal-bar-height, var(--ds-bar-height));
   padding: var(--ds-space-0) var(--ds-space-2-5);
   background: var(--ugram-shell-sidebar-background, var(--ds-surface-elevated));
   color: var(--ds-text-primary);
   border-bottom: var(--ds-space-px) solid var(--ugram-shell-divider, var(--ds-border-default));
+  overflow: hidden;
   user-select: none;
   box-sizing: border-box;
   font-size: var(--ds-text-sm);
@@ -113,13 +115,16 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   display: flex;
   align-items: center;
   gap: var(--ds-space-1);
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: var(--ds-space-0);
+  overflow: hidden;
   -webkit-app-region: no-drag;
 }
 
 .ugram-multimodal-tab {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: var(--ds-space-1-5);
   height: var(--ds-control-md);
   padding: var(--ds-space-0) var(--ds-space-2-5);
@@ -130,6 +135,7 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   font-size: var(--ds-text-xs);
   font-weight: var(--ds-weight-medium);
   letter-spacing: var(--ds-tracking-tight);
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard), box-shadow var(--ds-duration-normal) var(--ds-ease-standard);
 
@@ -190,14 +196,17 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   flex: 1 1 auto;
   min-width: var(--ds-space-0);
   height: 100%;
+  overflow: hidden;
 }
 
 .ugram-multimodal-nav {
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-0-5);
+  flex: 0 1 auto;
   min-width: var(--ds-space-0);
   max-width: var(--ds-nav-max-width);
+  overflow: hidden;
   -webkit-app-region: no-drag;
 
   &[hidden] {
@@ -530,6 +539,8 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
 }
 
 .ugram-multimodal-url-pill {
+  flex: 0 1 auto;
+  min-width: var(--ds-space-0);
   margin-left: var(--ds-space-1);
   padding: var(--ds-space-0-5) var(--ds-space-2-5);
   border-radius: var(--ds-radius-pill);
@@ -545,7 +556,7 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
 .ugram-multimodal-drag-spacer {
   flex: 1 1 auto;
   align-self: stretch;
-  min-width: var(--ds-space-4);
+  min-width: var(--ds-space-2);
   -webkit-app-region: drag;
 }
 
@@ -554,12 +565,14 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   align-items: center;
   gap: var(--ds-space-1-5);
   flex: 0 0 auto;
+  margin-inline-start: auto;
   -webkit-app-region: no-drag;
 }
 
 .ugram-multimodal-bridge-btn {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: var(--ds-space-1-5);
   height: var(--ds-control-md);
   padding: var(--ds-space-0) var(--ds-space-2-5);
@@ -570,6 +583,7 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   font-size: var(--ds-text-xs);
   font-weight: var(--ds-weight-medium);
   letter-spacing: var(--ds-tracking-tight);
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), border-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
 
@@ -1994,6 +2008,75 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   gap: var(--ds-space-1);
   padding-top: var(--ds-space-1-5);
   border-top: var(--ds-border-subtle-line);
+}
+
+@media (max-width: 860px) {
+  .ugram-multimodal-bar {
+    gap: var(--ds-space-1-5);
+    padding: var(--ds-space-0) var(--ds-space-2);
+  }
+
+  .ugram-multimodal-tab {
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-0) var(--ds-space-1-5);
+  }
+
+  .ugram-multimodal-tab:not(.is-active) .ugram-multimodal-tab__label {
+    display: none;
+  }
+
+  .ugram-multimodal-account-btn {
+    margin-left: var(--ds-space-0);
+    padding: var(--ds-space-0) var(--ds-space-1-5);
+  }
+
+  .ugram-multimodal-account-btn__label {
+    display: none;
+  }
+
+  .ugram-multimodal-url-pill {
+    display: none;
+  }
+
+  .ugram-multimodal-drag-spacer {
+    min-width: var(--ds-space-1);
+  }
+
+  .ugram-multimodal-bridge-btn {
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-0) var(--ds-space-2);
+  }
+
+  .ugram-multimodal-window-controls-slot {
+    margin-right: calc(var(--ds-space-2) * -1);
+  }
+}
+
+@media (max-width: 640px) {
+  .ugram-multimodal-bar {
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-0) var(--ds-space-1-5);
+  }
+
+  .ugram-multimodal-nav {
+    gap: var(--ds-space-0);
+  }
+
+  .ugram-multimodal-right {
+    gap: var(--ds-space-1);
+  }
+
+  .ugram-multimodal-bridge-btn {
+    padding: var(--ds-space-0) var(--ds-space-1-5);
+  }
+
+  .ugram-multimodal-bridge-btn__label {
+    display: none;
+  }
+
+  .ugram-multimodal-window-controls-slot {
+    margin-right: calc(var(--ds-space-1-5) * -1);
+  }
 }
 
 @keyframes ugram-auto-pulse {

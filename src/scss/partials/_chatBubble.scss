@@ -4520,3 +4520,188 @@
     cursor: pointer;
   }
 }
+
+.bubble.is-ugram-collapsed {
+  &:not(.is-ugram-collapsed-expanded) {
+    .bubble-content-wrapper {
+      width: auto !important;
+      max-width: 100%;
+    }
+
+    .bubble-content {
+      min-width: 0 !important;
+      min-height: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      background-color: var(--message-background-color) !important;
+      box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 rgba(16, 35, 47, .15);
+    }
+
+    .attachment,
+    .message,
+    .reply,
+    .webpage,
+    .document,
+    .document-wrapper,
+    .audio,
+    .poll,
+    poll-element,
+    .media-spoiler-container,
+    .name,
+    .reactions-block,
+    .reactions-like-block,
+    .replies,
+    .reply-markup,
+    .bubble-beside-button,
+    .bubble-tail,
+    .service-msg,
+    .paid-media,
+    .media-round,
+    .grouped-item,
+    .call-message,
+    .contact,
+    .geo,
+    .factcheck,
+    .suggested-post,
+    .todo {
+      display: none !important;
+    }
+
+    .ugram-collapsed-bar {
+      border-radius: inherit;
+    }
+  }
+
+  &.is-ugram-collapsed-expanded {
+    .ugram-collapsed-bar {
+      border-start-start-radius: inherit;
+      border-start-end-radius: inherit;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      border-bottom: var(--ds-border-subtle-line);
+    }
+
+    .ugram-collapsed-bar__chevron {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.ugram-collapsed-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ds-space-8);
+  max-width: 100%;
+  margin: 0;
+  padding: var(--ds-space-1-5) var(--ds-space-2-5);
+  border: 0;
+  border-radius: inherit;
+  background-color: var(--ds-surface-subtle);
+  color: var(--primary-text-color);
+  font-family: inherit;
+  font-size: var(--ds-text-xs);
+  line-height: var(--ds-leading-tight);
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  @include hover() {
+    background-color: var(--ds-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--ds-border-width-medium) solid var(--primary-color);
+    outline-offset: calc(var(--ds-space-0-5) * -1);
+  }
+
+  &--error {
+    background-color: var(--ds-surface-danger-subtle);
+    color: var(--message-error-color, var(--ds-danger));
+
+    @include hover() {
+      background-color: color-mix(in srgb, var(--ds-danger) 20%, transparent);
+    }
+
+    .ugram-collapsed-bar__icon,
+    .ugram-collapsed-bar__label {
+      color: var(--message-error-color, var(--ds-danger));
+    }
+  }
+
+  &--deleted {
+    background-color: var(--ds-surface-subtle);
+    color: var(--message-time-color, var(--ds-text-secondary));
+
+    @include hover() {
+      background-color: var(--ds-surface-hover);
+    }
+
+    .ugram-collapsed-bar__icon,
+    .ugram-collapsed-bar__label {
+      color: var(--message-time-color, var(--ds-text-secondary));
+    }
+  }
+
+  &--scheduled {
+    background-color: var(--ds-surface-accent-subtle);
+    color: var(--primary-text-color);
+
+    @include hover() {
+      background-color: var(--ds-surface-accent-hover);
+    }
+
+    .ugram-collapsed-bar__icon,
+    .ugram-collapsed-bar__label {
+      color: var(--message-primary-color, var(--primary-color));
+    }
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--ds-icon-sm);
+    line-height: var(--ds-leading-none);
+  }
+
+  &__label {
+    flex: 0 0 auto;
+    font-weight: var(--ds-weight-semibold);
+    white-space: nowrap;
+  }
+
+  &__preview {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--message-time-color, var(--ds-text-secondary));
+    opacity: var(--ds-opacity-muted);
+  }
+
+  &__toggle {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-0-5);
+    color: var(--message-time-color, var(--ds-text-secondary));
+    font-weight: var(--ds-weight-medium);
+    white-space: nowrap;
+  }
+
+  &__chevron {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--ds-icon-xs);
+    line-height: var(--ds-leading-none);
+    transition: transform var(--ds-duration-fast) var(--ds-ease-standard);
+  }
+}

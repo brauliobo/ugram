@@ -734,7 +734,19 @@ html.is-ugram-ux-swift {
       grid-area: 1 / 1;
       inset: auto;
       min-width: 0;
+      z-index: 1;
       transform: none !important;
+    }
+
+    :is(.ugram-shell-detail-pane, #column-center) .topbar .sidebar-close-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    :is(.ugram-shell-detail-pane, #column-center) .topbar .chat-info {
+      min-width: 0;
+      overflow: hidden;
     }
 
     :is(.ugram-shell-list-pane, #column-left),
@@ -744,27 +756,32 @@ html.is-ugram-ux-swift {
       bottom: var(--ugram-shell-outer-inset);
       width: min(var(--left-column-visual-width), calc(100% - 2 * var(--ugram-shell-outer-inset)));
       border-radius: var(--ugram-shell-pane-radius);
+      background-color: var(--ugram-shell-sidebar-background, var(--surface-color));
       z-index: 4;
     }
 
     :is(.ugram-shell-list-pane, #column-left) {
       inset-inline-start: var(--ugram-shell-outer-inset);
-      transform: translate3d(calc((100% + var(--ugram-shell-pane-gap)) * -1 * var(--reflect)), 0, 0);
+      transform: translate3d(calc((100% + var(--ugram-shell-outer-inset) + var(--ugram-shell-pane-gap)) * -1 * var(--reflect)), 0, 0);
+      pointer-events: none;
     }
 
     body.is-left-column-shown :is(.ugram-shell-list-pane, #column-left),
     :is(.ugram-shell-frame.is-list-open, #main-columns.is-list-open) :is(.ugram-shell-list-pane, #column-left) {
       transform: translateZ(0);
+      pointer-events: auto;
+      box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, var(--ds-space-px)) var(--ugram-shell-divider), var(--ds-shadow-lg);
     }
 
     :is(.ugram-shell-right-pane, #column-right) {
       inset-inline-end: var(--ugram-shell-outer-inset);
-      transform: translate3d(calc((100% + var(--ugram-shell-pane-gap)) * var(--reflect)), 0, 0);
+      transform: translate3d(calc((100% + var(--ugram-shell-outer-inset) + var(--ugram-shell-pane-gap)) * var(--reflect)), 0, 0);
     }
 
     body.is-right-column-shown :is(.ugram-shell-right-pane, #column-right),
     :is(.ugram-shell-frame.is-right-open, #main-columns.is-right-open) :is(.ugram-shell-right-pane, #column-right) {
       transform: translateZ(0);
+      box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, var(--ds-space-px)) var(--ugram-shell-divider), var(--ds-shadow-lg);
     }
   }
 }

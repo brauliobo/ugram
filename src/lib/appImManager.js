@@ -656,12 +656,14 @@ export class AppImManager extends EventListenerBase {
         }
         // * fix simultaneous opened both sidebars, can happen when floating sidebar is opened with left sidebar
         mediaSizes.addEventListener('changeScreen', (from, to) => {
-            if (document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME) &&
-                document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME)) {
-                appSidebarRight.toggleSidebar(false);
-            }
-            this.appendEmojiAnimationContainer(to);
+            this.handleScreenChange(from, to);
         });
+        const sidebarOverlay = document.querySelector('.sidebar-left-overlay');
+        if(sidebarOverlay) {
+            sidebarOverlay.addEventListener('click', () => {
+                this.closeFloatingLeftSidebar();
+            });
+        }
         mediaSizes.addEventListener('resize', () => {
             // const perf = performance.now();
             this.adjustChatPatternBackground();
@@ -2616,6 +2618,27 @@ export class AppImManager extends EventListenerBase {
         }
         appNavigationController.overrideHash(str);
     }
+    closeFloatingLeftSidebar(animate, forceFloating = false) {
+        if((!forceFloating && !mediaSizes.isFloatingLeftSidebar) || !this.chat?.peerId) {
+            return false;
+        }
+        if(!document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME) && this.tabId !== APP_TABS.CHATLIST) {
+            return false;
+        }
+        this.selectTab(APP_TABS.CHAT, animate);
+        return true;
+    }
+    handleScreenChange(_from, to) {
+        if(document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME) &&
+            document.body.classList.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME)) {
+            appSidebarRight.toggleSidebar(false);
+        }
+        if((to === ScreenSize.medium || mediaSizes.isFloatingLeftSidebar) &&
+            !document.documentElement.classList.contains('is-ugram-settings-open')) {
+            this.closeFloatingLeftSidebar(false, to === ScreenSize.medium);
+        }
+        this.appendEmojiAnimationContainer(to);
+    }
     selectTab(id, animate) {
         var _a;
         if (animate === false) { // * will be used for Safari iOS history swipe
@@ -2770,7 +2793,7 @@ export class AppImManager extends EventListenerBase {
         warmChat.topbar?.pinnedMessage?.setCorrectIndex(0);
         this.dispatchEvent('peer_changed', warmChat);
         warmChat.bubbles?.scrollable?.onScroll?.();
-        if(this.tabId !== APP_TABS.CHAT) {
+        if(this.tabId !== APP_TABS.CHAT || (mediaSizes.isFloatingLeftSidebar && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME))) {
             this.selectTab(APP_TABS.CHAT, animate);
         }
     }
@@ -2918,7 +2941,8 @@ export class AppImManager extends EventListenerBase {
                 return;
             }
             else if (mediaSizes.isFloatingLeftSidebar) {
-                this.selectTab(+!this.tabId, animate);
+                const isShown = document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME);
+                this.selectTab(isShown ? APP_TABS.CHAT : APP_TABS.CHATLIST, animate);
                 return;
             }
         }
@@ -2932,6 +2956,7 @@ export class AppImManager extends EventListenerBase {
             const spliced = this.chats.splice(1, this.chats.length - 1);
             if (this.chat.peerId === peerId) {
                 this.spliceChats(0, true, true, spliced);
+                this.closeFloatingLeftSidebar(animate);
                 return;
             }
             else {
@@ -2945,7 +2970,7 @@ export class AppImManager extends EventListenerBase {
             // return ret;
         }
         // * don't reset peer if returning
-        if (isSamePeer && mediaSizes.activeScreen <= ScreenSize.medium && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME)) {
+        if (isSamePeer && mediaSizes.activeScreen <= ScreenSize.medium && (document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME) || this.tabId === APP_TABS.CHATLIST)) {
             this.selectTab(APP_TABS.CHAT, animate);
             return false;
         }
