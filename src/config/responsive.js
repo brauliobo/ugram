@@ -1,6 +1,6 @@
 export const RESPONSIVE_BREAKPOINTS = Object.freeze({
   mobileMax: 600,
-  floatingSidebarMax: 925
+  floatingSidebarMax: 680
 });
 
 export function getResponsiveScreen(width) {

@@ -33,10 +33,10 @@ describe('central shell geometry', () => {
             paneGap: 8,
             paneRadius: 16,
             folderRailWidth: 72,
-            listDefaultWidth: 360,
-            listMinWidth: 300,
+            listDefaultWidth: 340,
+            listMinWidth: 260,
             listMaxWidth: 480,
-            conversationMinWidth: 420,
+            conversationMinWidth: 380,
             toolbarHeight: 50,
             searchHeight: 36,
             bottomBarHeight: 50,
@@ -58,7 +58,7 @@ describe('central shell geometry', () => {
         });
     });
     test('uses exact responsive boundaries', () => {
-        expect([599, 600, 601, 925, 926].map(getShellScreen)).toEqual([
+        expect([599, 600, 601, 680, 681].map(getShellScreen)).toEqual([
             'mobile',
             'mobile',
             'tablet',
@@ -66,7 +66,7 @@ describe('central shell geometry', () => {
             'desktop'
         ]);
     });
-    test('clamps list resizing to 300 through 480 pixels', () => {
-        expect([250, 300, 420, 480, 520].map(clampShellListWidth)).toEqual([300, 300, 420, 480, 480]);
+    test('clamps list resizing to 260 through 480 pixels', () => {
+        expect([220, 260, 420, 480, 520].map(clampShellListWidth)).toEqual([260, 260, 420, 480, 480]);
     });
 });
