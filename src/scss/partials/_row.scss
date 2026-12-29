@@ -494,7 +494,7 @@ button.row {
   &.hover-effect {
     transition: opacity var(--transition-standard-in), background-color var(--ds-duration-fast) var(--ds-ease-standard);
 
-    html.no-touch &:active {
+    html.no-touch &:not(.active):not(.is-selected):not([aria-selected='true']):active {
       background-color: var(--ds-hover-surface-strong);
     }
   }

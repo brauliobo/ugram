@@ -66,7 +66,7 @@ middle-ellipsis-element {
   }
 }
 
-.hover-effect {
+.hover-effect:not(.active):not(.is-selected):not([aria-selected='true']) {
   @include hover-background-effect();
 }
 

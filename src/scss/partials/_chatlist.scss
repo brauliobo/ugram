@@ -171,17 +171,19 @@ ul.chatlist {
       line-height: var(--ds-leading-tight);
       font-variant-numeric: tabular-nums;
     }
-    background-color: var(--background);
+    background: var(--background) !important;
     transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
     -webkit-user-drag: none;
 
-    @include hover(chat, --background, false);
+    html.no-touch &:not(.active):hover {
+      --background: var(--ds-hover-chat);
+    }
 
-    &.menu-open,
-    &.is-forum-open,
-    &.is-dragover,
-    html.no-touch &:is(.menu-open, .is-forum-open, .is-dragover):hover,
-    html.no-touch &:active {
+    &:not(.active).menu-open,
+    &:not(.active).is-forum-open,
+    &:not(.active).is-dragover,
+    html.no-touch &:not(.active):is(.menu-open, .is-forum-open, .is-dragover):hover,
+    html.no-touch &:not(.active):active {
       --background: var(--ds-hover-chat-pressed);
     }
 
@@ -294,7 +296,10 @@ ul.chatlist {
       &.active {
         --background: var(--primary-active-bg);
 
-        @include hover(var(--ds-hover-chat-active), --background, false);
+        html.no-touch &:hover,
+        html.no-touch &:active {
+          --background: var(--ds-hover-chat-active);
+        }
 
         .row-subtitle,
         .row-title-right-secondary,

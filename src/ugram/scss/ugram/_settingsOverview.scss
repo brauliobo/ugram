@@ -28,13 +28,15 @@ html.is-ugram-ux-swift {
       border-radius: var(--ugram-shell-control-radius) !important;
       transition: background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard);
 
-      &:hover,
-      &:focus-visible {
+      &:not(.is-selected):hover,
+      &:not(.is-selected):focus-visible {
         color: var(--primary-color);
         background: var(--ugram-ux-shell-hover-surface, var(--ds-hover-surface));
       }
 
-      &.is-selected {
+      &.is-selected,
+      &.is-selected:hover,
+      &.is-selected:focus-visible {
         color: var(--primary-color);
         background: var(--ugram-ux-shell-selected-surface, rgba(var(--primary-color-rgb), .14));
       }

@@ -79,8 +79,10 @@
     cursor: pointer;
     transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
 
-    @include hover() {
-      background: var(--folders-sidebar-background-hover);
+    &:not(.folders-sidebar__folder-item--selected) {
+      @include hover() {
+        background-color: var(--folders-sidebar-background-hover);
+      }
     }
 
     &:focus-visible {
@@ -218,8 +220,10 @@
 
     cursor: pointer;
 
-    @include hover() {
-      background: var(--folders-sidebar-background-hover);
+    &:not(.folders-sidebar__folder-item--selected) {
+      @include hover() {
+        background-color: var(--folders-sidebar-background-hover);
+      }
     }
 
     &:focus-visible {
