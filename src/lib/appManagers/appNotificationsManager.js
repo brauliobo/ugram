@@ -454,21 +454,23 @@ export class AppNotificationsManager extends AppManager {
     // * picks the single tab that should render a local notification for this peer,
     // * mirroring how message notifications are routed (see notifyAboutMessage)
     async getNotificationTab(peerId) {
-        const settings = await commonStateStorage.get('settings', false);
-        let tabs = appTabsManager.getTabs();
-        if(settings && settings.notifyAllAccounts === false)
-            tabs = tabs.filter((tab) => tab.state.accountNumber === this.getAccountNumber());
-        tabs.sort((a, b) => a.state.idleStartTime - b.state.idleStartTime);
-        let tab = tabs.find((tab) => {
-            const { chatPeerIds, accountNumber } = tab.state;
-            return accountNumber === this.getAccountNumber() && chatPeerIds[chatPeerIds.length - 1] === peerId;
-        });
-        if (!tab) {
-            tab = tabs.find((tab) => tab.state.accountNumber === this.getAccountNumber());
-        }
-        if (!tab && tabs.length) {
-            tab = !tabs[0].state.idleStartTime ? tabs[0] : tabs[tabs.length - 1];
-        }
-        return tab;
+      const settings = await commonStateStorage.get('settings', false);
+      const accountNumber = this.getAccountNumber();
+      let tabs = appTabsManager.getTabs();
+      if(settings && settings.notifyAllAccounts === false) {
+        tabs = tabs.filter((tab) => tab.state.accountNumber === accountNumber);
+      }
+      tabs.sort((a, b) => (a.state.idleStartTime || 0) - (b.state.idleStartTime || 0));
+      let tab = tabs.find((tab) => {
+        const {chatPeerIds, accountNumber: tabAccountNumber} = tab.state;
+        return tabAccountNumber === accountNumber && chatPeerIds?.[chatPeerIds.length - 1] === peerId;
+      });
+      if(!tab) {
+        tab = tabs.find((tab) => tab.state.accountNumber === accountNumber);
+      }
+      if(!tab && tabs.length) {
+        tab = !tabs[0].state.idleStartTime ? tabs[0] : tabs[tabs.length - 1];
+      }
+      return tab;
     }
 }

@@ -152,6 +152,40 @@ function createTelegramViewsManager({
     return view;
   }
 
+  function warmAccounts(accountNumbers) {
+    if(!hasIsolatedTelegramView) {
+      return {
+        warmedAccounts: [],
+        activeAccountNumber
+      };
+    }
+
+    const input = Array.isArray(accountNumbers) ? accountNumbers : [];
+    const seen = new Set();
+    const warmedAccounts = [];
+
+    for(const raw of input) {
+      let slot;
+      try {
+        slot = normalizeTelegramAccountNumber(raw);
+      } catch(_error) {
+        continue;
+      }
+      if(seen.has(slot)) {
+        continue;
+      }
+      seen.add(slot);
+      if(ensureView(slot)) {
+        warmedAccounts.push(slot);
+      }
+    }
+
+    return {
+      warmedAccounts,
+      activeAccountNumber
+    };
+  }
+
   function getView(accountNumber = activeAccountNumber, {createIfMissing = false} = {}) {
     if(!hasIsolatedTelegramView) {
       return null;
@@ -318,7 +352,8 @@ function createTelegramViewsManager({
       activeAccountNumber = normalizeTelegramAccountNumber(accountNumberOrId);
       return activeAccountNumber;
     },
-    syncLayout
+    syncLayout,
+    warmAccounts
   };
 }
 

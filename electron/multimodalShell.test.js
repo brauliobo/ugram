@@ -1240,4 +1240,144 @@ describe('Electron multi-modal shell', () => {
 
     shell.destroy();
   });
+
+  it('pre-warms all signed-in Telegram accounts without stealing active slot or focus and keeps them alive across switches', async() => {
+    const {
+      childViews,
+      createdViews,
+      ipcHandlers,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html',
+      autoWarmExternalAccounts: false
+    });
+
+    expect(createdViews).toHaveLength(1);
+    const tg1View = createdViews[0];
+    expect(shell.getState().views.telegram.activeAccountNumber).toBe(1);
+
+    // Pre-warm accounts 1..4 via IPC with duplicates & invalid entries ignored
+    const warmHandler = ipcHandlers.get(MULTIMODAL_CHANNELS.warmTelegramAccounts);
+    expect(typeof warmHandler).toBe('function');
+    const warmState = await warmHandler({}, [1, 2, 3, 2, 'tg-4', 99, 0]);
+
+    expect(warmState.warmedAccounts).toEqual([1, 2, 3, 4]);
+    expect(warmState.activeMode).toBe('telegram');
+    expect(warmState.views.telegram.activeAccountNumber).toBe(1);
+    expect(createdViews).toHaveLength(4);
+
+    // Only Account 1 stays mounted and visible; background slots stay alive with backgroundThrottling=false and audioMuted=false
+    expect(childViews).toEqual([tg1View]);
+    for(let i = 1; i < 4; ++i) {
+      const bgView = createdViews[i];
+      expect(bgView.visible).toBe(false);
+      expect(bgView.options.webPreferences.backgroundThrottling).toBe(false);
+      expect(bgView.webContents.isAudioMuted()).toBe(false);
+      expect(bgView.webContents.focus).not.toHaveBeenCalled();
+    }
+    expect(createdViews[1].webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html?account=2');
+    expect(createdViews[2].webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html?account=3');
+    expect(createdViews[3].webContents.loadURL).toHaveBeenCalledWith('http://localhost:18181/index.html?account=4');
+
+    // Switching to Account 3 is instantaneous (zero extra view creation or reload) and keeps all views alive
+    await shell.switchTelegramAccount(3);
+    expect(createdViews).toHaveLength(4);
+    expect(childViews).toEqual([createdViews[2]]);
+    expect(createdViews[2].webContents.loadURL).toHaveBeenCalledTimes(1);
+    expect(createdViews[2].webContents.reload).not.toHaveBeenCalled();
+    for(const view of createdViews) {
+      expect(view.webContents.isDestroyed()).toBe(false);
+    }
+
+    shell.destroy();
+  });
+
+  it('pre-warms all logged-in external service accounts (including multi-account) without stealing focus and keeps views alive', async() => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'ugram-warm-external-'));
+    const accountsStorePath = path.join(dir, 'ugram-multimodal-accounts.json');
+
+    // Seed two WhatsApp accounts and two X accounts on disk
+    const {shell: seedShell} = createHarness({
+      accountsStorePath,
+      autoWarmExternalAccounts: false
+    });
+    await seedShell.addAccount('whatsapp', {label: 'Work WA'});
+    await seedShell.addAccount('x', {label: 'Alt X'});
+    seedShell.destroy();
+
+    const {
+      childViews,
+      createdViews,
+      partitionSessions,
+      shell
+    } = createHarness({
+      telegramUrl: 'http://localhost:18181/index.html',
+      accountsStorePath,
+      autoWarmExternalAccounts: false
+    });
+
+    const tg1View = createdViews[0];
+
+    // Configure logged-in cookies for: X default, X acc-2, WhatsApp default, WhatsApp acc-2; Reddit stays logged out
+    const mockCookiesByPartition = {
+      'persist:ugram-x':              [{name: 'auth_token', value: 'tok-1'}],
+      'persist:ugram-x-acc-2':        [{name: 'twid', value: 'u=2'}],
+      'persist:ugram-whatsapp':       [{name: 'wa_ul', value: '1'}],
+      'persist:ugram-whatsapp-acc-2': [{name: 'wa_ul', value: '2'}],
+      'persist:ugram-reddit':         []
+    };
+    const makeCookieSession = (partition) => ({
+      partition,
+      setUserAgent:                  vi.fn(),
+      setPermissionRequestHandler:   vi.fn(),
+      setPermissionCheckHandler:     vi.fn(),
+      setDisplayMediaRequestHandler: vi.fn(),
+      cookies:                       {
+        get: vi.fn(async() => mockCookiesByPartition[partition] || [])
+      }
+    });
+    for(const partition of Object.keys(mockCookiesByPartition)) {
+      partitionSessions.set(partition, makeCookieSession(partition));
+    }
+
+    const result = await shell.warmAllExternalAccounts();
+    expect(result.warmed).toEqual([
+      {mode: 'x', accountId: 'default'},
+      {mode: 'x', accountId: 'acc-2'},
+      {mode: 'whatsapp', accountId: 'default'},
+      {mode: 'whatsapp', accountId: 'acc-2'}
+    ]);
+
+    // Active mode & mounted view remain Telegram Account 1; logged-out Reddit was not created
+    expect(shell.getState().activeMode).toBe('telegram');
+    expect(childViews).toEqual([tg1View]);
+    expect(createdViews).toHaveLength(5); // tg1 + x default + x acc-2 + wa default + wa acc-2
+    expect(shell.getState().views.reddit.created).toBe(false);
+
+    // Every warmed external view stays alive in background with backgroundThrottling=false and audioMuted=false
+    for(let i = 1; i < createdViews.length; ++i) {
+      expect(createdViews[i].visible).toBe(false);
+      expect(createdViews[i].options.webPreferences.backgroundThrottling).toBe(false);
+      expect(createdViews[i].webContents.isAudioMuted()).toBe(false);
+      expect(createdViews[i].webContents.focus).not.toHaveBeenCalled();
+    }
+
+    // Switching to warmed WhatsApp acc-2 reuses the view with zero extra creation or reload
+    await shell.switchAccount('whatsapp', 'acc-2', {switchMode: true});
+    expect(createdViews).toHaveLength(5);
+    expect(shell.getState().activeMode).toBe('whatsapp');
+    expect(shell.getState().views.whatsapp.activeAccountId).toBe('acc-2');
+    for(const view of createdViews) {
+      expect(view.webContents.isDestroyed()).toBe(false);
+    }
+
+    // Switching back to Telegram keeps WhatsApp views alive
+    await shell.switchMode('telegram');
+    expect(childViews).toEqual([tg1View]);
+    for(const view of createdViews) {
+      expect(view.webContents.isDestroyed()).toBe(false);
+    }
+
+    shell.destroy();
+  });
 });

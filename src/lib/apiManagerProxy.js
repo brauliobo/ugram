@@ -33,7 +33,7 @@ import tabId from '@config/tabId';
 import appNavigationController from '@components/appNavigationController';
 import {createBroadcastChannelWrapper} from '@lib/broadcastChannelWrapper';
 import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
-import {getPlatformShell} from '@/ugram/platform';
+import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {COMMON_EVENT_NAMES} from '@lib/apiManagerProxy/shared';
@@ -194,12 +194,19 @@ export class ApiManagerProxy extends MTProtoMessagePort {
           badge: NOTIFICATION_BADGE_PATH
         });
         notification.onclick = () => {
-          const peerId = peer.id;
-          const url = createAppURLForAccount(accountNumber, {
-            p: '' + peerId.toPeerId(),
-            call: '' + payload.callId
-          });
-          getPlatformShell().openExternal?.(url);
+          const multimodal = getPlatformMultimodal();
+          if(typeof multimodal?.focusWorkspace === 'function') {
+            void Promise.resolve(multimodal.focusWorkspace('telegram', String(accountNumber))).catch(() => {});
+          } else if(typeof multimodal?.switchTelegramAccount === 'function') {
+            void Promise.resolve(multimodal.switchTelegramAccount(accountNumber, {switchMode: true, focus: true})).catch(() => {});
+          } else {
+            const peerId = peer.id;
+            const url = createAppURLForAccount(accountNumber, {
+              p: '' + peerId.toPeerId(),
+              call: '' + payload.callId
+            });
+            getPlatformShell().openExternal?.(url);
+          }
           notification.close();
         };
         setTimeout(() => {

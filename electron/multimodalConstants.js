@@ -66,6 +66,7 @@ const MULTIMODAL_CHANNELS = {
   addAccount:            'ugram-multimodal-add-account',
   switchAccount:         'ugram-multimodal-switch-account',
   switchTelegramAccount: 'ugram-multimodal-switch-telegram-account',
+  warmTelegramAccounts:  'ugram-multimodal-warm-telegram-accounts',
   renameAccount:         'ugram-multimodal-rename-account',
   removeAccount:         'ugram-multimodal-remove-account',
   stateChanged:          'ugram-multimodal-state-changed'

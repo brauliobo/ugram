@@ -568,6 +568,32 @@ export class AppImManager extends EventListenerBase {
       }
       uiNotificationsManager.buildNotificationQueue(options);
     });
+    if(typeof BroadcastChannel === 'function') {
+      try {
+        this.notificationOpenChannel?.close();
+        this.notificationOpenChannel = new BroadcastChannel('ugram_notification_open');
+        this.notificationOpenChannel.onmessage = (event) => {
+          const payload = event?.data;
+          if(!payload || typeof payload !== 'object') {
+            return;
+          }
+          if(Number(payload.accountNumber) !== getCurrentAccount()) {
+            return;
+          }
+          if(payload.story && payload.peerId) {
+            this.openStoriesForPeer(payload.peerId, payload.storyId);
+            return;
+          }
+          if(payload.peerId) {
+            void this.setInnerPeer({
+              peerId: payload.peerId,
+              lastMsgId: payload.lastMsgId,
+              threadId: payload.threadId
+            });
+          }
+        };
+      } catch(_err) {}
+    }
     this.addEventListener('peer_changed', async({peerId}) => {
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';

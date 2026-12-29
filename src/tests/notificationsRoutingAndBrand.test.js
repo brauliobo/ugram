@@ -181,7 +181,7 @@ describe('Notifications routing and Ugram Pixel Lattice brand consolidation', ()
       createdNotifications[0].onclick();
 
       expect(createdNotifications[0].close).toHaveBeenCalledOnce();
-      expect(focusWorkspace).toHaveBeenCalledWith('telegram');
+      expect(focusWorkspace).toHaveBeenCalledWith('telegram', '1');
       expect(appNavigationController.focus).toHaveBeenCalledOnce();
       expect(openExactMessage).toHaveBeenCalledOnce();
 

@@ -38,7 +38,8 @@ import { useAppSettings } from '@stores/appSettings';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import appNavigationController from '@components/appNavigationController';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
-const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = false;
+const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = true;
+export const NOTIFICATION_OPEN_CHANNEL_NAME = 'ugram_notification_open';
 // * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
 const STORY_REACTION_LOC_KEY = 'REACT_STORY';
 // * cancels are fired per message, so batch them into a single storage write
@@ -63,14 +64,46 @@ function wrapUserName(user) {
     name = limitSymbols(name, 12, 15);
     return wrapPlainText(name);
 }
-function focusTelegramWorkspace() {
-    const multimodal = getPlatformMultimodal();
-    if(typeof multimodal?.focusWorkspace === 'function') {
-        return Promise.resolve(multimodal.focusWorkspace('telegram')).catch(() => {});
-    }
-    if(typeof multimodal?.switchMode === 'function') {
-        return Promise.resolve(multimodal.switchMode('telegram')).catch(() => {});
-    }
+function focusTelegramWorkspace(accountNumber) {
+  const multimodal = getPlatformMultimodal();
+  const accountId = accountNumber !== undefined && accountNumber !== null ? String(accountNumber) : undefined;
+  if(typeof multimodal?.focusWorkspace === 'function') {
+    return Promise.resolve(
+      accountId !== undefined ?
+        multimodal.focusWorkspace('telegram', accountId) :
+        multimodal.focusWorkspace('telegram')
+    ).catch(() => {});
+  }
+  if(accountId !== undefined && typeof multimodal?.switchTelegramAccount === 'function') {
+    return Promise.resolve(multimodal.switchTelegramAccount(accountNumber, {switchMode: true, focus: true})).catch(() => {});
+  }
+  if(typeof multimodal?.switchMode === 'function') {
+    return Promise.resolve(multimodal.switchMode('telegram')).catch(() => {});
+  }
+}
+function hasDesktopTelegramMultimodal() {
+  const multimodal = getPlatformMultimodal();
+  return typeof multimodal?.focusWorkspace === 'function' ||
+    typeof multimodal?.switchTelegramAccount === 'function';
+}
+function broadcastNotificationOpen(payload) {
+  if(typeof BroadcastChannel !== 'function') {
+    return;
+  }
+  try {
+    const channel = new BroadcastChannel(NOTIFICATION_OPEN_CHANNEL_NAME);
+    channel.postMessage(payload);
+    channel.close();
+  } catch(_err) {}
+}
+function openDifferentAccountNotification(accountNumber, target, fallbackParams) {
+  if(hasDesktopTelegramMultimodal()) {
+    void focusTelegramWorkspace(accountNumber);
+    broadcastNotificationOpen({accountNumber, ...target});
+    return;
+  }
+  const url = createAppURLForAccount(accountNumber, fallbackParams);
+  getPlatformShell().openExternal?.(url);
 }
 export class UiNotificationsManager {
     constructor() {
@@ -124,12 +157,6 @@ export class UiNotificationsManager {
             }
             this.titleChanged = true;
             document.title = I18n.format('Notifications.Count', true, [count]);
-            // this.setFavicon('assets/img/favicon_unread.ico');
-            // fetch('assets/img/favicon.ico')
-            // .then((res) => res.blob())
-            // .then((blob) => {
-            // const img = document.createElement('img');
-            // img.src = URL.createObjectURL(blob);
             const canvas = document.createElement('canvas');
             canvas.width = 32 * window.devicePixelRatio;
             canvas.height = canvas.width;
@@ -156,27 +183,56 @@ export class UiNotificationsManager {
             ctx.textAlign = 'center';
             ctx.fillStyle = 'white';
             ctx.fillText(str, canvas.width / 2, canvas.height * .5625);
-            /* const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height); */
             this.setFavicon(canvas.toDataURL());
-            // });
         };
         this.updateLocalSettings = async() => {
             webPushApiManager.setSettings(this.settings);
         };
         this.clear = (accountNumber) => {
-            this.log.warn('clear');
-            for (const key in this.notificationsShown) {
-                const notification = this.notificationsShown[key];
-                this.closeNotification(notification);
+          this.log.warn('clear', accountNumber);
+          if(accountNumber === undefined) {
+            for(const key in this.notificationsShown) {
+              const notification = this.notificationsShown[key];
+              this.closeNotification(notification);
             }
             this.notificationsShown = {};
-            this.clearPendingNotifications(accountNumber);
+            this.notificationAccountByKey = {};
+            if(this.accounts) {
+              for(const accNum of this.accounts.keys()) {
+                this.clearPendingNotifications(accNum);
+              }
+            }
             webPushApiManager.hidePushNotifications();
+            return;
+          }
+          for(const key in this.notificationsShown) {
+            const notification = this.notificationsShown[key];
+            if(this.getNotificationAccountNumber(key, notification) === accountNumber) {
+              this.closeNotification(notification);
+              delete this.notificationsShown[key];
+              if(this.notificationAccountByKey) {
+                delete this.notificationAccountByKey[key];
+              }
+            }
+          }
+          this.clearPendingNotifications(accountNumber);
+          if(!Object.keys(this.notificationsShown).length) {
+            webPushApiManager.hidePushNotifications();
+          }
         };
     }
     get settings() {
         return this.appSettings.notifications;
+    }
+    getNotificationAccountNumber(key, entry) {
+      if(this.notificationAccountByKey && this.notificationAccountByKey[key] !== undefined) {
+        return this.notificationAccountByKey[key];
+      }
+      if(entry && typeof entry === 'object' && entry.data?.accountNumber !== undefined) {
+        return +entry.data.accountNumber;
+      }
+      const match = /_(\d+)_/.exec(key);
+      return match ? +match[1] : undefined;
     }
     async getPendingNotifications() {
         return (await commonStateStorage.get('pendingNotifications', false)) || {};
@@ -252,6 +308,7 @@ export class UiNotificationsManager {
         var _a, _b;
         this.notificationsUiSupport = ('Notification' in window) || ('mozNotification' in navigator);
         this.notificationsShown = {};
+        this.notificationAccountByKey = {};
         this.notificationsQueue = new LazyLoadQueueBase(1);
         this.notificationIndex = 0;
         this.soundsPlayed = {};
@@ -316,14 +373,6 @@ export class UiNotificationsManager {
                 notificationData = await apiManagerProxy.serviceMessagePort.invoke('fillPushObject', notificationData);
             }
             if (notificationData.action === 'push_settings') {
-                /* this.topMessagesDeferred.then(() => {
-                  $modal.open({
-                    templateUrl: templateUrl('settings_modal'),
-                    controller: 'SettingsModalController',
-                    windowClass: 'settings_modal_window mobile_modal',
-                    backdrop: 'single'
-                  })
-                }); */
                 return;
             }
             // * can be undefined if push is decrypted here
@@ -339,7 +388,7 @@ export class UiNotificationsManager {
             if (!peerId && !isStoryReaction) {
                 return;
             }
-            void focusTelegramWorkspace();
+            void focusTelegramWorkspace(notificationData.accountNumber ?? getCurrentAccount());
             this.topMessagesDeferred.then(async() => {
                 const managers = rootScope.managers;
                 if (isStoryReaction) {
@@ -451,17 +500,19 @@ export class UiNotificationsManager {
         }
         const isDifferentAccount = accountNumber !== getCurrentAccount();
         notification.onclick = () => {
-            if (isDifferentAccount) {
-                const url = createAppURLForAccount(accountNumber, {
-                    p: '' + peerId,
-                    message: '' + (message.mid || ''),
-                    thread: '' + (threadId || '')
-                });
-                getPlatformShell().openExternal?.(url);
-            }
-            else {
-                appImManager.setInnerPeer({ peerId, lastMsgId: message.mid, threadId });
-            }
+          if(isDifferentAccount) {
+            openDifferentAccountNotification(
+              accountNumber,
+              {peerId, lastMsgId: message.mid, threadId},
+              {
+                p: '' + peerId,
+                message: '' + (message.mid || ''),
+                thread: '' + (threadId || '')
+              }
+            );
+          } else {
+            appImManager.setInnerPeer({peerId, lastMsgId: message.mid, threadId});
+          }
         };
         notification.message = notificationMessage;
         notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
@@ -506,13 +557,15 @@ export class UiNotificationsManager {
                 // * stories shouldn't play the notification sound nor bump the tab-title counter
                 noIncrement: true,
                 onclick: () => {
-                    if (isDifferentAccount) {
-                        const url = createAppURLForAccount(accountNumber, { p: '' + peerId, story: '1' });
-                        getPlatformShell().openExternal?.(url);
-                    }
-                    else {
-                        appImManager.openStoriesForPeer(peerId);
-                    }
+                  if(isDifferentAccount) {
+                    openDifferentAccountNotification(
+                      accountNumber,
+                      {peerId, story: true, storyId},
+                      {p: '' + peerId, story: '1'}
+                    );
+                  } else {
+                    appImManager.openStoriesForPeer(peerId);
+                  }
                 }
             },
             account,
@@ -555,17 +608,19 @@ export class UiNotificationsManager {
                 noIncrement: true,
                 // * open our own story that was reacted to, as the mobile clients do
                 onclick: () => {
-                    if (isDifferentAccount) {
-                        const url = createAppURLForAccount(accountNumber, {
-                            p: '' + selfPeerId,
-                            story: '1',
-                            story_id: '' + storyId
-                        });
-                        getPlatformShell().openExternal?.(url);
-                    }
-                    else {
-                        appImManager.openStoriesForPeer(selfPeerId, storyId);
-                    }
+                  if(isDifferentAccount) {
+                    openDifferentAccountNotification(
+                      accountNumber,
+                      {peerId: selfPeerId, story: true, storyId},
+                      {
+                        p: '' + selfPeerId,
+                        story: '1',
+                        story_id: '' + storyId
+                      }
+                    );
+                  } else {
+                    appImManager.openStoriesForPeer(selfPeerId, storyId);
+                  }
                 }
             },
             account,
@@ -607,6 +662,7 @@ export class UiNotificationsManager {
         notification.title = wrapPlainText(notification.title);
         notification.tag = peerString;
         notification.silent = true; // message.pFlags.silent || false;
+        notification.isDifferentAccount = isDifferentAccount;
         if (!hideContent) {
             notification.image = await createNotificationImage(account.managers, peerId, peerTitle);
         }
@@ -656,8 +712,9 @@ export class UiNotificationsManager {
     }
     constructAndStartAll() {
         this.construct();
-        rootScope.addEventListener('account_logged_in', ({ accountNumber }) => {
-            this.constructAndStartNotificationManagerFor(accountNumber);
+        rootScope.addEventListener('account_logged_in', ({accountNumber}) => {
+          this.constructAndStartNotificationManagerFor(accountNumber);
+          void Promise.resolve(getPlatformMultimodal()?.warmTelegramAccounts?.([accountNumber])).catch(() => {});
         });
         singleInstance.addEventListener('deactivated', () => {
             this.stop();
@@ -694,9 +751,6 @@ export class UiNotificationsManager {
         if (!this.notificationsUiSupport) {
             return false;
         }
-        // if('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
-        //   window.addEventListener('click', this.requestPermission);
-        // }
         try {
             if ('onbeforeunload' in window) {
                 window.addEventListener('beforeunload', () => this.clear(getCurrentAccount()));
@@ -705,16 +759,30 @@ export class UiNotificationsManager {
         catch (e) { }
     }
     async start() {
-        if (!this.stopped) {
-            return;
+      if(!this.stopped) {
+        return;
+      }
+      this.stopped = false;
+      const slots = [1, 2, 3, 4];
+      const accountsData = await Promise.all(
+        slots.map((accountNumber) => AccountController.get(accountNumber).catch(() => ({})))
+      );
+      const signedInSlots = [];
+      for(let i = 0; i < slots.length; i++) {
+        const accountNumber = slots[i];
+        if(accountsData[i]?.userId) {
+          signedInSlots.push(accountNumber);
+          this.constructAndStartNotificationManagerFor(accountNumber);
         }
-        this.stopped = false;
-        const totalAccounts = await AccountController.getTotalAccounts();
-        for (let i = 1; i <= totalAccounts; i++) {
-            const accountNumber = i;
-            this.constructAndStartNotificationManagerFor(accountNumber);
-        }
-        this.clearPendingNotifications(getCurrentAccount());
+      }
+      const currentAccount = getCurrentAccount();
+      if(currentAccount && !signedInSlots.includes(currentAccount)) {
+        this.constructAndStartNotificationManagerFor(currentAccount);
+      }
+      if(signedInSlots.length) {
+        void Promise.resolve(getPlatformMultimodal()?.warmTelegramAccounts?.(signedInSlots)).catch(() => {});
+      }
+      this.clearPendingNotifications(currentAccount);
     }
     resetTitle(isBlink) {
         if (!this.titleChanged) {
@@ -765,6 +833,10 @@ export class UiNotificationsManager {
         const idx = ++this.notificationIndex;
         const key = data.key || 'k' + idx;
         this.notificationsShown[key] = true;
+        this.notificationAccountByKey ??= {};
+        if(pushData?.accountNumber !== undefined) {
+          this.notificationAccountByKey[key] = pushData.accountNumber;
+        }
         if (!data.noIncrement) {
             this.addPendingNotification(key, pushData.accountNumber);
         }
@@ -799,13 +871,17 @@ export class UiNotificationsManager {
         };
         const notificationTitle = sanitizeAppTitle(data.title, APP_TITLE);
         try {
-            if (data.tag) {
-                for (const key in this.notificationsShown) {
-                    const notification = this.notificationsShown[key];
-                    if (typeof (notification) !== 'boolean' && notification.tag === data.tag) {
-                        notification.hidden = true;
-                    }
+            if(data.tag) {
+              for(const shownKey in this.notificationsShown) {
+                const shown = this.notificationsShown[shownKey];
+                if(
+                  typeof(shown) !== 'boolean' &&
+                  shown.tag === data.tag &&
+                  (pushData?.accountNumber === undefined || this.getNotificationAccountNumber(shownKey, shown) === pushData.accountNumber)
+                ) {
+                  shown.hidden = true;
                 }
+              }
             }
             // throw new Error('test');
             notification = new Notification(notificationTitle, notificationOptions);
@@ -829,20 +905,25 @@ export class UiNotificationsManager {
             }
         }
         notification.onclick = () => {
-            var _a;
-            this.log('notification onclick');
-            notification.close();
-            void focusTelegramWorkspace();
-            appNavigationController.focus();
-            this.clear(pushData.accountNumber);
-            (_a = data.onclick) === null || _a === void 0 ? void 0 : _a.call(data);
+          var _a;
+          this.log('notification onclick');
+          notification.close();
+          if(!data.isDifferentAccount || !data.onclick) {
+            void focusTelegramWorkspace(pushData?.accountNumber);
+          }
+          appNavigationController.focus();
+          this.clear(pushData?.accountNumber);
+          (_a = data.onclick) === null || _a === void 0 ? void 0 : _a.call(data);
         };
         notification.onclose = () => {
-            this.log('notification onclose');
-            if (!notification.hidden) {
-                delete this.notificationsShown[key];
-                this.clear(pushData.accountNumber);
+          this.log('notification onclose');
+          if(!notification.hidden) {
+            delete this.notificationsShown[key];
+            if(this.notificationAccountByKey) {
+              delete this.notificationAccountByKey[key];
             }
+            this.clear(pushData?.accountNumber);
+          }
         };
         (_b = notification.show) === null || _b === void 0 ? void 0 : _b.call(notification);
         this.notificationsShown[key] = notification;
@@ -865,19 +946,18 @@ export class UiNotificationsManager {
     soundReset(tag) {
         delete this.soundsPlayed[tag];
     }
-    // private requestPermission = () => {
-    //   Notification.requestPermission();
-    //   window.removeEventListener('click', this.requestPermission);
-    // };
     testSound(volume) {
         this.audioAssetPlayer.playWithThrottle({ name: 'notification', volume }, 1000);
     }
     async cancel(key) {
         const notification = this.notificationsShown[key];
         this.log('cancel', key, notification);
-        if (notification) {
-            this.closeNotification(notification);
-            delete this.notificationsShown[key];
+        if(notification) {
+          this.closeNotification(notification);
+          delete this.notificationsShown[key];
+          if(this.notificationAccountByKey) {
+            delete this.notificationAccountByKey[key];
+          }
         }
         this.queueNotificationCancel(key);
     }

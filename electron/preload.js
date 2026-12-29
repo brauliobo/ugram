@@ -23,6 +23,7 @@ const MULTIMODAL_CHANNELS = {
   addAccount:            'ugram-multimodal-add-account',
   switchAccount:         'ugram-multimodal-switch-account',
   switchTelegramAccount: 'ugram-multimodal-switch-telegram-account',
+  warmTelegramAccounts:  'ugram-multimodal-warm-telegram-accounts',
   renameAccount:         'ugram-multimodal-rename-account',
   removeAccount:         'ugram-multimodal-remove-account',
   stateChanged:          'ugram-multimodal-state-changed'
@@ -112,6 +113,33 @@ const MEDIA_TRANSCODE_CHANNELS = {
   rangeRequest:  'ugram-media-transcode-range-request'
 };
 
+const SYSTEM_LOCALE_CHANNELS = {
+  getSync: 'ugram-system-locale-get-sync',
+  get:     'ugram-system-locale-get'
+};
+
+let cachedSystemLocaleFormatting = null;
+function readSystemLocaleFormattingSync() {
+  if(cachedSystemLocaleFormatting) {
+    return cachedSystemLocaleFormatting;
+  }
+  try {
+    const result = ipcRenderer.sendSync?.(SYSTEM_LOCALE_CHANNELS.getSync);
+    if(result && typeof result === 'object') {
+      cachedSystemLocaleFormatting = Object.freeze({
+        locale: typeof result.locale === 'string' && result.locale ? result.locale : null,
+        hourCycle: result.hourCycle === 'h12' || result.hourCycle === 'h23' ? result.hourCycle : null,
+        platform: typeof result.platform === 'string' ? result.platform : platform,
+        source: typeof result.source === 'string' ? result.source : 'electron'
+      });
+      return cachedSystemLocaleFormatting;
+    }
+  } catch(_err) {
+    // Fallback to renderer Intl detection when sync IPC is unavailable.
+  }
+  return null;
+}
+
 const platform = process.platform;
 const isEmbeddedTelegramView = Array.isArray(process.argv) && process.argv.includes('--ugram-embedded-telegram');
 const isPopoverView = Array.isArray(process.argv) && process.argv.includes('--ugram-popover');
@@ -192,6 +220,10 @@ contextBridge.exposeInMainWorld('electronHelpers', {
           ...(options.focus !== undefined ? {focus: !!options.focus} : {})
         } : {})
       }
+    ),
+    warmTelegramAccounts:  (accountNumbers) => ipcRenderer.invoke(
+      MULTIMODAL_CHANNELS.warmTelegramAccounts,
+      Array.isArray(accountNumbers) ? accountNumbers : []
     ),
     renameAccount:         (mode, accountId, label) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.renameAccount, {mode, accountId, label}),
     removeAccount:     (mode, accountId) => ipcRenderer.invoke(MULTIMODAL_CHANNELS.removeAccount, {mode, accountId}),
@@ -288,5 +320,9 @@ contextBridge.exposeInMainWorld('electronHelpers', {
     createSession:  (options) => ipcRenderer.invoke(MEDIA_TRANSCODE_CHANNELS.createSession, options),
     closeSession:   (sessionId) => ipcRenderer.invoke(MEDIA_TRANSCODE_CHANNELS.closeSession, sessionId),
     onRangeRequest: (listener) => subscribe(MEDIA_TRANSCODE_CHANNELS.rangeRequest, listener)
+  }),
+  locale: Object.freeze({
+    getSystemFormatting: () => readSystemLocaleFormattingSync(),
+    refreshSystemFormatting: () => ipcRenderer.invoke(SYSTEM_LOCALE_CHANNELS.get)
   })
 });

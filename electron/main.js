@@ -1,3 +1,5 @@
+process.title = 'ugram';
+
 const fs              = require('node:fs/promises');
 const os              = require('node:os');
 const path            = require('node:path');
@@ -18,6 +20,7 @@ const {
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
   WebContentsView
 } = require('electron');
@@ -34,6 +37,7 @@ const {createPopoutWindowsManager} = require('./popoutWindows');
 const {createProxyManager} = require('./proxyManager');
 const {createShareBridge} = require('./shareBridge');
 const {createSpellcheckManager} = require('./spellcheck');
+const {registerSystemLocaleIpc} = require('./systemLocale');
 const {startDistServer} = require('./distServer');
 const {createTrayManager, resolveIconPath} = require('./trayManager');
 const {createVideoTranscoder} = require('./videoTranscoder');
@@ -105,6 +109,7 @@ let currentWindowState = null;
 let currentAutostart = null;
 let currentNativeDownloads = null;
 let currentSpellcheck = null;
+let currentSystemLocale = null;
 let currentProxyManager = null;
 let currentPopoutWindows = null;
 let currentVideoTranscoder = null;
@@ -544,6 +549,13 @@ app.whenReady().then(async() => {
     }
   });
 
+  currentSystemLocale?.destroy();
+  currentSystemLocale = registerSystemLocaleIpc({
+    ipcMain,
+    app,
+    systemPreferences
+  });
+
   currentSpellcheck?.destroy();
   currentSpellcheck = createSpellcheckManager({
     session,
@@ -635,6 +647,13 @@ app.on('before-quit', () => {
   currentPopoutWindows = null;
   currentNativeDownloads?.destroy();
   currentNativeDownloads = null;
+  currentSystemLocale?.destroy();
+  currentSystemLocale = registerSystemLocaleIpc({
+    ipcMain,
+    app,
+    systemPreferences
+  });
+
   currentSpellcheck?.destroy();
   currentSpellcheck = null;
   currentProxyManager?.destroy();

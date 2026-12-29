@@ -110,6 +110,7 @@ function registerMultimodalIpc({
   addAccount,
   switchAccount,
   switchTelegramAccount,
+  warmTelegramAccounts,
   renameAccount,
   removeAccount,
   findViewBySender,
@@ -159,6 +160,7 @@ function registerMultimodalIpc({
     }
     return switchTelegramAccount(payload);
   });
+  bindHandle(MULTIMODAL_CHANNELS.warmTelegramAccounts, (_event, accountNumbers) => warmTelegramAccounts(accountNumbers));
   bindHandle(MULTIMODAL_CHANNELS.renameAccount, (_event, payload) => renameAccount(payload?.mode || getActiveMode(), payload?.accountId, payload?.label));
   bindHandle(MULTIMODAL_CHANNELS.removeAccount, (_event, payload) => removeAccount(payload?.mode || getActiveMode(), payload?.accountId));
 

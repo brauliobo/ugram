@@ -69,6 +69,8 @@ function createMultimodalShell({
   isAllowedTelegramNavigation = null,
   servicePreloadPath = path.join(__dirname, 'servicePreload.js'),
   accountsStorePath = null,
+  autoWarmExternalAccounts = true,
+  externalWarmDelayMs = 1500,
   onShareFromView,
   onStateChange = null
 }) {
@@ -521,6 +523,60 @@ function createMultimodalShell({
     return result;
   }
 
+  async function warmTelegramAccounts(accountNumbers) {
+    if(destroyed) {
+      return {
+        ...getState(),
+        warmedAccounts: []
+      };
+    }
+
+    const result = telegramViews.warmAccounts(accountNumbers);
+    emitStateChange();
+    return {
+      ...getState(),
+      warmedAccounts: result.warmedAccounts
+    };
+  }
+
+  async function warmAllExternalAccounts() {
+    if(destroyed) {
+      return {warmed: []};
+    }
+
+    const warmed = [];
+    for(const mode of Object.keys(EXTERNAL_SERVICE_CONFIG)) {
+      ensureModeAccountStore(mode);
+      const accounts = [...(accountStore.accounts[mode] || [])];
+      for(const acc of accounts) {
+        if(destroyed) {
+          return {warmed};
+        }
+        try {
+          const loggedIn = await isServiceLoggedIn(mode, acc.id);
+          if(destroyed) {
+            return {warmed};
+          }
+          if(loggedIn) {
+            const viewKey = makeViewKey(mode, acc.id);
+            const alreadyCreated = Boolean(getUsableWebContents(views.get(viewKey)));
+            ensureView(mode, acc.id);
+            if(!alreadyCreated) {
+              warmed.push({mode, accountId: acc.id});
+            }
+          }
+        } catch(error) {
+          console.warn(`Failed to pre-warm ${mode} (${acc.id}) view:`, error);
+        }
+      }
+    }
+
+    if(warmed.length && !destroyed) {
+      emitStateChange();
+    }
+    return {warmed};
+  }
+
   function ensureView(mode, accountId) {
     if(!isExternalMode(mode)) {
       throw new Error(`Unsupported external view mode: ${mode}`);
@@ -816,6 +872,7 @@ function createMultimodalShell({
     addAccount,
     switchAccount,
     switchTelegramAccount,
+    warmTelegramAccounts,
     renameAccount,
     removeAccount,
     findViewBySender,
@@ -825,11 +882,25 @@ function createMultimodalShell({
     pendingDeliveries
   });
 
+  let externalWarmTimer = null;
+  if(autoWarmExternalAccounts && externalWarmDelayMs >= 0) {
+    externalWarmTimer = setTimeout(() => {
+      externalWarmTimer = null;
+      void warmAllExternalAccounts();
+    }, externalWarmDelayMs);
+    externalWarmTimer.unref?.();
+  }
+
   function destroy() {
     if(destroyed) {
       return;
     }
     destroyed = true;
+
+    if(externalWarmTimer) {
+      clearTimeout(externalWarmTimer);
+      externalWarmTimer = null;
+    }
 
     mainWindow?.removeListener?.('app-command', onAppCommand);
     for(const [eventName, handler] of windowStateHandlers) {
@@ -892,7 +963,9 @@ function createMultimodalShell({
     setShareHandler,
     switchAccount,
     switchMode,
-    switchTelegramAccount
+    switchTelegramAccount,
+    warmAllExternalAccounts,
+    warmTelegramAccounts
   };
 }
 

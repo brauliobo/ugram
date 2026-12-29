@@ -6,6 +6,7 @@ import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {getElectronLaunchArgs} from '../electron/displayBackend.js';
+import {prepareBrandedElectronExec} from './ugram-cli/launcher.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_PATH = path.join(ROOT, 'tmp', 'electron-dev.json');
@@ -142,10 +143,18 @@ async function main() {
   await writeState({port, vitePid: vite.pid});
   await waitForServer(url);
 
-  const electron = spawnChild('pnpm', ['exec', 'electron', ...getElectronLaunchArgs(['.'])], {
-    ELECTRON_DEV_SERVER_URL: url,
-    UGRAM_ELECTRON_DEV_CONTROL: CONTROL_ENABLED ? '1' : '0'
-  });
+  const localElectronBin = path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron');
+  const branded = prepareBrandedElectronExec(localElectronBin, process.env);
+  const electron = branded.subprocessArgs.length
+    ? spawnChild(branded.execPath, [...branded.subprocessArgs, ...getElectronLaunchArgs(['.'])], {
+      ...branded.extraEnv,
+      ELECTRON_DEV_SERVER_URL: url,
+      UGRAM_ELECTRON_DEV_CONTROL: CONTROL_ENABLED ? '1' : '0'
+    })
+    : spawnChild('pnpm', ['exec', 'electron', ...getElectronLaunchArgs(['.'])], {
+      ELECTRON_DEV_SERVER_URL: url,
+      UGRAM_ELECTRON_DEV_CONTROL: CONTROL_ENABLED ? '1' : '0'
+    });
   children.push(electron);
   await writeState({port, vitePid: vite.pid, electronPid: electron.pid});
 
