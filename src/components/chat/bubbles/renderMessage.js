@@ -81,6 +81,10 @@ export const BubblesRenderMessageMixin = {
       }
       const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : message.mid;
       bubble.maxBubbleMid = maxBubbleMid;
+      bubble._ugramMessage = message;
+      if(groupedMessages?.length) {
+          bubble._ugramGroupedMessages = groupedMessages.slice();
+      }
       if(hasReactions) {
           reactionsMessage = groupedId ? getMainGroupedMessage(groupedMessages) : message;
       }
@@ -553,7 +557,10 @@ export const BubblesRenderMessageMixin = {
           if(message.views) {
               bubble.classList.add('channel-post');
           }
-          if(shouldRenderForwardButton(message, this.chat.type, this.canForward(message))) {
+          if(shouldRenderForwardButton(message, this.chat.type, this.canForward(message), {
+              isGroup: this.chat.isAnyGroup,
+              isSavedMessages: this.peerId === rootScope.myId || this.chat.type === ChatType.Saved
+          })) {
               const forward = document.createElement('div');
               forward.classList.add('bubble-beside-button', 'with-hover', 'forward');
               forward.append(Icon('forward_filled'));

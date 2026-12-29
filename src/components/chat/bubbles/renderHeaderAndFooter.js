@@ -8,6 +8,7 @@ import {avatarNew} from '@components/avatarNew';
 import ButtonIcon from '@components/buttonIcon';
 import {wrapRoundVideoBubble} from '@components/chat/bubbleParts/roundVideoBubble';
 import {bindMessageForwardability} from '@components/chat/bubbleStateControllers';
+import {shouldRenderGotoOriginalButton} from '@components/chat/forwardButton';
 import {ChatType} from '@components/chat/chatType';
 import {finalizeMessageAttachment} from '@components/chat/messageAttachmentLayout';
 import {MessageRender} from '@components/chat/messageRender';
@@ -453,7 +454,14 @@ export const BubblesRenderHeaderAndFooterMixin = {
         if(isThreadStarter) {
             bubble.classList.add('is-thread-starter', 'is-group-last');
         }
-        if(savedFrom && (this.chat.type === ChatType.Pinned || fwdFrom.saved_from_msg_id) && this.peerId !== REPLIES_PEER_ID) {
+        if(shouldRenderGotoOriginalButton({
+            savedFrom,
+            chatType: this.chat.type,
+            peerId: this.peerId,
+            myId: rootScope.myId,
+            fwdFrom,
+            isGroup: this.chat.isAnyGroup
+        })) {
             const goto = document.createElement('div');
             goto.classList.add('bubble-beside-button', 'with-hover', 'goto-original');
             goto.append(Icon('arrow_next'));
