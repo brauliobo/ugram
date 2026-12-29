@@ -19,26 +19,31 @@
   z-index: 1;
 
   &--wrapper {
-    --tchart-primary-color: var(--ds-chart-blue);
-    --tchart-background-color: var(--ds-color-white);
-    --tchart-background-color-rgb: 255, 255, 255;
-    --tchart-text-color: var(--ds-color-black);
-    --tchart-secondary-color: var(--ds-color-gray-200);
+    --tchart-primary-color: var(--primary-color, var(--ds-chart-blue));
+    --tchart-background-color: var(--surface-color, var(--ds-color-white));
+    --tchart-background-color-rgb: var(--surface-color-rgb, 255, 255, 255);
+    --tchart-text-color: var(--primary-text-color, var(--ds-color-black));
+    --tchart-secondary-color: var(--secondary-text-color, var(--ds-color-gray-200));
     --tchart-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --tchart-letter-spacing-small: calc(var(--ds-em-xs) * -1);
     --tchart-letter-spacing-large: calc(var(--ds-em-xs) * -1);
 
     position: relative;
     width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-color: var(--tchart-background-color);
+    color: var(--tchart-text-color);
     white-space: nowrap;
     font-size: 0;
 
     html.dark & {
-      --tchart-primary-color: var(--ds-chart-blue-light);
-      --tchart-background-color: var(--ds-chart-surface-dark);
-      --tchart-background-color-rgb: 36, 46, 62;
-      --tchart-text-color: var(--ds-color-white);
-      --tchart-secondary-color: var(--ds-chart-muted);
+      --tchart-primary-color: var(--primary-color, var(--ds-chart-blue-light));
+      --tchart-background-color: var(--surface-color, var(--ds-chart-surface-dark));
+      --tchart-background-color-rgb: var(--surface-color-rgb, 36, 46, 62);
+      --tchart-text-color: var(--primary-text-color, var(--ds-color-white));
+      --tchart-secondary-color: var(--secondary-text-color, var(--ds-chart-muted));
     }
   }
 

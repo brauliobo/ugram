@@ -71,14 +71,24 @@ export default class TDrag {
         this.isTouch = isTouchDevice();
         this.skipMoveEnd = true;
         const $global = opts.useElForMove ? opts.$el : window;
-        opts.$el.addEventListener(this.isTouch ? 'touchstart' : 'mousedown', this.onDragStart, {
+        this.$global = $global;
+        this._startEvent = this.isTouch ? 'touchstart' : 'mousedown';
+        this._moveEvent = this.isTouch ? 'touchmove' : 'mousemove';
+        this._endEvent = this.isTouch ? 'touchend' : 'mouseup';
+        opts.$el.addEventListener(this._startEvent, this.onDragStart, {
             passive: false
         });
-        $global.addEventListener(this.isTouch ? 'touchmove' : 'mousemove', this.onDragMove, {
+        $global.addEventListener(this._moveEvent, this.onDragMove, {
             passive: false
         });
-        $global.addEventListener(this.isTouch ? 'touchend' : 'mouseup', this.onDragEnd, {
+        $global.addEventListener(this._endEvent, this.onDragEnd, {
             passive: false
         });
+    }
+    destroy() {
+        clearTimeout(this.pointerTimeout);
+        this.opts.$el.removeEventListener(this._startEvent, this.onDragStart);
+        this.$global.removeEventListener(this._moveEvent, this.onDragMove);
+        this.$global.removeEventListener(this._endEvent, this.onDragEnd);
     }
 }

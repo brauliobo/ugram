@@ -28,11 +28,13 @@ export function createChartHandlers(chart) {
   return {
     onResize: () => {
       const dpi = Math.min(window.devicePixelRatio || 1, 2);
-      if(chart.ww === window.innerWidth && dpi === chart.settings.dpi) {
+      const currentRect = chart.$graph.getBoundingClientRect();
+      if(chart.ww === window.innerWidth && chart._gw === currentRect.width && dpi === chart.settings.dpi) {
         return;
       }
       chart.settings.dpi = dpi;
       chart.ww = window.innerWidth;
+      chart._gw = currentRect.width;
       if(chart.data.sideLegend) {
         chart.$switchers.classList.remove('tchart--switchers__no-space');
         const graphWidthData = chart.getGraphWidth(true);

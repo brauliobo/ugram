@@ -155,21 +155,34 @@ export default class TChart {
       this.state.xg2Ind = reducedRange.xg2Ind;
     }
     this.createDOM(opts.container);
-    window.addEventListener('resize', this.onResize);
-    document.addEventListener('darkmode', () => {
+    this._onDarkMode = () => {
       this.setDarkMode(!this.darkMode);
-    }, false);
-    document.addEventListener('chart-hide-tips', (e) => {
+    };
+    this._onHideTips = (e) => {
       e.detail.except !== this && this.tip.toggle(false);
-    }, false);
+    };
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('darkmode', this._onDarkMode, false);
+    document.addEventListener('chart-hide-tips', this._onHideTips, false);
     this.opts = opts;
     this.onResize();
     this.darkMode && this.setDarkMode(this.darkMode);
     // detect dpi changes
-    window.matchMedia('(-webkit-min-device-pixel-ratio: 1), (min-resolution: 96dpi)').addListener(this.onResize);
-    window.matchMedia('(-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi)').addListener(this.onResize);
-    window.matchMedia('(-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi)').addListener(this.onResize);
-    window.matchMedia('(-webkit-min-device-pixel-ratio: 3), (min-resolution: 288dpi)').addListener(this.onResize);
+    this._dpiQueries = [
+      '(-webkit-min-device-pixel-ratio: 1), (min-resolution: 96dpi)',
+      '(-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi)',
+      '(-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi)',
+      '(-webkit-min-device-pixel-ratio: 3), (min-resolution: 288dpi)'
+    ].map((query) => {
+      const mq = window.matchMedia && window.matchMedia(query);
+      if(!mq) return null;
+      if(mq.addEventListener) {
+        mq.addEventListener('change', this.onResize);
+      } else if(mq.addListener) {
+        mq.addListener(this.onResize);
+      }
+      return mq;
+    }).filter(Boolean);
   }
 
   get darkMode() {
@@ -190,6 +203,40 @@ export default class TChart {
     this.tip.setDarkMode(enabled);
     this.switchers.setDarkMode(enabled);
     this.composer.setDarkMode(enabled);
+    if(this.slaveChart) {
+      this.slaveChart.setDarkMode(enabled, colors);
+    }
+  }
+
+  destroy() {
+    if(this._destroyed) return;
+    this._destroyed = true;
+    clearTimeout(this.switcherLeaveTimeout);
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('darkmode', this._onDarkMode, false);
+    document.removeEventListener('chart-hide-tips', this._onHideTips, false);
+    if(this._dpiQueries) {
+      this._dpiQueries.forEach((mq) => {
+        if(mq.removeEventListener) {
+          mq.removeEventListener('change', this.onResize);
+        } else if(mq.removeListener) {
+          mq.removeListener(this.onResize);
+        }
+      });
+      this._dpiQueries = [];
+    }
+    if(this.animator?.animFrame) {
+      cancelAnimationFrame(this.animator.animFrame);
+      delete this.animator.animFrame;
+    }
+    this.handle?.drag?.destroy?.();
+    this.tip?.drag?.destroy?.();
+    this.tip?.abortDetailCallbacks?.();
+    if(this.slaveChart) {
+      this.slaveChart.destroy();
+      this.slaveChart = null;
+    }
+    this.$wrapper?.remove?.();
   }
 
   createDOM(container) {

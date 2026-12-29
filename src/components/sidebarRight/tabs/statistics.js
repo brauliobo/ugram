@@ -1,31 +1,33 @@
 import {SliderSuperTabEventable} from '@components/sliderTab';
-import {i18n} from '@lib/langPack';
+import I18n, {i18n, join} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
+import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import themeController from '@helpers/themeController';
+import rootScope from '@lib/rootScope';
+import appImManager from '@lib/appImManager';
+import {avatarNew} from '@components/avatarNew';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import {wrapReplyMedia} from '@components/chat/replyContainer';
+import wrapMessageForReply from '@components/wrappers/messageForReply';
+import {formatFullSentTime} from '@helpers/date';
+import Icon from '@components/icon';
+import Row from '@components/row';
+import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
+import {createStoriesViewerWithPeer} from '@components/stories/viewer';
+import {
+  buildOverviewMetrics,
+  buildThemeChartColors,
+  createAsyncGraphQueue,
+  createChartDateFormatters,
+  formatPeriod,
+  getOrderedGraphEntries,
+  isEmptyGraphError,
+  mountStatisticsChart
+} from '@components/sidebarRight/tabs/statisticsCharts';
 
-const STATS_TIMEOUT_MS = 12000;
-
-const GRAPH_TITLE_KEYS = {
-  growth_graph: 'GrowthChartTitle',
-  followers_graph: 'FollowersChartTitle',
-  mute_graph: 'NotificationsMuted',
-  top_hours_graph: 'TopHoursChartTitle',
-  interactions_graph: 'InteractionsChartTitle',
-  iv_interactions_graph: 'IVInteractionsChartTitle',
-  views_by_source_graph: 'ViewsBySourceChartTitle',
-  new_followers_by_source_graph: 'NewFollowersBySourceChartTitle',
-  languages_graph: 'LanguagesChartTitle',
-  reactions_by_emotion_graph: 'ReactionsByEmotionChartTitle',
-  story_interactions_graph: 'StoryInteractionsChartTitle',
-  story_reactions_by_emotion_graph: 'StoryReactionsByEmotionChartTitle',
-  members_graph: 'GroupMembersChartTitle',
-  new_members_by_source_graph: 'NewMembersBySourceChartTitle',
-  messages_graph: 'MessagesChartTitle',
-  actions_graph: 'ActionsChartTitle',
-  weekdays_graph: 'TopDaysOfWeekChartTitle',
-  views_graph: 'StatisticViews',
-  votes_graph: 'PollStats.Votes'
-};
+const STATS_TIMEOUT_MS = 45000;
+const INITIAL_EAGER_ASYNC_GRAPHS = 2;
+const INITIAL_TOP_PEERS_LIMIT = 10;
 
 export const makeAbsStats = (current, approximate) => ({
   _: 'statsAbsValueAndPrev',
@@ -37,66 +39,20 @@ export const makeAbsStats = (current, approximate) => ({
 export const createLoadableList = (props = {}) => {
   const state = {rendered: [], values: [], left: 0, count: 0, ...props};
   return [() => state, (updater) => {
-    if(typeof updater === 'function')
+    if(typeof updater === 'function') {
       updater(state);
+    }
     return state;
   }];
 };
 
 export function MoreButton({count, callback, key = 'PollResults.LoadMore'}) {
   const button = document.createElement('button');
+  button.type = 'button';
   button.className = 'btn btn-primary btn-transparent primary';
   button.textContent = i18n(key, [count]).textContent;
   button.onclick = callback;
   return button;
-}
-
-function formatStatDelta(value) {
-  if(!value || value._ !== 'statsAbsValueAndPrev') return '';
-  const diff = (value.current || 0) - (value.previous || 0);
-  if(!diff) return '';
-  const sign = diff > 0 ? '+' : '';
-  const pct = value.previous ? ` (${sign}${Math.round((diff / value.previous) * 1000) / 10}%)` : '';
-  return `${sign}${formatNumber(diff, 1)}${pct}`;
-}
-
-function formatStatValue(value) {
-  if(value === undefined || value === null) return undefined;
-  if(value._ === 'statsPercentValue') {
-    const pct = value.total ? Math.round((value.part / value.total) * 1000) / 10 : 0;
-    return `${pct}%`;
-  }
-  const current = value.current ?? value;
-  const formatted = typeof current === 'number' ? formatNumber(current, 1) : String(current);
-  return `${value.approximate ? '≈' : ''}${formatted}`;
-}
-
-function appendValue(parent, titleKey, value) {
-  const text = formatStatValue(value);
-  if(text === undefined) return;
-  const row = document.createElement('div');
-  row.className = 'statistics-overview-item';
-  const result = document.createElement('strong');
-  result.className = 'statistics-overview-item-value';
-  result.textContent = text;
-  const delta = formatStatDelta(value);
-  if(delta) {
-    const desc = document.createElement('span');
-    desc.className = `statistics-overview-item-value-description ${delta.startsWith('-') ? 'red' : 'green'}`;
-    desc.textContent = ` ${delta}`;
-    result.append(desc);
-  }
-  const name = document.createElement('span');
-  name.className = 'statistics-overview-item-name';
-  name.textContent = i18n(titleKey).textContent;
-  row.append(result, name);
-  parent.append(row);
-}
-
-function formatPeriod(period) {
-  if(!period?.min_date || !period?.max_date) return '';
-  const fmt = new Intl.DateTimeFormat(undefined, {day: 'numeric', month: 'short', year: 'numeric'});
-  return `${fmt.format(new Date(period.min_date * 1000))} – ${fmt.format(new Date(period.max_date * 1000))}`;
 }
 
 function createSection(titleText, rightText) {
@@ -109,7 +65,9 @@ function createSection(titleText, rightText) {
   if(titleText) {
     const header = document.createElement('div');
     header.className = 'sidebar-left-section-name';
-    header.textContent = titleText;
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = titleText;
+    header.append(titleSpan);
     if(rightText) {
       const right = document.createElement('span');
       right.className = 'sidebar-left-section-name-right';
@@ -124,9 +82,67 @@ function createSection(titleText, rightText) {
 }
 
 function errorText(error) {
-  const raw = typeof error === 'string' ? error : error?.type || error?.message || '';
+  const raw = typeof error === 'string' ? error : error?.error || error?.type || error?.message || '';
   if(!raw) return i18n('Error.AnError').textContent;
   return raw;
+}
+
+function appendOverviewMetric(parent, metric) {
+  const row = document.createElement('div');
+  row.className = 'statistics-overview-item';
+
+  const result = document.createElement('strong');
+  result.className = 'statistics-overview-item-value';
+  result.textContent = metric.text;
+
+  if(metric.delta) {
+    const desc = document.createElement('span');
+    desc.className = `statistics-overview-item-value-description ${metric.delta.isNegative ? 'red' : 'green'}`;
+    desc.textContent = ` ${metric.delta.text}`;
+    result.append(desc);
+  } else if(metric.description) {
+    const desc = document.createElement('span');
+    desc.className = 'statistics-overview-item-value-description';
+    desc.textContent = ` ${metric.description}`;
+    result.append(desc);
+  }
+
+  const name = document.createElement('span');
+  name.className = 'statistics-overview-item-name';
+  name.textContent = i18n(metric.titleKey).textContent;
+
+  row.append(result, name);
+  parent.append(row);
+}
+
+function createChartPlaceholder() {
+  const placeholder = document.createElement('div');
+  placeholder.className = 'statistics-chart-placeholder';
+  const label = document.createElement('span');
+  label.className = 'sidebar-left-section-caption';
+  label.textContent = i18n('LoadingStats').textContent;
+  placeholder.append(label);
+  return placeholder;
+}
+
+function createPostCountersFragment(item) {
+  const fragment = document.createDocumentFragment();
+  const pairs = [
+    ['reactions', item.reactions],
+    ['reply', item.forwards]
+  ];
+  for(const [iconName, count] of pairs) {
+    if(!count) continue;
+    const icon = Icon(iconName, 'statistics-post-counter-icon');
+    if(iconName === 'reply') {
+      icon.classList.add('icon-reflect');
+    }
+    const span = document.createElement('span');
+    span.className = 'statistics-post-counter';
+    span.append(icon, formatNumber(count, 1));
+    fragment.append(span);
+  }
+  return fragment;
 }
 
 export default class AppStatisticsTab extends SliderSuperTabEventable {
@@ -135,14 +151,244 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     const isPoll = mode === 'poll';
     const chatId = isPoll ? chatIdOrPeerId.toChatId() : chatIdOrPeerId;
     const peerId = isPoll ? chatIdOrPeerId : chatId.toPeerId(true);
-    this.setTitle(isPoll ? 'PollStats.Title' : 'Statistics');
+    this.setTitle(isPoll ? 'PollStats.Title' : (storyId ? 'StoryStatistics' : (mid ? 'PostStatistics' : 'Statistics')));
+    this._cleanupCallbacks = [];
+    this.middlewareHelper.get().onDestroy(() => {
+      this.cleanupRunResources();
+    });
     const content = document.createElement('div');
     content.className = 'statistics-content';
     this.scrollable.append(content);
     void this.loadStats({chatId, peerId, mid, storyId, isPoll, content});
   }
 
+  cleanupRunResources() {
+    if(!this._cleanupCallbacks?.length) return;
+    const callbacks = this._cleanupCallbacks.splice(0, this._cleanupCallbacks.length);
+    for(const fn of callbacks) {
+      try {
+        fn();
+      } catch{}
+    }
+  }
+
+  async resolveRecentPostMessage(peerId, msgId) {
+    const appMessagesManager = this.managers.appMessagesManager;
+    try {
+      const cached = await appMessagesManager.getMessageByPeer(peerId, msgId);
+      if(cached) return cached;
+    } catch{}
+    if(typeof appMessagesManager.reloadMessage === 'function') {
+      try {
+        const loaded = await appMessagesManager.reloadMessage(peerId, msgId);
+        if(loaded) return loaded;
+      } catch{}
+    }
+    return null;
+  }
+
+  renderRecentPostsSection({peerId, items, middleware}) {
+    if(!Array.isArray(items) || !items.length) return null;
+    const section = createSection(i18n('RecentPosts').textContent);
+    const list = document.createElement('div');
+    list.className = 'statistics-posts-list';
+    section.body.append(list);
+
+    for(const item of items) {
+      if(item._ !== 'postInteractionCountersMessage' && item._ !== 'postInteractionCountersStory') {
+        continue;
+      }
+      const isStory = item._ === 'postInteractionCountersStory';
+      const row = new Row({
+        title: true,
+        titleRight: i18n('Views', [numberThousandSplitter(item.views || 0)]),
+        subtitle: true,
+        subtitleRight: createPostCountersFragment(item),
+        clickable: true,
+        noWrap: true
+      });
+      row.container.classList.add('statistics-post', isStory ? 'statistics-post-story' : 'statistics-post-message');
+      row.title.classList.add('statistics-post-title');
+
+      const mediaEl = document.createElement('div');
+      mediaEl.className = 'statistics-post-media';
+      row.applyMediaElement(mediaEl, 'abitbigger');
+
+      if(isStory) {
+        row.title.textContent = i18n('Story').textContent;
+        const avatar = avatarNew({middleware, peerId, size: 42});
+        mediaEl.append(avatar.node);
+        avatar.readyThumbPromise?.catch(() => undefined);
+        row.container.onclick = () => {
+          createStoriesViewerWithPeer({
+            target: () => mediaEl,
+            peerId,
+            id: item.story_id
+          });
+        };
+        if(this.managers.appStoriesManager?.getStoryById) {
+          void this.managers.appStoriesManager.getStoryById(peerId, item.story_id).then((storyItem) => {
+            if(!middleware() || !storyItem?.date) return;
+            row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
+          }).catch(() => undefined);
+        }
+      } else {
+        const serverId = getServerMessageId(item.msg_id);
+        row.title.textContent = `Post #${serverId}`;
+        row.container.onclick = () => {
+          appImManager.setInnerPeer({
+            peerId,
+            lastMsgId: item.msg_id
+          });
+        };
+        void this.populateRecentPostRow({peerId, msgId: item.msg_id, row, mediaEl, middleware});
+      }
+
+      list.append(row.container);
+    }
+
+    return list.childElementCount ? section.container : null;
+  }
+
+  async populateRecentPostRow({peerId, msgId, row, mediaEl, middleware}) {
+    const message = await this.resolveRecentPostMessage(peerId, msgId);
+    if(!middleware()) return;
+
+    let hasMediaThumb = false;
+    if(message) {
+      try {
+        const mediaResult = await wrapReplyMedia({
+          message,
+          mediaEl,
+          size: 42,
+          middleware
+        });
+        hasMediaThumb = Boolean(mediaResult?.setMedia);
+      } catch{}
+      if(!middleware()) return;
+
+      let summaryText = '';
+      try {
+        const summary = await wrapMessageForReply({
+          message,
+          plain: true,
+          middleware,
+          managers: this.managers
+        });
+        summaryText = typeof summary === 'string' ? summary.trim() : '';
+      } catch{}
+      if(!middleware()) return;
+
+      if(!summaryText && typeof message.message === 'string') {
+        summaryText = message.message.replace(/\s+/g, ' ').trim();
+      }
+      if(summaryText) {
+        row.title.textContent = summaryText;
+      }
+      if(message.date) {
+        row.subtitle.replaceChildren(formatFullSentTime(message.date));
+      }
+    }
+
+    if(!hasMediaThumb) {
+      const avatar = avatarNew({middleware, peerId, size: 42});
+      mediaEl.replaceChildren(avatar.node);
+      avatar.readyThumbPromise?.catch(() => undefined);
+    }
+  }
+
+  createTopPeerRow(item, middleware) {
+    const userPeerId = item.user_id?.toPeerId ? item.user_id.toPeerId(false) : item.user_id;
+    const row = new Row({
+      title: true,
+      subtitle: true,
+      clickable: true,
+      noWrap: true
+    });
+    row.container.classList.add('statistics-top-row');
+
+    const mediaEl = document.createElement('div');
+    mediaEl.className = 'statistics-top-media';
+    const avatar = avatarNew({peerId: userPeerId, size: 42, middleware});
+    mediaEl.append(avatar.node);
+    row.applyMediaElement(mediaEl, 'abitbigger');
+    avatar.readyThumbPromise?.catch(() => undefined);
+
+    if(userPeerId) {
+      void wrapPeerTitle({peerId: userPeerId}).then((titleEl) => {
+        if(!middleware()) return;
+        row.title.replaceChildren(titleEl);
+      }).catch(() => undefined);
+      row.container.onclick = () => {
+        appImManager.setInnerPeer({peerId: userPeerId});
+      };
+    }
+
+    let parts;
+    if(item._ === 'statsGroupTopPoster') {
+      parts = [
+        item.messages && i18n('messages', [item.messages]),
+        item.avg_chars && i18n('CharactersPerMessage', [i18n('Characters', [item.avg_chars])])
+      ];
+    } else if(item._ === 'statsGroupTopAdmin') {
+      parts = [
+        item.deleted && i18n('Deletions', [item.deleted]),
+        item.banned && i18n('Bans', [item.banned]),
+        item.kicked && i18n('Restrictions', [item.kicked])
+      ];
+    } else {
+      parts = [
+        item.invitations && i18n('Invitations', [item.invitations])
+      ];
+    }
+
+    const filteredParts = parts.filter(Boolean);
+    if(filteredParts.length) {
+      row.subtitle.replaceChildren(...join(filteredParts, false));
+    }
+
+    return row.container;
+  }
+
+  renderTopPeersSections({stats, periodText, middleware}) {
+    const groups = [
+      ['TopMembers', stats.top_posters],
+      ['TopAdmins', stats.top_admins],
+      ['TopInviters', stats.top_inviters]
+    ];
+    const sections = [];
+    for(const [titleKey, items] of groups) {
+      if(!Array.isArray(items) || !items.length) continue;
+      const section = createSection(i18n(titleKey).textContent, periodText);
+      const list = document.createElement('div');
+      list.className = 'statistics-top-list';
+      section.body.append(list);
+
+      const initialItems = items.slice(0, INITIAL_TOP_PEERS_LIMIT);
+      const restItems = items.slice(INITIAL_TOP_PEERS_LIMIT);
+      for(const item of initialItems) {
+        list.append(this.createTopPeerRow(item, middleware));
+      }
+
+      if(restItems.length) {
+        const moreBtn = MoreButton({
+          count: restItems.length,
+          callback: () => {
+            moreBtn.remove();
+            for(const item of restItems) {
+              list.append(this.createTopPeerRow(item, middleware));
+            }
+          }
+        });
+        section.body.append(moreBtn);
+      }
+      sections.push(section.container);
+    }
+    return sections;
+  }
+
   async loadStats({chatId, peerId, mid, storyId, isPoll, content}) {
+    this.cleanupRunResources();
     const middleware = this.middlewareHelper.get();
     content.replaceChildren();
     const loadingSection = createSection(i18n('StatisticOverview').textContent);
@@ -152,77 +398,267 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     loadingSection.body.append(status);
     content.append(loadingSection.container);
 
+    let timeoutId;
     try {
       const manager = this.managers.appStatisticsManager;
       const dark = themeController.isNight();
+      let statsMode = isPoll ? 'poll' : (storyId ? 'story' : (mid ? 'message' : 'broadcast'));
+
       const fetchPromise = (async() => {
         if(isPoll) {
           return manager.getPollStats({peerId, mid, dark});
         }
+        if(storyId) {
+          return manager.getStoryStats({peerId, storyId, dark});
+        }
+        if(mid) {
+          return manager.getMessageStats({peerId, mid, dark});
+        }
         const isBroadcast = await this.managers.appChatsManager.isBroadcast(chatId);
         if(!middleware()) return;
+        statsMode = isBroadcast ? 'broadcast' : 'megagroup';
+        this.setTitle(isBroadcast ? 'Statistics' : 'GroupStats.Title');
         return isBroadcast ?
-          manager.getBroadcastStats({peerId, storyId, mid, dark}) :
+          manager.getBroadcastStats({peerId, dark}) :
           manager.getMegagroupStats({peerId, dark});
       })();
-      const result = await Promise.race([
-        fetchPromise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('STATS_TIMEOUT')), STATS_TIMEOUT_MS))
-      ]);
+
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('STATS_TIMEOUT')), STATS_TIMEOUT_MS);
+      });
+      const result = await Promise.race([fetchPromise, timeoutPromise]);
+      clearTimeout(timeoutId);
       if(!middleware()) return;
+
       const stats = result?.stats || result || {};
+      const dcId = result?.dcId;
+      if(stats._ === 'stats.megagroupStats') {
+        statsMode = 'megagroup';
+      } else if(stats._ === 'stats.broadcastStats') {
+        statsMode = 'broadcast';
+      }
       content.replaceChildren();
 
-      const overviewSection = createSection(i18n('StatisticOverview').textContent, formatPeriod(stats.period));
-      const overview = document.createElement('div');
-      overview.className = 'statistics-overview';
-      if(isPoll) {
-        appendValue(overview, 'PollStats.Votes', stats.votes || stats.views);
-      } else {
-        appendValue(overview, stats.followers ? 'FollowersChartTitle' : 'MembersOverviewTitle', stats.followers || stats.members);
-        appendValue(overview, 'ViewsPerPost', stats.views_per_post || stats.views);
-        appendValue(overview, 'SharesPerPost', stats.shares_per_post || stats.public_shares);
-        appendValue(overview, 'ReactionsPerPost', stats.reactions_per_post || stats.reactions);
-        appendValue(overview, 'EnabledNotifications', stats.enabled_notifications);
-        appendValue(overview, 'ViewsPerStory', stats.views_per_story);
-        appendValue(overview, 'SharesPerStory', stats.shares_per_story);
-        appendValue(overview, 'ReactionsPerStory', stats.reactions_per_story);
-        appendValue(overview, 'MessagesOverview', stats.messages);
-        appendValue(overview, 'ViewingMembers', stats.viewers);
-        appendValue(overview, 'PostingMembers', stats.posters);
-      }
-      if(overview.childElementCount) {
+      const periodText = formatPeriod(stats.period);
+      const overviewMetrics = buildOverviewMetrics(stats, {isPoll});
+      if(overviewMetrics.length) {
+        const overviewSection = createSection(i18n('StatisticOverview').textContent, periodText);
+        const overview = document.createElement('div');
+        overview.className = 'statistics-overview';
+        for(const metric of overviewMetrics) {
+          appendOverviewMetric(overview, metric);
+        }
         overviewSection.body.append(overview);
         content.append(overviewSection.container);
       }
 
-      for(const [key, value] of Object.entries(stats)) {
-        if(!value || !value._?.includes('statsGraph')) continue;
-        const titleKey = GRAPH_TITLE_KEYS[key] || 'Statistics';
-        const graphSection = createSection(i18n(titleKey).textContent);
-        const detail = document.createElement('div');
-        detail.className = 'sidebar-left-section-caption statistics-chart';
-        detail.dataset.graph = key;
-        if(value._ === 'statsGraphError') {
-          detail.textContent = value.error || i18n('NoResult').textContent;
-        } else if(value._ === 'statsGraphAsync') {
-          detail.textContent = i18n('LoadingStats').textContent;
-        } else {
-          detail.textContent = i18n('StatisticOverview').textContent;
+      const mountedCharts = new Set();
+      const formatters = createChartDateFormatters(I18n);
+      let currentColors = buildThemeChartColors({isDark: themeController.isNight()});
+      const allLabel = I18n.format('Chart.Tooltip.All', true);
+      const zoomText = I18n.format('ZoomOut', true);
+
+      const onThemeChanged = () => {
+        const nextIsDark = themeController.isNight();
+        currentColors = buildThemeChartColors({isDark: nextIsDark});
+        for(const instance of mountedCharts) {
+          instance.updateTheme(nextIsDark, currentColors);
         }
-        graphSection.body.append(detail);
+      };
+      rootScope.addEventListener('theme_changed', onThemeChanged);
+      this._cleanupCallbacks.push(() => {
+        rootScope.removeEventListener('theme_changed', onThemeChanged);
+        for(const instance of mountedCharts) {
+          instance.destroy();
+        }
+        mountedCharts.clear();
+      });
+
+      const asyncQueue = createAsyncGraphQueue({concurrency: 2});
+      this._cleanupCallbacks.push(() => asyncQueue.cancel());
+
+      const pendingAsyncCards = new Map();
+      let intersectionObserver = null;
+      if(typeof IntersectionObserver !== 'undefined') {
+        intersectionObserver = new IntersectionObserver((entries) => {
+          for(const entry of entries) {
+            if(!entry.isIntersecting) continue;
+            const trigger = pendingAsyncCards.get(entry.target);
+            if(trigger) {
+              pendingAsyncCards.delete(entry.target);
+              intersectionObserver.unobserve(entry.target);
+              trigger(true);
+            }
+          }
+        }, {
+          root: this.scrollable.container,
+          rootMargin: '250px 0px'
+        });
+        this._cleanupCallbacks.push(() => {
+          intersectionObserver.disconnect();
+          pendingAsyncCards.clear();
+        });
+      }
+
+      const mountChartInto = async({chartHost, sectionContainer, statsGraph, titleText, percentage}) => {
+        const mounted = await mountStatisticsChart({
+          container: chartHost,
+          statsGraph,
+          title: titleText,
+          percentage,
+          dcId,
+          loadAsyncGraph: (token, x, graphDcId) => manager.loadAsyncGraph(token, x, graphDcId),
+          isDark: themeController.isNight(),
+          allLabel,
+          zoomText,
+          formatters,
+          colors: currentColors
+        });
+        if(!middleware()) {
+          mounted?.destroy();
+          return;
+        }
+        if(!mounted) {
+          if(isPoll) {
+            chartHost.replaceChildren();
+            const emptyMsg = document.createElement('div');
+            emptyMsg.className = 'sidebar-left-section-caption';
+            emptyMsg.textContent = i18n('PollStats.NoVotes').textContent;
+            chartHost.append(emptyMsg);
+          } else {
+            sectionContainer.remove();
+          }
+          return;
+        }
+        mountedCharts.add(mounted);
+      };
+
+      const graphEntries = getOrderedGraphEntries(stats, statsMode);
+      let asyncIndex = 0;
+
+      for(const {key, graph, titleKey, percentage} of graphEntries) {
+        if(graph._ === 'statsGraphError') {
+          if(isPoll) {
+            const titleText = i18n(titleKey).textContent;
+            const graphSection = createSection(titleText);
+            const detail = document.createElement('div');
+            detail.className = 'sidebar-left-section-caption statistics-chart';
+            detail.dataset.graph = key;
+            detail.textContent = isEmptyGraphError(graph) ?
+              i18n('PollStats.NoVotes').textContent :
+              errorText(graph);
+            graphSection.body.append(detail);
+            content.append(graphSection.container);
+          }
+          continue;
+        }
+
+        const titleText = i18n(titleKey).textContent;
+        const graphSection = createSection(titleText);
+        const chartHost = document.createElement('div');
+        chartHost.className = 'statistics-chart';
+        chartHost.dataset.graph = key;
+        graphSection.body.append(chartHost);
         content.append(graphSection.container);
+
+        if(graph._ === 'statsGraph') {
+          chartHost.append(createChartPlaceholder());
+          void mountChartInto({
+            chartHost,
+            sectionContainer: graphSection.container,
+            statsGraph: graph,
+            titleText,
+            percentage
+          }).catch(() => {
+            if(!middleware()) return;
+            graphSection.container.remove();
+          });
+        } else if(graph._ === 'statsGraphAsync') {
+          chartHost.append(createChartPlaceholder());
+          const loadThisAsyncGraph = (priority = false) => {
+            chartHost.replaceChildren(createChartPlaceholder());
+            void asyncQueue.enqueue(async() => {
+              if(!middleware()) return;
+              const resolved = await manager.loadAsyncGraph(graph.token, undefined, dcId);
+              if(!middleware()) return;
+              if(!resolved || resolved._ === 'statsGraphError') {
+                if(isPoll) {
+                  chartHost.replaceChildren();
+                  const msg = document.createElement('div');
+                  msg.className = 'sidebar-left-section-caption';
+                  msg.textContent = isEmptyGraphError(resolved) ?
+                    i18n('PollStats.NoVotes').textContent :
+                    errorText(resolved);
+                  chartHost.append(msg);
+                } else if(isEmptyGraphError(resolved) || resolved?._ === 'statsGraphError') {
+                  graphSection.container.remove();
+                }
+                return;
+              }
+              await mountChartInto({
+                chartHost,
+                sectionContainer: graphSection.container,
+                statsGraph: resolved,
+                titleText,
+                percentage
+              });
+            }, {priority}).catch((err) => {
+              if(!middleware()) return;
+              chartHost.replaceChildren();
+              const errBox = document.createElement('div');
+              errBox.className = 'statistics-chart-error';
+              const msg = document.createElement('div');
+              msg.className = 'sidebar-left-section-caption';
+              msg.textContent = errorText(err);
+              const retryBtn = document.createElement('button');
+              retryBtn.type = 'button';
+              retryBtn.className = 'btn-primary btn-transparent primary statistics-chart-retry';
+              retryBtn.textContent = i18n('Retry').textContent;
+              retryBtn.onclick = () => loadThisAsyncGraph(true);
+              errBox.append(msg, retryBtn);
+              chartHost.append(errBox);
+            });
+          };
+
+          const shouldEagerLoad = asyncIndex < INITIAL_EAGER_ASYNC_GRAPHS || !intersectionObserver;
+          asyncIndex++;
+          if(shouldEagerLoad) {
+            loadThisAsyncGraph(true);
+          } else {
+            pendingAsyncCards.set(graphSection.container, loadThisAsyncGraph);
+            intersectionObserver.observe(graphSection.container);
+          }
+        }
+      }
+
+      const recentPostsSection = this.renderRecentPostsSection({
+        peerId,
+        items: stats.recent_posts_interactions,
+        middleware
+      });
+      if(recentPostsSection) {
+        content.append(recentPostsSection);
+      }
+
+      const topPeersSections = this.renderTopPeersSections({
+        stats,
+        periodText,
+        middleware
+      });
+      for(const sectionEl of topPeersSections) {
+        content.append(sectionEl);
       }
 
       if(!content.childElementCount) {
         const emptySection = createSection(i18n('Statistics').textContent);
         const empty = document.createElement('div');
         empty.className = 'sidebar-left-section-caption';
-        empty.textContent = i18n('NoResult').textContent;
+        empty.textContent = i18n(isPoll ? 'PollStats.NoVotes' : 'NoResult').textContent;
         emptySection.body.append(empty);
         content.append(emptySection.container);
       }
     } catch(error) {
+      clearTimeout(timeoutId);
       if(!middleware()) return;
       status.textContent = errorText(error);
       const retryBtn = document.createElement('button');
