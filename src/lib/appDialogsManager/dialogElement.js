@@ -285,7 +285,7 @@ export class DialogElement extends Row {
     createBadgeEl(
       this.dom,
       'mentionsBadge',
-      `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`,
+      `dialog-subtitle-badge badge badge-${BADGE_SIZE} mention mention-badge dialog-subtitle-badge-mention`,
       this.dom.subtitleEl,
       (badge) => setBadgeContent(badge, '@')
     );
@@ -295,7 +295,7 @@ export class DialogElement extends Row {
     createBadgeEl(
       this.dom,
       'reactionsBadge',
-      `dialog-subtitle-badge badge identity-circle badge-${BADGE_SIZE} reaction-badge dialog-subtitle-badge-reaction`,
+      `dialog-subtitle-badge badge badge-icon badge-${BADGE_SIZE} reaction-badge dialog-subtitle-badge-reaction`,
       this.dom.subtitleEl,
       (badge) => badge.append(Icon('reactions_filled'))
     );

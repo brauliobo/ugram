@@ -259,6 +259,9 @@ ul.chatlist {
         .dialog-recent-topics-separator,
         .row-title,
         .dialog-subtitle-badge-pinned,
+        .dialog-subtitle-badge-reaction,
+        .dialog-subtitle-badge-mention,
+        .mention,
         //.user-title:after,
         .user-title,
         .message-status,
@@ -315,13 +318,18 @@ ul.chatlist {
           border-color: var(--primary-active-bg);
         }
 
-        .badge.unread,
-        .mention,
-        .dialog-subtitle-badge-reaction,
+        .badge.unread:not(.mention),
         .dialog-subtitle-badge-pollvote,
         .dialog-subtitle-badge-bot-app {
           background-color: var(--on-primary-active-color) !important;
           color: var(--primary-active-bg);
+        }
+
+        .mention,
+        .dialog-subtitle-badge-reaction,
+        .dialog-subtitle-badge-mention {
+          background-color: transparent !important;
+          color: var(--on-primary-active-color) !important;
         }
 
         // * its focus ring goes around it, on the accent of the row
@@ -457,25 +465,27 @@ ul.chatlist {
 
   .mention {
     padding: 0;
-    background-color: var(--primary-active-bg) !important;
-    color: var(--on-primary-active-color);
+    border: none;
+    border-radius: 0;
+    background-color: transparent !important;
+    color: var(--primary-color);
   }
 
   .mention-badge {
     margin-inline-end: calc(var(--ds-space-0-5) * -1);
   }
 
-  .unread,
+  .unread:not(.mention),
   .dialog-subtitle-badge-pollvote,
-  .is-muted.backwards .unread,
+  .is-muted.backwards .unread:not(.mention),
   .is-muted.backwards .dialog-subtitle-badge-pollvote {
     background-color: var(--primary-active-bg);
     color: var(--on-primary-active-color);
   }
 
-  .is-muted .unread,
+  .is-muted .unread:not(.mention),
   .is-muted .dialog-subtitle-badge-pollvote,
-  .no-unmuted-topic .unread,
+  .no-unmuted-topic .unread:not(.mention),
   .no-unmuted-topic .dialog-subtitle-badge-pollvote {
     background-color: var(--secondary-color);
   }
@@ -645,12 +655,23 @@ ul.chatlist {
       }
 
       &-reaction {
-        background-color: var(--danger-active-bg) !important;
-        color: var(--on-primary-active-color);
+        --size: var(--ds-space-5);
+        font-size: var(--ds-space-4-5);
+        border: none;
+        border-radius: 0;
+        background-color: transparent !important;
+        color: var(--danger-color);
         order: 1;
       }
 
       &-mention {
+        --size: var(--ds-space-5);
+        font-size: var(--ds-text-lg);
+        font-weight: var(--ds-weight-bold);
+        border: none;
+        border-radius: 0;
+        background-color: transparent !important;
+        color: var(--primary-color);
         order: 2;
       }
 
