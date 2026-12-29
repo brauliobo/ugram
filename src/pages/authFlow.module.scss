@@ -47,7 +47,7 @@ $corner-button-size: 2.5rem;
   top: $corner-button-inset;
   z-index: 100;
   background-color: var(--message-highlighting-color);
-  color: #fff;
+  color: var(--ds-color-white);
 
   @include hover-global() {
     background-color: rgba(var(--message-highlighting-color-rgb), calc(var(--message-highlighting-alpha) + .24)) !important;

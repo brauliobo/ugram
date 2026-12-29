@@ -82,8 +82,8 @@
 
 .toast {
   padding: var(--ds-space-2) var(--ds-space-4);
-  background-color: rgba(0, 0, 0, .66);
-  color: #fff;
+  background-color: var(--ds-black-65);
+  color: var(--ds-color-white);
   font-size: var(--ds-text-xl);
   border-radius: $border-radius-medium;
   max-width: string.unquote('min(var(--ds-size-480), calc(100vw - var(--ds-space-8)))');
@@ -105,7 +105,7 @@
   }
 
   a {
-    color: #60a5e9!important;
+    color: var(--ds-color-blue-viewer)!important;
     cursor: pointer;
   }
 }
@@ -164,7 +164,7 @@ b {
     left: 50%;
     transform: translateY(-50%) translateX(-50%);
     z-index: 2;
-    color: #fff;
+    color: var(--ds-color-white);
   }
 
   .avatar-placeholder {

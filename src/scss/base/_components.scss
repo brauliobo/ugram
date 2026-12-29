@@ -127,8 +127,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: #fff;
-      background-color: rgba(0, 0, 0, .6);
+      color: var(--ds-color-white);
+      background-color: var(--ds-black-60);
       padding: var(--ds-space-2) var(--ds-space-3);
       border-radius: var(--ds-radius-pill);
       display: flex;
@@ -300,19 +300,19 @@
   background: linear-gradient(180deg, var(--gradient-colors));
 
   &-public {
-    --gradient-colors: #50ABFF, #007AFF;
+    --gradient-colors: var(--ds-color-sky-600), var(--ds-color-blue-ios);
   }
 
   &-close {
-    --gradient-colors: #88D93A, #30B73B;
+    --gradient-colors: var(--ds-color-green-lime), var(--ds-color-green-story);
   }
 
   &-selected {
-    --gradient-colors: #FFB743, #F69A36;
+    --gradient-colors: var(--ds-star-amber-soft), var(--ds-star-orange-soft);
   }
 
   &-contacts {
-    --gradient-colors: #C36EFF, #8B60FA;
+    --gradient-colors: var(--ds-premium-orchid-bright), var(--ds-premium-purple);
   }
 }
 

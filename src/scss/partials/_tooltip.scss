@@ -5,7 +5,7 @@
   padding: var(--ds-space-2) var(--ds-space-4);
   font-size: var(--type-secondary-size);
   line-height: calc(var(--type-secondary-size) + var(--ds-space-1-25));
-  color: #fff;
+  color: var(--ds-color-white);
   z-index: 5;
   word-break: break-word;
   // transform: scale(1);
@@ -27,7 +27,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    box-shadow: 0px var(--ds-space-0-5) var(--ds-space-4) 0px rgba(0, 0, 0, 0.23);
+    box-shadow: 0px var(--ds-space-0-5) var(--ds-space-4) 0px var(--ds-black-22);
     border-radius: var(--ds-radius-lg-xl);
     z-index: -1;
   }
@@ -35,12 +35,12 @@
   &-background,
   &-notch {
     backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
-    background-color: rgba(29, 29, 29, .74);
+    background-color: var(--ds-tooltip-bg-dark);
   }
 
   .night &-lighter &-background,
   .night &-lighter &-notch {
-    background-color: rgba(45, 45, 45, .74);
+    background-color: var(--ds-tooltip-bg-night);
   }
 
   &-part {

@@ -15,8 +15,8 @@
   font-weight: 600;
   line-height: 1;
 
-  color: white;
-  background: linear-gradient(to right, #ffcd3a, #ffaa00);
+  color: var(--ds-color-white);
+  background: linear-gradient(to right, var(--ds-star-gold), var(--ds-star-amber));
 
   pointer-events: none;
 

@@ -7,7 +7,7 @@
   align-items: center;
   position: relative;
   --limit-progress: 50%;
-  --limit-background: linear-gradient(84.4deg, #6C93FF -4.85%, #976FFF 51.72%, #DF69D1 110.7%);
+  --limit-background: linear-gradient(84.4deg, var(--ds-premium-blue) -4.85%, var(--ds-premium-violet) 51.72%, var(--ds-premium-pink) 110.7%);
   --limit-height: var(--ds-space-8);
   --hint-background: var(--limit-background);
   --hint-height: var(--ds-space-8);
@@ -47,17 +47,17 @@
     inset: 0;
     mask-image: linear-gradient(
       to right,
-      rgb(0, 0, 0) var(--limit-progress),
-      rgba(0, 0, 0, 0) calc(var(--limit-progress) + 0.01%)
+      var(--ds-color-black) var(--limit-progress),
+      transparent calc(var(--limit-progress) + 0.01%)
     );
-    color: #fff;
+    color: var(--ds-color-white);
     background: var(--limit-background);
 
     .reverse & {
       mask-image: linear-gradient(
         to left,
-        rgb(0, 0, 0) var(--limit-progress),
-        rgba(0, 0, 0, 0) calc(var(--limit-progress) + 0.01%)
+        var(--ds-color-black) var(--limit-progress),
+        transparent calc(var(--limit-progress) + 0.01%)
       );
     }
   }
@@ -80,9 +80,9 @@
     overflow: hidden;
     
     &:after {
-      background-color: #fff;
+      background-color: var(--ds-color-white);
       inset-inline-end: var(--ds-space-3-5);
-      box-shadow: 0px var(--ds-space-px) var(--ds-space-0-5) 0px rgba(0, 0, 0, .1);
+      box-shadow: 0px var(--ds-space-px) var(--ds-space-0-5) 0px var(--ds-black-10);
       z-index: 2;
     }
   }
@@ -91,7 +91,7 @@
 .hint {
   height: var(--hint-height);
   border-radius: var(--ds-radius-pill);
-  color: #fff;
+  color: var(--ds-color-white);
   display: flex;
   align-items: center;
   justify-content: center;

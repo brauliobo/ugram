@@ -10,24 +10,24 @@
   overflow: hidden;
 
   border-radius: var(--ds-radius-md);
-  color: white;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-md);
   font-weight: 500;
   text-transform: uppercase;
 
   &.added {
-    background-color: rgba(40, 167, 69, 0.7);
+    background-color: var(--ds-diff-add-70);
 
     &:hover {
-      background-color: rgba(40, 167, 69, 1);
+      background-color: var(--ds-diff-add);
     }
   }
 
   &.removed {
-    background-color: rgba(220, 53, 69, 0.7);
+    background-color: var(--ds-diff-del-70);
 
     &:hover {
-      background-color: rgba(220, 53, 69, 1);
+      background-color: var(--ds-diff-del);
     }
   }
 }

@@ -46,7 +46,7 @@
           overflow: hidden;
     
           &.empty {
-            color: #fff;
+            color: var(--ds-color-white);
             text-transform: uppercase;
             font-size: var(--ds-text-4xl);
             background-color: var(--primary-color);

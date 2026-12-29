@@ -32,7 +32,7 @@
 
   border-radius: var(--ds-radius-2xs);
 
-  color: white;
+  color: var(--ds-color-white);
   // background-color: #e0e3e5;
   background-color: hsl(from var(--secondary-color) h s calc(l + 8));
 
@@ -93,11 +93,11 @@
   justify-content: center;
   align-items: center;
 
-  --border-color: #efefef;
+  --border-color: var(--ds-color-gray-100);
   border: var(--ds-border);
   border-radius: var(--ds-radius-md);
 
-  box-shadow: inset 0 0 var(--ds-space-px) rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 0 var(--ds-space-px) var(--ds-black-15);
 
   font-size: var(--ds-text-xl);
   font-weight: 600;

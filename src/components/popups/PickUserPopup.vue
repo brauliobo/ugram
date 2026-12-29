@@ -526,10 +526,10 @@ onBeforeUnmount(() => {
     place-items: center;
     width: var(--ds-space-5-5);
     height: var(--ds-space-5-5);
-    border: var(--ds-border-width-medium) solid var(--surface-color, #202124);
+    border: var(--ds-border-width-medium) solid var(--surface-color, var(--ds-color-gray-925));
     border-radius: 50%;
     background: var(--primary-color);
-    color: #fff;
+    color: var(--ds-color-white);
     font-size: var(--ds-text-xs);
   }
 

@@ -35,7 +35,7 @@
     top: var(--ds-space-1-5);
     left: var(--ds-space-3);
     font-size: var(--ds-text-2xl);
-    color: white;
+    color: var(--ds-color-white);
   }
   &__pin-count {
     position: absolute;
@@ -43,7 +43,7 @@
     right: var(--ds-space-3);
     font-size: var(--ds-text-xl);
     line-height: var(--ds-leading-relaxed);
-    color: white;
+    color: var(--ds-color-white);
     font-weight: 500;
     opacity: 0;
     transform: translateY(100%);
@@ -74,8 +74,8 @@
   &__bar-right {
     flex: 1;
     padding: var(--ds-space-1-5) var(--ds-space-3);
-    color: white;
-    background: linear-gradient(84.4deg, #6C93FF -4.85%, #976FFF 51.72%, #DF69D1 110.7%);
+    color: var(--ds-color-white);
+    background: linear-gradient(84.4deg, var(--ds-premium-blue) -4.85%, var(--ds-premium-violet) 51.72%, var(--ds-premium-pink) 110.7%);
     border-top-right-radius: var(--radius);
     border-bottom-right-radius: var(--radius);
 

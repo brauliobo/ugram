@@ -12,10 +12,10 @@
     background-color: hsl(from var(--surface-color) h s calc(l + 5));
   }
 
-  border: var(--ds-border-width-hairline) solid rgba(0, 0, 0, 0.075);
+  border: var(--ds-border-width-hairline) solid var(--ds-black-08);
 
   :global(.night) & {
-    border-color: rgba(255, 255, 255, 0.025);
+    border-color: var(--ds-white-03);
   }
 }
 
@@ -73,11 +73,11 @@
     }
 
     &:hover &ClickArea {
-      background-color: rgba(0, 0, 0, 0.075);
+      background-color: var(--ds-black-08);
     }
 
     :global(.night) &:hover &ClickArea {
-      background-color: rgba(255, 255, 255, 0.12);
+      background-color: var(--ds-white-12);
     }
   }
 }

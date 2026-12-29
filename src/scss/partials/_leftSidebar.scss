@@ -534,7 +534,7 @@
 
   z-index: 3;
 
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: var(--ds-black-30);
   transition: opacity var(--ds-duration-xl);
 
   @include respond-to(no-floating-left-sidebar) {

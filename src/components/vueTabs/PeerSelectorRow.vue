@@ -139,7 +139,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 [aria-checked="true"] .peer-selector-check {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .peer-selector-more {
@@ -151,7 +151,7 @@ div.peer-selector-row-wrap(@keydown.esc="menuOpen = false")
 .peer-selector-actions {
   background: var(--surface-color);
   border-radius: var(--ds-radius-md-lg);
-  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) #0003;
+  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) var(--ds-black-20);
   display: grid;
   inset-inline-end: var(--ds-space-2);
   min-width: var(--ds-size-160);

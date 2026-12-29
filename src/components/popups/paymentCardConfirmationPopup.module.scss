@@ -49,7 +49,7 @@
   width: 100%;
   min-height: var(--ds-space-12);
   padding: var(--ds-space-3) var(--ds-space-4);
-  border: var(--ds-border-width-hairline) solid var(--border-color, rgba(127, 127, 127, .35));
+  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-35));
   border-radius: var(--ds-radius-lg);
   background: var(--secondary-bg-color);
   color: var(--text-color);
@@ -64,7 +64,7 @@
 
 .error {
   margin: 0;
-  color: var(--danger-color, #e04f5f);
+  color: var(--danger-color, var(--ds-color-red-soft));
 }
 
 .form button {

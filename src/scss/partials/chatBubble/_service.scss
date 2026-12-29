@@ -54,7 +54,7 @@
 
 .bubble.service, .bubble.has-fake-service {
   .service-msg {
-    color: #fff;
+    color: var(--ds-color-white);
     //background-color: rgba(0, 0, 0, .24);
     background-color: var(--message-highlighting-color);
     font-size: var(--messages-service-text-size);
@@ -81,7 +81,7 @@
     }
 
     a {
-      color: #fff;
+      color: var(--ds-color-white);
     }
 
     a,

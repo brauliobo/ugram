@@ -1,7 +1,7 @@
 .avatar-like {
   --size: var(--ds-space-13-5);
   --multiplier: 1;
-  color: #fff !important;
+  color: var(--ds-color-white) !important;
   width: var(--size);
   height: var(--size);
   line-height: var(--size) !important;
@@ -57,13 +57,13 @@
   }
 
   &[data-color="premium"] {
-    --color-bottom: #db5c9d;
-    --color-top: #a767ff;
+    --color-bottom: var(--ds-premium-rose);
+    --color-top: var(--ds-premium-violet-bright);
   }
 
   &[data-color="stars"] {
-    --color-bottom: #FFAA00;
-    --color-top: #FFCD3A;
+    --color-bottom: var(--ds-star-amber);
+    --color-top: var(--ds-star-gold);
   }
 }
 
@@ -253,7 +253,7 @@
     align-items: center;
     justify-content: center;
 
-    background-color: rgba(0, 0, 0, 0.75);
+    background-color: var(--ds-black-75);
 
     &__background {
       position: absolute;

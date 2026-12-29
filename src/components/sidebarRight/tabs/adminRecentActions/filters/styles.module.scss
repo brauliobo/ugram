@@ -18,10 +18,10 @@
   /* height: 340px; */
   max-height: 100%;
 
-  --backdrop-color: rgba(0, 0, 0, 0.15);
+  --backdrop-color: var(--ds-black-15);
 
   :global(.night) & {
-    --backdrop-color: rgba(0, 0, 0, 0.35);
+    --backdrop-color: var(--ds-black-35);
   }
 
   &Backdrop {

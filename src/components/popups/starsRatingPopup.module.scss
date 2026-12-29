@@ -35,7 +35,7 @@
 .progressTo {
   position: relative;
   z-index: 1;
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .progressValue {
@@ -141,7 +141,7 @@
   padding: var(--ds-space-0-5) var(--ds-space-1);
   border-radius: var(--ds-radius-xs);
   background: var(--secondary-text-color);
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-xs);
   text-transform: uppercase;
 }

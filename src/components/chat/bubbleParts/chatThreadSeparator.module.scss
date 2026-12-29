@@ -18,7 +18,7 @@ $round-border-radius: var(--ds-radius-pill);
   line-height: calc(var(--messages-service-text-size) + var(--ds-space-1-25));
   border-radius: $round-border-radius;
 
-  color: white;
+  color: var(--ds-color-white);
   font-weight: var(--font-weight-bold);
   background-color: var(--message-highlighting-color);
 

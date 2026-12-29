@@ -46,7 +46,7 @@
 }
 
 .anonymous {
-  background: linear-gradient(180deg, #6ED2FF 1.72%, #34A4FC 94.83%);
+  background: linear-gradient(180deg, var(--ds-color-sky-400) 1.72%, var(--ds-color-blue-bright) 94.83%);
   border-radius: 50%;
   width: var(--ds-space-5-5);
   height: var(--ds-space-5-5);

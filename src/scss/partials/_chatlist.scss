@@ -824,7 +824,7 @@ ul.chatlist {
       &-play {
         position: absolute;
         z-index: 1;
-        color: #fff;
+        color: var(--ds-color-white);
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);

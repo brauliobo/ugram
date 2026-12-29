@@ -22,7 +22,7 @@
     text-align: center;
 
     html.is-safari & {
-      -webkit-mask-image: -webkit-radial-gradient(circle, white 100%, black 100%); // fix safari overflow
+      -webkit-mask-image: -webkit-radial-gradient(circle, var(--ds-color-white) 100%, var(--ds-color-black) 100%); // fix safari overflow
     }
 
     &-text {
@@ -58,8 +58,8 @@
       border-bottom-left-radius: var(--ds-radius-xs);
       border-style: solid;
       border-width: calc(var(--size) / 2);
-      border-left-color: rgba(0, 0, 0, .25);
-      border-bottom-color: rgba(0, 0, 0, .25);
+      border-left-color: var(--ds-black-25);
+      border-bottom-color: var(--ds-black-25);
       border-top-color: var(--message-background-color);
       border-right-color: var(--message-background-color);
 
@@ -113,19 +113,19 @@
   }
 
   &.ext-zip {
-    --background-color: #FB8C00;
+    --background-color: var(--ds-star-orange-vivid);
   }
 
   &.ext-pdf {
-    --background-color: #DF3F40;
+    --background-color: var(--ds-color-red-doc);
   }
 
   &.ext-apk {
-    --background-color: #43A047;
+    --background-color: var(--ds-color-green-doc);
   }
 
   &.document-with-thumb {
-    --background-color: #fff;
+    --background-color: var(--ds-color-white);
 
     .document-ico {
       &:after {
@@ -134,7 +134,7 @@
     }
 
     .document-download {
-      background-color: rgba(0, 0, 0, .2);
+      background-color: var(--ds-black-20);
       border-radius: $border-radius;
     }
 
@@ -144,7 +144,7 @@
 
     .preloader-container:not(.manual) {
       .preloader-circular {
-        background-color: rgba(0, 0, 0, .3) !important;
+        background-color: var(--ds-black-30) !important;
       }
     }
   }
@@ -212,7 +212,7 @@
     margin-inline-start: calc((var(--padding-left) - var(--padding)) * -1);
     width: var(--icon-size);
     height: var(--icon-size);
-    color: #fff;
+    color: var(--ds-color-white);
   }
 
   &-download {

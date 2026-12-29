@@ -220,7 +220,7 @@
       // justify-content: center;
       margin-inline-start: var(--commands-margin-left);
       cursor: pointer;
-      color: #fff;
+      color: var(--ds-color-white);
       font-weight: var(--font-weight-bold);
 
       @include hover() {
@@ -255,7 +255,7 @@
       }
 
       .animated-menu-close-icon {
-        --color: #fff;
+        --color: var(--ds-color-white);
       }
     }
 
@@ -291,7 +291,7 @@
         height: inherit;
         background-color: var(--primary-color);
         font-size: var(--ds-text-2xl);
-        color: #fff;
+        color: var(--ds-color-white);
         border-radius: 50%;
         display: flex;
         align-items: center;

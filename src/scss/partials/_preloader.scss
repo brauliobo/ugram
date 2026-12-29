@@ -23,7 +23,7 @@ $transition: .2s ease-in-out;
     stroke-dashoffset: 0;
     //animation: dash 1.5s ease-in-out infinite/* , color 6s ease-in-out infinite */;
     stroke-linecap: round;
-    stroke: white;
+    stroke: var(--ds-color-white);
     stroke-width: 3;
   }
 
@@ -96,7 +96,7 @@ $transition: .2s ease-in-out;
 }
 
 .preloader-container {
-  --color: #fff;
+  --color: var(--ds-color-white);
 
   .you-spin-me-round {
     width: 100%;
@@ -105,7 +105,7 @@ $transition: .2s ease-in-out;
 
   .preloader-circular {
     animation: none;
-    background-color: rgba(0, 0, 0, .3);
+    background-color: var(--ds-black-30);
     border-radius: 50%;
     width: 100%;
     height: 100%;

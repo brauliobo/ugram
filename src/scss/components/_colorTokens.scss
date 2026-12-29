@@ -1,0 +1,276 @@
+// Canonical Color Token Palette for Ugram
+// Single source of truth for primitive neutrals, alpha scrims/tints,
+// dark surfaces, media/story viewer chrome, premium/boost gradients,
+// stars/amber, status greens/reds/blues, chart colors, and hue wheel stops.
+
+:root {
+  // Pure primitives
+  --ds-color-white: #ffffff;
+  --ds-color-white-rgb: 255, 255, 255;
+  --ds-color-black: #000000;
+  --ds-color-black-rgb: 0, 0, 0;
+
+  // Black alpha scrims
+  --ds-black-05: rgba(0, 0, 0, .05);
+  --ds-black-06: rgba(0, 0, 0, .06);
+  --ds-black-08: rgba(0, 0, 0, .08);
+  --ds-black-10: rgba(0, 0, 0, .1);
+  --ds-black-12: rgba(0, 0, 0, .12);
+  --ds-black-14: rgba(0, 0, 0, .14);
+  --ds-black-15: rgba(0, 0, 0, .15);
+  --ds-black-16: rgba(0, 0, 0, .16);
+  --ds-black-18: rgba(0, 0, 0, .18);
+  --ds-black-20: rgba(0, 0, 0, .2);
+  --ds-black-22: rgba(0, 0, 0, .22);
+  --ds-black-24: rgba(0, 0, 0, .24);
+  --ds-black-25: rgba(0, 0, 0, .25);
+  --ds-black-28: rgba(0, 0, 0, .28);
+  --ds-black-30: rgba(0, 0, 0, .3);
+  --ds-black-32: rgba(0, 0, 0, .32);
+  --ds-black-35: rgba(0, 0, 0, .35);
+  --ds-black-38: rgba(0, 0, 0, .38);
+  --ds-black-40: rgba(0, 0, 0, .4);
+  --ds-black-45: rgba(0, 0, 0, .45);
+  --ds-black-48: rgba(0, 0, 0, .48);
+  --ds-black-50: rgba(0, 0, 0, .5);
+  --ds-black-55: rgba(0, 0, 0, .55);
+  --ds-black-60: rgba(0, 0, 0, .6);
+  --ds-black-65: rgba(0, 0, 0, .65);
+  --ds-black-70: rgba(0, 0, 0, .7);
+  --ds-black-72: rgba(0, 0, 0, .72);
+  --ds-black-74: rgba(0, 0, 0, .74);
+  --ds-black-75: rgba(0, 0, 0, .75);
+  --ds-black-80: rgba(0, 0, 0, .8);
+  --ds-black-88: rgba(0, 0, 0, .88);
+  --ds-black-90: rgba(0, 0, 0, .9);
+  --ds-black-95: rgba(0, 0, 0, .95);
+
+  // White alpha tints
+  --ds-white-03: rgba(255, 255, 255, .025);
+  --ds-white-04: rgba(255, 255, 255, .04);
+  --ds-white-05: rgba(255, 255, 255, .05);
+  --ds-white-06: rgba(255, 255, 255, .06);
+  --ds-white-08: rgba(255, 255, 255, .08);
+  --ds-white-10: rgba(255, 255, 255, .1);
+  --ds-white-12: rgba(255, 255, 255, .12);
+  --ds-white-14: rgba(255, 255, 255, .14);
+  --ds-white-15: rgba(255, 255, 255, .15);
+  --ds-white-16: rgba(255, 255, 255, .16);
+  --ds-white-18: rgba(255, 255, 255, .18);
+  --ds-white-20: rgba(255, 255, 255, .2);
+  --ds-white-24: rgba(255, 255, 255, .24);
+  --ds-white-30: rgba(255, 255, 255, .3);
+  --ds-white-38: rgba(255, 255, 255, .38);
+  --ds-white-40: rgba(255, 255, 255, .4);
+  --ds-white-50: rgba(255, 255, 255, .5);
+  --ds-white-60: rgba(255, 255, 255, .6);
+  --ds-white-68: rgba(255, 255, 255, .68);
+  --ds-white-70: rgba(255, 255, 255, .7);
+  --ds-white-75: rgba(255, 255, 255, .75);
+  --ds-white-78: rgba(255, 255, 255, .78);
+  --ds-white-80: rgba(255, 255, 255, .8);
+  --ds-white-90: rgba(255, 255, 255, .9);
+  --ds-white-95: rgba(255, 255, 255, .95);
+
+  // Neutral gray scale & translucent grays
+  --ds-color-gray-50: #f1f3f4;
+  --ds-color-gray-100: #efefef;
+  --ds-color-gray-200: #d2d5d7;
+  --ds-color-gray-300: #aaaaaa;
+  --ds-color-gray-350: #a3adb6;
+  --ds-color-gray-400: #9ba0a5;
+  --ds-color-gray-450: #8d969c;
+  --ds-color-gray-500: #808080;
+  --ds-color-gray-550: #717579;
+  --ds-color-gray-600: #707579;
+  --ds-color-gray-700: #3e3f3f;
+  --ds-color-gray-750: #333333;
+  --ds-color-gray-800: #2f2f2f;
+  --ds-color-gray-825: #2b2b2b;
+  --ds-color-gray-850: #262626;
+  --ds-color-gray-900: #212121;
+  --ds-color-gray-925: #202124;
+  --ds-color-gray-950: #111111;
+
+  --ds-gray-12: rgba(127, 127, 127, .12);
+  --ds-gray-14: rgba(127, 127, 127, .14);
+  --ds-gray-18: rgba(127, 127, 127, .18);
+  --ds-gray-35: rgba(127, 127, 127, .35);
+  --ds-muted-20: rgba(112, 117, 121, .2);
+  --ds-muted-30: rgba(112, 117, 121, .3);
+  --ds-muted-40: rgba(155, 160, 165, .4);
+
+  // Dark surfaces, tooltips, media/story viewer & profile chrome
+  --ds-surface-dark-00: rgba(33, 33, 33, 0);
+  --ds-surface-dark-65: rgba(33, 33, 33, .65);
+  --ds-tooltip-bg-dark: rgba(29, 29, 29, .74);
+  --ds-tooltip-bg-night: rgba(45, 45, 45, .74);
+  --ds-scrim-slate-14: rgba(16, 35, 47, .14);
+  --ds-scrim-slate-15: rgba(16, 35, 47, .15);
+
+  --ds-viewer-bg-deepest: #070b10;
+  --ds-viewer-bg-call: #0b1118;
+  --ds-viewer-bg: #0b1119;
+  --ds-viewer-backdrop: rgb(4 9 15 / 92%);
+  --ds-viewer-surface: #172331;
+  --ds-viewer-surface-alt: #17212b;
+  --ds-viewer-surface-call: #18222d;
+  --ds-viewer-surface-card: #1d2b38;
+  --ds-viewer-surface-panel: #1f2937;
+  --ds-viewer-surface-elevated: #1f2d3a;
+  --ds-viewer-surface-hover: #263747;
+  --ds-viewer-surface-border: #2c4057;
+  --ds-viewer-control-bg: rgb(35 48 63 / 88%);
+  --ds-viewer-border-subtle: rgb(183 197 213 / 16%);
+  --ds-viewer-text-primary: #c5d0dc;
+  --ds-viewer-text-secondary: #b7c5d5;
+  --ds-viewer-text-muted: #a6b5c7;
+  --ds-viewer-text-subtle: #939fa9;
+  --ds-viewer-text-dim: #8fa4bb;
+  --ds-viewer-text-faint: #8d99a8;
+  --ds-viewer-text-slate: #8599aa;
+  --ds-viewer-text-slate-dark: #536981;
+  --ds-profile-surface-90: rgba(23, 37, 50, .9);
+  --ds-profile-surface-86: rgba(31, 44, 56, .86);
+
+  // Chart palette
+  --ds-chart-surface-dark: #242e3e;
+  --ds-chart-muted: #767c85;
+  --ds-chart-blue: #108be3;
+  --ds-chart-blue-light: #48aaf0;
+  --ds-chart-danger: #e53e3e;
+
+  // Premium, boost & violet/magenta palette
+  --ds-premium-indigo-deep: #202a58;
+  --ds-premium-violet-deep: #30215b;
+  --ds-premium-indigo: #485ac2;
+  --ds-premium-purple-dark: #4b2b83;
+  --ds-premium-blue: #6c93ff;
+  --ds-premium-indigo-bright: #766ee9;
+  --ds-premium-accent: #8774e1;
+  --ds-premium-purple: #8b60fa;
+  --ds-premium-violet-mid: #8f77ff;
+  --ds-premium-violet-soft: #9377ff;
+  --ds-premium-violet: #976fff;
+  --ds-premium-violet-bright: #a767ff;
+  --ds-premium-lavender: #a78bfa;
+  --ds-premium-orchid: #ac64f3;
+  --ds-premium-orchid-bright: #c36eff;
+  --ds-premium-lavender-light: #c4b5fd;
+  --ds-premium-magenta-light: #c564f3;
+  --ds-premium-rose: #db5c9d;
+  --ds-premium-magenta: #df44b8;
+  --ds-premium-pink: #df69d1;
+  --ds-premium-pink-bright: #e46ace;
+  --ds-violet-24: rgb(139 92 246 / 24%);
+  --ds-violet-25: rgb(139 92 246 / 25%);
+
+  // Stars, gold & amber palette
+  --ds-star-cream: #fff6e3;
+  --ds-star-yellow-pale: #ffe390;
+  --ds-star-yellow: #fed85a;
+  --ds-star-gold-pale: #ffd764;
+  --ds-star-gold-soft: #ffd55d;
+  --ds-star-gold: #ffcd3a;
+  --ds-star-gold-warm: #ffbf3e;
+  --ds-star-gold-bright: #ffbc2e;
+  --ds-star-amber-soft: #ffb743;
+  --ds-star-amber: #ffaa00;
+  --ds-star-amber-mid: #fab624;
+  --ds-star-orange-soft: #f69a36;
+  --ds-star-yellow-video: #f0db56;
+  --ds-star-orange-vivid: #fb8c00;
+  --ds-star-amber-deep: #ed9e00;
+  --ds-star-orange-deep: #ea8a01;
+  --ds-star-orange-burnt: #e98111;
+  --ds-star-orange-warm: #e88011;
+  --ds-star-orange-dark: #e78510;
+  --ds-star-amber-dark: #e58e0d;
+  --ds-star-bronze: #d08a31;
+  --ds-gold-20: rgba(255, 188, 46, .2);
+  --ds-gold-31: #ffbb2d50;
+  --ds-amber-20: rgba(208, 138, 49, .2);
+  --ds-amber-20-soft: #ffbb2d33;
+
+  // Blues, cyans & call/media accents
+  --ds-color-teal-deep: #154e5b;
+  --ds-color-teal-dark: #1b5560;
+  --ds-color-teal-mid: #1f6c75;
+  --ds-color-navy-card: #273957;
+  --ds-color-cyan-dark: #00a3b4;
+  --ds-color-cyan: #00b1c0;
+  --ds-color-cyan-bright: #2bceff;
+  --ds-color-sky-300: #8edeff;
+  --ds-color-sky-400: #6ed2ff;
+  --ds-color-sky-500: #5caffa;
+  --ds-color-sky-550: #53b7f5;
+  --ds-color-sky-600: #50abff;
+  --ds-color-blue-ios: #007aff;
+  --ds-color-blue-call: #0976e3;
+  --ds-color-blue-royal: #3851eb;
+  --ds-color-blue-vivid: #3478f6;
+  --ds-color-blue-bright: #34a4fc;
+  --ds-color-blue-story: #3da1fd;
+  --ds-color-blue-deep: #408acf;
+  --ds-color-blue-tg: #40a7e3;
+  --ds-color-blue-rtmp: #4588e3;
+  --ds-color-blue-light: #4eabf8;
+  --ds-color-blue-admin: #57a4fe;
+  --ds-color-blue-steel: #5983c0;
+  --ds-color-blue-viewer: #60a5e9;
+  --ds-color-blue-soft: #60a5fa;
+  --ds-sky-08: rgba(142, 222, 255, .075);
+
+  // Status greens (success, unmuted, online, stories, diff add)
+  --ds-color-green-deep: #26962f;
+  --ds-color-green-story: #30b73b;
+  --ds-color-green-unread: #34c76f;
+  --ds-color-green-pay: #3ba748;
+  --ds-color-green-pay-rgb: 84, 190, 97;
+  --ds-color-green-doc: #43a047;
+  --ds-color-green-gift: #4ab221;
+  --ds-color-green-mic-hover: #4d9f4c;
+  --ds-color-green-verified: #4fae4e;
+  --ds-color-green-call: #52ce5d;
+  --ds-color-green-mic: #54b655;
+  --ds-color-green-bright: #55df61;
+  --ds-color-green-lime: #88d93a;
+  --ds-color-green-active: #00cb47;
+  --ds-color-editor-brush-green: rgb(56, 163, 89);
+  --ds-diff-add: rgba(40, 167, 69, 1);
+  --ds-diff-add-70: rgba(40, 167, 69, .7);
+  --ds-diff-add-50: rgba(40, 167, 69, .5);
+  --ds-diff-add-20: rgba(40, 167, 69, .2);
+
+  // Status reds / danger / close / diff delete
+  --ds-color-red-doc: #df3f40;
+  --ds-color-red-soft: #e04f5f;
+  --ds-color-red-win: #e81123;
+  --ds-color-red-live: #ea3323;
+  --ds-color-red-gift: #ed1c26;
+  --ds-color-red-call: #f05459;
+  --ds-color-red-ios: #ff3b30;
+  --ds-color-red-profile: #ff5364;
+  --ds-color-red-coral: #ff5b54;
+  --ds-color-red-light: #ff8c8c;
+  --ds-color-red-pastel: #ff9b9b;
+  --ds-danger-05: rgba(255, 0, 0, .05);
+  --ds-call-danger: rgb(220, 70, 70);
+  --ds-call-danger-15: rgba(220, 70, 70, .15);
+  --ds-diff-del: rgba(220, 53, 69, 1);
+  --ds-diff-del-70: rgba(220, 53, 69, .7);
+  --ds-diff-del-50: rgba(220, 53, 69, .5);
+  --ds-diff-del-20: rgba(220, 53, 69, .2);
+
+  // Message highlight & color wheel HSL stops
+  --ds-message-highlight-bg: hsla(85.5319, 36.9171%, 40.402%, .4);
+  --ds-hue-0: hsl(0 100% 50%);
+  --ds-hue-45: hsl(45 100% 50%);
+  --ds-hue-90: hsl(90 100% 50%);
+  --ds-hue-135: hsl(135 100% 50%);
+  --ds-hue-180: hsl(180 100% 50%);
+  --ds-hue-225: hsl(225 100% 50%);
+  --ds-hue-270: hsl(270 100% 50%);
+  --ds-hue-315: hsl(315 100% 50%);
+  --ds-hue-360: hsl(360 100% 50%);
+}

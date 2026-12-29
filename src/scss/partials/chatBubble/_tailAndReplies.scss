@@ -69,7 +69,7 @@
   }
 
   &:not(.has-webpage):not(.is-album):not(.sticker):not(.round):not(.emoji-big) .attachment {
-    background-color: #000;
+    background-color: var(--ds-color-black);
   }
 
   &:not(.sticker):not(.emoji-big):not(.forwarded) {
@@ -373,7 +373,7 @@
     font-size: var(--messages-secondary-text-size);
 
     .topic-name-button {
-      --color: #fff;
+      --color: var(--ds-color-white);
       padding: 0;
 
       &:before {

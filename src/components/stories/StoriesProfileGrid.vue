@@ -55,9 +55,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .stories-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap: var(--ds-space-2); padding: var(--ds-space-2); }
-.stories-grid-item { position:relative; aspect-ratio:1; overflow:hidden; border:0; border-radius: var(--ds-radius-md-lg); color:var(--primary-text-color); background:var(--secondary-bg-color, #263747); cursor:pointer; }
+.stories-grid-item { position:relative; aspect-ratio:1; overflow:hidden; border:0; border-radius: var(--ds-radius-md-lg); color:var(--primary-text-color); background:var(--secondary-bg-color, var(--ds-viewer-surface-hover)); cursor:pointer; }
 .stories-grid-item img { width:100%; height:100%; object-fit:cover; }
 .stories-grid-item span:not(.stories-grid-check) { display:grid; height:100%; place-items:center; font-size: var(--ds-text-xl-lg); }
-.stories-grid-check { position:absolute; right:var(--ds-space-1-5); bottom:var(--ds-space-1-5); display:grid; width:var(--ds-space-5-5); height:var(--ds-space-5-5); place-items:center; border-radius: 50%; color:#fff; background:var(--accent-color, #8774e1); }
+.stories-grid-check { position:absolute; right:var(--ds-space-1-5); bottom:var(--ds-space-1-5); display:grid; width:var(--ds-space-5-5); height:var(--ds-space-5-5); place-items:center; border-radius: 50%; color:var(--ds-color-white); background:var(--accent-color, var(--ds-premium-accent)); }
 .stories-grid-state { padding: var(--ds-space-6); color:var(--secondary-text-color); text-align:center; }
 </style>

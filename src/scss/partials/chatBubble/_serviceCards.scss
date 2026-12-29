@@ -127,7 +127,7 @@
         font-size: calc(var(--font-size) - var(--ds-space-0-5));
 
         &-stars {
-          background-color: #ffbc2e;
+          background-color: var(--ds-star-gold-bright);
         }
       }
     }
@@ -233,7 +233,7 @@
         position: absolute;
         width: 100%;
         height: var(--ds-space-0-25);
-        background-color: #fff;
+        background-color: var(--ds-color-white);
         opacity: .2;
         flex: 0 0 auto;
         justify-self: center;
@@ -242,7 +242,7 @@
       &-button {
         width: var(--ds-space-7-5);
         height: var(--ds-space-7-5);
-        color: #fff;
+        color: var(--ds-color-white);
         font-size: var(--ds-text-2xl);
         pointer-events: all;
 

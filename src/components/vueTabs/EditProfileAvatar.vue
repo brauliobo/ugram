@@ -113,7 +113,7 @@ button.edit-profile-avatar.avatar-edit(
 }
 
 .edit-profile-avatar-initials {
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-5xl);
 }
 

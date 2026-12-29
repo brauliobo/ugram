@@ -55,7 +55,7 @@
 
 @include respond-to(not-handhelds) {
   .chatlist-chat.active ::highlight(tg-search) {
-    background-color: rgba(255, 255, 255, .24);
-    color: #fff;
+    background-color: var(--ds-white-24);
+    color: var(--ds-color-white);
   }
 }

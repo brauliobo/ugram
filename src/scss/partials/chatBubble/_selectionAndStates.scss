@@ -19,7 +19,7 @@
       top: 50%;
       right: var(--message-beside-button-margin);
       transform: translateY(-50%);
-      color: #fff;
+      color: var(--ds-color-white);
       border-radius: 50%;
       background-color: var(--message-highlighting-color);
       opacity: 0;
@@ -194,7 +194,7 @@
     top: 50%;
     transform: translateY(-50%); */
     .checkbox-box {
-      box-shadow: 0px 0px var(--ds-space-0-75) 0px rgba(0, 0, 0, .4);
+      box-shadow: 0px 0px var(--ds-space-0-75) 0px var(--ds-black-40);
     }
   }
 
@@ -224,7 +224,7 @@
     border-start-end-radius: var(--border-start-end-radius);
     border-end-start-radius: var(--border-end-start-radius);
     border-end-end-radius: var(--border-end-end-radius);
-    box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 rgba(16, 35, 47, .15);
+    box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 var(--ds-scrim-slate-15);
     position: relative;
     // display: flex;
     // flex-direction: column-reverse;

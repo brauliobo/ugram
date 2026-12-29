@@ -60,7 +60,7 @@ html.is-ugram-ux-swift {
     height: var(--ugram-shell-toolbar-height) !important;
     max-width: none;
     border-radius: var(--ugram-shell-pane-radius);
-    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3) rgba(0, 0, 0, .14), inset 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .06);
+    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3) var(--ds-black-14), inset 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, var(--ds-border-width-hairline)) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background) !important;
     padding-inline: var(--ds-space-3) !important;
@@ -112,7 +112,7 @@ html.is-ugram-ux-swift {
   .chat-input-wrapper {
     max-width: none;
     border-radius: var(--ugram-shell-pane-radius);
-    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3) rgba(0, 0, 0, .14), inset 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .06);
+    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3) var(--ds-black-14), inset 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .06);
     border: var(--ugram-ux-shell-divider-size, var(--ds-border-width-hairline)) solid var(--ugram-shell-divider);
     background-color: var(--ugram-shell-sidebar-background);
     padding-inline: var(--ds-space-2);
@@ -120,7 +120,7 @@ html.is-ugram-ux-swift {
 
     &:focus-within {
       border-color: rgba(var(--primary-color-rgb), .48);
-      box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3-5) rgba(0, 0, 0, .16), 0 0 0 var(--ds-space-px) rgba(var(--primary-color-rgb), .2);
+      box-shadow: 0 var(--ds-space-0-5) var(--ds-space-3-5) var(--ds-black-16), 0 0 0 var(--ds-space-px) rgba(var(--primary-color-rgb), .2);
     }
   }
 
@@ -152,7 +152,7 @@ html.is-ugram-ux-swift {
   .bubbles-go-mention {
     line-height: 1;
     border: var(--ds-border-divider);
-    box-shadow: 0 var(--ds-space-1) var(--ds-space-3-5) rgba(0, 0, 0, .22) !important;
+    box-shadow: 0 var(--ds-space-1) var(--ds-space-3-5) var(--ds-black-22) !important;
   }
 
   .bubbles-date-group .is-date .bubble-content {
@@ -165,7 +165,7 @@ html.is-ugram-ux-swift {
   .btn-menu-items {
     border-radius: var(--ds-radius-lg);
     padding: var(--ds-space-1);
-    box-shadow: 0 var(--ds-space-2-5) var(--ds-space-7-5) rgba(0, 0, 0, .26), 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .1);
+    box-shadow: 0 var(--ds-space-2-5) var(--ds-space-7-5) var(--ds-black-25), 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .1);
   }
 
   .btn-menu .btn-menu-item {
@@ -175,7 +175,7 @@ html.is-ugram-ux-swift {
 
   .popup-container {
     border-radius: var(--ugram-shell-pane-radius);
-    box-shadow: 0 var(--ds-space-4-5) var(--ds-space-12) rgba(0, 0, 0, .32), 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .08);
+    box-shadow: 0 var(--ds-space-4-5) var(--ds-space-12) var(--ds-black-32), 0 0 0 var(--ds-space-px) rgba(var(--primary-text-color-rgb), .08);
   }
 
   .btn-icon:focus-visible,
@@ -282,8 +282,8 @@ html.is-ugram-electron-custom-shell {
 
   .ugram-window-controls__control--close:hover,
   .ugram-window-controls__control--close:focus-visible {
-    color: #fff;
-    background: #e81123;
+    color: var(--ds-color-white);
+    background: var(--ds-color-red-win);
   }
 
   .ugram-window-controls__control:focus-visible {
@@ -445,7 +445,7 @@ html.is-ugram-ux-swift {
       inset-block: var(--ugram-shell-outer-inset);
       inset-inline-end: var(--ugram-shell-outer-inset);
       border-radius: var(--ugram-shell-pane-radius);
-      box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, var(--ds-space-px)) var(--ugram-shell-divider), calc(var(--ds-space-1-5) * -1) 0 var(--ds-space-6) rgba(0, 0, 0, .24);
+      box-shadow: inset 0 0 0 var(--ugram-ux-shell-divider-size, var(--ds-space-px)) var(--ugram-shell-divider), calc(var(--ds-space-1-5) * -1) 0 var(--ds-space-6) var(--ds-black-24);
     }
 
     body.is-right-column-shown:not(.right-column-floats) :is(.ugram-shell-frame, #main-columns),

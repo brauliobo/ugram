@@ -88,7 +88,7 @@
   flex: 1 1 auto;
   border-radius: var(--ds-radius-xs);
   margin: 0 var(--ds-space-0-5);
-  background-color: #fff;
+  background-color: var(--ds-color-white);
   opacity: .2;
   transition: opacity var(--ds-duration-md) ease-in-out;
   height: inherit;
@@ -120,7 +120,7 @@
     top: 50%;
     transform: translateY(-50%);
     font-size: var(--ds-text-5xl);
-    color: #fff;
+    color: var(--ds-color-white);
     left: var(--ds-space-2-5);
   }
 

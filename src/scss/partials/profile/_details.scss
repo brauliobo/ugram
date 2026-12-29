@@ -188,7 +188,7 @@
 
     .avatar-stories-simple {
       --offset: 0px;
-      mask: radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5)));
+      mask: radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5)));
     }
 
     &:not(:first-child) {
@@ -200,8 +200,8 @@
 
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, #fff 0);
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
+          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, var(--ds-color-white) 0);
         mask-composite: intersect;
       }
     }
@@ -209,8 +209,8 @@
     &:not(:last-child) {
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), #fff 73%, transparent 0);
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
+          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) 73%, transparent 0);
         mask-composite: intersect;
       }
     }
@@ -218,9 +218,9 @@
     &:not(:first-child):not(:last-child) {
       .avatar-stories-simple {
         mask:
-          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), #fff calc(100% - var(--ds-space-0-5))),
-          linear-gradient(calc(90deg * var(--reflect)), #fff 73%, transparent 0),
-          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, #fff 0);
+          radial-gradient(circle closest-side, transparent calc(100% - var(--ds-space-0-5)), var(--ds-color-white) calc(100% - var(--ds-space-0-5))),
+          linear-gradient(calc(90deg * var(--reflect)), var(--ds-color-white) 73%, transparent 0),
+          linear-gradient(calc(90deg * var(--reflect)), transparent 27%, var(--ds-color-white) 0);
         mask-composite: intersect;
       }
     }
@@ -287,7 +287,7 @@
     transform: translateY(100%);
     transition: transform var(--transition-standard-in);
     height: var(--ds-space-6);
-    background: rgba(0, 0, 0, .2);
+    background: var(--ds-black-20);
     font-size: var(--type-caption-size);
     line-height: var(--type-caption-leading);
     letter-spacing: calc(var(--ds-space-0-25) * -1);

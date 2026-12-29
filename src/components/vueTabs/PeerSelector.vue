@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
 .peer-selector-extra[aria-checked="true"] .peer-selector-extra-check {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .peer-selector-scroll {

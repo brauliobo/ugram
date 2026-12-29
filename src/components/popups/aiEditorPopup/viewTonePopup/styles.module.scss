@@ -62,10 +62,10 @@
 
   &Divider {
     background-color: var(--surface-color);
-    border-top: var(--ds-border-width-hairline) solid rgba(0, 0, 0, 0.1);
+    border-top: var(--ds-border-width-hairline) solid var(--ds-black-10);
 
     :global(.night) & {
-      border-color: rgba(255, 255, 255, 0.1);
+      border-color: var(--ds-white-10);
     }
   }
 

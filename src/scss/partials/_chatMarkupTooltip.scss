@@ -79,7 +79,7 @@
 		padding: 0;
 
 		&.active {
-			color: #fff !important;
+			color: var(--ds-color-white) !important;
 			background-color: var(--primary-color) !important;
 		}
 	}

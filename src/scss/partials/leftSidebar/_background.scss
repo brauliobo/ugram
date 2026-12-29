@@ -65,7 +65,7 @@
       border-radius: inherit;
 
       &.is-pattern {
-        background-color: #000;
+        background-color: var(--ds-color-black);
         position: absolute;
         top: 0;
         right: 0;

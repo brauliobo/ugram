@@ -401,7 +401,7 @@
         pointer-events: auto;
         cursor: pointer;
         border: 0;
-        color: #fff;
+        color: var(--ds-color-white);
         font-size: var(--ds-text-5xl);
         display: flex;
         align-items: center;
@@ -413,7 +413,7 @@
       }
 
       &:hover .webpage-video-play {
-        background-color: rgba(0, 0, 0, .72);
+        background-color: var(--ds-black-72);
         transform: translate(-50%, -50%) scale(1.06);
       }
 

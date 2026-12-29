@@ -250,17 +250,17 @@ section.group-call-chat(aria-label="Group call chat")
 </template>
 
 <style scoped>
-.group-call-chat { display: flex; min-height: var(--ds-size-180); flex-direction: column; border-top: var(--ds-border-width-hairline) solid rgba(255,255,255,.08); }
+.group-call-chat { display: flex; min-height: var(--ds-size-180); flex-direction: column; border-top: var(--ds-border-width-hairline) solid var(--ds-white-08); }
 .group-call-chat__header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-2-5) var(--ds-space-2); }
 .group-call-chat__header span { color: var(--secondary-text-color); font-size: var(--ds-text-xs); text-align: right; }
 .group-call-chat__stars-toggle { display: inline-flex; align-items: center; gap: var(--ds-space-1); border: 0; background: transparent; color: var(--primary-color); }
-.group-call-chat__stars { display: flex; flex-direction: column; gap: var(--ds-space-1); padding: var(--ds-space-1-5) var(--ds-space-2) var(--ds-space-2); border-radius: var(--ds-radius-md); background: rgba(255,255,255,.06); font-size: var(--ds-text-xs); }
+.group-call-chat__stars { display: flex; flex-direction: column; gap: var(--ds-space-1); padding: var(--ds-space-1-5) var(--ds-space-2) var(--ds-space-2); border-radius: var(--ds-radius-md); background: var(--ds-white-06); font-size: var(--ds-text-xs); }
 .group-call-chat__stars ul { display: flex; flex-direction: column; gap: var(--ds-space-0-5); margin: 0; padding: 0; list-style: none; }
 .group-call-chat__stars li { display: flex; justify-content: space-between; color: var(--secondary-text-color); }
 .group-call-chat__stars li strong { color: var(--primary-color); }
 .group-call-chat__messages { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: var(--ds-space-1-5); overflow: auto; padding: 0 var(--ds-space-2) var(--ds-space-2); }
 .group-call-chat__empty { margin: auto; color: var(--secondary-text-color); font-size: var(--ds-text-base); text-align: center; }
-.group-call-chat__message { display: flex; align-items: flex-start; gap: var(--ds-space-1); padding: var(--ds-space-1-5) var(--ds-space-2); border-radius: var(--ds-radius-md); background: rgba(255,255,255,.08); }
+.group-call-chat__message { display: flex; align-items: flex-start; gap: var(--ds-space-1); padding: var(--ds-space-1-5) var(--ds-space-2); border-radius: var(--ds-radius-md); background: var(--ds-white-08); }
 .group-call-chat__message-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--ds-space-0-5); }
 .group-call-chat__message-copy strong { color: var(--secondary-text-color); font-size: var(--ds-text-xs); }
 .group-call-chat__rich-text { overflow-wrap: anywhere; font-size: var(--ds-text-base); }
@@ -268,7 +268,7 @@ section.group-call-chat(aria-label="Group call chat")
 .group-call-chat__delete-all { flex: 0 0 auto; color: var(--secondary-text-color); }
 .group-call-chat__error { margin: 0; padding: 0 var(--ds-space-2) var(--ds-space-1); color: var(--danger-color); font-size: var(--ds-text-xs); }
 .group-call-chat__composer { display: flex; gap: var(--ds-space-1-5); padding: var(--ds-space-2); }
-.group-call-chat__composer input { min-width: 0; flex: 1; padding: var(--ds-space-2) var(--ds-space-2-5); border: var(--ds-border-width-hairline) solid rgba(255,255,255,.16); border-radius: var(--ds-radius-xl); background: rgba(0,0,0,.2); color: inherit; }
+.group-call-chat__composer input { min-width: 0; flex: 1; padding: var(--ds-space-2) var(--ds-space-2-5); border: var(--ds-border-width-hairline) solid var(--ds-white-16); border-radius: var(--ds-radius-xl); background: var(--ds-black-20); color: inherit; }
 .group-call-chat__composer .group-call-chat__stars-input { max-width: var(--ds-space-16); flex: 0 0 var(--ds-space-16); }
 .group-call-chat__composer button { color: var(--primary-color); }
 </style>

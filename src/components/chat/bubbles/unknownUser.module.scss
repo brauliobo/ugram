@@ -25,7 +25,7 @@
   font-size: var(--messages-secondary-text-size);
   line-height: var(--messages-secondary-line-height);
   margin: var(--ds-space-px) 0 var(--ds-space-0-5);
-  color: #ffffffcc;
+  color: var(--ds-white-80);
 }
 
 .table {
@@ -39,7 +39,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1-5);
-  color: #ffffffcc;
+  color: var(--ds-white-80);
   text-align: end;
   flex: 1 0 auto;
 }
@@ -70,7 +70,7 @@
 .footer {
   --custom-emoji-size: var(--ds-space-3-5);
   font-size: var(--messages-secondary-text-size);
-  color: #fff;
+  color: var(--ds-color-white);
   opacity: 0.8;
   display: flex;
   align-items: center;

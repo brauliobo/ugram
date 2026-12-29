@@ -145,7 +145,7 @@
 	}
 
 	.btn-send {
-    color: #fff !important;
+    color: var(--ds-color-white) !important;
     background-color: var(--primary-color) !important;
 		z-index: 3;
     opacity: 1 !important;

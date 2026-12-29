@@ -4,8 +4,8 @@
   --checkbox-size: var(--ds-space-5);
   --checkbox-scale: 1;
   --checkbox-background-color: var(--primary-color);
-  --checkbox-border-color: #8d969c;
-  --checkbox-check-color: white;
+  --checkbox-border-color: var(--ds-color-gray-450);
+  --checkbox-check-color: var(--ds-color-white);
 
   width: var(--checkbox-size);
   height: var(--checkbox-size);
@@ -17,8 +17,8 @@
   html.is-safari & {
     -webkit-mask-image: -webkit-radial-gradient(
       circle,
-      white 100%,
-      black 100%
+      var(--ds-color-white) 100%,
+      var(--ds-color-black) 100%
     ); // fix safari overflow
   }
 

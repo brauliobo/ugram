@@ -26,7 +26,7 @@ $menu-search-translateY: -#{$menu-height};
   bottom: calc(var(--chat-input-height) + var(--ds-space-2));
   max-width: calc(100% - var(--ds-space-4));
   max-height: var(--ds-size-420);
-  box-shadow: 0px var(--ds-space-1-25) var(--ds-space-2-5) var(--ds-space-1-25) rgba(16, 35, 47, .14);
+  box-shadow: 0px var(--ds-space-1-25) var(--ds-space-2-5) var(--ds-space-1-25) var(--ds-scrim-slate-14);
   z-index: 4;
   border-radius: var(--ds-radius-2xl);
   transition: transform var(--esg-transition), opacity var(--esg-transition);
@@ -249,7 +249,7 @@ $menu-search-translateY: -#{$menu-height};
       margin: 0 var(--ds-space-1);
 
       html.is-safari & {
-        -webkit-mask-image: -webkit-radial-gradient(circle, white 100%, black 100%);
+        -webkit-mask-image: -webkit-radial-gradient(circle, var(--ds-color-white) 100%, var(--ds-color-black) 100%);
       }
 
       @include animation-level(2) {
@@ -447,8 +447,8 @@ $menu-search-translateY: -#{$menu-height};
         &.is-scrolled {
           -webkit-mask-image: linear-gradient(
             to right,
-            rgba(0, 0, 0, 0) 0%,
-            rgb(0, 0, 0) var(--ds-space-3)
+            transparent 0%,
+            var(--ds-color-black) var(--ds-space-3)
           );
         }
 

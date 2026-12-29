@@ -69,15 +69,15 @@
   min-height: var(--ds-size-128);
   padding: var(--ds-space-4);
   border-radius: var(--ds-radius-lg-xl);
-  background: var(--surface-color, #1f2937);
+  background: var(--surface-color, var(--ds-viewer-surface-panel));
 }
 
 .previewBadge {
   display: inline-flex;
   padding: var(--ds-space-1) var(--ds-space-2);
   border-radius: var(--ds-radius-md);
-  background: rgb(139 92 246 / 24%);
-  color: #c4b5fd;
+  background: var(--ds-violet-24);
+  color: var(--ds-premium-lavender-light);
   font-size: var(--ds-text-base);
   text-transform: capitalize;
 }
@@ -90,7 +90,7 @@
 
 .muted,
 .description {
-  color: var(--secondary-text-color, rgb(255 255 255 / 68%));
+  color: var(--secondary-text-color, var(--ds-white-68));
 }
 
 .footer {

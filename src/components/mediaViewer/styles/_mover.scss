@@ -62,7 +62,7 @@
   &-next-button {
     cursor: pointer;
     position: absolute;
-    color: #fff;
+    color: var(--ds-color-white);
     font-size: var(--ds-text-5xl);
     left: var(--ds-space-4);
     top: 50%;
@@ -270,7 +270,7 @@
 
     .btn-icon,
     .media-viewer-author {
-      color: #fff;
+      color: var(--ds-color-white);
       opacity: $inactive-opacity;
 
       @include animation-level(2) {
@@ -336,7 +336,7 @@
   }
 
   &-whole {
-    --mv-panel-background-handhelds: rgba(0, 0, 0, 0.5);
+    --mv-panel-background-handhelds: var(--ds-black-50);
     --open-duration: var(--ds-duration-md);
     --move-duration: var(--ds-duration-slower);
     inset: 0;
@@ -377,11 +377,11 @@
       // gray that only goes white on hover/open. Touch has no hover, so keep them
       // white to match the other white chrome (close button, play, fullscreen…).
       .btn-menu-toggle:not(.playback-rate) {
-        color: #fff;
+        color: var(--ds-color-white);
         opacity: 1;
 
         &.menu-open {
-          background-color: rgba(112, 117, 121, .2) !important;
+          background-color: var(--ds-muted-20) !important;
         }
       }
 

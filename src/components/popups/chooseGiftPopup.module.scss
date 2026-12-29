@@ -50,7 +50,7 @@
 .empty {
   padding: var(--ds-space-12) var(--ds-space-4);
   text-align: center;
-  color: var(--secondary-text-color, rgb(255 255 255 / 68%));
+  color: var(--secondary-text-color, var(--ds-white-68));
 }
 
 .footer {

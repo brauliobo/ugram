@@ -55,40 +55,40 @@ video {
 
 /* 2dp elevation modified*/
 .z-depth-1 {
-  box-shadow: 0 var(--ds-space-0-5) var(--ds-space-0-5) 0 rgba(0,0,0,0.14),
-  0 var(--ds-space-0-75) var(--ds-space-px) calc(var(--ds-space-0-5) * -1) rgba(0,0,0,0.12),
-  0 var(--ds-space-px) var(--ds-space-1-25) 0 rgba(0,0,0,0.2);
+  box-shadow: 0 var(--ds-space-0-5) var(--ds-space-0-5) 0 var(--ds-black-14),
+  0 var(--ds-space-0-75) var(--ds-space-px) calc(var(--ds-space-0-5) * -1) var(--ds-black-12),
+  0 var(--ds-space-px) var(--ds-space-1-25) 0 var(--ds-black-20);
 }
 .z-depth-1-half {
-  box-shadow: 0 var(--ds-space-0-75) var(--ds-space-0-75) 0 rgba(0, 0, 0, 0.14), 0 var(--ds-space-px) var(--ds-space-1-75) 0 rgba(0, 0, 0, 0.12), 0 var(--ds-space-0-75) var(--ds-space-px) calc(var(--ds-space-px) * -1) rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--ds-space-0-75) var(--ds-space-0-75) 0 var(--ds-black-14), 0 var(--ds-space-px) var(--ds-space-1-75) 0 var(--ds-black-12), 0 var(--ds-space-0-75) var(--ds-space-px) calc(var(--ds-space-px) * -1) var(--ds-black-20);
 }
 
 /* 6dp elevation modified*/
 .z-depth-2 {
-  box-shadow: 0 var(--ds-space-1) var(--ds-space-1-25) 0 rgba(0,0,0,0.14),
-  0 var(--ds-space-px) var(--ds-space-2-5) 0 rgba(0,0,0,0.12),
-  0 var(--ds-space-0-5) var(--ds-space-1) calc(var(--ds-space-px) * -1) rgba(0,0,0,0.3);
+  box-shadow: 0 var(--ds-space-1) var(--ds-space-1-25) 0 var(--ds-black-14),
+  0 var(--ds-space-px) var(--ds-space-2-5) 0 var(--ds-black-12),
+  0 var(--ds-space-0-5) var(--ds-space-1) calc(var(--ds-space-px) * -1) var(--ds-black-30);
 }
 
 /* 12dp elevation modified*/
 .z-depth-3 {
-  box-shadow: 0 var(--ds-space-2) var(--ds-space-4) var(--ds-space-0-5) rgba(0,0,0,0.14),
-  0 var(--ds-space-0-75) var(--ds-space-3-5) var(--ds-space-0-5) rgba(0,0,0,0.12),
-  0 var(--ds-space-1-25) var(--ds-space-1-25) calc(var(--ds-space-0-75) * -1) rgba(0, 0, 0, 0.2);
+  box-shadow: 0 var(--ds-space-2) var(--ds-space-4) var(--ds-space-0-5) var(--ds-black-14),
+  0 var(--ds-space-0-75) var(--ds-space-3-5) var(--ds-space-0-5) var(--ds-black-12),
+  0 var(--ds-space-1-25) var(--ds-space-1-25) calc(var(--ds-space-0-75) * -1) var(--ds-black-20);
 }
 
 /* 16dp elevation */
 .z-depth-4 {
-  box-shadow: 0 var(--ds-space-4) var(--ds-space-6) var(--ds-space-0-5) rgba(0,0,0,0.14),
-  0 var(--ds-space-1-5) var(--ds-space-7-5) var(--ds-space-1-25) rgba(0,0,0,0.12),
-  0 var(--ds-space-2) var(--ds-space-2-5) calc(var(--ds-space-1-75) * -1) rgba(0,0,0,0.2);
+  box-shadow: 0 var(--ds-space-4) var(--ds-space-6) var(--ds-space-0-5) var(--ds-black-14),
+  0 var(--ds-space-1-5) var(--ds-space-7-5) var(--ds-space-1-25) var(--ds-black-12),
+  0 var(--ds-space-2) var(--ds-space-2-5) calc(var(--ds-space-1-75) * -1) var(--ds-black-20);
 }
 
 /* 24dp elevation */
 .z-depth-5 {
-  box-shadow: 0 var(--ds-space-6) var(--ds-space-9-5) var(--ds-space-0-75) rgba(0,0,0,0.14),
-  0 var(--ds-space-2-25) var(--ds-space-11-5) var(--ds-space-2) rgba(0,0,0,0.12),
-  0 var(--ds-space-2-5) var(--ds-space-3-5) calc(var(--ds-space-1-75) * -1) rgba(0,0,0,0.2);
+  box-shadow: 0 var(--ds-space-6) var(--ds-space-9-5) var(--ds-space-0-75) var(--ds-black-14),
+  0 var(--ds-space-2-25) var(--ds-space-11-5) var(--ds-space-2) var(--ds-black-12),
+  0 var(--ds-space-2-5) var(--ds-space-3-5) calc(var(--ds-space-1-75) * -1) var(--ds-black-20);
 }
 
 /*******************

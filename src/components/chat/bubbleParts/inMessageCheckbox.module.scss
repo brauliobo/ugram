@@ -4,6 +4,6 @@
   --checkbox-border-color: var(--primary-color);
 
   :global(.night) & {
-    --checkbox-border-color: white;
+    --checkbox-border-color: var(--ds-color-white);
   }
 }

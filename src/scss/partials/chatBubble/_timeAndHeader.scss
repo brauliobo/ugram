@@ -26,14 +26,14 @@
     }
 
     .reaction-block.is-paid {
-      --background-color: #fff6e3 !important;
+      --background-color: var(--ds-star-cream) !important;
     }
 
     .reaction-block {
       &:not(.is-chosen) {
         @include hover() {
           &:after {
-            background-color: #fff;
+            background-color: var(--ds-color-white);
           }
         }
       }
@@ -190,7 +190,7 @@
       }
 
       .time-inner {
-        color: #fff;
+        color: var(--ds-color-white);
         margin: inherit;
         max-width: inherit;
         border-radius: var(--ds-radius-lg);
@@ -250,7 +250,7 @@
     padding: 0px var(--ds-space-1-5);
     z-index: 2;
     font-size: var(--messages-time-text-size);
-    color: #fff;
+    color: var(--ds-color-white);
     display: flex;
     align-items: center;
     user-select: none;
@@ -267,7 +267,7 @@
       order: 1;
       padding: 0 var(--ds-space-px) 0 var(--ds-space-0-5);
       font-size: calc(var(--messages-time-text-size) + var(--ds-space-2));
-      color: #fff;
+      color: var(--ds-color-white);
     }
 
     &.is-error .video-time-icon {
@@ -308,7 +308,7 @@
   }
 
   .video-to-viewer {
-    color: #fff;
+    color: var(--ds-color-white);
     position: absolute;
     top: var(--ds-space-0-5);
     inset-inline-end: var(--ds-space-0-5);
@@ -316,7 +316,7 @@
     background-color: var(--message-time-background);
 
     @include hover() {
-      background-color: rgba(0, 0, 0, .6);
+      background-color: var(--ds-black-60);
     }
   }
 
@@ -328,7 +328,7 @@
 
   .video-play {
     background-color: var(--message-time-background);
-    color: #fff;
+    color: var(--ds-color-white);
     text-align: center;
     font-size: var(--ds-text-5xl);
     display: flex;

@@ -38,7 +38,7 @@
   max-width: var(--chat-width);
   margin-inline: auto !important;
   z-index: 3;
-  color: #fff;
+  color: var(--ds-color-white);
   cursor: pointer !important;
   padding: 0 !important;
   font-size: var(--type-caption-size);
@@ -70,7 +70,7 @@
       padding: 0 !important;
       margin: 0;
       border-radius: var(--pinned-call-item-radius) !important;
-      color: #fff;
+      color: var(--ds-color-white);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -96,7 +96,7 @@
       transition: background-color var(--pc-transition);
 
       &.btn-icon {
-        color: #fff;
+        color: var(--ds-color-white);
       }
 
       @include hover() {
@@ -116,7 +116,7 @@
       overflow: hidden;
       font-weight: var(--font-weight-bold);
       line-height: 1;
-      color: #fff;
+      color: var(--ds-color-white);
 
       display: flex;
       align-items: center;
@@ -124,9 +124,9 @@
       padding-inline-end: var(--ds-space-2);
 
       // Default (no state class yet) — blue, same as `.is-muted`.
-      --pc-c1: #0976E3;
-      --pc-c2: #2BCEFF;
-      --pc-c3: #2BCEFF;
+      --pc-c1: var(--ds-color-blue-call);
+      --pc-c2: var(--ds-color-cyan-bright);
+      --pc-c3: var(--ds-color-cyan-bright);
       background: linear-gradient(90deg, var(--pc-c1), var(--pc-c2), var(--pc-c3));
       transition:
         --pc-c1 var(--pc-transition),
@@ -178,41 +178,41 @@
   // Order matters: `.is-rtmp` overrides muted/unmuted; `.is-connecting`
   // overrides everything.
   &.is-unmuted .topbar-call-center {
-    --pc-c1: #52CE5D;
-    --pc-c2: #00B1C0;
-    --pc-c3: #00B1C0;
+    --pc-c1: var(--ds-color-green-call);
+    --pc-c2: var(--ds-color-cyan);
+    --pc-c3: var(--ds-color-cyan);
   }
 
   &.is-muted .topbar-call-center {
-    --pc-c1: #0976E3;
-    --pc-c2: #2BCEFF;
-    --pc-c3: #2BCEFF;
+    --pc-c1: var(--ds-color-blue-call);
+    --pc-c2: var(--ds-color-cyan-bright);
+    --pc-c3: var(--ds-color-cyan-bright);
   }
 
   &.is-muted-by-admin .topbar-call-center {
-    --pc-c1: #F05459;
-    --pc-c2: #766EE9;
-    --pc-c3: #57A4FE;
+    --pc-c1: var(--ds-color-red-call);
+    --pc-c2: var(--ds-premium-indigo-bright);
+    --pc-c3: var(--ds-color-blue-admin);
   }
 
   &.is-rtmp .topbar-call-center {
-    --pc-c1: #4588E3;
-    --pc-c2: #976FFF;
-    --pc-c3: #E46ACE;
+    --pc-c1: var(--ds-color-blue-rtmp);
+    --pc-c2: var(--ds-premium-violet);
+    --pc-c3: var(--ds-premium-pink-bright);
   }
 
   &.is-connecting .topbar-call-center {
-    --pc-c1: #8599aa;
-    --pc-c2: #8599aa;
-    --pc-c3: #8599aa;
+    --pc-c1: var(--ds-viewer-text-slate);
+    --pc-c2: var(--ds-viewer-text-slate);
+    --pc-c3: var(--ds-viewer-text-slate);
   }
 
   // Mic button color: green when actively unmuted, primary otherwise.
   &.is-unmuted .topbar-call-mic-btn {
-    background-color: #54B655;
+    background-color: var(--ds-color-green-mic);
 
     @include hover() {
-      background-color: #4D9F4C !important;
+      background-color: var(--ds-color-green-mic-hover) !important;
     }
   }
 

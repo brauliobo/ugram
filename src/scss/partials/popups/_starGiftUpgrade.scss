@@ -35,11 +35,11 @@
   }
 
   &-header {
-    background: #5983c0; // todo
+    background: var(--ds-color-blue-steel); // todo
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: #fff;
+    color: var(--ds-color-white);
     text-align: center;
     padding-inline: var(--ds-space-4);
     position: relative;
@@ -51,7 +51,7 @@
     top: var(--ds-space-1);
     left: var(--ds-space-1);
     z-index: 1;
-    color: #fff;
+    color: var(--ds-color-white);
   }
 
   &-backdrop {
@@ -82,7 +82,7 @@
     margin-top: var(--ds-space-3);
     margin-bottom: var(--ds-space-5);
     text-wrap: balance;
-    color: rgba(255, 255, 255, .6);
+    color: var(--ds-white-60);
     z-index: 1;
   }
 
@@ -141,7 +141,7 @@
   &-price-decrease {
     font-size: var(--ds-text-xs);
     line-height: var(--ds-leading-tight);
-    color: #fff;
+    color: var(--ds-color-white);
     opacity: 0.6;
     text-transform: none;
   }

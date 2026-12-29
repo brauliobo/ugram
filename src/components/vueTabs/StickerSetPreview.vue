@@ -143,7 +143,7 @@ Teleport(to="body")
   display: grid;
   place-items: center;
   padding: var(--ds-space-4);
-  background: rgba(0, 0, 0, .45);
+  background: var(--ds-black-45);
 }
 
 .sticker-set-preview {
@@ -155,7 +155,7 @@ Teleport(to="body")
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   color: var(--primary-text-color);
-  box-shadow: 0 var(--ds-space-2) var(--ds-space-8) rgba(0, 0, 0, .25);
+  box-shadow: 0 var(--ds-space-2) var(--ds-space-8) var(--ds-black-25);
 }
 
 .sticker-set-preview__header {

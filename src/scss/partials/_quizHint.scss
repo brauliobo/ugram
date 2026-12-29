@@ -29,14 +29,14 @@
 	}
 
 	&-container {
-		background: rgba(0, 0, 0, .7);
+		background: var(--ds-black-70);
     backdrop-filter: var(--menu-backdrop-filter);
     text-align: center;
     padding: var(--ds-space-2-5) var(--ds-space-4-5) var(--ds-space-3) var(--ds-space-12);
     min-height: var(--ds-space-12);
     border-radius: var(--ds-radius-lg);
     line-height: var(--type-body-leading);
-    color: white;
+    color: var(--ds-color-white);
     font-size: var(--type-secondary-size);
     max-width: string.unquote("min(100%, var(--ds-size-400))");
     overflow: hidden;
@@ -59,7 +59,7 @@
 		}
 
 		a {
-			color: white;
+			color: var(--ds-color-white);
       text-decoration: underline;
 			// border-bottom: 1px solid white;
 		}

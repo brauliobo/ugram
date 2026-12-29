@@ -76,7 +76,7 @@ button.private-search-result.row.row-clickable.hover-effect(
 }
 
 .private-search-result.active {
-  background: var(--surface-color-hover, rgba(127, 127, 127, .14));
+  background: var(--surface-color-hover, var(--ds-gray-14));
 }
 
 .private-search-result-content {

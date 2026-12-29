@@ -10,7 +10,9 @@ import {
 
 const ROOT = process.cwd();
 const TOKENS_PATH = path.join(ROOT, 'src/scss/components/_tokens.scss');
+const COLOR_TOKENS_PATH = path.join(ROOT, 'src/scss/components/_colorTokens.scss');
 const VALIDATOR_PATH = path.join(ROOT, 'scripts/check-design-tokens.mjs');
+const COLOR_VALIDATOR_PATH = path.join(ROOT, 'scripts/designTokenColors.mjs');
 
 describe('Design System Tokens & Validator', () => {
   it('defines all canonical token scales and semantic border shorthands in _tokens.scss', () => {
@@ -96,9 +98,9 @@ describe('Design System Tokens & Validator', () => {
     expect(tokens).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*--ds-duration-2xl:\s*0ms;/);
   });
 
-  it('guarantees every --ds-* token emitted by check-design-tokens.mjs is defined in _tokens.scss', () => {
-    const tokens = fs.readFileSync(TOKENS_PATH, 'utf8');
-    const validator = fs.readFileSync(VALIDATOR_PATH, 'utf8');
+  it('guarantees every --ds-* token emitted by check-design-tokens.mjs and designTokenColors.mjs is defined in _tokens.scss or _colorTokens.scss', () => {
+    const tokens = fs.readFileSync(TOKENS_PATH, 'utf8') + '\n' + fs.readFileSync(COLOR_TOKENS_PATH, 'utf8');
+    const validator = fs.readFileSync(VALIDATOR_PATH, 'utf8') + '\n' + fs.readFileSync(COLOR_VALIDATOR_PATH, 'utf8');
     const defined = new Set([...tokens.matchAll(/(--ds-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
     const referenced = new Set([...validator.matchAll(/var\((--ds-[a-z0-9-]+)\)/g)].map((m) => m[1]));
 
@@ -123,7 +125,7 @@ describe('Design System Tokens & Validator', () => {
     expect(nextCss).toContain('border: var(--ds-border);');
     expect(nextCss).toContain('border-top: var(--ds-border-transparent) !important;');
     expect(nextCss).toContain('border-bottom: var(--ds-border-surface);');
-    expect(nextCss).toContain('border-left: var(--ds-border-width-hairline) solid rgba(0, 0, 0, .1);');
+    expect(nextCss).toContain('border-left: var(--ds-border-width-hairline) solid var(--ds-black-10);');
     expect(nextCss).toContain('outline: var(--ds-border-width-medium) solid var(--primary-color);');
     expect(processCssSegment(nextCss, {fix: false}).violations).toEqual([]);
   });
@@ -149,7 +151,7 @@ describe('Design System Tokens & Validator', () => {
     expect(nextCss).toContain('width: var(--ds-size-420);');
     expect(nextCss).toContain('margin-top: calc(var(--ds-space-2) * -1);');
     expect(nextCss).toContain('transform: translateY(calc(var(--ds-space-1) * -1));');
-    expect(nextCss).toContain('box-shadow: 0 calc(var(--ds-space-0-5) * -1) var(--ds-space-2) rgba(0, 0, 0, .12);');
+    expect(nextCss).toContain('box-shadow: 0 calc(var(--ds-space-0-5) * -1) var(--ds-space-2) var(--ds-black-12);');
     expect(nextCss).toContain('backdrop-filter: blur(var(--ds-blur-xl));');
     expect(nextCss).toContain('letter-spacing: var(--ds-tracking-normal);');
     expect(nextCss).toContain('transition: opacity var(--ds-duration-md) ease, transform var(--ds-duration-normal) linear;');
@@ -201,8 +203,42 @@ describe('Design System Tokens & Validator', () => {
     expect(processVueInlineStyles(nextTemplate, {fix: false}).violations).toEqual([]);
   });
 
-  it('only skips the 4 canonical compile-time / token-definition SCSS files', () => {
+  it('tokenizes raw hex, white/black keywords, rgb/rgba, hsl/hsla, and preserves @property, url(), and non-color keywords', () => {
+    const input = [
+      '@property --pc-c1 { syntax: "<color>"; inherits: false; initial-value: #0976E3; }',
+      '.card {',
+      '  color: #fff;',
+      '  background: var(--surface-color, #1f2937);',
+      '  border-color: rgba(255, 255, 255, 0.14);',
+      '  box-shadow: 0 0 0 rgba(0, 0, 0, 0);',
+      '  fill: white;',
+      '  stroke: black;',
+      '  outline-color: rgba(#fff, 0.5);',
+      '  background-color: rgba(0, 0, 0, var(--opacity));',
+      '  white-space: nowrap;',
+      '  background-image: url("data:image/svg+xml,<svg fill=\'#fff\'></svg>");',
+      '}'
+    ].join('\n');
+
+    const {nextCss} = processCssSegment(input, {fix: true});
+    expect(nextCss).toContain('initial-value: #0976E3;');
+    expect(nextCss).toContain('color: var(--ds-color-white);');
+    expect(nextCss).toContain('background: var(--surface-color, var(--ds-viewer-surface-panel));');
+    expect(nextCss).toContain('border-color: var(--ds-white-14);');
+    expect(nextCss).toContain('box-shadow: 0 0 0 transparent;');
+    expect(nextCss).toContain('fill: var(--ds-color-white);');
+    expect(nextCss).toContain('stroke: var(--ds-color-black);');
+    expect(nextCss).toContain('outline-color: var(--ds-white-50);');
+    expect(nextCss).toContain('background-color: rgba(var(--ds-color-black-rgb), var(--opacity));');
+    expect(nextCss).toContain('white-space: nowrap;');
+    expect(nextCss).toContain('url("data:image/svg+xml,<svg fill=\'#fff\'></svg>")');
+    expect(processCssSegment(nextCss, {fix: false}).violations).toEqual([]);
+  });
+
+  it('only skips the 6 canonical compile-time / token-definition SCSS files', () => {
     expect([...SKIP_FILES].sort()).toEqual([
+      'src/scss/base/_variables.scss',
+      'src/scss/components/_colorTokens.scss',
       'src/scss/components/_tokens.scss',
       'src/scss/mixins/_respondTo.scss',
       'src/scss/partials/_chatVariables.scss',

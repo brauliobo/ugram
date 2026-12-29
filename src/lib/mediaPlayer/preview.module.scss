@@ -1,6 +1,6 @@
 .Preview {
   border-radius: var(--ds-radius-md-lg);
-  border: var(--ds-border-width-medium) solid rgba(255, 255, 255, .15);
+  border: var(--ds-border-width-medium) solid var(--ds-white-15);
   overflow: hidden;
   margin-bottom: var(--ds-space-1);
   display: flex; // * fix extra height

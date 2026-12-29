@@ -5,7 +5,7 @@
   overflow: unset;
 
   @include respond-to(floating-left-sidebar) {
-    box-shadow: 0 var(--ds-space-1) var(--ds-space-2) var(--ds-space-0-5) rgba(0, 0, 0, .2);
+    box-shadow: 0 var(--ds-space-1) var(--ds-space-2) var(--ds-space-0-5) var(--ds-black-20);
   }
 
   border-radius: var(--main-column-border-radius);
@@ -174,7 +174,7 @@
   transition: width var(--motion-duration-standard) var(--motion-easing-standard);
 
       &.gray {
-        background: #F1F3F4;
+        background: var(--ds-color-gray-50);
         color: var(--secondary-text-color);
       }
     }
@@ -350,7 +350,7 @@
           }
 
           &.green {
-            color: #4fae4e;
+            color: var(--ds-color-green-verified);
           }
         }
       }
@@ -549,14 +549,14 @@
         gap: var(--ds-space-1);
 
         &.is-gift {
-          color: #d08a31;
-          background-color: rgba(208, 138, 49, .2);
+          color: var(--ds-star-bronze);
+          background-color: var(--ds-amber-20);
         }
       }
     }
 
     &-boosts {
-      color: #fff;
+      color: var(--ds-color-white);
       background-color: var(--premium-color);
     }
 

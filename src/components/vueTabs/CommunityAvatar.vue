@@ -42,7 +42,7 @@ div(
 
 .community-avatar-initial {
   background: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: calc(var(--community-avatar-size) * .4);
 }
 </style>

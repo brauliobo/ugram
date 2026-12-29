@@ -150,29 +150,29 @@
 
       .profile-avatars-info,
       .profile-subtitle {
-        color: #fff;
+        color: var(--ds-color-white);
       }
 
       .show-when {
-        background-color: rgba(255, 255, 255, .2);
+        background-color: var(--ds-white-20);
       }
 
       .topic-name-button {
-        --primary-color: #fff;
+        --primary-color: var(--ds-color-white);
       }
 
       .peer-typing-container {
-        --color: #fff;
+        --color: var(--ds-color-white);
       }
 
       .profile-avatars-container {
         .premium-icon {
-          color: #fff;
+          color: var(--ds-color-white);
         }
 
         .verified-icon {
           &-background {
-            fill: #fff;
+            fill: var(--ds-color-white);
           }
 
           &-check {
@@ -182,7 +182,7 @@
       }
 
       .profile-music {
-        color: #fff;
+        color: var(--ds-color-white);
       }
     }
 
@@ -202,12 +202,12 @@
 
       &.need-white {
         .sidebar-header {
-          --light-secondary-text-color: rgba(255, 255, 255, #{$hover-alpha});
+          --light-secondary-text-color: rgba(var(--ds-color-white-rgb), var(--hover-alpha));
           --ripple-color: var(--light-secondary-text-color);
 
           .sidebar-header__title,
           .btn-icon {
-            color: #fff;
+            color: var(--ds-color-white);
           }
         }
       }

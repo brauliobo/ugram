@@ -101,7 +101,7 @@
 
       text {
         font-style: normal;
-        fill: white;
+        fill: var(--ds-color-white);
         fill-opacity: 1;
         stroke-linecap: butt;
         stroke-linejoin: miter;
@@ -139,7 +139,7 @@
 
     &-circle {
       position: absolute;
-      background-color: #fff;
+      background-color: var(--ds-color-white);
       width: var(--ds-space-2);
       height: var(--ds-space-2);
       border-radius: 50%;
@@ -238,7 +238,7 @@
     gap: var(--ds-space-1);
     padding: var(--ds-space-1);
     border-radius: var(--ds-radius-lg);
-    background: rgba(0, 0, 0, .55);
+    background: var(--ds-black-55);
 
     .danger {
       color: var(--danger-color);
@@ -296,9 +296,9 @@
     --color: 230, 230, 230;
 
     // background-color: rgba(var(--color), .45);
-    background-color: white;
+    background-color: var(--ds-color-white);
 
-    box-shadow: 0 0 var(--ds-space-1) rgba(0, 0, 0, .25);
+    box-shadow: 0 0 var(--ds-space-1) var(--ds-black-25);
 
     @include media-editor-mobile() {
       top: 45%;
@@ -324,7 +324,7 @@
     overflow: hidden;
 
     background-color: var(--primary-color);
-    box-shadow: 0px var(--ds-space-px) var(--ds-space-1) rgba(0, 0, 0, .25);
+    box-shadow: 0px var(--ds-space-px) var(--ds-space-1) var(--ds-black-25);
     border-radius: 50%;
 
     cursor: pointer;
@@ -368,10 +368,10 @@
     height: 100%;
     pointer-events: none;
 
-    background-color: rgba(0, 0, 0, .875);
+    background-color: var(--ds-black-88);
 
     &--opaque {
-      background-color: black;
+      background-color: var(--ds-color-black);
     }
   }
 
@@ -394,7 +394,7 @@
 
   &__sticker-media-placeholder {
     border-radius: var(--ds-radius-md);
-    background: rgba(255, 255, 255, .08);
+    background: var(--ds-white-08);
   }
 
   &__export-progress,
@@ -406,8 +406,8 @@
     transform: translate(-50%, -50%);
     border-radius: var(--ds-radius-xl);
     padding: var(--ds-space-4);
-    color: #fff;
-    background: rgba(0, 0, 0, .72);
+    color: var(--ds-color-white);
+    background: var(--ds-black-72);
   }
 
   &__export-progress {

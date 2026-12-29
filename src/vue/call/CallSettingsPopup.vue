@@ -453,7 +453,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
 .call-settings-title-row { display: flex; align-items: center; gap: var(--ds-space-2); padding: var(--ds-space-2); }
 .call-settings-title-input { min-width: 0; flex: 1; padding: var(--ds-space-2) var(--ds-space-2-5); border: var(--ds-border); border-radius: var(--ds-radius-md); background: var(--surface-color); color: inherit; }
 .call-settings-title-save { flex: 0 0 auto; }
-.call-settings-scheduled-panel { display: flex; flex-direction: column; gap: var(--ds-space-0-5); margin: var(--ds-space-1) var(--ds-space-2) var(--ds-space-2); padding: var(--ds-space-2-5) var(--ds-space-3); border-radius: var(--ds-radius-md-lg); background: rgba(255,255,255,.06); }
+.call-settings-scheduled-panel { display: flex; flex-direction: column; gap: var(--ds-space-0-5); margin: var(--ds-space-1) var(--ds-space-2) var(--ds-space-2); padding: var(--ds-space-2-5) var(--ds-space-3); border-radius: var(--ds-radius-md-lg); background: var(--ds-white-06); }
 .call-settings-scheduled-panel span, .call-settings-scheduled-panel small, .call-settings-invite-summary { color: var(--secondary-text-color); font-size: var(--ds-text-base); }
 .call-settings-invite-summary { margin: var(--ds-space-2); }
 .call-settings-popup-section button:disabled { cursor: default; opacity: .5; }

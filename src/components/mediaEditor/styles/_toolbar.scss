@@ -4,7 +4,7 @@
   &__toolbar {
     --current-scroll-top: var(--ds-space-2);
 
-    background-color: #212121;
+    background-color: var(--ds-color-gray-900);
     flex: var(--ds-size-400) 0 0;
     display: flex;
     flex-direction: column;
@@ -26,7 +26,7 @@
         height: var(--ds-space-0-75);
         border-radius: var(--ds-radius-2xs);
         width: 25%;
-        background-color: #aaaaaa;
+        background-color: var(--ds-color-gray-300);
       }
     }
 
@@ -56,7 +56,7 @@
 
     flex-shrink: 0;
 
-    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-1) rgba(0, 0, 0, .1);
+    box-shadow: 0 var(--ds-space-0-5) var(--ds-space-1) var(--ds-black-10);
   }
 
   &__tabs-item {

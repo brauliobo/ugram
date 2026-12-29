@@ -18,11 +18,11 @@
   z-index: 1;
 
   &--wrapper {
-    --tchart-primary-color: #108be3;
-    --tchart-background-color: #fff;
+    --tchart-primary-color: var(--ds-chart-blue);
+    --tchart-background-color: var(--ds-color-white);
     --tchart-background-color-rgb: 255, 255, 255;
-    --tchart-text-color: #000;
-    --tchart-secondary-color: #d2d5d7;
+    --tchart-text-color: var(--ds-color-black);
+    --tchart-secondary-color: var(--ds-color-gray-200);
     --tchart-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --tchart-letter-spacing-small: calc(var(--ds-em-xs) * -1);
     --tchart-letter-spacing-large: calc(var(--ds-em-xs) * -1);
@@ -33,11 +33,11 @@
     font-size: 0;
 
     html.dark & {
-      --tchart-primary-color: #48aaf0;
-      --tchart-background-color: #242e3e;
+      --tchart-primary-color: var(--ds-chart-blue-light);
+      --tchart-background-color: var(--ds-chart-surface-dark);
       --tchart-background-color-rgb: 36, 46, 62;
-      --tchart-text-color: #fff;
-      --tchart-secondary-color: #767c85;
+      --tchart-text-color: var(--ds-color-white);
+      --tchart-secondary-color: var(--ds-chart-muted);
     }
   }
 
@@ -237,7 +237,7 @@
     top: 0;
     left: 0;
     background: var(--tchart-background-color);
-    box-shadow: 0 var(--ds-space-px) var(--ds-space-1-25) rgba(0, 0, 0, 0.135);
+    box-shadow: 0 var(--ds-space-px) var(--ds-space-1-25) var(--ds-black-14);
     padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-1);
     border-radius: var(--ds-radius-md-lg);
     z-index: 20;
@@ -297,7 +297,7 @@
     &#{&}__error &-arrow {
       &:before,
       &:after {
-        background: #e53e3e !important;
+        background: var(--ds-chart-danger) !important;
       }
 
       animation: tchart_animation_error var(--ds-duration-2xl) linear;
@@ -453,7 +453,7 @@
       height: var(--ds-space-2);
       border-radius: 50%;
       border: var(--ds-border-width-medium) solid var(--tchart-secondary-color);
-      border-right-color: #333;
+      border-right-color: var(--ds-color-gray-750);
 
       @keyframes tchart_animation_loading {
         to {
@@ -611,7 +611,7 @@
       }
 
       .tchart--switcher-text {
-        color: #fff;
+        color: var(--ds-color-white);
         left: var(--ds-space-2);
       }
     }

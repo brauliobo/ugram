@@ -14,12 +14,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {transformColorDeclarationValue} from './designTokenColors.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set(['vendor', 'tests', 'node_modules', 'scripts']);
 
 export const SKIP_FILES = new Set([
   'src/scss/components/_tokens.scss',
+  'src/scss/components/_colorTokens.scss',
+  'src/scss/base/_variables.scss',
   'src/scss/variables.scss',
   'src/scss/partials/_chatVariables.scss',
   'src/scss/mixins/_respondTo.scss'
@@ -380,6 +383,19 @@ function maskProtectedSpans(value) {
       i = j;
       continue;
     }
+    // Quoted strings ('...' or "...")
+    if(value[i] === '\'' || value[i] === '"') {
+      const quote = value[i];
+      let j = i + 1;
+      while(j < value.length) {
+        if(value[j] === '\\') { j += 2; continue; }
+        if(value[j] === quote) { j++; break; }
+        j++;
+      }
+      out += mask(value.slice(i, j));
+      i = j;
+      continue;
+    }
     out += value[i++];
   }
   return {masked: out, restore: (s) => s.replace(/__DS_MASK_(\d+)__/g, (_, idx) => tokens[Number(idx)])};
@@ -442,6 +458,14 @@ function transformDeclarationValue(prop, rawValue, {fix = false, isHtmlBlock = f
     replacements++;
     return mapped;
   });
+
+  // 4. Replace raw color literals (#hex, rgb/rgba, hsl/hsla, white/black)
+  const colorRes = transformColorDeclarationValue(lowerProp, working, {fix});
+  if(colorRes.hadViolation) {
+    hadViolation = true;
+    replacements += colorRes.replacements;
+    working = colorRes.nextValue;
+  }
 
   return {
     nextValue: fix ? restore(working) : rawValue,

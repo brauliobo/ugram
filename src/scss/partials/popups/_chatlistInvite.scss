@@ -69,7 +69,7 @@
         margin-inline-start: var(--ds-space-1);
         content: attr(data-badge);
         color: var(--primary-color);
-        background-color: #fff;
+        background-color: var(--ds-color-white);
         border-radius: var(--badge-size);
         min-width: var(--badge-size);
         height: var(--badge-size);

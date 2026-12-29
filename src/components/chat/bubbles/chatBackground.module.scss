@@ -17,11 +17,11 @@
   opacity: 0;
 
   &.IsPattern {
-    background-color: #000;
+    background-color: var(--ds-color-black);
   }
 
   &.IsImage {
-    background-color: var(--body-background-color, #000);
+    background-color: var(--body-background-color, var(--ds-color-black));
   }
 
   &.IsTinted {
@@ -31,7 +31,7 @@
     // background (positive intensity) without a black backdrop. Falling back to the theme
     // body-bg gives the correct «dark navy with gradient overlay» look for tinted while
     // leaving night nearly identical (#181818 instead of #000).
-    background-color: var(--body-background-color, #000);
+    background-color: var(--body-background-color, var(--ds-color-black));
   }
 }
 

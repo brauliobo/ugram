@@ -91,7 +91,7 @@ Teleport(v-if="open" :to="overlayRoot")
   border: var(--ds-border);
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
-  box-shadow: 0 var(--ds-space-2) var(--ds-space-6) rgba(0, 0, 0, .2);
+  box-shadow: 0 var(--ds-space-2) var(--ds-space-6) var(--ds-black-20);
 }
 
 .active-sessions-context-menu-item {

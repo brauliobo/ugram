@@ -11,14 +11,14 @@
   position: relative;
   overflow: hidden;
 
-  --gradient-color: rgba(255, 255, 255, 0.5);
+  --gradient-color: var(--ds-white-50);
 
   &--secondary {
     background: var(--light-secondary-text-color);
-    --gradient-color: rgba(0, 0, 0, 0.05);
+    --gradient-color: var(--ds-black-05);
 
     .night & {
-      --gradient-color: rgba(255, 255, 255, 0.12);
+      --gradient-color: var(--ds-white-12);
     }
   }
 

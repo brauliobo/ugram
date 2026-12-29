@@ -278,7 +278,7 @@
       // Cell that has media in the chat — circular thumb sits on top of the
       // bar (z:1) but behind the day number (z:2).
       &.with-media {
-        color: #fff !important;
+        color: var(--ds-color-white) !important;
 
         .date-picker-cell-photo {
           overflow: hidden;
@@ -302,7 +302,7 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: rgba(0, 0, 0, .35);
+            background: var(--ds-black-35);
             border-radius: inherit;
           }
         }

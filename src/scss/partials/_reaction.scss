@@ -83,7 +83,7 @@
     --reaction-size: var(--ds-space-4-5);
     --reaction-offset: calc(var(--ds-space-1-75) * -1);
     --background-color: var(--message-highlighting-color);
-    --counter-color: #fff;
+    --counter-color: var(--ds-color-white);
     --reaction-total-size: calc(var(--reaction-size) + var(--additional-height));
     border-radius: var(--ds-radius-pill);
     padding-inline: var(--ds-space-1-25) var(--ds-space-1-75);
@@ -157,9 +157,9 @@
     }
 
     &.is-paid {
-      --chosen-background-color: #FFBC2E !important;
-      --background-color: rgba(255, 188, 46, .2) !important;
-      color: #E98111;
+      --chosen-background-color: var(--ds-star-gold-bright) !important;
+      --background-color: var(--ds-gold-20) !important;
+      color: var(--ds-star-orange-burnt);
       transition: transform var(--reaction-paid-transition);
       z-index: 2;
 
@@ -181,12 +181,12 @@
       }
 
       &.is-chosen.forwards {
-        color: #fff;
+        color: var(--ds-color-white);
       }
 
       &.effect-active {
         // filter: drop-shadow(0 0 .25rem 0 rgba(0, 0, 0, .25));
-        box-shadow: 0 0 var(--ds-space-1) 0 rgba(0, 0, 0, .2), 0 0 var(--ds-space-5) 0 rgba(0, 0, 0, .2);
+        box-shadow: 0 0 var(--ds-space-1) 0 var(--ds-black-20), 0 0 var(--ds-space-5) 0 var(--ds-black-20);
         transform: scale3d(1.5, 1.5, 1.5);
 
         .reaction-paid-counter {
@@ -228,9 +228,9 @@
     --reaction-size: var(--ds-space-4-5);
     --reaction-offset: calc(var(--ds-space-1-75) * -1);
     --reaction-total-size: calc(var(--reaction-size) + var(--additional-height));
-    --counter-color: #9BA0A5;
+    --counter-color: var(--ds-color-gray-400);
     --background-color: var(--old-input-background-color);
-    --dot-color: rgba(155, 160, 165, .4);
+    --dot-color: var(--ds-muted-40);
     min-width: var(--ds-space-9-5);
     padding-inline: var(--ds-space-1-25);
 
@@ -335,7 +335,7 @@
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
-    fill: #E78510;
+    fill: var(--ds-star-orange-dark);
   }
 
   &-paid-counter {
@@ -353,13 +353,13 @@
     font-size: var(--ds-text-3xl);
     line-height: var(--ds-leading-display);
 
-    filter: drop-shadow(0 0 var(--ds-space-5) rgba(0, 0, 0, .5));
+    filter: drop-shadow(0 0 var(--ds-space-5) var(--ds-black-50));
     pointer-events: none;
 
     .animated-super-row,
     .animated-counter-decimal-prefix {
-      -webkit-text-stroke: var(--ds-space-px) #E58E0D;
-      background: linear-gradient(180deg, #FFD55D 0%, #FFBF3E 100%);
+      -webkit-text-stroke: var(--ds-space-px) var(--ds-star-amber-dark);
+      background: linear-gradient(180deg, var(--ds-star-gold-soft) 0%, var(--ds-star-gold-warm) 100%);
       color: transparent;
       -webkit-background-clip: text;
       -moz-background-clip: text;

@@ -78,7 +78,7 @@ html.no-touch:not(.is-safari) .btn-menu-reactions-reaction.is-hovered .btn-menu-
 
   .tooltip-undo {
     display: flex;
-    color: #8EDEFF;
+    color: var(--ds-color-sky-300);
     align-items: center;
     gap: var(--ds-space-2);
     text-transform: uppercase;

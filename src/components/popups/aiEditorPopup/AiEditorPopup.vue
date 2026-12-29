@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-1);
   border-radius: var(--ds-radius-lg);
   background: var(--background-color);
-  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) #0003;
+  box-shadow: 0 var(--ds-space-1) var(--ds-space-4) var(--ds-black-20);
 }
 .ai-editor-tone-actions button { padding: var(--ds-space-2); text-align: start; }
 .ai-editor-preview { margin-top: var(--ds-space-4); padding: var(--ds-space-3) var(--ds-space-4); }

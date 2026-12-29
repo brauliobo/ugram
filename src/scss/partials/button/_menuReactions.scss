@@ -16,7 +16,7 @@
 
     &-container/* ,
     &-bubble-big */ {
-      filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-2) rgba(0, 0, 0, .24));
+      filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-2) var(--ds-black-24));
     }
 
     @if $standalone {

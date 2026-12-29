@@ -41,7 +41,7 @@
   padding: var(--ds-space-1) var(--ds-space-2);
   border-radius: var(--ds-radius-sm);
 
-  color: rgb(142, 222, 255);
+  color: var(--ds-color-sky-300);
 
   @include hover-global(rgba(142, 222, 255, 0.075), background-color, false);
 }

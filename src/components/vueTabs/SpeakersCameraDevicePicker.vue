@@ -161,7 +161,7 @@ Teleport(v-if="open" :to="overlayRoot")
   display: grid;
   padding: var(--ds-space-4);
   place-items: center;
-  background: rgba(0, 0, 0, .45);
+  background: var(--ds-black-45);
 }
 
 .speakers-camera-picker {
@@ -173,7 +173,7 @@ Teleport(v-if="open" :to="overlayRoot")
   border-radius: var(--ds-radius-xl);
   background: var(--surface-color);
   color: var(--primary-text-color);
-  box-shadow: 0 var(--ds-space-4) var(--ds-space-12) rgba(0, 0, 0, .28);
+  box-shadow: 0 var(--ds-space-4) var(--ds-space-12) var(--ds-black-28);
 }
 
 .speakers-camera-picker-header {

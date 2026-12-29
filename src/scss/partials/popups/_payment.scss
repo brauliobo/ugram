@@ -196,8 +196,8 @@
       text-align: center;
       height: var(--ds-space-10);
       border-radius: var(--ds-radius-2xl);
-      background-color: rgba(84, 190, 97, var(--background-intensity));
-      color: #3ba748;
+      background-color: rgba(var(--ds-color-green-pay-rgb), var(--background-intensity));
+      color: var(--ds-color-green-pay);
       font-weight: var(--font-weight-bold);
       font-size: var(--type-body-size);
       line-height: var(--ds-space-10);
@@ -219,7 +219,7 @@
 
       &.active {
         --background-intensity: 1;
-        color: #fff;
+        color: var(--ds-color-white);
       }
     }
 

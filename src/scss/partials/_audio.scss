@@ -57,7 +57,7 @@
   &-toggle {
     .part {
       position: absolute;
-      background-color: white;
+      background-color: var(--ds-color-white);
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
@@ -633,11 +633,11 @@
       }
 
       .part {
-        background-color: #fff !important;
+        background-color: var(--ds-color-white) !important;
       }
 
       &:not(:last-child) {
-        background-color: rgba(0, 0, 0, .3);
+        background-color: var(--ds-black-30);
       }
     }
 
@@ -650,7 +650,7 @@
 
     &:not(.corner-download) {
       .audio-download {
-        background-color: rgba(0, 0, 0, .3);
+        background-color: var(--ds-black-30);
       }
 
       &.downloading {

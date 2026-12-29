@@ -107,7 +107,7 @@ button.shared-folder-peer.row.row-with-padding.hover-effect(
 .is-selected .shared-folder-peer-checkbox {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .shared-folder-peer-checkbox .tgico {

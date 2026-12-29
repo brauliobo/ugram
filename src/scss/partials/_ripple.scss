@@ -39,7 +39,7 @@
   border-radius: inherit; */
 
   html.is-safari & {
-    -webkit-mask-image: -webkit-radial-gradient(circle, white 100%, black 100%); // fix safari overflow
+    -webkit-mask-image: -webkit-radial-gradient(circle, var(--ds-color-white) 100%, var(--ds-color-black) 100%); // fix safari overflow
     border-radius: inherit;
   }
 

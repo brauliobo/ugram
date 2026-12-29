@@ -457,7 +457,7 @@ div.my-stories-tab(
 .grid-item-pin {
   position: absolute;
   z-index: 2;
-  color: #fff;
+  color: var(--ds-color-white);
   border-radius: 50%;
   background: var(--primary-color);
   padding: var(--ds-space-1);

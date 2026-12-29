@@ -4,8 +4,8 @@
   box-sizing: border-box;
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
-  background: var(--surface-color, #1f2937);
-  color: var(--text-color, #fff);
+  background: var(--surface-color, var(--ds-viewer-surface-panel));
+  color: var(--text-color, var(--ds-color-white));
 }
 
 .header {
@@ -13,7 +13,7 @@
   align-items: center;
   gap: var(--ds-space-3);
   padding: var(--ds-space-4) var(--ds-space-5);
-  border-bottom: var(--ds-border-width-hairline) solid rgb(255 255 255 / 8%);
+  border-bottom: var(--ds-border-width-hairline) solid var(--ds-white-08);
 }
 
 .header h2 {
@@ -44,16 +44,16 @@
 }
 
 .field span {
-  color: var(--secondary-text-color, rgb(255 255 255 / 68%));
+  color: var(--secondary-text-color, var(--ds-white-68));
 }
 
 .field input,
 .task input {
   min-width: 0;
   padding: var(--ds-space-3) var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid rgb(255 255 255 / 14%);
+  border: var(--ds-border-width-hairline) solid var(--ds-white-14);
   border-radius: var(--ds-radius-md-lg);
-  background: var(--input-background-color, rgb(0 0 0 / 18%));
+  background: var(--input-background-color, var(--ds-black-18));
   color: inherit;
   font: inherit;
 }

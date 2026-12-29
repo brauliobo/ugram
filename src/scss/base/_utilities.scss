@@ -61,7 +61,7 @@
   }
 
   .night & {
-    background-color: rgba(0, 0, 0, .8);
+    background-color: var(--ds-black-80);
   }
 }
 
@@ -86,7 +86,7 @@
 }
 
 .show-when {
-  background: rgba(0, 0, 0, $hover-alpha);
+  background: rgba(var(--ds-color-black-rgb), var(--hover-alpha));
   border-radius: var(--ds-radius-lg);
   padding: 0 var(--ds-space-1-5);
   line-height: var(--ds-leading-snug);
@@ -344,10 +344,10 @@
   transform: translate(-50%, -50%);
   height: var(--ds-space-10);
   padding: 0 var(--ds-space-4);
-  background-color: rgba(0, 0, 0, .3);
+  background-color: var(--ds-black-30);
   backdrop-filter: var(--menu-backdrop-filter);
   font-weight: var(--font-weight-bold);
-  color: #fff;
+  color: var(--ds-color-white);
   z-index: 3;
   font-size: var(--type-caption-size);
   border-radius: var(--ds-radius-4xl);

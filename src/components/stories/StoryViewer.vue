@@ -111,15 +111,15 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: #0b1119;
+  color: var(--ds-color-white);
+  background: var(--ds-viewer-bg);
   font: 400 var(--ds-text-xl)/1.4 system-ui, sans-serif;
 }
 
 .story-viewer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(4 9 15 / 92%);
+  background: var(--ds-viewer-backdrop);
 }
 
 .story-viewer-shell {
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-counter {
-  color: #b7c5d5;
+  color: var(--ds-viewer-text-secondary);
   font-size: var(--ds-text-md);
 }
 
@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
   place-items: center;
   border: 0;
   border-radius: 50%;
-  color: #fff;
-  background: rgb(35 48 63 / 88%);
+  color: var(--ds-color-white);
+  background: var(--ds-viewer-control-bg);
   font-size: var(--ds-text-5xl);
   cursor: pointer;
 }
@@ -170,8 +170,8 @@ onBeforeUnmount(() => {
   padding: 0 var(--ds-space-3-5);
   border: 0;
   border-radius: var(--ds-radius-xl);
-  color: #fff;
-  background: rgb(35 48 63 / 88%);
+  color: var(--ds-color-white);
+  background: var(--ds-viewer-control-bg);
   cursor: pointer;
   font-size: var(--ds-text-lg);
 }
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
 .story-viewer-action:focus-visible,
 .story-viewer-navigation:not(:disabled):hover,
 .story-viewer-navigation:not(:disabled):focus-visible {
-  background: #2c4057;
+  background: var(--ds-viewer-surface-border);
 }
 
 .story-viewer-navigation:disabled {
@@ -206,8 +206,8 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow: hidden;
   border-radius: var(--ds-radius-xl);
-  background: #172331;
-  box-shadow: 0 var(--ds-space-5) var(--ds-space-16) rgb(0 0 0 / 32%);
+  background: var(--ds-viewer-surface);
+  box-shadow: 0 var(--ds-space-5) var(--ds-space-16) var(--ds-black-32);
 }
 
 .story-viewer-media-host {
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
   max-height: calc(100vh - var(--ds-size-160));
   place-items: center;
   overflow: hidden;
-  background: #0b1119;
+  background: var(--ds-viewer-bg);
 }
 
 .story-viewer-media-host :deep(.story-viewer-media) {
@@ -241,11 +241,11 @@ onBeforeUnmount(() => {
 .story-viewer-loading,
 .story-viewer-error {
   padding: var(--ds-space-8);
-  color: #b7c5d5;
+  color: var(--ds-viewer-text-secondary);
 }
 
 .story-viewer-error {
-  color: #ff9b9b;
+  color: var(--ds-color-red-pastel);
 }
 
 .story-viewer-caption {
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
   max-height: var(--ds-size-192);
   overflow: auto;
   padding: var(--ds-space-2-5) var(--ds-space-4) var(--ds-space-3-5);
-  border-top: var(--ds-border-width-hairline) solid rgb(183 197 213 / 16%);
+  border-top: var(--ds-border-width-hairline) solid var(--ds-viewer-border-subtle);
 }
 
 .story-viewer-viewers-list {
@@ -271,12 +271,12 @@ onBeforeUnmount(() => {
 }
 
 .story-viewer-viewers-empty {
-  color: #b7c5d5;
+  color: var(--ds-viewer-text-secondary);
 }
 
 .story-viewer-reaction {
   margin-inline-start: var(--ds-space-2);
-  color: #ffd764;
+  color: var(--ds-star-gold-pale);
 }
 
 @media (max-width: 700px) {

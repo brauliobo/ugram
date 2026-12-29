@@ -65,7 +65,7 @@
     --bubbles-scrollable-fade-top: calc(var(--chat-padding-top) + var(--ds-space-2));
     --bubbles-scrollable-fade-top-add: var(--pinned-floating-height);
     --bubbles-scrollable-fade-bottom: calc(var(--ds-space-14) + var(--chat-chrome-inset, var(--page-chats-padding)));
-    --bubbles-scrollable-fade-color: rgba(255, 255, 255, 0.24);
+    --bubbles-scrollable-fade-color: var(--ds-white-24);
     --bubbles-scrollable-fade-top-ramp: calc(var(--bubbles-scrollable-fade-top) - var(--bubbles-scrollable-fade-top-add));
     // Ease the fade along a cubic-bezier(.42, 0, .58, 1) curve (iOS-style ease-in-out)
     // sampled at 0/.2/.4/.6/.8/1 instead of a hard 2-stop linear ramp — kills the visible
@@ -77,16 +77,16 @@
       to bottom,
       var(--bubbles-scrollable-fade-color) 0,
       var(--bubbles-scrollable-fade-color) var(--bubbles-scrollable-fade-top-add),
-      color-mix(in srgb, #000 8.6%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.2),
-      color-mix(in srgb, #000 33.4%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.4),
-      color-mix(in srgb, #000 66.6%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.6),
-      color-mix(in srgb, #000 91.4%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.8),
-      #000 var(--bubbles-scrollable-fade-top),
-      #000 calc(100% - var(--bubbles-scrollable-fade-bottom)),
-      color-mix(in srgb, #000 91.4%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.8),
-      color-mix(in srgb, #000 66.6%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.6),
-      color-mix(in srgb, #000 33.4%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.4),
-      color-mix(in srgb, #000 8.6%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.2),
+      color-mix(in srgb, var(--ds-color-black) 8.6%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.2),
+      color-mix(in srgb, var(--ds-color-black) 33.4%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.4),
+      color-mix(in srgb, var(--ds-color-black) 66.6%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.6),
+      color-mix(in srgb, var(--ds-color-black) 91.4%, var(--bubbles-scrollable-fade-color)) calc(var(--bubbles-scrollable-fade-top-add) + var(--bubbles-scrollable-fade-top-ramp) * 0.8),
+      var(--ds-color-black) var(--bubbles-scrollable-fade-top),
+      var(--ds-color-black) calc(100% - var(--bubbles-scrollable-fade-bottom)),
+      color-mix(in srgb, var(--ds-color-black) 91.4%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.8),
+      color-mix(in srgb, var(--ds-color-black) 66.6%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.6),
+      color-mix(in srgb, var(--ds-color-black) 33.4%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.4),
+      color-mix(in srgb, var(--ds-color-black) 8.6%, var(--bubbles-scrollable-fade-color)) calc(100% - var(--bubbles-scrollable-fade-bottom) * 0.2),
       var(--bubbles-scrollable-fade-color) 100%
     );
   }

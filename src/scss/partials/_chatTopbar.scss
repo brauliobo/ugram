@@ -26,7 +26,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
   --topbar-avatar-active-size: 0px;
   --topbar-close-active-size: var(--ds-space-10);
   --topbar-avatar-close-gap: var(--ds-space-0-5);
-  --topbar-box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) calc(var(--ds-space-px) * -1) rgba(0, 0, 0, .21);
+  --topbar-box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) calc(var(--ds-space-px) * -1) var(--ds-black-20);
 
   --pinned-container-height: var(--ds-space-12);
 	--pinned-audio-height: var(--pinned-container-height);

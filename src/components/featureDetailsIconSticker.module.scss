@@ -12,7 +12,7 @@
   border-radius: 50%;
   background-color: var(--primary-color);
 
-  color: white;
+  color: var(--ds-color-white);
 
   &:global(.background-gradient-avatar) {
     --color-top: var(--avatar-color-top);
@@ -21,11 +21,11 @@
   }
 
   &:global(.background-gradient-archive) {
-    background: linear-gradient(#5CAFFA, #408ACF);
+    background: linear-gradient(var(--ds-color-sky-500), var(--ds-color-blue-deep));
   }
 
   &:global(.background-gradient-stories) {
-    background: linear-gradient(225deg, #34C76F, #3DA1FD);
+    background: linear-gradient(225deg, var(--ds-color-green-unread), var(--ds-color-blue-story));
   }
 }
 

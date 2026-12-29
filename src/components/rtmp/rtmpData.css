@@ -9,15 +9,15 @@
 }
 
 .rtmp-data-row:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--ds-black-05);
 }
 
 .rtmp-data-row_danger:hover {
-  background: rgba(255, 0, 0, 0.05);
+  background: var(--ds-danger-05);
 }
 
 .rtmp-data_contrast .rtmp-data-row:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--ds-white-08);
 }
 
 .rtmp-data-row-icon {
@@ -31,7 +31,7 @@
 }
 
 .rtmp-data_contrast .rtmp-data-row-icon {
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .rtmp-data-row-item {
@@ -53,7 +53,7 @@
 }
 
 .rtmp-data_contrast .rtmp-data-row-item-text {
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .rtmp-data-row-item-text_hidden,
@@ -83,7 +83,7 @@
 }
 
 .rtmp-data_contrast .rtmp-data-row-item-label {
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .rtmp-data-row-item-show {
@@ -94,7 +94,7 @@
 }
 
 .rtmp-data_contrast .rtmp-data-row-item-show {
-  color: #fff;
+  color: var(--ds-color-white);
 }
 
 .rtmp-data-row-item-copy {

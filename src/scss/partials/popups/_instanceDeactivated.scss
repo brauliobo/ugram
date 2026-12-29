@@ -1,6 +1,6 @@
  
 .popup-instance-deactivated {
-  background-color: rgba(0, 0, 0, .6);
+  background-color: var(--ds-black-60);
   
   .instance-deactivated-container {
     margin: auto;
@@ -10,12 +10,12 @@
 
   .header {
     font-size: var(--ds-text-5xl);
-    color: #fff;
+    color: var(--ds-color-white);
     //line-height: var(--line-height);
   }
 
   .subtitle {
-    color: #fff;
+    color: var(--ds-color-white);
     opacity: .6;
     font-size: var(--ds-text-3xl);
     line-height: var(--line-height);

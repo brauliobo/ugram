@@ -95,7 +95,7 @@
             position: absolute;
             inset: 0;
             border-radius: 50%;
-            background-color: rgba(0, 0, 0, .45);
+            background-color: var(--ds-black-45);
             z-index: 2;
             pointer-events: none;
           }
@@ -198,7 +198,7 @@
       right: 0;
       bottom: 0;
       height: var(--ds-size-100);
-      background: linear-gradient(360deg, rgba(0, 0, 0, .3) 8.98%, rgba(0, 0, 0, 0) 100%);
+      background: linear-gradient(360deg, var(--ds-black-30) 8.98%, transparent 100%);
       pointer-events: none;
 
       @include animation-level(2) {
@@ -304,7 +304,7 @@
       flex: 1 1 auto;
       border-radius: var(--ds-radius-xs);
       margin: 0 var(--ds-space-0-5);
-      background-color: #fff;
+      background-color: var(--ds-color-white);
       opacity: .2;
       transition: opacity var(--ds-duration-md) ease-in-out;
       //min-width: 1.6875rem;
@@ -320,7 +320,7 @@
       // progress bar (dim base + bright fill driven by --progress).
       &.is-playing {
         opacity: 1;
-        background-color: rgba(255, 255, 255, .3);
+        background-color: var(--ds-white-30);
 
         &:before {
           content: " ";
@@ -329,7 +329,7 @@
           inset-inline-start: 0;
           width: var(--progress, 0%);
           border-radius: inherit;
-          background-color: #fff;
+          background-color: var(--ds-color-white);
         }
       }
     }
@@ -351,7 +351,7 @@
         top: 50%;
         transform: translateY(-50%);
         font-size: var(--ds-text-5xl);
-        color: #fff;
+        color: var(--ds-color-white);
         left: var(--ds-space-2-5);
       }
 

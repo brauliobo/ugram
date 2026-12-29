@@ -146,9 +146,9 @@
   transition: opacity var(--motion-duration-standard) var(--motion-easing-standard);
   cursor: col-resize;
 
-  box-shadow: 0 0 var(--ds-space-px) var(--ds-space-0-25) rgba(255, 255, 255, 1);
+  box-shadow: 0 0 var(--ds-space-px) var(--ds-space-0-25) var(--ds-color-white);
   .night & {
-    box-shadow: 0 0 0px var(--ds-space-0-25) rgba(128, 128, 128, 1);
+    box-shadow: 0 0 0px var(--ds-space-0-25) var(--ds-color-gray-500);
   }
 
   // Left column: handle sits on its right edge. Right column: handle on its
@@ -196,10 +196,10 @@
     width: 100%;
     height: 100%;
 
-    background-color: rgba(255, 255, 255, 0.375);
+    background-color: var(--ds-white-38);
 
     .night & {
-      background-color: rgba(0, 0, 0, 0.25);
+      background-color: var(--ds-black-25);
     }
   }
 

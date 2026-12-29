@@ -119,7 +119,7 @@
     padding: 0px var(--ds-space-1-5);
     z-index: 2;
     font-size: var(--messages-time-text-size);
-    color: white;
+    color: var(--ds-color-white);
     display: flex;
     align-items: center;
     height: var(--height);
@@ -243,16 +243,16 @@
 
   border-radius: var(--ds-radius-pill);
 
-  background-color: rgba(0, 0, 0, .4);
+  background-color: var(--ds-black-40);
   backdrop-filter: var(--blur-off, blur(var(--ds-blur-2xl)));
 
   @supports (-moz-animation: animation 1s) {
     // Firefox doesn't render backdrop-filter by default
-    background-color: rgba(0, 0, 0, .8);
+    background-color: var(--ds-black-80);
     backdrop-filter: none;
   }
 
-  color: rgba(255, 255, 255, .7);
+  color: var(--ds-white-70);
   font-size: var(--size);
 
   transition: opacity var(--ds-duration-md);
@@ -273,7 +273,7 @@
       padding: var(--ds-space-0-5) var(--ds-space-1-5);
 
       &:hover {
-        color: #ffffff;
+        color: var(--ds-color-white);
       }
     }
   }
@@ -295,7 +295,7 @@
   transition: var(--ds-duration-md);
 
   &:hover {
-    color: #ffffff;
+    color: var(--ds-color-white);
   }
 }
 

@@ -26,7 +26,7 @@
 }
 
 .rtmp-player-empty-title {
-  color: #FFF;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-2xl);
   line-height: var(--ds-leading-heading);
 }
@@ -41,7 +41,7 @@
 }
 
 .rtmp-player-empty-text-inner {
-  color: #FFF;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-xl);
   font-weight: 400;
   line-height: var(--ds-leading-heading);

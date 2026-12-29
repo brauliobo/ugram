@@ -95,7 +95,7 @@
     }
 
     &-bg {
-      color: #fff !important;
+      color: var(--ds-color-white) !important;
 
       &-success {
         --background-color-rgb: var(--green-color-rgb);

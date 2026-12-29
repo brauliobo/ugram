@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
   padding: var(--ds-space-6) var(--ds-space-3) var(--ds-space-4-5);
   border-radius: 0 0 var(--ds-radius-xl) var(--ds-radius-xl);
   --profile-avatar-center-y: var(--ds-size-92);
-  background: linear-gradient(160deg, var(--surface-color, #1d2b38), var(--background-color));
+  background: linear-gradient(160deg, var(--surface-color, var(--ds-viewer-surface-card)), var(--background-color));
 }
 
 .profile-avatar-button {
@@ -392,7 +392,7 @@ onBeforeUnmount(() => {
   border: 0;
   border-radius: var(--ds-radius-md-lg);
   color: var(--primary-text-color);
-  background: var(--surface-color, rgba(23, 37, 50, .9));
+  background: var(--surface-color, var(--ds-profile-surface-90));
   font: inherit;
   cursor: pointer;
 }
@@ -419,8 +419,8 @@ onBeforeUnmount(() => {
   min-width: var(--ds-size-192);
   padding: var(--ds-space-1-5);
   border-radius: var(--ds-radius-lg);
-  background: var(--surface-color, #1f2d3a);
-  box-shadow: 0 var(--ds-space-3) var(--ds-space-7-5) rgba(0, 0, 0, .3);
+  background: var(--surface-color, var(--ds-viewer-surface-elevated));
+  box-shadow: 0 var(--ds-space-3) var(--ds-space-7-5) var(--ds-black-30);
 }
 
 .profile-more-item {
@@ -459,7 +459,7 @@ onBeforeUnmount(() => {
 .profile-section {
   overflow: hidden;
   border-radius: var(--ds-radius-lg-xl);
-  background: var(--surface-color, rgba(31, 44, 56, .86));
+  background: var(--surface-color, var(--ds-profile-surface-86));
 }
 
 .profile-row,
@@ -619,7 +619,7 @@ onBeforeUnmount(() => {
 
 .profile-danger-row {
   min-height: var(--ds-space-14-5);
-  color: var(--danger-color, #ff5364);
+  color: var(--danger-color, var(--ds-color-red-profile));
 }
 
 .profile-toggle-row input {
@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
   width: var(--ds-space-4-5);
   height: var(--ds-space-4-5);
   border-radius: 50%;
-  background: #fff;
+  background: var(--ds-color-white);
   content: '';
   transition: transform var(--ds-duration-normal) ease;
 }

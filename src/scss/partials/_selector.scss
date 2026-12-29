@@ -188,12 +188,12 @@
         overflow: hidden;
         position: relative;
         border-radius: 50% !important;
-        color: #fff;
+        color: var(--ds-color-white);
         flex: 0 0 auto;
         pointer-events: none;
 
         html.is-safari & {
-          -webkit-mask-image: -webkit-radial-gradient(circle, white 100%, black 100%); // fix safari overflow
+          -webkit-mask-image: -webkit-radial-gradient(circle, var(--ds-color-white) 100%, var(--ds-color-black) 100%); // fix safari overflow
         }
       }
     }
@@ -396,7 +396,7 @@
   &-premium-lock {
     border: var(--ds-border-surface);
     position: absolute;
-    color: #fff;
+    color: var(--ds-color-white);
     font-size: var(--ds-text-xl);
     width: var(--ds-space-6);
     height: var(--ds-space-6);

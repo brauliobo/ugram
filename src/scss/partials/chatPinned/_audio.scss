@@ -152,7 +152,7 @@
         transform: rotate(270deg);
         border-radius: $border-radius-medium;
         background-color: var(--surface-color);
-        box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) 0px rgb(0 0 0 / 15%);
+        box-shadow: 0px var(--ds-space-px) var(--ds-space-1-25) 0px var(--ds-black-15);
         opacity: 0;
         visibility: hidden;
         transition: opacity var(--ds-duration-md) ease-in-out, visibility 0s var(--ds-duration-md);

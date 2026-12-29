@@ -79,7 +79,7 @@
 
 .option:hover,
 .more:hover {
-  background: var(--surface-color-hover, rgba(127, 127, 127, .18));
+  background: var(--surface-color-hover, var(--ds-gray-18));
 }
 
 .option small {

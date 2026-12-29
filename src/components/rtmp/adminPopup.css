@@ -19,7 +19,7 @@
 }
 
 .rtmp-popup-button {
-  --ripple-color: rgba(255, 255, 255, 0.2);
+  --ripple-color: var(--ds-white-20);
   width: 100%;
   height: var(--ds-space-12);
   display: flex;
@@ -28,7 +28,7 @@
   overflow: hidden;
   border-radius: var(--ds-radius-md-lg);
   background: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
   text-align: center;
   font-size: var(--ds-text-xl);
   font-style: normal;

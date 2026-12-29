@@ -112,7 +112,7 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
 
 <style scoped>
 .community-forum-surface { padding: var(--ds-space-2) 0 var(--ds-space-8); }
-.community-forum-toolbar { display: flex; gap: var(--ds-space-2); align-items: center; padding: var(--ds-space-2) var(--ds-space-4); position: sticky; top: 0; z-index: 2; background: var(--surface-color, #17212b); }
+.community-forum-toolbar { display: flex; gap: var(--ds-space-2); align-items: center; padding: var(--ds-space-2) var(--ds-space-4); position: sticky; top: 0; z-index: 2; background: var(--surface-color, var(--ds-viewer-surface-alt)); }
 .community-forum-toolbar .btn-primary { flex: 1; min-width: 0; }
 .community-forum-toolbar .btn-menu { right: var(--ds-space-4); top: var(--ds-space-12); }
 .community-forum-section-title { padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-1-5); margin: 0; font-size: var(--ds-text-base); font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); }

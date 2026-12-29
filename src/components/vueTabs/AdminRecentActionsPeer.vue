@@ -61,7 +61,7 @@ span.admin-recent-actions-peer(:aria-label="peer.title" :title="peer.title")
   place-items: center;
   border-radius: 50%;
   background: var(--primary-color);
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: var(--type-caption-size);
   font-weight: var(--type-weight-emphasis);
 }

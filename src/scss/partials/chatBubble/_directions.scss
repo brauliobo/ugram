@@ -338,7 +338,7 @@
   .code {
     .night & {
       --primary-color-rgb: var(--message-out-background-color-rgb);
-      --primary-color: #fff;
+      --primary-color: var(--ds-color-white);
     }
   }
 

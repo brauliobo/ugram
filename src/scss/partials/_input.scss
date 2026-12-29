@@ -156,14 +156,14 @@
     }
 
     &.valid {
-      border-color: #26962F;
+      border-color: var(--ds-color-green-deep);
       
       & ~ label {
-        color: #26962F !important;
+        color: var(--ds-color-green-deep) !important;
       }
 
       & ~ .input-field-border {
-        border-color: #26962F !important;
+        border-color: var(--ds-color-green-deep) !important;
       }
     }
 

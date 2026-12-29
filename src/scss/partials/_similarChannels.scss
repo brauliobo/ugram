@@ -141,7 +141,7 @@
 
     &-badge {
       position: absolute;
-      background-color: #000;
+      background-color: var(--ds-color-black);
       top: var(--ds-space-13);
       height: var(--ds-space-4-5);
       border: var(--ds-border-width-thin) solid var(--surface-color);
@@ -150,7 +150,7 @@
       align-items: center;
       justify-content: center;
       border-radius: var(--ds-radius-2xl);
-      color: #fff;
+      color: var(--ds-color-white);
       font-size: var(--ds-text-2xs);
       font-weight: var(--font-weight-bold);
       background-repeat: no-repeat;

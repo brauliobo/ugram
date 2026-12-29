@@ -9,10 +9,10 @@
       --chat-input-border-radius: #{$border-radius-medium};
       --chat-input-focus-offset: var(--ds-size-136);
       --chat-input-max-width: calc(var(--stories-width) + var(--chat-input-focus-offset));
-      --secondary-text-color: #707579;
-      --primary-text-color: #fff;
+      --secondary-text-color: var(--ds-color-gray-600);
+      --primary-text-color: var(--ds-color-white);
       --focus-translateX: 0px;
-      --chat-input-background: rgba(0, 0, 0, .5);
+      --chat-input-background: var(--ds-black-50);
       --backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
       position: absolute;
       bottom: 0;
@@ -96,7 +96,7 @@
 
         .btn-icon.active,
         .attach-file.menu-open {
-          color: #fff;
+          color: var(--ds-color-white);
         }
       }
 
@@ -116,7 +116,7 @@
         }
 
         &-default {
-          color: #FF3B30 !important;
+          color: var(--ds-color-red-ios) !important;
         }
 
         &-sticker {
@@ -204,7 +204,7 @@
       }
 
       .record-ripple {
-        background: rgba(0, 0, 0, .25);
+        background: var(--ds-black-25);
         backdrop-filter: var(--blur-off, blur(var(--ds-blur-sm)));
         opacity: 1;
       }
@@ -240,7 +240,7 @@
     .reply {
       --peer-color-rgb: 255, 255, 255;  
       display: block;
-      background-color: rgba(0, 0, 0, .2);
+      background-color: var(--ds-black-20);
 
       // &-title-icon {
       //   opacity: .5;

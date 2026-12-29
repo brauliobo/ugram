@@ -9,7 +9,7 @@
 }
 
 .text {
-  color: #fff;
+  color: var(--ds-color-white);
   background-color: var(--message-highlighting-color);
   font-size: var(--messages-service-text-size);
   padding: var(--ds-space-1) var(--ds-space-2-5);
@@ -28,7 +28,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--ds-space-1) var(--ds-space-2-5);
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: var(--messages-service-text-size);
   line-height: calc(var(--messages-service-text-size) + var(--ds-space-1-25));
   text-align: center;

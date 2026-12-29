@@ -292,28 +292,8 @@ function extractEnclosingBlockPrefix(source, index) {
   return source.slice(0, index);
 }
 
-// Frozen baseline of legacy files with hardcoded #hex in <style> blocks.
-// Any NEW hardcoded #hex in any .vue file fails the static sweep.
-const LEGACY_STYLE_HEX_ALLOWLIST = new Set([
-  'src/components/forumTab/CommunityForumSurface.vue',
-  'src/components/mediaViewer/ProfileDetailViewer.vue',
-  'src/components/popups/PickUserPopup.vue',
-  'src/components/popups/aiEditorPopup/AiEditorPopup.vue',
-  'src/components/profile/PeerProfile.vue',
-  'src/components/stories/StoriesProfileGrid.vue',
-  'src/components/stories/StoriesRail.vue',
-  'src/components/stories/StoryViewer.vue',
-  'src/components/vueTabs/AdminRecentActionsPeer.vue',
-  'src/components/vueTabs/CommunityAvatar.vue',
-  'src/components/vueTabs/EditBotAvatar.vue',
-  'src/components/vueTabs/EditProfileAvatar.vue',
-  'src/components/vueTabs/MyStoriesTab.vue',
-  'src/components/vueTabs/PeerSelector.vue',
-  'src/components/vueTabs/PeerSelectorRow.vue',
-  'src/components/vueTabs/SessionAvatar.vue',
-  'src/components/vueTabs/SharedFolderPeerRow.vue',
-  'src/vue/call/GroupCallPopup.vue'
-]);
+// Zero legacy .vue files are allowed to keep hardcoded #hex in <style> blocks.
+const LEGACY_STYLE_HEX_ALLOWLIST = new Set([]);
 
 const LEGACY_TRANSITION_ALLOWLIST = new Set([
   'src/components/passcodeLock/SimplePopup.vue',

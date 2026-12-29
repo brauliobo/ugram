@@ -64,7 +64,7 @@
   }
 
   &-live-pin {
-    filter: drop-shadow(0 0 var(--ds-space-0-5) rgba(0, 0, 0, .15));
+    filter: drop-shadow(0 0 var(--ds-space-0-5) var(--ds-black-15));
     display: flex;
     position: absolute;
     top: 50%;
@@ -97,7 +97,7 @@
     }
 
     &-svg {
-      fill: #fff;
+      fill: var(--ds-color-white);
       position: absolute;
       left: 50%;
       bottom: 0;
@@ -139,7 +139,7 @@
     }
 
     &:after {
-      border: var(--ds-border-width-medium) solid #fff;
+      border: var(--ds-border-width-medium) solid var(--ds-color-white);
       background-color: var(--primary-color);
       // z-index: 3;
       width: var(--ds-space-4);

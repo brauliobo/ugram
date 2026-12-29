@@ -100,7 +100,7 @@
       &Slide {
         border-radius: var(--ds-radius-2xs);
         height: inherit;
-        background-color: rgba(255, 255, 255, .3);
+        background-color: var(--ds-white-30);
         margin-inline-start: var(--ds-space-0-5);
         flex: 1 1 auto;
         position: relative;
@@ -113,7 +113,7 @@
           bottom: 0;
           width: var(--progress);
           border-radius: inherit;
-          background-color: #fff;
+          background-color: var(--ds-color-white);
           content: " ";
         }
 
@@ -132,7 +132,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: #fff;
+      color: var(--ds-color-white);
       text-shadow: $shadow;
 
       &Avatar {
@@ -228,7 +228,7 @@
       height: var(--ds-space-6);
       margin-inline-end: var(--ds-space-2);
       cursor: pointer;
-      color: #fff;
+      color: var(--ds-color-white);
       font-size: var(--ds-text-xl);
       display: flex;
       align-items: center;
@@ -244,7 +244,7 @@
       left: 0;
       z-index: 0;
       pointer-events: none;
-      background-color: #000;
+      background-color: var(--ds-color-black);
 
       &Item {
         position: relative;
@@ -280,7 +280,7 @@
       }
 
       @include hover-global() {
-        color: rgba(255, 255, 255, 1);
+        color: var(--ds-color-white);
       }
 
       &Left,
@@ -309,7 +309,7 @@
       }
 
       &Reaction.isReacted &IconIcon {
-        color: #FF3B30;
+        color: var(--ds-color-red-ios);
       }
 
       :global {
@@ -319,7 +319,7 @@
         }
 
         .stacked-avatars {
-          --border-color: #000;
+          --border-color: var(--ds-color-black);
           --margin-right: calc(var(--ds-space-4) * -1);
           --border-size: var(--ds-space-0-5);
           margin-inline-end: var(--ds-space-2);
@@ -339,11 +339,11 @@
     &Shadow {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0) 10.86%);
+      background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent 10.86%);
       pointer-events: none;
 
       &.hasCaption {
-        background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0) 11%, rgba(0, 0, 0, 0) 90%, rgba(0, 0, 0, 0.5) 100%);
+        background: linear-gradient(180deg, var(--ds-black-20) 0%, transparent 11%, transparent 90%, var(--ds-black-50) 100%);
       }
     }
 
@@ -375,7 +375,7 @@
       &Name {
         font-weight: var(--font-weight-bold);
         font-size: var(--ds-text-5xl);
-        color: #fff;
+        color: var(--ds-color-white);
         text-align: center;
         line-height: var(--line-height);
         @include text-overflow(true);
@@ -420,7 +420,7 @@
       // align-items: flex-start;
 
       a {
-        color: #fff !important;
+        color: var(--ds-color-white) !important;
         text-decoration: underline;
       }
 
@@ -466,13 +466,13 @@
         &Bubbles {
           position: absolute;
           inset: 0;
-          background-color: #fff;
+          background-color: var(--ds-color-white);
           border-radius: 50%;
-          filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-1) rgba(0, 0, 0, .1));
+          filter: drop-shadow(0 var(--ds-space-0-5) var(--ds-space-1) var(--ds-black-10));
           pointer-events: none;
 
           &.dark {
-            background-color: #000;
+            background-color: var(--ds-color-black);
             opacity: .5;
           }
         }
@@ -519,7 +519,7 @@
           position: absolute;
           bottom: 0;
           font-weight: var(--font-weight-bold);
-          color: #000;
+          color: var(--ds-color-black);
           opacity: 0;
 
           @include animation-level-global(2) {
@@ -531,7 +531,7 @@
           }
 
           &.dark {
-            color: #fff;
+            color: var(--ds-color-white);
           }
         }
       }
@@ -553,7 +553,7 @@
       bottom: var(--ds-space-2);
       left: 50%;
       transform: translateX(-50%);
-      background-color: rgba(0, 0, 0, .5) !important;
+      background-color: var(--ds-black-50) !important;
       backdrop-filter: var(--blur-off, blur(var(--ds-blur-xl)));
       opacity: 1 !important;
       visibility: visible !important;
@@ -573,7 +573,7 @@
           }
 
           &-more {
-            background-color: rgba(255, 255, 255, .1) !important;
+            background-color: var(--ds-white-10) !important;
             text-shadow: none;
             width: var(--ds-space-7-5);
             height: var(--ds-space-7-5);
@@ -594,7 +594,7 @@
         line-height: var(--ds-leading-heading);
         border-radius: var(--ds-radius-xl);
         padding: 0 var(--ds-space-2);
-        background-color: rgba(0, 0, 0, .2);
+        background-color: var(--ds-black-20);
         font-size: var(--type-caption-size);
         font-weight: var(--font-weight-bold);
         cursor: pointer;
@@ -605,7 +605,7 @@
 
     :global {
       .btn-icon {
-        color: #fff;
+        color: var(--ds-color-white);
         text-shadow: $shadow;
       }
     }

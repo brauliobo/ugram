@@ -2,12 +2,12 @@
 @use "../../../../scss/mixins" as *;
 
 @mixin hoverable {
-  --hover-bg-color: rgba(0, 0, 0, 0.05);
+  --hover-bg-color: var(--ds-black-05);
 
   @include hover-global(var(--hover-bg-color), background-color, true);
 
   :global(.night) & {
-    --hover-bg-color: rgba(255, 255, 255, 0.075);
+    --hover-bg-color: var(--ds-white-08);
   }
 
   .outgoing & {
@@ -15,8 +15,8 @@
     --ripple-color: hsla(from var(--message-primary-color) h s l / 0.15);
 
     :global(.night) & {
-      --hover-bg-color: rgba(255, 255, 255, 0.1);
-      --ripple-color: rgba(255, 255, 255, 0.175);
+      --hover-bg-color: var(--ds-white-10);
+      --ripple-color: var(--ds-white-18);
     }
   }
 }
@@ -89,20 +89,20 @@
       align-items: center;
       justify-content: center;
 
-      background-color: rgba(0, 0, 0, 0.25);
+      background-color: var(--ds-black-25);
     }
 
     &Play {
       display: flex;
       font-size: var(--ds-text-2xl);
-      color: white;
+      color: var(--ds-color-white);
     }
 
     &GifLabel {
       display: flex;
       font-size: var(--ds-text-xs);
       font-weight: var(--font-weight-bold);
-      color: white;
+      color: var(--ds-color-white);
     }
 
     &LinkPhoto {
@@ -127,7 +127,7 @@
       position: absolute;
       inset: 0;
       z-index: 1;
-      background-color: rgba(0, 0, 0, 0.25);
+      background-color: var(--ds-black-25);
       pointer-events: none;
     }
 
@@ -143,7 +143,7 @@
       pointer-events: none;
 
       .withPhoto & {
-        color: white;
+        color: var(--ds-color-white);
       }
     }
 
@@ -183,7 +183,7 @@
   }
 
   &.isAddOption.isIncoming {
-    color: #939fa9;
+    color: var(--ds-viewer-text-subtle);
   }
 
   &.isAddOption.isOutgoing {
@@ -255,10 +255,10 @@
     transform: translateY(var(--ds-space-3));
 
     --opacity: 0.15;
-    background-color: rgba(0, 0, 0, var(--opacity));
+    background-color: rgba(var(--ds-color-black-rgb), var(--opacity));
 
     :global(.night) & {
-      background-color: rgba(255, 255, 255, var(--opacity));
+      background-color: rgba(var(--ds-color-white-rgb), var(--opacity));
     }
 
     &Fill {
@@ -370,7 +370,7 @@
   user-select: none;
   text-align: center;
 
-  color: #939fa9;
+  color: var(--ds-viewer-text-subtle);
 
   &.outgoing {
     color: var(--secondary-text-color);
@@ -595,7 +595,7 @@
 
   :global(.night) & circle,
   :global(.night) .outgoing & circle {
-    stroke: white;
+    stroke: var(--ds-color-white);
   }
 }
 

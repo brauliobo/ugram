@@ -3,6 +3,8 @@
 // tracking, relative em scale, blur, semantic colors, brand accents,
 // elevation, motion, and shell chrome dimensions.
 
+@use 'colorTokens';
+
 :root {
   // Spacing scale (4px base grid with fine micro & 2px steps up to 64px)
   --ds-space-0: 0;

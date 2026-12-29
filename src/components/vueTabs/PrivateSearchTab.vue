@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-2-5);
   padding-inline: var(--ds-space-3-5);
   border-radius: var(--ds-radius-2xl);
-  background: var(--surface-color, rgba(127, 127, 127, .12));
+  background: var(--surface-color, var(--ds-gray-12));
 }
 
 .private-search-icon,

@@ -172,7 +172,7 @@
     }
 
     &-icon {
-      color: #fff;
+      color: var(--ds-color-white);
       border-radius: var(--ds-radius-md-lg);
       font-size: var(--ds-text-3xl);
     }
@@ -273,7 +273,7 @@
       z-index: 1;
       opacity: .7;
       font-size: var(--ds-text-5xl);
-      color: #fff;
+      color: var(--ds-color-white);
     }
 
     .shimmer {
@@ -549,7 +549,7 @@
       }
 
       &.active {
-        background-color: #8F77FF;
+        background-color: var(--ds-premium-violet-mid);
       }
     }
   }

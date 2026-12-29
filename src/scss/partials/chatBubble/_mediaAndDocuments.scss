@@ -151,7 +151,7 @@
 
   &.just-media {
     .floating-part {
-      --primary-color: #fff;
+      --primary-color: var(--ds-color-white);
       --primary-color-rgb: 255, 255, 255;
       --ripple-color: rgba(var(--primary-color-rgb), .1);
       // padding: .375rem .5rem;
@@ -172,7 +172,7 @@
     }
 
     .name {
-      color: #fff !important;
+      color: var(--ds-color-white) !important;
       padding: var(--ds-space-1-5) var(--ds-space-2-5);
       line-height: var(--line-height);
 
@@ -188,20 +188,20 @@
 
     .name-sender,
     .name-sender .peer-title {
-      color: #fff !important;
+      color: var(--ds-color-white) !important;
     }
 
     .forwarded-header-prefix,
     .forwarded-header-author {
-      color: rgba(255, 255, 255, .78);
+      color: var(--ds-white-78);
     }
 
     .forwarded-header-source {
-      background-color: rgba(255, 255, 255, .14);
-      color: #fff;
+      background-color: var(--ds-white-14);
+      color: var(--ds-color-white);
 
       @include hover() {
-        background-color: rgba(255, 255, 255, .24);
+        background-color: var(--ds-white-24);
       }
     }
 

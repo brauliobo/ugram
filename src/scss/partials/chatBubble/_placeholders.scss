@@ -27,7 +27,7 @@
   }
 
   .message {
-    color: white;
+    color: var(--ds-color-white);
   }
 
   &::before {
@@ -72,7 +72,7 @@
   }
 
   &-line {
-    color: #fff;
+    color: var(--ds-color-white);
 
     & + & {
       margin-top: var(--ds-space-2);
@@ -240,7 +240,7 @@
       width: auto !important;
       height: auto !important;
       background-color: var(--message-background-color) !important;
-      box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 rgba(16, 35, 47, .15);
+      box-shadow: 0 var(--ds-space-px) var(--ds-space-0-5) 0 var(--ds-scrim-slate-15);
     }
 
     .attachment,

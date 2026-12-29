@@ -31,7 +31,7 @@
 .call {
   width: 100%;
   height: 100%;
-  color: #fff;
+  color: var(--ds-color-white);
   align-items: center;
   position: relative;
   overflow: hidden;
@@ -109,7 +109,7 @@
     position: relative; // anchor for absolute-positioned emoji slot
 
     .btn-icon {
-      color: #fff;
+      color: var(--ds-color-white);
     }
   }
 
@@ -203,7 +203,7 @@
     overflow: hidden;
     flex: 0 0 auto;
     margin-bottom: var(--ds-space-6);
-    background: rgba(255, 255, 255, .1);
+    background: var(--ds-white-10);
     opacity: 0;
     z-index: 0;
 
@@ -339,7 +339,7 @@
   }
 
   &-button {
-    background-color: rgba(255, 255, 255, .15);
+    background-color: var(--ds-white-15);
 
     &-red {
       background-color: var(--danger-color) !important;
@@ -350,7 +350,7 @@
     }
 
     &.active {
-      background-color: #fff !important;
+      background-color: var(--ds-color-white) !important;
       // Recolour the icon to near-black when the button is active so it
       // doesn't disappear against the white background. The original rule
       // targeted `:before`, which works for icon-font glyphs rendered as the
@@ -358,11 +358,11 @@
       // the shared `Icon()` helper, which builds a child <span> with the
       // glyph as textContent. Targeting both the button's own colour AND
       // the descendant icon span covers both styles.
-      color: #000;
+      color: var(--ds-color-black);
 
       &:before,
       > .tgico {
-        color: #000;
+        color: var(--ds-color-black);
       }
 
       // Lottie icons (e.g. mute) are rendered into a <canvas> with colours
@@ -400,7 +400,7 @@
       left: 0;
       display: flex;
       align-items: center;
-      background-color: #000;
+      background-color: var(--ds-color-black);
       z-index: -1;
 
       &.small {
@@ -448,8 +448,8 @@
     height: var(--ds-space-6-5);
     border-radius: var(--ds-radius-3xl);
     line-height: var(--ds-leading-display);
-    background-color: rgba(255, 255, 255, .2);
-    color: #fff;
+    background-color: var(--ds-white-20);
+    color: var(--ds-color-white);
     padding: 0 var(--ds-space-2-5);
     font-size: var(--ds-text-md);
     display: flex;

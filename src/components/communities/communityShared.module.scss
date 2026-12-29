@@ -30,7 +30,7 @@
 }
 
 :global(.chatlist-chat.active) .hiddenPeerIcon {
-  color: rgba(255, 255, 255, .7);
+  color: var(--ds-white-70);
 }
 
 .editorFields {

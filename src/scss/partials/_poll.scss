@@ -115,7 +115,7 @@ poll-element {
         position: absolute;
         bottom: var(--ds-space-px);
         left: var(--ds-space-3-5);
-        color: #fff;
+        color: var(--ds-color-white);
         background: var(--primary-color);
         border-radius: 50%;
         height: var(--ds-space-4);
@@ -218,7 +218,7 @@ poll-element {
     &-quiz-timer {
       width: var(--ds-space-8);
       height: var(--ds-space-8);
-      stroke: #a3adb6;
+      stroke: var(--ds-color-gray-350);
       transform: rotate(270deg);
       top: calc(var(--ds-space-1-75) * -1);
       fill: none;
@@ -232,7 +232,7 @@ poll-element {
       font-weight: var(--font-weight-bold);
       position: absolute;
       right: var(--ds-space-6-5);
-      color: #a3adb6;
+      color: var(--ds-color-gray-350);
     }
   }
 
@@ -244,7 +244,7 @@ poll-element {
         }
 
         .poll-answer-selected {
-          color: #fff !important;
+          color: var(--ds-color-white) !important;
           background: var(--danger-color);
           //line-height: 16px;
           font-size: var(--ds-text-xs);

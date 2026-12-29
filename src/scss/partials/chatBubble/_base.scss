@@ -172,7 +172,7 @@
     }
 
     .ephemeral-badge {
-      color: #fff;
+      color: var(--ds-color-white);
       background-color: var(--message-highlighting-color);
       max-width: var(--ds-size-240);
     }

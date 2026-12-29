@@ -56,13 +56,13 @@ button.edit-bot-avatar.avatar-edit(
 .avatar-edit-overlay {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 30%);
+  background: var(--ds-black-30);
 }
 
 .avatar-edit-icon {
   position: absolute;
   inset: 50% auto auto 50%;
-  color: #fff;
+  color: var(--ds-color-white);
   font-size: var(--ds-text-5xl);
   transform: translate(-50%, -50%);
 }
