@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -37,14 +37,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.craft-popup(
+PopupLayout.craft-popup(
   :scrollable="false"
   gap="md"
   data-testid="star-gift-craft-popup-content"
 )
   template(#header="")
-    DsStack.craft-header(direction="column" align="center" gap="sm")
-      DsButton.craft-close(
+    Stack.craft-header(direction="column" align="center" gap="sm")
+      Button.craft-close(
         variant="ghost"
         size="sm"
         icon="close"
@@ -53,13 +53,13 @@ DsPopupLayout.craft-popup(
       )
       .craft-icon(aria-hidden="true") ✨
       h2.craft-title {{ t('StarGiftCraft') }}
-  DsStack(v-if="props.popupProps.loading" direction="column" gap="sm" role="status") {{ t('Loading') }}
-  DsStack(v-else-if="props.popupProps.error" direction="column" gap="sm" role="alert")
+  Stack(v-if="props.popupProps.loading" direction="column" gap="sm" role="status") {{ t('Loading') }}
+  Stack(v-else-if="props.popupProps.error" direction="column" gap="sm" role="alert")
     p.craft-hint {{ props.popupProps.error.message || t('Error.AnError') }}
-    DsButton(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
-  DsStack(v-else="" direction="column" gap="sm")
+    Button(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
+  Stack(v-else="" direction="column" gap="sm")
     p.craft-hint(v-if="!gifts.length") {{ t('StarGiftCraftNoGifts') }}
-    StandardCheckbox.craft-item(
+    Checkbox.craft-item(
       v-for="(gift, index) in gifts"
       :key="gift.input?.msg_id ?? gift.raw?.id ?? gift.raw?.slug ?? index"
       :checked="isSelected(index)"
@@ -67,9 +67,9 @@ DsPopupLayout.craft-popup(
       @change="props.popupProps.onToggle(index)"
     )
   template(#footer="")
-    DsStack(direction="row" justify="end" gap="sm" full-width)
-      DsButton(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
-      DsButton(
+    Stack(direction="row" justify="end" gap="sm" full-width)
+      Button(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
+      Button(
         v-if="!props.popupProps.loading && !props.popupProps.error"
         variant="primary"
         :disabled="submitting || !selected.length"

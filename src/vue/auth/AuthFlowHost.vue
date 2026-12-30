@@ -20,7 +20,7 @@ import SignImportCard from '@/vue/auth/SignImportCard.vue';
 import SignInCard from '@/vue/auth/SignInCard.vue';
 import SignQRCard from '@/vue/auth/SignQRCard.vue';
 import SignUpCard from '@/vue/auth/SignUpCard.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({initialCard: {type: null, required: true}});
 const card = ref(props.initialCard);
@@ -109,13 +109,13 @@ onUnmounted(() => unsubscribeNavigation?.());
     data-testid="auth-back-button"
     @click="back"
   )
-    DsIcon(name="back")
+    Icon(name="back")
   button.btn-icon.darkmode_filled.auth-flow__theme-button(
     type="button"
     data-testid="auth-theme-button"
     @click="toggleTheme"
   )
-    DsIcon(name="darkmode_filled")
+    Icon(name="darkmode_filled")
   .scrollable.scrollable-y.auth-flow__scrollable(:class="[(!IS_TOUCH_SUPPORTED || IS_MOBILE_SAFARI) && 'no-scrollbar']")
     .auth-flow__placeholder.auth-flow__placeholder--top
     .auth-flow__cards-container

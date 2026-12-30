@@ -1,10 +1,10 @@
 <script setup>
 import {computed, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -38,31 +38,31 @@ function finish(value) {
 </script>
 
 <template lang="pug">
-DsPopupLayout.web-app-permission-popup(
+PopupLayout.web-app-permission-popup(
   :class="'web-app-' + kind + '-permission'"
   :scrollable="false"
   centered
   gap="lg"
 )
-  DsStack.web-app-permission-content(align="center" gap="md")
-    DsStack.web-app-permission-graph(v-if="!isEmoji" direction="row" align="center" gap="md")
+  Stack.web-app-permission-content(align="center" gap="md")
+    Stack.web-app-permission-graph(v-if="!isEmoji" direction="row" align="center" gap="md")
       .web-app-permission-avatar {{ String(props.popupProps.myId || 'Me').slice(0, 2) }}
-      DsIcon.web-app-permission-location(name="location" size="lg" accent)
-      DsIcon(name="next" size="lg" muted)
+      Icon.web-app-permission-location(name="location" size="lg" accent)
+      Icon(name="next" size="lg" muted)
       .web-app-permission-avatar {{ String(props.popupProps.botId || 'Bot').slice(0, 2) }}
     .web-app-permission-emoji(v-if="isEmoji") {{ emojiText }}
     h2.web-app-permission-title {{ title }}
     p.web-app-permission-description {{ description }}
   template(#footer="")
-    DsStack(gap="sm" full-width)
-      DsButton(
+    Stack(gap="sm" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width
         test-id="web-app-permission-allow"
         @click="finish(true)"
       ) {{ allowLabel }}
-      DsButton(
+      Button(
         variant="ghost"
         size="lg"
         full-width

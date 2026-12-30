@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -26,22 +26,22 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.prepared-message-popup(gap="sm" data-testid="web-app-prepared-message-popup-content")
+PopupLayout.prepared-message-popup(gap="sm" data-testid="web-app-prepared-message-popup-content")
   template(#header="")
-    DsStack.prepared-message-header(direction="row" align="center" gap="md")
+    Stack.prepared-message-header(direction="row" align="center" gap="md")
       button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.prepared-message-title {{ t('BotSharePreparedMessageTitle') }}
-  DsStack.prepared-message-body(gap="lg")
-    DsSection.prepared-message-preview(variant="card" gap="md")
+  Stack.prepared-message-body(gap="lg")
+    Section.prepared-message-preview(variant="card" gap="md")
       .prepared-message-badge {{ mediaType || 'Message' }}
       p.prepared-message-text(v-if="previewText") {{ previewText }}
       p.prepared-message-text.muted(v-else="") {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
     p.prepared-message-description {{ t('BotSharePreparedMessageText', [props.popupProps.botId]) }}
   template(#footer="")
-    DsStack.prepared-message-footer(direction="row" justify="end" gap="md" full-width)
-      DsButton(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
-      DsButton(variant="primary" test-id="prepared-message-share" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
+    Stack.prepared-message-footer(direction="row" justify="end" gap="md" full-width)
+      Button(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
+      Button(variant="primary" test-id="prepared-message-share" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
 </template>
 
 <style scoped>

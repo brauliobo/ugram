@@ -1,8 +1,8 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {createQuickSwitcherController, QUICK_SWITCHER_KINDS} from './quickSwitcherController';
 
 const props = defineProps({
@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
 div.quick-switcher-popup(data-testid="quick-switcher-popup")
   div.quick-switcher-container.popup-container(role="dialog" aria-modal="true" aria-label="Quick Switcher")
     .quick-switcher-header
-      DsIcon(name="search" size="md" muted)
+      Icon(name="search" size="md" muted)
       input.quick-switcher-input(
         ref="inputRef"
         type="text"
@@ -89,19 +89,19 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
       kbd.quick-switcher-esc Esc
 
     .quick-switcher-list(role="listbox" data-testid="quick-switcher-list")
-      DsStateBlock(
+      StateBlock(
         v-if="!snapshot.items.length && snapshot.loading"
         kind="loading"
         test-id="quick-switcher-empty"
         message="Loading chats…"
       )
-      DsStateBlock(
+      StateBlock(
         v-else-if="!snapshot.items.length"
         kind="empty"
         test-id="quick-switcher-empty"
         message="No matching chats, folders, or actions"
       )
-      DsRow.quick-switcher-item(
+      Row.quick-switcher-item(
         v-for="(item, index) in snapshot.items"
         :key="item.id"
         clickable
@@ -118,7 +118,7 @@ div.quick-switcher-popup(data-testid="quick-switcher-popup")
       )
         template(#leading="")
           span.quick-switcher-item-icon(:class="{'is-selected': index === snapshot.selectedIndex}")
-            DsIcon(:name="item?.icon || 'message'" size="md")
+            Icon(:name="item?.icon || 'message'" size="md")
         template(#trailing="")
           span.quick-switcher-badge(v-if="badgeFor(item.kind)") {{ badgeFor(item.kind) }}
           kbd.quick-switcher-kbd(v-if="item.shortcut") {{ item.shortcut }}

@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -53,13 +53,13 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.checklist-popup(gap="sm" data-testid="checklist-popup-content")
+PopupLayout.checklist-popup(gap="sm" data-testid="checklist-popup-content")
   template(#header="")
-    DsStack.checklist-header(direction="row" align="center" gap="md")
-      DsButton(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+    Stack.checklist-header(direction="row" align="center" gap="md")
+      Button(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
       h2.checklist-title {{ t(props.popupProps.titleKey) }}
   form.checklist-form(@submit.prevent="submit")
-    DsTextField.checklist-field(
+    TextField.checklist-field(
       v-if="!props.popupProps.appending"
       v-model="title"
       :label="t('NewChecklist.TitlePlaceholder')"
@@ -67,34 +67,34 @@ DsPopupLayout.checklist-popup(gap="sm" data-testid="checklist-popup-content")
       maxlength="255"
       autocomplete="off"
     )
-    DsStack(gap="sm")
+    Stack(gap="sm")
       .checklist-task(v-for="(task, index) in tasks" :key="task.id")
-        DsTextField.checklist-task-input(
+        TextField.checklist-task-input(
           v-model="task.title"
           :input-test-id="`checklist-task-${index}`"
           maxlength="255"
           autocomplete="off"
         )
-        DsButton(variant="subtle" size="sm" icon="close" icon-only :aria-label="t('Delete')" @click="removeTask(index)")
-    DsButton(
+        Button(variant="subtle" size="sm" icon="close" icon-only :aria-label="t('Delete')" @click="removeTask(index)")
+    Button(
       variant="secondary"
       icon="plus"
       :disabled="tasks.length >= (props.popupProps.maxItems || 10)"
       @click="addTask"
     ) {{ t('NewChecklist.AddTask') }}
-    StandardCheckbox(
+    Checkbox(
       v-if="!props.popupProps.appending"
       v-model="allowOthersToMarkAsDone"
       :label="t('NewChecklist.AllowOthersToMarkAsDone')"
     )
-    StandardCheckbox(
+    Checkbox(
       v-if="!props.popupProps.appending"
       v-model="allowOthersToAddTasks"
       :label="t('NewChecklist.AllowOthersToAddTasks')"
     )
-    DsStack.checklist-footer(direction="row" justify="end" gap="md")
-      DsButton(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
-      DsButton(variant="primary" type="submit" :disabled="!canSubmit") {{ t(props.popupProps.confirmKey) }}
+    Stack.checklist-footer(direction="row" justify="end" gap="md")
+      Button(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
+      Button(variant="primary" type="submit" :disabled="!canSubmit") {{ t(props.popupProps.confirmKey) }}
 </template>
 
 <style scoped>

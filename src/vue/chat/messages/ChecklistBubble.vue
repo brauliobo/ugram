@@ -5,7 +5,7 @@ import ConfettiCanvas from './ConfettiCanvas.vue';
 import ChecklistItem from './ChecklistItem.vue';
 import MessageEntityText from './MessageEntityText.vue';
 import {createChecklistController} from '@components/chat/bubbles/checklistController';
-import DsStack from '@/vue/common/DsStack.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   actions: {type: Object, required: true},
@@ -43,12 +43,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.checklist-bubble(direction="column" gap="none" data-testid="checklist-bubble")
+Stack.checklist-bubble(direction="column" gap="none" data-testid="checklist-bubble")
   ConfettiCanvas.checklist-bubble__confetti(ref="confetti")
   .checklist-bubble__title
     MessageEntityText(:value="snapshot.checklist.todo.title")
   .checklist-bubble__subtitle {{ t(snapshot.isGroupChecklist ? 'GroupChecklist' : 'Checklist') }}
-  DsStack.checklist-bubble__list(direction="column" gap="none")
+  Stack.checklist-bubble__list(direction="column" gap="none")
     ChecklistItem(
       v-for="item in snapshot.checklist.todo.list"
       :key="item.id"

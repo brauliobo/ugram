@@ -1,7 +1,7 @@
 <script setup>
 import {nextTick, ref, watch} from 'vue';
 import {getIconContent} from '@components/icon';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 import {
   formatPlaybackSpeed,
   normalizePlaybackSpeed,
@@ -77,7 +77,7 @@ defineExpose({focus, getElement});
 )
   .playback-speed-menu__slider-row
     span.playback-speed-menu__slider-value(data-testid="playback-speed-current") {{ formatPlaybackSpeed(props.value) }}
-    StandardRange.playback-speed-menu__slider(
+    Range.playback-speed-menu__slider(
       ref="slider"
       :min="PLAYBACK_SPEED_MIN"
       :max="PLAYBACK_SPEED_MAX"

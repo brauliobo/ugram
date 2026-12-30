@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -111,7 +111,7 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
     .sidebar-left-section
       .sidebar-left-section-content
         .input-wrapper
-          DsTextField(
+          TextField(
             input-id="edit-chat-invite-link-title"
             input-test-id="edit-chat-invite-link-title"
             :label="t('LinkNameHint')"
@@ -127,7 +127,7 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
         .row.row-with-padding
           .row-title-row.row-row
             .row-title {{ t('EditInvitation.ExpiryDate') }}
-          StandardDateTimeInput(
+          DateTimeInput(
             type="datetime-local"
             input-test-id="edit-chat-invite-link-expiry"
             input-class="edit-chat-invite-link-expiry"
@@ -137,7 +137,7 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
         .row.row-with-padding
           .row-title-row.row-row
             .row-title {{ t('EditInvitation.NumberOfUsers') }}
-          DsTextField.edit-chat-invite-link-limit(
+          TextField.edit-chat-invite-link-limit(
             input-id="edit-chat-invite-link-limit"
             input-test-id="edit-chat-invite-link-limit"
             type="number"
@@ -165,7 +165,7 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
               .checkbox-toggle
                 .checkbox-toggle-circle
         .input-wrapper(v-if="paid && !payload.invite")
-          DsTextField(
+          TextField(
             input-id="edit-chat-invite-link-stars"
             input-test-id="edit-chat-invite-link-stars"
             type="number"
@@ -175,7 +175,7 @@ div.edit-chat-invite-link-tab(data-testid="edit-chat-invite-link-tab" :data-read
             variant="underline"
             v-model="stars"
           )
-  DsFab.edit-chat-invite-link-save(
+  Fab.edit-chat-invite-link-save(
     icon="check"
     :aria-label="t('Save')"
     :visible="isDirty && !isLoading"

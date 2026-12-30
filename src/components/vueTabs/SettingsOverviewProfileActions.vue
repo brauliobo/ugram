@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   disabled: {type: Boolean, default: false},
@@ -44,7 +44,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     :aria-label="t('QRCode.Title')"
     @click="runAction('qr')"
   )
-    DsIcon(name="qr" size="md")
+    Icon(name="qr" size="md")
   button.settings-profile-action(
     type="button"
     data-testid="settings-profile-edit"
@@ -52,7 +52,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     :aria-label="t('Edit')"
     @click="runAction('edit')"
   )
-    DsIcon(name="edit" size="md")
+    Icon(name="edit" size="md")
   .settings-profile-more(ref="menu" @keydown="onMenuKeydown")
     button.settings-profile-action(
       type="button"
@@ -63,7 +63,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       :aria-label="t('Chat.More')"
       @click.stop="toggleMenu"
     )
-      DsIcon(name="more" size="md")
+      Icon(name="more" size="md")
     .settings-profile-menu(v-if="menuOpen" role="menu" data-testid="settings-profile-menu")
       button.settings-profile-menu-item(
         type="button"
@@ -71,7 +71,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         data-testid="settings-profile-logout"
         @click="runAction('logout')"
       )
-        DsIcon(name="logout" size="md" danger)
+        Icon(name="logout" size="md" danger)
         span {{ t('EditAccount.Logout') }}
 </template>
 

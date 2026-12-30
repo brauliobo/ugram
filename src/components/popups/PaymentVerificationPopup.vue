@@ -1,9 +1,9 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createVerificationIframe} from './paymentVerification';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const iframeHost = ref();
@@ -24,11 +24,11 @@ onBeforeUnmount(() => webView?.destroy());
 </script>
 
 <template lang="pug">
-DsPopupLayout.payment-verification-popup(:scrollable="false" gap="xs" data-testid="payment-verification-popup-content")
+PopupLayout.payment-verification-popup(:scrollable="false" gap="xs" data-testid="payment-verification-popup-content")
   template(#header="")
-    DsStack.payment-verification-header(direction="row" align="center" justify="start")
+    Stack.payment-verification-header(direction="row" align="center" justify="start")
       button.btn-icon.payment-verification-close(type="button" aria-label="Close" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
   .payment-verification-frame(ref="iframeHost")
 </template>
 

@@ -14,8 +14,8 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {BANNED_RIGHTS_UNTIL_FOREVER} from '@lib/appManagers/constants';
 import {passwordPopup} from '@components/popups/password';
 import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
-import DsRow from '@/vue/common/DsRow.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -339,7 +339,7 @@ div.user-permissions-tab(
   :data-ready="snapshot.isReady ? 'true' : 'false'"
 )
   .user-permissions-peer-card.chatlist-container(v-if="snapshot.isReady && snapshot.user" data-testid="user-permissions-peer")
-    DsRow(
+    Row(
       single-line
       :title="userName"
       :subtitle="snapshot.user.username ? '@' + snapshot.user.username : ''"
@@ -460,13 +460,13 @@ div.user-permissions-tab(
             .input-field-border
             label {{ t(snapshot.memberRankLabel) }}
       .sidebar-left-section-content.user-permissions-duration
-        DsRow(
+        Row(
           single-line
           :title="t('UserPermissions.Duration')"
           test-id="user-permissions-duration"
         )
           template(#trailing="")
-            StandardSelect(
+            Select(
               :model-value="durationSelectValue"
               :options="durationSelectOptions"
               :aria-label="t('UserPermissions.Duration')"

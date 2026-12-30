@@ -2,14 +2,14 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import {
   buildStarsOrTonAmount,
   computeAfterCommission,
@@ -141,13 +141,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.sell-popup(
+PopupLayout.sell-popup(
   :scrollable="false"
   gap="sm"
 )
   template(#header="")
-    DsStack.sell-header(direction="row" align="center" gap="sm")
-      DsButton(
+    Stack.sell-header(direction="row" align="center" gap="sm")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
@@ -155,13 +155,13 @@ DsPopupLayout.sell-popup(
         @click="props.controller.requestClose()"
       )
       h2.sell-title {{ t('StarGiftSellTitlePopup') }}
-  DsStack.sell-body(
+  Stack.sell-body(
     direction="column"
     gap="sm"
     data-testid="sell-star-gift-popup-content"
   )
-    DsSection(variant="card" gap="sm" :caption="receiveCaption")
-      DsTextField(
+    Section(variant="card" gap="sm" :caption="receiveCaption")
+      TextField(
         ref="inputRef"
         :model-value="sellAmount"
         type="text"
@@ -173,12 +173,12 @@ DsPopupLayout.sell-popup(
         @input="handleInput"
       )
         template(#leading="")
-          DsIcon(:name="currencyIconName" size="md" accent)
+          Icon(:name="currencyIconName" size="md" accent)
         template(#trailing="")
           span.sell-approx {{ approxUsd }}
-      DsStateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="sell-amount-error")
-    DsSection(variant="card" gap="sm" :caption="t('StarGiftOnlyAcceptTonInfo')")
-      StandardCheckbox.sell-ton-row(
+      StateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="sell-amount-error")
+    Section(variant="card" gap="sm" :caption="t('StarGiftOnlyAcceptTonInfo')")
+      Checkbox.sell-ton-row(
         :checked="ton"
         :disabled="loading"
         input-test-id="sell-ton-only"
@@ -186,8 +186,8 @@ DsPopupLayout.sell-popup(
         @change="handleTonChange"
       )
   template(#footer="")
-    DsStack.sell-footer(direction="row" full-width)
-      DsButton(
+    Stack.sell-footer(direction="row" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width

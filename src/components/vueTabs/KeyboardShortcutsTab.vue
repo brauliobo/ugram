@@ -4,10 +4,10 @@ import {IS_APPLE} from '@environment/userAgent';
 import {formatShortcutCombo, getNewLineKeys, getPasscodeLockKeys, KEYBOARD_SHORTCUT_SECTIONS} from '@components/vueTabs/keyboardShortcutsModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import useAppState from '@/vue/composables/useAppState';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -62,8 +62,8 @@ const sendShortcutOptions = computed(() => SEND_SHORTCUT_OPTIONS.map((option) =>
 </script>
 
 <template lang="pug">
-DsStack.keyboard-shortcuts(gap="sm" data-testid="keyboard-shortcuts" :dir="isRTL ? 'rtl' : 'ltr'")
-  DsSection(
+Stack.keyboard-shortcuts(gap="sm" data-testid="keyboard-shortcuts" :dir="isRTL ? 'rtl' : 'ltr'")
+  Section(
     v-for="section in KEYBOARD_SHORTCUT_SECTIONS"
     :key="section.id"
     :title="t(section.name)"
@@ -73,13 +73,13 @@ DsStack.keyboard-shortcuts(gap="sm" data-testid="keyboard-shortcuts" :dir="isRTL
     :data-testid="'keyboard-shortcuts-section-' + section.id"
   )
     template(v-for="row in section.rows" :key="row.id")
-      DsRow(
+      Row(
         v-if="row.kind === 'send'"
         :title="t(row.action)"
         :test-id="'keyboard-shortcut-row-' + row.id"
       )
         template(#trailing)
-          StandardSelect(
+          Select(
             select-test-id="keyboard-shortcut-send-select"
             :model-value="sendShortcut"
             :options="sendShortcutOptions"
@@ -87,7 +87,7 @@ DsStack.keyboard-shortcuts(gap="sm" data-testid="keyboard-shortcuts" :dir="isRTL
             compact
             @change="setSendShortcut"
           )
-      DsRow(
+      Row(
         v-else
         :title="t(row.action)"
         :subtitle="getRowHint(row) ? t(getRowHint(row)) : ''"

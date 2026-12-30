@@ -1,7 +1,7 @@
 <script setup>
 import {computed} from 'vue';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import {
   deliveryGlyph,
   getRunChatTarget,
@@ -48,9 +48,9 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
   @keydown="onKeydown"
 )
   .ugram-auto-run-item__top
-    DsBadge(:tone="statusTone(run.status)" :text="statusLabel(run.status)")
+    Badge(:tone="statusTone(run.status)" :text="statusLabel(run.status)")
     span.ugram-auto-run-item__name {{ run.ruleName || 'Automation' }}
-    DsBadge(v-if="run.isTest" tone="neutral" text="Test")
+    Badge(v-if="run.isTest" tone="neutral" text="Test")
     span.ugram-auto-time {{ formatTimestamp(run.finishedAt || run.startedAt) }}
     span.ugram-auto-chevron(
       aria-hidden="true"
@@ -95,7 +95,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
     .ugram-auto-deliveries(v-if="deliveries.length > 0")
       span.ugram-auto-detail__label Deliveries
       .ugram-auto-deliveries__list
-        DsTogglePill.ugram-auto-delivery-pill(
+        TogglePill.ugram-auto-delivery-pill(
           v-for="dest in deliveries"
           :key="dest.peerId"
           variant="subtle"
@@ -113,7 +113,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
         ) {{ dest.title || `Chat ${dest.peerId}` }}: {{ dest.error }}
 
     .ugram-auto-detail__actions
-      DsTogglePill(
+      TogglePill(
         v-if="chatTarget"
         variant="subtle"
         size="sm"
@@ -121,7 +121,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
         data-detail-action="open-chat"
         @click="emit('open-chat', chatTarget.peerId, chatTarget.msgId)"
       )
-      DsTogglePill(
+      TogglePill(
         v-if="run.url"
         variant="subtle"
         size="sm"
@@ -129,7 +129,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
         data-detail-action="open-link"
         @click="emit('open-link', run.url)"
       )
-      DsTogglePill.ugram-auto-pill-danger(
+      TogglePill.ugram-auto-pill-danger(
         v-if="linkedJob"
         variant="subtle"
         size="sm"
@@ -137,7 +137,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
         data-detail-action="cancel-job"
         @click="emit('cancel-job', linkedJob)"
       )
-      DsTogglePill(
+      TogglePill(
         v-if="canRetry"
         variant="subtle"
         size="sm"

@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createI18nAdapter} from '@/vue/adapters';
 
@@ -39,15 +39,15 @@ template(v-if="snapshot.review")
     data-testid="chat-automation-review-expand"
     @click="expand"
   ) ⚠️
-  DsStack.bot-review-card(v-else gap="xs" data-testid="chat-automation-connection-review")
+  Stack.bot-review-card(v-else gap="xs" data-testid="chat-automation-connection-review")
     .bot-review-title
       template(v-if="snapshot.reviews.length > 1") 1/{{ snapshot.reviews.length }}
       | {{ i18n.t('ChatAutomation.ConnectionReview.Title') }}
     .bot-review-text
       SessionPeerTitle(:peer-id="snapshot.review.botId.toPeerId(false)" username)
       | &nbsp;{{ details(snapshot.review) ? i18n.t('ChatAutomation.ConnectionReview.Text', [details(snapshot.review)]) : i18n.t('ChatAutomation.ConnectionReview.TextNoLocation') }}
-    DsStack.bot-review-actions(direction="row" gap="xs")
-      DsButton.bot-review-button(
+    Stack.bot-review-actions(direction="row" gap="xs")
+      Button.bot-review-button(
         variant="ghost"
         size="sm"
         :disabled="snapshot.processing"
@@ -55,7 +55,7 @@ template(v-if="snapshot.review")
         test-id="chat-automation-review-confirm"
         @click="controller.perform('confirm')"
       ) {{ i18n.t('ChatAutomation.ConnectionReview.Confirm') }}
-      DsButton.bot-review-button(
+      Button.bot-review-button(
         variant="danger"
         size="sm"
         :disabled="snapshot.processing"

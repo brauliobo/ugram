@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef} from 'vue';
 import {DURATION_LANG_KEYS} from '@components/wrappers/wrapDuration';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {cacheTimeOptions, formatCacheSize, getCacheSizeOptions, getInitialCacheSizeIdx, getInitialCacheTimeIdx} from '@components/vueTabs/storageQuotaModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {createStorageQuotaController} from '@/vue/settings/storageQuotaController';
@@ -149,39 +149,39 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :dir="isRTL ? 'rtl' : 'ltr'")
-  DsSection(:title="t('StorageQuota.Title')" :caption="t('StorageQuota.Caption')" variant="card" gap="sm")
+Stack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :dir="isRTL ? 'rtl' : 'ltr'")
+  Section(:title="t('StorageQuota.Title')" :caption="t('StorageQuota.Caption')" variant="card" gap="sm")
     .row.row-grid(data-testid="storage-quota-cached-files")
       .row-title-row.row-row
         .row-title {{ t('StorageQuota.CachedFiles') }}
       .row-subtitle {{ getSizeText(quotaState.cachedFilesSizes.status, quotaState.cachedFilesSizes.value?.totalSize) }}
       .row-right
-        DsButton.storage-quota-clear-btn(
+        Button.storage-quota-clear-btn(
           variant="ghost"
           size="sm"
           :disabled="pending.cachedFiles"
           test-id="storage-quota-clear-files"
           @click="clearCachedFiles"
         ) {{ t('StorageQuota.Clear') }}
-    DsRow(
+    Row(
       icon="image"
       :title="t('StorageQuota.Images')"
       :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('images'))"
       test-id="storage-quota-images"
     )
-    DsRow(
+    Row(
       icon="play"
       :title="t('StorageQuota.VideoFiles')"
       :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('videos'))"
       test-id="storage-quota-videos"
     )
-    DsRow(
+    Row(
       icon="stickers_face"
       :title="t('StorageQuota.StickersEmoji')"
       :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('stickers'))"
       test-id="storage-quota-stickers"
     )
-    DsRow(
+    Row(
       icon="limit_file"
       :title="t('StorageQuota.Other')"
       :subtitle="getSizeText(quotaState.cachedFilesSizes.status, getFilesCategorySize('other'))"
@@ -193,7 +193,7 @@ DsStack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota"
         .row-title {{ t('StorageQuota.CachedStreamChunks') }}
       .row-subtitle {{ getSizeText(quotaState.cachedVideoStreamChunksSize.status, quotaState.cachedVideoStreamChunksSize.value) }}
       .row-right
-        DsButton.storage-quota-clear-btn(
+        Button.storage-quota-clear-btn(
           variant="ghost"
           size="sm"
           :disabled="pending.streamChunks"
@@ -234,7 +234,7 @@ DsStack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota"
           @input="setCacheSizeIndex"
         )
     .storage-quota-space
-    DsButton(
+    Button(
       variant="ghost"
       size="md"
       icon="delete"

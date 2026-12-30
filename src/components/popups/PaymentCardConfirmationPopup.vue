@@ -1,12 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -45,15 +45,15 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-confirmation-popup-content")
+PopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-confirmation-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" gap="md")
+    Stack(direction="row" align="center" gap="md")
       button.btn-icon.payment-card-confirm-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.payment-card-confirm-title {{ t('Checkout.PasswordEntry.Title') }}
   form.payment-card-confirm-form(autocomplete="off" @submit.prevent="submit")
     p.payment-card-confirm-description {{ t('Checkout.PasswordEntry.Text', [card]) }}
-    DsTextField(
+    TextField(
       ref="input"
       v-model="password"
       :label="hint"
@@ -61,8 +61,8 @@ DsPopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-conf
       autocomplete="current-password"
       :class="{'is-invalid': !!error}"
     )
-    DsStateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="payment-card-confirmation-error")
-    DsButton(
+    StateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="payment-card-confirmation-error")
+    Button(
       variant="primary"
       size="lg"
       type="submit"

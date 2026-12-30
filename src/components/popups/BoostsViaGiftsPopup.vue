@@ -3,12 +3,12 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {formatMonthsDuration} from '@helpers/date';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const model = props.popupProps.model;
@@ -26,7 +26,7 @@ onBeforeUnmount(() => { unsubscribe?.(); i18n.dispose?.(); });
 
 <template lang="pug">
 header.popup-header
-  DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" :disabled="snapshot.loading" @click="props.controller.requestClose()")
+  Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" :disabled="snapshot.loading" @click="props.controller.requestClose()")
   h2.popup-title {{ snapshot.title || t('BoostsViaGifts.Title') }}
 .popup-body.popup-boosts-body(data-testid="boosts-via-gifts-popup-content")
   section.popup-boosts-hero
@@ -39,13 +39,13 @@ header.popup-header
   template(v-if="!isPrepaid")
     section.popup-boosts-section.popup-boosts-type-section
       div.popup-boosts-mode
-        DsTogglePill.popup-boosts-mode-button(
+        TogglePill.popup-boosts-mode-button(
           icon="gift_premium"
           :label="t('BoostingPremium')"
           :active="!snapshot.stars"
           @click="model.setStars(false)"
         )
-        DsTogglePill.popup-boosts-mode-button(
+        TogglePill.popup-boosts-mode-button(
           icon="star"
           :label="t('BoostingStars')"
           :active="snapshot.stars"
@@ -53,12 +53,12 @@ header.popup-header
         )
     section.popup-boosts-section(v-if="snapshot.stars && snapshot.starsOptions.length")
       h3 {{ t('BoostingStarsOptions') }}
-      DsButton.popup-boosts-option(v-for="option in snapshot.starsOptions" :key="option.stars" variant="secondary" full-width :class="{active: snapshot.starsOption === option}" @click="model.selectStarsOption(option)")
+      Button.popup-boosts-option(v-for="option in snapshot.starsOptions" :key="option.stars" variant="secondary" full-width :class="{active: snapshot.starsOption === option}" @click="model.selectStarsOption(option)")
         span {{ option.stars }} {{ t('Stars') }}
         strong {{ formatCurrencyPlain(option.amount, option.currency) }}
     section.popup-boosts-section
       h3 {{ snapshot.stars ? t('BoostingStarsQuantityPrizes') : t('BoostsViaGifts.Quantity') }}
-      StandardRange.popup-boosts-range(
+      Range.popup-boosts-range(
         :min="0"
         :max="Math.max(snapshot.rangeValues.length - 1, 0)"
         :model-value="snapshot.rangeIndex"
@@ -72,39 +72,39 @@ header.popup-header
     section.popup-boosts-section(v-if="!snapshot.stars")
       h3 {{ t('BoostsViaGifts.Duration') }}
       .popup-boosts-options
-        DsButton.popup-boosts-option(v-for="option in snapshot.durationOptions" :key="option.months" variant="secondary" full-width :class="{active: snapshot.durationOption === option}" @click="model.setDurationOption(option)")
+        Button.popup-boosts-option(v-for="option in snapshot.durationOptions" :key="option.months" variant="secondary" full-width :class="{active: snapshot.durationOption === option}" @click="model.setDurationOption(option)")
           span {{ toPlainText(formatMonthsDuration(option.months, true)) }}
           strong {{ formatCurrencyPlain(option.amount, option.currency) }}
     section.popup-boosts-section
       h3 {{ t('BoostsViaGifts.Channels') }}
       .popup-boosts-channel(v-for="peerId in snapshot.peerIds" :key="peerId")
         span {{ peerLabel(peerId) }}
-        DsButton(v-if="peerId !== model.peerId" variant="subtle" size="xs" icon="close" icon-only :aria-label="t('Remove')" @click="model.removeChannel(peerId)")
-      DsButton(variant="secondary" full-width :disabled="snapshot.peerIds.length >= model.channelsLimit" @click="model.addChannel()") {{ t('AddChannels') }}
+        Button(v-if="peerId !== model.peerId" variant="subtle" size="xs" icon="close" icon-only :aria-label="t('Remove')" @click="model.removeChannel(peerId)")
+      Button(variant="secondary" full-width :disabled="snapshot.peerIds.length >= model.channelsLimit" @click="model.addChannel()") {{ t('AddChannels') }}
     section.popup-boosts-section
       h3 {{ t('BoostsViaGifts.Users') }}
-      StandardRadio.popup-boosts-choice(
+      Radio.popup-boosts-choice(
         name="giveaway-users"
         :checked="!snapshot.onlyNewSubscribers"
         :label="t('AllSubscribers')"
         @change="model.setOnlyNewSubscribers(false)"
       )
-      StandardRadio.popup-boosts-choice(
+      Radio.popup-boosts-choice(
         name="giveaway-users"
         :checked="snapshot.onlyNewSubscribers"
         :label="t('OnlyNewSubscribers')"
         @change="model.setOnlyNewSubscribers(true)"
       )
-      DsButton(variant="secondary" full-width @click="model.chooseUsers()") {{ snapshot.specific ? `${snapshot.specificPeerIds.length} ${t('Recipient')}` : t('Giveaway.Type.Specific.Modal.SelectUsers') }}
-      DsButton(v-if="snapshot.specific" variant="secondary" full-width @click="model.clearSpecificUsers()") {{ t('AllSubscribers') }}
-      DsButton(variant="secondary" full-width @click="model.chooseCountries()") {{ model.countryLabel() }}
+      Button(variant="secondary" full-width @click="model.chooseUsers()") {{ snapshot.specific ? `${snapshot.specificPeerIds.length} ${t('Recipient')}` : t('Giveaway.Type.Specific.Modal.SelectUsers') }}
+      Button(v-if="snapshot.specific" variant="secondary" full-width @click="model.clearSpecificUsers()") {{ t('AllSubscribers') }}
+      Button(variant="secondary" full-width @click="model.chooseCountries()") {{ model.countryLabel() }}
   section.popup-boosts-section
-    StandardCheckbox.popup-boosts-choice(
+    Checkbox.popup-boosts-choice(
       :checked="snapshot.additionalPrizes"
       :label="t('BoostsViaGifts.AdditionalPrizes')"
       @change="model.setAdditionalPrizes($event)"
     )
-    DsTextField(
+    TextField(
       v-if="snapshot.additionalPrizes"
       :model-value="snapshot.additionalPrize"
       maxlength="128"
@@ -112,17 +112,17 @@ header.popup-header
       @input="model.setAdditionalPrize($event)"
     )
   section.popup-boosts-section
-    StandardCheckbox.popup-boosts-choice(
+    Checkbox.popup-boosts-choice(
       :checked="snapshot.showPrizes"
       :label="t('BoostsViaGifts.ShowWinners')"
       @change="model.setShowPrizes($event)"
     )
   section.popup-boosts-section.popup-boosts-end
     h3 {{ t('BoostsViaGifts.End') }}
-    DsButton(variant="secondary" full-width @click="model.chooseExpiration()") {{ snapshot.expirationLabel }}
+    Button(variant="secondary" full-width @click="model.chooseExpiration()") {{ snapshot.expirationLabel }}
   p.popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
 footer.popup-buttons
-  DsButton.popup-button(variant="primary" full-width :disabled="!canSubmit" test-id="boosts-via-gifts-submit" @click="model.submit()") {{ t('BoostsViaGifts.Start') }} {{ snapshot.boosts ? ` · ${snapshot.boosts}` : '' }}
+  Button.popup-button(variant="primary" full-width :disabled="!canSubmit" test-id="boosts-via-gifts-submit" @click="model.submit()") {{ t('BoostsViaGifts.Start') }} {{ snapshot.boosts ? ` · ${snapshot.boosts}` : '' }}
 </template>
 
 <style scoped>

@@ -103,9 +103,25 @@ export default async function wrapMessageForReply(options) {
                     options.text = '';
                     entities = [];
                 }
-            let i = 1;
-            if ((!usingFullGrouped && !withoutMediaType) || (!withoutMediaType && !options.text) || isSelfDestructingMedia) {
-                const media = message.media;
+            const media = message.media;
+            const mediaDoc = media?._ === 'messageMediaDocument' ? media.document : undefined;
+            const docFileName = mediaDoc?.file_name ||
+                mediaDoc?.attributes?.find((attribute) => attribute?._ === 'documentAttributeFilename')?.file_name ||
+                '';
+            const docAudioAttr = mediaDoc?.attributes?.find((attribute) => attribute?._ === 'documentAttributeAudio' && !attribute.pFlags?.voice && !attribute.voice);
+            const isNamedDocument = Boolean(
+                mediaDoc &&
+                mediaDoc.type !== 'video' &&
+                mediaDoc.type !== 'voice' &&
+                mediaDoc.type !== 'round' &&
+                mediaDoc.type !== 'gif' &&
+                mediaDoc.type !== 'sticker' &&
+                !media?.pFlags?.video &&
+                !media?.pFlags?.voice &&
+                !media?.pFlags?.round &&
+                (mediaDoc.type === 'audio' || docAudioAttr || docFileName)
+            );
+            if ((!usingFullGrouped && !withoutMediaType) || !options.text || isNamedDocument || isSelfDestructingMedia) {
                 switch (media === null || media === void 0 ? void 0 : media._) {
                     case 'messageMediaPhoto':
                         if (isSelfDestructingMedia) {
@@ -198,13 +214,21 @@ export default async function wrapMessageForReply(options) {
                             }
                             options.text = '';
                         }
-                        else if (document.type === 'audio') {
-                            const attribute = document.attributes.find((attribute) => attribute._ === 'documentAttributeAudio' && (attribute.title || attribute.performer));
-                            const f = '🎵' + ' ' + (attribute ? [attribute.title, attribute.performer].filter(Boolean).join(' - ') : document.file_name);
-                            addPart(undefined, plain ? f : wrapEmojiText(f));
+                        else if (document.type === 'audio' || docAudioAttr) {
+                            const attribute = docAudioAttr && (docAudioAttr.title || docAudioAttr.performer) ? docAudioAttr : undefined;
+                            const label = attribute ? [attribute.title, attribute.performer].filter(Boolean).join(' - ') : docFileName;
+                            if (label) {
+                                const f = (withoutMediaType ? '' : '🎵 ') + label;
+                                addPart(undefined, plain ? f : wrapEmojiText(f));
+                            } else {
+                                addPart('AttachMusic');
+                            }
+                        }
+                        else if (docFileName) {
+                            addPart(undefined, plain ? docFileName : wrapEmojiText(docFileName));
                         }
                         else {
-                            addPart(undefined, plain ? document.file_name : wrapEmojiText(document.file_name));
+                            addPart('AttachDocument');
                         }
                         break;
                     }

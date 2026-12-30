@@ -2,11 +2,11 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
@@ -298,7 +298,7 @@ onBeforeUnmount(() => {
               .input-field-border
               label(for="edit-contact-last-name") {{ t('LastName') }}
             .edit-contact-note-field
-              StandardTextarea(
+              Textarea(
                 variant="underline"
                 input-id="edit-contact-note"
                 input-test-id="edit-contact-note"
@@ -312,7 +312,7 @@ onBeforeUnmount(() => {
             .row-title-row.row-row
               .row-title {{ t('Notifications') }}
               .row-title.row-title-right
-                DsSwitch(
+                Switch(
                   :checked="notificationsEnabled"
                   :aria-label="t('Notifications')"
                   test-id="edit-contact-notifications-switch"
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
             span.row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
             .row-title-row.row-row
               .row-title {{ t('SuggestBirthdayRow') }}
-          DsRow(
+          Row(
             v-if="isNew"
             icon="phone"
             :title="phoneTitle"
@@ -382,15 +382,15 @@ onBeforeUnmount(() => {
           .row.row-with-padding.row-with-toggle(data-testid="edit-contact-share-phone")
             .row-title-row.row-row
               .row-title {{ t('NewContact.Exception.ShareMyPhoneNumber') }}
-              DsSwitch(
+              Switch(
                 :checked="sharePhone"
                 :aria-label="t('NewContact.Exception.ShareMyPhoneNumber')"
                 test-id="edit-contact-share-phone-switch"
                 @change="onSharePhoneChange"
               )
           .sidebar-left-section-caption {{ t('NewContact.Exception.ShareMyPhoneNumber.Desc', [profileName]) }}
-  DsStateBlock(v-else-if="isLoading" kind="loading" :message="t('Loading')")
-  DsStateBlock(
+  StateBlock(v-else-if="isLoading" kind="loading" :message="t('Loading')")
+  StateBlock(
     v-else-if="loadError"
     kind="error"
     :message="t('Error.AnError')"
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
     @action="initialize"
   )
   Teleport(:to="props.tab.content")
-    DsFab.edit-contact-save(
+    Fab.edit-contact-save(
       icon="check"
       :class="{hide: !canSave}"
       :disabled="!canSave"

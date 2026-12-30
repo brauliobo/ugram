@@ -3,11 +3,11 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import wrapLocalSticker from '@components/wrappers/localSticker';
 import {getMiddleware} from '@helpers/middleware';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   onConfirm: {type: Function, default: undefined},
@@ -62,21 +62,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.no-forwards-popup(gap="md" data-testid="no-forwards-popup-content")
+PopupLayout.no-forwards-popup(gap="md" data-testid="no-forwards-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" justify="start")
+    Stack(direction="row" align="center" justify="start")
       button.btn-icon.no-forwards-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
-        DsIcon(name="close" size="lg")
-  DsStack.no-forwards-hero(align="center" gap="sm")
+        Icon(name="close" size="lg")
+  Stack.no-forwards-hero(align="center" gap="sm")
     .no-forwards-sticker(ref="stickerHostRef" aria-hidden="true")
     h2.no-forwards-title {{ title }}
   ul.no-forwards-list
     li(v-for="row in rows" :key="row.title")
-      DsRow.no-forwards-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
+      Row.no-forwards-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
         template(#leading="")
-          DsIcon(:name="row.icon" size="2xl" accent)
+          Icon(:name="row.icon" size="2xl" accent)
   template(#footer="")
-    DsButton(
+    Button(
       variant="primary"
       size="lg"
       full-width

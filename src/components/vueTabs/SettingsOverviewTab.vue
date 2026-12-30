@@ -24,8 +24,8 @@ import {createSettingsOverviewActions} from '@/vue/settings/settingsOverviewActi
 import {createSettingsOverviewController} from '@/vue/settings/settingsOverviewController';
 import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverviewProfileActions';
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -246,7 +246,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
   )
 
   .settings-search-shell
-    StandardSearchInput(
+    SearchInput(
       v-model="settingsSearchQuery"
       input-test-id="settings-search"
       input-class="settings-search-input"
@@ -258,7 +258,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content.profile-buttons
-          DsSectionHeader(variant="muted" :title="t('Settings.Section.Main')")
+          SectionHeader(variant="muted" :title="t('Settings.Section.Main')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-for="row in filteredMainRows"
             :key="row.id"
@@ -289,7 +289,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(variant="muted" :title="t('Settings.Section.Services')")
+          SectionHeader(variant="muted" :title="t('Settings.Section.Services')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(v-if="showPremiumRow" data-testid="settings-row-premium" role="button" tabindex="0" @click="settingsOverviewActions.premium" @keydown="handleRowKeydown($event, settingsOverviewActions.premium)")
             .row-title-row.row-row
               .row-title {{ t('Premium.Boarding.Title') }}
@@ -318,7 +318,7 @@ div.settings-overview(data-testid="settings-overview" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(variant="muted" :title="t('Settings.Section.Desktop')")
+          SectionHeader(variant="muted" :title="t('Settings.Section.Desktop')")
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-for="row in filteredDesktopRows"
             :key="row.id"

@@ -1,8 +1,8 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import ProgressivePreloader from '@components/preloader';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -216,7 +216,7 @@ div.privacy-profile-photo-tab(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacySettingsController.PublicPhoto') }}
-          DsStateBlock(
+          StateBlock(
             v-if="snapshot.error"
             kind="error"
             :message="t('Error.AnError')"
@@ -232,7 +232,7 @@ div.privacy-profile-photo-tab(
             :disabled="snapshot.isLoading || snapshot.isRemoving || snapshot.isUploading"
             @click="setFallback"
           )
-            DsIcon.row-icon(name="cameraadd" size="lg")
+            Icon.row-icon(name="cameraadd" size="lg")
             .row-title-row.row-row
               .row-title {{ t(snapshot.fallback ? 'PrivacySettingsController.UpdatePublicPhoto' : 'PrivacySettingsController.SetPublicPhoto') }}
           button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect.danger.privacy-public-photo-remove(

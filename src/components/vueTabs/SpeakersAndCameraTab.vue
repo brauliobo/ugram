@@ -18,8 +18,8 @@ import {
   subscribePushToTalkSettings
 } from '@components/groupCall/pttController';
 import SpeakersCameraDevicePicker from '@components/vueTabs/SpeakersCameraDevicePicker.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Range from '@/vue/common/inputs/Range.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import {createSpeakersCameraController} from '@components/vueTabs/speakersAndCameraController';
 import {
   PUSH_TO_TALK_DELAY_OPTIONS,
@@ -213,7 +213,7 @@ div.speakers-camera-settings(
             .speakers-camera-volume-header
               label.speakers-camera-volume-label(for="speakers-camera-output-volume") Output Volume
               span.speakers-camera-volume-value(data-testid="speakers-camera-output-volume-value") {{ speakerVolumePercent }}
-            StandardRange.speakers-camera-volume-slider(
+            Range.speakers-camera-volume-slider(
               input-id="speakers-camera-output-volume"
               :min="0"
               :max="1"
@@ -279,7 +279,7 @@ div.speakers-camera-settings(
               ) {{ t('Reset') }}
           .speakers-camera-ptt-row(data-testid="speakers-camera-ptt-delay-row")
             label.speakers-camera-ptt-label(for="speakers-camera-ptt-delay") Release Delay
-            StandardSelect(
+            Select(
               id="speakers-camera-ptt-delay"
               select-test-id="speakers-camera-ptt-delay"
               aria-label="Release Delay"

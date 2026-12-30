@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
         ProfileBadges(v-if="!isUnavailable" :peer="snapshot.peer" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
       button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
-        DsIcon(name="star")
+        Icon(name="star")
         span {{ snapshot.fullPeer.stars_rating.level }}
     .profile-header-actions(v-if="!isUnavailable" data-testid="peer-profile-actions")
       button.profile-primary-action(
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
         :disabled="item.disabled"
         @click="runAction(item.action, item.value)"
       )
-        DsIcon(:name="item.icon")
+        Icon(:name="item.icon")
         span {{ t(item.label) }}
       .profile-more(v-if="moreHeaderAction")
         button.profile-primary-action(
@@ -181,9 +181,9 @@ onBeforeUnmount(() => {
           :aria-expanded="moreOpen"
           @click.stop="moreOpen = !moreOpen"
         )
-          DsIcon(:name="moreHeaderAction.icon")
+          Icon(:name="moreHeaderAction.icon")
           span {{ t(moreHeaderAction.label) }}
-        DsActionMenu.profile-more-menu(
+        ActionMenu.profile-more-menu(
           :open="moreOpen"
           :items="moreMenuItems"
           align="end"
@@ -198,13 +198,13 @@ onBeforeUnmount(() => {
     role="status"
   )
     .profile-row.profile-row-static
-      DsIcon.profile-row-icon(name="info")
+      Icon.profile-row-icon(name="info")
       span.profile-row-copy
         strong {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
         small {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
 
   section.profile-section.profile-error-card(v-else-if="!snapshot.loading && snapshot.error")
-    DsStateBlock(
+    StateBlock(
       kind="error"
       icon="info"
       :message="t('Error.AnError')"
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
   .profile-sections(v-else-if="!snapshot.loading")
     section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.peerIdDisplay || snapshot.birthday || snapshot.contactNote")
       button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('openPhone')")
-        DsIcon.profile-row-icon(name="phone")
+        Icon.profile-row-icon(name="phone")
         span.profile-row-copy
           strong {{ snapshot.phone }}
           small {{ t('Phone') }}
@@ -229,14 +229,14 @@ onBeforeUnmount(() => {
         @click="runAction('openUsername', snapshot.username)"
         @keydown="activateRow($event, 'openUsername', snapshot.username)"
       )
-        DsIcon.profile-row-icon(name="username")
+        Icon.profile-row-icon(name="username")
         span.profile-row-copy
           strong {{ snapshot.username }}
           small {{ t('Username') }}
         button.profile-row-action(type="button" :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
-          DsIcon(name="qr")
+          Icon(name="qr")
       button.profile-row(v-if="snapshot.location" type="button" @click="runAction('location', snapshot.location)")
-        DsIcon.profile-row-icon(name="location")
+        Icon.profile-row-icon(name="location")
         span.profile-row-copy
           strong {{ snapshot.location }}
           small {{ t('ChatLocation') }}
@@ -245,7 +245,7 @@ onBeforeUnmount(() => {
         data-testid="peer-profile-about"
         @click="onAboutRowClick"
       )
-        DsIcon.profile-row-icon(name="info")
+        Icon.profile-row-icon(name="info")
         span.profile-row-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.peer" :middleware="middleware")
           small {{ t(aboutLabelKey) }}
@@ -255,18 +255,18 @@ onBeforeUnmount(() => {
           strong(dir="ltr") {{ peerIdText }}
           small {{ t('PeerInfo.Id') }}
       .profile-row.profile-row-static(v-if="snapshot.peerIdDisplay?.dcId" data-testid="peer-profile-dc")
-        DsIcon.profile-row-icon(name="data")
+        Icon.profile-row-icon(name="data")
         span.profile-row-copy
           strong(dir="ltr") {{ dcValueLabel }}
           small Telegram · {{ t('Profile.DataCenter') }}
       button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
-        DsIcon.profile-row-icon(name="gift")
+        Icon.profile-row-icon(name="gift")
         span.profile-row-copy
           strong {{ snapshot.birthday.label }}
           small {{ t('Birthday') }}
-        DsIcon.profile-row-action(name="calendar")
+        Icon.profile-row-action(name="calendar")
       button.profile-row.profile-row-multiline(v-if="snapshot.contactNote" type="button" @click="runAction('copy', snapshot.contactNote)")
-        DsIcon.profile-row-icon(name="note")
+        Icon.profile-row-icon(name="note")
         span.profile-row-copy
           strong {{ snapshot.contactNote }}
           small {{ t('Note') }}
@@ -281,13 +281,13 @@ onBeforeUnmount(() => {
         :aria-expanded="businessHoursExpanded ? 'true' : 'false'"
         @click="businessHoursExpanded = !businessHoursExpanded"
       )
-        DsIcon.profile-row-icon(name="clock")
+        Icon.profile-row-icon(name="clock")
         span.profile-row-copy
           strong {{ t('BusinessHoursProfile') }}
           small.profile-hours-summary
             span(:class="snapshot.businessWorkHours.isOpenNow ? 'profile-hours-open' : 'profile-hours-closed'") {{ snapshot.businessWorkHours.isOpenNow ? t('BusinessHoursProfileNowOpen') : t('BusinessHoursProfileNowClosed') }}
             span(v-if="snapshot.businessWorkHours.summary") {{ snapshot.businessWorkHours.summary }}
-        DsIcon.profile-row-action(:name="businessHoursExpanded ? 'up' : 'down'")
+        Icon.profile-row-action(:name="businessHoursExpanded ? 'up' : 'down'")
       ul.profile-hours-list(v-if="businessHoursExpanded" data-testid="peer-profile-business-hours-list")
         li.profile-hours-day(v-for="day in snapshot.businessWorkHours.days" :key="day.key" :class="{'is-today': day.isToday}")
           span.profile-hours-day-name {{ day.label }}
@@ -298,10 +298,10 @@ onBeforeUnmount(() => {
         data-testid="peer-profile-notifications"
         @click="onNotificationsRowClick"
       )
-        DsIcon.profile-row-icon(:name="snapshot.muted ? 'mute' : 'unmute'")
+        Icon.profile-row-icon(:name="snapshot.muted ? 'mute' : 'unmute'")
         span.profile-row-copy
           strong {{ t('Notifications') }}
-        DsSwitch(
+        Switch(
           :checked="!snapshot.muted"
           :aria-label="t('Notifications')"
           test-id="peer-profile-notifications-switch"
@@ -319,10 +319,10 @@ onBeforeUnmount(() => {
         :data-shared-media-row="row.id"
         @click="runAction('openSharedMedia', row)"
       )
-        DsIcon.profile-row-icon(:name="row.icon")
+        Icon.profile-row-icon(:name="row.icon")
         span.profile-row-copy
           strong {{ t(row.langKey, [row.count]) }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-management(
       v-if="snapshot.chatManagement && (snapshot.chatManagement.canViewMembers || snapshot.chatManagement.canViewAdmins)"
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
         @click="runAction('openMembers')"
         @keydown="activateRow($event, 'openMembers')"
       )
-        DsIcon.profile-row-icon(name="group")
+        Icon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ snapshot.chatManagement.participantsCount > 0 ? t(snapshot.chatManagement.membersLangKey, [snapshot.chatManagement.participantsCount]) : t(snapshot.chatManagement.membersTitleLangKey) }}
         button.profile-row-action(
@@ -347,84 +347,84 @@ onBeforeUnmount(() => {
           @click.stop="runAction('addMembers')"
           @keydown="stopRowKeydown"
         )
-          DsIcon(name="adduser")
-        DsIcon.profile-row-action(v-if="!snapshot.chatManagement.canInviteUsers" name="next")
+          Icon(name="adduser")
+        Icon.profile-row-action(v-if="!snapshot.chatManagement.canInviteUsers" name="next")
       button.profile-row.profile-row-compact(
         v-if="snapshot.chatManagement.canViewAdmins"
         type="button"
         data-testid="peer-profile-admins"
         @click="runAction('openAdmins')"
       )
-        DsIcon.profile-row-icon(name="admin")
+        Icon.profile-row-icon(name="admin")
         span.profile-row-copy
           strong {{ t('Administrators') }}
         span.profile-row-count(v-if="snapshot.chatManagement.adminsCount") {{ snapshot.chatManagement.adminsCount }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
 
     section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length || snapshot.postsCount")
       button.profile-row(v-if="snapshot.link" type="button" @click="runAction('openLink')")
-        DsIcon.profile-row-icon(name="link")
+        Icon.profile-row-icon(name="link")
         span.profile-row-copy
           strong {{ snapshot.link }}
           small {{ snapshot.usernames.length > 1 ? `${t('UsernameAlso')}: ${snapshot.usernames.slice(1).join(', ')}` : t('SetUrlPlaceholder') }}
       button.profile-row(v-if="snapshot.hasSavedMusic" type="button" data-profile-action="saved-music" @click="runAction('openSavedMusic')")
-        DsIcon.profile-row-icon(name="music")
+        Icon.profile-row-icon(name="music")
         span.profile-row-copy
           strong {{ snapshot.music?.label || t('SavedMusic') }}
           small {{ t('SavedMusic') }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
       button.profile-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
-        DsIcon.profile-row-icon(name="channel")
+        Icon.profile-row-icon(name="channel")
         span.profile-row-copy
           strong {{ snapshot.personalChannel.title }}
           small {{ t('AccDescrChannel') }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
       button.profile-row(v-if="snapshot.stories.length || snapshot.postsCount" type="button" @click="runAction(snapshot.stories.length ? 'openStories' : 'openPosts')")
-        DsIcon.profile-row-icon(name="story")
+        Icon.profile-row-icon(name="story")
         span.profile-row-copy
           strong {{ t('ProfileStories') }}
           small {{ snapshot.postsCount }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
       .profile-story-previews(v-if="snapshot.stories.length" data-testid="peer-profile-stories")
         button.profile-story-preview(v-for="story in snapshot.stories" :key="story.id" type="button" :class="{unread: story.isUnread}" :aria-label="`${t('ProfileStories')} ${story.id}`" @click="runAction('openStory', story)")
-          DsIcon(name="story")
+          Icon(name="story")
 
     section.profile-section.profile-section-navigation(v-if="snapshot.commonGroupsCount")
       button.profile-row(type="button" @click="runAction('openGroups')")
-        DsIcon.profile-row-icon(name="group")
+        Icon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
           small {{ snapshot.commonGroupsCount }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-gifts(v-if="snapshot.pinnedGifts.length" data-testid="peer-profile-pinned-gifts")
-      DsSectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
+      SectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
       .profile-pinned-gifts
         button.profile-pinned-gift(v-for="gift in snapshot.pinnedGifts" :key="gift.saved?.msg_id || gift.id" type="button" :aria-label="`${t('Gift')} ${gift.id || ''}`" @click="runAction('openGift', gift)")
-          DsIcon(name="gift")
+          Icon(name="gift")
 
     section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
       button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
-        DsIcon.profile-row-icon(name="privacypolicy")
+        Icon.profile-row-icon(name="privacypolicy")
         span.profile-row-copy
           strong {{ t('BotPrivacyPolicy') }}
       button.profile-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
-        DsIcon.profile-row-icon(name="bots")
+        Icon.profile-row-icon(name="bots")
         span.profile-row-copy
           strong {{ t('PeerInfo.AppFooter') }}
       button.profile-row(v-if="snapshot.bot" type="button" @click="runAction('report')")
-        DsIcon.profile-row-icon(name="flag")
+        Icon.profile-row-icon(name="flag")
         span.profile-row-copy
           strong {{ t('ReportChat') }}
 
     section.profile-section.profile-section-recommended-bots(v-if="snapshot.recommendedBots.length" data-testid="peer-profile-recommended-bots")
-      DsSectionHeader(variant="muted" uppercase :title="t('FilterAllBots')")
+      SectionHeader(variant="muted" uppercase :title="t('FilterAllBots')")
       button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" type="button" @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
         PeerProfileAvatar(:middleware="middleware" :peer-id="getRecommendedBotPeerId(bot)" :size="48")
         span.profile-row-copy
           strong {{ getRecommendedBotName(bot, t('FilterAllBots')) }}
           small(v-if="bot.username") @{{ bot.username }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-community(v-if="snapshot.linkedCommunity" data-testid="peer-profile-linked-community")
       button.profile-community-row(type="button" @click="runAction('openCommunity', snapshot.linkedCommunity)")
@@ -432,17 +432,17 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.linkedCommunity.title }}
           small {{ snapshot.linkedCommunity.count || t('Community.Title') }}
-        DsIcon.profile-row-action(name="next")
+        Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock || snapshot.chatManagement?.canLeave")
       button.profile-danger-row(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock" type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
-        DsIcon.profile-row-icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
+        Icon.profile-row-icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
       button.profile-danger-row(v-if="snapshot.chatManagement?.canLeave" type="button" data-testid="peer-profile-leave" @click="runAction('leaveChat')")
-        DsIcon.profile-row-icon(name="logout")
+        Icon.profile-row-icon(name="logout")
         span {{ t(snapshot.chatManagement.leaveLangKey) }}
 
-  DsStateBlock(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error" kind="empty" :message="t('Profile.Info.User')")
+  StateBlock(v-if="!snapshot.loading && !snapshot.name && !isUnavailable && !snapshot.error" kind="empty" :message="t('Profile.Info.User')")
 </template>
 
 <style scoped lang="scss">

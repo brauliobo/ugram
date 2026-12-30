@@ -6,10 +6,10 @@ import {ProfileDialogSection} from '@components/profile/userProfileDialogModel';
 import {rgbIntToHex} from '@helpers/color';
 import getPreviewURLFromThumb from '@helpers/getPreviewURLFromThumb';
 import appDownloadManager from '@lib/appDownloadManager';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-rating"
         @click="runAction('rating', {user: snapshot.user, userFull: snapshot.fullUser})"
       )
-        DsIcon(name="star")
+        Icon(name="star")
         span {{ snapshot.starsRating.level }}
 
   .user-profile-dialog-actions(v-if="!isUnavailable" data-testid="profile-primary-actions")
@@ -320,7 +320,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Message')"
       @click="runAction('message')"
     )
-      DsIcon(name="message")
+      Icon(name="message")
       span {{ t('Message') }}
     button.user-profile-dialog-action(
       type="button"
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
       :aria-label="snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute')"
       @click="runAction('toggleMute', !snapshot.muted)"
     )
-      DsIcon(:name="snapshot.muted ? 'unmute' : 'mute'")
+      Icon(:name="snapshot.muted ? 'unmute' : 'mute'")
       span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
     button.user-profile-dialog-action(
       type="button"
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Call')"
       @click="runAction('call')"
     )
-      DsIcon(name="phone")
+      Icon(name="phone")
       span {{ t('Call') }}
     .user-profile-dialog-more
       button.user-profile-dialog-action(
@@ -348,9 +348,9 @@ onBeforeUnmount(() => {
         :aria-label="t('More')"
         @click.stop="toggleMenu"
       )
-        DsIcon(name="more")
+        Icon(name="more")
         span {{ t('More') }}
-      DsActionMenu(
+      ActionMenu(
         :open="menuOpen"
         :items="moreMenuItems"
         align="end"
@@ -368,12 +368,12 @@ onBeforeUnmount(() => {
     role="status"
   )
     .user-profile-dialog-row
-      DsIcon(name="info")
+      Icon(name="info")
       .user-profile-dialog-copy
         .user-profile-dialog-title {{ snapshot.isDeleted ? t('HiddenName') : t('StarGiftUnavailableTitle') }}
         .user-profile-dialog-subtitle {{ snapshot.isDeleted ? t('Deleted') : t('ALongTimeAgo') }}
   section.user-profile-dialog-section(v-else-if="snapshot.error")
-    DsStateBlock(
+    StateBlock(
       kind="error"
       icon="info"
       :message="t('Error.AnError')"
@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-phone"
         @click="runAction('copy', snapshot.phone)"
       )
-        DsIcon(name="phone")
+        Icon(name="phone")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.phone }}
           .user-profile-dialog-subtitle {{ t('Phone') }}
@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
         @click="runAction('copy', snapshot.username)"
         @keydown="activateRow($event, 'copy', snapshot.username)"
       )
-        DsIcon(name="username")
+        Icon(name="username")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.username }}
           .user-profile-dialog-subtitle {{ t('Username') }}
@@ -413,14 +413,14 @@ onBeforeUnmount(() => {
           @click.stop="runAction('qr')"
           @keydown="stopRowKeydown"
         )
-          DsIcon(name="qr")
+          Icon(name="qr")
       button.user-profile-dialog-row(
         v-if="snapshot.location"
         type="button"
         data-testid="user-profile-dialog-location"
         @click="runAction('copy', snapshot.location)"
       )
-        DsIcon(name="location")
+        Icon(name="location")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.location }}
           .user-profile-dialog-subtitle {{ t('ChatLocation') }}
@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
         data-testid="user-profile-dialog-about"
         @click="onAboutRowClick"
       )
-        DsIcon(name="info")
+        Icon(name="info")
         .user-profile-dialog-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.user" :middleware="middleware")
           .user-profile-dialog-subtitle {{ t('UserBio') }}
@@ -440,25 +440,25 @@ onBeforeUnmount(() => {
         :aria-label="snapshot.birthday.label"
         @click="runAction('birthday', snapshot.birthday)"
       )
-        DsIcon(name="gift")
+        Icon(name="gift")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.birthday.label }}
           .user-profile-dialog-subtitle {{ t('Birthday') }}
-        DsIcon(name="calendar")
+        Icon(name="calendar")
       button.user-profile-dialog-row.user-profile-dialog-row-multiline(
         v-if="snapshot.contactNote"
         type="button"
         data-testid="user-profile-dialog-contact-note"
         @click="runAction('copy', snapshot.contactNote)"
       )
-        DsIcon(name="note")
+        Icon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.contactNote }}
           .user-profile-dialog-subtitle {{ t('Note') }}
 
     section.user-profile-dialog-section(v-if="snapshot.businessWorkHours" data-testid="user-profile-dialog-business-hours")
       .user-profile-dialog-row
-        DsIcon(name="clock")
+        Icon(name="clock")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BusinessHoursProfile') }}
           .user-profile-dialog-subtitle.user-profile-dialog-hours-summary
@@ -471,26 +471,26 @@ onBeforeUnmount(() => {
 
     section.user-profile-dialog-section(v-if="hasHighlightSection")
       button.user-profile-dialog-row(v-if="snapshot.link" data-testid="user-profile-dialog-link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
-        DsIcon(name="link")
+        Icon(name="link")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.link }}
           .user-profile-dialog-subtitle {{ t('SetUrlPlaceholder') }}
-        DsIcon(name="next")
+        Icon(name="next")
       button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" data-testid="user-profile-dialog-open-saved-music" type="button" @click="runAction('openSavedMusic', snapshot.fullUser?.saved_music)")
-        DsIcon(name="note")
+        Icon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.music?.label || t('SavedMusic') }}
           .user-profile-dialog-subtitle {{ t('SavedMusic') }}
-        DsIcon(name="next")
+        Icon(name="next")
       button.user-profile-dialog-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
-        DsIcon(name="channel")
+        Icon(name="channel")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.personalChannel.title }}
           .user-profile-dialog-subtitle {{ t('AccDescrChannel') }}
-        DsIcon(name="next")
+        Icon(name="next")
 
     section.user-profile-dialog-section(v-if="snapshot.pinnedGifts?.length" data-testid="user-profile-dialog-pinned-gifts")
-      DsSectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
+      SectionHeader(variant="muted" uppercase :title="t('Profile.PinnedGifts')")
       .user-profile-dialog-gifts
         button.user-profile-dialog-gift(
           v-for="gift in snapshot.pinnedGifts"
@@ -506,15 +506,15 @@ onBeforeUnmount(() => {
             alt=""
             decoding="async"
           )
-          DsIcon(v-if="!giftThumbUrl(gift)" name="gift")
+          Icon(v-if="!giftThumbUrl(gift)" name="gift")
 
     section.user-profile-dialog-section(v-if="snapshot.botInfo || snapshot.bot")
       button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
-        DsIcon(name="privacypolicy")
+        Icon(name="privacypolicy")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BotPrivacyPolicy') }}
       button.user-profile-dialog-row(v-if="canLaunchBotApp" type="button" @click="runAction('openBotApp', snapshot.botInfo)")
-        DsIcon(name="bots")
+        Icon(name="bots")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.AppFooter') }}
 
@@ -530,7 +530,7 @@ onBeforeUnmount(() => {
           .user-profile-dialog-title(dir="ltr") {{ snapshot.peerIdDisplay.id }}
           .user-profile-dialog-subtitle {{ t('PeerInfo.Id') }}
       .user-profile-dialog-row(v-if="snapshot.dataCenter" data-testid="user-profile-dialog-data-center")
-        DsIcon(name="info")
+        Icon(name="info")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('Profile.DataCenterValue', [snapshot.dataCenter]) }}
           .user-profile-dialog-subtitle {{ t('Profile.DataCenter') }}
@@ -542,7 +542,7 @@ onBeforeUnmount(() => {
         :aria-label="t('AddContact')"
         @click="runAction('addContact')"
       )
-        DsIcon(name="adduser")
+        Icon(name="adduser")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('AddContact') }}
       button.user-profile-dialog-row(
@@ -552,11 +552,11 @@ onBeforeUnmount(() => {
         :aria-label="t('ProfileStories')"
         @click="runAction('openSection', ProfileDialogSection.posts)"
       )
-        DsIcon(name="story")
+        Icon(name="story")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('ProfileStories') }}
           .user-profile-dialog-subtitle {{ entry(ProfileDialogSection.posts).count }}
-        DsIcon(name="next")
+        Icon(name="next")
       .user-profile-dialog-story-previews(v-if="snapshot.stories?.length" data-testid="user-profile-dialog-stories")
         button.user-profile-dialog-story(
           v-for="story in snapshot.stories"
@@ -572,28 +572,28 @@ onBeforeUnmount(() => {
             alt=""
             decoding="async"
           )
-          DsIcon(v-if="!storyThumbUrl(story)" name="story")
+          Icon(v-if="!storyThumbUrl(story)" name="story")
       button.user-profile-dialog-row(
         v-if="entry(ProfileDialogSection.sharedMedia)?.visible"
         type="button"
         :aria-label="t('PeerInfo.SharedMedia')"
         @click="runAction('openSection', ProfileDialogSection.sharedMedia)"
       )
-        DsIcon(name="image")
+        Icon(name="image")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.SharedMedia') }}
           .user-profile-dialog-subtitle {{ t('Profile.ItemsCount', [entry(ProfileDialogSection.sharedMedia).count]) }}
-        DsIcon(name="next")
+        Icon(name="next")
       button.user-profile-dialog-row(
         v-if="entry(ProfileDialogSection.commonGroups)?.visible"
         type="button"
         :aria-label="t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])"
         @click="runAction('openSection', ProfileDialogSection.commonGroups)"
       )
-        DsIcon(name="group")
+        Icon(name="group")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count]) }}
-        DsIcon(name="next")
+        Icon(name="next")
 
     section.user-profile-dialog-section(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
       button.user-profile-dialog-row.user-profile-dialog-danger(
@@ -601,7 +601,7 @@ onBeforeUnmount(() => {
         :aria-label="snapshot.capabilities.block ? t('BlockUser') : t('Unblock')"
         @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')"
       )
-        DsIcon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
+        Icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.capabilities.block ? t('BlockUser') : t('Unblock') }}
 </template>

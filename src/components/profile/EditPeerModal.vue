@@ -4,8 +4,8 @@ import {getIconContent} from '@components/icon';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
 import {createEditPeerModalController} from '@components/profile/editPeerModalController';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 
 const props = defineProps({
   chatId: {type: Number, required: true},
@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
                   button.edit-peer-emoji-btn(ref="titleEmojiButton" type="button" :aria-label="t('Emoji')" :disabled="!snapshot.canChangeInfo" data-testid="edit-peer-title-emoji" @click="openTitleEmoji")
                     span.tgico(aria-hidden="true") {{ getIconContent('smile') }}
           .edit-peer-description
-            StandardTextarea(variant="underline" input-id="edit-peer-about" input-test-id="edit-peer-about" name="peer-description" :rows="1" :maxlength="255" :label="t('DescriptionPlaceholder')" :model-value="snapshot.about" :disabled="!snapshot.canChangeInfo" @update:model-value="controller.setAbout($event)")
+            Textarea(variant="underline" input-id="edit-peer-about" input-test-id="edit-peer-about" name="peer-description" :rows="1" :maxlength="255" :label="t('DescriptionPlaceholder')" :model-value="snapshot.about" :disabled="!snapshot.canChangeInfo" @update:model-value="controller.setAbout($event)")
 
         .edit-modal-divider(v-if="snapshot.canChangeInfo && snapshot.hasCoreSettings")
 
@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
           .edit-modal-row.edit-modal-row--static(v-if="snapshot.showTopics" data-testid="edit-peer-topics-row")
             span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('topics') }}
             span.edit-modal-row-label {{ t('Topics') }}
-            DsSwitch(:checked="snapshot.topics" :aria-label="t('Topics')" test-id="edit-peer-topics" @change="controller.toggleTopics($event)")
+            Switch(:checked="snapshot.topics" :aria-label="t('Topics')" test-id="edit-peer-topics" @change="controller.toggleTopics($event)")
 
           template(v-if="snapshot.isChannel && snapshot.canChangeAppearance")
             button.edit-modal-row(type="button" :aria-expanded="snapshot.appearanceOpen ? 'true' : 'false'" data-testid="edit-peer-appearance" @click="controller.toggleAppearance()")
@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
             .edit-modal-row.edit-modal-row--static(v-for="toggle in snapshot.broadcastToggles" :key="toggle.id" :data-testid="toggle.rowTestId")
               span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(toggle.icon) }}
               span.edit-modal-row-label {{ toggle.label }}
-              DsSwitch(:checked="toggle.checked" :aria-label="toggle.label" :test-id="toggle.testId" @change="controller.runToggle(toggle.id, $event)")
+              Switch(:checked="toggle.checked" :aria-label="toggle.label" :test-id="toggle.testId" @change="controller.runToggle(toggle.id, $event)")
             p.edit-modal-caption {{ t('ChannelSignMessagesInfo') }}
 
           .edit-peer-location(v-if="snapshot.canChangeLocation" data-testid="edit-peer-location")

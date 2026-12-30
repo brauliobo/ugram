@@ -13,10 +13,10 @@ import {
 } from '@components/vueTabs/chatMembersModel';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import {appImManager} from '@lib/appImManagerInstance';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({
   chatId: {type: [String, Number], required: true},
@@ -205,13 +205,13 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .chat-members-tab(data-testid="chat-members-tab" :data-ready="isReady ? 'true' : 'false'")
-  DsStateBlock(
+  StateBlock(
     v-if="showLoading"
     kind="loading"
     :message="t('Loading')"
     test-id="chat-members-loading"
   )
-  DsStateBlock(
+  StateBlock(
     v-else-if="loadError"
     kind="error"
     :message="t('Error')"
@@ -235,7 +235,7 @@ onBeforeUnmount(() => {
     @activate="(row) => openPeer(row.peerId)"
   )
   section.chat-members-hide-section(v-if="canHideMembers" data-testid="chat-members-hide-section")
-    StandardCheckbox.chat-members-hide-row(
+    Checkbox.chat-members-hide-row(
       variant="toggle"
       :align-right="true"
       :checked="participantsHidden"
@@ -243,11 +243,11 @@ onBeforeUnmount(() => {
       :disabled="isTogglingHidden"
       @change="onHideMembersChange"
     )
-      DsIcon(name="hide" size="lg" muted)
+      Icon(name="hide" size="lg" muted)
       span.chat-members-hide-copy
         strong {{ t('ChannelHideMembers') }}
         small {{ t('ChannelHideMembersInfo') }}
-  DsFab(
+  Fab(
     v-if="canAddMembers"
     icon="addmember_filled"
     fixed

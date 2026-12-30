@@ -3,10 +3,10 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 
 const props = defineProps({
   animate: {type: Boolean, default: true},
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
           :disabled="snapshot.loading"
           @click="controller.requestClose()"
         )
-          DsIcon(name="close" size="lg")
+          Icon(name="close" size="lg")
         CommunityAvatar.popup-native-avatar(
           v-if="snapshot.showAvatar && snapshot.communityId"
           :middleware="controller.middleware"
@@ -182,14 +182,14 @@ onBeforeUnmount(() => {
         h2.popup-title(:id="titleId") {{ title() }}
       .popup-body(:inert="snapshot.loading && snapshot.keepBodyWhileLoading")
         p.popup-description(v-if="description()" :id="descriptionId") {{ description() }}
-        DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="translate('Loading')")
+        StateBlock(v-if="snapshot.loading" kind="loading" compact :message="translate('Loading')")
         component(
           v-if="snapshot.bodyComponent && (!snapshot.loading || snapshot.keepBodyWhileLoading)"
           :is="snapshot.bodyComponent"
           v-bind="snapshot.bodyProps"
         )
         .popup-native-radio-group(v-if="snapshot.radioOptions.length" role="radiogroup")
-          StandardRadio.popup-native-choice(
+          Radio.popup-native-choice(
             v-for="option in snapshot.radioOptions"
             :key="option.value"
             :name="`${snapshot.testId}-choice`"
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
             @change="controller.selectRadio(option.value)"
           )
         .popup-native-checkboxes(v-if="snapshot.checkboxes.length")
-          StandardCheckbox.popup-native-choice(
+          Checkbox.popup-native-choice(
             v-for="checkbox in snapshot.checkboxes"
             :key="checkbox.text"
             :checked="snapshot.checkedKeys.has(checkbox.text)"
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
             :label="checkboxText(checkbox)"
             @change="controller.toggleCheckbox(checkbox.text, $event)"
           )
-        DsStateBlock(v-if="snapshot.error" kind="error" compact :message="String(snapshot.error)")
+        StateBlock(v-if="snapshot.error" kind="error" compact :message="String(snapshot.error)")
       .popup-buttons(v-if="snapshot.buttons.length")
         button.popup-button.btn(
           v-for="button in snapshot.buttons"

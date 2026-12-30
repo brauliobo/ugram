@@ -5,8 +5,8 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {REACTED_LIST_ALL, REACTED_LIST_READ, reactedListReactionKey} from '@components/popups/reactedListModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
 .reacted-list-native(:dir="direction")
   h2.sr-only(:id="titleId") {{ t('Reactions') }}
   header.reacted-list-native__header
-    DsButton.popup-close(
+    Button.popup-close(
       variant="subtle"
       size="md"
       icon="close"
@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
       role="tablist"
       :aria-label="t('Reactions')"
     )
-      DsTogglePill.reacted-list-native__tab(
+      TogglePill.reacted-list-native__tab(
         v-for="(tab, index) in state.tabs"
         :id="tabId(index)"
         :key="tab.id"
@@ -178,12 +178,12 @@ onBeforeUnmount(() => {
     .reacted-list-native__status(v-if="state.status === 'loading'" role="status") {{ t('Loading') }}
     .reacted-list-native__status(v-else-if="state.status === 'error'" role="alert")
       span {{ t('Error.AnError') }}
-      DsButton(variant="ghost" size="sm" @click="controller.initialize()") {{ t('Community.Retry') }}
+      Button(variant="ghost" size="sm" @click="controller.initialize()") {{ t('Community.Retry') }}
     .reacted-list-native__status(v-else-if="state.status === 'empty'" role="status") {{ t('NoReactions') }}
     template(v-else-if="selectedTab")
       .reacted-list-native__rows
         .reacted-list-native__row-wrap(v-for="row in selectedTab.rows" :key="row.key")
-          DsButton.reacted-list-native__row.row.hover-effect(
+          Button.reacted-list-native__row.row.hover-effect(
             variant="subtle"
             full-width
             :test-id="rowTestId(row.peerId)"
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
               )
               span(v-else-if="row.reaction._ === 'reactionEmoji'") {{ row.reaction.emoticon }}
               span.tgico(v-else="") {{ getIconContent('reactions') }}
-          DsButton.reacted-list-native__delete(
+          Button.reacted-list-native__delete(
             v-if="row.deletable"
             variant="subtle"
             size="sm"
@@ -225,9 +225,9 @@ onBeforeUnmount(() => {
       .reacted-list-native__status(v-if="selectedTab.loading" role="status") {{ t('Loading') }}
       .reacted-list-native__status(v-else-if="selectedTab.error" role="alert")
         span {{ t('Error.AnError') }}
-        DsButton(variant="ghost" size="sm" @click="controller.loadSelectedTab()") {{ t('Community.Retry') }}
+        Button(variant="ghost" size="sm" @click="controller.loadSelectedTab()") {{ t('Community.Retry') }}
       .reacted-list-native__status(v-else-if="isEmptyTab(selectedTab)" role="status") {{ t('NoReactions') }}
-      DsButton.reacted-list-native__more(
+      Button.reacted-list-native__more(
         v-else-if="!selectedTab.done"
         variant="ghost"
         size="sm"

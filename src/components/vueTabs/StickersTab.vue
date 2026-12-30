@@ -5,7 +5,7 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersController} from '@components/vueTabs/stickersController';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-busy="snapshot.status === 'loading' || snapshot.isLoading")
   .input-wrapper.stickers-search
-    StandardSearchInput(
+    SearchInput(
       ref="searchInput"
       input-id="stickers-search"
       input-test-id="stickers-search"

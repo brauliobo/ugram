@@ -1,7 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, shallowRef, watch} from 'vue';
 import highlightText from '@helpers/dom/textHighlight';
-import DsRow from '@/vue/common/DsRow.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {formatPrivateSearchTimestamp, getPrivateSearchResultId} from '@components/vueTabs/privateSearchModel';
@@ -40,7 +40,7 @@ onBeforeUnmount(() => highlight?.dispose());
 </script>
 
 <template lang="pug">
-DsRow.private-search-result(
+Row.private-search-result(
   clickable
   single-line
   role="option"

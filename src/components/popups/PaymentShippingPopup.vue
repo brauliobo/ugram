@@ -3,16 +3,16 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import I18n from '@lib/langPack';
 import matchEmail from '@lib/richTextProcessor/matchEmail';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -98,23 +98,23 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popup-content")
+PopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" gap="md")
+    Stack(direction="row" align="center" gap="md")
       button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.payment-shipping-title {{ t('PaymentShippingInfo') }}
   form.payment-shipping-form(@submit.prevent="submit")
-    DsSection(v-if="asksAddress" variant="subtle" :title="t('PaymentShippingAddress')" gap="md")
-      DsTextField(v-model="street1" :label="t('PaymentShippingAddress1Placeholder')" maxlength="64" required)
-      DsTextField(v-model="street2" :label="t('PaymentShippingAddress2Placeholder')" maxlength="64")
-      DsGrid(:columns="2" gap="md")
-        DsTextField(v-model="city" :label="t('PaymentShippingCityPlaceholder')" maxlength="64" required)
-        DsTextField(v-model="state" :label="t('PaymentShippingStatePlaceholder')" maxlength="64")
-      DsGrid(:columns="2" gap="md")
-        DsStack(gap="xs")
+    Section(v-if="asksAddress" variant="subtle" :title="t('PaymentShippingAddress')" gap="md")
+      TextField(v-model="street1" :label="t('PaymentShippingAddress1Placeholder')" maxlength="64" required)
+      TextField(v-model="street2" :label="t('PaymentShippingAddress2Placeholder')" maxlength="64")
+      Grid(:columns="2" gap="md")
+        TextField(v-model="city" :label="t('PaymentShippingCityPlaceholder')" maxlength="64" required)
+        TextField(v-model="state" :label="t('PaymentShippingStatePlaceholder')" maxlength="64")
+      Grid(:columns="2" gap="md")
+        Stack(gap="xs")
           span.payment-shipping-label {{ t('Country') }}
-          StandardSelect(
+          Select(
             :model-value="country"
             :options="countryOptions"
             :placeholder="t('ChooseCountry')"
@@ -122,17 +122,17 @@ DsPopupLayout.payment-shipping-popup(gap="md" data-testid="payment-shipping-popu
             full-width
             @update:model-value="country = $event"
           )
-        DsTextField(v-model="postcode" :label="t('PaymentShippingZipPlaceholder')" inputmode="numeric" required)
-    DsSection(variant="subtle" :title="t('PaymentShippingReceiver')" gap="md")
-      DsTextField(v-if="asksName" ref="nameInput" v-model="name" :label="t('PaymentShippingName')" data-payment-field="name" maxlength="256" required)
-      DsTextField(v-if="asksEmail" ref="emailInput" v-model="email" :label="t('PaymentShippingEmailPlaceholder')" data-payment-field="email" type="email" autocomplete="email" required)
-      DsTextField(v-if="asksPhone" ref="phoneInput" v-model="phone" :label="t('PaymentCheckoutPhoneNumber')" data-payment-field="phone" type="tel" autocomplete="tel" required)
-    StandardCheckbox(
+        TextField(v-model="postcode" :label="t('PaymentShippingZipPlaceholder')" inputmode="numeric" required)
+    Section(variant="subtle" :title="t('PaymentShippingReceiver')" gap="md")
+      TextField(v-if="asksName" ref="nameInput" v-model="name" :label="t('PaymentShippingName')" data-payment-field="name" maxlength="256" required)
+      TextField(v-if="asksEmail" ref="emailInput" v-model="email" :label="t('PaymentShippingEmailPlaceholder')" data-payment-field="email" type="email" autocomplete="email" required)
+      TextField(v-if="asksPhone" ref="phoneInput" v-model="phone" :label="t('PaymentCheckoutPhoneNumber')" data-payment-field="phone" type="tel" autocomplete="tel" required)
+    Checkbox(
       v-model="save"
       :label="t('PaymentShippingSave')"
     )
-    DsStateBlock(v-if="error" kind="error" compact :message="t(error)")
-    DsButton(
+    StateBlock(v-if="error" kind="error" compact :message="t(error)")
+    Button(
       variant="primary"
       size="lg"
       type="submit"

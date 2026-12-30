@@ -1,6 +1,6 @@
 <script setup>
 import {useSlots} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   clickable: {type: Boolean, default: false},
@@ -46,7 +46,7 @@ button.ds-row(
 )
   .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
-      DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
+      Icon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
       .ds-row__title-row(v-if="title || badge")
@@ -67,7 +67,7 @@ button.ds-row(
 )
   .ds-row__leading(v-if="icon || slots.leading")
     slot(name="leading")
-      DsIcon(:name="icon" size="lg" :danger="danger" :muted="!danger")
+      Icon(:name="icon" size="lg" :danger="danger" :muted="!danger")
   .ds-row__copy
     slot
       .ds-row__title-row(v-if="title || badge")

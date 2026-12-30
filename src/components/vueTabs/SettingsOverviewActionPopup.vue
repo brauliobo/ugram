@@ -4,11 +4,11 @@ import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -174,24 +174,24 @@ Teleport(:to="overlayRoot")
           :aria-label="t('Back')"
           @click="controller.back()"
         )
-          DsIcon(name="back" size="lg")
+          Icon(name="back" size="lg")
         button.popup-close(
           v-else=""
           type="button"
           :aria-label="t('Close')"
           @click="close"
         )
-          DsIcon(name="close" size="lg")
+          Icon(name="close" size="lg")
         .popup-title {{ title }}
       .popup-body
-        DsStateBlock(v-if="state.error" kind="error" :message="state.error" compact)
-        DsStateBlock(v-if="showTopLoading" kind="loading" :message="t('Loading')" compact)
+        StateBlock(v-if="state.error" kind="error" :message="state.error" compact)
+        StateBlock(v-if="showTopLoading" kind="loading" :message="t('Loading')" compact)
 
         .settings-overview-premium(v-if="state.view === 'premium' && !state.loading")
           p.settings-overview-popup-copy(v-if="state.premiumActive") {{ t('TelegramPremiumSubscribedSubtitle') }}
           p.settings-overview-popup-copy(v-else="") {{ t('Premium.Boarding.Info') }}
           template(v-if="!state.premiumActive")
-            DsRow(
+            Row(
               v-for="plan in state.premiumPlans"
               :key="plan.months"
               clickable
@@ -209,8 +209,8 @@ Teleport(:to="overlayRoot")
             .settings-overview-transaction(v-for="transaction in state.history" :key="transaction.id")
               span {{ transaction.title }}
               strong(:class="{incoming: transaction.incoming}") {{ transaction.incoming ? '+' : '' }}{{ transaction.amount }}
-          DsStateBlock(v-else-if="!state.loading" kind="empty" :message="t('NoResult')" compact)
-          DsButton(
+          StateBlock(v-else-if="!state.loading" kind="empty" :message="t('NoResult')" compact)
+          Button(
             v-if="state.historyOffset"
             variant="ghost"
             size="md"
@@ -221,14 +221,14 @@ Teleport(:to="overlayRoot")
           ) {{ state.loadingMore ? t('Loading') : t('ShowMore') }}
 
         .settings-overview-recipients(v-if="state.view === 'gift-recipients'")
-          StandardSearchInput(
+          SearchInput(
             :model-value="recipientQuery"
             input-test-id="settings-gift-recipient-search"
             :aria-label="t('Search')"
             :placeholder="t('Search')"
             @update:model-value="onRecipientSearch"
           )
-          DsRow(
+          Row(
             v-for="recipient in state.recipients"
             :key="recipient.id"
             clickable
@@ -240,13 +240,13 @@ Teleport(:to="overlayRoot")
           )
 
         .settings-overview-gifts(v-if="state.view === 'gift-options' && !state.loading")
-          DsStateBlock(
+          StateBlock(
             v-if="!state.premiumOptions.length && !state.giftOptions.length"
             kind="empty"
             :message="t('GiftRecipientDoesNotAccept')"
             compact
           )
-          DsRow(
+          Row(
             v-for="gift in [...state.premiumOptions, ...state.giftOptions]"
             :key="gift.id"
             clickable
@@ -261,7 +261,7 @@ Teleport(:to="overlayRoot")
         .settings-overview-gift-confirm(v-if="state.view === 'gift-confirm'")
           p {{ t('StarGiftSendGift') }} — {{ state.selectedRecipient.name }}
           .settings-overview-selected-gift {{ state.selectedGift.title }}
-          DsButton(
+          Button(
             variant="primary"
             size="md"
             full-width

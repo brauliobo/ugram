@@ -2,13 +2,13 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PeerSelectorRow from '@components/vueTabs/PeerSelectorRow.vue';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
 
@@ -166,16 +166,16 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .peer-selector(data-testid="peer-selector")
   .peer-selector-search
-    StandardSearchInput(
+    SearchInput(
       :model-value="snapshot.query"
       :aria-label="t(placeholder)"
       :placeholder="t(placeholder)"
       input-test-id="peer-selector-search"
       @update:model-value="controller.setQuery($event)"
     )
-  DsStack(v-if="extraItems.length" gap="none")
-    DsSectionHeader(v-if="extraSectionKey" variant="muted" :title="t(extraSectionKey)")
-    DsRow(
+  Stack(v-if="extraItems.length" gap="none")
+    SectionHeader(v-if="extraSectionKey" variant="muted" :title="t(extraSectionKey)")
+    Row(
       v-for="item in extraItems"
       :key="item.key"
       clickable
@@ -188,12 +188,12 @@ onBeforeUnmount(() => {
       @click="toggle(item.key)"
     )
       template(#leading="")
-        DsIcon(:name="item.icon" size="xl" accent)
+        Icon(:name="item.icon" size="xl" accent)
       template(#trailing="")
-        DsCheckCircle(:checked="selected.has(item.key)")
+        CheckCircle(:checked="selected.has(item.key)")
   .peer-selector-scroll(ref="scroller" tabindex="0" @scroll.passive="onScroll")
     template(v-for="(row, index) in snapshot.rows" :key="row.peerId")
-      DsSectionHeader(
+      SectionHeader(
         v-if="getSectionHeaderKey(row, index)"
         :title="t(getSectionHeaderKey(row, index))"
         :divider="index > 0"
@@ -214,14 +214,14 @@ onBeforeUnmount(() => {
         @activate="emit('activate', row)"
         @toggle="toggle"
       )
-    DsStateBlock(
+    StateBlock(
       v-if="showLoading"
       kind="loading"
       :compact="snapshot.rows.length > 0"
       :message="t('Loading')"
       test-id="peer-selector-loading"
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="snapshot.error"
       kind="error"
       :message="t('Error')"
@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
       test-id="peer-selector-error"
       @action="retry"
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="snapshot.isEnd && !snapshot.rows.length"
       kind="empty"
       :message="t(emptyKey)"

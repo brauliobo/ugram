@@ -1,10 +1,10 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 import {
   CHAT_REACTION_MODE_OPTIONS,
   createChatReactionsController,
@@ -208,7 +208,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             .row-title-row.row-row
               .row-title {{ t('EnableReactions') }}
               .row-title.row-title-right
-                DsSwitch(
+                Switch(
                   :checked="snapshot.mode === 'chatReactionsSome'"
                   :aria-label="t('EnableReactions')"
                   test-id="chat-reactions-enabled-switch"
@@ -238,7 +238,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             .row-title-row.row-row
               .row-title {{ t('UserPermissions.Duration.Custom') }} {{ t('Emoji') }}
               .row-title.row-title-right
-                DsSwitch(
+                Switch(
                   :checked="snapshot.allowCustom"
                   :aria-label="`${t('UserPermissions.Duration.Custom')} ${t('Emoji')}`"
                   test-id="chat-reactions-allow-custom"
@@ -253,7 +253,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             span.chat-reactions-limit-title {{ t('ReactionsPerPost') }}
             span.chat-reactions-limit-value(data-testid="chat-reactions-limit-value") {{ snapshot.reactionsLimit }}
           .chat-reactions-limit-control
-            StandardRange(
+            Range(
               :model-value="snapshot.reactionsLimit"
               :min="1"
               :max="snapshot.maxReactionsLimit"
@@ -267,7 +267,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             .row-title-row.row-row
               .row-title {{ t('StarsReactionTitle') }}
               .row-title.row-title-right
-                DsSwitch(
+                Switch(
                   :checked="snapshot.paidEnabled"
                   :aria-label="t('StarsReactionTitle')"
                   test-id="chat-reactions-paid"
@@ -296,7 +296,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
                 )
                 .checkbox-toggle
                   .checkbox-toggle-circle
-    DsFab.chat-reactions-save(
+    Fab.chat-reactions-save(
       icon="check"
       :aria-label="t('Save')"
       :visible="snapshot.hasChanges"
@@ -305,7 +305,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
       test-id="chat-reactions-save"
       @click="controller?.save()"
     )
-  DsStateBlock(
+  StateBlock(
     v-else-if="loadError"
     kind="error"
     :message="t('Error.AnError')"
@@ -315,7 +315,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
     compact
     @action="startLoad"
   )
-  DsStateBlock(
+  StateBlock(
     v-else=""
     kind="loading"
     :message="t('Loading')"

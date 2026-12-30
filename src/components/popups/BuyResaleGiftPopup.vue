@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import PopupPayment from '@components/popups/payment';
@@ -99,15 +99,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.buy-resale-popup(
+PopupLayout.buy-resale-popup(
   :scrollable="false"
   gap="md"
   data-testid="buy-resale-gift-popup-content"
 )
   FloatingStarsBalance(extra-class="buy-resale-balance" :ton="ton")
-  DsStack(direction="column" align="center" gap="md" full-width)
+  Stack(direction="column" align="center" gap="md" full-width)
     p.buy-resale-only-ton(v-if="rawGift.pFlags?.resale_ton_only") {{ t('StarGiftResaleOnlyTon') }}
-    DsStack.buy-resale-tabs(v-else="" direction="row" gap="xs" align="center" role="tablist")
+    Stack.buy-resale-tabs(v-else="" direction="row" gap="xs" align="center" role="tablist")
       button.buy-resale-tab(
         type="button"
         role="tab"
@@ -125,17 +125,17 @@ DsPopupLayout.buy-resale-popup(
         @click="ton = true"
       ) {{ t('StarGiftResalePayInTon') }}
     StarGiftTransferPreview.buy-resale-graph(:gift="gift" :recipient="recipientId")
-    DsStack.buy-resale-copy(direction="column" gap="sm" full-width)
+    Stack.buy-resale-copy(direction="column" gap="sm" full-width)
       h3.buy-resale-title {{ t('ConfirmPayment') }}
       p.buy-resale-text {{ descriptionText }}
   template(#footer="")
-    DsStack.buy-resale-buttons(direction="row" justify="between" gap="sm" full-width)
-      DsButton(
+    Stack.buy-resale-buttons(direction="row" justify="between" gap="sm" full-width)
+      Button(
         variant="ghost"
         test-id="buy-resale-cancel"
         @click="handleCancel"
       ) {{ t('Cancel') }}
-      DsButton(
+      Button(
         variant="primary"
         :disabled="submitting"
         :loading="submitting"

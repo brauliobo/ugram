@@ -2,15 +2,15 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -151,14 +151,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.offer-popup(
+PopupLayout.offer-popup(
   :scrollable="false"
   gap="sm"
 )
   FloatingStarsBalance(extra-class="offer-balance" :ton="ton")
   template(#header="")
-    DsStack.offer-header(direction="row" align="center" gap="sm")
-      DsButton(
+    Stack.offer-header(direction="row" align="center" gap="sm")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
@@ -167,15 +167,15 @@ DsPopupLayout.offer-popup(
         @click="props.controller.requestClose()"
       )
       h2.offer-title {{ t('StarGiftOffer.CreateOfferTitle') }}
-  DsStack.offer-body(
+  Stack.offer-body(
     direction="column"
     gap="sm"
     data-testid="create-star-gift-offer-popup-content"
   )
-    DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)])")
-      DsStack.offer-tabs-wrap(direction="row" justify="center" full-width)
-        DsStack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")
-          DsTogglePill.offer-tab(
+    Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)])")
+      Stack.offer-tabs-wrap(direction="row" justify="center" full-width)
+        Stack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")
+          TogglePill.offer-tab(
             role="tab"
             size="sm"
             variant="subtle"
@@ -185,7 +185,7 @@ DsPopupLayout.offer-popup(
             :label="t('StarGiftOffer.CreateOfferStars')"
             @click="selectCurrency(false)"
           )
-          DsTogglePill.offer-tab(
+          TogglePill.offer-tab(
             role="tab"
             size="sm"
             variant="subtle"
@@ -195,7 +195,7 @@ DsPopupLayout.offer-popup(
             :label="t('StarGiftOffer.CreateOfferTON')"
             @click="selectCurrency(true)"
           )
-      DsTextField(
+      TextField(
         ref="inputRef"
         :model-value="offerAmount"
         type="text"
@@ -206,14 +206,14 @@ DsPopupLayout.offer-popup(
         @input="handleInput"
       )
         template(#leading="")
-          DsIcon(:name="currencyIconName" size="md" accent)
+          Icon(:name="currencyIconName" size="md" accent)
         template(#trailing="")
           span.offer-approx {{ approxUsd }}
-      DsStateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="offer-amount-error")
-    DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.OfferDurationDescriptionTON' : 'StarGiftOffer.OfferDurationDescriptionStars', [props.popupProps.peerTitle || ''])")
-      DsStack.offer-duration-row(direction="row" align="center" justify="between" gap="md")
+      StateBlock(v-if="errorText" kind="error" compact :message="errorText" test-id="offer-amount-error")
+    Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.OfferDurationDescriptionTON' : 'StarGiftOffer.OfferDurationDescriptionStars', [props.popupProps.peerTitle || ''])")
+      Stack.offer-duration-row(direction="row" align="center" justify="between" gap="md")
         span {{ t('StarGiftOffer.OfferDuration') }}
-        StandardSelect(
+        Select(
           select-test-id="offer-duration-select"
           :model-value="offerDuration"
           :options="durationSelectOptions"
@@ -223,8 +223,8 @@ DsPopupLayout.offer-popup(
           @change="handleDurationChange"
         )
   template(#footer="")
-    DsStack.offer-footer(direction="row" full-width)
-      DsButton(
+    Stack.offer-footer(direction="row" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width

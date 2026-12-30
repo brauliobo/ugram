@@ -208,9 +208,9 @@ describe('Codebase consistency regressions', () => {
       expect(sidebarSource).not.toContain('morethanwords/tweb');
     });
 
-    it('uses DsIcon(\'close\') in PaymentCardPopup instead of a raw icon codepoint', () => {
+    it('uses Icon(\'close\') in PaymentCardPopup instead of a raw icon codepoint', () => {
       const source = read('src/components/popups/PaymentCardPopup.vue');
-      expect(source).toContain('DsIcon(name="close"');
+      expect(source).toContain('Icon(name="close"');
       expect(source).not.toContain('\\ue8b3');
     });
 

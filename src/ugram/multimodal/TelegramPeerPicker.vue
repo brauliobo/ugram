@@ -1,8 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import multimodalController from '@/ugram/multimodal/controller';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const KIND_LABELS = {
   saved: 'Saved',
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
 .ugram-peer-picker(:data-testid="testId" :data-picker-mode="mode")
   .ugram-peer-picker__selected
     template(v-if="selectedList.length > 0")
-      DsTogglePill(
+      TogglePill(
         v-for="peer in selectedList"
         :key="String(peer.peerId)"
         variant="subtle"
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
         @remove="removePeer(peer.peerId)"
       )
         template(#prefix)
-          DsBadge(v-if="peer.kind" :tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
+          Badge(v-if="peer.kind" :tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
 
     button.ugram-peer-picker__trigger(
       type="button"
@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
         span.ugram-peer-option__main
           span.ugram-peer-option__title {{ peer.title }}
           span.ugram-peer-option__sub(v-if="peer.username") @{{ peer.username }}
-        DsBadge(:tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
+        Badge(:tone="kindTone(peer.kind)" :text="kindLabel(peer.kind)")
 
     .ugram-peer-picker__manual
       input.ds-field__control.ugram-peer-picker__manual-input(

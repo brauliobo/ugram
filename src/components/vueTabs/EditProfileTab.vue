@@ -22,9 +22,9 @@ import {trackAvatarUpload} from '@stores/avatarUpload';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
 const props = defineProps({
@@ -392,7 +392,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
               input#edit-profile-last-name.input-field-input(ref="lastNameInput" type="text" autocomplete="family-name" maxlength="64" data-testid="edit-profile-last-name" v-model="lastName")
               .input-field-border
               label(for="edit-profile-last-name") {{ t('Login.Register.LastName.Placeholder') }}
-            StandardTextarea(
+            Textarea(
               ref="bioInput"
               input-id="edit-profile-bio"
               autocomplete="off"
@@ -458,7 +458,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
                 SessionPeerTitle(v-else :peer-id="connectedBotSnapshot.bot.bot_id.toPeerId(false)")
               .row-title(v-else) {{ t('ChatAutomation.ProfileLabel') }}
               span.row-title.row-title-right.primary(v-if="!connectedBotSnapshot.bot") {{ connectedBotSnapshot.failed ? t('ChatAutomation.LoadFailed') : connectedBotSnapshot.loaded ? t('ChatAutomation.Off') : t('Loading') }}
-  DsStateBlock(
+  StateBlock(
     v-else-if="loadError"
     kind="error"
     :message="t('Error.AnError')"
@@ -468,14 +468,14 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
     compact
     @action="startInitialize"
   )
-  DsStateBlock(
+  StateBlock(
     v-else
     kind="loading"
     :message="t('Loading')"
     compact
   )
   Teleport(:to="props.tab.content")
-    DsFab.edit-profile-save(
+    Fab.edit-profile-save(
       v-if="canSave"
       icon="check"
       :aria-label="t('Save')"

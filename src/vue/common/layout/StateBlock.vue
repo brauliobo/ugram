@@ -1,6 +1,6 @@
 <script setup>
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   kind: {type: String, default: 'empty'},
@@ -24,11 +24,11 @@ const resolvedRole = props.kind === 'error' ? 'alert' : (props.kind === 'loading
   :role="resolvedRole"
   :data-testid="testId"
 )
-  DsIcon.ds-state-block__icon(v-if="icon" :name="icon" size="2xl" :danger="kind === 'error'" :muted="kind !== 'error'")
+  Icon.ds-state-block__icon(v-if="icon" :name="icon" size="2xl" :danger="kind === 'error'" :muted="kind !== 'error'")
   p.ds-state-block__title(v-if="title") {{ title }}
   p.ds-state-block__message(v-if="message") {{ message }}
   slot
-  DsButton.ds-state-block__action(
+  Button.ds-state-block__action(
     v-if="actionLabel"
     variant="ghost"
     size="sm"

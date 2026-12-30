@@ -1,12 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {formatSystemTimestamp} from '@helpers/date';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -43,14 +43,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.auction-popup(
+PopupLayout.auction-popup(
   :scrollable="false"
   gap="md"
   data-testid="star-gift-auction-popup-content"
 )
   template(#header="")
-    DsStack.auction-header(direction="column" align="center" gap="sm")
-      DsButton.auction-close(
+    Stack.auction-header(direction="column" align="center" gap="sm")
+      Button.auction-close(
         variant="ghost"
         size="sm"
         icon="close"
@@ -59,13 +59,13 @@ DsPopupLayout.auction-popup(
       )
       .auction-icon(aria-hidden="true") 🎁
       h2.auction-title {{ t('StarGiftAuction') }}
-  DsStack(v-if="props.popupProps.loading" direction="column" gap="md" role="status") {{ t('Loading') }}
-  DsStack(v-else-if="props.popupProps.error" direction="column" gap="md" role="alert")
+  Stack(v-if="props.popupProps.loading" direction="column" gap="md" role="status") {{ t('Loading') }}
+  Stack(v-else-if="props.popupProps.error" direction="column" gap="md" role="alert")
     p.auction-hint {{ props.popupProps.error.message || t('Error.AnError') }}
-    DsButton(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
-  DsStack(v-else="" direction="column" gap="md")
+    Button(variant="secondary" @click="props.popupProps.onReload?.()") {{ t('Retry') }}
+  Stack(v-else="" direction="column" gap="md")
     h3.auction-gift-title {{ gift.title || gift.slug || t('StarGiftAuction') }}
-    DsGrid.auction-details(:columns="2" gap="sm")
+    Grid.auction-details(:columns="2" gap="sm")
       .auction-detail-card(v-if="state.start_date")
         span.auction-detail-label {{ t('Start') }}
         strong.auction-detail-value {{ formatDate(state.start_date) }}
@@ -89,14 +89,14 @@ DsPopupLayout.auction-popup(
         inputmode="numeric"
         :aria-label="t('StarGiftAuctionBid')"
       )
-    StandardCheckbox(
+    Checkbox(
       v-model="hideName"
       :label="t('StarGiftAuctionHideName')"
     )
   template(#footer="")
-    DsStack(direction="row" justify="end" gap="sm" full-width)
-      DsButton(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
-      DsButton(
+    Stack(direction="row" justify="end" gap="sm" full-width)
+      Button(variant="secondary" @click="props.controller.requestClose()") {{ t('Cancel') }}
+      Button(
         v-if="!props.popupProps.loading && !props.popupProps.error"
         variant="primary"
         :disabled="bidding || !amount"

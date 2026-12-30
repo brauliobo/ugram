@@ -3,8 +3,8 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import rootScope from '@lib/rootScope';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   channelId: {type: [String, Number], required: true},
@@ -66,7 +66,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .log-filters-popup-content
   form.log-filters-popup-search(@submit.prevent="finish")
-    StandardSearchInput(
+    SearchInput(
       :model-value="snapshot.draft.search"
       :placeholder="t('Search')"
       :aria-label="t('Search')"
@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
     .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByType') }}
     div(v-for="group in controller.getFilterGroups()" :key="group.i18nKey")
       button.log-filters-popup-group(type="button" @click="expanded[group.i18nKey] = !expanded[group.i18nKey]")
-        StandardCheckbox(
+        Checkbox(
           :checked="selectedCount(group) === group.items.length"
           :aria-label="t(group.i18nKey)"
           :stop-propagation="true"
@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
         span {{ t(group.i18nKey) }}
         span.log-filters-popup-count {{ selectedCount(group) }}/{{ group.items.length }}
       .log-filters-popup-items(v-if="expanded[group.i18nKey]")
-        StandardCheckbox.log-filters-popup-item(
+        Checkbox.log-filters-popup-item(
           v-for="item in group.items"
           :key="item.pFlag"
           :checked="!!snapshot.draft.selectedFlags[item.pFlag]"
@@ -95,12 +95,12 @@ onBeforeUnmount(() => {
     .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByAdmin') }}
     .log-filters-popup-loading(v-if="snapshot.isFiltersLoading") {{ t('Loading') }}
     template(v-else)
-      StandardCheckbox.log-filters-popup-item(
+      Checkbox.log-filters-popup-item(
         :checked="snapshot.draft.selectedAdmins.length === snapshot.admins.length"
         :label="t('AdminRecentActionsFilters.ShowAllAdminActions')"
         @change="controller.toggleAllAdmins()"
       )
-      StandardCheckbox.log-filters-popup-item(
+      Checkbox.log-filters-popup-item(
         v-for="admin in snapshot.admins"
         :key="String(admin)"
         :checked="isAdminSelected(admin)"

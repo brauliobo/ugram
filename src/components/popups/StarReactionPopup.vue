@@ -13,9 +13,9 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
-import DsButton from '@/vue/common/DsButton.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 header.popup-header
-  DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+  Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   .popup-stars-send-as(ref="sendAsContainerRef")
   .stars-balance
     .stars-balance-title {{ t('StarsBalance') }}
@@ -209,7 +209,7 @@ header.popup-header
     .popup-stars-slider-hint(data-testid="star-reaction-count")
       span.tgico.stars-star-icon(aria-hidden="true") {{ starIcon }}
       strong {{ starsCount }}
-    StandardRange.star-reaction-range(
+    Range.star-reaction-range(
       :min="0"
       :max="1"
       :step="0.005"
@@ -226,7 +226,7 @@ header.popup-header
       span.popup-star-reaction-senders-text {{ t('StarsReactionTopSenders') }}
       .popup-star-reaction-senders-line
     .popup-star-reaction-senders-list
-      DsButton.popup-star-reaction-senders-item(
+      Button.popup-star-reaction-senders-item(
         v-for="sender in topSendersWithMe"
         :key="sender.key"
         variant="subtle"
@@ -247,14 +247,14 @@ header.popup-header
             | {{ sender.count }}
         .peer-title {{ sender.anonymous ? t('AuthorHiddenShort') : (senderTitles[sender.peerId] || String(sender.peerId)) }}
   .popup-star-reaction-checkbox
-    StandardCheckbox.star-reaction-checkbox-row(
+    Checkbox.star-reaction-checkbox-row(
       :checked="showInTopSenders"
       input-test-id="star-reaction-show-top"
       :label="t('StarsReactionShowMeInTopSenders')"
       @change="handleShowInTopChange"
     )
 footer.popup-footer.abitlarger
-  DsButton(
+  Button(
     variant="primary"
     size="lg"
     full-width

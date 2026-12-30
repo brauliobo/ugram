@@ -14,10 +14,10 @@ import {
 } from '@components/vueTabs/editBotModel';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
               )
               .input-field-border
               label(for="edit-bot-name") {{ t('EditProfile.FirstNameLabel') }}
-            StandardTextarea(
+            Textarea(
               input-id="edit-bot-about"
               name="bio"
               autocomplete="off"
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
             :data-testid="`edit-bot-botfather-${action.suffix || 'settings'}`"
             @click="openBotFather($event, action.suffix)"
           )
-            DsIcon.button-icon(:name="action.icon" size="lg")
+            Icon.button-icon(:name="action.icon" size="lg")
             | {{ t(action.text) }}
     EditBotCommunitySection(
       v-if="data.user.pFlags.bot && data.user.pFlags.bot_can_edit"
@@ -285,7 +285,7 @@ onBeforeUnmount(() => {
   .sidebar-left-section-container(v-else-if="loadError")
     .sidebar-left-section
       .sidebar-left-section-content
-        DsStateBlock(
+        StateBlock(
           kind="error"
           :message="t('Error.AnError')"
           :action-label="t('Community.Retry')"
@@ -294,14 +294,14 @@ onBeforeUnmount(() => {
           compact
           @action="load"
         )
-  DsStateBlock(
+  StateBlock(
     v-else=""
     kind="loading"
     :message="t('Loading')"
     compact
   )
   Teleport(:to="tab.content")
-    DsFab.edit-bot-save(
+    Fab.edit-bot-save(
       v-if="isDirty"
       icon="check"
       :aria-label="t('Save')"

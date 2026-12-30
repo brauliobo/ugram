@@ -1,5 +1,5 @@
 <script setup>
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 defineProps({
@@ -23,7 +23,7 @@ button.edit-bot-avatar.avatar-edit(
   img.edit-bot-avatar-preview(v-if="previewUrl" :src="previewUrl" alt="")
   SessionAvatar(v-else="" :peer-id="peerId" :size="120" :middleware="middleware")
   span.avatar-edit-overlay(aria-hidden="true")
-  DsIcon.avatar-edit-icon(name="cameraadd" size="2xl")
+  Icon.avatar-edit-icon(name="cameraadd" size="2xl")
 </template>
 
 <style scoped>

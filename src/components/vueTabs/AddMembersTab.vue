@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsFab from '@/vue/common/DsFab.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
 
@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
     @change="onSelectionChange"
     @limit="payload.limitCallback?.()"
   )
-  DsFab(
+  Fab(
     v-if="payload.skippable || selected.length"
     icon="arrow_next"
     fixed

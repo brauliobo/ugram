@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {formatSystemDateTimestamp, formatSystemTimeTimestamp} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
@@ -57,28 +57,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.upgrade-price-popup(
+PopupLayout.upgrade-price-popup(
   :scrollable="false"
   gap="none"
   data-testid="star-gift-upgrade-price-popup-content"
 )
   template(#header="")
-    DsStack.upgrade-price-header(direction="row" align="center")
-      DsButton(
+    Stack.upgrade-price-header(direction="row" align="center")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
         :aria-label="t('Close')"
         @click="props.controller.requestClose()"
       )
-  DsStack.upgrade-price-content(direction="column" gap="md")
+  Stack.upgrade-price-content(direction="column" gap="md")
     .upgrade-price-progress
       .upgrade-price-progress-bar(:style="{width: progress + '%'}")
       strong.upgrade-price-progress-value {{ numberThousandSplitterForStars(currentPrice.upgrade_stars) }}
     h2.upgrade-price-title {{ t('StarGiftUpgradePriceTitle') }}
     p.upgrade-price-subtitle {{ t('StarGiftUpgradePriceSubtitle') }}
-    DsSection.upgrade-price-table(variant="subtle" :padded="false" gap="none")
-      DsRow(
+    Section.upgrade-price-table(variant="subtle" :padded="false" gap="none")
+      Row(
         v-for="price in futurePrices"
         :key="price.date"
         compact
@@ -88,8 +88,8 @@ DsPopupLayout.upgrade-price-popup(
       )
     p.upgrade-price-about {{ t('StarGiftUpgradePriceAbout') }}
   template(#footer="")
-    DsStack.upgrade-price-footer(direction="row" full-width)
-      DsButton(
+    Stack.upgrade-price-footer(direction="row" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width

@@ -16,10 +16,10 @@ import {
   useTooltipHint
 } from '@components/addToFolderDropdownMenu/hooks';
 import {wrapFolderTitleInSpan} from '@components/addToFolderDropdownMenu/utils';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const MAX_VISIBLE_SCROLL_ITEMS = 6;
 const HAVE_SCROLL_WHEN_ABOVE = 8;
@@ -285,7 +285,7 @@ defineExpose({
     @blur="onInputBlur"
     @keydown="onInputKeyDown"
   )
-  DsStateBlock.add-to-folder__empty-tip(
+  StateBlock.add-to-folder__empty-tip(
     v-if="!searchableResult.visibleFoldersCount"
     kind="empty"
     compact
@@ -299,14 +299,14 @@ defineExpose({
     )
       span.add-to-folder__label-text {{ searchLabelText }}
       span.add-to-folder__info-icon(ref="infoIconRef")
-        DsIcon(name="info")
+        Icon(name="info")
     .add-to-folder__item-wrap(
       v-for="item in searchableResult.folders"
       :key="item.entry.filter.id"
       :ref="makeItemRef(item.entry.filter.id)"
       :class="{'is-hidden': item.hidden}"
     )
-      DsRow.btn-menu-item.rp-overflow.add-to-folder__item(
+      Row.btn-menu-item.rp-overflow.add-to-folder__item(
         clickable
         compact
         single-line
@@ -324,18 +324,18 @@ defineExpose({
               :dont-animate="item.entry.dontAnimate"
               @fail="onIconFail(item.entry.filter.id)"
             )
-            DsIcon(v-else :name="item.entry.fallbackIcon")
-            DsCheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
+            Icon(v-else :name="item.entry.fallbackIcon")
+            CheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
         span.btn-menu-item-text(:ref="makeTitleSlotRef(item.entry.filter.id)")
         template(#trailing="")
-          DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
+          Icon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 template(v-else)
   .add-to-folder__item-wrap(
     v-for="item in searchableResult.folders"
     :key="item.entry.filter.id"
     :ref="makeItemRef(item.entry.filter.id)"
   )
-    DsRow.btn-menu-item.rp-overflow.add-to-folder__item(
+    Row.btn-menu-item.rp-overflow.add-to-folder__item(
       clickable
       compact
       single-line
@@ -353,11 +353,11 @@ template(v-else)
             :dont-animate="item.entry.dontAnimate"
             @fail="onIconFail(item.entry.filter.id)"
           )
-          DsIcon(v-else :name="item.entry.fallbackIcon")
-          DsCheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
+          Icon(v-else :name="item.entry.fallbackIcon")
+          CheckCircle.add-to-folder__item-check(v-if="isInFilter(item.entry.filter)" checked size="sm")
       span.btn-menu-item-text(:ref="makeTitleSlotRef(item.entry.filter.id)")
       template(#trailing="")
-        DsIcon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
+        Icon.add-to-folder__item-enter(v-if="isSelected(item.entry.filter.id)" name="enter")
 </template>
 
 <style scoped lang="scss">

@@ -3,7 +3,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PrivateSearchMessageRow from '@components/vueTabs/PrivateSearchMessageRow.vue';
 import {createPrivateSearchActions} from '@components/vueTabs/privateSearchActions';
 import {
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
 .private-search-tab(data-testid="private-search-tab")
   Teleport(:to="props.tab.title")
     .private-search-header-field
-      StandardSearchInput(
+      SearchInput(
         ref="input"
         :model-value="snapshot.query"
         enterkeyhint="search"

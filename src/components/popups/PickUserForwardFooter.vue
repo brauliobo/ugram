@@ -4,8 +4,8 @@ import InputFieldAnimated from '@components/inputFieldAnimated';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
     ) {{ i18n.t('CopyShareLink') }}
   .popup-forward-footer-item(v-show="snapshot.mode !== 'copy-link'")
     .popup-forward-options(v-if="snapshot.showForwardOptions")
-      DsTogglePill(
+      TogglePill(
         variant="surface"
         icon="user"
         active-icon="check"
@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
         test-id="forward-option-hide-sender"
         @click="toggleHideSender"
       )
-      DsTogglePill(
+      TogglePill(
         v-if="snapshot.hasCaptions"
         variant="surface"
         icon="hide"
@@ -109,9 +109,9 @@ onBeforeUnmount(() => {
           .simple-message-input-confirm-content
             .simple-message-input-confirm-content-item
               span.simple-message-input-confirm-inner(v-if="snapshot.totalStars")
-                DsIcon.star.simple-message-input-confirm-inner-star(name="star")
+                Icon.star.simple-message-input-confirm-inner-star(name="star")
                 | {{ numberThousandSplitterForStars(String(snapshot.totalStars)) }}
-              DsIcon.logo.simple-message-input-confirm-icon(
+              Icon.logo.simple-message-input-confirm-icon(
                 v-if="!snapshot.totalStars"
                 name="send"
               )

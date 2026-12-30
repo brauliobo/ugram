@@ -3,9 +3,9 @@ import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import overlayCounter from '@helpers/overlayCounter';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 
 const props = defineProps({
   closeLabel: {type: String, required: true},
@@ -120,11 +120,11 @@ Teleport(v-if="open" :to="overlayRoot")
           data-testid="speakers-camera-picker-close"
           @click="close"
         )
-          DsIcon(name="close" size="lg")
+          Icon(name="close" size="lg")
         h2#speakers-camera-picker-title {{ title }}
       .speakers-camera-picker-body
-        DsStateBlock(v-if="loading && !devices.length" kind="loading" :message="loadingLabel" compact)
-        DsStateBlock(
+        StateBlock(v-if="loading && !devices.length" kind="loading" :message="loadingLabel" compact)
+        StateBlock(
           v-else-if="error && !devices.length"
           kind="error"
           :message="error"
@@ -133,7 +133,7 @@ Teleport(v-if="open" :to="overlayRoot")
           @action="emit('retry')"
         )
         form.speakers-camera-picker-list(v-else="")
-          StandardRadio.speakers-camera-picker-option(
+          Radio.speakers-camera-picker-option(
             data-testid="speakers-camera-picker-default"
             name="speakers-camera-device"
             value=""
@@ -141,7 +141,7 @@ Teleport(v-if="open" :to="overlayRoot")
             :label="defaultLabel"
             @change="select('')"
           )
-          StandardRadio.speakers-camera-picker-option(
+          Radio.speakers-camera-picker-option(
             v-for="device in devices"
             :key="device.deviceId"
             :data-testid="`speakers-camera-picker-device-${device.deviceId}`"
@@ -151,7 +151,7 @@ Teleport(v-if="open" :to="overlayRoot")
             :label="device.label || device.deviceId"
             @change="select(device.deviceId)"
           )
-          DsStateBlock(v-if="!devices.length" kind="empty" :message="emptyLabel" compact)
+          StateBlock(v-if="!devices.length" kind="empty" :message="emptyLabel" compact)
 </template>
 
 <style scoped lang="scss">

@@ -1,8 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
     state: {type: Object, required: true},
@@ -61,7 +61,7 @@ div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")
                     :aria-label="t(option.label)"
                   )
                   .radio-field-main(:class="{'is-locked': props.state.locked && option.type !== PrivacyType.Everybody}")
-                    DsIcon.radio-field-lock(v-if="props.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
+                    Icon.radio-field-lock(v-if="props.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
                     | {{ t(option.label) }}
       .sidebar-left-section-caption.sidebar-left-section-content(v-if="props.state.caption") {{ t(props.state.caption) }}
 
@@ -70,7 +70,7 @@ div.privacy-global-section-block(:data-ready="isReady ? 'true' : 'false'")
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-          DsRow(
+          Row(
             v-for="key in exceptionKeys"
             v-show="props.state.exceptions[key].visible"
             :key="key"

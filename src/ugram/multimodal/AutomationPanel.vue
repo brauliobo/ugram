@@ -14,9 +14,9 @@ import AutomationRuleEditor from '@/ugram/multimodal/AutomationRuleEditor.vue';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
 import AutomationPendingCard from '@/ugram/multimodal/automation/AutomationPendingCard.vue';
 import AutomationRunCard from '@/ugram/multimodal/automation/AutomationRunCard.vue';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
   snap: {type: Object, required: true},
@@ -425,7 +425,7 @@ function clearSeen() {
 
   template(v-else)
     .ugram-auto-toolbar
-      DsSwitch.ugram-auto-master-btn(
+      Switch.ugram-auto-master-btn(
         :checked="masterEnabled"
         data-automation-action="master-toggle"
         @change="toggleMaster"
@@ -456,8 +456,8 @@ function clearSeen() {
             .ugram-auto-rule-card__top
               .ugram-auto-rule-card__info
                 h4.ugram-auto-rule-card__name {{ rule.name }}
-                DsBadge(tone="accent" :text="triggerLabel(rule.trigger?.type)")
-              DsSwitch(
+                Badge(tone="accent" :text="triggerLabel(rule.trigger?.type)")
+              Switch(
                 :checked="Boolean(rule.enabled)"
                 data-rule-toggle=""
                 :aria-label="`Toggle ${rule.name}`"
@@ -504,7 +504,7 @@ function clearSeen() {
           .ds-field(data-automation-group="trigger")
             span.ds-field__label Trigger
             .ugram-auto-pill-group
-              DsTogglePill(
+              TogglePill(
                 v-for="opt in QUICK_TRIGGER_OPTIONS"
                 :key="opt.id"
                 variant="subtle"
@@ -529,7 +529,7 @@ function clearSeen() {
           .ds-field(data-automation-group="action")
             span.ds-field__label Action
             .ugram-auto-pill-group
-              DsTogglePill(
+              TogglePill(
                 v-for="opt in QUICK_ACTION_OPTIONS"
                 :key="opt.id"
                 variant="subtle"
@@ -595,7 +595,7 @@ function clearSeen() {
           .ds-field(data-automation-group="options")
             span.ds-field__label Options
             .ugram-auto-pill-group
-              DsTogglePill(
+              TogglePill(
                 variant="subtle"
                 size="sm"
                 :active="quickDedupe"
@@ -603,7 +603,7 @@ function clearSeen() {
                 data-quick-option="dedupe"
                 @click="quickDedupe = !quickDedupe"
               )
-              DsTogglePill(
+              TogglePill(
                 v-if="showMediaOnlyOption"
                 variant="subtle"
                 size="sm"
@@ -612,7 +612,7 @@ function clearSeen() {
                 data-quick-option="mediaOnly"
                 @click="quickMediaOnly = !quickMediaOnly"
               )
-              DsTogglePill(
+              TogglePill(
                 v-if="showDropAuthorOption"
                 variant="subtle"
                 size="sm"

@@ -4,8 +4,8 @@ import imgRecordAudio from '@components/rtmp/assets/recordAudio.svg';
 import imgVideoVertical from '@components/rtmp/assets/videoVertical.svg';
 import imgVideoHorizontal from '@components/rtmp/assets/videoHorizontal.svg';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const TITLE_MAX_LENGTH = 40;
 const props = defineProps({
@@ -51,13 +51,13 @@ onBeforeUnmount(() => lifecycle.dispose());
       br
       br
       | {{ t('Rtmp.RecordPopup.RecordingHint') }}
-    StandardCheckbox.rtmp-record-popup-video-toggle(
+    Checkbox.rtmp-record-popup-video-toggle(
       variant="toggle"
       :align-right="true"
       v-model="recordVideo"
     )
       span {{ t('Rtmp.RecordPopup.AlsoRecordVideo') }}
-      DsIcon(name="videocamera" size="md")
+      Icon(name="videocamera" size="md")
   .rtmp-record-popup-preview
     .rtmp-record-popup-preview-wrap(v-if="!recordVideo")
       img.rtmp-record-popup-preview-img.rtmp-record-popup-preview-img_audio(

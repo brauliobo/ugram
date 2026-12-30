@@ -6,8 +6,8 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
 import PopupPremium from '@components/popups/premium';
@@ -223,7 +223,7 @@ div.privacy-tab-content(
                       :aria-label="t(option.label)"
                     )
                     .radio-field-main(:class="{'is-locked': view.state.locked && option.type !== PrivacyType.Everybody}")
-                      DsIcon.radio-field-lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
+                      Icon.radio-field-lock(v-if="view.state.locked && option.type !== PrivacyType.Everybody" name="premium_lock" size="sm")
                       | {{ t(option.label) }}
           .sidebar-left-section-caption.sidebar-left-section-content(v-if="view.state.caption")
             template(v-if="isPremiumCaption(view.state.caption)")
@@ -248,7 +248,7 @@ div.privacy-tab-content(
         .sidebar-left-section
           .sidebar-left-section-content
             .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyExceptions') }}
-            DsRow(
+            Row(
               v-for="key in exceptionKeys"
               v-show="view.state.exceptions[key].visible"
               :key="key"

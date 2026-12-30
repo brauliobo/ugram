@@ -5,9 +5,9 @@ import {getIconContent} from '@components/icon';
 import ActiveSessionRow from '@components/vueTabs/ActiveSessionRow.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import ActiveSessionsContextMenu from '@components/vueTabs/ActiveSessionsContextMenu.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {
   AUTHORIZATION_TTL_OPTIONS,
@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.active-sessions-settings(data-testid="active-sessions-settings")
-  DsStateBlock(
+  StateBlock(
     v-if="!snapshot.current && !snapshot.rows.length"
     kind="loading"
     :message="t('Loading')"
@@ -184,7 +184,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(:title="t('CurrentSession')")
+          SectionHeader(:title="t('CurrentSession')")
           ActiveSessionRow(
             :row="snapshot.current"
             :middleware="props.tab.middleware"
@@ -207,7 +207,7 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(:title="t('OtherSessions')")
+          SectionHeader(:title="t('OtherSessions')")
           ActiveSessionRow(
             v-for="row in snapshot.rows"
             :key="row.id"
@@ -222,12 +222,12 @@ div.active-sessions-settings(data-testid="active-sessions-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(title="Automatically terminate old sessions")
+          SectionHeader(title="Automatically terminate old sessions")
           .row.no-subtitle.active-sessions-ttl-row
             .row-title-row.row-row
               label.row-title(for="active-sessions-ttl-select") If inactive for
               .row-title.row-title-right
-                StandardSelect(
+                Select(
                   id="active-sessions-ttl-select"
                   select-test-id="active-sessions-ttl-select"
                   aria-label="If inactive for"

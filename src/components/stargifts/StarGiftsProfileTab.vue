@@ -1,9 +1,9 @@
 <script setup>
 import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
 import wrapSticker from '@components/wrappers/sticker';
@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.stargifts-profile-tab(
+Stack.stargifts-profile-tab(
   direction="column"
   gap="none"
   :class="{'has-collections': snapshot.hasCollections}"
@@ -155,16 +155,16 @@ DsStack.stargifts-profile-tab(
     ) + {{ t('StarGiftCollectionsAdd') }}
   .stargifts-profile-content
     .stargifts-profile-collection
-      DsStateBlock.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" kind="loading" :message="t('Loading')")
-      DsStateBlock.stargifts-profile-empty(v-else-if="snapshot.error && !snapshot.items.length" kind="error" :message="t('Error.AnError')")
-      DsStateBlock.stargifts-profile-empty(
+      StateBlock.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" kind="loading" :message="t('Loading')")
+      StateBlock.stargifts-profile-empty(v-else-if="snapshot.error && !snapshot.items.length" kind="error" :message="t('Error.AnError')")
+      StateBlock.stargifts-profile-empty(
         v-else-if="!snapshot.items.length && snapshot.chosenCollection !== -1 && snapshot.canManageGifts"
         kind="empty"
         :title="t('StarGiftCollectionsEmptyTitle')"
         :message="t('StarGiftCollectionsEmptySubtitle')"
       )
-        DsButton(variant="primary" @click="props.onAddGifts()") {{ t('StarGiftCollectionsAddGifts') }}
-      DsStateBlock.stargifts-profile-empty(v-else-if="!snapshot.items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
+        Button(variant="primary" @click="props.onAddGifts()") {{ t('StarGiftCollectionsAddGifts') }}
+      StateBlock.stargifts-profile-empty(v-else-if="!snapshot.items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
       StarGiftsGrid(
         v-else=""
         :items="snapshot.items"

@@ -1,5 +1,5 @@
 <script setup>
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   variant: {type: String, default: 'primary'},
@@ -33,7 +33,7 @@ button.ds-button(
   :class="[`ds-button--${variant}`, `ds-button--${size}`, {'is-full-width': fullWidth, 'is-loading': loading, 'is-icon-only': iconOnly}]"
   @click="onClick"
 )
-  DsIcon(v-if="icon" :name="icon" :size="iconSize || (size === 'xs' ? 'sm' : 'md')")
+  Icon(v-if="icon" :name="icon" :size="iconSize || (size === 'xs' ? 'sm' : 'md')")
   span.ds-button__label(v-if="!iconOnly")
     slot
 </template>

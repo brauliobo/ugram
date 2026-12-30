@@ -6,15 +6,15 @@ import cardFormattingPatterns from '@helpers/cards/cardFormattingPatterns';
 import formatInputValueByPattern from '@helpers/cards/formatInputValueByPattern';
 import {validateCardExpiry, validateCardNumber} from '@helpers/cards/validateCard';
 import I18n from '@lib/langPack';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -123,15 +123,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-content")
+PopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" gap="md")
+    Stack(direction="row" align="center" gap="md")
       button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.payment-card-title {{ t('PaymentCardInfo') }}
   .payment-card-frame(v-if="!native" ref="iframeHost")
   form.payment-card-form(v-else="" autocomplete="cc-number" @submit.prevent="submit")
-    DsTextField(
+    TextField(
       :model-value="cardNumber"
       :label="t('PaymentCardNumber')"
       type="tel"
@@ -140,7 +140,7 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
       required
       @input="updateCardNumber"
     )
-    DsTextField(
+    TextField(
       v-if="needsName"
       v-model="cardholderName"
       :label="t('Checkout.NewCard.CardholderNamePlaceholder')"
@@ -148,8 +148,8 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
       maxlength="255"
       required
     )
-    DsGrid(:columns="2" gap="md")
-      DsTextField(
+    Grid(:columns="2" gap="md")
+      TextField(
         :model-value="expiry"
         :label="t('SecureId.Identity.Placeholder.ExpiryDate')"
         type="tel"
@@ -159,7 +159,7 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
         required
         @input="updateExpiry"
       )
-      DsTextField(
+      TextField(
         :model-value="cvc"
         label="CVC"
         type="tel"
@@ -168,9 +168,9 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
         required
         @input="updateCvc"
       )
-    DsStack(v-if="needsCountry" gap="xs")
+    Stack(v-if="needsCountry" gap="xs")
       span.payment-card-label {{ t('Country') }}
-      StandardSelect(
+      Select(
         :model-value="country"
         :options="countryOptions"
         :placeholder="t('ChooseCountry')"
@@ -178,20 +178,20 @@ DsPopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-conten
         full-width
         @update:model-value="country = $event"
       )
-    DsTextField(
+    TextField(
       v-if="needsZip"
       v-model="zip"
       :label="t('PaymentShippingZipPlaceholder')"
       autocomplete="postal-code"
       required
     )
-    StandardCheckbox(
+    Checkbox(
       v-model="save"
       :disabled="!form.pFlags?.can_save_credentials"
       :label="t('PaymentCardSavePaymentInformation')"
     )
-    DsStateBlock(v-if="error" kind="error" compact :message="t(error)")
-    DsButton(
+    StateBlock(v-if="error" kind="error" compact :message="t(error)")
+    Button(
       variant="primary"
       size="lg"
       type="submit"

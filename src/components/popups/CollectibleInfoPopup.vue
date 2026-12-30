@@ -3,8 +3,8 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import I18n, {i18n} from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   phone: {type: String, default: undefined},
@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .popup-body.collectible-body
-  DsStack.collectible-header(align="center" gap="lg")
+  Stack.collectible-header(align="center" gap="lg")
     .collectible-sticker
       .collectible-emblem
         .collectible-lottie(ref="lottieRef" @click="restartLottie")
@@ -108,9 +108,9 @@ onBeforeUnmount(() => {
     .collectible-owner-slot(ref="ownerSlotRef")
     .collectible-subtitle.text-center(ref="subtitleRef")
 .popup-footer.popup-footer-abitlarger
-  DsStack(gap="xs" full-width)
-    DsButton.popup-footer-button(variant="primary" size="lg" full-width @click="openFragment") {{ openLabel }}
-    DsButton.popup-footer-button.text-bold(variant="ghost" size="lg" full-width @click="copyLink") {{ copyLabel }}
+  Stack(gap="xs" full-width)
+    Button.popup-footer-button(variant="primary" size="lg" full-width @click="openFragment") {{ openLabel }}
+    Button.popup-footer-button.text-bold(variant="ghost" size="lg" full-width @click="copyLink") {{ copyLabel }}
 </template>
 
 <style scoped>

@@ -7,8 +7,8 @@ import {createNewChannelController, validateNewChannelFields} from '@components/
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import {appImManager} from '@lib/appImManagerInstance';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
-import DsFab from '@/vue/common/DsFab.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -144,7 +144,7 @@ div.new-channel-tab(:class="creationStyles.root" data-testid="new-channel-tab" :
             )
             .input-field-border
             label(for="new-channel-name") {{ t('EnterChannelName') }}
-          StandardTextarea(
+          Textarea(
             ref="aboutInput"
             input-id="new-channel-description"
             autocomplete="off"
@@ -160,7 +160,7 @@ div.new-channel-tab(:class="creationStyles.root" data-testid="new-channel-tab" :
       .sidebar-left-section-caption.sidebar-left-section-content {{ t('Channel.DescriptionHolderDescrpiton') }}
   p(v-if="snapshot.error" :class="creationStyles.error" role="alert" data-testid="new-channel-error") {{ t('Error.AnError') }}
   Teleport(:to="props.tab.content")
-    DsFab(
+    Fab(
       v-if="validation.canSubmit"
       :class="creationStyles.next"
       icon="arrow_next"

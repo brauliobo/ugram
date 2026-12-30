@@ -1,8 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, onUpdated, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {AvatarNew} from '@components/avatarNew';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import LazyLoadQueue from '@components/lazyLoadQueue';
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .stargifts-grid-wrap(ref="gridRef" :class="props.class" data-testid="stargifts-grid")
-  DsGrid.stargifts-grid(:columns="3" gap="sm" :class="`stargifts-grid--${props.view}`")
+  Grid.stargifts-grid(:columns="3" gap="sm" :class="`stargifts-grid--${props.view}`")
     .stargifts-grid-item(
       v-for="(item, index) in props.items"
       :key="giftKey(item, index)"
@@ -291,16 +291,16 @@ onBeforeUnmount(() => {
         :pattern-emoji="item.collectibleAttributes.pattern?.document"
         :small="true"
       )
-      DsIcon.stargifts-item-pin(v-if="isPinned(item) && !item.resellOnlyTon" name="pin2")
-      DsIcon.stargifts-item-lock(v-if="isLocked(item)" name="time_lock" danger)
-      DsIcon.stargifts-item-ton(v-if="item.resellOnlyTon && props.view !== 'transfer'" name="ton")
-      DsIcon.stargifts-item-unsaved(v-if="props.view === 'profile' && item.saved?.pFlags?.unsaved" name="hide")
+      Icon.stargifts-item-pin(v-if="isPinned(item) && !item.resellOnlyTon" name="pin2")
+      Icon.stargifts-item-lock(v-if="isLocked(item)" name="time_lock" danger)
+      Icon.stargifts-item-ton(v-if="item.resellOnlyTon && props.view !== 'transfer'" name="ton")
+      Icon.stargifts-item-unsaved(v-if="props.view === 'profile' && item.saved?.pFlags?.unsaved" name="hide")
       span.stargifts-item-sticker(data-stargift-sticker)
       .stargifts-item-price(v-if="props.view === 'list' && item.raw?._ === 'starGift'")
-        DsIcon(name="star" size="xs")
+        Icon(name="star" size="xs")
         span {{ item.isResale && item.raw.resell_min_stars ? `${numberThousandSplitterForStars(item.raw.resell_min_stars)}+` : numberThousandSplitterForStars(item.raw.stars) }}
       .stargifts-item-price(v-if="item.resellPriceStars && props.view !== 'transfer'")
-        DsIcon(name="star" size="xs")
+        Icon(name="star" size="xs")
         span {{ numberThousandSplitterForStars(item.resellPriceStars) }}
       .stargifts-item-price(v-if="props.view === 'transfer'") {{ t('StarGiftTransferFull') }}
       span.stargifts-item-from(v-if="props.view === 'profile' && item.raw?._ === 'starGift' && !props.selected")

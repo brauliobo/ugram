@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({
   onChange: {type: Function, required: true},
@@ -58,12 +58,12 @@ onBeforeUnmount(() => lifecycle.dispose());
 </script>
 
 <template lang="pug">
-DsStack.create-contact-native-content(gap="md")
-  DsRow.create-contact-native-row
+Stack.create-contact-native-content(gap="md")
+  Row.create-contact-native-row
     template(#leading="")
       .create-contact-native-avatar.avatar-placeholder(aria-hidden="true") {{ initials }}
-    DsStack(gap="md" full-width)
-      DsTextField(
+    Stack(gap="md" full-width)
+      TextField(
         ref="firstNameInput"
         :model-value="firstName"
         :label="t('FirstName')"
@@ -74,7 +74,7 @@ DsStack.create-contact-native-content(gap="md")
         :error="invalidName ? t('FirstName') : ''"
         @input="(value) => update('firstName', value)"
       )
-      DsTextField(
+      TextField(
         :model-value="lastName"
         :label="t('LastName')"
         autocomplete="family-name"
@@ -82,7 +82,7 @@ DsStack.create-contact-native-content(gap="md")
         name="create-contact-lastname"
         @input="(value) => update('lastName', value)"
       )
-  DsTextField(
+  TextField(
     ref="phoneInput"
     :model-value="phone"
     :label="t('Phone')"

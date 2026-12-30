@@ -1,13 +1,13 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 
@@ -78,7 +78,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 <template lang="pug">
 div.stars-revenue-popup(data-testid="stars-revenue-popup")
   header.stars-revenue-header
-    DsButton(
+    Button(
       variant="ghost"
       size="sm"
       icon="close"
@@ -87,14 +87,14 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       @click="props.controller.requestClose()"
     )
     h2 {{ t('StarsRevenue') }}
-    DsButton(
+    Button(
       variant="secondary"
       size="sm"
       test-id="stars-revenue-currency"
       @click="toggleCurrency"
     ) {{ t(ton ? 'GramBalance' : 'TelegramStars') }}
   nav.stars-revenue-tabs(role="tablist" :aria-label="t('StarsRevenue')")
-    DsTogglePill.stars-revenue-tab(
+    TogglePill.stars-revenue-tab(
       role="tab"
       size="sm"
       variant="subtle"
@@ -103,7 +103,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       :label="t('StarsRevenueOverview')"
       @click="selectTab('overview')"
     )
-    DsTogglePill.stars-revenue-tab(
+    TogglePill.stars-revenue-tab(
       role="tab"
       size="sm"
       variant="subtle"
@@ -112,7 +112,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       :label="t('StarsTransactionsAll')"
       @click="selectTab('transactions')"
     )
-    DsTogglePill.stars-revenue-tab(
+    TogglePill.stars-revenue-tab(
       role="tab"
       size="sm"
       variant="subtle"
@@ -122,8 +122,8 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       @click="selectTab('affiliates')"
     )
   div.stars-revenue-body(:aria-busy="loading")
-    DsStateBlock(v-if="error" kind="error" compact :message="String(error)")
-    DsStateBlock(v-else-if="loading" kind="loading" compact :message="t('Loading')")
+    StateBlock(v-if="error" kind="error" compact :message="String(error)")
+    StateBlock(v-else-if="loading" kind="loading" compact :message="t('Loading')")
     template(v-else-if="tab === 'overview'")
       dl.stars-revenue-cards
         div
@@ -137,14 +137,14 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
           dd {{ formatAmount(status.overall_revenue) }}
       p.stars-revenue-next(v-if="status.next_withdrawal_at") {{ t('StarsRevenueNextWithdrawal') }}: {{ status.next_withdrawal_at }}
       p.stars-revenue-permission(v-if="!withdrawalEnabled") {{ t('StarsRevenueWithdrawalUnavailable') }}
-      DsTextField(
+      TextField(
         v-model="amount"
         inputmode="numeric"
         :label="t('StarsRevenueAmount')"
         :placeholder="formatAmount(available)"
         :aria-label="t('StarsRevenueAmount')"
       )
-      DsButton(
+      Button(
         variant="primary"
         full-width
         :disabled="withdrawing || !withdrawalEnabled || availableNumber <= 0"
@@ -152,7 +152,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         test-id="stars-revenue-withdraw"
         @click="withdraw"
       ) {{ t(withdrawing ? 'Loading' : 'StarsRevenueWithdraw') }}
-      DsButton(
+      Button(
         v-if="props.popupProps.onAds"
         variant="secondary"
         full-width
@@ -160,9 +160,9 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         @click="props.popupProps.onAds()"
       ) {{ t('StarsRevenueAds') }}
     template(v-else-if="tab === 'transactions'")
-      DsStateBlock(v-if="!transactions.length" kind="empty" compact :message="t('StarsRevenueNoTransactions')")
-      DsStack(v-else gap="xs" full-width)
-        DsRow.stars-revenue-row(
+      StateBlock(v-if="!transactions.length" kind="empty" compact :message="t('StarsRevenueNoTransactions')")
+      Stack(v-else gap="xs" full-width)
+        Row.stars-revenue-row(
           v-for="transaction in transactions"
           :key="transaction.id || transaction.date"
           compact
@@ -170,7 +170,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
           :title="transaction.title || t('TelegramStars')"
           :value="formatAmount(transaction.amount)"
         )
-      DsButton(
+      Button(
         v-if="props.popupProps.onLoadMore && props.popupProps.hasMore"
         variant="secondary"
         full-width
@@ -179,11 +179,11 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         @click="props.popupProps.onLoadMore()"
       ) {{ t(props.popupProps.loadingMore ? 'Loading' : 'More') }}
     template(v-else)
-      DsStateBlock(v-if="!connected.length && !suggested.length" kind="empty" compact :message="t('StarsRevenueNoAffiliates')")
+      StateBlock(v-if="!connected.length && !suggested.length" kind="empty" compact :message="t('StarsRevenueNoAffiliates')")
       section(v-if="connected.length")
-        DsSectionHeader(variant="accent" :title="t('StarsRevenueConnected')")
-        DsStack(gap="xs" full-width)
-          DsRow.stars-revenue-row(
+        SectionHeader(variant="accent" :title="t('StarsRevenueConnected')")
+        Stack(gap="xs" full-width)
+          Row.stars-revenue-row(
             v-for="item in connected"
             :key="item.url || item.bot_id"
             compact
@@ -193,7 +193,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
           )
             template(#trailing="")
               span.stars-revenue-row-value {{ formatAmount(item.revenue) }}
-              DsButton(
+              Button(
                 variant="danger"
                 size="sm"
                 icon="close"
@@ -202,9 +202,9 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
                 @click="props.popupProps.onRevoke?.(item)"
               )
       section(v-if="suggested.length")
-        DsSectionHeader(variant="accent" :title="t('StarsRevenueSuggested')")
-        DsStack(gap="xs" full-width)
-          DsRow.stars-revenue-row(
+        SectionHeader(variant="accent" :title="t('StarsRevenueSuggested')")
+        Stack(gap="xs" full-width)
+          Row.stars-revenue-row(
             v-for="item in suggested"
             :key="item.bot_id"
             compact
@@ -212,7 +212,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
             :title="String(item.title || item.bot_id)"
           )
             template(#trailing="")
-              DsButton(variant="secondary" size="sm" @click="props.popupProps.onConnect?.(item)") {{ t('Add') }}
+              Button(variant="secondary" size="sm" @click="props.popupProps.onConnect?.(item)") {{ t('Add') }}
 </template>
 
 <style scoped>

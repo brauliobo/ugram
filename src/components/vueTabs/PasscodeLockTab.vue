@@ -3,10 +3,10 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {IS_MOBILE} from '@environment/userAgent';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {createPasscodeLockController, PasscodeMismatchError} from '@components/vueTabs/passcodeLockModel';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
@@ -182,17 +182,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :aria-busy="state.status === 'loading' || !!busyAction")
-  DsSection(v-if="state.status === 'loading'" variant="plain" data-testid="passcode-lock-loading")
+Stack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :aria-busy="state.status === 'loading' || !!busyAction")
+  Section(v-if="state.status === 'loading'" variant="plain" data-testid="passcode-lock-loading")
     p.passcode-status-text {{ t('Loading') }}
-  DsSection(v-else-if="state.status === 'error'" variant="plain" data-testid="passcode-lock-load-error" role="alert")
+  Section(v-else-if="state.status === 'error'" variant="plain" data-testid="passcode-lock-load-error" role="alert")
     p.passcode-status-text {{ t('Error.AnError') }}
   template(v-else-if="!showSetContent")
-    DsSection(variant="card" gap="md" :caption="t('PasscodeLock.Notice')")
+    Section(variant="card" gap="md" :caption="t('PasscodeLock.Notice')")
       PasscodeLottie(name="UtyanPasscode")
       .passcode-main-description {{ t('PasscodeLock.Description') }}
       .passcode-action-wrap
-        DsButton(
+        Button(
           variant="primary"
           size="lg"
           full-width
@@ -201,18 +201,18 @@ DsStack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :ar
           @click="openEnablePasscode"
         ) {{ t('PasscodeLock.TurnOn') }}
   template(v-else)
-    DsSection.passcode-first-section(
+    Section.passcode-first-section(
       variant="card"
       gap="sm"
       :caption="canShowShortcut ? t('PasscodeLock.LockShortcutDescription') : ''"
       data-testid="passcode-lock-enabled"
     )
-      DsStack(gap="md")
+      Stack(gap="md")
         .passcode-caption {{ t('PasscodeLock.Description') }}
         .passcode-caption {{ t('PasscodeLock.Notice') }}
       PasscodeLottie(name="UtyanPasscode")
-      DsStack(gap="xs")
-        DsRow(
+      Stack(gap="xs")
+        Row(
           clickable
           icon="lockoff"
           :title="t('PasscodeLock.TurnOff.Title')"
@@ -220,7 +220,7 @@ DsStack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :ar
           test-id="passcode-lock-turn-off"
           @click="disablePasscode"
         )
-        DsRow(
+        Row(
           clickable
           icon="key"
           :title="t('PasscodeLock.ChangePasscode')"
@@ -228,9 +228,9 @@ DsStack.passcode-lock-settings(gap="sm" data-testid="passcode-lock-settings" :ar
           test-id="passcode-lock-change"
           @click="openChangePasscode"
         )
-    DsSection(variant="card" gap="xs" data-testid="passcode-lock-options")
+    Section(variant="card" gap="xs" data-testid="passcode-lock-options")
       .passcode-auto-lock-host(ref="autoLockRow")
-        DsRow(
+        Row(
           clickable
           :title="t('PasscodeLock.AutoLock')"
           :disabled="!!busyAction"

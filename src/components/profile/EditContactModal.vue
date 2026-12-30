@@ -3,8 +3,8 @@ import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {getIconContent} from '@components/icon';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import {createEditContactModalController} from '@components/profile/editContactModalController';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 
 const props = defineProps({
   peerId: {type: Number, required: true},
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
         .edit-modal-divider
 
         section.edit-modal-section.edit-modal-section--padded
-          StandardTextarea(
+          Textarea(
             variant="underline"
             input-id="edit-contact-modal-note"
             input-test-id="edit-contact-note"
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
             .edit-modal-row.edit-modal-row--static(data-testid="edit-contact-notifications")
               span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.notificationsEnabled ? 'unmute' : 'mute') }}
               span.edit-modal-row-label {{ t('Notifications') }}
-              DsSwitch(
+              Switch(
                 :checked="snapshot.notificationsEnabled"
                 :aria-label="t('Notifications')"
                 test-id="edit-contact-notifications-switch"
@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
             .edit-modal-row.edit-modal-row--static(data-testid="edit-contact-share-phone")
               span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
               span.edit-modal-row-label {{ t('NewContact.Exception.ShareMyPhoneNumber') }}
-              DsSwitch(
+              Switch(
                 :checked="snapshot.sharePhone"
                 :aria-label="t('NewContact.Exception.ShareMyPhoneNumber')"
                 test-id="edit-contact-share-phone-switch"

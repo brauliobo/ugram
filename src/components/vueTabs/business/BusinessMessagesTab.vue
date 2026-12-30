@@ -1,14 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {
@@ -169,10 +169,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
-  DsSection(variant="card" gap="sm")
-    DsGrid.business-segment-tabs(:columns="2" gap="xs" role="tablist")
-      DsButton.business-segment-tab(
+Stack.business-messages-tab(gap="md" data-testid="business-messages-tab")
+  Section(variant="card" gap="sm")
+    Grid.business-segment-tabs(:columns="2" gap="xs" role="tablist")
+      Button.business-segment-tab(
         variant="ghost"
         size="sm"
         role="tab"
@@ -181,7 +181,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
         test-id="business-messages-tab-greeting"
         @click="activeMode = 'greeting'"
       ) Greeting Message
-      DsButton.business-segment-tab(
+      Button.business-segment-tab(
         variant="ghost"
         size="sm"
         role="tab"
@@ -191,7 +191,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
         @click="activeMode = 'away'"
       ) Away Message
 
-  DsStateBlock(
+  StateBlock(
     v-if="errorText"
     kind="error"
     :message="errorText"
@@ -199,14 +199,14 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
     compact
   )
 
-  DsSection(
+  Section(
     v-if="activeMode === 'greeting'"
     title="Greeting Message"
     variant="card"
     gap="md"
     data-testid="business-greeting-panel"
   )
-    StandardCheckbox.business-toggle-row(
+    Checkbox.business-toggle-row(
       variant="toggle"
       :align-right="true"
       label="Send greeting message"
@@ -216,9 +216,9 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
     )
 
     template(v-if="greetingState.enabled")
-      DsStack(gap="xs")
+      Stack(gap="xs")
         label.business-label(for="greeting-shortcut") Quick Reply Shortcut
-        StandardSelect(
+        Select(
           v-if="shortcuts.length"
           id="greeting-shortcut"
           select-test-id="business-greeting-shortcut"
@@ -228,7 +228,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           full-width
           @update:model-value="updateGreetingField('shortcutId', $event)"
         )
-        DsTextField(
+        TextField(
           v-else
           input-id="greeting-shortcut"
           input-test-id="business-greeting-shortcut"
@@ -240,9 +240,9 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @update:model-value="updateGreetingField('shortcutId', $event)"
         )
 
-      DsStack(gap="xs")
+      Stack(gap="xs")
         label.business-label(for="greeting-inactivity") Inactivity period
-        StandardSelect(
+        Select(
           id="greeting-inactivity"
           select-test-id="business-greeting-days"
           aria-label="Inactivity period"
@@ -252,8 +252,8 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @update:model-value="updateGreetingField('noActivityDays', Number($event))"
         )
 
-      DsStack(gap="xs")
-        StandardCheckbox.business-toggle-row(
+      Stack(gap="xs")
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.NewChats')"
@@ -261,7 +261,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-greeting-new-chats"
           @change="updateGreetingRecipient('newChats', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.ExistingChats')"
@@ -269,7 +269,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-greeting-existing-chats"
           @change="updateGreetingRecipient('existingChats', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.Contacts')"
@@ -277,7 +277,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-greeting-contacts"
           @change="updateGreetingRecipient('contacts', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.NonContacts')"
@@ -286,7 +286,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @change="updateGreetingRecipient('nonContacts', $event)"
         )
 
-    DsStateBlock(
+    StateBlock(
       v-if="savedNotice === 'greeting'"
       kind="empty"
       icon="check"
@@ -294,8 +294,8 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
       test-id="business-greeting-saved"
       compact
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="savingGreeting"
@@ -303,14 +303,14 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
         @click="saveGreeting"
       ) {{ t('Save') }}
 
-  DsSection(
+  Section(
     v-else
     title="Away Message"
     variant="card"
     gap="md"
     data-testid="business-away-panel"
   )
-    StandardCheckbox.business-toggle-row(
+    Checkbox.business-toggle-row(
       variant="toggle"
       :align-right="true"
       label="Send away message"
@@ -320,9 +320,9 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
     )
 
     template(v-if="awayState.enabled")
-      DsStack(gap="xs")
+      Stack(gap="xs")
         label.business-label(for="away-shortcut") Quick Reply Shortcut
-        StandardSelect(
+        Select(
           v-if="shortcuts.length"
           id="away-shortcut"
           select-test-id="business-away-shortcut"
@@ -332,7 +332,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           full-width
           @update:model-value="updateAwayField('shortcutId', $event)"
         )
-        DsTextField(
+        TextField(
           v-else
           input-id="away-shortcut"
           input-test-id="business-away-shortcut"
@@ -344,9 +344,9 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @update:model-value="updateAwayField('shortcutId', $event)"
         )
 
-      DsStack(gap="xs")
+      Stack(gap="xs")
         label.business-label(for="away-schedule") Schedule
-        StandardSelect(
+        Select(
           id="away-schedule"
           select-test-id="business-away-schedule"
           aria-label="Schedule"
@@ -356,8 +356,8 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @update:model-value="updateAwayField('scheduleType', $event)"
         )
 
-      DsGrid(v-if="awayState.scheduleType === 'custom'" :columns="2" gap="sm")
-        StandardDateTimeInput(
+      Grid(v-if="awayState.scheduleType === 'custom'" :columns="2" gap="sm")
+        DateTimeInput(
           type="datetime-local"
           input-id="away-start"
           label="Start"
@@ -365,7 +365,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           :model-value="awayState.startDate"
           @update:model-value="updateAwayField('startDate', $event)"
         )
-        StandardDateTimeInput(
+        DateTimeInput(
           type="datetime-local"
           input-id="away-end"
           label="End"
@@ -374,7 +374,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @update:model-value="updateAwayField('endDate', $event)"
         )
 
-      StandardCheckbox.business-toggle-row(
+      Checkbox.business-toggle-row(
         variant="toggle"
         :align-right="true"
         label="Only when offline"
@@ -383,8 +383,8 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
         @change="updateAwayField('offlineOnly', $event)"
       )
 
-      DsStack(gap="xs")
-        StandardCheckbox.business-toggle-row(
+      Stack(gap="xs")
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.ExistingChats')"
@@ -392,7 +392,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-away-existing-chats"
           @change="updateAwayRecipient('existingChats', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.NewChats')"
@@ -400,7 +400,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-away-new-chats"
           @change="updateAwayRecipient('newChats', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.Contacts')"
@@ -408,7 +408,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           input-test-id="business-away-contacts"
           @change="updateAwayRecipient('contacts', $event)"
         )
-        StandardCheckbox.business-toggle-row(
+        Checkbox.business-toggle-row(
           variant="toggle"
           :align-right="true"
           :label="t('ChatAutomation.NonContacts')"
@@ -417,7 +417,7 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
           @change="updateAwayRecipient('nonContacts', $event)"
         )
 
-    DsStateBlock(
+    StateBlock(
       v-if="savedNotice === 'away'"
       kind="empty"
       icon="check"
@@ -425,8 +425,8 @@ DsStack.business-messages-tab(gap="md" data-testid="business-messages-tab")
       test-id="business-away-saved"
       compact
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="savingAway"

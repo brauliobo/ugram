@@ -1,6 +1,6 @@
 <script setup>
 import {computed, ref} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {toastNew} from '@components/toast';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
@@ -76,12 +76,12 @@ TwoFactorSection(:tab="props.tab" variant="two-step-verification-main" :caption=
     button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="two-factor-main-set" @click="openSetPassword") {{ t('TwoStepVerificationSetPassword') }}
   template(v-else)
     button.btn-primary.btn-transparent(type="button" data-testid="two-factor-main-change" @click="openChangePassword")
-      DsIcon.button-icon(name="edit" size="lg")
+      Icon.button-icon(name="edit" size="lg")
       | {{ t('TwoStepAuth.ChangePassword') }}
     button.btn-primary.btn-transparent(type="button" data-testid="two-factor-main-disable" @click="disablePassword")
-      DsIcon.button-icon(name="passwordoff" size="lg")
+      Icon.button-icon(name="passwordoff" size="lg")
       | {{ t('TwoStepAuth.RemovePassword') }}
     button.btn-primary.btn-transparent(type="button" data-testid="two-factor-main-email" @click="openEmail")
-      DsIcon.button-icon(name="email" size="lg")
+      Icon.button-icon(name="email" size="lg")
       | {{ hasPassword && props.payload.state.pFlags.has_recovery ? t('TwoStepAuth.ChangeEmail') : t('TwoStepAuth.SetupEmail') }}
 </template>

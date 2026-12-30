@@ -16,13 +16,13 @@ import {
   showToneError
 } from '@components/popups/aiEditorPopup/controller';
 import {getToneIdentity, isCreatedTone} from '@components/popups/aiEditorPopup/model';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -228,11 +228,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-editor-popup-layout")
+PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-editor-popup-layout")
   template(#header="")
     header.ai-editor-popup-header
       button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="close")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.popup-title(:id="titleId") {{ t('AiEditor.Title') }}
   main.ai-editor-body
     nav.ai-editor-tabs(:aria-label="t('AiEditor.Title')")
@@ -244,12 +244,12 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
         :data-testid="`ai-editor-tab-${tab.key}`"
         @click="model.selectTab(tab.key)"
       )
-        DsIcon.ai-editor-tab-icon(:name="tab.icon" size="xl")
+        Icon.ai-editor-tab-icon(:name="tab.icon" size="xl")
         span.ai-editor-tab-label {{ t(tab.label) }}
 
     .ai-editor-scrollable
       section(v-if="snapshot.activeTab === 'style'" data-testid="ai-editor-style-tab")
-        DsSection.ai-editor-tone-card(variant="card" :padded="false")
+        Section.ai-editor-tone-card(variant="card" :padded="false")
           .ai-editor-tone-strip
             template(v-if="snapshot.tonesStatus === 'ready'")
               .ai-editor-tone-wrap(v-for="tone in snapshot.tones" :key="getToneIdentity(tone)")
@@ -268,8 +268,8 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
                   :aria-label="t('More')"
                   @click.stop="menuTone = menuTone === tone ? undefined : tone"
                 )
-                  DsIcon(name="more" size="sm")
-                DsActionMenu(
+                  Icon(name="more" size="sm")
+                ActionMenu(
                   :open="menuTone === tone"
                   :items="toneMenuItems(tone)"
                   align="end"
@@ -283,12 +283,12 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
                 data-testid="ai-editor-create-tone"
                 @click="createTone"
               )
-                DsIcon.ai-editor-tone-icon(name="edit_stars_add")
+                Icon.ai-editor-tone-icon(name="edit_stars_add")
                 span.ai-editor-tone-name {{ t('Create') }}
-            DsStateBlock(v-else-if="snapshot.tonesStatus === 'loading'" kind="loading" compact :message="t('Loading')")
-            DsStateBlock(v-else="" kind="error" compact :action-label="t('Retry')" @action="model.retryTones()")
+            StateBlock(v-else-if="snapshot.tonesStatus === 'loading'" kind="loading" compact :message="t('Loading')")
+            StateBlock(v-else="" kind="error" compact :action-label="t('Retry')" @action="model.retryTones()")
 
-        DsSection.ai-editor-preview(variant="card")
+        Section.ai-editor-preview(variant="card")
           .ai-editor-original-header
             span {{ t('AiEditor.Original') }}
             button.ai-editor-emojify(
@@ -299,13 +299,13 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
             ) {{ t('AiEditor.Emojify') }}
           RichTextHost(:controller="controller" :text="options.text")
 
-      DsSection.ai-editor-preview(v-else="" variant="card" :data-testid="`ai-editor-${snapshot.activeTab}-tab`")
+      Section.ai-editor-preview(v-else="" variant="card" :data-testid="`ai-editor-${snapshot.activeTab}-tab`")
         .ai-editor-original-header {{ t('AiEditor.Original') }}
         RichTextHost(:controller="controller" :text="options.text")
 
       template(v-if="snapshot.composeArgs")
         .ai-editor-divider
-        DsSection.ai-editor-result(variant="card" aria-live="polite")
+        Section.ai-editor-result(variant="card" aria-live="polite")
           .ai-editor-result-header
             button.ai-editor-result-title(
               v-if="snapshot.activeTab === 'translate'"
@@ -314,16 +314,16 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
             ) {{ resultTitle() }}
             span.ai-editor-result-title(v-else="") {{ resultTitle() }}
             button.ai-editor-copy(v-if="snapshot.composeStatus === 'ready'" type="button" :aria-label="t('Copy')" @click="copyResult")
-              DsIcon(name="copy" size="md")
+              Icon(name="copy" size="md")
             button.ai-editor-emojify(
               v-if="snapshot.activeTab !== 'fix'"
               type="button"
               :aria-pressed="snapshot.emojify"
               @click="model.toggleEmojify()"
             ) {{ t('AiEditor.Emojify') }}
-          DsStateBlock(v-if="snapshot.composeStatus === 'loading'" kind="loading" compact :message="t('Loading')")
+          StateBlock(v-if="snapshot.composeStatus === 'loading'" kind="loading" compact :message="t('Loading')")
           RichTextHost(v-else-if="renderedResult" :controller="controller" :text="renderedResult")
-          DsStateBlock(
+          StateBlock(
             v-else-if="snapshot.composeStatus === 'error'"
             kind="error"
             compact
@@ -332,14 +332,14 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
             action-test-id="ai-editor-compose-retry"
             @action="model.retryCompose()"
           )
-            DsButton(v-if="snapshot.composeError === 'premium-flood'" variant="ghost" size="sm" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
+            Button(v-if="snapshot.composeError === 'premium-flood'" variant="ghost" size="sm" @click="showPremiumFlood") {{ t('AiEditor.PremiumFlood') }}
 
-      DsStack.ai-editor-creator(v-if="selectedAuthorId" direction="row" align="center" justify="center" gap="xs")
+      Stack.ai-editor-creator(v-if="selectedAuthorId" direction="row" align="center" justify="center" gap="xs")
         span {{ t('AiEditor.StyleBy') }}
         CreatorLink(:controller="controller" :peer-id="selectedAuthorId" @open="openCreator")
 
     footer.ai-editor-footer
-      DsButton.ai-editor-apply-button(
+      Button.ai-editor-apply-button(
         variant="primary"
         size="lg"
         test-id="ai-editor-apply"
@@ -354,7 +354,7 @@ DsPopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="a
           :disabled="!resultText"
           @click="sendDefault"
         )
-          DsIcon(name="logo" size="xl")
+          Icon(name="logo" size="xl")
         SelectedEffectHost(
           v-if="!options.isScheduled"
           :controller="controller"

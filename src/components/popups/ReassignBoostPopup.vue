@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getIconContent} from '@components/icon';
@@ -206,8 +206,8 @@ onBeforeUnmount(() => {
   .popup-boost-title {{ t('Boost.Replace') }}
   p.popup-description(ref="descriptionRef")
   .popup-body.reassign-boost-list
-    DsSectionHeader(variant="muted" :title="t('BoostingRemoveBoostFrom')")
-    DsRow(
+    SectionHeader(variant="muted" :title="t('BoostingRemoveBoostFrom')")
+    Row(
       v-for="entry in boostEntries"
       :key="entry.key"
       clickable
@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
           :size="42"
         )
       template(#trailing="")
-        DsCheckCircle(:checked="isSelected(entry.key)" :disabled="getLeftTime(entry) > 0" size="md")
+        CheckCircle(:checked="isSelected(entry.key)" :disabled="getLeftTime(entry) > 0" size="md")
   footer.popup-footer
     button.btn-primary.btn-color-primary.popup-boosts-button(
       type="button"

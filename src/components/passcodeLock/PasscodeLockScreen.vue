@@ -13,10 +13,10 @@ import PasswordMonkey from '@components/passcodeLock/PasswordMonkey.vue';
 import SimplePopup from '@components/passcodeLock/SimplePopup.vue';
 import {createPasscodeLockScreenActions} from '@components/passcodeLock/passcodeLockScreenActions';
 import {createPasscodeLockScreenController} from '@components/passcodeLock/passcodeLockScreenModel';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -123,11 +123,11 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .passcode-lock-screen(data-testid="passcode-lock-screen")
   PasscodeBackground(ref="background" :theme-source="backgroundThemeSource")
-  DsStack.passcode-lock-card(direction="column" gap="lg")
+  Stack.passcode-lock-card(direction="column" gap="lg")
     PasswordMonkey(ref="monkey" :hidden="monkeyHidden" :visible="passwordVisible")
     h1.passcode-lock-title {{ t('PasscodeLock.EnterYourPasscode') }}
     form(autocomplete="off" @submit.prevent="controller.submit")
-      DsStack(direction="column" gap="lg")
+      Stack(direction="column" gap="lg")
         .passcode-lock-field-wrap
           .input-field.input-field-password.passcode-lock-input(:class="{'error': !!state.error}")
             input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
@@ -153,14 +153,14 @@ onBeforeUnmount(() => {
               :aria-pressed="passwordVisible"
               @click="passwordVisible = !passwordVisible"
             )
-              DsIcon(:name="passwordVisible ? 'eye2' : 'eye1'")
-          DsStateBlock#passcode-lock-error.passcode-error(
+              Icon(:name="passwordVisible ? 'eye2' : 'eye1'")
+          StateBlock#passcode-lock-error.passcode-error(
             v-if="state.error"
             kind="error"
             compact
             :message="t(state.error)"
           )
-        DsButton.passcode-lock-submit(
+        Button.passcode-lock-submit(
           type="submit"
           variant="primary"
           size="lg"

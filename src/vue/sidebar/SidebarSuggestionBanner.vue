@@ -1,7 +1,7 @@
 <script setup>
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import pendingSuggestionClasses from '@components/sidebarLeft/pendingSuggestion.module.scss';
 
 const HAS_CLOSE_CLASS = pendingSuggestionClasses.hasClose;
@@ -27,7 +27,7 @@ function handleClose(event) {
 </script>
 
 <template lang="pug">
-DsButton.sidebar-suggestion__collapsed(
+Button.sidebar-suggestion__collapsed(
   v-if="collapsed"
   variant="ghost"
   full-width
@@ -38,7 +38,7 @@ DsButton.sidebar-suggestion__collapsed(
 )
   span.emoji(aria-hidden="true") {{ emoji }}
 .sidebar-suggestion-wrap(v-else)
-  DsRow.sidebar-suggestion(
+  Row.sidebar-suggestion(
     clickable
     :danger="danger"
     :title="title"
@@ -54,7 +54,7 @@ DsButton.sidebar-suggestion__collapsed(
     :aria-label="closeLabel"
     @click="handleClose"
   )
-    DsIcon(name="close")
+    Icon(name="close")
 </template>
 
 <style scoped>

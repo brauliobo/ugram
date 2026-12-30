@@ -4,10 +4,10 @@ import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatNumber from '@helpers/number/formatNumber';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
@@ -50,41 +50,41 @@ function apply(reject, event) {
   @keydown.enter.prevent="activate"
   @keydown.space.prevent="activate"
 )
-  DsRow(:disabled="disabled")
+  Row(:disabled="disabled")
     template(#leading="")
       .community-request-avatar
         SessionAvatar.community-request-peer-avatar(:peer-id="peerId" :size="42" :middleware="middleware")
         span.community-request-avatar-overlay(v-if="requester")
           SessionAvatar(:peer-id="requestedByPeerId" :size="18" :middleware="middleware")
-    DsStack(gap="xs" full-width)
+    Stack(gap="xs" full-width)
       .community-request-title
         SessionPeerTitle(:peer-id="peerId")
-        DsStack.community-request-metadata(direction="row" gap="xs" align="center")
+        Stack.community-request-metadata(direction="row" gap="xs" align="center")
           span.community-request-pill(
             v-if="membersCount !== undefined"
             :aria-label="i18n.t('Members', [membersCount])"
           )
-            DsIcon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
+            Icon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
             span {{ formatNumber(membersCount, 1) }}
           span.community-request-pill(
             v-if="!request.pFlags.visible"
             :aria-label="i18n.t('Community.Hidden')"
           )
-            DsIcon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
+            Icon.tgico-eye2.community-request-pill-icon(name="eye2" size="sm")
       .community-request-subtitle
         template(v-if="requester")
           SessionPeerTitle(:peer-id="requestedByPeerId")
           | {{ ` ${i18n.t(suggestionKey)}` }}
         template(v-else) {{ i18n.t('Community.SuggestedBySomeone') }}
-      DsStack.community-request-actions(direction="row" gap="sm" align="center")
-        DsButton(
+      Stack.community-request-actions(direction="row" gap="sm" align="center")
+        Button(
           variant="primary"
           size="sm"
           :disabled="disabled"
           test-id="community-pending-add"
           @click="apply(false, $event)"
         ) {{ i18n.t('Add') }}
-        DsButton(
+        Button(
           variant="ghost"
           size="sm"
           :disabled="disabled"

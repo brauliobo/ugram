@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 
@@ -48,14 +48,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.gift-premium-popup(
+PopupLayout.gift-premium-popup(
   :scrollable="false"
   gap="md"
   data-testid="gift-premium-popup-content"
 )
   template(#header="")
-    DsStack(direction="row" align="center" gap="sm")
-      DsButton(
+    Stack(direction="row" align="center" gap="sm")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
@@ -65,19 +65,19 @@ DsPopupLayout.gift-premium-popup(
       h2.gift-premium-title {{ t('GiftTelegramPremiumTitle') }}
   p.gift-premium-subtitle {{ t('GiftTelegramPremiumDescription', [peerTitle]) }}
   form.gift-premium-options(@submit.prevent="gift")
-    StandardRadio.gift-premium-option(
+    Radio.gift-premium-option(
       v-for="(option, index) in options"
       :key="`${option.months}-${option.amount}`"
       v-model="selected"
       name="gift-months"
       :value="index"
     )
-      DsStack.gift-premium-details(direction="column" gap="xs")
+      Stack.gift-premium-details(direction="column" gap="xs")
         strong {{ t(option.months % 12 ? 'Months' : 'Years', [option.months % 12 ? option.months : option.months / 12]) }}
         small.gift-premium-monthly {{ t('PricePerMonth', [monthly(option)]) }}
       span.gift-premium-discount(v-if="discount(option)") -{{ discount(option) }}%
       span.gift-premium-amount {{ amount(option) }}
-    DsButton.gift-premium-submit(
+    Button.gift-premium-submit(
       type="submit"
       variant="primary"
       size="lg"

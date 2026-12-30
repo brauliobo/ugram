@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ButtonIcon from '@components/buttonIcon';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
@@ -212,7 +212,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
             )
             .input-field-border
             label(for="chat-name") {{ t(snapshot.isBroadcast ? 'EnterChannelName' : 'CreateGroup.NameHolder') }}
-          StandardTextarea(
+          Textarea(
             variant="underline"
             input-id="chat-description"
             input-test-id="edit-chat-about"
@@ -296,7 +296,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         .row.row-with-padding.row-with-toggle(v-if="snapshot.showTopics")
           .row-title-row.row-row
             .row-title {{ t('Topics') }}
-            DsSwitch(
+            Switch(
               :checked="snapshot.topics"
               :aria-label="t('Topics')"
               test-id="edit-chat-topics"
@@ -320,7 +320,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelAutotranslation') }}
-            DsSwitch(
+            Switch(
               :checked="snapshot.autotranslation"
               :aria-label="t('ChannelAutotranslation')"
               test-id="edit-chat-autotranslation"
@@ -329,7 +329,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessages') }}
-            DsSwitch(
+            Switch(
               :checked="snapshot.signatures"
               :aria-label="t('ChannelSignMessages')"
               test-id="edit-chat-signatures"
@@ -338,7 +338,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         .row.row-with-padding.row-with-toggle(v-if="snapshot.signatures")
           .row-title-row.row-row
             .row-title {{ t('ChannelSignMessagesWithProfile') }}
-            DsSwitch(
+            Switch(
               :checked="snapshot.signatureProfiles"
               :aria-label="t('ChannelSignMessagesWithProfile')"
               test-id="edit-chat-signature-profiles"
@@ -350,7 +350,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
         .row.row-with-padding.row-with-toggle
           .row-title-row.row-row
             .row-title {{ t('ChatHistory') }}
-            DsSwitch(
+            Switch(
               :checked="snapshot.chatHistory"
               :aria-label="t('ChatHistory')"
               test-id="edit-chat-history"
@@ -360,7 +360,7 @@ div.edit-chat-tab(data-testid="edit-chat-tab" :data-ready="snapshot.status === '
     .sidebar-left-section
       .sidebar-left-section-content
         button.btn-primary.btn-transparent.danger(type="button" data-testid="edit-chat-delete" @click="props.onDelete?.()") {{ t(snapshot.isBroadcast ? 'PeerInfo.DeleteChannel' : 'DeleteAndExitButton') }}
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isLoading"
     kind="loading"
     :message="t('Loading')"

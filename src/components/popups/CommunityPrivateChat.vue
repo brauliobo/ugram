@@ -1,8 +1,8 @@
 <script setup>
 import {onMounted, ref} from 'vue';
 import Icons from '@/icons';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   title: {type: String, required: true},
@@ -29,23 +29,23 @@ onMounted(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-header(data-testid="media-header" align="center" gap="xs")
+Stack.community-header(data-testid="media-header" align="center" gap="xs")
   .community-avatar
     .community-avatar-slot(ref="avatarSlotRef")
   .community-title.text-center.text-overflow-wrap {{ title }}
   .community-subtitle.text-center.text-overflow-wrap(v-if="subtitle") {{ subtitle }}
-DsStack.community-info.popup-community-private-chat-info(direction="row" align="center" justify="center" gap="xs")
+Stack.community-info.popup-community-private-chat-info(direction="row" align="center" justify="center" gap="xs")
   span.ds-icon.tgico.inline-icon.inline-icon-left(data-icon="eye2" aria-hidden="true") {{ eyeIcon }}
   span {{ infoText }}
 Teleport(:to="footerTarget")
-  DsButton.popup-footer-button.text-bold(
+  Button.popup-footer-button.text-bold(
     v-if="canOpenChat"
     variant="ghost"
     size="lg"
     full-width
     @click="onOpenChat"
   ) {{ openLabel }}
-  DsButton.popup-footer-button(
+  Button.popup-footer-button(
     variant="primary"
     size="lg"
     full-width

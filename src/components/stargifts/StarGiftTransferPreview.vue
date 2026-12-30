@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, useAttrs} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {AvatarNew} from '@components/avatarNew';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
@@ -47,7 +47,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.stargift-transfer-preview(
+Stack.stargift-transfer-preview(
   direction="row"
   align="center"
   justify="center"
@@ -63,7 +63,7 @@ DsStack.stargift-transfer-preview(
       canvas-class="stargift-transfer-canvas"
     )
     span.media-sticker-wrapper.stargift-transfer-sticker(ref="stickerMount")
-  DsIcon.stargift-transfer-arrow(name="next" size="xl" muted)
+  Icon.stargift-transfer-arrow(name="next" size="xl" muted)
   span(ref="recipientMount")
 </template>
 

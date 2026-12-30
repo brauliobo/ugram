@@ -1,8 +1,8 @@
 <script setup>
 import {ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import {
   createEditBotUsernamesController,
   getEditBotUsernames
@@ -61,7 +61,7 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
   .sidebar-left-section
     .sidebar-left-section-name {{ i18n.t('UsernamesProfileHeader') }}
     .sidebar-left-section-content.edit-bot-usernames
-      DsRow.edit-bot-username-row(
+      Row.edit-bot-username-row(
         v-for="(username, index) in usernames"
         :key="username.username"
         single-line
@@ -78,7 +78,7 @@ section.sidebar-left-section-container(v-if="usernames.length" data-testid="edit
       )
         template(#leading="")
           .edit-bot-username-badge.avatar-gradient
-            DsIcon(name="link" size="lg")
+            Icon(name="link" size="lg")
         template(v-if="username.active && !username.editable" #trailing="")
           .edit-bot-username-order
             button.btn-icon(

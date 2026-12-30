@@ -1,9 +1,9 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({
   hint: {type: String, default: ''},
@@ -32,8 +32,8 @@ onBeforeUnmount(() => lifecycle.dispose());
 </script>
 
 <template lang="pug">
-DsStack.password-popup-content(gap="md")
-  DsTextField(
+Stack.password-popup-content(gap="md")
+  TextField(
     :model-value="password"
     :label="hint || t('PleaseEnterCurrentPassword')"
     autofocus
@@ -43,7 +43,7 @@ DsStack.password-popup-content(gap="md")
     @input="handleInput"
   )
     template(#trailing="")
-      DsButton.password-popup-toggle(
+      Button.password-popup-toggle(
         variant="subtle"
         size="sm"
         :icon="visible ? 'eye2' : 'eye1'"
@@ -52,7 +52,7 @@ DsStack.password-popup-content(gap="md")
         :aria-pressed="visible"
         @click="visible = !visible"
       )
-  DsButton.password-popup-recovery(
+  Button.password-popup-recovery(
     v-if="recoveryAvailable && onRecovery"
     variant="ghost"
     size="sm"

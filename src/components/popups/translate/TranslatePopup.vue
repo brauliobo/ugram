@@ -3,12 +3,12 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {toastNew} from '@components/toast';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {createTranslatePopupModel} from './translatePopupController';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .translate-popup(data-testid="translate-popup")
-  DsPopupLayout.popup-container.translate-container(
+  PopupLayout.popup-container.translate-container(
     role="dialog"
     aria-modal="true"
     gap="sm"
@@ -97,15 +97,15 @@ onBeforeUnmount(() => {
     template(#header="")
       header.translate-header
         button.btn-icon.popup-close(type="button" :aria-label="i18n.t('Close')" @click="close")
-          DsIcon(name="close" size="lg")
+          Icon(name="close" size="lg")
         h2.popup-title {{ title }}
-    DsSection.translate-card(variant="card" :padded="false")
+    Section.translate-card(variant="card" :padded="false")
       .translate-section
-        DsSectionHeader.translate-section-title(variant="muted" :title="originalTitle")
+        SectionHeader.translate-section-title(variant="muted" :title="originalTitle")
         .translate-rich-text(ref="originalContent" @click="handleContentClick")
       .translate-divider
       .translate-section
-        DsSectionHeader.translate-section-title(variant="muted" :title="resultTitle")
+        SectionHeader.translate-section-title(variant="muted" :title="resultTitle")
           template(#trailing="")
             button.btn-icon.translate-copy(
               type="button"
@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
               :aria-label="i18n.t('Copy')"
               @click="copyTranslation"
             )
-              DsIcon(name="copy" size="md")
+              Icon(name="copy" size="md")
         button.translate-language-button(type="button" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
         .translate-language-menu(v-if="languageOpen" role="listbox")
           button(
@@ -125,10 +125,10 @@ onBeforeUnmount(() => {
             @click="selectLanguage(language.value)"
           ) {{ language.label }}
         .translate-rich-text(ref="translationContent" @click="handleContentClick")
-        DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="i18n.t('Loading')")
-        DsStateBlock(v-if="snapshot.error" kind="error" compact :message="i18n.t('Translate.Error')")
+        StateBlock(v-if="snapshot.loading" kind="loading" compact :message="i18n.t('Loading')")
+        StateBlock(v-if="snapshot.error" kind="error" compact :message="i18n.t('Translate.Error')")
     template(#footer="")
-      DsButton.translate-ok(variant="primary" size="lg" full-width @click="close") {{ i18n.t('OK') }}
+      Button.translate-ok(variant="primary" size="lg" full-width @click="close") {{ i18n.t('OK') }}
 </template>
 
 <style scoped>

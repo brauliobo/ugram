@@ -1,9 +1,9 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import shake from '@helpers/dom/shake';
 import {i18n as createI18nNode} from '@lib/langPack';
@@ -88,12 +88,12 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 header.popup-header
-  DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+  Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   h2.popup-title {{ t('PaidMedia.Title') }}
 .popup-body(data-testid="make-paid-popup-content")
   .make-paid-section
     div(ref="inputWrapRef")
-      DsTextField(
+      TextField(
         ref="inputRef"
         :model-value="value"
         type="text"
@@ -106,17 +106,17 @@ header.popup-header
         @keydown="handleKeydown"
       )
         template(#leading="")
-          DsIcon.make-paid-star(name="star" size="lg")
+          Icon.make-paid-star(name="star" size="lg")
     p.make-paid-caption(ref="captionRef")
 footer.popup-footer.abitlarger
-  DsButton(
+  Button(
     variant="primary"
     size="lg"
     full-width
     test-id="make-paid-confirm"
     @click="handleConfirm"
   ) {{ t('PaidMedia.Button') }}
-  DsButton.btn-primary-transparent(
+  Button.btn-primary-transparent(
     v-if="props.popupProps.editingFrom"
     variant="ghost"
     size="lg"

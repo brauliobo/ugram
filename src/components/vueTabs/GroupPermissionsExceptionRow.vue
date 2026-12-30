@@ -1,7 +1,7 @@
 <script setup>
 import {computed} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 const props = defineProps({
@@ -16,7 +16,7 @@ const subtitle = computed(() => props.exception.restrictionKeys.length ?
 </script>
 
 <template lang="pug">
-DsRow.group-permissions-exception-row(
+Row.group-permissions-exception-row(
   clickable
   single-line
   :title="exception.title"

@@ -2,8 +2,8 @@
 import {computed} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
@@ -37,7 +37,7 @@ function activate() {
 </script>
 
 <template lang="pug">
-DsRow.community-peer-row(
+Row.community-peer-row(
   single-line
   :clickable="interactive && !removable"
   :disabled="Boolean(disabled)"
@@ -60,7 +60,7 @@ DsRow.community-peer-row(
       :aria-label="i18n.t('Community.RemoveChat')"
       @click.stop="emit('remove')"
     )
-      DsIcon(name="crossround" size="lg" muted)
+      Icon(name="crossround" size="lg" muted)
 </template>
 
 <style scoped>

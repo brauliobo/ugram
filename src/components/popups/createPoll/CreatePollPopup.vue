@@ -4,14 +4,14 @@ import {formatSystemTimestamp} from '@helpers/date';
 import getPollCountryName from '@helpers/getPollCountryName';
 import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CreatePollMediaAttachment from './CreatePollMediaAttachment.vue';
 import PollRichInput from './PollRichInput.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 .create-poll
   header.create-poll__header
     button.create-poll__close.btn-icon(type="button" :aria-label="t('Close')" @click="controller.requestClose()")
-      DsIcon(name="close" size="lg")
+      Icon(name="close" size="lg")
     h2.create-poll__title {{ t('NewPoll') }}
     button.create-poll__submit.btn.btn-primary(
       type="button"
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
       aria-labelledby="poll-options-heading"
       :role="state.hasCorrectAnswer && !state.allowMultipleAnswers ? 'radiogroup' : undefined"
     )
-      DsSectionHeader#poll-options-heading.create-poll__section-header(:title="t('PollOptions')")
+      SectionHeader#poll-options-heading.create-poll__section-header(:title="t('PollOptions')")
       .create-poll__option(
         v-for="(option, index) in state.pollOptions"
         :key="option.id"
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
           :aria-label="t('NewPoll.SetCorrectAnswer')"
           @click="model.toggleCorrect(index)"
         )
-          DsCheckCircle(:checked="!!option.checked" :disabled="!option.text && !option.attachment" size="md")
+          CheckCircle(:checked="!!option.checked" :disabled="!option.text && !option.attachment" size="md")
         .create-poll__reorder(v-if="option.text || option.attachment")
           button(type="button" :aria-label="t('MoveUp')" :disabled="index === 0" @click="model.moveOption(index, -1)") ↑
           button(type="button" :aria-label="t('MoveDown')" :disabled="index >= state.pollOptions.length - 2" @click="model.moveOption(index, 1)") ↓
@@ -243,8 +243,8 @@ onBeforeUnmount(() => {
         )
       p.create-poll__caption {{ optionsLeft ? t('NewPoll.OptionsLeft', [optionsLeft]) : t('NewPoll.MaxOptions') }}
     section.create-poll__section(aria-labelledby="poll-settings-heading")
-      DsSectionHeader#poll-settings-heading.create-poll__section-header(:title="t('Settings')")
-      StandardCheckbox.create-poll__setting(
+      SectionHeader#poll-settings-heading.create-poll__section-header(:title="t('Settings')")
+      Checkbox.create-poll__setting(
         v-if="!model.isBroadcast"
         variant="toggle"
         :align-right="true"
@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
         span
           strong {{ t('NewPoll.ShowWhoVoted') }}
           small {{ t('NewPoll.ShowWhoVotedSubtitle') }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         variant="toggle"
         :align-right="true"
         input-test-id="poll-multiple-answers"
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
         span
           strong {{ t('NewPoll.AllowMultipleAnswers') }}
           small {{ t('NewPoll.AllowMultipleAnswersSubtitle') }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         v-if="!model.isBroadcast"
         variant="toggle"
         :align-right="true"
@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
         span
           strong {{ t('NewPoll.AllowAddingOptions') }}
           small {{ t('NewPoll.AllowAddingOptionsSubtitle') }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         variant="toggle"
         :align-right="true"
         :checked="state.allowRevoting"
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
         span
           strong {{ t('NewPoll.AllowRevoting') }}
           small {{ t('NewPoll.AllowRevotingSubtitle') }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         variant="toggle"
         :align-right="true"
         :checked="state.shuffleOptions"
@@ -295,7 +295,7 @@ onBeforeUnmount(() => {
         span
           strong {{ t('NewPoll.ShuffleOptions') }}
           small {{ t('NewPoll.ShuffleOptionsSubtitle') }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         variant="toggle"
         :align-right="true"
         input-test-id="poll-quiz"
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
           strong {{ t('NewPoll.SetCorrectAnswer') }}
           small {{ t(state.allowMultipleAnswers ? 'NewPoll.SetMultipleCorrectAnswerSubtitle' : 'NewPoll.SetCorrectAnswerSubtitle') }}
       template(v-if="model.isBroadcast")
-        StandardCheckbox.create-poll__setting(
+        Checkbox.create-poll__setting(
           variant="toggle"
           :align-right="true"
           :checked="state.restrictToSubscribers"
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
           span
             strong {{ t('NewPoll.RestrictToSubscribers') }}
             small {{ t('NewPoll.RestrictToSubscribersSubtitle') }}
-        StandardCheckbox.create-poll__setting(
+        Checkbox.create-poll__setting(
           variant="toggle"
           :align-right="true"
           :checked="state.limitByCountry"
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
         button.create-poll__subrow(v-if="state.limitByCountry" ref="countries" type="button" @click="poll.openCountries()")
           span {{ t('NewPoll.AllowedCountries') }}
           strong {{ countryLabel }}
-      StandardCheckbox.create-poll__setting(
+      Checkbox.create-poll__setting(
         variant="toggle"
         :align-right="true"
         :checked="state.durationLimited"
@@ -339,7 +339,7 @@ onBeforeUnmount(() => {
       .create-poll__duration(v-if="state.durationLimited")
         .create-poll__duration-row
           span {{ t('NewPoll.PollDuration') }}
-          StandardSelect(
+          Select(
             select-test-id="poll-duration"
             :model-value="state.timeLimit?.type === 'duration' ? state.timeLimit.duration : 'custom'"
             :options="pollDurationOptions"
@@ -347,7 +347,7 @@ onBeforeUnmount(() => {
             compact
             @select="setDuration"
           )
-        StandardCheckbox.create-poll__setting(
+        Checkbox.create-poll__setting(
           variant="toggle"
           :align-right="true"
           :checked="state.hideResults"
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
             :supported-media-types="poll.supportedFor('explanation')"
           )
         p.create-poll__caption {{ t('AddAnExplanationInfo') }}
-    DsStateBlock(v-if="validationMessage()" kind="error" compact :message="validationMessage()")
+    StateBlock(v-if="validationMessage()" kind="error" compact :message="validationMessage()")
 </template>
 
 <style scoped lang="scss">

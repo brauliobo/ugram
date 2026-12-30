@@ -3,9 +3,9 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getMiddleware} from '@helpers/middleware';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const STICKER_EMOJI = '👮‍♀️';
 
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .popup-header
-  DsButton.popup-close(
+  Button.popup-close(
     variant="subtle"
     size="md"
     :icon="canGoBack ? 'left' : 'close'"
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
       .sidebar-left-section-content
         .sidebar-left-section-name(v-if="currentSection.result.title") {{ currentSection.result.title }}
         .popup-report-ad-tab-options(v-if="!isComment")
-          DsButton.row.row-clickable.hover-effect.popup-report-ad-option-row(
+          Button.row.row-clickable.hover-effect.popup-report-ad-option-row(
             v-for="(option, index) in (currentSection.result.options || [])"
             :key="`${currentSection.result.title || ''}:${option.text || ''}:${option.option ? Array.from(option.option).join(',') : index}`"
             variant="subtle"
@@ -170,10 +170,10 @@ onBeforeUnmount(() => {
           )
             .row-title {{ option.text }}
             .row-right
-              DsIcon.popup-report-ad-option-arrow-icon(name="next" size="md")
+              Icon.popup-report-ad-option-arrow-icon(name="next" size="md")
         .popup-report-ad-comment(v-else="")
           .media-sticker-wrapper(ref="stickerHostRef" aria-hidden="true")
-          StandardTextarea(
+          Textarea(
             v-model="commentText"
             :placeholder="commentPlaceholder"
             :disabled="submitting"
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
             input-test-id="report-ad-comment-input"
             variant="plain"
           )
-          DsButton.popup-report-ad-send-button(
+          Button.popup-report-ad-send-button(
             variant="primary"
             size="lg"
             full-width

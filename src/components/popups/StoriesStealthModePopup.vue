@@ -5,11 +5,11 @@ import {slowModeTimer} from '@components/chat/utils';
 import {wrapStoriesStealthModeDuration} from '@components/wrappers/wrapDuration';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   isPremium: {type: Boolean, required: true},
@@ -109,31 +109,31 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.stealth-popup(gap="md" data-testid="stories-stealth-mode-popup-content")
+PopupLayout.stealth-popup(gap="md" data-testid="stories-stealth-mode-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" justify="start")
+    Stack(direction="row" align="center" justify="start")
       button.btn-icon.stealth-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
-        DsIcon(name="close" size="lg")
-  DsStack.stealth-hero(align="center" gap="sm")
+        Icon(name="close" size="lg")
+  Stack.stealth-hero(align="center" gap="sm")
     .stealth-emblem.background-gradient-stories(aria-hidden="true")
-      DsIcon.stealth-emblem-icon(name="eye2")
+      Icon.stealth-emblem-icon(name="eye2")
     h2.stealth-title {{ title }}
     p.stealth-subtitle {{ subtitle }}
   ul.stealth-list
     li
-      DsRow.stealth-row
+      Row.stealth-row
         template(#leading="")
-          DsIcon(name="backward_5" size="2xl" accent)
+          Icon(name="backward_5" size="2xl" accent)
         strong.stealth-row-title {{ row1Title }}
         small.stealth-row-subtitle(ref="row1SubtitleRef")
     li
-      DsRow.stealth-row
+      Row.stealth-row
         template(#leading="")
-          DsIcon(name="forward_25" size="2xl" accent)
+          Icon(name="forward_25" size="2xl" accent)
         strong.stealth-row-title {{ row2Title }}
         small.stealth-row-subtitle(ref="row2SubtitleRef")
   template(#footer="")
-    DsButton(
+    Button(
       v-if="isOnCooldown"
       variant="primary"
       size="lg"
@@ -142,7 +142,7 @@ DsPopupLayout.stealth-popup(gap="md" data-testid="stories-stealth-mode-popup-con
       @click="handleAction"
     )
       span(ref="cooldownButtonRef")
-    DsButton(
+    Button(
       v-if="!isOnCooldown"
       variant="primary"
       size="lg"

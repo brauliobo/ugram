@@ -1,8 +1,8 @@
 <script setup>
 import {computed} from 'vue';
 import I18n from '@lib/langPack';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   onReturn: {type: Function, default: undefined}
@@ -19,10 +19,10 @@ function handleReturn() {
 
 <template lang="pug">
 .client-pip-screen
-  DsStack.client-pip-content(direction="column" align="center" gap="md")
+  Stack.client-pip-content(direction="column" align="center" gap="md")
     .client-pip-title {{ titleText }}
     .client-pip-description {{ descriptionText }}
-    DsButton.client-pip-button(variant="primary" size="md" @click="handleReturn") {{ buttonText }}
+    Button.client-pip-button(variant="primary" size="md" @click="handleReturn") {{ buttonText }}
 </template>
 
 <style scoped>

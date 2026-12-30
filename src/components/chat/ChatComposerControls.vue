@@ -4,7 +4,7 @@ import I18n from '@lib/langPack';
 import {bindActiveWindowListener, getAppWindow} from '@helpers/appWindow';
 import {observeResize} from '@components/resizeObserver';
 import {getMiddleware} from '@helpers/middleware';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   renderSelectedEffect: {type: Function, required: true},
@@ -279,8 +279,8 @@ defineExpose({
     :aria-disabled="state.attachmentLoading"
     @click.capture="onAttachmentClick"
   )
-    DsIcon.button-icon(v-if="!state.attachmentLoading" :name="attachmentIconName")
-    DsIcon.button-icon(v-else name="close")
+    Icon.button-icon(v-if="!state.attachmentLoading" :name="attachmentIconName")
+    Icon.button-icon(v-else name="close")
     svg.composer-loader(
       v-if="state.attachmentLoading"
       viewBox="0 0 44 44"
@@ -313,7 +313,7 @@ defineExpose({
     :aria-expanded="state.emojiOpen"
     :aria-label="emojiLabel"
   )
-    DsIcon.button-icon(:name="emojiIconName")
+    Icon.button-icon(:name="emojiIconName")
   button.chat-input-ai-editor-button.btn-icon(
     v-if="showAiEditor"
     type="button"
@@ -324,9 +324,9 @@ defineExpose({
     @click="onAiEditorClick"
   )
     span.overlayed-icon.chat-input-ai-editor-button__icon(aria-hidden="true")
-      DsIcon(name="ai_letters")
-      DsIcon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1(name="ai_star1")
-      DsIcon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2(name="ai_star2")
+      Icon(name="ai_letters")
+      Icon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1(name="ai_star1")
+      Icon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2(name="ai_star2")
   .btn-send-container(ref="sendContainer" data-testid="chat-composer-send-container")
     .btn-send-effect-container(
       ref="selectedEffectContainer"
@@ -343,12 +343,12 @@ defineExpose({
       :aria-label="sendLabel"
       :data-mode="state.sendMode"
     )
-      DsIcon.animated-button-icon-icon.btn-send-icon-send(name="logo")
-      DsIcon.animated-button-icon-icon.btn-send-icon-schedule(name="schedule")
-      DsIcon.animated-button-icon-icon.btn-send-icon-edit(name="check")
-      DsIcon.animated-button-icon-icon.btn-send-icon-record(name="microphone_filled")
-      DsIcon.animated-button-icon-icon.btn-send-icon-record-video(name="recordround")
-      DsIcon.animated-button-icon-icon.btn-send-icon-forward(name="forward_filled")
+      Icon.animated-button-icon-icon.btn-send-icon-send(name="logo")
+      Icon.animated-button-icon-icon.btn-send-icon-schedule(name="schedule")
+      Icon.animated-button-icon-icon.btn-send-icon-edit(name="check")
+      Icon.animated-button-icon-icon.btn-send-icon-record(name="microphone_filled")
+      Icon.animated-button-icon-icon.btn-send-icon-record-video(name="recordround")
+      Icon.animated-button-icon-icon.btn-send-icon-forward(name="forward_filled")
 </template>
 
 <style scoped lang="scss">

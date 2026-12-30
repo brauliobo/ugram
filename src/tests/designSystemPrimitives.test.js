@@ -4,9 +4,9 @@ import {compileTemplate, parse} from '@vue/compiler-sfc';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {nextTick, ref} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 describe('Design System Pure Vapor primitives', () => {
   const handles = [];
@@ -33,11 +33,11 @@ describe('Design System Pure Vapor primitives', () => {
     return {host, handle};
   }
 
-  it('compiles DsTogglePill, DsSwitch, and DsBadge cleanly in Pure Vapor + Pug mode', () => {
+  it('compiles TogglePill, Switch, and Badge cleanly in Pure Vapor + Pug mode', () => {
     const files = [
-      'src/vue/common/DsTogglePill.vue',
-      'src/vue/common/DsSwitch.vue',
-      'src/vue/common/DsBadge.vue'
+      'src/vue/common/buttons/TogglePill.vue',
+      'src/vue/common/inputs/Switch.vue',
+      'src/vue/common/display/Badge.vue'
     ];
     for(const rel of files) {
       const abs = resolve(process.cwd(), rel);
@@ -58,13 +58,13 @@ describe('Design System Pure Vapor primitives', () => {
     }
   });
 
-  it('mounts DsTogglePill in toggle, removable chip, and tab modes with proper ARIA and events', async() => {
+  it('mounts TogglePill in toggle, removable chip, and tab modes with proper ARIA and events', async() => {
     const active = ref(false);
     const onClick = vi.fn(() => {
       active.value = !active.value;
     });
 
-    const {host} = mount(DsTogglePill, {
+    const {host} = mount(TogglePill, {
       label: 'Hide Sender',
       icon: 'user',
       activeIcon: 'check',
@@ -91,7 +91,7 @@ describe('Design System Pure Vapor primitives', () => {
 
     // Removable chip renders non-button root with inner remove button
     const onRemove = vi.fn();
-    const {host: chipHost} = mount(DsTogglePill, {
+    const {host: chipHost} = mount(TogglePill, {
       label: 'Memes Channel',
       variant: 'subtle',
       size: 'sm',
@@ -114,9 +114,9 @@ describe('Design System Pure Vapor primitives', () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
-  it('mounts DsSwitch with role="switch", aria-checked, label, and change emission', async() => {
+  it('mounts Switch with role="switch", aria-checked, label, and change emission', async() => {
     const onChange = vi.fn();
-    const {host} = mount(DsSwitch, {
+    const {host} = mount(Switch, {
       checked: true,
       label: 'Media only',
       testId: 'media-switch',
@@ -140,7 +140,7 @@ describe('Design System Pure Vapor primitives', () => {
 
     // Disabled switch ignores clicks
     const disabledChange = vi.fn();
-    const {host: disabledHost} = mount(DsSwitch, {
+    const {host: disabledHost} = mount(Switch, {
       checked: false,
       disabled: true,
       ariaLabel: 'Disabled toggle',
@@ -154,8 +154,8 @@ describe('Design System Pure Vapor primitives', () => {
     expect(disabledChange).not.toHaveBeenCalled();
   });
 
-  it('mounts DsBadge with tone classes and compact sizing', async() => {
-    const {host} = mount(DsBadge, {
+  it('mounts Badge with tone classes and compact sizing', async() => {
+    const {host} = mount(Badge, {
       text: 'Succeeded',
       tone: 'success',
       compact: true,

@@ -2,11 +2,11 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon from '@components/icon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import {createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues} from '@components/vueTabs/directMessagesModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -134,28 +134,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.direct-messages-tab(gap="sm" data-testid="direct-messages-tab" :aria-busy="!isReady")
+Stack.direct-messages-tab(gap="sm" data-testid="direct-messages-tab" :aria-busy="!isReady")
   template(v-if="isReady")
-    DsSection(
+    Section(
       variant="card"
       :caption="t('ChannelDirectMessages.Settings.SwitchLabelCaption')"
       data-testid="direct-messages-toggle-section"
     )
-      DsRow(
+      Row(
         clickable
         :title="t('ChannelDirectMessages.Settings.SwitchLabel')"
         test-id="direct-messages-toggle"
         @click="enabled = !enabled"
       )
         template(#trailing)
-          DsSwitch(
+          Switch(
             :checked="enabled"
             :aria-label="t('ChannelDirectMessages.Settings.SwitchLabel')"
             @change="onSwitchChange"
           )
 
     Transition(name="fade")
-      DsSection.overflow-hidden(
+      Section.overflow-hidden(
         v-if="enabled"
         :title="t('PaidMessages.SetPrice')"
         :caption="t('PaidMessages.SetPriceChannelDescription', [price.commissionPercents, price.willReceiveDollars])"
@@ -163,12 +163,12 @@ DsStack.direct-messages-tab(gap="sm" data-testid="direct-messages-tab" :aria-bus
         gap="md"
         data-testid="direct-messages-price-section"
       )
-        DsStack.stars-range(gap="sm")
-          DsStack.stars-range-row(direction="row" align="center" justify="between")
+        Stack.stars-range(gap="sm")
+          Stack.stars-range-row(direction="row" align="center" justify="between")
             span.stars-range-limit 0
             span.stars-range-value(data-testid="direct-messages-stars-value") {{ t('Stars', [numberThousandSplitterForStars(String(stars))]) }}
             span.stars-range-limit.is-last {{ numberThousandSplitterForStars(String(totalStars)) }}
-          StandardRange(
+          Range(
             :model-value="starsRange.units"
             :min="0"
             :max="totalUnits"

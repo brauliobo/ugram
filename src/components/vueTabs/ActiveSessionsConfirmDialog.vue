@@ -1,8 +1,8 @@
 <script setup>
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
-import DsButton from '@/vue/common/DsButton.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({
   busy: {type: Boolean, default: false},
@@ -87,21 +87,21 @@ Teleport(v-if="open" :to="overlayRoot")
     )
       h3.active-sessions-dialog-title(:id="`${testId}-title`") {{ title }}
       p.active-sessions-dialog-description(:id="`${testId}-description`") {{ description }}
-      StandardCheckbox.active-sessions-dialog-checkbox(
+      Checkbox.active-sessions-dialog-checkbox(
         v-if="checkboxLabel"
         v-model="checked"
         :disabled="busy"
         :label="checkboxLabel"
       )
       .active-sessions-dialog-actions
-        DsButton(
+        Button(
           variant="ghost"
           size="md"
           :disabled="busy"
           :test-id="`${testId}-cancel`"
           @click="close"
         ) {{ cancelLabel }}
-        DsButton(
+        Button(
           variant="danger-solid"
           size="md"
           :disabled="busy"

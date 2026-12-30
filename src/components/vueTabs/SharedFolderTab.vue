@@ -3,8 +3,8 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import SharedFolderPeerRow from '@components/vueTabs/SharedFolderPeerRow.vue';
 import {createSharedFolderActions} from '@components/vueTabs/sharedFolderActions';
@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
       :aria-label="t('Save')"
       @click="save"
     )
-      DsIcon(name="check" size="lg")
+      Icon(name="check" size="lg")
 
   .sticker-container(ref="stickerContainer" data-testid="shared-folder-sticker" aria-hidden="true")
 
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
             :aria-label="t('CopyLink')"
             @click="copyLink"
           )
-            DsIcon(name="copy" size="lg")
+            Icon(name="copy" size="lg")
           button.btn-icon.danger(
             type="button"
             data-testid="shared-folder-delete-link"
@@ -226,20 +226,20 @@ onBeforeUnmount(() => {
             :aria-label="t('DeleteLink')"
             @click="deleteLink"
           )
-            DsIcon(name="delete" size="lg" danger)
+            Icon(name="delete" size="lg" danger)
 
   section.shared-folder-selector(data-testid="shared-folder-selector" :aria-labelledby="'shared-folder-chats-title'")
     h3.sidebar-left-section-name#shared-folder-chats-title(data-testid="shared-folder-chats-title") {{ chatsTitle }}
     p.sidebar-left-section-caption {{ t('SharedFolder.Edit.Subtitle') }}
 
-    DsStateBlock(
+    StateBlock(
       v-if="snapshot.isLoading && !snapshot.rows.length"
       kind="loading"
       :message="t('Loading')"
       test-id="shared-folder-loading"
       compact
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="snapshot.loadError && !snapshot.rows.length"
       kind="error"
       :message="t('Error.AnError')"

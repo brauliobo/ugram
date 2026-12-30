@@ -3,12 +3,12 @@ import {computed, onBeforeUnmount, ref} from 'vue';
 import accumulate from '@helpers/array/accumulate';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -40,16 +40,16 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.shipping-methods-popup(gap="md" data-testid="payment-shipping-methods-popup-content")
+PopupLayout.shipping-methods-popup(gap="md" data-testid="payment-shipping-methods-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" gap="md")
+    Stack(direction="row" align="center" gap="md")
       button.btn-icon.shipping-methods-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.shipping-methods-title {{ t('PaymentShippingMethod') }}
-  DsSection(variant="plain" :padded="false" :title="t('PaymentCheckoutShippingMethod')")
+  Section(variant="plain" :padded="false" :title="t('PaymentCheckoutShippingMethod')")
     fieldset.shipping-methods-options
       legend.visually-hidden {{ t('PaymentCheckoutShippingMethod') }}
-      StandardRadio.shipping-methods-option(
+      Radio.shipping-methods-option(
         v-for="option in options"
         :key="option.id"
         name="shipping-method"
@@ -60,7 +60,7 @@ DsPopupLayout.shipping-methods-popup(gap="md" data-testid="payment-shipping-meth
           strong {{ option.title }}
           small {{ price(option) }}
   template(#footer="")
-    DsButton.shipping-methods-done(variant="primary" :disabled="!selectedId" @click="finish") {{ t('PaymentInfo.Done') }}
+    Button.shipping-methods-done(variant="primary" :disabled="!selectedId" @click="finish") {{ t('PaymentInfo.Done') }}
 </template>
 
 <style scoped>

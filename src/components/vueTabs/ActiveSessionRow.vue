@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {formatDateAccordingToTodayNew} from '@helpers/date';
-import DsRow from '@/vue/common/DsRow.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -52,7 +52,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsRow.session-row(
+Row.session-row(
   :clickable="Boolean(row.interactive)"
   :disabled="Boolean(row.disabled)"
   :test-id="rowTestId()"

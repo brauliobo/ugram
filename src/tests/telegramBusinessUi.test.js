@@ -73,7 +73,7 @@ async function setSelectValue(el, value) {
   await nextTick();
   const option = document.body.querySelector(`.standard-select-menu [data-value="${String(value)}"]`);
   if(!option) {
-    throw new Error(`StandardSelect option not found for value: ${value}`);
+    throw new Error(`Select option not found for value: ${value}`);
   }
   option.click();
   await nextTick();

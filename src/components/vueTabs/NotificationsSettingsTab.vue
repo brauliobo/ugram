@@ -7,7 +7,7 @@ import {toastNew} from '@components/toast';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
 import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
 const props = defineProps({
     tab: {type: Object, required: true}
@@ -417,7 +417,7 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
             .row-title-row.row-row
               .row-title {{ t('ReactionsNotifyFrom') }}
               .row-title.row-title-right
-                StandardSelect(
+                Select(
                   select-test-id="notifications-reactions-messages-from"
                   :model-value="reactionsMessages"
                   :options="reactionSourceOptions"
@@ -438,7 +438,7 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
             .row-title-row.row-row
               .row-title {{ t('ReactionsNotifyFrom') }}
               .row-title.row-title-right
-                StandardSelect(
+                Select(
                   select-test-id="notifications-reactions-stories-from"
                   :model-value="reactionsStories"
                   :options="reactionSourceOptions"

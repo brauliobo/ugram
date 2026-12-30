@@ -6,9 +6,9 @@ import PopupPremium from '@components/popups/premium';
 import rootScope from '@lib/rootScope';
 import {filterAndSortSpellcheckLanguages, rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
 
 const settingsAdapter = createAppSettingsAdapter();
@@ -169,7 +169,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(:title="t('TranslateMessages')")
+          SectionHeader(:title="t('TranslateMessages')")
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title {{ t('ShowTranslateButton') }}
@@ -186,7 +186,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
                   input.checkbox-field-input(type="checkbox" data-testid="language-show-translate-chat" :checked="settings.translations.enabled" :disabled="!premium" :aria-label="t('ShowTranslateChatButton')" @change="setTranslationSetting('enabled', getChecked($event))")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-          DsRow(
+          Row(
             v-if="settings.translations.enabled"
             clickable
             single-line
@@ -202,7 +202,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(title="Spell Checker")
+          SectionHeader(title="Spell Checker")
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title Enable Spell Checker
@@ -213,7 +213,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
                     .checkbox-toggle-circle
           .spellcheck-dictionaries(v-if="spellcheckAvailableLanguages.length > 0" data-testid="language-spellcheck-dictionaries")
             .spellcheck-dictionaries-search
-              StandardSearchInput(
+              SearchInput(
                 v-model="spellcheckSearchQuery"
                 input-test-id="language-spellcheck-search"
                 :placeholder="t('Search')"
@@ -250,7 +250,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
       .sidebar-left-section
         .sidebar-left-section-content
           .language-search
-            StandardSearchInput(
+            SearchInput(
               v-model="searchQuery"
               input-test-id="language-search"
               :placeholder="t('Search')"

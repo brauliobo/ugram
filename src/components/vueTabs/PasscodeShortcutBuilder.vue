@@ -1,7 +1,7 @@
 <script setup>
 import {IS_APPLE} from '@environment/userAgent';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {shortcutKeys, toggleShortcutKey} from '@components/vueTabs/passcodeLockModel';
 
 const props = defineProps({
@@ -17,7 +17,7 @@ function keyAriaLabel(key) {
 </script>
 
 <template lang="pug">
-DsStack.shortcut-builder(direction="row" gap="md" align="center")
+Stack.shortcut-builder(direction="row" gap="md" align="center")
   .shortcut-builder-keys
     button.shortcut-key-button(
       v-for="(key, index) in shortcutKeys"
@@ -29,7 +29,7 @@ DsStack.shortcut-builder(direction="row" gap="md" align="center")
       :class="{'is-first': index === 0, 'is-last': index === shortcutKeys.length - 1, 'is-selected': props.value.includes(key)}"
       @click="emit('change', toggleShortcutKey(props.value, key))"
     )
-      DsIcon(v-if="key === 'Meta'" :name="IS_APPLE ? 'mac_command_key' : 'win_key'" size="lg")
+      Icon(v-if="key === 'Meta'" :name="IS_APPLE ? 'mac_command_key' : 'win_key'" size="lg")
       span(v-else) {{ key }}
   span.shortcut-plus-icon +
   .shortcut-target-key {{ targetKey }}

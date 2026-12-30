@@ -1,8 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-zoom-out"
           @click="zoomOut"
         )
-          DsIcon(name="zoomout")
+          Icon(name="zoomout")
         button.profile-detail-viewer-action.profile-detail-viewer-action-label(
           v-if="snapshot.kind === 'avatar' && snapshot.isZoomed"
           type="button"
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-zoom-in"
           @click="zoomIn"
         )
-          DsIcon(name="zoomin")
+          Icon(name="zoomin")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar'"
           type="button"
@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-rotate"
           @click="rotatePhoto"
         )
-          DsIcon(name="rotate_right")
+          Icon(name="rotate_right")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canSetAsMain"
           type="button"
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-set-main"
           @click="setAsMainPhoto"
         )
-          DsIcon(name="checkround")
+          Icon(name="checkround")
         button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canDownload"
           type="button"
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-download"
           @click="downloadPhoto"
         )
-          DsIcon(name="download")
+          Icon(name="download")
         button.profile-detail-viewer-action.profile-detail-viewer-action-danger(
           v-if="snapshot.kind === 'avatar' && snapshot.canDelete"
           type="button"
@@ -284,14 +284,14 @@ onBeforeUnmount(() => {
           data-testid="profile-detail-viewer-delete"
           @click="deletePhoto"
         )
-          DsIcon(name="delete")
+          Icon(name="delete")
         button.profile-detail-viewer-close(
           type="button"
           :aria-label="t('Close')"
           data-testid="profile-detail-viewer-close"
           @click="close"
         )
-          DsIcon(name="close")
+          Icon(name="close")
     main.profile-detail-viewer-stage
       button.profile-detail-viewer-nav.profile-detail-viewer-nav-previous(
         v-if="snapshot.kind === 'avatar'"
@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasPrevious"
         @click="previous"
       )
-        DsIcon(name="previous")
+        Icon(name="previous")
       article.profile-detail-viewer-card(v-if="snapshot.kind === 'avatar'" data-testid="profile-avatar-viewer")
         .profile-detail-viewer-media(
           :class="{'is-zoomed': snapshot.isZoomed}"
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
             :style="snapshot.mediaTransformStyle"
             decoding="async"
           )
-          DsStateBlock.profile-detail-viewer-error(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
+          StateBlock.profile-detail-viewer-error(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
         footer.profile-detail-viewer-caption
           strong {{ snapshot.avatarLabel }}
           .profile-detail-viewer-caption-meta
@@ -378,8 +378,8 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasNext"
         @click="next"
       )
-        DsIcon(name="next")
-    DsStateBlock.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'" kind="error" compact :message="t('Error.AnError')")
+        Icon(name="next")
+    StateBlock.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'" kind="error" compact :message="t('Error.AnError')")
 </template>
 
 <style scoped lang="scss">

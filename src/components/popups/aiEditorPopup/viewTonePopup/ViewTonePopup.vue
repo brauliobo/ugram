@@ -5,13 +5,13 @@ import CreatorLink from '@components/popups/aiEditorPopup/CreatorLink.vue';
 import CustomEmoji from '@components/popups/aiEditorPopup/CustomEmoji.vue';
 import RichTextHost from '@components/popups/aiEditorPopup/RichTextHost.vue';
 import {confirmDeleteTone, showToneError} from '@components/popups/aiEditorPopup/controller';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -77,22 +77,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout")
+PopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout")
   template(#header="")
     header.ai-tone-popup-header
       button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
   main.ai-tone-popup-body
-    DsStack.ai-tone-emoji-header(v-if="docId" direction="row" align="center" justify="center")
+    Stack.ai-tone-emoji-header(v-if="docId" direction="row" align="center" justify="center")
       .ai-tone-view-emoji
         CustomEmoji(:controller="controller" :doc-id="docId" :size="64" @fail="docId = undefined")
     h2.view-tone-title(:id="titleId") {{ tone.title }}
     p.view-tone-description {{ t('AiEditor.ViewStyle.Description') }}
 
-    DsSection.view-tone-comparison(variant="card" :padded="false" data-testid="view-tone-comparison")
-      DsSectionHeader(variant="muted" :title="t('AiEditor.ViewStyle.Before')")
+    Section.view-tone-comparison(variant="card" :padded="false" data-testid="view-tone-comparison")
+      SectionHeader(variant="muted" :title="t('AiEditor.ViewStyle.Before')")
         template(#trailing="")
-          DsButton(
+          Button(
             v-if="canRequestExample"
             variant="ghost"
             size="sm"
@@ -104,11 +104,11 @@ DsPopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout"
       template(v-if="snapshot.exampleStatus === 'ready'")
         .view-tone-comparison-content
           RichTextHost(:controller="controller" :text="snapshot.example.from")
-        DsSectionHeader(variant="muted" divider :title="t('AiEditor.ViewStyle.After')")
+        SectionHeader(variant="muted" divider :title="t('AiEditor.ViewStyle.After')")
         .view-tone-comparison-content
           RichTextHost(:controller="controller" :text="snapshot.example.to")
-      DsStateBlock(v-else-if="snapshot.exampleStatus === 'loading'" kind="loading" compact :message="t('Loading')")
-      DsStateBlock(
+      StateBlock(v-else-if="snapshot.exampleStatus === 'loading'" kind="loading" compact :message="t('Loading')")
+      StateBlock(
         v-else=""
         kind="error"
         compact
@@ -122,14 +122,14 @@ DsPopupLayout.ai-tone-popup-layout(gap="md" data-testid="view-tone-popup-layout"
       CreatorLink(:controller="controller" :peer-id="tone.author_id.toPeerId()" @open="controller.hide()")
     p.view-tone-note(v-else-if="isCreator && tone.installs_count") {{ t('AiEditor.ViewStyle.InstallsCountCreatedByYou', [tone.installs_count.toString()]) }}
     p.view-tone-note(v-if="!hasFooterButton" data-testid="view-tone-limit") {{ t('AiEditor.ViewStyle.MaxSavedTones') }}
-    DsStateBlock(
+    StateBlock(
       v-if="snapshot.error"
       kind="error"
       compact
       :message="t(isCreator || popupProps.isSaved ? 'AiEditor.StyleRemoveError' : 'AiEditor.StyleAddError')"
     )
   template(#footer="")
-    DsButton.view-tone-submit(
+    Button.view-tone-submit(
       v-if="hasFooterButton"
       :variant="isCreator || popupProps.isSaved ? 'danger-solid' : 'primary'"
       size="lg"

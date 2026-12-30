@@ -4,10 +4,10 @@ import {getIconContent} from '@components/icon';
 import radioStyles from '@components/staticRadio.module.scss';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getPlatformProxy} from '@/ugram/platform';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const PROXY_TYPE_OPTIONS = [
   {value: 'socks5', label: 'SOCKS5'},
@@ -340,7 +340,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
                     .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content Route Ugram connections through your selected SOCKS5 or HTTP proxy server.
 
-  DsStateBlock(
+  StateBlock(
     v-if="errorMessage"
     kind="error"
     :message="errorMessage"
@@ -352,7 +352,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsSectionHeader(title="Connections")
+          SectionHeader(title="Connections")
             template(#trailing)
               button.proxy-action-btn.proxy-action-primary(
                 type="button"
@@ -363,14 +363,14 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
                 span.tgico(aria-hidden="true") {{ getIconContent('add') }}
                 span Add Proxy
 
-          DsStateBlock(
+          StateBlock(
             v-if="loading"
             kind="loading"
             :message="t('Loading')"
             test-id="proxy-loading"
             compact
           )
-          DsStateBlock(
+          StateBlock(
             v-else-if="!proxies.length"
             kind="empty"
             message="No proxy servers configured yet. Add a SOCKS5 or HTTP proxy to get started."
@@ -430,11 +430,11 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
       .sidebar-left-section
         .sidebar-left-section-content
           form.proxy-editor-form(data-testid="proxy-editor-form" @submit.prevent="saveForm")
-            DsSectionHeader(:title="editorTitle")
+            SectionHeader(:title="editorTitle")
 
             .proxy-field
               label.proxy-field-label(for="proxy-form-type") Connection Type
-              StandardSelect(
+              Select(
                 id="proxy-form-type"
                 select-test-id="proxy-form-type"
                 aria-label="Connection Type"
@@ -445,14 +445,14 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
               )
 
             .proxy-field-grid
-              DsTextField(
+              TextField(
                 input-id="proxy-form-host"
                 input-test-id="proxy-form-host"
                 label="Server"
                 placeholder="127.0.0.1"
                 v-model="draftHost"
               )
-              DsTextField(
+              TextField(
                 input-id="proxy-form-port"
                 input-test-id="proxy-form-port"
                 label="Port"
@@ -463,7 +463,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
                 v-model="draftPort"
               )
 
-            DsTextField(
+            TextField(
               input-id="proxy-form-username"
               input-test-id="proxy-form-username"
               :label="`${t('Username')} (optional)`"
@@ -471,7 +471,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
               v-model="draftUsername"
             )
 
-            DsTextField(
+            TextField(
               input-id="proxy-form-password"
               input-test-id="proxy-form-password"
               label="Password (optional)"
@@ -480,7 +480,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
               v-model="draftPassword"
             )
 
-            DsStateBlock(
+            StateBlock(
               v-if="formError"
               kind="error"
               :message="formError"

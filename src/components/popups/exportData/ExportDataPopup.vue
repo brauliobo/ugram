@@ -6,10 +6,10 @@ import {
   createExportDataState,
   MEDIA_MAX_SIZE_PRESETS_MB
 } from '@components/popups/exportData/exportDataController';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
 
 const props = defineProps({
   scope: {type: String, default: undefined},
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .export-data-popup(data-testid="export-data-popup")
   .export-data-section
-    DsSectionHeader.export-data-section-header(title="Scope" variant="muted")
+    SectionHeader.export-data-section-header(title="Scope" variant="muted")
     .export-data-scope-summary(data-testid="export-data-scope-summary") {{ scopeSummary }}
     .export-data-segmented(v-if="hasSinglePeer")
       button.export-data-chip(
@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
       ) Full Account
 
   .export-data-section
-    DsSectionHeader.export-data-section-header(title="Format" variant="muted")
+    SectionHeader.export-data-section-header(title="Format" variant="muted")
     .export-data-segmented
       button.export-data-chip(
         type="button"
@@ -175,10 +175,10 @@ onBeforeUnmount(() => {
       ) Human-readable HTML
 
   .export-data-section
-    DsSectionHeader.export-data-section-header(title="Date Range" variant="muted")
+    SectionHeader.export-data-section-header(title="Date Range" variant="muted")
     .export-data-dates
       .export-data-date-field
-        StandardDateTimeInput(
+        DateTimeInput(
           type="date"
           label="From"
           input-test-id="export-date-from"
@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
           @change="onFromDateChange"
         )
       .export-data-date-field
-        StandardDateTimeInput(
+        DateTimeInput(
           type="date"
           label="To"
           input-test-id="export-date-to"
@@ -197,9 +197,9 @@ onBeforeUnmount(() => {
         )
 
   .export-data-section(v-if="state.scope === 'account'")
-    DsSectionHeader.export-data-section-header(title="Account Data" variant="muted")
+    SectionHeader.export-data-section-header(title="Account Data" variant="muted")
     .export-data-checklist
-      StandardCheckbox.export-data-check(
+      Checkbox.export-data-check(
         v-for="item in ACCOUNT_ITEMS"
         :key="item.key"
         :input-test-id="'export-account-' + item.key"
@@ -210,8 +210,8 @@ onBeforeUnmount(() => {
       )
 
   .export-data-section
-    DsSectionHeader.export-data-section-header(:title="state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata'" variant="muted")
-    StandardCheckbox.export-data-check(
+    SectionHeader.export-data-section-header(:title="state.includeMediaFiles ? 'Include Media Files' : 'Include Media Metadata'" variant="muted")
+    Checkbox.export-data-check(
       input-test-id="export-media-include-files"
       :checked="state.includeMediaFiles"
       :disabled="isRunning"
@@ -231,7 +231,7 @@ onBeforeUnmount(() => {
           @click="controller.setMediaMaxSizeMb(limitMb)"
         ) {{ limitMb }} MB
     .export-data-checklist
-      StandardCheckbox.export-data-check(
+      Checkbox.export-data-check(
         v-for="item in MEDIA_ITEMS"
         :key="item.key"
         :input-test-id="'export-media-' + item.key"
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
       .export-data-progress-bar(:style="{width: state.progress.percent + '%'}")
     .export-data-progress-label {{ progressLabel }}
 
-  DsStateBlock(v-if="state.error" kind="error" compact :message="state.error" test-id="export-data-error")
+  StateBlock(v-if="state.error" kind="error" compact :message="state.error" test-id="export-data-error")
 
   .export-data-actions
     button.btn-primary.btn-transparent(

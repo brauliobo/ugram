@@ -2,11 +2,11 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {STORY_PRIVACY_OPTIONS} from '@components/stories/storyPrivacy';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -47,12 +47,12 @@ onBeforeUnmount(() => i18n.dispose?.());
 div.story-editor-popup(data-testid="story-editor-popup")
   header.story-editor-header
     button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      DsIcon(name="close")
+      Icon(name="close")
     h2 {{ t('Story') }}
   form.story-editor-form(@submit.prevent="save")
     label.story-editor-field
       span.story-editor-label {{ t('DescriptionPlaceholder') }}
-      StandardTextarea(
+      Textarea(
         v-model="caption"
         :maxlength="2048"
         :rows="5"
@@ -63,7 +63,7 @@ div.story-editor-popup(data-testid="story-editor-popup")
       span.story-editor-counter {{ caption.length }} / 2048
     fieldset.story-editor-privacy
       legend.story-editor-label {{ t('PrivacyTitle') }}
-      StandardRadio.story-editor-option(
+      Radio.story-editor-option(
         v-for="option in STORY_PRIVACY_OPTIONS"
         :key="option.value"
         name="story-privacy"
@@ -71,10 +71,10 @@ div.story-editor-popup(data-testid="story-editor-popup")
         v-model="privacyType"
         :label="t(option.label)"
       )
-    DsStateBlock(v-if="error" kind="error" compact :message="error")
+    StateBlock(v-if="error" kind="error" compact :message="error")
     footer.story-editor-footer
-      DsButton(variant="secondary" :disabled="saving" @click="props.controller.requestClose()") {{ t('Cancel') }}
-      DsButton(type="submit" variant="primary" :disabled="!canSave" test-id="story-editor-save") {{ t(saving ? 'Loading' : 'Save') }}
+      Button(variant="secondary" :disabled="saving" @click="props.controller.requestClose()") {{ t('Cancel') }}
+      Button(type="submit" variant="primary" :disabled="!canSave" test-id="story-editor-save") {{ t(saving ? 'Loading' : 'Save') }}
 </template>
 
 <style scoped>

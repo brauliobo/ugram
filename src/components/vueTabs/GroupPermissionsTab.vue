@@ -3,11 +3,11 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} 
 import ButtonIcon from '@components/buttonIcon';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 import GroupPermissionsExceptionRow from '@components/vueTabs/GroupPermissionsExceptionRow.vue';
 import GroupPermissionsRange from '@components/vueTabs/GroupPermissionsRange.vue';
 import {
@@ -197,21 +197,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.group-permissions-tab(
+Stack.group-permissions-tab(
   gap="sm"
   data-testid="group-permissions-tab"
   :data-ready="snapshot.isReady ? 'true' : 'false'"
   :data-chat-id="snapshot.chatId"
   :aria-busy="snapshot.isLoading || snapshot.isSaving"
 )
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isLoading && !snapshot.isReady"
     kind="loading"
     :message="t('Loading')"
     test-id="group-permissions-loading"
     compact
   )
-  DsStateBlock(
+  StateBlock(
     v-else-if="!snapshot.isReady"
     kind="error"
     :message="errorMessage"
@@ -223,7 +223,7 @@ DsStack.group-permissions-tab(
   )
 
   template(v-else="")
-    DsSection(
+    Section(
       :title="t('ChannelPermissionsHeader')"
       variant="card"
       gap="xs"
@@ -258,7 +258,7 @@ DsStack.group-permissions-tab(
                 .checkbox-toggle-circle
 
     template(v-if="snapshot.isChannel")
-      DsSection(
+      Section(
         variant="card"
         :caption="t('PaidMessages.ChargeForGroupMessagesDescription')"
         data-testid="group-permissions-paid"
@@ -277,7 +277,7 @@ DsStack.group-permissions-tab(
               )
               .checkbox-toggle
                 .checkbox-toggle-circle
-      DsSection.overflow-hidden(
+      Section.overflow-hidden(
         v-if="paidEnabled"
         :title="t('PaidMessages.SetPrice')"
         :caption="paidDescription"
@@ -285,12 +285,12 @@ DsStack.group-permissions-tab(
         gap="md"
         data-testid="group-permissions-paid-price"
       )
-        DsStack.group-permissions-paid-price(gap="sm")
-          DsStack.group-permissions-paid-price-row(direction="row" align="center" justify="between")
+        Stack.group-permissions-paid-price(gap="sm")
+          Stack.group-permissions-paid-price-row(direction="row" align="center" justify="between")
             span.group-permissions-paid-limit 1
             span.group-permissions-paid-value {{ t('Stars', [numberThousandSplitterForStars(paidStars)]) }}
             span.group-permissions-paid-limit.is-last {{ numberThousandSplitterForStars(10000) }}
-          StandardRange(
+          Range(
             :model-value="paidRange.units"
             :min="1"
             :max="totalUnits"
@@ -300,7 +300,7 @@ DsStack.group-permissions-tab(
             @input="setPaidUnits"
           )
 
-    DsSection(
+    Section(
       :title="t('Slowmode')"
       :caption="slowModeCaption"
       variant="card"
@@ -316,7 +316,7 @@ DsStack.group-permissions-tab(
         @update:model-value="controller.setSlowModeSeconds"
       )
 
-    DsSection.overflow-hidden(
+    Section.overflow-hidden(
       v-if="snapshot.showBoosters"
       :caption="t(snapshot.boostersUnrestrict ? 'DoNotRestrictBoostersCaptionOn' : 'DoNotRestrictBoostersCaption')"
       variant="card"
@@ -347,7 +347,7 @@ DsStack.group-permissions-tab(
         @update:model-value="controller.setBoostersUnrestrict"
       )
 
-    DsSection(
+    Section(
       v-if="snapshot.showConversion"
       :title="t('BroadcastGroup')"
       :caption="t('BroadcastGroupConvertInfo')"
@@ -355,20 +355,20 @@ DsStack.group-permissions-tab(
       gap="xs"
       data-testid="group-permissions-conversion"
     )
-      DsRow(
+      Row(
         clickable
         :title="t('BroadcastGroupConvert')"
         test-id="group-permissions-convert"
         @click="actions.convertToGigagroup(snapshot.chatId)"
       )
 
-    DsSection(
+    Section(
       :title="t('PrivacyExceptions')"
       variant="card"
       gap="xs"
       data-testid="group-permissions-exceptions"
     )
-      DsRow(
+      Row(
         clickable
         icon="adduser"
         :title="t('ChannelAddException')"
@@ -384,14 +384,14 @@ DsStack.group-permissions-tab(
           :middleware="tab.middleware"
           @activate="controller.openException"
         )
-      DsStateBlock(
+      StateBlock(
         v-if="snapshot.exceptionsLoading"
         kind="loading"
         :message="t('Loading')"
         test-id="group-permissions-exceptions-loading"
         compact
       )
-      DsStateBlock(
+      StateBlock(
         v-else-if="snapshot.exceptionsError"
         kind="error"
         :action-label="t('Retry')"
@@ -399,7 +399,7 @@ DsStack.group-permissions-tab(
         compact
         @action="controller.loadMoreExceptions()"
       )
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isReady && snapshot.error"
     kind="error"
     :message="errorMessage"

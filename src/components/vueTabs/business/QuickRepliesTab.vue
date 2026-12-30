@@ -13,14 +13,14 @@ import {
   normalizeShortcutName,
   reorderShortcutIds
 } from '@components/vueTabs/business/businessModel';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -218,9 +218,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
-  DsSection(title="New Quick Reply" variant="card" gap="md" data-testid="quick-replies-create-section")
-    DsTextField(
+Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
+  Section(title="New Quick Reply" variant="card" gap="md" data-testid="quick-replies-create-section")
+    TextField(
       input-id="quick-reply-shortcut"
       input-test-id="quick-reply-new-shortcut"
       label="Shortcut"
@@ -229,7 +229,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       :spellcheck="false"
       v-model="newShortcut"
     )
-    StandardTextarea(
+    Textarea(
       input-id="quick-reply-message"
       input-test-id="quick-reply-new-message"
       :label="t('Message')"
@@ -239,15 +239,15 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       variant="plain"
       @update:model-value="newMessage = $event"
     )
-    DsStateBlock(
+    StateBlock(
       v-if="errorText"
       kind="error"
       :message="errorText"
       test-id="quick-replies-error"
       compact
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         icon="plus"
@@ -256,13 +256,13 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
         @click="createShortcut"
       ) {{ t('Create') }}
 
-  DsSection(
+  Section(
     :title="`Saved Shortcuts (${replies.length})`"
     variant="card"
     gap="md"
     data-testid="quick-replies-list-section"
   )
-    StandardSearchInput(
+    SearchInput(
       :model-value="searchQuery"
       :placeholder="t('SearchPlaceholder')"
       :aria-label="t('Search')"
@@ -270,14 +270,14 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       @update:model-value="searchQuery = $event"
     )
 
-    DsStateBlock(
+    StateBlock(
       v-if="loading && !replies.length"
       kind="loading"
       :message="t('Loading')"
       test-id="quick-replies-loading"
       compact
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="!filteredReplies.length"
       kind="empty"
       :message="t('SearchEmptyViewTitle')"
@@ -285,7 +285,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       compact
     )
 
-    DsSection.business-item-card(
+    Section.business-item-card(
       v-for="(reply, index) in filteredReplies"
       :key="reply.shortcut_id"
       variant="subtle"
@@ -293,32 +293,32 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
       :data-testid="'quick-reply-item-' + reply.shortcut_id"
     )
       template(v-if="editingShortcutId === reply.shortcut_id")
-        DsStack(direction="row" gap="sm" align="center")
-          DsTextField(
+        Stack(direction="row" gap="sm" align="center")
+          TextField(
             :input-test-id="'quick-reply-edit-input-' + reply.shortcut_id"
             aria-label="Shortcut"
             v-model="editingShortcutName"
           )
-          DsButton(
+          Button(
             variant="primary"
             size="sm"
             :disabled="busy"
             :test-id="'quick-reply-edit-save-' + reply.shortcut_id"
             @click="saveEdit(reply)"
           ) {{ t('Save') }}
-          DsButton(
+          Button(
             variant="secondary"
             size="sm"
             @click="cancelEdit"
           ) {{ t('Cancel') }}
       template(v-else)
-        DsStack(direction="row" gap="sm" align="start" justify="between")
-          DsStack.business-item-meta(gap="xs")
+        Stack(direction="row" gap="sm" align="start" justify="between")
+          Stack.business-item-meta(gap="xs")
             .business-item-code /{{ reply.shortcut }}
             .business-item-subtitle {{ previewText(reply) }}
-          DsBadge(tone="accent" compact :text="reply.count || 1")
-        DsStack(direction="row" gap="sm" align="center" wrap)
-          DsButton(
+          Badge(tone="accent" compact :text="reply.count || 1")
+        Stack(direction="row" gap="sm" align="center" wrap)
+          Button(
             variant="secondary"
             size="sm"
             icon="up"
@@ -327,7 +327,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             aria-label="Move up"
             @click="moveShortcut(index, -1)"
           )
-          DsButton(
+          Button(
             variant="secondary"
             size="sm"
             icon="down"
@@ -336,7 +336,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             aria-label="Move down"
             @click="moveShortcut(index, 1)"
           )
-          DsButton(
+          Button(
             variant="secondary"
             size="sm"
             icon="edit"
@@ -344,7 +344,7 @@ DsStack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             :test-id="'quick-reply-edit-' + reply.shortcut_id"
             @click="startEdit(reply)"
           ) {{ t('Edit') }}
-          DsButton(
+          Button(
             variant="danger"
             size="sm"
             icon="delete"

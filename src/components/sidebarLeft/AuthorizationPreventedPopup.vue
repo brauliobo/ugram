@@ -2,10 +2,10 @@
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {formatAuthorizationOrigin} from '@components/sidebarLeft/newAuthorizationController';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   authorization: {type: Object, required: true},
@@ -41,20 +41,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.auth-prevented(
+PopupLayout.auth-prevented(
   :scrollable="false"
   centered
   gap="lg"
   data-testid="authorization-prevented-popup-content"
 )
   template(#header)
-    DsStack.auth-prevented__header(direction="column" align="center" gap="xs")
+    Stack.auth-prevented__header(direction="column" align="center" gap="xs")
       .auth-prevented__sticker(aria-hidden="true") ✋
       h2.auth-prevented__title(:id="`${controller.getSnapshot().testId}-title`") {{ i18n.t('UnconfirmedAuthDeniedTitle', [1]) }}
       p.auth-prevented__subtitle {{ i18n.t('UnconfirmedAuthDeniedMessageSingle', [formatAuthorizationOrigin(authorization)]) }}
-  DsSection.auth-prevented__warning(variant="subtle" :padded="true") {{ i18n.t('UnconfirmedAuthDeniedWarning') }}
+  Section.auth-prevented__warning(variant="subtle" :padded="true") {{ i18n.t('UnconfirmedAuthDeniedWarning') }}
   template(#footer)
-    DsButton.auth-prevented__close(
+    Button.auth-prevented__close(
       variant="primary"
       :disabled="!ready"
       test-id="authorization-prevented-close"

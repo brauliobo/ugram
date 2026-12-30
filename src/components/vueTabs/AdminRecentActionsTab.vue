@@ -1,13 +1,13 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLogEntry.vue';
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 Teleport(:to="props.tab.header")
-  DsStack.admin-recent-actions-header-actions(direction="row" gap="none" align="center" role="toolbar" :aria-label="t('RecentActions')")
+  Stack.admin-recent-actions-header-actions(direction="row" gap="none" align="center" role="toolbar" :aria-label="t('RecentActions')")
     button.btn-icon(
       v-if="snapshot.logs.length"
       type="button"
@@ -173,7 +173,7 @@ Teleport(:to="props.tab.header")
       :aria-pressed="snapshot.areAllExpanded"
       @click="onToggleAll"
     )
-      DsIcon.tgico-plus(name="plus" size="lg")
+      Icon.tgico-plus(name="plus" size="lg")
     button.btn-icon(
       v-if="snapshot.logs.length || snapshot.committedFilters"
       type="button"
@@ -182,22 +182,22 @@ Teleport(:to="props.tab.header")
       :aria-expanded="snapshot.filtersOpen"
       @click="toggleFilters"
     )
-      DsIcon.tgico-filter(name="filter" size="lg")
+      Icon.tgico-filter(name="filter" size="lg")
     button.btn-icon(
       type="button"
       data-testid="admin-recent-actions-view-chat"
       :aria-label="t('ViewInChat')"
       @click="navigation.viewChat(payload)"
     )
-      DsIcon.tgico-message(name="message" size="lg")
+      Icon.tgico-message(name="message" size="lg")
 .admin-recent-actions-tab(
   data-testid="admin-recent-actions-tab"
   :data-ready="snapshot.isReady ? 'true' : 'false'"
   :aria-busy="snapshot.isLoading ? 'true' : 'false'"
 )
-  DsStack.admin-recent-actions-list(gap="sm" data-testid="admin-recent-actions-list")
+  Stack.admin-recent-actions-list(gap="sm" data-testid="admin-recent-actions-list")
     .admin-empty-overlay(v-if="snapshot.isReady && !snapshot.logs.length" data-testid="admin-recent-actions-empty")
-      DsStateBlock.admin-empty-card(
+      StateBlock.admin-empty-card(
         kind="empty"
         icon="clipboard"
         :title="t(snapshot.committedFilters ? 'AdminRecentActionsPlaceholder.WithFilterTitle' : 'AdminRecentActionsPlaceholder.Title')"
@@ -221,9 +221,9 @@ Teleport(:to="props.tab.header")
       .admin-filter-backdrop
         .admin-filter-backdrop-fill
         .admin-filter-backdrop-extension
-      DsStack.admin-filter-card(gap="sm" data-testid="admin-recent-actions-filters")
+      Stack.admin-filter-card(gap="sm" data-testid="admin-recent-actions-filters")
         form.admin-filter-search(@submit.prevent="onApplyFilters")
-          StandardSearchInput(
+          SearchInput(
             :model-value="snapshot.draft.search"
             :placeholder="t('Search')"
             :aria-label="t('Search')"
@@ -231,11 +231,11 @@ Teleport(:to="props.tab.header")
             @update:model-value="onSearchInput"
           )
         .admin-recent-actions-filter-scroll
-          DsSectionHeader(variant="muted" :title="t('AdminRecentActionsFilters.ByType')")
+          SectionHeader(variant="muted" :title="t('AdminRecentActionsFilters.ByType')")
           div(v-for="group in filterGroups" :key="group.i18nKey")
             .admin-filter-row(@click="onFilterGroupToggle(group.i18nKey)")
               .admin-filter-checkbox-wrapper
-                StandardCheckbox.admin-filter-checkbox(
+                Checkbox.admin-filter-checkbox(
                   :checked="selectedCount(group) === group.items.length"
                   :indeterminate="selectedCount(group) > 0 && selectedCount(group) < group.items.length"
                   :aria-label="t(group.i18nKey)"
@@ -246,14 +246,14 @@ Teleport(:to="props.tab.header")
               .admin-filter-separator
               .admin-filter-label
                 span {{ t(group.i18nKey) }}
-                DsStack.admin-recent-actions-filter-count(direction="row" gap="xs" align="center")
+                Stack.admin-recent-actions-filter-count(direction="row" gap="xs" align="center")
                   span {{ selectedCount(group) + '/' + group.items.length }}
-                  DsIcon.admin-filter-arrow(name="arrowhead" size="sm" :class="{'is-toggled': expandedFilterGroups[group.i18nKey]}")
+                  Icon.admin-filter-arrow(name="arrowhead" size="sm" :class="{'is-toggled': expandedFilterGroups[group.i18nKey]}")
             .admin-filter-expanded(v-if="expandedFilterGroups[group.i18nKey]")
               .admin-filter-row(v-for="item in group.items" :key="item.pFlag" @click="controller.toggleFlag(item.pFlag)")
                 .admin-filter-offset
                 .admin-filter-checkbox-wrapper
-                  StandardCheckbox.admin-filter-checkbox(
+                  Checkbox.admin-filter-checkbox(
                     :checked="isFlagSelected(item.pFlag)"
                     :aria-label="t(item.i18nKey)"
                     :stop-propagation="true"
@@ -261,8 +261,8 @@ Teleport(:to="props.tab.header")
                   )
                 .admin-filter-label {{ t(item.i18nKey) }}
 
-          DsSectionHeader(variant="muted" divider :title="t('AdminRecentActionsFilters.ByAdmin')")
-          DsStateBlock(
+          SectionHeader(variant="muted" divider :title="t('AdminRecentActionsFilters.ByAdmin')")
+          StateBlock(
             v-if="snapshot.isFiltersLoading"
             kind="loading"
             compact
@@ -272,7 +272,7 @@ Teleport(:to="props.tab.header")
           template(v-else-if="snapshot.admins.length")
             .admin-filter-row(data-testid="admin-recent-actions-all-admins" @click="controller.toggleAllAdmins()")
               .admin-filter-checkbox-wrapper
-                StandardCheckbox.admin-filter-checkbox(
+                Checkbox.admin-filter-checkbox(
                   :checked="isAllAdminsSelected()"
                   :aria-label="t('AdminRecentActionsFilters.ShowAllAdminActions')"
                   :stop-propagation="true"
@@ -289,7 +289,7 @@ Teleport(:to="props.tab.header")
             )
               .admin-filter-offset
               .admin-filter-checkbox-wrapper
-                StandardCheckbox.admin-filter-checkbox(
+                Checkbox.admin-filter-checkbox(
                   :checked="isAdminSelected(admin)"
                   :aria-labelledby="'admin-recent-actions-admin-label-' + peerKey(admin)"
                   :stop-propagation="true"
@@ -303,20 +303,20 @@ Teleport(:to="props.tab.header")
                   :presentation="presentation"
                   :size="32"
                 )
-          DsSectionHeader(
+          SectionHeader(
             v-if="snapshot.adminCount > snapshot.admins.length"
             variant="muted"
             :title="t('AdminRecentActionsFilters.NotShowingAdmins', [String(snapshot.adminCount - snapshot.admins.length)])"
           )
 
-        DsStack.admin-filter-footer(direction="row" gap="sm" justify="end")
-          DsButton(
+        Stack.admin-filter-footer(direction="row" gap="sm" justify="end")
+          Button(
             variant="secondary"
             size="sm"
             test-id="admin-recent-actions-reset"
             @click="onResetFilters"
           ) {{ t('AdminRecentActionsFilters.ResetFilters') }}
-          DsButton(
+          Button(
             variant="primary"
             size="sm"
             test-id="admin-recent-actions-apply"

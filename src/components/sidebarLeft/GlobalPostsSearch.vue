@@ -3,9 +3,9 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {STARS_CURRENCY} from '@appManagers/constants';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({controller: {type: Object, required: true}});
 const lifecycle = createAdapterLifecycle();
@@ -56,41 +56,41 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .global-posts-search(data-testid="global-posts-search")
   .global-posts-results(ref="resultsHost" v-show="state.results.length")
-  DsStateBlock.global-posts-loading(v-if="state.loading && !state.results.length" kind="loading" :aria-label="t('Loading')")
+  StateBlock.global-posts-loading(v-if="state.loading && !state.results.length" kind="loading" :aria-label="t('Loading')")
     .preloader
-  DsStateBlock.global-posts-placeholder(
+  StateBlock.global-posts-placeholder(
     v-else-if="!state.results.length && state.placeholder"
     kind="empty"
     :title="t(titleKey)"
     :message="description"
   )
-    DsButton.global-posts-button(
+    Button.global-posts-button(
       v-if="buttonMode === 'premium'"
       variant="primary"
       @click="controller.openPremium"
     ) {{ t('PostsSearch.SubscribeToPremium') }}
-    DsButton.global-posts-button.is-paid-search(
+    Button.global-posts-button.is-paid-search(
       v-else-if="buttonMode === 'paid'"
       variant="primary"
       @click="controller.searchPaid"
     )
       span {{ t('PostsSearch.SearchFor', [paidAmount]) }}
       span.global-posts-remaining {{ t('PostsSearch.FreeUnlocksIn', [state.remainingUntilReset]) }}
-    DsButton.global-posts-button(
+    Button.global-posts-button(
       v-else-if="buttonMode === 'search'"
       variant="primary"
       @click="controller.searchFree"
     )
-      DsIcon(name="search")
+      Icon(name="search")
       span {{ t('Search') }}
       span.global-posts-query {{ state.query }}
-      DsIcon(name="next")
+      Icon(name="next")
     .global-posts-footer(v-if="!state.isPremium") {{ t('PostsSearch.NeedPremium') }}
     .global-posts-footer(
       v-else-if="state.flood && state.flood.remains > 0"
     ) {{ t('PostsSearch.FreeSearches', [String(state.flood.remains)]) }}
-  DsStateBlock.global-posts-placeholder(v-else-if="!state.results.length && state.error" kind="error" :message="t('Error.AnError')")
-  DsStateBlock.global-posts-placeholder(v-else-if="!state.results.length" kind="empty" :message="t('Chat.Search.NothingFound')")
+  StateBlock.global-posts-placeholder(v-else-if="!state.results.length && state.error" kind="error" :message="t('Error.AnError')")
+  StateBlock.global-posts-placeholder(v-else-if="!state.results.length" kind="empty" :message="t('Chat.Search.NothingFound')")
 </template>
 
 <style scoped lang="scss">

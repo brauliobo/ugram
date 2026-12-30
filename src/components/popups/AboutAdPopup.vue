@@ -2,12 +2,12 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   onClose: {type: Function, required: true}
@@ -56,26 +56,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.about-ad-popup(gap="md" data-testid="about-ad-popup-content")
+PopupLayout.about-ad-popup(gap="md" data-testid="about-ad-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" justify="start")
+    Stack(direction="row" align="center" justify="start")
       button.btn-icon.about-ad-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
-        DsIcon(name="close" size="lg")
-  DsStack.about-ad-hero(align="center" gap="sm")
+        Icon(name="close" size="lg")
+  Stack.about-ad-hero(align="center" gap="sm")
     .about-ad-emblem(aria-hidden="true")
-      DsIcon.about-ad-emblem-icon(name="ads")
+      Icon.about-ad-emblem-icon(name="ads")
     h2.about-ad-title {{ title }}
     p.about-ad-subtitle {{ subtitle }}
   ul.about-ad-list
     li(v-for="row in rows" :key="row.title")
-      DsRow.about-ad-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
+      Row.about-ad-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
         template(#leading="")
-          DsIcon(:name="row.icon" size="2xl" accent)
-  DsSection(variant="subtle" gap="xs")
+          Icon(:name="row.icon" size="2xl" accent)
+  Section(variant="subtle" gap="xs")
     strong {{ captionTitle }}
     p.about-ad-caption-text(ref="captionSubtitleRef")
   template(#footer="")
-    DsButton(
+    Button(
       variant="primary"
       size="lg"
       full-width

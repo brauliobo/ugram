@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {toastNew} from '@components/toast';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
@@ -58,14 +58,14 @@ div.quick-reaction-settings(
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          DsStateBlock(
+          StateBlock(
             v-if="snapshot.isLoading"
             kind="loading"
             :message="t('Loading')"
             test-id="quick-reaction-loading"
             compact
           )
-          DsStateBlock(
+          StateBlock(
             v-else-if="snapshot.error"
             kind="error"
             :message="t('Error.AnError')"

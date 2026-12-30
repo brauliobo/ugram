@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -104,10 +104,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-setup-popup-content")
+PopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-setup-popup-content")
   template(#header="")
-    DsStack.email-setup-header(direction="row" align="center" justify="start")
-      DsButton.email-setup-close(
+    Stack.email-setup-header(direction="row" align="center" justify="start")
+      Button.email-setup-close(
         v-if="page || !props.popupProps.noskip"
         variant="subtle"
         size="md"
@@ -120,7 +120,7 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
   h2.email-setup-title {{ t(title) }}
   p.email-setup-subtitle {{ t(subtitle, page ? [sentCode?.email_pattern] : undefined) }}
   form.email-setup-form(autocomplete="off" @submit.prevent="submit")
-    DsTextField(
+    TextField(
       v-if="!page"
       ref="emailInput"
       v-model="email"
@@ -130,7 +130,7 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
       :disabled="loading"
       input-test-id="email-setup-email"
     )
-    DsTextField(
+    TextField(
       v-else=""
       ref="codeInput"
       v-model="code"
@@ -141,8 +141,8 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
       :class="{'is-invalid': !!error}"
       input-test-id="email-setup-code"
     )
-    DsStateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="email-setup-error")
-    DsButton(
+    StateBlock(v-if="error" kind="error" compact :message="t(error)" test-id="email-setup-error")
+    Button(
       variant="primary"
       size="lg"
       type="submit"

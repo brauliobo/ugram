@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   modelValue: {type: String, required: true},
@@ -22,7 +22,7 @@ function onInput(event) {
 </script>
 
 <template lang="pug">
-DsStack.two-factor-code-wrap(
+Stack.two-factor-code-wrap(
   direction="row"
   gap="sm"
   justify="center"

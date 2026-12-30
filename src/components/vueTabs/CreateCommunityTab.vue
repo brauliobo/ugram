@@ -2,13 +2,13 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import AvatarEdit from '@components/avatarEdit';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 import CommunityAvatarEditor from '@components/vueTabs/CommunityAvatarEditor.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCreateController, validateCommunityTitle} from '@components/vueTabs/communityCreateModel';
@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-busy="snapshot.submitting")
+Stack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-busy="snapshot.submitting")
   .community-create-hero(data-testid="community-create-avatar")
     CommunityAvatarEditor(
       :editor="avatarEdit"
@@ -110,8 +110,8 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
       :title="title || t('Community.Title')"
       :upload-label="t('ChatAutomation.EditPhoto')"
     )
-  DsSection(variant="card" gap="sm")
-    DsTextField(
+  Section(variant="card" gap="sm")
+    TextField(
       ref="titleInput"
       v-model="title"
       input-id="community-name"
@@ -125,11 +125,11 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
       @input="controller.clearError()"
       @keydown.enter.prevent="submit"
     )
-  DsSection(variant="card" :padded="false" gap="xs")
-    DsSectionHeader(:title="t('Community.WhoCanAddChats')")
-    DsStack.community-create-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
+  Section(variant="card" :padded="false" gap="xs")
+    SectionHeader(:title="t('Community.WhoCanAddChats')")
+    Stack.community-create-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
       .community-create-option(data-testid="community-create-mode-all-row")
-        StandardRadio(
+        Radio(
           v-model="mode"
           :name="modeRadioName"
           value="all"
@@ -138,7 +138,7 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
           input-test-id="community-create-mode-all"
         )
       .community-create-option(data-testid="community-create-mode-admins-row")
-        StandardRadio(
+        Radio(
           v-model="mode"
           :name="modeRadioName"
           value="admins"
@@ -146,8 +146,8 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
           :subtitle="t('Community.OnlyAdminsInfo')"
           input-test-id="community-create-mode-admins"
         )
-  DsSection(variant="card" :padded="false" gap="xs")
-    DsSectionHeader(:title="t('Community.ChatsCount', [1])")
+  Section(variant="card" :padded="false" gap="xs")
+    SectionHeader(:title="t('Community.ChatsCount', [1])")
     CommunityPeerRow(
       :peer-id="payload.peerId"
       :middleware="tab.middleware"
@@ -155,7 +155,7 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
       data-testid="community-create-source"
       @activate="openVisibility"
     )
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.error"
     kind="error"
     compact
@@ -163,7 +163,7 @@ DsStack.community-create-tab(gap="sm" data-testid="community-create-tab" :aria-b
     test-id="community-create-error"
   )
   .community-create-actions
-    DsButton(
+    Button(
       variant="primary"
       size="lg"
       full-width

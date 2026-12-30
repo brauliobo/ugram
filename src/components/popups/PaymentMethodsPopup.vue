@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -35,24 +35,24 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.payment-methods-popup(gap="md" data-testid="payment-methods-popup-content")
+PopupLayout.payment-methods-popup(gap="md" data-testid="payment-methods-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" gap="md")
+    Stack(direction="row" align="center" gap="md")
       button.btn-icon.payment-methods-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.payment-methods-title {{ t('PaymentMethod') }}
   ul.payment-methods-list
     li(v-for="method in methods" :key="method.key")
-      DsRow.payment-methods-row(
+      Row.payment-methods-row(
         clickable
         :selected="method.checked"
         :title="method.title"
         @click="select(method.method)"
       )
         template(#leading="")
-          DsIcon(name="card" size="xl" accent)
+          Icon(name="card" size="xl" accent)
         template(v-if="method.checked" #trailing="")
-          DsIcon(name="check" size="lg" accent)
+          Icon(name="check" size="lg" accent)
 </template>
 
 <style scoped>

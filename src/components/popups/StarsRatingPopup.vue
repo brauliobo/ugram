@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import formatNumber from '@helpers/number/formatNumber';
 import rootScope from '@lib/rootScope';
 
@@ -52,14 +52,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.stars-rating-popup(
+PopupLayout.stars-rating-popup(
   :scrollable="false"
   gap="md"
   data-testid="stars-rating-popup-content"
 )
   template(#header="")
-    DsStack(direction="row" align="center")
-      DsButton(
+    Stack(direction="row" align="center")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
@@ -72,27 +72,27 @@ DsPopupLayout.stars-rating-popup(
     span.stars-rating-progress-from {{ negative ? t('StarsRating.Negative') : t('StarsRating.Level', [rating.level]) }}
     span.stars-rating-progress-to {{ negative ? '' : t('StarsRating.Level', [rating.level + 1]) }}
   p.stars-rating-description(v-if="negative && !futureRating" data-negative="true") {{ t(personal ? 'StarsRating.NegativeDescriptionMy' : 'StarsRating.NegativeDescription', [personal ? Math.abs(Number(rating.stars)).toString() : firstName]) }}
-  DsStack.stars-rating-description(v-if="futureRating" direction="row" align="center" justify="center" gap="xs" wrap)
+  Stack.stars-rating-description(v-if="futureRating" direction="row" align="center" justify="center" gap="xs" wrap)
     span {{ pendingText() }}
     button.stars-rating-preview(type="button" @click="isFuture = !isFuture")
       span {{ t(isFuture ? 'StarsRating.Back' : 'StarsRating.Preview') }}
-      DsIcon(name="next" size="sm" accent)
+      Icon(name="next" size="sm" accent)
   h2.stars-rating-title {{ t('StarsRating.Title') }}
   p.stars-rating-subtitle {{ t(personal ? 'StarsRating.SubtitleMy' : 'StarsRating.Subtitle', [firstName]) }}
-  DsStack.stars-rating-list(direction="column" gap="sm")
-    DsRow.stars-rating-row(
+  Stack.stars-rating-list(direction="column" gap="sm")
+    Row.stars-rating-row(
       v-for="row in rows"
       :key="row.title"
       compact
     )
       template(#leading="")
-        DsIcon(:name="row.icon" size="2xl" accent)
+        Icon(:name="row.icon" size="2xl" accent)
       strong.stars-rating-row-title {{ t(row.title) }}
       small.stars-rating-row-subtitle
         span.stars-rating-badge(:class="{'is-active': row.active}") {{ badge(row.active) }}
         | {{ t(row.subtitle) }}
   template(#footer="")
-    DsButton(
+    Button(
       variant="primary"
       size="lg"
       full-width

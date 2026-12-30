@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import Icons from '@/icons';
 import {copyTextToClipboard} from '@helpers/clipboard';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 
 const icons = Object.keys(Icons);
 const selected = ref('');
@@ -40,11 +40,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.icon-library-popup(gap="md")
+PopupLayout.icon-library-popup(gap="md")
   template(#header="")
     .icon-library-name {{ displayName }}
-  DsGrid.icon-library-grid(min-item-width="var(--ds-space-10)" gap="none")
-    DsIcon.icon-library-icon(
+  Grid.icon-library-grid(min-item-width="var(--ds-space-10)" gap="none")
+    Icon.icon-library-icon(
       v-for="iconName in icons"
       :key="iconName"
       :name="iconName"

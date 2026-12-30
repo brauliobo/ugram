@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import {formatDaysDuration, formatFullSentTime} from '@helpers/date';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 
@@ -65,7 +65,7 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
     img.popup-gift-link-image(:src="'assets/img/premium-star.png'" alt="")
     h2.popup-gift-link-title {{ title }}
     p.popup-gift-link-subtitle {{ subtitle }}
-  DsButton.invite-link-container(variant="secondary" full-width icon="link" :disabled="!url || loading" @click="share") {{ url || t('BoostingLinkNotActivated') }}
+  Button.invite-link-container(variant="secondary" full-width icon="link" :disabled="!url || loading" @click="share") {{ url || t('BoostingLinkNotActivated') }}
   dl.popup-gift-link-table
     div.popup-gift-link-row
       dt {{ t('BoostingFrom') }}
@@ -80,11 +80,11 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
       dt {{ t('BoostingDate') }}
       dd {{ checkedGiftCode?.date ? toPlainText(formatFullSentTime(checkedGiftCode.date, undefined, true)) : '' }}
   p.popup-gift-link-share(v-if="!inChat || !isUsed")
-    DsButton(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
+    Button(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
   p.popup-gift-link-error(v-if="displayError" role="alert") {{ displayError }}
   div.popup-gift-link-footer
-    DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
-    DsButton(variant="primary" :disabled="loading" @click="apply") {{ actionLabel }}
+    Button.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+    Button(variant="primary" :disabled="loading" @click="apply") {{ actionLabel }}
 </template>
 
 <style lang="scss">

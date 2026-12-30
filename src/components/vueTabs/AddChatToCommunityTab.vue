@@ -1,12 +1,12 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
 
@@ -73,42 +73,42 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-add-chat-tab(
+Stack.community-add-chat-tab(
   gap="sm"
   data-testid="community-add-chat-tab"
   :data-ready="snapshot.isReady ? 'true' : 'false'"
 )
   .community-add-chat-search
-    StandardSearchInput(
+    SearchInput(
       :model-value="query"
       input-test-id="community-add-chat-search"
       :placeholder="t('SearchPlaceholder')"
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="search"
     )
-  DsSection(variant="card" :padded="false" gap="xs" data-testid="community-add-chat-actions")
-    DsRow(
+  Section(variant="card" :padded="false" gap="xs" data-testid="community-add-chat-actions")
+    Row(
       clickable
       icon="newgroup"
       :title="t('NewGroup')"
       test-id="community-add-chat-new-group"
       @click="createGroup"
     )
-    DsRow(
+    Row(
       clickable
       icon="newchannel"
       :title="t('NewChannel')"
       test-id="community-add-chat-new-channel"
       @click="createChannel"
     )
-  DsSection.community-add-chat-list(
+  Section.community-add-chat-list(
     v-if="snapshot.isReady"
     variant="card"
     :padded="false"
     gap="xs"
   )
-    DsSectionHeader(:title="t('FilterChats')")
-    DsStack(gap="none" data-testid="community-add-chat-candidates")
+    SectionHeader(:title="t('FilterChats')")
+    Stack(gap="none" data-testid="community-add-chat-candidates")
       CommunityPeerRow(
         v-for="peerId in snapshot.peerIds"
         :key="peerId"
@@ -118,7 +118,7 @@ DsStack.community-add-chat-tab(
         :data-testid="`community-candidate-${String(peerId)}`"
         @activate="openChatSettings(peerId)"
       )
-      DsStateBlock(
+      StateBlock(
         v-if="!snapshot.peerIds.length"
         kind="empty"
         compact

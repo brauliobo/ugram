@@ -1,12 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import {formatFullSentTime} from '@helpers/date';
@@ -65,26 +65,26 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.gift-value-popup(
+PopupLayout.gift-value-popup(
   :scrollable="false"
   gap="md"
   data-testid="star-gift-value-popup-content"
 )
   template(#header="")
-    DsStack.gift-value-header(direction="row" align="center")
-      DsButton(
+    Stack.gift-value-header(direction="row" align="center")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
         :aria-label="t('Close')"
         @click="props.controller.requestClose()"
       )
-  DsStack(direction="column" align="center" gap="md" full-width)
+  Stack(direction="column" align="center" gap="md" full-width)
     StarGiftSticker.gift-value-sticker(:gift="props.popupProps.gift" :size="108" :show-backdrop="true")
     h2.gift-value-pill {{ valueText }}
     p.gift-value-about {{ t(value.pFlags?.value_is_average ? 'StarGiftValueAboutAverage' : value.pFlags?.last_sale_on_fragment ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram', [title]) }}
-    DsSection.gift-value-table(variant="subtle" :padded="false" gap="none")
-      DsRow(
+    Section.gift-value-table(variant="subtle" :padded="false" gap="none")
+      Row(
         v-for="row in rows"
         :key="row.label"
         compact
@@ -95,23 +95,23 @@ DsPopupLayout.gift-value-popup(
           span.gift-value-cell {{ row.value }}
           button.gift-value-badge(v-if="row.suffix" type="button" :aria-label="row.suffix") {{ row.suffix }}
   template(#footer="")
-    DsStack.gift-value-footer(v-if="listedCount || fragmentListedCount" direction="column" gap="xs" full-width)
-      DsRow.gift-value-action(
+    Stack.gift-value-footer(v-if="listedCount || fragmentListedCount" direction="column" gap="xs" full-width)
+      Row.gift-value-action(
         v-if="listedCount"
         clickable
         :title="t('StarGiftViewResaleTelegram', [listedCount])"
         @click="openTelegram"
       )
         template(#trailing="")
-          DsIcon(name="next" size="md" accent)
-      DsRow.gift-value-action(
+          Icon(name="next" size="md" accent)
+      Row.gift-value-action(
         v-if="fragmentListedCount"
         clickable
         :title="t('StarGiftViewResaleFragment', [fragmentListedCount])"
         @click="openFragment"
       )
         template(#trailing="")
-          DsIcon(name="next" size="md" accent)
+          Icon(name="next" size="md" accent)
 </template>
 
 <style scoped>

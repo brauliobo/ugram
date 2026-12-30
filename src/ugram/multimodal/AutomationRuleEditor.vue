@@ -10,9 +10,9 @@ import {
 } from '@/ugram/multimodal/automationTemplates';
 import {MULTIMODAL_MODES} from '@/ugram/multimodal/constants';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
   rule: {type: Object, required: true},
@@ -507,13 +507,13 @@ form.ugram-auto-editor(
   .ugram-auto-editor__header
     .ugram-auto-editor__heading
       h3.ugram-auto-editor__title {{ isEditingExisting ? 'Edit Automation' : 'New Automation' }}
-      DsSwitch(
+      Switch(
         :checked="enabled"
         label="Enabled"
         data-rule-field="enabled"
         @change="onEnabledToggle"
       )
-      DsBadge(
+      Badge(
         v-if="liveBadgeText"
         :tone="liveBadgeTone"
         :text="liveBadgeText"
@@ -589,7 +589,7 @@ form.ugram-auto-editor(
             ) {{ mf.label }}
 
       .ugram-auto-subfields(v-if="triggerType === 'x.like'")
-        DsSwitch.ugram-auto-switch-row(
+        Switch.ugram-auto-switch-row(
           :checked="triggerScanLikesPage"
           label="Also scan X Likes page when opened"
           data-rule-field="scanLikesPage"
@@ -615,23 +615,23 @@ form.ugram-auto-editor(
         @click="toggleFilters"
       )
         span Optional Filters
-        DsBadge(v-if="activeFilterCount > 0" tone="accent" :compact="true" :text="activeFilterCount")
+        Badge(v-if="activeFilterCount > 0" tone="accent" :compact="true" :text="activeFilterCount")
         span.ugram-auto-collapsible-btn__chev {{ filtersOpen ? '▾' : '▸' }}
 
       .ugram-auto-subfields(v-if="filtersOpen" data-rule-section="filters")
-        DsSwitch.ugram-auto-switch-row(
+        Switch.ugram-auto-switch-row(
           :checked="filterDedupe"
           label="Remember processed items (no duplicates)"
           data-rule-field="dedupe"
           @change="filterDedupe = Boolean($event)"
         )
-        DsSwitch.ugram-auto-switch-row(
+        Switch.ugram-auto-switch-row(
           :checked="filterOnlyWithMedia"
           label="Only with media"
           data-rule-field="onlyWithMedia"
           @change="filterOnlyWithMedia = Boolean($event)"
         )
-        DsSwitch.ugram-auto-switch-row(
+        Switch.ugram-auto-switch-row(
           :checked="filterOnlyWithLinks"
           label="Only with links"
           data-rule-field="onlyWithLinks"
@@ -681,7 +681,7 @@ form.ugram-auto-editor(
         :data-action-step-idx="idx"
       )
         .ugram-auto-step__header
-          DsBadge(tone="neutral" :text="`Step ${idx + 1}`")
+          Badge(tone="neutral" :text="`Step ${idx + 1}`")
           select.ds-field__control.ugram-auto-step__select(
             data-action-field="type"
             :value="step.type"
@@ -724,7 +724,7 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              DsTogglePill(
+              TogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
                 variant="subtle"
@@ -747,13 +747,13 @@ form.ugram-auto-editor(
               @update:model-value="updateStep(idx, {targetPeers: $event})"
             )
 
-          DsSwitch.ugram-auto-switch-row(
+          Switch.ugram-auto-switch-row(
             :checked="Boolean(step.mediaOnly)"
             label="Only forward media replies"
             data-action-field="mediaOnly"
             @change="updateStep(idx, {mediaOnly: Boolean($event)})"
           )
-          DsSwitch.ugram-auto-switch-row(
+          Switch.ugram-auto-switch-row(
             :checked="Boolean(step.dropAuthor)"
             label="Hide original sender (drop author)"
             data-action-field="dropAuthor"
@@ -782,7 +782,7 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              DsTogglePill(
+              TogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
                 variant="subtle"
@@ -805,7 +805,7 @@ form.ugram-auto-editor(
               :test-id="`action-forward-peers-${idx}`"
               @update:model-value="updateStep(idx, {targetPeers: $event})"
             )
-          DsSwitch.ugram-auto-switch-row(
+          Switch.ugram-auto-switch-row(
             :checked="Boolean(step.dropAuthor)"
             label="Hide original sender (drop author)"
             data-action-field="dropAuthor"
@@ -834,7 +834,7 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              DsTogglePill(
+              TogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
                 variant="subtle"
@@ -843,7 +843,7 @@ form.ugram-auto-editor(
                 :label="v"
                 @click="appendTemplateVar(idx, v)"
               )
-          DsSwitch.ugram-auto-switch-row(
+          Switch.ugram-auto-switch-row(
             :checked="Boolean(step.switchTab)"
             label="Switch to target workspace after sharing"
             data-action-field="switchTab"
@@ -860,7 +860,7 @@ form.ugram-auto-editor(
               @input="updateStep(idx, {template: $event.target.value})"
             )
             .ugram-auto-var-chips
-              DsTogglePill(
+              TogglePill(
                 v-for="v in AUTOMATION_TEMPLATE_VARIABLES"
                 :key="v"
                 variant="subtle"

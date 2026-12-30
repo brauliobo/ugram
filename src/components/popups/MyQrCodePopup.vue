@@ -2,7 +2,7 @@
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import DsButton from '@/vue/common/DsButton.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import {paintQrCode} from '@helpers/qrCode/paintQrCode';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createQrWallpaperSource, paintQrCard} from '@components/popups/myQrCodeCanvas';
@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
     )
   .my-qr-popup-panel
     .my-qr-popup-header
-      DsButton.my-qr-popup-close(
+      Button.my-qr-popup-close(
         autofocus
         variant="subtle"
         size="md"
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
         @click="controller.requestClose()"
       )
       h2.my-qr-popup-title(:id="`${popupProps.testId}-title`") {{ t('QRCode.Title') }}
-      DsButton.my-qr-popup-mode(
+      Button.my-qr-popup-mode(
         variant="subtle"
         size="md"
         :icon="snapshot.nightMode ? 'darkmode_filled' : 'darkmode'"
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
       @select="popupProps.model.setSelectedTheme"
     )
     .my-qr-popup-footer
-      DsButton.my-qr-popup-copy(
+      Button.my-qr-popup-copy(
         variant="primary"
         size="lg"
         full-width

@@ -1,5 +1,5 @@
 <script setup>
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 defineProps({
   checked: {type: Boolean, default: false},
@@ -13,7 +13,7 @@ span.ds-check-circle(
   aria-hidden="true"
   :class="[`ds-check-circle--${size}`, {'is-checked': checked, 'is-disabled': disabled}]"
 )
-  DsIcon(v-if="checked" name="check" size="sm")
+  Icon(v-if="checked" name="check" size="sm")
 </template>
 
 <style scoped>

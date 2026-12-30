@@ -2,11 +2,11 @@
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createAddGroupController, getCommunityPeerPresentation} from '@components/vueTabs/communityManagementModel';
@@ -68,12 +68,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-add-group-tab(
+Stack.community-add-group-tab(
   gap="sm"
   data-testid="community-add-group-tab"
   :data-ready="snapshot.isReady ? 'true' : 'false'"
 )
-  DsStack.community-add-group-header(gap="xs" align="center")
+  Stack.community-add-group-header(gap="xs" align="center")
     CommunityAvatar(
       :peer-id="payload.peerId"
       :title="t('Community.Title')"
@@ -83,17 +83,17 @@ DsStack.community-add-group-tab(
     )
     h2.community-add-group-title {{ t('Community.Title') }}
     p.community-add-group-description {{ t(presentation.descriptionKey) }}
-  DsSection(variant="card" :padded="false" gap="xs")
-    DsRow(
+  Section(variant="card" :padded="false" gap="xs")
+    Row(
       clickable
       icon="newgroup"
       :title="t('Community.Create')"
       test-id="community-add-group-create"
       @click="openCreate"
     )
-  DsSection(v-if="snapshot.isReady" variant="card" :padded="false" gap="xs")
-    DsSectionHeader(:title="t('Community.AddExisting')")
-    DsStack(gap="none" data-testid="community-add-group-list")
+  Section(v-if="snapshot.isReady" variant="card" :padded="false" gap="xs")
+    SectionHeader(:title="t('Community.AddExisting')")
+    Stack(gap="none" data-testid="community-add-group-list")
       CommunityPeerRow(
         v-for="community in snapshot.communities"
         :key="community.id"
@@ -103,7 +103,7 @@ DsStack.community-add-group-tab(
         :data-testid="`community-option-${String(community.id)}`"
         @activate="openCommunity(community)"
       )
-      DsStateBlock(
+      StateBlock(
         v-if="!snapshot.communities.length"
         kind="empty"
         compact

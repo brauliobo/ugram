@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
@@ -77,7 +77,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 
 <template lang="pug">
 .peer-selector-row-wrap
-  DsRow.peer-selector-row(
+  Row.peer-selector-row(
     clickable
     single-line
     :title="title"
@@ -92,10 +92,10 @@ onBeforeUnmount(() => lifecycle.dispose());
     @click.stop="activate"
   )
     template(#leading="")
-      DsCheckCircle(v-if="multiSelect && checkboxSide === 'left'" :checked="selected")
+      CheckCircle(v-if="multiSelect && checkboxSide === 'left'" :checked="selected")
       SessionAvatar(:peer-id="row.peerId" :size="42" :middleware="middleware")
     template(v-if="multiSelect && checkboxSide === 'right'" #trailing="")
-      DsCheckCircle(:checked="selected")
+      CheckCircle(:checked="selected")
   button.btn-icon.peer-selector-more(
     v-if="actions.length"
     type="button"
@@ -103,8 +103,8 @@ onBeforeUnmount(() => lifecycle.dispose());
     :aria-label="t('More')"
     @click.stop="menuOpen = !menuOpen"
   )
-    DsIcon(name="more" size="lg")
-  DsActionMenu(
+    Icon(name="more" size="lg")
+  ActionMenu(
     :open="menuOpen"
     :items="menuItems"
     align="end"

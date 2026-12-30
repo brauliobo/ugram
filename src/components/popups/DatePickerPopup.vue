@@ -12,7 +12,7 @@ import {
 import {earliestSelectableMinuteMs, formatSystemDateTime, formatTime} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   .date-picker-min-time(v-if="options.minTimeDate && minCaptionVisible") {{ t(options.minSendDateLangKey || 'SuggestedPosts.PublishingTime.MinSendTime', [toPlainText(formatTime(effectiveMinTime))]) }}
   .date-picker-repeat(v-if="options.repeat")
     span {{ t(options.repeat.labelLangKey) }}
-    StandardSelect(
+    Select(
       :model-value="repeat"
       :options="repeatOptions"
       :aria-label="t(options.repeat.labelLangKey)"

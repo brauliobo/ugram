@@ -13,13 +13,13 @@ import {
   formatChatLinkUrl,
   normalizeBusinessChatLinksResult
 } from '@components/vueTabs/business/businessModel';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -177,21 +177,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
-  DsSection(
+Stack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
+  Section(
     :title="editingSlug ? t('Edit') : t('CreateNewLink')"
     variant="card"
     gap="md"
     data-testid="business-chat-links-form"
   )
-    DsTextField(
+    TextField(
       input-id="business-chat-link-title"
       input-test-id="business-chat-link-title-input"
       :label="t('LinkNameHint')"
       placeholder="e.g. Support inquiry"
       v-model="formTitle"
     )
-    StandardTextarea(
+    Textarea(
       input-id="business-chat-link-message"
       input-test-id="business-chat-link-message-input"
       :label="t('Message')"
@@ -201,22 +201,22 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
       variant="plain"
       @update:model-value="formMessage = $event"
     )
-    DsStateBlock(
+    StateBlock(
       v-if="errorText"
       kind="error"
       :message="errorText"
       test-id="business-chat-links-error"
       compact
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="busy"
         test-id="business-chat-link-submit"
         @click="submitLink"
       ) {{ editingSlug ? t('Save') : t('Create') }}
-      DsButton(
+      Button(
         v-if="editingSlug"
         variant="secondary"
         size="sm"
@@ -224,20 +224,20 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
         @click="resetForm"
       ) {{ t('Cancel') }}
 
-  DsSection(
+  Section(
     :title="`Chat Links (${links.length})`"
     variant="card"
     gap="md"
     data-testid="business-chat-links-list"
   )
-    DsStateBlock(
+    StateBlock(
       v-if="loading && !links.length"
       kind="loading"
       :message="t('Loading')"
       test-id="business-chat-links-loading"
       compact
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="!links.length"
       kind="empty"
       :message="t('SearchEmptyViewTitle')"
@@ -245,34 +245,34 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
       compact
     )
 
-    DsSection.business-item-card(
+    Section.business-item-card(
       v-for="item in links"
       :key="item.link"
       variant="subtle"
       gap="sm"
       :data-testid="'business-chat-link-item-' + linkSlug(item)"
     )
-      DsStack(direction="row" gap="sm" align="start" justify="between")
-        DsStack.business-item-meta(gap="xs")
+      Stack(direction="row" gap="sm" align="start" justify="between")
+        Stack.business-item-meta(gap="xs")
           .business-item-title {{ item.title || linkUrl(item) }}
           .business-item-code(:data-testid="'business-chat-link-url-' + linkSlug(item)") {{ linkUrl(item) }}
           .business-item-subtitle(v-if="item.message") {{ item.message }}
-        DsBadge(
+        Badge(
           tone="accent"
           compact
           :test-id="'business-chat-link-views-' + linkSlug(item)"
           :text="t('Views', [String(item.views || 0)])"
         )
 
-      DsStack(direction="row" gap="sm" align="center" wrap)
-        DsButton(
+      Stack(direction="row" gap="sm" align="center" wrap)
+        Button(
           variant="secondary"
           size="sm"
           icon="copy"
           :test-id="'business-chat-link-copy-' + linkSlug(item)"
           @click="copyLink(item)"
         ) {{ t('CopyLink') }}
-        DsButton(
+        Button(
           variant="secondary"
           size="sm"
           icon="edit"
@@ -280,7 +280,7 @@ DsStack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
           :test-id="'business-chat-link-edit-' + linkSlug(item)"
           @click="startEdit(item)"
         ) {{ t('Edit') }}
-        DsButton(
+        Button(
           variant="danger"
           size="sm"
           icon="delete"

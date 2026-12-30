@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -117,7 +117,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
   .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
     .sidebar-left-section
       .sidebar-left-section-content
-        DsRow(
+        Row(
           clickable
           single-line
           :title="t('LinkCreatedeBy')"
@@ -126,7 +126,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
           @click="openPeer(payload.chatInvite.admin_id.toPeerId(false))"
         )
   .input-wrapper(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    StandardSearchInput(
+    SearchInput(
       :model-value="query"
       input-test-id="chat-invite-link-search"
       :placeholder="t('SearchPlaceholder')"
@@ -134,9 +134,9 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
       @update:model-value="search"
     )
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    DsSectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
+    SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
     .sidebar-left-section-content
-      DsRow.chat-invite-importer-row.is-clickable(
+      Row.chat-invite-importer-row.is-clickable(
         v-for="row in snapshot.rows"
         :key="row.peerId"
         single-line
@@ -154,14 +154,14 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
             button.btn-primary.btn-control-small(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-approve-${row.peerId}`" @click.stop="toggleRequest(row.peerId, true)") {{ t('AddToGroup') }}
             button.btn-transparent.btn-control-small.primary(type="button" :disabled="snapshot.actionPeerId !== undefined" :data-testid="`chat-invite-dismiss-${row.peerId}`" @click.stop="toggleRequest(row.peerId, false)") {{ t('Dismiss') }}
       button.btn-control-small(type="button" data-testid="chat-invite-link-load-more" v-if="snapshot.rows.length && !snapshot.isEnd" :disabled="snapshot.isLoading" @click="loadMore") {{ t('Community.LoadMore') }}
-      DsStateBlock(
+      StateBlock(
         v-if="snapshot.isLoading && !snapshot.rows.length"
         kind="loading"
         :message="t('Loading')"
         test-id="chat-invite-link-loading"
         compact
       )
-      DsStateBlock(
+      StateBlock(
         v-else-if="!snapshot.rows.length && !snapshot.isLoading"
         kind="empty"
         :message="t('SearchEmptyViewTitle')"

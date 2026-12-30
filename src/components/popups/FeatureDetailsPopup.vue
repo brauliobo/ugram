@@ -1,12 +1,12 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -31,26 +31,26 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.feature-details-popup(gap="md" data-testid="feature-details-popup-content")
+PopupLayout.feature-details-popup(gap="md" data-testid="feature-details-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" justify="start")
+    Stack(direction="row" align="center" justify="start")
       button.btn-icon.feature-details-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
-  DsStack.feature-details-hero(align="center" gap="sm")
+        Icon(name="close" size="lg")
+  Stack.feature-details-hero(align="center" gap="sm")
     .feature-details-sticker(aria-hidden="true") {{ props.popupProps.sticker?.emoji || '★' }}
     h2.feature-details-title(v-if="title") {{ title }}
     p.feature-details-subtitle(v-if="subtitle") {{ subtitle }}
   ul.feature-details-list
     li(v-for="row in rows" :key="row.title")
-      DsRow.feature-details-row(:title="row.title" :subtitle="row.subtitle || ''")
+      Row.feature-details-row(:title="row.title" :subtitle="row.subtitle || ''")
         template(#leading="")
-          DsIcon(:name="row.icon" size="2xl" accent)
-  DsSection(v-if="caption.title || caption.subtitle" variant="subtle" gap="xs")
+          Icon(:name="row.icon" size="2xl" accent)
+  Section(v-if="caption.title || caption.subtitle" variant="subtle" gap="xs")
     strong(v-if="caption.title") {{ caption.title }}
     p.feature-details-caption-text(v-if="caption.subtitle") {{ caption.subtitle }}
   template(#footer="")
-    DsStack(gap="sm" full-width)
-      DsButton(
+    Stack(gap="sm" full-width)
+      Button(
         v-for="button in buttons"
         :key="button.text"
         :variant="button.isSecondary ? 'secondary' : 'primary'"

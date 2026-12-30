@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, shallowRef} from 'vue';
 import {formatVideoTrimDuration} from '@components/mediaEditor/canvas/playbackController';
 import '@components/mediaEditor/mediaEditor.scss';
-import StandardRange from '@/vue/common/StandardRange.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Range from '@/vue/common/inputs/Range.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .media-editor__video-controls-native.video-controls-container(:class="{'media-editor__video-controls--dragging': state.dragging}" :style="timelineStyle")
-  DsStack.media-editor__video-controls-native-inner.video-controls-inner(direction="row" gap="md")
+  Stack.media-editor__video-controls-native-inner.video-controls-inner(direction="row" gap="md")
     video.media-editor__video-source(ref="video" playsinline preload="auto")
     button.btn-icon.video-controls-icon-btn.video-controls-mute-btn(
       v-if="!state.isVideoAvatarMode"
@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
       type="button"
       @click="controller.setMuted(!state.muted)"
     )
-      DsIcon(:name="state.muted ? 'volume_off' : 'volume_up'")
+      Icon(:name="state.muted ? 'volume_off' : 'volume_up'")
     .media-editor__video-timeline.video-controls-frames(
       ref="timeline"
       :aria-label="labels.timeline"
@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
         @pointermove="movePointer('window', $event)"
         @pointerup="endPointer"
       )
-      StandardRange.media-editor__video-range(
+      Range.media-editor__video-range(
         input-class="media-editor__video-trim-input media-editor__video-trim-input--start"
         :aria-label="labels.trimStart"
         :max="state.cropEnd"
@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
         @pointerdown="controller.startScrub('start')"
         @pointerup="controller.endScrub()"
       )
-      StandardRange.media-editor__video-range(
+      Range.media-editor__video-range(
         input-class="media-editor__video-trim-input media-editor__video-trim-input--end"
         :aria-label="labels.trimEnd"
         :min="state.cropStart"
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
         @pointerdown="controller.startScrub('end')"
         @pointerup="controller.endScrub()"
       )
-      StandardRange.media-editor__video-range(
+      Range.media-editor__video-range(
         input-class="media-editor__video-playhead"
         :aria-label="labels.seek"
         :aria-value-text="durationLabel"
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
         @pointerdown="controller.startScrub('playhead')"
         @pointerup="controller.endScrub()"
       )
-      StandardRange.media-editor__video-range(
+      Range.media-editor__video-range(
         v-if="state.isVideoAvatarMode"
         input-class="media-editor__video-cover-input"
         :aria-label="labels.cover"

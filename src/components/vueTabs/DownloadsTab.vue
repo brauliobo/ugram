@@ -8,11 +8,11 @@ import {
   getDownloadProgressPercent
 } from '@components/vueTabs/downloadsModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   tab: {type: Object, default: () => ({})},
@@ -153,14 +153,14 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
     data-testid="downloads-folder-bar"
   )
     .downloads-folder-info
-      DsIcon.downloads-folder-icon(name="folder" size="md" accent)
+      Icon.downloads-folder-icon(name="folder" size="md" accent)
       .downloads-folder-text
         .downloads-folder-label Downloads folder
         .downloads-folder-path(
           :title="snapshot.downloadsDir"
           data-testid="downloads-folder-path"
         ) {{ snapshot.downloadsDir || 'Default Downloads' }}
-    DsButton(
+    Button(
       v-if="snapshot.canChooseFolder"
       variant="secondary"
       size="sm"
@@ -170,7 +170,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 
   .downloads-toolbar
     .downloads-search
-      StandardSearchInput(
+      SearchInput(
         :model-value="snapshot.query"
         placeholder="Filter downloads…"
         aria-label="Filter downloads"
@@ -178,7 +178,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
         @update:model-value="onSearchInput"
       )
     .downloads-filters(role="tablist" aria-label="Download status filter")
-      DsTogglePill(
+      TogglePill(
         v-for="tabItem in FILTER_TABS"
         :key="tabItem.id"
         role="tab"
@@ -191,14 +191,14 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
       )
         span.downloads-filter-count(v-if="getFilterCount(tabItem.id) > 0") {{ getFilterCount(tabItem.id) }}
     .downloads-toolbar-actions(v-if="snapshot.hasCompleted")
-      DsButton(
+      Button(
         variant="ghost"
         size="sm"
         test-id="downloads-clear-completed"
         @click="clearCompleted"
       ) Clear completed
 
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isEmpty"
     kind="empty"
     icon="download"
@@ -215,7 +215,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
       :data-testid="'downloads-item-' + item.id"
     )
       .downloads-item-icon
-        DsIcon(name="document" size="md")
+        Icon(name="document" size="md")
       .downloads-item-body
         .downloads-item-name(:title="item.filePath || item.displayName") {{ item.displayName }}
         .downloads-item-meta {{ formatDownloadStatusText(item) }}
@@ -230,7 +230,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-open-btn"
           @click="openItem(item)"
         )
-          DsIcon(name="eye" size="md")
+          Icon(name="eye" size="md")
         button.downloads-action-btn(
           v-if="canShowCompletedInFolder(item)"
           type="button"
@@ -239,7 +239,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-show-in-folder-btn"
           @click="showInFolderItem(item)"
         )
-          DsIcon(name="folder" size="md")
+          Icon(name="folder" size="md")
         button.downloads-action-btn(
           v-if="item.canCancel"
           type="button"
@@ -247,7 +247,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Cancel download"
           @click="cancelItem(item)"
         )
-          DsIcon(name="close" size="md")
+          Icon(name="close" size="md")
         button.downloads-action-btn(
           v-if="item.canRetry"
           type="button"
@@ -255,7 +255,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Retry download"
           @click="retryItem(item)"
         )
-          DsIcon(name="rotate_left" size="md")
+          Icon(name="rotate_left" size="md")
         button.downloads-action-btn(
           v-if="item.peerId !== undefined && item.peerId !== null"
           type="button"
@@ -264,7 +264,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           data-testid="downloads-show-in-chat-btn"
           @click="jumpItem(item)"
         )
-          DsIcon(name="message" size="md")
+          Icon(name="message" size="md")
         button.downloads-action-btn(
           v-if="!isDownloading(item)"
           type="button"
@@ -272,7 +272,7 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
           aria-label="Remove from list"
           @click="removeItem(item)"
         )
-          DsIcon(name="delete" size="md")
+          Icon(name="delete" size="md")
 </template>
 
 <style scoped>

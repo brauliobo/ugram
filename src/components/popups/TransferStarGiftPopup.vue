@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
@@ -137,12 +137,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.transfer-gift-popup(
+PopupLayout.transfer-gift-popup(
   :scrollable="false"
   gap="md"
 )
   FloatingStarsBalance(extra-class="transfer-gift-balance")
-  DsStack.transfer-gift-body(
+  Stack.transfer-gift-body(
     direction="column"
     align="center"
     gap="md"
@@ -151,8 +151,8 @@ DsPopupLayout.transfer-gift-popup(
   )
     StarGiftTransferPreview.transfer-gift-graph(:gift="gift" :recipient="props.popupProps.recipient")
     p.transfer-gift-text {{ popupText }}
-    DsSection.transfer-gift-table(v-if="tableRows.length" variant="subtle" :padded="false" gap="none")
-      DsRow(
+    Section.transfer-gift-table(v-if="tableRows.length" variant="subtle" :padded="false" gap="none")
+      Row(
         v-for="row in tableRows"
         :key="row.key"
         compact
@@ -163,13 +163,13 @@ DsPopupLayout.transfer-gift-popup(
           span.transfer-gift-value {{ row.name }}
           span.transfer-gift-rarity(v-if="row.rarity") {{ row.rarity }}
   template(#footer="")
-    DsStack.transfer-gift-buttons(direction="row" justify="between" gap="sm" full-width)
-      DsButton(
+    Stack.transfer-gift-buttons(direction="row" justify="between" gap="sm" full-width)
+      Button(
         variant="ghost"
         test-id="transfer-gift-cancel"
         @click="handleCancel"
       ) {{ t('Cancel') }}
-      DsButton(
+      Button(
         variant="primary"
         :disabled="submitting"
         :loading="submitting"

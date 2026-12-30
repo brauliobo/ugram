@@ -3,9 +3,9 @@ import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import rootScope from '@lib/rootScope';
 import {REAL_FOLDERS} from '@appManagers/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createIncludedChatsController, getIncludedChatsCategories} from '@components/vueTabs/includedChatsModel';
 
@@ -125,9 +125,9 @@ onBeforeUnmount(() => {
       :aria-label="t('Save')"
       @click="save"
     )
-      DsIcon(name="check" size="lg")
+      Icon(name="check" size="lg")
   .included-chats-categories(data-testid="included-chats-categories")
-    DsRow(
+    Row(
       v-for="category in categories"
       :key="category.key"
       clickable
@@ -141,14 +141,14 @@ onBeforeUnmount(() => {
       @click="controller.toggle(category.key)"
     )
       template(#leading="")
-        DsIcon(
+        Icon(
           :name="isSelected(category.key) && category.icoFilled ? category.icoFilled : category.ico"
           size="lg"
           :accent="isSelected(category.key)"
           :muted="!isSelected(category.key)"
         )
       template(#trailing="")
-        DsCheckCircle(:checked="isSelected(category.key)")
+        CheckCircle(:checked="isSelected(category.key)")
   PeerSelector(
     v-if="controller"
     ref="selector"

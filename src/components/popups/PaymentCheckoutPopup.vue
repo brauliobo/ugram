@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import {getIconContent} from '@components/icon';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const model = props.popupProps.model;
@@ -49,7 +49,7 @@ header.popup-header(data-testid="payment-checkout-header")
       span.row-content
         strong.row-title {{ row.title }}
         small.row-subtitle(v-if="row.subtitle") {{ row.subtitle }}
-  StandardCheckbox.payment-checkout-terms(
+  Checkbox.payment-checkout-terms(
     v-if="snapshot.terms"
     :checked="snapshot.termsAccepted"
     :label="t('Payments.Terms.Accept', [snapshot.providerTitle])"

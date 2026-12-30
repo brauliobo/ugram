@@ -2,7 +2,7 @@
 import {computed} from 'vue';
 import {hexaToHsla} from '@helpers/color';
 import clamp from '@helpers/number/clamp';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 
 const props = defineProps({
   color: {type: String, default: undefined},
@@ -46,7 +46,7 @@ function onChange() {
     .media-editor__range-input-label {{ label }}
     output.media-editor__range-input-value {{ modelValue }}
   .media-editor__range-input-wrapper
-    StandardRange(
+    Range(
       :aria-label="label"
       :min="min"
       :max="max"

@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   open: {type: Boolean, default: false},
@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
     :class="{'is-danger': item.danger, 'is-active': item.active}"
     @click.stop="onSelect(item)"
   )
-    DsIcon(v-if="item.icon" :name="item.icon" size="md" :danger="item.danger")
+    Icon(v-if="item.icon" :name="item.icon" size="md" :danger="item.danger")
     span.ds-action-menu__label {{ item.label }}
 </template>
 

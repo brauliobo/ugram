@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
 const props = defineProps({
     tab: {type: Object, required: true},
@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snapshot.isLoading")
   .input-wrapper.chat-invite-links-filter
-    StandardSearchInput(
+    SearchInput(
       :model-value="filter"
       input-test-id="chat-invite-links-filter"
       :placeholder="t('SearchPlaceholder')"
@@ -127,7 +127,7 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
   .sidebar-left-section-container(v-if="snapshot.primaryInvite")
     .sidebar-left-section
       .sidebar-left-section-content
-        DsRow(
+        Row(
           clickable
           single-line
           :title="snapshot.primaryInvite.title || snapshot.primaryInvite.link"
@@ -139,12 +139,12 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
     .sidebar-left-section
       .sidebar-left-section-content
         button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-links-create" @click="createInvite")
-          DsIcon(name="plus" size="lg")
+          Icon(name="plus" size="lg")
           | {{ t('CreateNewLink') }}
   .sidebar-left-section-container(data-testid="chat-invite-links-active")
-    DsSectionHeader(:title="t('InviteLinks.Additional')")
+    SectionHeader(:title="t('InviteLinks.Additional')")
     .sidebar-left-section-content
-      DsRow.chat-invite-link-row.is-clickable(
+      Row.chat-invite-link-row.is-clickable(
         v-for="row in activeRows"
         :key="row.invite.link"
         single-line
@@ -161,12 +161,12 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
           .chat-invite-link-actions
             button.btn-transparent.btn-control-small.primary(type="button" data-testid="chat-invite-link-edit" @click.stop="editInvite(row.invite)") {{ t('InviteLinks.Edit') }}
             button.btn-transparent.btn-control-small.danger(type="button" data-testid="chat-invite-link-revoke" @click.stop="revokeInvite(row.invite)") {{ t('RevokeLink') }}
-      DsStateBlock(v-if="!activeRows.length" kind="empty" :message="t('SearchEmptyViewTitle')" compact)
+      StateBlock(v-if="!activeRows.length" kind="empty" :message="t('SearchEmptyViewTitle')" compact)
   .sidebar-left-section-container(data-testid="chat-invite-links-revoked")
-    DsSectionHeader(:title="t('RevokedLinks')")
+    SectionHeader(:title="t('RevokedLinks')")
     .sidebar-left-section-content
       button.btn-primary.btn-transparent.danger(type="button" data-testid="chat-invite-links-delete-all" :disabled="!revokedRows.length" @click="deleteAllRevoked") {{ t('DeleteAllRevokedLinks') }}
-      DsRow.chat-invite-link-row(
+      Row.chat-invite-link-row(
         v-for="row in revokedRows"
         :key="row.invite.link"
         single-line
@@ -177,9 +177,9 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
         template(#trailing="")
           button.btn-transparent.btn-control-small.danger(type="button" data-testid="chat-invite-link-delete" @click="deleteInvite(row.invite)") {{ t('DeleteLink') }}
   .sidebar-left-section-container(v-if="snapshot.admins.length")
-    DsSectionHeader(:title="t('LinksCreatedByOtherAdmins')")
+    SectionHeader(:title="t('LinksCreatedByOtherAdmins')")
     .sidebar-left-section-content
-      DsRow(
+      Row(
         v-for="admin in snapshot.admins"
         :key="admin.id"
         clickable
@@ -189,7 +189,7 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
         :test-id="`chat-invite-links-admin-${admin.id}`"
         @click="props.navigation?.openAdmin?.(admin.id)"
       )
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isLoading"
     kind="loading"
     :message="t('Loading')"

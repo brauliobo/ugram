@@ -6,10 +6,10 @@ import getPollCountryName from '@helpers/getPollCountryName';
 import I18n from '@lib/langPack';
 import {getCountryEmoji} from '@vendor/emoji';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   excludeVirtual: {type: Boolean, default: false},
@@ -92,7 +92,7 @@ onBeforeUnmount(() => lifecycle.dispose());
 <template lang="pug">
 .pick-country-content
   .pick-country-search
-    StandardSearchInput(
+    SearchInput(
       autofocus
       :model-value="query"
       aria-controls="pick-country-results"
@@ -104,7 +104,7 @@ onBeforeUnmount(() => lifecycle.dispose());
     )
   ul.pick-country-results#pick-country-results(ref="list" role="listbox" aria-multiselectable="true")
     li(v-if="!countries.length")
-      DsStateBlock(kind="empty" compact :message="t('NoResults')")
+      StateBlock(kind="empty" compact :message="t('NoResults')")
     li(
       v-for="(country, index) in countries"
       :id="`pick-country-${index}`"
@@ -114,7 +114,7 @@ onBeforeUnmount(() => lifecycle.dispose());
       :aria-selected="selected.has(country.iso2)"
       @mousemove="activeIndex = index"
     )
-      DsRow(
+      Row(
         clickable
         compact
         single-line
@@ -125,7 +125,7 @@ onBeforeUnmount(() => lifecycle.dispose());
         template(#leading="")
           span.pick-country-emoji(aria-hidden="true") {{ getCountryEmoji(country.iso2) }}
         template(#trailing="")
-          DsCheckCircle(:checked="selected.has(country.iso2)" size="md")
+          CheckCircle(:checked="selected.has(country.iso2)" size="md")
 </template>
 
 <style lang="scss">

@@ -1,11 +1,11 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 
 const props = defineProps({
@@ -58,24 +58,24 @@ onBeforeUnmount(() => lifecycle.dispose());
     .passkey-feature-placeholder(v-else aria-hidden="true") 🔑
     h2.passkey-feature-title {{ t('Passkey.Title') }}
     p.passkey-feature-subtitle {{ t('Passkey.Subtitle') }}
-  DsStack.passkey-feature-rows(gap="xs" full-width)
-    DsRow(
+  Stack.passkey-feature-rows(gap="xs" full-width)
+    Row(
       v-for="row in rows"
       :key="row.title"
       :title="t(row.title)"
       :subtitle="t(row.subtitle)"
     )
       template(#leading="")
-        DsIcon(:name="row.icon" size="2xl" accent)
-  DsStateBlock(
+        Icon(:name="row.icon" size="2xl" accent)
+  StateBlock(
     v-if="error"
     kind="error"
     compact
     test-id="passkey-feature-error"
     :message="t('Passkey.CreationError')"
   )
-  DsStack.passkey-feature-footer(gap="sm" full-width)
-    DsButton(
+  Stack.passkey-feature-footer(gap="sm" full-width)
+    Button(
       v-if="props.supported"
       variant="primary"
       size="lg"
@@ -85,7 +85,7 @@ onBeforeUnmount(() => lifecycle.dispose());
       :loading="loading"
       @click="create"
     ) {{ t('Passkey.Create') }}
-    DsButton(
+    Button(
       variant="ghost"
       size="lg"
       full-width

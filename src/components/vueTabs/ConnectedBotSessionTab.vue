@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import {toastNew} from '@components/toast';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfirmDialog.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
@@ -80,8 +80,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.connected-bot-session(gap="sm" data-testid="connected-bot-session")
-  DsStack.connected-bot-session-header(
+Stack.connected-bot-session(gap="sm" data-testid="connected-bot-session")
+  Stack.connected-bot-session-header(
     gap="xs"
     align="center"
     data-testid="connected-bot-session-header"
@@ -101,32 +101,32 @@ DsStack.connected-bot-session(gap="sm" data-testid="connected-bot-session")
         template(v-if="props.botUsername") {{ props.botUsername }}
         SessionPeerTitle(v-else :peer-id="botPeerId" :username="true")
 
-  DsSection(
+  Section(
     :title="t('ChatAutomation.ConnectedFrom')"
     variant="card"
     gap="xs"
     data-testid="connected-bot-session-details"
   )
-    DsRow(:title="t('ChatAutomation.SessionDevice')")
+    Row(:title="t('ChatAutomation.SessionDevice')")
       template(#trailing)
         span.connected-bot-session-detail-value.connected-bot-session-user-agent {{ snapshot.connectedBot.device || '—' }}
-    DsRow(v-if="sessionDate" :title="t('ChatAutomation.SessionDate')")
+    Row(v-if="sessionDate" :title="t('ChatAutomation.SessionDate')")
       template(#trailing)
         span.connected-bot-session-detail-value {{ sessionDate }}
-    DsRow(:title="t('ChatAutomation.SessionLocation')")
+    Row(:title="t('ChatAutomation.SessionLocation')")
       template(#trailing)
         span.connected-bot-session-detail-value {{ snapshot.connectedBot.location || '—' }}
 
-  DsSection(variant="card" :padded="false" data-testid="connected-bot-session-automation")
-    DsRow.connected-bot-session-manage(
+  Section(variant="card" :padded="false" data-testid="connected-bot-session-automation")
+    Row.connected-bot-session-manage(
       clickable
       :title="t('ChatAutomation.ManageAutomation')"
       test-id="connected-bot-session-manage"
       @click="openAutomation"
     )
 
-  DsSection(variant="card" data-testid="connected-bot-session-terminate-section")
-    DsButton(
+  Section(variant="card" data-testid="connected-bot-session-terminate-section")
+    Button(
       variant="danger"
       size="md"
       icon="stop"

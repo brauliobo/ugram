@@ -5,14 +5,14 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CustomEmoji from '@components/popups/aiEditorPopup/CustomEmoji.vue';
 import {showToneError} from '@components/popups/aiEditorPopup/controller';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -101,14 +101,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layout")
+PopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layout")
   template(#header="")
     header.ai-tone-popup-header
       button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.popup-title(:id="titleId") {{ t(popupProps.titleLangKey) }}
   main.ai-tone-popup-body
-    DsStack.ai-tone-emoji-header(direction="row" align="center" justify="center")
+    Stack.ai-tone-emoji-header(direction="row" align="center" justify="center")
       button.ai-tone-emoji-button(
         ref="emojiButton"
         type="button"
@@ -116,9 +116,9 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
         :aria-label="t('AiEditor.NewStyle.EmojiUnsupported')"
       )
         CustomEmoji(v-if="snapshot.emojiId" :controller="controller" :doc-id="snapshot.emojiId" :size="64" :renderer="popupProps.renderEmoji" @fail="model.update({emojiId: undefined})")
-        DsIcon.ai-tone-emoji-icon(v-else="" name="ai_style_tone")
+        Icon.ai-tone-emoji-icon(v-else="" name="ai_style_tone")
 
-    DsTextField.ai-tone-field(
+    TextField.ai-tone-field(
       autofocus
       input-test-id="create-tone-name"
       :label="t('AiEditor.NewStyle.StyleName')"
@@ -131,7 +131,7 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
 
     label.ai-tone-field
       span {{ t('AiEditor.NewStyle.Instructions') }}
-      StandardTextarea(
+      Textarea(
         input-test-id="create-tone-instructions"
         :maxlength="popupProps.limits.instructions"
         :model-value="snapshot.instructions"
@@ -143,16 +143,16 @@ DsPopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layou
       )
       small {{ snapshot.instructions.length }}/{{ popupProps.limits.instructions }} · {{ t('AiEditor.NewStyle.InstructionsDescription') }}
 
-    StandardCheckbox.ai-tone-author(
+    Checkbox.ai-tone-author(
       input-test-id="create-tone-author"
       :checked="snapshot.displayAuthor"
       :disabled="snapshot.loading"
       @change="model.update({displayAuthor: $event})"
     )
       span.ai-tone-checkbox-text {{ t('AiEditor.NewStyle.AddLink') }}
-    DsStateBlock(v-if="snapshot.error" kind="error" compact :message="t(popupProps.errorLangKey)")
+    StateBlock(v-if="snapshot.error" kind="error" compact :message="t(popupProps.errorLangKey)")
   template(#footer="")
-    DsButton.ai-tone-submit(
+    Button.ai-tone-submit(
       variant="primary"
       size="lg"
       full-width

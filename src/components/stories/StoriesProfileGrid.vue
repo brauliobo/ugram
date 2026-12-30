@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -49,10 +49,10 @@ onBeforeUnmount(() => {
     )
       img(v-if="story.previewUrl" :src="story.previewUrl" alt="")
       span(v-else) {{ story.id }}
-      DsCheckCircle.stories-grid-check(v-if="selection?.isMidSelected(controller.peerId, story.id)" checked size="md")
-  DsStateBlock(v-else-if="snapshot.status === 'loading'" kind="loading" compact message="Loading…")
-  DsStateBlock(v-else-if="snapshot.status === 'error'" kind="error" compact message="Unable to load stories.")
-  DsStateBlock(v-else kind="empty" compact message="No stories")
+      CheckCircle.stories-grid-check(v-if="selection?.isMidSelected(controller.peerId, story.id)" checked size="md")
+  StateBlock(v-else-if="snapshot.status === 'loading'" kind="loading" compact message="Loading…")
+  StateBlock(v-else-if="snapshot.status === 'error'" kind="error" compact message="Unable to load stories.")
+  StateBlock(v-else kind="empty" compact message="No stories")
 </template>
 
 <style scoped>

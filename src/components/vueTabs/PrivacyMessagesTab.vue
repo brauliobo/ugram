@@ -6,11 +6,11 @@ import liteMode from '@helpers/liteMode';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import Icon from '@components/icon';
 import {hideToast, toastNew} from '@components/toast';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import UiIcon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import rootScope from '@lib/rootScope';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.privacy-tab-content.privacy-messages-content(
+Stack.privacy-tab-content.privacy-messages-content(
   gap="sm"
   data-testid="privacy-tab-messages"
   :dir="isRTL ? 'rtl' : 'ltr'"
@@ -214,13 +214,13 @@ DsStack.privacy-tab-content.privacy-messages-content(
   :data-ready="snapshot.ready ? 'true' : 'false'"
 )
   template(v-if="snapshot.ready")
-    DsSection.privacy-messages-options(
+    Section.privacy-messages-options(
       :title="t('PrivacyMessagesTitle')"
       variant="card"
       gap="xs"
       data-testid="privacy-messages-options"
     )
-      DsRow(
+      Row(
         clickable
         :title="t('PrivacySettingsController.Everbody')"
         test-id="privacy-messages-option-everybody"
@@ -231,7 +231,7 @@ DsStack.privacy-tab-content.privacy-messages-content(
         template(#leading)
           span.privacy-radio-indicator(:class="{'is-checked': snapshot.draft.option === MessagesPrivacyOption.Everybody}" aria-hidden="true")
 
-      DsRow(
+      Row(
         clickable
         :title="t('Privacy.ContactsAndPremium')"
         test-id="privacy-messages-option-contacts-premium"
@@ -241,9 +241,9 @@ DsStack.privacy-tab-content.privacy-messages-content(
       )
         template(#leading)
           span.privacy-radio-indicator(v-if="isPremium" :class="{'is-checked': snapshot.draft.option === MessagesPrivacyOption.ContactsAndPremium}" aria-hidden="true")
-          DsIcon(v-else name="premium_lock" size="lg" muted)
+          UiIcon(v-else name="premium_lock" size="lg" muted)
 
-      DsRow(
+      Row(
         clickable
         :title="t('PaidMessages.ChargeForMessages')"
         test-id="privacy-messages-option-paid"
@@ -253,7 +253,7 @@ DsStack.privacy-tab-content.privacy-messages-content(
       )
         template(#leading)
           span.privacy-radio-indicator(v-if="isPremium" :class="{'is-checked': snapshot.draft.option === MessagesPrivacyOption.Paid}" aria-hidden="true")
-          DsIcon(v-else name="premium_lock" size="lg" muted)
+          UiIcon(v-else name="premium_lock" size="lg" muted)
 
       template(#caption)
         span(ref="optionCaptionHost")
@@ -262,20 +262,20 @@ DsStack.privacy-tab-content.privacy-messages-content(
       @enter="onPaidEnter"
       @leave="onPaidLeave"
     )
-      DsStack.privacy-messages-paid(v-if="snapshot.isPaid" gap="sm" data-testid="privacy-messages-paid")
-        DsSection(
+      Stack.privacy-messages-paid(v-if="snapshot.isPaid" gap="sm" data-testid="privacy-messages-paid")
+        Section(
           :title="t('PaidMessages.SetPrice')"
           :caption="t('PaidMessages.SetPriceDescription', [paidPrice.commissionPercents, paidPrice.willReceiveDollars])"
           variant="card"
           gap="md"
           data-testid="privacy-messages-price-section"
         )
-          DsStack.stars-range(gap="sm" data-testid="privacy-messages-stars-range")
-            DsStack.stars-range-row(direction="row" align="center" justify="between")
+          Stack.stars-range(gap="sm" data-testid="privacy-messages-stars-range")
+            Stack.stars-range-row(direction="row" align="center" justify="between")
               span.stars-range-limit {{ starsRange.min }}
               span.stars-range-value(data-testid="privacy-messages-stars-value") {{ t('Stars', [numberThousandSplitterForStars(String(snapshot.draft.stars || DEFAULT_STARS_AMOUNT))]) }}
               span.stars-range-limit.is-last {{ numberThousandSplitterForStars(String(totalStars)) }}
-            StandardRange(
+            Range(
               :model-value="starsRange.units"
               :min="starsRange.min"
               :max="totalUnits"
@@ -285,12 +285,12 @@ DsStack.privacy-tab-content.privacy-messages-content(
               @input="setStarsUnits"
             )
 
-        DsSection(
+        Section(
           :caption="t('PaidMessages.RemoveFeeDescription')"
           variant="card"
           data-testid="privacy-messages-exceptions"
         )
-          DsRow(
+          Row(
             clickable
             :title="t('PaidMessages.RemoveFee')"
             :value="chosenPeersLabel"

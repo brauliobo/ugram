@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -193,7 +193,7 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
               .row-title {{ t('AutoDownloadFiles') }}
               .row-title.row-title-right.row-title-right-secondary {{ getSubtitle('file') }}
           button.btn-primary.btn-transparent.primary(type="button" data-testid="data-storage-reset" :disabled="autoDownloadResetDisabled" @click="resetAutomaticMediaDownload")
-            DsIcon.button-icon(name="delete" size="lg")
+            Icon.button-icon(name="delete" size="lg")
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
 

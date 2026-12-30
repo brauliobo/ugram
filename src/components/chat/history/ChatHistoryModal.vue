@@ -1,14 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
@@ -82,13 +82,13 @@ onBeforeUnmount(() => {
   @keydown="onKeydown"
 )
   .chat-history-modal-card
-    DsPopupLayout(gap="md")
+    PopupLayout(gap="md")
       template(#header="")
         .chat-history-modal-header
           .chat-history-modal-heading
             h2.chat-history-modal-title(data-testid="chat-history-modal-title") {{ t('ChatHistory.Title') }}
             p.chat-history-modal-subtitle(v-if="snapshot.peerTitle" data-testid="chat-history-modal-subtitle") {{ snapshot.peerTitle }}
-          DsButton(
+          Button(
             variant="ghost"
             size="sm"
             icon="close"
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
             @click="onClose()"
           )
 
-      DsStateBlock(
+      StateBlock(
         v-if="snapshot.loading"
         kind="loading"
         icon="recent"
@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
         test-id="chat-history-loading"
       )
 
-      DsStateBlock(
+      StateBlock(
         v-else-if="snapshot.error"
         kind="error"
         icon="info"
@@ -118,19 +118,19 @@ onBeforeUnmount(() => {
         @action="controller.load()"
       )
 
-      DsStack(v-else="" direction="column" gap="md" :full-width="true")
-        DsSection.chat-history-banner(
+      Stack(v-else="" direction="column" gap="md" :full-width="true")
+        Section.chat-history-banner(
           v-if="isDownloading"
           variant="subtle"
           :padded="true"
           gap="sm"
           data-testid="chat-history-download-banner"
         )
-          DsStack(direction="row" align="center" justify="between" gap="sm" :full-width="true")
-            DsStack(direction="row" align="center" gap="sm")
-              DsIcon(name="download" size="md" :accent="true")
+          Stack(direction="row" align="center" justify="between" gap="sm" :full-width="true")
+            Stack(direction="row" align="center" gap="sm")
+              Icon(name="download" size="md" :accent="true")
               span.chat-history-banner-text(data-testid="chat-history-download-progress-text") {{ t('ChatHistory.DownloadingProgress', [snapshot.downloadStatus.savedCount]) }}
-            DsButton(
+            Button(
               variant="ghost"
               size="sm"
               test-id="chat-history-stop-banner"
@@ -142,9 +142,9 @@ onBeforeUnmount(() => {
               :style="downloadProgressPercent !== null ? {width: `${downloadProgressPercent}%`} : undefined"
             )
 
-        DsSection(variant="card" :padded="false" gap="none")
-          DsSectionHeader(:title="t('ChatHistory.OverviewSection')" test-id="chat-history-overview-header")
-          DsRow(
+        Section(variant="card" :padded="false" gap="none")
+          SectionHeader(:title="t('ChatHistory.OverviewSection')" test-id="chat-history-overview-header")
+          Row(
             icon="saved"
             :title="t('ChatHistory.SavedMessages')"
             :value="snapshot.stats.savedMessages"
@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
             :compact="true"
             test-id="chat-history-stat-saved"
           )
-          DsRow(
+          Row(
             icon="delete"
             :title="t('ChatHistory.DeletedKept')"
             :value="snapshot.stats.deletedMessages"
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
             :compact="true"
             test-id="chat-history-stat-deleted"
           )
-          DsRow(
+          Row(
             icon="edit"
             :title="t('ChatHistory.EditedKept')"
             :value="snapshot.stats.editedMessages"
@@ -169,9 +169,9 @@ onBeforeUnmount(() => {
             test-id="chat-history-stat-edited"
           )
 
-        DsSection(variant="card" :padded="false" gap="none")
-          DsSectionHeader(:title="t('ChatHistory.ActionsSection')" test-id="chat-history-actions-header")
-          DsRow(
+        Section(variant="card" :padded="false" gap="none")
+          SectionHeader(:title="t('ChatHistory.ActionsSection')" test-id="chat-history-actions-header")
+          Row(
             icon="saved"
             :title="t('ChatHistory.KeepFull')"
             :subtitle="t('ChatHistory.KeepFullHint')"
@@ -179,14 +179,14 @@ onBeforeUnmount(() => {
             test-id="chat-history-keep-full-row"
           )
             template(#trailing="")
-              DsSwitch(
+              Switch(
                 :checked="snapshot.stats.keepFullHistory"
                 :disabled="snapshot.busyAction === 'keepFull'"
                 :aria-label="t('ChatHistory.KeepFull')"
                 test-id="chat-history-keep-full-switch"
                 @change="onKeepFullChange"
               )
-          DsRow(
+          Row(
             :clickable="true"
             :icon="isDownloading ? 'stop' : 'download'"
             :title="isDownloading ? t('ChatHistory.StopDownload') : t('ChatHistory.DownloadFull')"
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
             test-id="chat-history-download-row"
             @click="controller.toggleDownload()"
           )
-          DsRow(
+          Row(
             :clickable="true"
             icon="forward"
             :title="t('ChatHistory.Export')"
@@ -204,9 +204,9 @@ onBeforeUnmount(() => {
             @click="controller.exportHistory()"
           )
 
-        DsSection(variant="card" :padded="false" gap="none")
-          DsSectionHeader(:title="t('ChatHistory.CleanupSection')" variant="muted" test-id="chat-history-cleanup-header")
-          DsRow(
+        Section(variant="card" :padded="false" gap="none")
+          SectionHeader(:title="t('ChatHistory.CleanupSection')" variant="muted" test-id="chat-history-cleanup-header")
+          Row(
             :clickable="true"
             :danger="true"
             icon="delete"
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
             test-id="chat-history-remove-deleted-row"
             @click="controller.removeDeleted()"
           )
-          DsRow(
+          Row(
             :clickable="true"
             icon="edit"
             :title="t('ChatHistory.ClearEdits')"
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
             test-id="chat-history-clear-edits-row"
             @click="controller.clearEdits()"
           )
-          DsRow(
+          Row(
             :clickable="true"
             icon="deleteleft"
             :title="t('ChatHistory.ClearOfflineCopy')"
@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
             test-id="chat-history-clear-offline-row"
             @click="controller.clearOfflineCopy()"
           )
-          DsRow(
+          Row(
             :clickable="true"
             :danger="true"
             icon="delete"
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
           )
 
       template(#footer="")
-        DsButton(
+        Button(
           variant="secondary"
           size="md"
           test-id="chat-history-modal-done"

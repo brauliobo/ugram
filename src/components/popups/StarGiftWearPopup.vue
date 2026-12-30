@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 
@@ -30,14 +30,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.gift-wear-popup(
+PopupLayout.gift-wear-popup(
   :scrollable="false"
   gap="none"
   data-testid="star-gift-wear-popup-content"
 )
   template(#header="")
-    DsStack.gift-wear-header(direction="column" align="center" gap="xs")
-      DsButton.gift-wear-close(
+    Stack.gift-wear-header(direction="column" align="center" gap="xs")
+      Button.gift-wear-close(
         variant="ghost"
         size="sm"
         icon="close"
@@ -47,11 +47,11 @@ DsPopupLayout.gift-wear-popup(
       StarGiftSticker.gift-wear-sticker(:gift="props.popupProps.gift" :size="108" :show-backdrop="true")
       h2.gift-wear-peer {{ peerName }}
       p.gift-wear-status {{ t('Online') }}
-  DsStack.gift-wear-body(direction="column" gap="md")
+  Stack.gift-wear-body(direction="column" gap="md")
     h3.gift-wear-title {{ t('StarGiftWearTitle', [title]) }}
     p.gift-wear-subtitle {{ t('StarGiftWearSubtitle') }}
-    DsStack.gift-wear-benefits(direction="column" gap="sm")
-      DsRow.gift-wear-benefit(
+    Stack.gift-wear-benefits(direction="column" gap="sm")
+      Row.gift-wear-benefit(
         v-for="benefit in BENEFITS"
         :key="benefit.title"
         compact
@@ -61,8 +61,8 @@ DsPopupLayout.gift-wear-popup(
         template(#leading="")
           span.gift-wear-benefit-icon(aria-hidden="true") {{ benefit.glyph }}
   template(#footer="")
-    DsStack.gift-wear-footer(direction="row" full-width)
-      DsButton(
+    Stack.gift-wear-footer(direction="row" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width

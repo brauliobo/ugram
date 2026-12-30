@@ -1,8 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import mergeEntities from '@lib/richTextProcessor/mergeEntities';
@@ -231,7 +231,7 @@ section.group-call-chat(aria-label="Group call chat")
     span(v-if="isEncrypted && canSend") {{ t('VoiceChat.Chat.Encrypted') }}
     span(v-else-if="isEncrypted") {{ t('VoiceChat.Chat.EncryptedUnavailable') }}
     button.group-call-chat__stars-toggle(v-else type="button" :aria-expanded="showStars" @click="showStars = !showStars")
-      DsIcon(name="star")
+      Icon(name="star")
       span {{ starsTotal() }}
   .group-call-chat__stars(v-if="showStars && !isEncrypted" data-testid="group-call-stars")
     strong {{ t('VoiceChat.Stars.Title') }}
@@ -242,7 +242,7 @@ section.group-call-chat(aria-label="Group call chat")
         strong {{ donor.amount }} ★
     p(v-else) {{ t('VoiceChat.Stars.Empty') }}
   .group-call-chat__messages(role="log" aria-live="polite" aria-relevant="additions removals")
-    DsStateBlock.group-call-chat__empty(
+    StateBlock.group-call-chat__empty(
       v-if="!messages.length"
       kind="empty"
       compact
@@ -253,15 +253,15 @@ section.group-call-chat(aria-label="Group call chat")
         strong {{ senderTitle(message) }}
         div.group-call-chat__rich-text(dir="auto" :ref="(element) => renderMessage(element, message)")
       button.btn-icon.group-call-chat__delete(v-if="!isEncrypted" type="button" :aria-label="t('VoiceChat.Chat.Delete')" @click="deleteMessage(message)")
-        DsIcon(name="delete")
+        Icon(name="delete")
       button.btn-icon.group-call-chat__delete-all(v-if="canManage && !isEncrypted && message.from_id" type="button" :aria-label="t('VoiceChat.Chat.DeleteAll')" @click="deleteParticipantMessages(message)")
-        DsIcon(name="delete")
+        Icon(name="delete")
   p.group-call-chat__error(v-if="error" role="alert") {{ error }}
   form.group-call-chat__composer(@submit.prevent="send")
     input(type="text" v-model="draft" :disabled="sending || !canSend" :placeholder="t('VoiceChat.Chat.Placeholder')" :aria-label="t('VoiceChat.Chat.Placeholder')")
     input.group-call-chat__stars-input(v-if="canSendStars" type="number" min="0" step="1" inputmode="numeric" v-model="starsAmount" :disabled="sending" :placeholder="t('VoiceChat.Stars.Amount')" :aria-label="t('VoiceChat.Stars.Amount')")
     button.btn-icon(type="submit" :disabled="sending || !canSend || !draft.trim()" :aria-label="t('VoiceChat.Chat.Send')")
-      DsIcon(name="send")
+      Icon(name="send")
 </template>
 
 <style scoped>

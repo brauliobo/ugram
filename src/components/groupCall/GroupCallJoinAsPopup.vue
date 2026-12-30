@@ -6,7 +6,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {getIconContent} from '@components/icon';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -120,7 +120,7 @@ section.group-call-join-as(data-testid="group-call-join-as-popup")
         strong {{ titleFor(peer) }}
         small(v-if="peer.status") {{ peer.status }}
       span.tgico.group-call-join-as__check(v-if="String(selectedPeerId) === String(peerId(peer))" aria-hidden="true") {{ getIconContent('check') }}
-  StandardCheckbox.group-call-join-as__remember(
+  Checkbox.group-call-join-as__remember(
     v-model="remember"
     :label="t('VoiceChat.JoinAs.Remember')"
   )

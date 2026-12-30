@@ -6,7 +6,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import {formatSystemTimestamp} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import usePasskeys from '@/vue/composables/usePasskeys';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 const props = defineProps({
     controller: {type: Object, required: false},
@@ -95,7 +95,7 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
             PasscodeLottie(name="key" :size="100")
             .passkeys-subtitle {{ t('Passkey.Subtitle') }}
           .passkeys-items
-            DsStateBlock(
+            StateBlock(
               v-if="snapshot.loading && !snapshot.loaded"
               kind="loading"
               :message="t('Loading')"
@@ -126,7 +126,7 @@ div.passkeys-settings(data-testid="passkeys-settings" :aria-busy="snapshot.loadi
               span.tgico.button-icon + 
               | {{ t('Privacy.Passkey.Create') }}
           .passkey-caption(ref="captionHost" data-testid="passkey-caption")
-          DsStateBlock(
+          StateBlock(
             v-if="snapshot.error"
             kind="error"
             :message="t('Passkey.CreationError')"

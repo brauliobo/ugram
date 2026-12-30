@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import StackedAvatars from '@components/sidebarLeft/StackedAvatars.vue';
 import birthdayStyles from '@components/sidebarLeft/birthdaySuggestions.module.scss';
 import suggestionStyles from '@components/sidebarLeft/pendingSuggestion.module.scss';
@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsButton.birthday-suggestion-collapsed.hover-effect(
+Button.birthday-suggestion-collapsed.hover-effect(
   v-if="snapshot.collapsed"
   variant="ghost"
   full-width
@@ -67,7 +67,7 @@ DsButton.birthday-suggestion-collapsed.hover-effect(
   .birthday-suggestion-avatars(v-else :class="birthdayStyles.avatars")
     StackedAvatars(:peer-ids="peerIds" :avatar-size="avatarSize")
 .birthday-suggestion-wrap(v-else)
-  DsRow.hover-effect.birthday-suggestion(
+  Row.hover-effect.birthday-suggestion(
     clickable
     :class="[suggestionStyles.suggestion, suggestionStyles.secondary, suggestionStyles.hasClose]"
     :title="title"
@@ -84,7 +84,7 @@ DsButton.birthday-suggestion-collapsed.hover-effect(
     :aria-label="i18n.t('Close')"
     @click="onDismiss"
   )
-    DsIcon(name="close")
+    Icon(name="close")
 </template>
 
 <style scoped>

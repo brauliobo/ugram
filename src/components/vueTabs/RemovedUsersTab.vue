@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import DsFab from '@/vue/common/DsFab.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.removed-users-tab(data-testid="removed-users-tab" :data-ready="snapshot.isReady")
   Teleport(:to="props.tab.content")
-    DsFab(
+    Fab(
       v-if="snapshot.canChangePermissions"
       icon="addmember_filled"
       aria-label="Removed users"

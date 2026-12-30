@@ -6,11 +6,11 @@ import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import '@components/popups/forward.scss';
 
 const props = defineProps({
@@ -279,11 +279,11 @@ onBeforeUnmount(() => {
       :aria-label="t(snapshot.mode === 'topics' ? 'Back' : 'Close')"
       @click="closeOrBack"
     )
-      DsIcon(:name="snapshot.mode === 'topics' ? 'arrow_prev' : 'close'" size="lg")
+      Icon(:name="snapshot.mode === 'topics' ? 'arrow_prev' : 'close'" size="lg")
     h2.popup-title {{ title }}
   .popup-body(v-if="picker")
     .popup-forward-search(v-if="snapshot.mode === 'recipients'")
-      StandardSearchInput(
+      SearchInput(
         ref="search"
         autofocus
         :model-value="snapshot.query"
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
         @update:model-value="onSearch"
       )
     .popup-forward-search(v-if="snapshot.mode === 'topics'")
-      StandardSearchInput(
+      SearchInput(
         ref="topicSearch"
         autofocus
         :model-value="snapshot.topicQuery || ''"
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
       v-if="snapshot.mode === 'recipients' && !snapshot.query && snapshot.recentLists && snapshot.recentLists.length"
       data-testid="forward-recent-lists"
     )
-      DsSectionHeader.popup-forward-recent-lists-label(variant="muted" :title="t('Ugram.Share.RecentLists')")
+      SectionHeader.popup-forward-recent-lists-label(variant="muted" :title="t('Ugram.Share.RecentLists')")
       .popup-forward-recent-lists-strip
         .popup-forward-recent-list-chip(
           v-for="list in snapshot.recentLists"
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
             :data-testid="`forward-recent-list-remove-${list.id}`"
             @click.stop="picker.removeRecentList(list.id)"
           )
-            DsIcon(name="close" size="xs")
+            Icon(name="close" size="xs")
     .popup-forward-recipients-scroll(
       v-if="snapshot.mode === 'recipients'"
       data-testid="forward-recipients-scroll"
@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
                 :topic="row.selectedTopic"
                 :middleware="controller.middleware"
               )
-            DsCheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
+            CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
           span.popup-forward-recipient-topic(
             v-if="row.selectedTopic"
@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
                 :topic="row.selectedTopic"
                 :middleware="controller.middleware"
               )
-            DsCheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
+            CheckCircle.popup-forward-selection(v-if="row.selected" checked size="md")
           span.popup-forward-recipient-title(:title="row.title") {{ row.title }}
           span.popup-forward-recipient-topic(
             v-if="row.selectedTopic"
@@ -461,7 +461,7 @@ onBeforeUnmount(() => {
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}
-        DsCheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+        CheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
       .popup-forward-topics-separator(
         v-if="hasTopicsRecentSplit || hasTopicSearchRecentSection"
         role="separator"
@@ -491,10 +491,10 @@ onBeforeUnmount(() => {
           :middleware="controller.middleware"
         )
         span.popup-forward-topic-title {{ topic.title }}
-        DsCheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
-      DsStateBlock(v-if="showEmptyTopics" kind="empty" compact test-id="forward-topics-empty" :message="t('NoTopics')")
-    DsStateBlock(v-if="snapshot.loading" kind="loading" compact :message="t('Loading')")
-    DsStateBlock(v-else-if="snapshot.error" kind="error" compact :message="t('Error.AnError')")
+        CheckCircle.popup-forward-selection(v-if="isSelectedTopic(topic)" checked size="md")
+      StateBlock(v-if="showEmptyTopics" kind="empty" compact test-id="forward-topics-empty" :message="t('NoTopics')")
+    StateBlock(v-if="snapshot.loading" kind="loading" compact :message="t('Loading')")
+    StateBlock(v-else-if="snapshot.error" kind="error" compact :message="t('Error.AnError')")
   .popup-body(v-if="!picker")
     .pick-user-tabs(ref="legacyTabs")
     PickUserFolderTabs(

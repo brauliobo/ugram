@@ -3,13 +3,13 @@ import {join, resolve} from 'node:path';
 import {compileScript, compileTemplate, parse} from '@vue/compiler-sfc';
 import {createVaporApp, nextTick, ref} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
-import StandardRange from '@/vue/common/StandardRange.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Range from '@/vue/common/inputs/Range.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import Select from '@/vue/common/inputs/Select.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const ROOT = resolve(process.cwd());
 const EXCLUDED_FILES = new Set([
@@ -56,9 +56,9 @@ afterEach(() => {
   }
 });
 
-describe('StandardSearchInput & UI controls audit', () => {
-  it('compiles StandardSearchInput.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
-    const filePath = join(ROOT, 'src/vue/common/StandardSearchInput.vue');
+describe('SearchInput & UI controls audit', () => {
+  it('compiles SearchInput.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/SearchInput.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -100,7 +100,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onClear = vi.fn();
 
-    mountedApp = createVaporApp(StandardSearchInput, {
+    mountedApp = createVaporApp(SearchInput, {
       get modelValue() {
         return model.value;
       },
@@ -133,7 +133,7 @@ describe('StandardSearchInput & UI controls audit', () => {
 
     // Re-mount with non-empty modelValue to verify clear button rendering and click behavior
     mountedApp.unmount();
-    mountedApp = createVaporApp(StandardSearchInput, {
+    mountedApp = createVaporApp(SearchInput, {
       modelValue: 'portuguese',
       placeholder: 'Search languages',
       inputTestId: 'audit-search-input',
@@ -153,8 +153,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 
-  it('compiles StandardSelect.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
-    const filePath = join(ROOT, 'src/vue/common/StandardSelect.vue');
+  it('compiles Select.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/Select.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -185,7 +185,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(styleContent).toContain('--ds-text-md');
   });
 
-  it('renders StandardSelect trigger, opens listbox, and emits updates cleanly', async() => {
+  it('renders Select trigger, opens listbox, and emits updates cleanly', async() => {
     mountHost = document.createElement('div');
     document.body.append(mountHost);
 
@@ -195,7 +195,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onChange = vi.fn();
 
-    mountedApp = createVaporApp(StandardSelect, {
+    mountedApp = createVaporApp(Select, {
       get modelValue() {
         return model.value;
       },
@@ -233,8 +233,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(document.body.querySelector('.standard-select-menu')).toBeNull();
   });
 
-  it('compiles StandardTextarea.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
-    const filePath = join(ROOT, 'src/vue/common/StandardTextarea.vue');
+  it('compiles Textarea.vue in Pure Vapor + Pug with zero hardcoded hex colors', () => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/Textarea.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -264,7 +264,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(styleContent).toContain('--ds-space-2-5');
   });
 
-  it('renders StandardTextarea with label, attributes, and emits updates cleanly', async() => {
+  it('renders Textarea with label, attributes, and emits updates cleanly', async() => {
     mountHost = document.createElement('div');
     document.body.append(mountHost);
 
@@ -274,7 +274,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onInput = vi.fn();
 
-    mountedApp = createVaporApp(StandardTextarea, {
+    mountedApp = createVaporApp(Textarea, {
       get modelValue() {
         return model.value;
       },
@@ -318,10 +318,10 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(checkboxScss).toContain('padding-inline-end: calc(var(--size) + var(--spacing-3));');
   });
 
-  it('verifies LanguageSettingsTab uses StandardSearchInput and non-overlapping radio rows', () => {
+  it('verifies LanguageSettingsTab uses SearchInput and non-overlapping radio rows', () => {
     const source = readFileSync(join(ROOT, 'src/components/vueTabs/LanguageSettingsTab.vue'), 'utf8');
-    expect(source).toContain("import StandardSearchInput from '@/vue/common/StandardSearchInput.vue'");
-    expect(source).toContain('StandardSearchInput(');
+    expect(source).toContain("import SearchInput from '@/vue/common/inputs/SearchInput.vue'");
+    expect(source).toContain('SearchInput(');
     expect(source).not.toContain('input.input-search-input');
     expect(source).not.toContain('label.radio-field');
     expect(source).toContain('.radio-field');
@@ -411,8 +411,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(rawTextareaViolations).toEqual([]);
   });
 
-  it('compiles and mounts StandardCheckbox in Pure Vapor + Pug (checkbox and toggle variants)', async() => {
-    const filePath = join(ROOT, 'src/vue/common/StandardCheckbox.vue');
+  it('compiles and mounts Checkbox in Pure Vapor + Pug (checkbox and toggle variants)', async() => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/Checkbox.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -444,7 +444,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onChange = vi.fn();
 
-    mountedApp = createVaporApp(StandardCheckbox, {
+    mountedApp = createVaporApp(Checkbox, {
       get modelValue() {
         return model.value;
       },
@@ -478,7 +478,7 @@ describe('StandardSearchInput & UI controls audit', () => {
 
     // Mount toggle variant
     mountedApp.unmount();
-    mountedApp = createVaporApp(StandardCheckbox, {
+    mountedApp = createVaporApp(Checkbox, {
       checked: true,
       variant: 'toggle',
       label: 'Show badge',
@@ -492,8 +492,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(mountHost.querySelector('[data-testid="audit-toggle"]').getAttribute('role')).toBe('switch');
   });
 
-  it('compiles and mounts StandardRadio in Pure Vapor + Pug with zero hardcoded hex colors', async() => {
-    const filePath = join(ROOT, 'src/vue/common/StandardRadio.vue');
+  it('compiles and mounts Radio in Pure Vapor + Pug with zero hardcoded hex colors', async() => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/Radio.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -525,7 +525,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onChange = vi.fn();
 
-    mountedApp = createVaporApp(StandardRadio, {
+    mountedApp = createVaporApp(Radio, {
       get modelValue() {
         return model.value;
       },
@@ -558,8 +558,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(model.value).toBe('contacts');
   });
 
-  it('compiles and mounts StandardRange in Pure Vapor + Pug with progress track styling', async() => {
-    const filePath = join(ROOT, 'src/vue/common/StandardRange.vue');
+  it('compiles and mounts Range in Pure Vapor + Pug with progress track styling', async() => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/Range.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -592,7 +592,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();
 
-    mountedApp = createVaporApp(StandardRange, {
+    mountedApp = createVaporApp(Range, {
       get modelValue() {
         return model.value;
       },
@@ -629,8 +629,8 @@ describe('StandardSearchInput & UI controls audit', () => {
     expect(model.value).toBe(60);
   });
 
-  it('compiles and mounts StandardDateTimeInput in Pure Vapor + Pug with icon and clear button', async() => {
-    const filePath = join(ROOT, 'src/vue/common/StandardDateTimeInput.vue');
+  it('compiles and mounts DateTimeInput in Pure Vapor + Pug with icon and clear button', async() => {
+    const filePath = join(ROOT, 'src/vue/common/inputs/DateTimeInput.vue');
     const source = readFileSync(filePath, 'utf8');
     const {descriptor, errors} = parse(source, {filename: filePath});
 
@@ -662,7 +662,7 @@ describe('StandardSearchInput & UI controls audit', () => {
     });
     const onClear = vi.fn();
 
-    mountedApp = createVaporApp(StandardDateTimeInput, {
+    mountedApp = createVaporApp(DateTimeInput, {
       get modelValue() {
         return model.value;
       },
@@ -730,7 +730,7 @@ describe('StandardSearchInput & UI controls audit', () => {
         if(/type=["']radio["']/.test(line) && !ctxAround.includes('radio-field')) {
           rawRadio.push(`${relPath}:${i + 1}`);
         }
-        if(/type=["'](date|datetime-local|time)["']/.test(line) && !ctxBefore.includes('StandardDateTimeInput')) {
+        if(/type=["'](date|datetime-local|time)["']/.test(line) && !ctxBefore.includes('DateTimeInput')) {
           rawDateTime.push(`${relPath}:${i + 1}`);
         }
         if(/type=["']range["']/.test(line) && !line.includes('progress-line__seek') && !ctxBefore.includes('progress-line__seek') && !ctxBefore.includes('styles.InputWrapper')) {

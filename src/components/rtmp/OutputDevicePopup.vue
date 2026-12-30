@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 
 const props = defineProps({
   kind: {type: String, required: true},
@@ -55,14 +55,14 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .rtmp-output-popup-content(:data-device-kind="kind" role="radiogroup")
-  StandardRadio.rtmp-output-popup-choice(
+  Radio.rtmp-output-popup-choice(
     :name="`rtmp-output-${kind}`"
     value=""
     :checked="selectedId === ''"
     :label="t('Rtmp.OutputPopup.Default')"
     @change="select('')"
   )
-  StandardRadio.rtmp-output-popup-choice(
+  Radio.rtmp-output-popup-choice(
     v-for="device in devices"
     :key="device.deviceId"
     :name="`rtmp-output-${kind}`"

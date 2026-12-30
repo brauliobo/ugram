@@ -1,8 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
         button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-viewers" @click="props.controller.toggleViewers()") {{ t(snapshot.viewersVisible ? 'Close' : 'StoryViewers') }}
         button.story-viewer-action(v-if="snapshot.canViewers" type="button" data-testid="story-viewer-reactions" @click="props.controller.toggleReactions()") {{ t('Reactions') }}
         button.story-viewer-close(type="button" :aria-label="t('Close')" data-testid="story-viewer-close" @click="close")
-          DsIcon(name="close" size="lg")
+          Icon(name="close" size="lg")
     main.story-viewer-stage
       button.story-viewer-navigation.story-viewer-navigation-previous(
         type="button"
@@ -79,24 +79,24 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasPrevious || snapshot.loading"
         @click="previous"
       )
-        DsIcon(name="previous" size="lg")
+        Icon(name="previous" size="lg")
       article.story-viewer-card
         .story-viewer-media-host(:aria-busy="snapshot.loading")
           .story-viewer-media-slot(ref="mediaHost")
           .story-viewer-state-overlay(v-if="snapshot.loading || snapshot.error")
-            DsStateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
-            DsStateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
+            StateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
+            StateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
         p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
-          DsStateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
-          DsStateBlock.story-viewer-state(v-else-if="snapshot.viewersError" kind="error" compact :message="t('Error.AnError')")
-          DsStateBlock.story-viewer-state(v-else-if="!snapshot.viewers.length" kind="empty" compact :message="t('NobodyViews')")
+          StateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
+          StateBlock.story-viewer-state(v-else-if="snapshot.viewersError" kind="error" compact :message="t('Error.AnError')")
+          StateBlock.story-viewer-state(v-else-if="!snapshot.viewers.length" kind="empty" compact :message="t('NobodyViews')")
           ul.story-viewer-viewers-list(v-else)
             li(v-for="viewer in snapshot.viewers" :key="viewer.peerId || viewer.title") {{ viewer.title }}
         aside.story-viewer-viewers-panel(v-if="snapshot.reactionsVisible" data-testid="story-viewer-reactions-panel" aria-live="polite")
-          DsStateBlock.story-viewer-state(v-if="snapshot.reactionsLoading" kind="loading" compact :message="t('Loading')")
-          DsStateBlock.story-viewer-state(v-else-if="snapshot.reactionsError" kind="error" compact :message="t('Error.AnError')")
-          DsStateBlock.story-viewer-state(v-else-if="!snapshot.reactions.length" kind="empty" compact :message="t('NobodyViews')")
+          StateBlock.story-viewer-state(v-if="snapshot.reactionsLoading" kind="loading" compact :message="t('Loading')")
+          StateBlock.story-viewer-state(v-else-if="snapshot.reactionsError" kind="error" compact :message="t('Error.AnError')")
+          StateBlock.story-viewer-state(v-else-if="!snapshot.reactions.length" kind="empty" compact :message="t('NobodyViews')")
           ul.story-viewer-viewers-list(v-else)
             li(v-for="reaction in snapshot.reactions" :key="reaction.peerId || reaction.title")
               span {{ reaction.title }}
@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
         :disabled="!snapshot.hasNext || snapshot.loading"
         @click="next"
       )
-        DsIcon(name="next" size="lg")
+        Icon(name="next" size="lg")
 </template>
 
 <style scoped lang="scss">

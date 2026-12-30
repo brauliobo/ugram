@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 
 const props = defineProps({
@@ -41,14 +41,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.choose-gift-popup(
+PopupLayout.choose-gift-popup(
   :scrollable="false"
   gap="none"
   data-testid="choose-gift-popup-content"
 )
   template(#header="")
-    DsStack.choose-gift-header(direction="row" align="center" gap="md")
-      DsButton(
+    Stack.choose-gift-header(direction="row" align="center" gap="md")
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
@@ -56,8 +56,8 @@ DsPopupLayout.choose-gift-popup(
         @click="props.controller.requestClose()"
       )
       h2.choose-gift-title {{ t('StarGiftChoose') }}
-  DsStateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
-  DsStateBlock(v-else-if="!items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
+  StateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
+  StateBlock(v-else-if="!items.length" kind="empty" :message="t('StarGiftCollectionsEmptyOther')")
   .choose-gift-grid-wrap(v-else="")
     StarGiftsGrid(
       :items="items"
@@ -67,9 +67,9 @@ DsPopupLayout.choose-gift-popup(
       :on-click="props.popupProps.onToggle"
     )
   template(#footer="")
-    DsStack.choose-gift-footer(direction="row" justify="end" gap="sm" full-width)
-      DsButton(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
-      DsButton(variant="primary" @click="props.popupProps.onConfirm()") {{ t('Confirm') }}
+    Stack.choose-gift-footer(direction="row" justify="end" gap="sm" full-width)
+      Button(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
+      Button(variant="primary" @click="props.popupProps.onConfirm()") {{ t('Confirm') }}
 </template>
 
 <style scoped>

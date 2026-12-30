@@ -15,13 +15,13 @@ import {
   getTimezoneOptions,
   workHoursToDaysModel
 } from '@components/vueTabs/business/businessModel';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardDateTimeInput from '@/vue/common/StandardDateTimeInput.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -174,9 +174,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
-  DsSection(:title="t('BusinessHoursProfile')" variant="card" gap="md")
-    StandardCheckbox.business-toggle-row(
+Stack.business-hours-tab(gap="md" data-testid="business-hours-tab")
+  Section(:title="t('BusinessHoursProfile')" variant="card" gap="md")
+    Checkbox.business-toggle-row(
       variant="toggle"
       :align-right="true"
       label="Show business hours on profile"
@@ -185,9 +185,9 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
       @change="enabled = $event"
     )
 
-    DsStack(gap="xs")
+    Stack(gap="xs")
       label.business-label(for="business-hours-timezone") Timezone
-      StandardSelect(
+      Select(
         id="business-hours-timezone"
         select-test-id="business-hours-timezone"
         aria-label="Timezone"
@@ -198,30 +198,30 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
         @update:model-value="timezoneId = $event"
       )
 
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="secondary"
         size="sm"
         test-id="business-hours-preset-weekdays"
         @click="applyWeekdaysPreset"
       ) Mon–Fri 09:00–17:00
-      DsButton(
+      Button(
         variant="secondary"
         size="sm"
         test-id="business-hours-preset-247"
         @click="applyAlwaysOpenPreset"
       ) {{ t('BusinessHoursProfileFullOpen') }}
 
-  DsSection(v-if="enabled" variant="card" gap="md" data-testid="business-hours-days")
-    DsSection.business-day-card(
+  Section(v-if="enabled" variant="card" gap="md" data-testid="business-hours-days")
+    Section.business-day-card(
       v-for="day in days"
       :key="day.key"
       variant="subtle"
       gap="sm"
       :data-testid="'business-hours-day-' + day.key"
     )
-      DsStack(direction="row" gap="sm" align="center" justify="between")
-        StandardCheckbox(
+      Stack(direction="row" gap="sm" align="center" justify="between")
+        Checkbox(
           :checked="day.enabled"
           :input-test-id="'business-hours-toggle-' + day.key"
           :label="day.label"
@@ -229,8 +229,8 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
         )
         span.business-day-status {{ day.enabled ? t('BusinessHoursProfileNowOpen') : t('BusinessHoursProfileNowClosed') }}
 
-      DsStack(v-if="day.enabled" gap="xs")
-        DsStack(
+      Stack(v-if="day.enabled" gap="xs")
+        Stack(
           v-for="(interval, idx) in day.intervals"
           :key="interval.id"
           direction="row"
@@ -238,7 +238,7 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
           align="center"
           wrap
         )
-          StandardDateTimeInput.business-time-input(
+          DateTimeInput.business-time-input(
             type="time"
             :model-value="interval.start"
             :input-test-id="'business-hours-start-' + day.key + '-' + idx"
@@ -246,14 +246,14 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             @update:model-value="updateInterval(day.dayIndex, interval.id, 'start', $event)"
           )
           span.business-interval-sep –
-          StandardDateTimeInput.business-time-input(
+          DateTimeInput.business-time-input(
             type="time"
             :model-value="interval.end"
             :input-test-id="'business-hours-end-' + day.key + '-' + idx"
             :aria-label="day.label + ' end'"
             @update:model-value="updateInterval(day.dayIndex, interval.id, 'end', $event)"
           )
-          DsButton(
+          Button(
             v-if="day.intervals.length > 1"
             variant="danger"
             size="sm"
@@ -261,8 +261,8 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             :aria-label="t('Delete')"
             @click="removeInterval(day.dayIndex, interval.id)"
           )
-        DsStack(direction="row" gap="sm" align="center" wrap)
-          DsButton(
+        Stack(direction="row" gap="sm" align="center" wrap)
+          Button(
             variant="secondary"
             size="sm"
             icon="plus"
@@ -270,8 +270,8 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
             @click="addInterval(day.dayIndex)"
           ) {{ t('Add') }}
 
-  DsSection(variant="card" gap="md")
-    DsStateBlock(
+  Section(variant="card" gap="md")
+    StateBlock(
       v-if="savedNotice"
       kind="empty"
       icon="check"
@@ -279,15 +279,15 @@ DsStack.business-hours-tab(gap="md" data-testid="business-hours-tab")
       test-id="business-hours-saved"
       compact
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="saving"
         test-id="business-hours-save"
         @click="saveHours"
       ) {{ t('Save') }}
-      DsButton(
+      Button(
         v-if="enabled"
         variant="danger"
         size="sm"

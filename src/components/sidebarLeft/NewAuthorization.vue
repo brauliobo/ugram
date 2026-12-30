@@ -2,8 +2,8 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {formatAuthorizationOrigin} from '@components/sidebarLeft/newAuthorizationController';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({controller: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -38,7 +38,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 template(v-if="authorization")
-  DsButton.new-auth-collapsed.hover-effect(
+  Button.new-auth-collapsed.hover-effect(
     v-if="snapshot.collapsed"
     variant="ghost"
     full-width
@@ -46,7 +46,7 @@ template(v-if="authorization")
     test-id="new-authorization-collapsed"
     @click="showActions"
   ) 🔐
-  DsStack.notice.new-auth-notice(
+  Stack.notice.new-auth-notice(
     v-else
     direction="column"
     align="center"
@@ -58,14 +58,14 @@ template(v-if="authorization")
   )
     .title.new-auth-title {{ title }}
     .subtitle.new-auth-subtitle {{ i18n.t('UnconfirmedAuthSingle', [formatAuthorizationOrigin(authorization)]) }}
-    DsStack.actions.new-auth-actions(direction="row" align="center" justify="center" gap="xs" wrap)
-      DsButton.new-auth-action.rp-overflow.hover-primary-effect(
+    Stack.actions.new-auth-actions(direction="row" align="center" justify="center" gap="xs" wrap)
+      Button.new-auth-action.rp-overflow.hover-primary-effect(
         variant="ghost"
         size="sm"
         :disabled="snapshot.processing"
         @click="perform('confirm')"
       ) {{ i18n.t('UnconfirmedAuthConfirm') }}
-      DsButton.new-auth-action.rp-overflow.hover-danger-effect(
+      Button.new-auth-action.rp-overflow.hover-danger-effect(
         variant="danger"
         size="sm"
         :disabled="snapshot.processing"

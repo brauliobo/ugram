@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import {createCommunityForumModel} from '@components/forumTab/communityForumModel';
 
@@ -125,8 +125,8 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
     button.btn-primary.btn-transparent(v-if="snapshot.pendingCount" type="button" data-testid="community-forum-pending" @click="props.openPendingRequests") {{ t('Community.PendingRequests') }}
     .community-forum-more
       button.btn-icon(type="button" data-testid="community-forum-more" :aria-expanded="menuOpen" :aria-label="t('More')" @click.stop="toggleMenu")
-        DsIcon(name="more")
-      DsActionMenu(
+        Icon(name="more")
+      ActionMenu(
         :open="menuOpen"
         :items="moreMenuItems"
         align="end"
@@ -136,14 +136,14 @@ div.community-forum-surface(data-testid="community-forum-surface" :data-ready="s
         @close="menuOpen = false"
       )
 
-  DsStateBlock(v-if="loadError && !snapshot.loaded" kind="error" :message="t('Error.AnError')" test-id="community-forum-error")
-  DsStateBlock(v-else-if="!snapshot.loaded" kind="loading" :message="t('Loading')" test-id="community-forum-loading")
-  DsStateBlock(v-else-if="!hasAnySections" kind="empty" :message="t('NothingFound')" test-id="community-forum-empty")
+  StateBlock(v-if="loadError && !snapshot.loaded" kind="error" :message="t('Error.AnError')" test-id="community-forum-error")
+  StateBlock(v-else-if="!snapshot.loaded" kind="loading" :message="t('Loading')" test-id="community-forum-loading")
+  StateBlock(v-else-if="!hasAnySections" kind="empty" :message="t('NothingFound')" test-id="community-forum-empty")
   template(v-else v-for="kind in ['joined', 'viewable', 'requestable', 'hidden']" :key="kind")
     section.community-forum-section(v-if="snapshot.sections[kind].length" :data-section="kind")
-      DsSectionHeader(variant="muted" uppercase :title="sectionTitle(kind)")
+      SectionHeader(variant="muted" uppercase :title="sectionTitle(kind)")
       .community-forum-list(role="list")
-        DsRow.community-forum-item(
+        Row.community-forum-item(
           v-for="item in snapshot.sections[kind]"
           :key="String(item.peerId)"
           clickable

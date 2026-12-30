@@ -1,9 +1,9 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSwitch from '@/vue/common/DsSwitch.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import {createEditTopicController} from '@components/vueTabs/editTopicModel';
 import {createStagedStickerPool, createStagedStickerSlot} from '@components/vueTabs/stagedStickerRenderer';
 
@@ -172,7 +172,7 @@ div.edit-topic-tab(data-testid="edit-topic-tab" :aria-busy="snapshot.isLoading |
           .row-title-row.row-row
             .row-title {{ t('EditTopicHide') }}
             .row-title.row-title-right
-              DsSwitch(
+              Switch(
                 :checked="snapshot.showInTopics"
                 :aria-label="t('EditTopicHide')"
                 test-id="edit-topic-show-in-topics"
@@ -220,14 +220,14 @@ div.edit-topic-tab(data-testid="edit-topic-tab" :aria-busy="snapshot.isLoading |
               @click="controller.selectIconEmoji(doc)"
             )
               span.edit-topic-icon-tile-media(:data-topic-icon-doc-id="String(doc.id)" aria-hidden="true")
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.isLoading"
     kind="loading"
     :message="t('Loading')"
     test-id="edit-topic-loading"
     compact
   )
-  DsFab.edit-topic-save(
+  Fab.edit-topic-save(
     icon="check"
     :aria-label="t('Save')"
     :visible="snapshot.validation.canSave"

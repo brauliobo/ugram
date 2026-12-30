@@ -2,8 +2,8 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {i18n} from '@lib/langPack';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 import creationStyles from '@components/vueTabs/creationTabs.module.scss';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -234,7 +234,7 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
     .sidebar-left-section
       .sidebar-left-section-content
         .sidebar-left-h2.sidebar-left-section-name {{ t('Members', [members.length]) }}
-        DsRow.new-group-member(
+        Row.new-group-member(
           v-for="member in members"
           :key="member.id"
           single-line
@@ -247,7 +247,7 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
           .new-group-member-subtitle(v-if="member.username") @{{ member.username }}
   p(v-if="errorText" :class="creationStyles.error" role="alert" data-testid="new-group-error") {{ errorText }}
   Teleport(:to="props.tab.content")
-    DsFab(
+    Fab(
       v-if="validation.canSubmit"
       :class="creationStyles.next"
       icon="arrow_next"

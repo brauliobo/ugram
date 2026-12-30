@@ -1,8 +1,8 @@
 <script setup>
 import {computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
@@ -235,14 +235,14 @@ div.chat-discussion-tab(
   .sticker-container(ref="stickerContainer" data-testid="chat-discussion-animation")
   .caption(data-testid="chat-discussion-caption") {{ caption }}
 
-  DsStateBlock(
+  StateBlock(
     v-if="snapshot.status === 'loading'"
     kind="loading"
     :message="t('Loading')"
     test-id="chat-discussion-loading"
     compact
   )
-  DsStateBlock(
+  StateBlock(
     v-else-if="snapshot.status === 'error'"
     kind="error"
     :message="t('Error.AnError')"
@@ -263,7 +263,7 @@ div.chat-discussion-tab(
                 v-for="row in visibleRows"
                 :key="String(row.peerId)"
               )
-                DsRow(
+                Row(
                   clickable
                   single-line
                   :title="rowTitle(row)"
@@ -281,7 +281,7 @@ div.chat-discussion-tab(
               :disabled="isBusy"
               @click="onCreateGroup"
             )
-              DsIcon(name="newgroup" size="lg")
+              Icon(name="newgroup" size="lg")
               | {{ t('DiscussionCreateGroup') }}
         .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'DiscussionChannelHelp2' : 'DiscussionGroupHelp2') }}
 
@@ -294,7 +294,7 @@ div.chat-discussion-tab(
             :disabled="isBusy"
             @click="onUnlink"
           )
-            DsIcon(name="delete" size="lg" danger)
+            Icon(name="delete" size="lg" danger)
             | {{ t(snapshot.isBroadcast ? 'DiscussionUnlinkGroup' : 'DiscussionUnlinkChannel') }}
 </template>
 

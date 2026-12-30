@@ -1,10 +1,10 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import {AvatarNew} from '@components/avatarNew';
 import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername} from './createBotHelpers';
 
@@ -35,15 +35,15 @@ onBeforeUnmount(() => { unsubscribe?.(); avatar?.dispose?.(); i18n.dispose?.(); 
 <template lang="pug">
 header.popup-header.create-bot-header
   button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.pending" @click="model.requestClose()")
-    DsIcon(name="close" size="lg")
+    Icon(name="close" size="lg")
 .popup-body.create-bot-body(data-testid="create-bot-popup-content")
   .create-bot-header-content
     .create-bot-avatar(ref="avatarHost")
     h2.create-bot-title {{ t('CreateBot.Title') }}
     p.create-bot-subtitle {{ t('CreateBot.Description', [snapshot.peerTitle]) }}
   section.create-bot-section
-    DsSectionHeader.create-bot-section-header(:title="t('CreateBot.Name.Label')" variant="muted")
-    DsTextField(
+    SectionHeader.create-bot-section-header(:title="t('CreateBot.Name.Label')" variant="muted")
+    TextField(
       :model-value="snapshot.botName"
       type="text"
       maxlength="128"
@@ -54,8 +54,8 @@ header.popup-header.create-bot-header
     )
     p.create-bot-caption {{ t('CreateBot.Name.Caption') }}
   section.create-bot-section
-    DsSectionHeader.create-bot-section-header(:title="t('CreateBot.Username.Label')" variant="muted")
-    DsTextField(
+    SectionHeader.create-bot-section-header(:title="t('CreateBot.Username.Label')" variant="muted")
+    TextField(
       variant="underline"
       :model-value="snapshot.username"
       type="text"
@@ -75,7 +75,7 @@ header.popup-header.create-bot-header
     p.create-bot-caption(:class="{success: snapshot.usernameStatus.state === 'available', error: usernameError}")
       template(v-if="snapshot.usernameStatus.state === 'available'") {{ t('CreateBot.Link', [`t.me/${getFullBotUsername(snapshot.username)}`]) }}
       template(v-else) {{ t(getBotUsernameStatusKey(snapshot.usernameStatus)) }}
-  DsStateBlock(v-if="snapshot.error" kind="error" compact :message="snapshot.error")
+  StateBlock(v-if="snapshot.error" kind="error" compact :message="snapshot.error")
 footer.popup-buttons.create-bot-footer
   button.popup-button.btn.primary.is-cancel(type="button" :disabled="snapshot.pending" @click="model.requestClose()") {{ t('Cancel') }}
   button.popup-button.btn.primary(type="button" :disabled="!canSubmit" data-testid="create-bot-submit" @click="model.submit()") {{ t('CreateBot.Create') }}

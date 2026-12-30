@@ -748,7 +748,7 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
     handle.unmount();
   });
 
-  it('mounts EditContactModal for an existing contact with DsSwitch and StandardTextarea', async() => {
+  it('mounts EditContactModal for an existing contact with Switch and Textarea', async() => {
     const peerId = 42..toPeerId(false);
     const addContact = vi.fn(async() => undefined);
     const updateUserNote = vi.fn(async() => undefined);

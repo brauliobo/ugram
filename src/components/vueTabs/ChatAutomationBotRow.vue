@@ -1,6 +1,6 @@
 <script setup>
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -19,7 +19,7 @@ function activate() {
 </script>
 
 <template lang="pug">
-DsRow.chat-automation-bot-row(
+Row.chat-automation-bot-row(
   single-line
   role="button"
   tabindex="0"
@@ -36,7 +36,7 @@ DsRow.chat-automation-bot-row(
   .chat-automation-bot-subtitle
     SessionPeerTitle(:peer-id="userId.toPeerId(false)" username)
   template(v-if="addable" #trailing="")
-    DsButton(
+    Button(
       variant="primary"
       size="sm"
       test-id="chat-automation-add-bot"

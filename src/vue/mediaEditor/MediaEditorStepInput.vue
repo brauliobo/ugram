@@ -1,7 +1,7 @@
 <script setup>
 import {computed} from 'vue';
 import clamp from '@helpers/number/clamp';
-import StandardRange from '@/vue/common/StandardRange.vue';
+import Range from '@/vue/common/inputs/Range.vue';
 
 const props = defineProps({
   label: {type: String, required: true},
@@ -24,7 +24,7 @@ function onInput(value) {
     .media-editor__range-input-label {{ label }}
     output.media-editor__range-input-value {{ selectedStep.label }}
   .media-editor__step-input-wrapper
-    StandardRange(
+    Range(
       :aria-label="label"
       :min="0"
       :max="steps.length - 1"

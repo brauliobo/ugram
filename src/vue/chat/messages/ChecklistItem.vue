@@ -5,8 +5,8 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import MessageEntityText from './MessageEntityText.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   avatarControllerFactory: {type: Function, default: undefined},
@@ -26,7 +26,7 @@ function activate(event) {
 </script>
 
 <template lang="pug">
-DsStack.checklist-item(
+Stack.checklist-item(
   direction="row"
   align="center"
   :class="[readonly ? 'is-readonly' : 'is-clickable', completion && 'is-completed']"
@@ -39,7 +39,7 @@ DsStack.checklist-item(
   @keydown.space="activate"
 )
   .checklist-item__icon(v-if="readonly" aria-hidden="true")
-    DsIcon(v-if="completion" name="check1")
+    Icon(v-if="completion" name="check1")
     .checklist-item__icon-dot(v-if="!completion")
   .checklist-item__checkbox(v-if="!readonly" aria-hidden="true")
     label.checkbox-field.checkbox-without-caption
@@ -55,7 +55,7 @@ DsStack.checklist-item(
       :size="22"
       :middleware="middleware"
     )
-  DsStack.checklist-item__title(direction="column" gap="none")
+  Stack.checklist-item__title(direction="column" gap="none")
     MessageEntityText.checklist-item__title-text(:value="item.title")
     SessionPeerTitle.checklist-item__completed-by(
       v-if="group && completion"

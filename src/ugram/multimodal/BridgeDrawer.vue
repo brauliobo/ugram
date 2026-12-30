@@ -39,8 +39,8 @@ import {
 import multimodalController from '@/ugram/multimodal/controller';
 import {blobToDataUrl} from '@/ugram/multimodal/telegramBridge';
 import AutomationPanel from '@/ugram/multimodal/AutomationPanel.vue';
-import DsBadge from '@/vue/common/DsBadge.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import Badge from '@/vue/common/display/Badge.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const DEFAULT_DRAWER_WIDTH_PX = 390;
 
@@ -214,8 +214,8 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
         @click="selectTab('automations')"
       )
         span Automations
-        DsBadge(v-if="activeRuleCount > 0" tone="accent" :compact="true" :text="activeRuleCount")
-        DsBadge(v-if="pendingJobCount > 0" tone="warn-solid" :compact="true" :text="pendingJobCount")
+        Badge(v-if="activeRuleCount > 0" tone="accent" :compact="true" :text="activeRuleCount")
+        Badge(v-if="pendingJobCount > 0" tone="warn-solid" :compact="true" :text="pendingJobCount")
       button.ds-segmented__item(
         type="button"
         role="tab"
@@ -225,7 +225,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
         @click="selectTab('bridge')"
       )
         span Quick Share
-        DsBadge(v-if="historyCount > 0" tone="accent" :compact="true" :text="historyCount")
+        Badge(v-if="historyCount > 0" tone="accent" :compact="true" :text="historyCount")
 
     .ugram-bridge-drawer__header-actions
       button.ugram-bridge-btn.ugram-bridge-btn--ghost(
@@ -302,7 +302,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
           @change="onFileChange"
         )
         .ugram-bridge-composer__file-chips
-          DsTogglePill(
+          TogglePill(
             v-for="fileObj in pendingFiles"
             :key="fileObj.id"
             variant="subtle"
@@ -352,7 +352,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
                   :src="f.dataUrl"
                   :alt="f.name || 'Shared image'"
                 )
-                DsBadge(v-else tone="neutral" :text="f.name || 'File'")
+                Badge(v-else tone="neutral" :text="f.name || 'File'")
             .ugram-bridge-card__actions
               button.ugram-bridge-btn.ugram-bridge-btn--mini(
                 type="button"

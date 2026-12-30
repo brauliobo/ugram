@@ -2,8 +2,8 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import InterfaceScaleControl from '@components/vueTabs/InterfaceScaleControl.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import appDownloadManager from '@lib/appDownloadManager';
 import eachMinute from '@helpers/eachMinute';
@@ -245,7 +245,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Settings.Themes') }}
           form.general-theme-cards(role="radiogroup" :aria-label="t('Settings.Themes')")
-            StandardRadio.theme-card(
+            Radio.theme-card(
               v-for="card in GENERAL_THEME_CARDS"
               :key="card.value"
               :class="[card.previewClass, {'theme-card--selected': isThemeCardSelected(card.value)}]"
@@ -355,7 +355,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
             span.row-icon.tgico.darkmode {{ getIconContent('darkmode') }}
           .general-inline-panel(v-if="autoNightExpanded")
             .general-segmented(role="radiogroup" :aria-label="t('Settings.AutoNightMode')")
-              StandardRadio.general-segmented__option(
+              Radio.general-segmented__option(
                 v-for="option in GENERAL_AUTO_NIGHT_OPTIONS"
                 :key="option.value"
                 :class="{'general-segmented__option--active': autoNightMode === option.value}"
@@ -382,7 +382,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               .row-title.row-title-right.general-row-value {{ currentFontFamilyLabel }}
             span.row-icon.tgico.fontframe {{ getIconContent('fontframe') }}
           .general-inline-panel(v-show="fontFamilyExpanded")
-            StandardSelect(
+            Select(
               id="general-font-family-select"
               select-test-id="general-font-family"
               :model-value="currentFontFamily"

@@ -13,14 +13,14 @@ import {
   normalizeBusinessChatLinksResult,
   normalizeQuickRepliesResult
 } from '@components/vueTabs/business/businessModel';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -218,14 +218,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
-  DsStack.business-hero(gap="sm" align="center" data-testid="telegram-business-hero")
+Stack.business-tab(gap="md" data-testid="telegram-business-tab")
+  Stack.business-hero(gap="sm" align="center" data-testid="telegram-business-hero")
     .business-hero-emblem
-      DsIcon(name="star" size="2xl" accent)
+      Icon(name="star" size="2xl" accent)
     .business-hero-title Telegram Business
     .business-hero-subtitle Manage business hours, location, quick replies, automated messages, chat links, and chatbots.
 
-  DsStateBlock(
+  StateBlock(
     v-if="loadError"
     kind="error"
     :message="t('ChatAutomation.LoadFailed')"
@@ -233,8 +233,8 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
     compact
   )
 
-  DsSection(variant="card" :padded="false" gap="xs" data-testid="telegram-business-sections")
-    DsRow(
+  Section(variant="card" :padded="false" gap="xs" data-testid="telegram-business-sections")
+    Row(
       v-for="row in hubRows"
       :key="row.id"
       clickable
@@ -244,19 +244,19 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
       @click="openSection(row.id)"
     )
       template(#leading)
-        DsIcon(:name="row.icon" size="lg" accent)
+        Icon(:name="row.icon" size="lg" accent)
       template(#trailing)
         span.business-row-value(:data-testid="row.testId + '-value'") {{ row.value }}
 
-  DsSection(title="Start Page" variant="card" gap="md" data-testid="telegram-business-intro-section")
-    DsTextField(
+  Section(title="Start Page" variant="card" gap="md" data-testid="telegram-business-intro-section")
+    TextField(
       input-id="business-intro-title"
       input-test-id="business-intro-title"
       :label="t('Rank.Label')"
       placeholder="Welcome title for empty chats"
       v-model="introTitle"
     )
-    StandardTextarea(
+    Textarea(
       input-id="business-intro-description"
       input-test-id="business-intro-description"
       :label="t('DescriptionPlaceholder')"
@@ -266,8 +266,8 @@ DsStack.business-tab(gap="md" data-testid="telegram-business-tab")
       variant="plain"
       @update:model-value="introDescription = $event"
     )
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="savingIntro"

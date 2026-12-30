@@ -4,11 +4,11 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
 import usePeers from '@/vue/composables/usePeers';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CommunityPendingRequestRow from '@components/vueTabs/CommunityPendingRequestRow.vue';
 import {createCommunityPendingRequestsController} from '@components/vueTabs/communityManagementModel';
 import showCommunityPendingRequestUndo from '@components/communities/communityPendingRequestUndo';
@@ -168,26 +168,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-pending-requests-tab(
+Stack.community-pending-requests-tab(
   gap="sm"
   data-testid="community-pending-requests-tab"
   :data-ready="snapshot.state?.loaded ? 'true' : 'false'"
 )
-  DsSection(v-if="snapshot.loadFailed && !snapshot.state?.loaded" variant="card" :padded="false")
-    DsStateBlock(
+  Section(v-if="snapshot.loadFailed && !snapshot.state?.loaded" variant="card" :padded="false")
+    StateBlock(
       kind="error"
       :message="t('Community.RequestsLoadFailed')"
       :action-label="t('Community.Retry')"
       action-test-id="community-pending-retry"
       @action="!snapshot.retrying && controller?.retry()"
     )
-  DsSection(
+  Section(
     v-if="snapshot.state?.loaded"
     variant="card"
     :padded="false"
     gap="xs"
   )
-    DsSectionHeader(
+    SectionHeader(
       v-if="snapshot.visibleRequests.length"
       :title="t('Community.PendingRequestsCount', [totalCount])"
     )
@@ -195,7 +195,7 @@ DsStack.community-pending-requests-tab(
       | {{ t('Community.PendingRequestsInfo') }}
       | {{ ' ' }}
       button.community-caption-action(type="button" data-testid="community-pending-settings" @click="openSettings") {{ t('Community.ChangeSettings') }}
-    DsStack(gap="none" data-testid="community-pending-rows")
+    Stack(gap="none" data-testid="community-pending-rows")
       CommunityPendingRequestRow(
         v-for="request in snapshot.visibleRequests"
         :key="getPeerId(request.peer)"
@@ -206,7 +206,7 @@ DsStack.community-pending-requests-tab(
         @activate="openRequest"
         @apply="controller?.stage"
       )
-      DsStateBlock(
+      StateBlock(
         v-if="!snapshot.visibleRequests.length"
         kind="empty"
         compact
@@ -214,20 +214,20 @@ DsStack.community-pending-requests-tab(
       )
       .community-load-more-sentinel(ref="loadMoreSentinel" aria-hidden="true")
   Teleport(:to="tab.container")
-    DsStack.community-sticky-bulk-actions(
+    Stack.community-sticky-bulk-actions(
       v-if="hasBulkActions"
       direction="row"
       gap="sm"
       data-testid="community-pending-bulk-actions"
     )
-      DsButton.community-bulk-action.community-bulk-action-uppercase.text-bold(
+      Button.community-bulk-action.community-bulk-action-uppercase.text-bold(
         variant="danger"
         size="md"
         :disabled="snapshot.bulkWorking"
         test-id="community-pending-decline-all"
         @click="controller?.applyAll(true)"
       ) {{ t('Community.DeclineAll') }}
-      DsButton.community-bulk-action(
+      Button.community-bulk-action(
         variant="primary"
         size="md"
         :disabled="snapshot.bulkWorking"

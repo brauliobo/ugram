@@ -6,11 +6,11 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import {formatDate} from '@helpers/date';
 import {getMiddleware} from '@helpers/middleware';
 import {i18n} from '@lib/langPack';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   username: {type: String, required: true},
@@ -82,35 +82,35 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.frozen-popup(gap="md" data-testid="frozen-popup-content")
+PopupLayout.frozen-popup(gap="md" data-testid="frozen-popup-content")
   template(#header="")
-    DsStack(direction="row" align="center" justify="start")
+    Stack(direction="row" align="center" justify="start")
       button.btn-icon.frozen-close(type="button" :aria-label="t('Close')" @click="props.onClose()")
-        DsIcon(name="close" size="lg")
-  DsStack.frozen-hero(align="center" gap="sm")
+        Icon(name="close" size="lg")
+  Stack.frozen-hero(align="center" gap="sm")
     .frozen-sticker(ref="stickerHostRef" aria-hidden="true")
     h2.frozen-title {{ title }}
   ul.frozen-list
     li(v-for="row in staticRows" :key="row.title")
-      DsRow.frozen-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
+      Row.frozen-row(:title="t(row.title)" :subtitle="t(row.subtitle)")
         template(#leading="")
-          DsIcon(:name="row.icon" size="2xl" accent)
+          Icon(:name="row.icon" size="2xl" accent)
     li
-      DsRow.frozen-row
+      Row.frozen-row
         template(#leading="")
-          DsIcon(name="hourglass" size="2xl" accent)
+          Icon(name="hourglass" size="2xl" accent)
         strong.frozen-row-title {{ appealTitle }}
         small.frozen-row-subtitle(ref="appealSubtitleRef")
   template(#footer="")
-    DsStack(gap="sm" full-width)
-      DsButton(
+    Stack(gap="sm" full-width)
+      Button(
         variant="primary"
         size="lg"
         full-width
         test-id="frozen-appeal-button"
         @click="handleAppealClick"
       ) {{ appealButtonLabel }}
-      DsButton(
+      Button(
         variant="secondary"
         size="lg"
         full-width

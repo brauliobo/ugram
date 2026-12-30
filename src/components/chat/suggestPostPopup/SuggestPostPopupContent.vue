@@ -3,8 +3,8 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import ripple from '@components/ripple';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -63,13 +63,13 @@ form.suggest-post-content(
   :dir="direction"
   @submit.prevent="controller.finish()"
 )
-  DsStack(direction="column" gap="xl")
-    DsStack(direction="column" gap="xs")
+  Stack(direction="column" gap="xl")
+    Stack(direction="column" gap="xs")
       .suggest-post-field.is-hover-enabled(:class="{'is-error': snapshot.isBadPrice}")
         .suggest-post-field__border-thin
         .suggest-post-field__border-thick
         .suggest-post-side.suggest-post-side-first
-          DsIcon.suggest-post-star(name="star_filled" size="xl" accent)
+          Icon.suggest-post-star(name="star_filled" size="xl" accent)
         input.suggest-post-input(
           ref="starsInput"
           data-testid="suggest-post-stars"
@@ -88,7 +88,7 @@ form.suggest-post-content(
           | ~{{ numberThousandSplitter(snapshot.willReceiveDollars, ',') }}$
       #suggest-post-price-description.suggest-post-caption {{ t('SuggestedPosts.EnterPrice.Description') }}
 
-    DsStack(direction="column" gap="xs")
+    Stack(direction="column" gap="xs")
       .suggest-post-time.suggest-post-field.is-clickable.is-hover-enabled(
         data-testid="suggest-post-time"
         :class="{'has-end-button': !!snapshot.timestamp}"
@@ -111,8 +111,8 @@ form.suggest-post-content(
             :aria-label="t('Clear')"
             @click="clearTimestamp"
           )
-            DsIcon(name="cross")
-          DsIcon.suggest-post-dropdown(v-if="!snapshot.timestamp" name="down" size="xl" muted)
+            Icon(name="cross")
+          Icon.suggest-post-dropdown(v-if="!snapshot.timestamp" name="down" size="xl" muted)
       .suggest-post-caption {{ t('SuggestedPosts.PublishingTime.Description') }}
 
     button.btn-primary.btn-color-primary.btn-large.suggest-post-submit(

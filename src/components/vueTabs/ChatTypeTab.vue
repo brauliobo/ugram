@@ -2,10 +2,10 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import rootScope from '@lib/rootScope';
 import {createChatTypeController} from '@components/vueTabs/chatTypeModel';
 
@@ -161,7 +161,7 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
   .sidebar-left-section-container(v-if="snapshot.visibility === 'private' && snapshot.privateLink")
     .sidebar-left-section
       .sidebar-left-section-content
-        DsRow(
+        Row(
           clickable
           single-line
           :title="snapshot.privateLink"
@@ -209,7 +209,7 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
     .sidebar-left-section
       .sidebar-left-section-name {{ t('UsernamesProfileHeader') }}
       .sidebar-left-section-content.chat-type-usernames
-        DsRow(
+        Row(
           v-for="(entry, index) in snapshot.usernames"
           :key="entry.username"
           single-line
@@ -226,7 +226,7 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
         )
           template(#leading="")
             .chat-type-username-badge.avatar-gradient
-              DsIcon(name="link" size="lg")
+              Icon(name="link" size="lg")
           template(v-if="entry.active && !entry.editable" #trailing="")
             .chat-type-username-order
               button.btn-icon(
@@ -291,7 +291,7 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
               .checkbox-toggle
                 .checkbox-toggle-circle
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.isBroadcast ? 'RestrictSavingContentInfoChannel' : 'RestrictSavingContentInfoGroup') }}
-  DsStateBlock(
+  StateBlock(
     v-if="loadError"
     kind="error"
     :message="t('Error.AnError')"
@@ -301,14 +301,14 @@ div.chat-type-tab(data-testid="chat-type-tab" :data-ready="snapshot.isReady ? 't
     compact
     @action="load"
   )
-  DsStateBlock(
+  StateBlock(
     v-else-if="!snapshot.isReady"
     kind="loading"
     :message="t('Loading')"
     test-id="chat-type-loading"
     compact
   )
-  DsFab.chat-type-apply(
+  Fab.chat-type-apply(
     icon="check"
     :aria-label="t('Save')"
     :visible="snapshot.canApply"

@@ -2,11 +2,11 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
@@ -190,14 +190,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.group-stickers-tab(
+Stack.group-stickers-tab(
   gap="sm"
   data-testid="group-stickers-tab"
   :data-mode="isEmoji ? 'emoji' : 'stickers'"
   :data-ready="state.status === 'ready' ? 'true' : 'false'"
   :data-error="state.status === 'error' ? 'true' : 'false'"
 )
-  DsStateBlock(
+  StateBlock(
     v-if="state.status === 'loading'"
     kind="loading"
     :message="t('Loading')"
@@ -205,7 +205,7 @@ DsStack.group-stickers-tab(
     compact
   )
   template(v-else-if="state.status === 'ready'")
-    DsSection(
+    Section(
       variant="card"
       gap="sm"
       :caption="t(searchCaption)"
@@ -225,7 +225,7 @@ DsStack.group-stickers-tab(
             @input="onQuery"
           )
           .input-field-border
-      DsStateBlock(
+      StateBlock(
         v-if="state.searching && !displayedSet"
         kind="loading"
         :message="t('Loading')"
@@ -234,7 +234,7 @@ DsStack.group-stickers-tab(
         compact
       )
       template(v-if="displayedSet")
-        DsRow.group-stickers-set-row.is-clickable(
+        Row.group-stickers-set-row.is-clickable(
           single-line
           role="button"
           tabindex="0"
@@ -251,7 +251,7 @@ DsStack.group-stickers-tab(
           .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
           template(#trailing="")
             .group-stickers-set-action
-              DsButton(
+              Button(
                 v-if="isCurrent(displayedSet)"
                 variant="danger"
                 size="sm"
@@ -260,14 +260,14 @@ DsStack.group-stickers-tab(
                 test-id="group-stickers-remove"
                 @click="applySet(undefined, $event)"
               )
-              DsButton(
+              Button(
                 v-else
                 variant="primary"
                 size="sm"
                 test-id="group-stickers-apply-search"
                 @click="applySet(displayedSet, $event)"
               ) {{ t('Stickers.SearchAdd') }}
-      DsStateBlock(
+      StateBlock(
         v-if="state.searchFinished && !state.foundSet"
         kind="empty"
         :message="t(notFoundCaption)"
@@ -277,13 +277,13 @@ DsStack.group-stickers-tab(
         compact
       )
 
-    DsSection(
+    Section(
       :title="t(isEmoji ? 'GroupEmojiPack.MyPacks' : 'GroupStickers.MySets')"
       variant="card"
       gap="xs"
       data-group-stickers-section="own"
     )
-      DsRow.group-stickers-set-row(
+      Row.group-stickers-set-row(
         v-for="set in state.sets"
         :key="setKey(set)"
         clickable

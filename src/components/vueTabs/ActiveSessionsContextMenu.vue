@@ -1,7 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {getOverlayRoot} from '@helpers/appWindow';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
 
 const props = defineProps({
   open: {type: Boolean, required: true},
@@ -62,7 +62,7 @@ Teleport(v-if="open" :to="overlayRoot")
     :style="{left: `${coordinates.left}px`, top: `${coordinates.top}px`}"
     @contextmenu.prevent
   )
-    DsActionMenu#active-sessions-contextmenu.active-sessions-context-menu(
+    ActionMenu#active-sessions-contextmenu.active-sessions-context-menu(
       :open="open"
       role="menu"
       :items="menuItems"

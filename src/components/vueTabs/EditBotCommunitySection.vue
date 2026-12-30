@@ -1,8 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createEditBotCommunityController} from '@components/vueTabs/editBotModel';
 
@@ -47,7 +47,7 @@ section.sidebar-left-section-container.edit-bot-community(
 )
   .sidebar-left-section
     .sidebar-left-section-content
-      DsRow(
+      Row(
         v-if="!snapshot.linkedCommunityId"
         clickable
         icon="adduser"
@@ -69,7 +69,7 @@ section.sidebar-left-section-container.edit-bot-community(
         data-testid="edit-bot-community-remove"
         @click="controller.remove()"
       )
-        DsIcon(name="delete" size="lg" danger)
+        Icon(name="delete" size="lg" danger)
         | {{ i18n.t('Community.RemoveBot') }}
     .sidebar-left-section-caption.sidebar-left-section-content(v-if="!snapshot.linkedCommunityId") {{ i18n.t('Community.BotDescription') }}
 </template>

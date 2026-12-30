@@ -1,8 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.floating-stars-balance(
+Stack.floating-stars-balance(
   direction="column"
   align="center"
   gap="xs"
@@ -81,7 +81,7 @@ DsStack.floating-stars-balance(
   data-testid="floating-stars-balance"
 )
   span.i18n.floating-stars-balance__value
-    DsIcon(:name="iconName" size="sm" :class="{'stars-star-icon': !ton}")
+    Icon(:name="iconName" size="sm" :class="{'stars-star-icon': !ton}")
     b {{ formattedAmount }}
   span.floating-stars-balance__ton-usd(v-if="ton && convertedUsd") {{ convertedUsd }}
   a.floating-stars-balance__get-more(

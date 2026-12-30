@@ -2,13 +2,13 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getDaysPerMonthForYear, getMonths, numberOfDaysEachMonth} from '@helpers/date';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardSelect from '@/vue/common/StandardSelect.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Select from '@/vue/common/inputs/Select.vue';
 
 const MIN_YEAR = 1900;
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -92,15 +92,15 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
+PopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
   template(#header="")
-    DsStack(direction="row" justify="end")
-      DsButton.birthday-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+    Stack(direction="row" justify="end")
+      Button.birthday-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   .birthday-illustration(aria-hidden="true") 🎂
   h2.birthday-title {{ t(titleKey, props.popupProps.suggestForPeer ? [props.popupProps.peerTitle] : undefined) }}
   form.birthday-form(@submit.prevent="save(false)")
-    DsGrid.birthday-date-picker(columns=".8fr 1.4fr 1fr" gap="md")
-      DsTextField.birthday-field(
+    Grid.birthday-date-picker(columns=".8fr 1.4fr 1fr" gap="md")
+      TextField.birthday-field(
         v-model="day"
         :label="t('BirthdayPopup.Day')"
         input-test-id="birthday-popup-day"
@@ -110,7 +110,7 @@ DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
       )
       label.birthday-field
         span {{ t('BirthdayPopup.Month') }}
-        StandardSelect(
+        Select(
           select-test-id="birthday-popup-month"
           :model-value="month"
           :options="monthOptions"
@@ -119,7 +119,7 @@ DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
           full-width
           @update:model-value="changeMonth"
         )
-      DsTextField.birthday-field(
+      TextField.birthday-field(
         v-model="year"
         :label="t('BirthdayPopup.Year')"
         inputmode="numeric"
@@ -129,13 +129,13 @@ DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
       )
     p.birthday-privacy(v-if="!props.popupProps.suggestForPeer")
       span {{ t(isContactsOnly ? 'BirthdayPopup.OnlyContacts' : 'BirthdayPopup.Choose') }}
-      DsButton.birthday-privacy-link(variant="ghost" size="sm" @click="openPrivacy")
+      Button.birthday-privacy-link(variant="ghost" size="sm" @click="openPrivacy")
         span {{ t(isContactsOnly ? 'BirthdayPopup.OnlyContactsLink' : 'BirthdayPopup.ChooseLink') }}
-        DsIcon(name="next" size="sm")
-    DsStack.birthday-footer(direction="row" justify="end" gap="md" wrap)
-      DsButton(v-if="props.popupProps.fromSuggestion && initialDate.year" variant="secondary" @click="hideYear") {{ t('BirthdayPopup.HideYear') }}
-      DsButton(v-if="props.popupProps.fromProfile && props.popupProps.initialDate" variant="secondary" :disabled="saving" @click="save(true)") {{ t('BirthdayPopup.Remove') }}
-      DsButton(variant="primary" type="submit" :disabled="!canSave") {{ t(props.popupProps.fromSuggestion ? 'BirthdayPopup.SaveFromSuggestion' : props.popupProps.suggestForPeer ? 'BirthdayPopup.Suggest' : 'Save') }}
+        Icon(name="next" size="sm")
+    Stack.birthday-footer(direction="row" justify="end" gap="md" wrap)
+      Button(v-if="props.popupProps.fromSuggestion && initialDate.year" variant="secondary" @click="hideYear") {{ t('BirthdayPopup.HideYear') }}
+      Button(v-if="props.popupProps.fromProfile && props.popupProps.initialDate" variant="secondary" :disabled="saving" @click="save(true)") {{ t('BirthdayPopup.Remove') }}
+      Button(variant="primary" type="submit" :disabled="!canSave") {{ t(props.popupProps.fromSuggestion ? 'BirthdayPopup.SaveFromSuggestion' : props.popupProps.suggestForPeer ? 'BirthdayPopup.Suggest' : 'Save') }}
 </template>
 
 <style scoped lang="scss">

@@ -2,8 +2,8 @@
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import '@components/popups/peer.scss';
 import '@components/popups/confirmation.scss';
 
@@ -59,11 +59,11 @@ Teleport(to="body")
     @click="onBackdrop"
   )
     .popup-container
-      DsPopupLayout(:title="title" :scrollable="false" gap="md")
+      PopupLayout(:title="title" :scrollable="false" gap="md")
         .popup-description {{ description }}
         template(#footer)
           .popup-buttons
-            DsButton.popup-button(
+            Button.popup-button(
               variant="danger"
               test-id="passcode-logout-confirm"
               @click="emit('confirm')"

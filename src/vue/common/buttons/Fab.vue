@@ -1,5 +1,5 @@
 <script setup>
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   icon: {type: String, required: true},
@@ -29,7 +29,7 @@ button.ds-fab.btn-circle.btn-corner.z-depth-1(
   :data-testid="testId"
   @click="onClick"
 )
-  DsIcon(:name="icon" size="xl")
+  Icon(:name="icon" size="xl")
 </template>
 
 <style scoped>

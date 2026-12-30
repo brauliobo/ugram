@@ -212,7 +212,7 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     expect(activeBadge.hidden).toBe(false);
     expect(activeBadge.textContent).toBe('1');
 
-    // Clicking Edit opens AutomationRuleEditor with DsSwitch controls and zero raw checkboxes
+    // Clicking Edit opens AutomationRuleEditor with Switch controls and zero raw checkboxes
     ruleCards[0].querySelector('[data-rule-action="edit"]').click();
     await nextTick();
     const editor = drawer.querySelector('[data-testid="automation-rule-editor"]');

@@ -2,11 +2,11 @@
 import {onBeforeUnmount} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import StoriesProfileGrid from '@components/stories/StoriesProfileGrid.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -19,14 +19,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.choose-story-popup(gap="sm" data-testid="choose-story-popup-content")
+PopupLayout.choose-story-popup(gap="sm" data-testid="choose-story-popup-content")
   template(#header="")
-    DsStack.choose-story-header(direction="row" align="center" gap="md")
+    Stack.choose-story-header(direction="row" align="center" gap="md")
       button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+        Icon(name="close" size="lg")
       h2.choose-story-title {{ t('Stories.Albums.AddToAlbum') }}
-  DsStateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
-  DsStateBlock(v-else-if="!props.popupProps.storyController" kind="empty" :message="t('NoResults')")
+  StateBlock(v-if="props.popupProps.loading" kind="loading" :message="t('Loading')")
+  StateBlock(v-else-if="!props.popupProps.storyController" kind="empty" :message="t('NoResults')")
   .choose-story-grid(v-else="")
     StoriesProfileGrid(
       :controller="props.popupProps.storyController"
@@ -34,9 +34,9 @@ DsPopupLayout.choose-story-popup(gap="sm" data-testid="choose-story-popup-conten
       :on-selection-change="props.popupProps.onSelectionChange"
     )
   template(#footer="")
-    DsStack.choose-story-footer(direction="row" justify="end" gap="sm" full-width)
-      DsButton(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
-      DsButton(variant="primary" :disabled="!props.popupProps.canConfirm" @click="props.popupProps.onConfirm()") {{ t('Confirm') }}
+    Stack.choose-story-footer(direction="row" justify="end" gap="sm" full-width)
+      Button(variant="secondary" @click="props.popupProps.onCancel()") {{ t('Cancel') }}
+      Button(variant="primary" :disabled="!props.popupProps.canConfirm" @click="props.popupProps.onConfirm()") {{ t('Confirm') }}
 </template>
 
 <style scoped>

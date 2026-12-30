@@ -5,35 +5,35 @@ import {createComponent, defineVaporComponent, nextTick} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getIconContent} from '@components/icon';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsActionMenu from '@/vue/common/DsActionMenu.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import DsFab from '@/vue/common/DsFab.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
 
 const ROOT_DIR = process.cwd();
 const DS_PRIMITIVE_FILES = [
-  'src/vue/common/DsIcon.vue',
-  'src/vue/common/DsPopupLayout.vue',
-  'src/vue/common/DsGrid.vue',
-  'src/vue/common/DsSection.vue',
-  'src/vue/common/DsRow.vue',
-  'src/vue/common/DsButton.vue',
-  'src/vue/common/DsStack.vue',
-  'src/vue/common/DsStateBlock.vue',
-  'src/vue/common/DsSectionHeader.vue',
-  'src/vue/common/DsCheckCircle.vue',
-  'src/vue/common/DsActionMenu.vue',
-  'src/vue/common/DsTextField.vue',
-  'src/vue/common/DsFab.vue'
+  'src/vue/common/display/Icon.vue',
+  'src/vue/common/layout/PopupLayout.vue',
+  'src/vue/common/layout/Grid.vue',
+  'src/vue/common/layout/Section.vue',
+  'src/vue/common/layout/Row.vue',
+  'src/vue/common/buttons/Button.vue',
+  'src/vue/common/layout/Stack.vue',
+  'src/vue/common/layout/StateBlock.vue',
+  'src/vue/common/layout/SectionHeader.vue',
+  'src/vue/common/display/CheckCircle.vue',
+  'src/vue/common/buttons/ActionMenu.vue',
+  'src/vue/common/inputs/TextField.vue',
+  'src/vue/common/buttons/Fab.vue'
 ];
 
 const cleanups = [];
@@ -105,8 +105,8 @@ describe('Ds* common Pure Vapor primitives', () => {
     }
   });
 
-  it('mounts DsIcon with glyph, size, state classes, and accessible attributes', async() => {
-    const {target: decorativeTarget} = mountPureVapor(DsIcon, {
+  it('mounts Icon with glyph, size, state classes, and accessible attributes', async() => {
+    const {target: decorativeTarget} = mountPureVapor(Icon, {
       name: 'check',
       size: 'lg',
       accent: true,
@@ -124,7 +124,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(icon.getAttribute('role')).toBeNull();
     expect(icon.textContent.trim()).toBe(getIconContent('check'));
 
-    const {target: labeledTarget} = mountPureVapor(DsIcon, {
+    const {target: labeledTarget} = mountPureVapor(Icon, {
       name: 'close',
       label: 'Close dialog',
       danger: true,
@@ -140,9 +140,9 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(labeledIcon.classList.contains('is-muted')).toBe(true);
   });
 
-  it('mounts DsPopupLayout with header, body, footer slots and layout modifiers', async() => {
+  it('mounts PopupLayout with header, body, footer slots and layout modifiers', async() => {
     const Host = createSlotHost(
-      DsPopupLayout,
+      PopupLayout,
       {
         title: 'Confirm Action',
         subtitle: 'Are you sure?',
@@ -171,8 +171,8 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(root.querySelector('.ds-popup-layout__footer .footer-btn')?.textContent).toBe('Done');
   });
 
-  it('mounts DsGrid with column count, minItemWidth, gap, align, and scrollable classes', async() => {
-    const {target: fixedTarget} = mountPureVapor(DsGrid, {
+  it('mounts Grid with column count, minItemWidth, gap, align, and scrollable classes', async() => {
+    const {target: fixedTarget} = mountPureVapor(Grid, {
       columns: 3,
       gap: 'md',
       scrollable: true,
@@ -187,7 +187,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(fixedGrid.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
     expect(fixedGrid.style.alignItems).toBe('center');
 
-    const {target: autoTarget} = mountPureVapor(DsGrid, {
+    const {target: autoTarget} = mountPureVapor(Grid, {
       minItemWidth: '120px',
       gap: 'lg'
     });
@@ -198,9 +198,9 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(autoGrid.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(120px, 1fr))');
   });
 
-  it('mounts DsSection with title, caption, variant, padding, gap, and body slot', async() => {
+  it('mounts Section with title, caption, variant, padding, gap, and body slot', async() => {
     const Host = createSlotHost(
-      DsSection,
+      Section,
       {
         title: 'Privacy',
         caption: 'Controls who can reach you',
@@ -225,9 +225,9 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(section.querySelector('.ds-section__caption')?.textContent).toBe('Controls who can reach you');
   });
 
-  it('mounts DsRow in clickable and static modes and enforces disabled click guard', async() => {
+  it('mounts Row in clickable and static modes and enforces disabled click guard', async() => {
     const onClick = vi.fn();
-    const {target: clickableTarget} = mountPureVapor(DsRow, {
+    const {target: clickableTarget} = mountPureVapor(Row, {
       clickable: true,
       icon: 'settings',
       title: 'Notifications',
@@ -256,7 +256,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
 
     const onDisabledClick = vi.fn();
-    const {target: disabledTarget} = mountPureVapor(DsRow, {
+    const {target: disabledTarget} = mountPureVapor(Row, {
       clickable: true,
       disabled: true,
       danger: true,
@@ -272,7 +272,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     disabledBtn.click();
     expect(onDisabledClick).not.toHaveBeenCalled();
 
-    const {target: staticTarget} = mountPureVapor(DsRow, {
+    const {target: staticTarget} = mountPureVapor(Row, {
       clickable: false,
       title: 'Static info',
       testId: 'ds-row-static'
@@ -284,10 +284,10 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(staticRow.querySelector('.ds-row__title')?.textContent).toBe('Static info');
   });
 
-  it('mounts DsButton with variants, icon, loading/disabled guards, and click emit', async() => {
+  it('mounts Button with variants, icon, loading/disabled guards, and click emit', async() => {
     const onClick = vi.fn();
     const Host = createSlotHost(
-      DsButton,
+      Button,
       {
         variant: 'secondary',
         size: 'lg',
@@ -318,7 +318,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
 
     const onBlockedClick = vi.fn();
-    const {target: loadingTarget} = mountPureVapor(DsButton, {
+    const {target: loadingTarget} = mountPureVapor(Button, {
       variant: 'danger-solid',
       loading: true,
       testId: 'ds-btn-loading',
@@ -334,9 +334,9 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(onBlockedClick).not.toHaveBeenCalled();
   });
 
-  it('mounts DsStack with direction, gap, align, justify, wrap, and fullWidth classes', async() => {
+  it('mounts Stack with direction, gap, align, justify, wrap, and fullWidth classes', async() => {
     const Host = createSlotHost(
-      DsStack,
+      Stack,
       {
         direction: 'row',
         gap: 'xl',
@@ -363,10 +363,10 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(stack.querySelector('.stack-child')?.textContent).toBe('Stacked item');
   });
 
-  it('mounts DsStateBlock across empty, loading, and error kinds with slot and action emit', async() => {
+  it('mounts StateBlock across empty, loading, and error kinds with slot and action emit', async() => {
     const onAction = vi.fn();
     const EmptyHost = createSlotHost(
-      DsStateBlock,
+      StateBlock,
       {
         kind: 'empty',
         icon: 'search',
@@ -398,7 +398,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     actionBtn.click();
     expect(onAction).toHaveBeenCalledTimes(1);
 
-    const {target: loadingTarget} = mountPureVapor(DsStateBlock, {
+    const {target: loadingTarget} = mountPureVapor(StateBlock, {
       kind: 'loading',
       compact: true,
       message: 'Loading items…',
@@ -412,7 +412,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(loadingRoot.getAttribute('role')).toBe('status');
     expect(loadingRoot.querySelector('.ds-state-block__message')?.textContent).toBe('Loading items…');
 
-    const {target: errorTarget} = mountPureVapor(DsStateBlock, {
+    const {target: errorTarget} = mountPureVapor(StateBlock, {
       kind: 'error',
       icon: 'info',
       title: 'Failed',
@@ -427,8 +427,8 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(errorRoot.querySelector('.ds-icon')?.classList.contains('is-danger')).toBe(true);
   });
 
-  it('mounts DsSectionHeader with variants, modifiers, title fallback, and trailing slot', async() => {
-    const {target: plainTarget} = mountPureVapor(DsSectionHeader, {
+  it('mounts SectionHeader with variants, modifiers, title fallback, and trailing slot', async() => {
+    const {target: plainTarget} = mountPureVapor(SectionHeader, {
       title: 'Notifications',
       variant: 'muted',
       uppercase: true,
@@ -446,7 +446,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(plain.querySelector('.ds-section-header__trailing')).toBeNull();
 
     const SlottedHost = createSlotHost(
-      DsSectionHeader,
+      SectionHeader,
       {
         variant: 'accent',
         testId: 'section-header-slotted'
@@ -465,8 +465,8 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(slotted.querySelector('.ds-section-header__trailing .custom-count')?.textContent).toBe('3');
   });
 
-  it('mounts DsCheckCircle in unchecked, checked, disabled, and sized states', async() => {
-    const {target: uncheckedTarget} = mountPureVapor(DsCheckCircle, {
+  it('mounts CheckCircle in unchecked, checked, disabled, and sized states', async() => {
+    const {target: uncheckedTarget} = mountPureVapor(CheckCircle, {
       checked: false,
       size: 'sm'
     });
@@ -479,7 +479,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(unchecked.classList.contains('is-checked')).toBe(false);
     expect(unchecked.querySelector('.ds-icon')).toBeNull();
 
-    const {target: checkedTarget} = mountPureVapor(DsCheckCircle, {
+    const {target: checkedTarget} = mountPureVapor(CheckCircle, {
       checked: true,
       disabled: true,
       size: 'lg'
@@ -493,8 +493,8 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(checked.querySelector('.ds-icon')?.textContent.trim()).toBe(getIconContent('check'));
   });
 
-  it('mounts DsActionMenu with item selection, disabled guard, Escape, and outside pointerdown close', async() => {
-    const {target: closedTarget} = mountPureVapor(DsActionMenu, {
+  it('mounts ActionMenu with item selection, disabled guard, Escape, and outside pointerdown close', async() => {
+    const {target: closedTarget} = mountPureVapor(ActionMenu, {
       open: false,
       items: [{key: 'edit', label: 'Edit'}],
       testId: 'action-menu-closed'
@@ -509,7 +509,7 @@ describe('Ds* common Pure Vapor primitives', () => {
       {key: 'locked', label: 'Locked', disabled: true, testId: 'menu-item-locked'},
       {key: 'delete', label: 'Delete', icon: 'delete', danger: true, testId: 'menu-item-delete'}
     ];
-    const {target: openTarget} = mountPureVapor(DsActionMenu, {
+    const {target: openTarget} = mountPureVapor(ActionMenu, {
       open: true,
       items,
       align: 'start',
@@ -557,7 +557,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('mounts DsTextField with slots, input/change/focus/blur/keydown events, error and hint states', async() => {
+  it('mounts TextField with slots, input/change/focus/blur/keydown events, error and hint states', async() => {
     const onUpdate = vi.fn();
     const onInput = vi.fn();
     const onChange = vi.fn();
@@ -566,7 +566,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     const onKeydown = vi.fn();
 
     const Host = createSlotHost(
-      DsTextField,
+      TextField,
       {
         modelValue: 'alice',
         label: 'Username',
@@ -639,7 +639,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(root.classList.contains('is-focused')).toBe(true);
     expect(onFocus).toHaveBeenCalledTimes(2);
 
-    const {target: errorTarget} = mountPureVapor(DsTextField, {
+    const {target: errorTarget} = mountPureVapor(TextField, {
       modelValue: 'bad',
       label: 'Email',
       error: 'Invalid email',
@@ -659,9 +659,9 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(errorMsg?.textContent).toBe('Invalid email');
   });
 
-  it('mounts DsFab with icon, fixed/visible modifiers, click emit, and disabled/busy guards', async() => {
+  it('mounts Fab with icon, fixed/visible modifiers, click emit, and disabled/busy guards', async() => {
     const onClick = vi.fn();
-    const {target} = mountPureVapor(DsFab, {
+    const {target} = mountPureVapor(Fab, {
       icon: 'add',
       ariaLabel: 'New message',
       fixed: true,
@@ -684,7 +684,7 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
 
     const onBlockedClick = vi.fn();
-    const {target: busyTarget} = mountPureVapor(DsFab, {
+    const {target: busyTarget} = mountPureVapor(Fab, {
       icon: 'check',
       ariaLabel: 'Saving',
       busy: true,

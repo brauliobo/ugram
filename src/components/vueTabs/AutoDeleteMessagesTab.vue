@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import Icon from '@components/icon';
-import DsRow from '@/vue/common/DsRow.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import radioStyles from '@components/staticRadio.module.scss';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import {createAutoDeleteMessagesController, getAutoDeleteOptionLabel} from '@components/vueTabs/autoDeleteMessagesModel';
@@ -135,7 +135,7 @@ div.auto-delete-messages-settings(data-testid="auto-delete-messages-settings")
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('AutoDeleteMessages.SectionTitle') }}
-          DsRow(
+          Row(
             v-for="option in options"
             :key="option.value"
             clickable
@@ -150,7 +150,7 @@ div.auto-delete-messages-settings(data-testid="auto-delete-messages-settings")
           )
             template(#leading="")
               span(:class="[radioStyles.Radio, period === option.value ? radioStyles.checked : '']")
-          DsRow.auto-delete-messages-custom-option(
+          Row.auto-delete-messages-custom-option(
             clickable
             single-line
             icon="tools"

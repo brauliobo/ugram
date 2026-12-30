@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import {
   deliveryGlyph,
   formatPendingTargets,
@@ -78,7 +78,7 @@ function onKeydown(event) {
     .ugram-auto-deliveries(v-if="deliveries.length > 0")
       span.ugram-auto-detail__label Destinations
       .ugram-auto-deliveries__list
-        DsTogglePill.ugram-auto-delivery-pill(
+        TogglePill.ugram-auto-delivery-pill(
           v-for="dest in deliveries"
           :key="dest.peerId"
           variant="subtle"
@@ -91,14 +91,14 @@ function onKeydown(event) {
         )
 
     .ugram-auto-detail__actions
-      DsTogglePill(
+      TogglePill(
         variant="subtle"
         size="sm"
         label="Open Chat"
         data-detail-action="open-chat"
         @click="emit('open-chat', job.botPeerId, job.sentMid)"
       )
-      DsTogglePill(
+      TogglePill(
         v-if="job.sourceEvent?.url"
         variant="subtle"
         size="sm"
@@ -106,7 +106,7 @@ function onKeydown(event) {
         data-detail-action="open-link"
         @click="emit('open-link', job.sourceEvent.url)"
       )
-      DsTogglePill.ugram-auto-pill-danger(
+      TogglePill.ugram-auto-pill-danger(
         variant="subtle"
         size="sm"
         label="Cancel Wait"

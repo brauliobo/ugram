@@ -4,7 +4,7 @@ import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommun
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
 import rootScope from '@lib/rootScope';
-import DsIcon from '@/vue/common/DsIcon.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   peerId: {type: Number, required: true},
@@ -38,7 +38,7 @@ button.community-child-badge.dialog-avatar-corner-badge(
   @click="openCommunity"
 )
   span.community-child-badge__hit-area(aria-hidden="true")
-  DsIcon(name="down")
+  Icon(name="down")
 </template>
 
 <style scoped>

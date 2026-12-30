@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 
@@ -57,30 +57,30 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.stars-pay-popup(
+PopupLayout.stars-pay-popup(
   :scrollable="false"
   gap="md"
   data-testid="stars-pay-popup-content"
 )
   template(#header="")
-    DsStack(direction="row" justify="end" full-width)
-      DsButton(
+    Stack(direction="row" justify="end" full-width)
+      Button(
         variant="ghost"
         size="sm"
         icon="close"
         :aria-label="t('Close')"
         @click="props.controller.requestClose()"
       )
-  DsStack(direction="column" align="center" gap="md" full-width)
+  Stack(direction="column" align="center" gap="md" full-width)
     .stars-pay-illustration(aria-hidden="true") ⭐
     h2.stars-pay-title {{ t(titleKey) }}
     p.stars-pay-subtitle {{ t(isReceipt ? 'Stars.TransactionTOS' : 'StarsConfirmPurchaseText', [numberThousandSplitterForStars(amount)]) }}
-    DsSection.stars-pay-details(v-if="transaction || subscription" variant="subtle" :padded="false" gap="none")
-      DsRow(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || subscription?.until_date || ''")
-      DsRow(v-if="transaction?.id" compact bordered :title="t('StarsTransactionID')" :value="transaction.id")
+    Section.stars-pay-details(v-if="transaction || subscription" variant="subtle" :padded="false" gap="none")
+      Row(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || subscription?.until_date || ''")
+      Row(v-if="transaction?.id" compact bordered :title="t('StarsTransactionID')" :value="transaction.id")
   template(#footer="")
-    DsStack(direction="row" justify="center" full-width)
-      DsButton.stars-pay-confirm(
+    Stack(direction="row" justify="center" full-width)
+      Button.stars-pay-confirm(
         :variant="isCancelSubscription ? 'danger-solid' : 'primary'"
         size="lg"
         :disabled="submitting"

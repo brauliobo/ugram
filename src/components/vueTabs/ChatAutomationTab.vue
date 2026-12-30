@@ -1,10 +1,10 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import ChatAutomationBotRow from '@components/vueTabs/ChatAutomationBotRow.vue';
 import {toastNew} from '@components/toast';
@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
+Stack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
   Teleport(:to="props.tab.header")
     button.btn-icon.btn-confirm.blue(
       v-if="hasChanges()"
@@ -171,13 +171,13 @@ DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
       :aria-busy="snapshot.saving"
       @click="save"
     )
-      DsIcon(name="check" size="lg")
-  DsStack.chat-automation-hero(gap="xs" align="center" data-testid="chat-automation-hero")
+      Icon(name="check" size="lg")
+  Stack.chat-automation-hero(gap="xs" align="center" data-testid="chat-automation-hero")
     .chat-automation-hero-sticker
       PasscodeLottie(name="ChatAutomation" :size="140")
     .chat-automation-hero-title.text-center.text-overflow-wrap {{ t('ChatAutomation.HeroTitle') }}
     .chat-automation-hero-subtitle.text-center {{ heroDescription() }}
-  DsSection(
+  Section(
     :title="t('ChatAutomation.BotDescription')"
     variant="card"
     gap="sm"
@@ -216,7 +216,7 @@ DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
         )
       .chat-automation-status(v-if="snapshot.searching && !snapshot.searchResults.length" data-testid="chat-automation-searching") {{ t('ChatAutomation.Searching') }}
       .chat-automation-status(v-else-if="snapshot.searchFinished && !snapshot.searchResults.length" data-testid="chat-automation-search-empty") {{ t(snapshot.searchFailed ? 'ChatAutomation.SearchFailed' : (snapshot.unsupportedUserId ? 'ChatAutomation.BotUnsupported' : 'ChatAutomation.BotNotFound')) }}
-  DsSection(
+  Section(
     variant="card"
     :padded="false"
     data-chat-automation-section="access"
@@ -236,23 +236,23 @@ DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
               input(type="radio" name="chat-automation-access" :checked="!snapshot.excludeSelected" @change="controller.setRecipientMode(false)")
               .radio-field-main {{ t('ChatAutomation.OnlySelected') }}
   template(v-for="kind in recipientSectionKinds()" :key="kind")
-    DsSection(
+    Section(
       :title="t(kind === 'included' ? 'ChatAutomation.IncludedDescription' : 'ChatAutomation.ExcludedDescription')"
       variant="card"
       gap="xs"
       :data-chat-automation-section="kind + '-chats'"
       :data-testid="'chat-automation-' + kind + '-chats'"
     )
-      DsRow(
+      Row(
         clickable
         :title="t(kind === 'included' ? 'ChatAutomation.IncludedChats' : 'ChatAutomation.ExcludedChats')"
         @click="openRecipientsPicker(kind === 'excluded' && !snapshot.excludeSelected)"
       )
         template(#trailing)
-          DsStack.chat-automation-recipient-summary(direction="row" gap="xs" align="center")
+          Stack.chat-automation-recipient-summary(direction="row" gap="xs" align="center")
             span.chat-automation-recipient-summary-text {{ recipientSummary(kind) }}
-            DsIcon(name="next" size="sm" muted)
-  DsSection(
+            Icon(name="next" size="sm" muted)
+  Section(
     v-if="snapshot.botId"
     :title="t('ChatAutomation.Permissions')"
     :caption="t('ChatAutomation.PermissionsDescription')"
@@ -283,8 +283,8 @@ DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
             input.checkbox-field-input(type="checkbox" :checked="snapshot.rights[right.key]" :disabled="snapshot.confirmingPermissions" @change="toggleRight(right.key, $event)")
             .checkbox-toggle
               .checkbox-toggle-circle
-  DsSection(v-if="snapshot.botId" variant="card" data-testid="chat-automation-remove")
-    DsButton(
+  Section(v-if="snapshot.botId" variant="card" data-testid="chat-automation-remove")
+    Button(
       variant="danger"
       size="md"
       icon="delete"

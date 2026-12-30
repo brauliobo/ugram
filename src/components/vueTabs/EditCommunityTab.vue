@@ -9,16 +9,16 @@ import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityEditController, getCommunityEditChanges, getCommunityEditInitialState, getCommunityEditPermissions} from '@components/vueTabs/communityManagementModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useCommunities from '@/vue/composables/useCommunities';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsFab from '@/vue/common/DsFab.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Fab from '@/vue/common/buttons/Fab.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true}, payload: {type: Object, required: true}, managers: {type: Object, required: true},
@@ -126,14 +126,14 @@ onBeforeUnmount(() => { avatarEdit.clear(); uploadAvatar = undefined; controller
 </script>
 
 <template lang="pug">
-DsStack.community-edit-tab(
+Stack.community-edit-tab(
   gap="sm"
   data-testid="community-edit-tab"
   :data-ready="snapshot ? 'true' : 'false'"
   :aria-busy="saving || deleting"
 )
   Teleport(:to="tab.content")
-    DsFab(
+    Fab(
       v-if="changes.dirty"
       icon="check"
       :visible="changes.dirty"
@@ -161,8 +161,8 @@ DsStack.community-edit-tab(
         :title="title"
         :size="120"
       )
-    DsSection(variant="card" gap="md")
-      DsTextField(
+    Section(variant="card" gap="md")
+      TextField(
         v-model="title"
         input-id="community-edit-name"
         name="community-name"
@@ -172,7 +172,7 @@ DsStack.community-edit-tab(
         :disabled="!permissions.canEditInfo"
         input-test-id="community-edit-name"
       )
-      StandardTextarea(
+      Textarea(
         input-id="community-edit-description"
         name="community-description"
         :label="t('DescriptionOptionalPlaceholder')"
@@ -182,25 +182,25 @@ DsStack.community-edit-tab(
         input-test-id="community-edit-description"
         v-model="about"
       )
-    DsSection(v-if="permissions.canManageChats" variant="card" :padded="false" gap="xs")
-      DsSectionHeader(:title="t('Community.WhoCanAddChats')")
-      DsStack.community-edit-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
-        StandardRadio(
+    Section(v-if="permissions.canManageChats" variant="card" :padded="false" gap="xs")
+      SectionHeader(:title="t('Community.WhoCanAddChats')")
+      Stack.community-edit-options(gap="sm" role="radiogroup" :aria-label="t('Community.WhoCanAddChats')")
+        Radio(
           v-model="mode"
           :name="modeRadioName"
           value="all"
           :label="t('Community.AllMembers')"
           input-test-id="community-edit-mode-all"
         )
-        StandardRadio(
+        Radio(
           v-model="mode"
           :name="modeRadioName"
           value="admins"
           :label="t('Community.OnlyAdmins')"
           input-test-id="community-edit-mode-admins"
         )
-    DsSection(variant="card" :padded="false" gap="none")
-      DsRow(
+    Section(variant="card" :padded="false" gap="none")
+      Row(
         clickable
         icon="admin"
         :title="t('PeerInfo.Administrators')"
@@ -208,7 +208,7 @@ DsStack.community-edit-tab(
         test-id="community-edit-administrators"
         @click="navigation.openAdministrators?.(payload.communityId)"
       )
-      DsRow(
+      Row(
         v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending"
         clickable
         icon="adduser"
@@ -217,7 +217,7 @@ DsStack.community-edit-tab(
         test-id="community-edit-pending"
         @click="navigation.openPendingRequests?.(payload.communityId)"
       )
-      DsRow(
+      Row(
         clickable
         icon="deleteuser"
         :title="t('ChannelBlockedUsers')"
@@ -225,9 +225,9 @@ DsStack.community-edit-tab(
         test-id="community-edit-removed"
         @click="navigation.openRemovedUsers?.(payload.communityId)"
       )
-    DsSection(variant="card" :padded="false" gap="xs")
-      DsSectionHeader(:title="t('Community.ChatsCount', [linkedPeers.length])")
-      DsRow(
+    Section(variant="card" :padded="false" gap="xs")
+      SectionHeader(:title="t('Community.ChatsCount', [linkedPeers.length])")
+      Row(
         v-if="permissions.canManageChats"
         clickable
         icon="add"
@@ -249,8 +249,8 @@ DsStack.community-edit-tab(
         @activate="openLinkedPeer(linkedPeer)"
         @remove="removePeer(linkedPeer)"
       )
-    DsSection(variant="card" gap="xs")
-      DsButton(
+    Section(variant="card" gap="xs")
+      Button(
         variant="ghost"
         size="md"
         full-width
@@ -258,7 +258,7 @@ DsStack.community-edit-tab(
         test-id="community-edit-cancel"
         @click="tab.close()"
       ) {{ t('Cancel') }}
-      DsButton(
+      Button(
         v-if="permissions.canDeleteCommunity"
         variant="danger"
         size="md"
@@ -267,7 +267,7 @@ DsStack.community-edit-tab(
         test-id="community-edit-delete"
         @click="deleteCommunity"
       ) {{ t('Community.Delete') }}
-  DsStateBlock(v-else kind="loading" :message="t('Loading')")
+  StateBlock(v-else kind="loading" :message="t('Loading')")
 </template>
 
 <style scoped>

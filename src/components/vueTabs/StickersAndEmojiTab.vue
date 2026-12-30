@@ -16,8 +16,8 @@ import {
   subscribeReplaceEmoticons
 } from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -225,11 +225,11 @@ div.stickers-emoji-settings(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Telegram.InstalledStickerPacksController') }}
-          DsStateBlock(v-if="snapshot.status === 'loading' && !snapshot.stickerSets.length" kind="loading" :message="t('Loading')" test-id="stickers-installed-loading" compact)
-          DsStateBlock(v-else-if="snapshot.status === 'error' && !snapshot.stickerSets.length" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
-          DsStateBlock(v-else-if="snapshot.status === 'empty'" kind="empty" :message="t('GroupStickers.NotFound')" role="status" test-id="stickers-installed-empty" compact)
+          StateBlock(v-if="snapshot.status === 'loading' && !snapshot.stickerSets.length" kind="loading" :message="t('Loading')" test-id="stickers-installed-loading" compact)
+          StateBlock(v-else-if="snapshot.status === 'error' && !snapshot.stickerSets.length" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
+          StateBlock(v-else-if="snapshot.status === 'empty'" kind="empty" :message="t('GroupStickers.NotFound')" role="status" test-id="stickers-installed-empty" compact)
           .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
-            DsRow.stickers-set-row(
+            Row.stickers-set-row(
               v-for="stickerSet in snapshot.stickerSets"
               :key="String(stickerSet.id)"
               clickable
@@ -248,8 +248,8 @@ div.stickers-emoji-settings(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
-          DsStateBlock(v-if="snapshot.myStickersError" kind="error" :message="t('Error.AnError')" test-id="stickers-owned-error" compact)
-          DsRow.stickers-set-row(
+          StateBlock(v-if="snapshot.myStickersError" kind="error" :message="t('Error.AnError')" test-id="stickers-owned-error" compact)
+          Row.stickers-set-row(
             v-for="stickerSet in snapshot.myStickerSets"
             :key="'owned-' + String(stickerSet.id)"
             clickable

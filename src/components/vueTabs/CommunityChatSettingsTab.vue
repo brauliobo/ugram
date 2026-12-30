@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardRadio from '@/vue/common/StandardRadio.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {getCommunityPeerPresentation, saveCommunityChatSettings} from '@components/vueTabs/communityManagementModel';
 
@@ -112,8 +112,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.community-chat-settings-tab(gap="sm" data-testid="community-chat-settings-tab" :aria-busy="saving")
-  DsSection(variant="card" :padded="false")
+Stack.community-chat-settings-tab(gap="sm" data-testid="community-chat-settings-tab" :aria-busy="saving")
+  Section(variant="card" :padded="false")
     CommunityPeerRow(
       :peer-id="payload.peerId"
       :middleware="tab.middleware"
@@ -121,11 +121,11 @@ DsStack.community-chat-settings-tab(gap="sm" data-testid="community-chat-setting
       :interactive="false"
       data-testid="community-chat-settings-peer"
     )
-  DsSection(variant="card" :padded="false" gap="xs")
-    DsSectionHeader(:title="t('Community.ChatVisibility')")
+  Section(variant="card" :padded="false" gap="xs")
+    SectionHeader(:title="t('Community.ChatVisibility')")
     p.community-chat-settings-caption {{ t('Community.VisibilityImmutable') }}
-    DsStack.community-chat-settings-options(gap="sm" role="radiogroup" :aria-label="t('Community.ChatVisibility')")
-      StandardRadio(
+    Stack.community-chat-settings-options(gap="sm" role="radiogroup" :aria-label="t('Community.ChatVisibility')")
+      Radio(
         v-model="visibility"
         :name="visibilityRadioName"
         value="visible"
@@ -134,7 +134,7 @@ DsStack.community-chat-settings-tab(gap="sm" data-testid="community-chat-setting
         input-test-id="community-chat-settings-visible"
         @change="visibility = 'visible'"
       )
-      StandardRadio(
+      Radio(
         v-model="visibility"
         :name="visibilityRadioName"
         value="hidden"
@@ -143,8 +143,8 @@ DsStack.community-chat-settings-tab(gap="sm" data-testid="community-chat-setting
         input-test-id="community-chat-settings-hidden"
         @change="visibility = 'hidden'"
       )
-  DsStack.community-chat-settings-actions(direction="row" gap="sm")
-    DsButton(
+  Stack.community-chat-settings-actions(direction="row" gap="sm")
+    Button(
       variant="primary"
       size="md"
       full-width
@@ -153,7 +153,7 @@ DsStack.community-chat-settings-tab(gap="sm" data-testid="community-chat-setting
       test-id="community-chat-settings-save"
       @click="save"
     ) {{ t(mode === 'add' ? 'Community.AddTo' : 'Community.SaveChanges') }}
-    DsButton(
+    Button(
       variant="ghost"
       size="md"
       full-width

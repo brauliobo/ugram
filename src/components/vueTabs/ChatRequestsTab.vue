@@ -4,11 +4,11 @@ import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, toPlainText} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {appImManager} from '@lib/appImManagerInstance';
 
 const props = defineProps({
@@ -101,16 +101,16 @@ const actionLabel = computed(() => isBroadcast.value ? 'AddToChannel' : 'AddToGr
 </script>
 
 <template lang="pug">
-DsStack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
+Stack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
   .chat-requests-search
-    StandardSearchInput(
+    SearchInput(
       :model-value="search"
       input-test-id="chat-requests-search"
       :placeholder="t('SearchPlaceholder')"
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="onSearchInput"
     )
-  DsStack.chat-requests-list(gap="xs" data-testid="chat-requests-list-container")
+  Stack.chat-requests-list(gap="xs" data-testid="chat-requests-list-container")
     .chat-request-row(
       v-for="row in snapshot.rows"
       :key="row.peerId"
@@ -122,39 +122,39 @@ DsStack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
       @keydown.enter.prevent="openPeer(row.peerId)"
       @keydown.space.prevent="openPeer(row.peerId)"
     )
-      DsRow(:title="row.title" :subtitle="requestedAt(row.date)")
+      Row(:title="row.title" :subtitle="requestedAt(row.date)")
         template(#leading="")
           SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
         template(#trailing="")
-          DsStack(direction="row" gap="xs" align="center")
-            DsButton(
+          Stack(direction="row" gap="xs" align="center")
+            Button(
               variant="primary"
               size="sm"
               :test-id="`chat-request-add-${row.peerId}`"
               :disabled="snapshot.actionPeerId !== undefined"
               @click.stop="toggleRequest(row.peerId, true)"
             ) {{ t(actionLabel) }}
-            DsButton(
+            Button(
               variant="ghost"
               size="sm"
               :test-id="`chat-request-dismiss-${row.peerId}`"
               :disabled="snapshot.actionPeerId !== undefined"
               @click.stop="toggleRequest(row.peerId, false)"
             ) {{ t('Dismiss') }}
-    DsStateBlock(
+    StateBlock(
       v-if="snapshot.isLoading && !snapshot.rows.length"
       kind="loading"
       :message="t('Loading')"
       test-id="chat-requests-loading"
     )
-    DsStateBlock(
+    StateBlock(
       v-else-if="!snapshot.isLoading && !snapshot.rows.length"
       kind="empty"
       :message="t('SearchEmptyViewTitle')"
       test-id="chat-requests-empty"
     )
     .chat-requests-more(v-if="snapshot.rows.length && !snapshot.isEnd")
-      DsButton(
+      Button(
         variant="ghost"
         size="sm"
         full-width

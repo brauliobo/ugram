@@ -5,8 +5,8 @@ import Modes from '@config/modes';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import useFoldersSidebar from '@/vue/composables/useFoldersSidebar';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
   state: {type: Object, required: true},
@@ -69,9 +69,9 @@ function handleShowAll() {
     :aria-label="showAllLabel"
     @click="handleShowAll"
   )
-    DsIcon(name="unread" size="xl" accent)
-  DsStack.unread-only-bar(v-else-if="!collapsed" direction="row" align="center" gap="sm")
-    DsIcon.unread-only-icon(name="unread" size="xl")
+    Icon(name="unread" size="xl" accent)
+  Stack.unread-only-bar(v-else-if="!collapsed" direction="row" align="center" gap="sm")
+    Icon.unread-only-icon(name="unread" size="xl")
     span.unread-only-title {{ titleText }}
     button.btn-icon.close.unread-only-close(
       ref="closeBtnRef"
@@ -80,7 +80,7 @@ function handleShowAll() {
       :aria-label="showAllLabel"
       @click="handleShowAll"
     )
-      DsIcon.button-icon(name="close" size="lg")
+      Icon.button-icon(name="close" size="lg")
 </template>
 
 <style scoped>

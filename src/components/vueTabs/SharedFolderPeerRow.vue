@@ -3,8 +3,8 @@ import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import shake from '@helpers/dom/shake';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import DsCheckCircle from '@/vue/common/DsCheckCircle.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 
@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .shared-folder-peer-wrap(ref="root" :class="{'cant-select': !row.canSelect, 'is-selected': row.selected}")
-  DsRow.shared-folder-peer(
+  Row.shared-folder-peer(
     clickable
     single-line
     role="checkbox"
@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
       SessionPeerTitle(:peer-id="row.peerId")
     .shared-folder-peer-subtitle(:id="`shared-folder-peer-status-${row.peerId}`") {{ subtitle }}
     template(#trailing="")
-      DsCheckCircle(:checked="row.selected" :disabled="!row.canSelect")
+      CheckCircle(:checked="row.selected" :disabled="!row.canSelect")
 </template>
 
 <style scoped>

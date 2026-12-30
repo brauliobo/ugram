@@ -1,11 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsRow from '@/vue/common/DsRow.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Row from '@/vue/common/layout/Row.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -33,14 +33,14 @@ onBeforeUnmount(() => i18n.dispose?.());
 </script>
 
 <template lang="pug">
-DsPopupLayout.gift-upgrade-popup(
+PopupLayout.gift-upgrade-popup(
   :scrollable="false"
   gap="none"
   data-testid="star-gift-upgrade-popup-content"
 )
   template(#header="")
-    DsStack.gift-upgrade-header(direction="column" align="center" gap="xs")
-      DsButton.gift-upgrade-close(
+    Stack.gift-upgrade-header(direction="column" align="center" gap="xs")
+      Button.gift-upgrade-close(
         variant="ghost"
         size="sm"
         icon="close"
@@ -50,8 +50,8 @@ DsPopupLayout.gift-upgrade-popup(
       StarGiftSticker.gift-upgrade-sticker(:gift="props.popupProps.gift" :size="104" :show-backdrop="true")
       h2.gift-upgrade-heading {{ t(titleKey) }}
       p.gift-upgrade-subtitle {{ t(subtitleKey, [props.popupProps.peerName || '']) }}
-  DsStack.gift-upgrade-body(direction="column" gap="md")
-    DsRow.gift-upgrade-feature(
+  Stack.gift-upgrade-body(direction="column" gap="md")
+    Row.gift-upgrade-feature(
       v-for="feature in ['Unique', 'Transferable', 'Tradable']"
       :key="feature"
       :title="t(`StarGiftUpgrade${feature}Title`)"
@@ -60,21 +60,21 @@ DsPopupLayout.gift-upgrade-popup(
     )
       template(#leading="")
         span.gift-upgrade-feature-icon(aria-hidden="true") ✦
-    StandardCheckbox(
+    Checkbox(
       v-if="!props.popupProps.descriptionForPeerId"
       v-model="keepInfo"
       :label="t('StarGiftUpgradeKeepInfo')"
     )
-    DsStack(v-if="prices.length > 1 && !props.popupProps.canPrepay" direction="row" justify="center" full-width)
-      DsButton(
+    Stack(v-if="prices.length > 1 && !props.popupProps.canPrepay" direction="row" justify="center" full-width)
+      Button(
         variant="ghost"
         size="sm"
         @click="props.popupProps.onPriceDetails()"
       ) {{ t('StarGiftPriceDecreaseLink') }}
   template(#footer="")
-    DsStack.gift-upgrade-footer(direction="row" justify="end" gap="sm" full-width)
-      DsButton(variant="secondary" @click="props.controller.requestClose()") {{ t(props.popupProps.descriptionForPeerId && !props.popupProps.canPrepay ? 'OK' : 'Cancel') }}
-      DsButton(
+    Stack.gift-upgrade-footer(direction="row" justify="end" gap="sm" full-width)
+      Button(variant="secondary" @click="props.controller.requestClose()") {{ t(props.popupProps.descriptionForPeerId && !props.popupProps.canPrepay ? 'OK' : 'Cancel') }}
+      Button(
         v-if="!props.popupProps.descriptionForPeerId || props.popupProps.canPrepay"
         variant="primary"
         :disabled="props.popupProps.loading"

@@ -1,7 +1,7 @@
 <script setup>
 import {computed} from 'vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsStack from '@/vue/common/DsStack.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
 import AdminRecentActionsValue from '@components/vueTabs/AdminRecentActionsValue.vue';
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
 
@@ -40,8 +40,8 @@ function onIntent(intent) {
   :data-expanded="expanded ? 'true' : 'false'"
   @click="onEntryClick"
 )
-  DsStack.admin-log-header(direction="row" gap="sm" align="center")
-    DsIcon(:name="entry.icon" size="lg" :class="'tgico-' + entry.icon")
+  Stack.admin-log-header(direction="row" gap="sm" align="center")
+    Icon(:name="entry.icon" size="lg" :class="'tgico-' + entry.icon")
     button.admin-recent-actions-actor-avatar.interactable(
       type="button"
       data-testid="admin-recent-actions-actor-avatar"

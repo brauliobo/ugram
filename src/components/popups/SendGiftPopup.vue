@@ -1,17 +1,17 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTogglePill from '@/vue/common/DsTogglePill.vue';
-import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
-import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
 import {STARS_CURRENCY} from '@appManagers/constants';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
@@ -167,14 +167,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsPopupLayout.send-gift-popup(
+PopupLayout.send-gift-popup(
   :scrollable="false"
   gap="none"
   data-testid="send-gift-popup-content"
 )
   template(#header="")
-    DsStack.send-gift-header(direction="row" align="center" gap="sm")
-      DsButton(
+    Stack.send-gift-header(direction="row" align="center" gap="sm")
+      Button(
         variant="ghost"
         size="sm"
         :icon="chosen ? 'back' : 'close'"
@@ -184,19 +184,19 @@ DsPopupLayout.send-gift-popup(
       )
       h2.send-gift-title {{ headerTitle }}
       FloatingStarsBalance(extra-class="send-gift-balance")
-  DsStateBlock(v-if="loading" kind="loading" :message="t('Loading')")
-  DsStack.send-gift-body(v-else-if="!chosen" direction="column" gap="none")
-    DsSection.send-gift-section(
+  StateBlock(v-if="loading" kind="loading" :message="t('Loading')")
+  Stack.send-gift-body(v-else-if="!chosen" direction="column" gap="none")
+    Section.send-gift-section(
       v-if="showPremiumSection"
       variant="plain"
       :padded="false"
       gap="sm"
       data-testid="send-gift-premium-section"
     )
-      DsSectionHeader.send-gift-section-title(:title="t('GiftPremium')")
+      SectionHeader.send-gift-section-title(:title="t('GiftPremium')")
       p.send-gift-section-subtitle {{ t('GiftTelegramPremiumDescription', [peerName]) }}
-      DsGrid.send-gift-premium-grid(:columns="3" gap="sm")
-        DsButton.send-gift-premium-card(
+      Grid.send-gift-premium-grid(:columns="3" gap="sm")
+        Button.send-gift-premium-card(
           v-for="option in premiumOptions"
           :key="`premium-${option.months}`"
           variant="secondary"
@@ -211,18 +211,18 @@ DsPopupLayout.send-gift-popup(
           span.send-gift-premium-stars(v-if="option.priceStars")
             span {{ t('PremiumOr') }}
             span.send-gift-star-pill
-              DsIcon(name="star" size="xs")
+              Icon(name="star" size="xs")
               span {{ numberThousandSplitterForStars(option.priceStars) }}
-    DsSection.send-gift-section(
+    Section.send-gift-section(
       variant="plain"
       :padded="false"
       gap="sm"
       data-testid="send-gift-stars-section"
     )
-      DsSectionHeader.send-gift-section-title(v-if="showPremiumSection" :title="t('StarGiftSendGift')")
+      SectionHeader.send-gift-section-title(v-if="showPremiumSection" :title="t('StarGiftSendGift')")
       p.send-gift-section-subtitle {{ starGiftsSubtitle }}
-      DsStack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
-        DsTogglePill.send-gift-tab(
+      Stack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
+        TogglePill.send-gift-tab(
           role="tab"
           size="sm"
           variant="subtle"
@@ -232,7 +232,7 @@ DsPopupLayout.send-gift-popup(
           :label="t('StarGiftCategoryAll')"
           @click="category = 'all'"
         )
-        DsTogglePill.send-gift-tab(
+        TogglePill.send-gift-tab(
           role="tab"
           size="sm"
           variant="subtle"
@@ -242,7 +242,7 @@ DsPopupLayout.send-gift-popup(
           :label="t('StarGiftCategoryCollectibles')"
           @click="category = 'collectibles'"
         )
-      DsStateBlock(v-if="!filteredGiftOptions.length" kind="empty" compact :message="t('NoResults')")
+      StateBlock(v-if="!filteredGiftOptions.length" kind="empty" compact :message="t('NoResults')")
       StarGiftsGrid.send-gift-stars-grid(
         v-else=""
         :items="filteredGiftOptions"
@@ -251,7 +251,7 @@ DsPopupLayout.send-gift-popup(
         :on-click="chooseStarGift"
       )
   form.send-gift-form(v-else="" data-testid="send-gift-confirm-form" @submit.prevent="submit")
-    DsStack.send-gift-preview(direction="column" align="center" gap="sm")
+    Stack.send-gift-preview(direction="column" align="center" gap="sm")
       StarGiftSticker.send-gift-preview-sticker(
         :gift="chosen.type === 'stargift' ? chosen : undefined"
         :lottie-name="chosen.type === 'premium' ? `Gift${chosen.months}` : undefined"
@@ -262,12 +262,12 @@ DsPopupLayout.send-gift-popup(
       strong.send-gift-preview-title {{ chosenTitle }}
       span.send-gift-preview-price
         template(v-if="chosenIsStarsPayment")
-          DsIcon(name="star" size="sm")
+          Icon(name="star" size="sm")
           span {{ numberThousandSplitterForStars(chosenTotalStars) }}
         template(v-else="") {{ chosenPriceText }}
     label.send-gift-field
       span.send-gift-field-label {{ t('StarGiftMessagePlaceholder') }}
-      StandardTextarea(
+      Textarea(
         v-model="message"
         :maxlength="512"
         :rows="3"
@@ -275,22 +275,22 @@ DsPopupLayout.send-gift-popup(
         :aria-label="t('StarGiftMessagePlaceholder')"
         variant="plain"
       )
-    StandardCheckbox(
+    Checkbox(
       v-if="chosen.type === 'stargift'"
       v-model="anonymous"
       :label="t('StarGiftHideMyName')"
     )
-    StandardCheckbox(
+    Checkbox(
       v-if="chosen.type === 'stargift' && chosen.raw?.upgrade_stars && !isToSelf"
       v-model="withUpgrade"
       :label="t('StarGiftMakeUnique', ['★', numberThousandSplitterForStars(chosen.raw.upgrade_stars)])"
     )
-    StandardCheckbox(
+    Checkbox(
       v-if="chosen.type === 'premium' && chosen.priceStars"
       v-model="payWithStars"
       :label="t('PayWithStars', ['★', numberThousandSplitterForStars(chosen.priceStars)])"
     )
-    DsButton(
+    Button(
       type="submit"
       variant="primary"
       size="lg"

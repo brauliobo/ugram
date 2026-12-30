@@ -11,12 +11,12 @@ import {
   parseLocationForm,
   validateAndBuildLocation
 } from '@components/vueTabs/business/businessModel';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsGrid from '@/vue/common/DsGrid.vue';
-import DsSection from '@/vue/common/DsSection.vue';
-import DsStack from '@/vue/common/DsStack.vue';
-import DsStateBlock from '@/vue/common/DsStateBlock.vue';
-import DsTextField from '@/vue/common/DsTextField.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Grid from '@/vue/common/layout/Grid.vue';
+import Section from '@/vue/common/layout/Section.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -121,9 +121,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
-  DsSection(:title="t('BusinessProfileLocation')" variant="card" gap="md")
-    DsTextField(
+Stack.business-location-tab(gap="md" data-testid="business-location-tab")
+  Section(:title="t('BusinessProfileLocation')" variant="card" gap="md")
+    TextField(
       input-id="business-location-address"
       input-test-id="business-location-address"
       :label="t('ChatLocationAddress')"
@@ -131,8 +131,8 @@ DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
       v-model="address"
     )
 
-    DsGrid(:columns="2" gap="sm")
-      DsTextField(
+    Grid(:columns="2" gap="sm")
+      TextField(
         input-id="business-location-lat"
         input-test-id="business-location-lat"
         :label="t('ChatLocationLatitude')"
@@ -140,7 +140,7 @@ DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
         placeholder="Optional (e.g. 38.7223)"
         v-model="latitude"
       )
-      DsTextField(
+      TextField(
         input-id="business-location-lng"
         input-test-id="business-location-lng"
         :label="t('ChatLocationLongitude')"
@@ -149,14 +149,14 @@ DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
         v-model="longitude"
       )
 
-    DsStateBlock(
+    StateBlock(
       v-if="errorKey"
       kind="error"
       :message="t(errorKey)"
       test-id="business-location-error"
       compact
     )
-    DsStateBlock(
+    StateBlock(
       v-if="savedNotice"
       kind="empty"
       icon="check"
@@ -165,15 +165,15 @@ DsStack.business-location-tab(gap="md" data-testid="business-location-tab")
       compact
     )
 
-    DsStack(direction="row" gap="sm" align="center" wrap)
-      DsButton(
+    Stack(direction="row" gap="sm" align="center" wrap)
+      Button(
         variant="primary"
         size="sm"
         :disabled="saving"
         test-id="business-location-save"
         @click="saveLocation"
       ) {{ t('Save') }}
-      DsButton(
+      Button(
         variant="danger"
         size="sm"
         :disabled="saving"

@@ -1,9 +1,9 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
-import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
-import DsRow from '@/vue/common/DsRow.vue';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import Row from '@/vue/common/layout/Row.vue';
 import {
   createAdapterLifecycle,
   createI18nAdapter,
@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
           ) {{ t(section.name) }}
 
         .ringtones-list(role="radiogroup" :aria-label="t('Notifications.Sound')")
-          DsRow.ringtone-row(
+          Row.ringtone-row(
             clickable
             compact
             single-line
@@ -219,9 +219,9 @@ onBeforeUnmount(() => {
             template(#leading="")
               span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'default'}" aria-hidden="true")
             template(#trailing="")
-              DsIcon(name="unmute" size="md" muted)
+              Icon(name="unmute" size="md" muted)
 
-          DsRow.ringtone-row(
+          Row.ringtone-row(
             clickable
             compact
             single-line
@@ -235,9 +235,9 @@ onBeforeUnmount(() => {
             template(#leading="")
               span.ringtone-radio(:class="{'is-checked': currentScopeSoundKey === 'none'}" aria-hidden="true")
             template(#trailing="")
-              DsIcon(name="mute" size="md" muted)
+              Icon(name="mute" size="md" muted)
 
-          DsRow.ringtone-row.ringtone-row--custom.is-clickable(
+          Row.ringtone-row.ringtone-row--custom.is-clickable(
             v-for="doc in snapshot.ringtones"
             :key="String(doc.id)"
             compact
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
                   :aria-label="snapshot.playingId === String(doc.id) ? 'Stop preview' : 'Preview sound'"
                   @click.stop="togglePreview(doc)"
                 )
-                  DsIcon(:name="snapshot.playingId === String(doc.id) ? 'stop' : 'play'" size="md")
+                  Icon(:name="snapshot.playingId === String(doc.id) ? 'stop' : 'play'" size="md")
                 button.ringtone-action-btn.is-danger(
                   type="button"
                   :data-testid="'ringtone-delete-' + String(doc.id)"
@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
                   aria-label="Delete sound"
                   @click.stop="removeRingtone(doc)"
                 )
-                  DsIcon(name="delete" size="md")
+                  Icon(name="delete" size="md")
 
         .ringtones-upload
           input.ringtones-file-input(
@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
             data-testid="ringtones-file-input"
             @change="handleFileChange"
           )
-          DsButton(
+          Button(
             variant="ghost"
             size="md"
             icon="add"

@@ -2,7 +2,7 @@
 import {computed, watch} from 'vue';
 import MediaEditorStickerItem from '@/vue/mediaEditor/MediaEditorStickerItem.vue';
 import MediaEditorStickerThumb from '@/vue/mediaEditor/MediaEditorStickerThumb.vue';
-import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -44,7 +44,7 @@ watch(() => stickers.value.sets, sets => sets.forEach(set => props.controller.st
         :set="set"
       )
   .media-editor__sticker-search
-    StandardSearchInput(
+    SearchInput(
       :model-value="stickers.query || ''"
       :aria-label="labels.search"
       :placeholder="labels.search"
