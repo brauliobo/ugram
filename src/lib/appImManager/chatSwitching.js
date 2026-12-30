@@ -5,7 +5,7 @@ import rootScope from '@lib/rootScope';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
 import {ChatType} from '@components/chat/chatType';
-import {doubleRaf} from '@helpers/schedulers';
+import {doubleRaf, fastRaf} from '@helpers/schedulers';
 import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
 import appNavigationController from '@components/appNavigationController';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
@@ -269,7 +269,12 @@ export const chatSwitchingMethods = {
     chat.container?.classList.add('is-warm-parked');
     if(chat.animationGroup) {
       animationIntersector.toggleIntersectionGroup(chat.animationGroup, true);
-      animationIntersector.checkAnimations(true, chat.animationGroup);
+      const group = chat.animationGroup;
+      fastRaf(() => {
+        if(chat.container?.classList.contains('is-warm-parked')) {
+          animationIntersector.checkAnimations(true, group);
+        }
+      });
     }
     const existing = this.warmChats.peek(key);
     if(existing && existing !== chat) {
@@ -370,12 +375,17 @@ export const chatSwitchingMethods = {
     if(warmChat.bubbles?.lazyLoadQueue) {
       this.managers.apiFileManager.setQueueId(warmChat.bubbles.lazyLoadQueue.queueId);
     }
-    warmChat.topbar?.pinnedMessage?.setCorrectIndex(0);
     this.dispatchEvent('peer_changed', warmChat);
-    warmChat.bubbles?.scrollable?.onScroll?.();
     if(this.tabId !== APP_TABS.CHAT || (mediaSizes.isFloatingLeftSidebar && document.body.classList.contains(LEFT_COLUMN_ACTIVE_CLASSNAME))) {
       this.selectTab(APP_TABS.CHAT, animate);
     }
+    fastRaf(() => {
+      if(this.chat !== warmChat) {
+        return;
+      }
+      warmChat.topbar?.pinnedMessage?.setCorrectIndex(0);
+      warmChat.bubbles?.scrollable?.onScroll?.();
+    });
   },
 
   createNewChat() {

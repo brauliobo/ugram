@@ -63,36 +63,37 @@ export const BubblesHistoryLoaderMixin = {
             //   debugger;
             // }
             const promises = loadQueue.reduce((acc, details) => {
-                const perf = performance.now();
-                const promises = details.promises.slice();
-                const timePromises = promises.map(async(promise) => { return (await promise, performance.now() - perf); });
-                Promise.all(timePromises).then((times) => {
-                    log.groupCollapsed('media message time', performance.now() - perf, details, times);
-                    times.forEach((time, idx) => {
-                        log('media message time', time, idx, promises[idx]);
+                if(DEBUG && details.promises.length) {
+                    const perf = performance.now();
+                    const detailPromises = details.promises.slice();
+                    const timePromises = detailPromises.map(async(promise) => { return (await promise, performance.now() - perf); });
+                    Promise.all(timePromises).then((times) => {
+                        log.groupCollapsed('media message time', performance.now() - perf, details, times);
+                        times.forEach((time, idx) => {
+                            log('media message time', time, idx, detailPromises[idx]);
+                        });
+                        log.groupEnd();
                     });
-                    log.groupEnd();
-                });
-                // if(details.updatePosition) {
-                //   if(res) {
-                //     groups.add(res.group);
-                //     if(details.needAvatar) {
-                //       details.promises.push(res.group.createAvatar(details.message));
-                //     }
-                //   }
-                // }
+                }
                 acc.push(...details.promises);
                 return acc;
             }, []);
             promises.push(...avatarPromises);
-            // promises.push(pause(200));
-            // * это нужно для того, чтобы если захочет подгрузить reply или какое-либо сообщение, то скролл не прервался и не сдвинулся
-            // * если добавить этот промис - в таком случае нужно сделать, чтобы скроллило к последнему сообщению после рендера
-            // * например, к рекламе
-            promises.push(getHeavyAnimationPromise());
-            log('media promises to call', promises, loadQueue, this.isHeavyAnimationInProgress);
-            await m(Promise.all([...promises, this.setUnreadDelimiter()]).catch(noop)); // не нашёл места лучше
-            await m(fastRafPromise()); // have to be the last
+            const isOffscreenMount = !this.chatInner?.parentElement;
+            const mediaWait = promises.length ?
+                (isOffscreenMount ?
+                    Promise.race([Promise.all(promises).catch(noop), pause(24)]) :
+                    Promise.all(promises).catch(noop)) :
+                Promise.resolve();
+            log('media promises to call', promises.length, loadQueue.length, this.isHeavyAnimationInProgress);
+            await m(Promise.all([
+                mediaWait,
+                getHeavyAnimationPromise(),
+                this.setUnreadDelimiter()
+            ]).catch(noop));
+            if(!isOffscreenMount) {
+                await m(fastRafPromise()); // have to be the last
+            }
             log('media promises end');
             loadQueue = filterQueue(loadQueue);
             const {restoreScroll, scrollSaver} = this.prepareToSaveScroll(reverse, firstMid === newFirstMid, lastMid === newLastMid);

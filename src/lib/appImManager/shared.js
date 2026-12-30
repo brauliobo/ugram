@@ -1,7 +1,7 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {ChatType} from '@components/chat/chatType';
 
-export const MAX_CACHED_CHATS = 4;
+export const MAX_CACHED_CHATS = 12;
 
 export const INACCESSIBLE_CHANNEL_ERROR_TYPES = new Set([
   'CHANNEL_PRIVATE',

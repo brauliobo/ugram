@@ -66,8 +66,8 @@ export class BatchProcessor {
                 log('end');
             }
         };
-        log('setting pause');
-        const promise = this.promise = m(pause(0))
+        log('setting microtask');
+        const promise = this.promise = m(new Promise((resolve) => queueMicrotask(resolve)))
             .then(() => processQueue().catch((err) => {
             if (err !== this.possibleError) {
                 log.error('process queue error', err);

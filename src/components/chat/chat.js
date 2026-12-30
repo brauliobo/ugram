@@ -467,10 +467,11 @@ export default class Chat extends EventListenerBase {
       };
       this.deferredSidebarHydrateCleanup = cleanup;
       const isRightSidebarOpen = typeof document !== 'undefined' && document.body?.classList?.contains(RIGHT_COLUMN_ACTIVE_CLASSNAME);
-      if(!isRightSidebarOpen) {
+      if(isRightSidebarOpen) {
+        timer = setTimeout(hydrate, 80);
+      } else {
         rootScope.addEventListener('right_sidebar_toggle', onSidebarToggle);
       }
-      timer = setTimeout(hydrate, isRightSidebarOpen ? 80 : 250);
       middleware?.onClean?.(cleanup);
     }
     if(this.container) {
