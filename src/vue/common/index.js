@@ -21,6 +21,7 @@ export {default as Grid} from './layout/Grid.vue';
 export {default as PopupLayout} from './layout/PopupLayout.vue';
 export {default as StateBlock} from './layout/StateBlock.vue';
 
+export {default as Avatar} from './display/Avatar.vue';
 export {default as Icon} from './display/Icon.vue';
 export {default as Badge} from './display/Badge.vue';
 export {default as CheckCircle} from './display/CheckCircle.vue';
