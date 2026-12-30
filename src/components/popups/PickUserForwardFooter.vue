@@ -4,6 +4,7 @@ import InputFieldAnimated from '@components/inputFieldAnimated';
 import getRichValueWithCaret from '@helpers/dom/getRichValueWithCaret';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
@@ -51,7 +52,7 @@ function toggleHideCaption() {
 onMounted(async() => {
   configureInput();
   await nextTick();
-  props.controller.setSendButton(sendButton.value);
+  props.controller.setSendButton(sendButton.value?.$el || sendButton.value);
   unsubscribe = props.controller.subscribe((value) => snapshot.value = value);
 });
 onBeforeUnmount(() => {
@@ -65,8 +66,10 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .popup-forward-footer-content(:class="{'is-hidden': snapshot.mode === 'hidden'}")
   .popup-forward-footer-item(v-show="snapshot.mode === 'copy-link'")
-    button.popup-footer-button.btn-primary.btn-color-primary(
-      type="button"
+    Button.popup-footer-button.btn-primary(
+      variant="primary"
+      size="lg"
+      full-width
       @click="controller.copyLink()"
     ) {{ i18n.t('CopyShareLink') }}
   .popup-forward-footer-item(v-show="snapshot.mode !== 'copy-link'")
@@ -98,9 +101,9 @@ onBeforeUnmount(() => {
           data-testid="forward-send-count"
           :aria-label="String(snapshot.selectedCount)"
         ) {{ snapshot.selectedCount }}
-        button.btn-primary.btn-color-primary.simple-message-input-confirm(
+        Button.btn-primary.btn-color-primary.simple-message-input-confirm(
           ref="sendButton"
-          type="button"
+          variant="primary"
           :class="{'has-stars': !!snapshot.totalStars}"
           :aria-label="i18n.t('Send')"
           :disabled="snapshot.mode !== 'send'"

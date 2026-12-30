@@ -50,7 +50,8 @@ async function attachEmojiPicker() {
     import('@components/emoticonsDropdown'),
     import('@components/emoticonsDropdown/tabs/emoji')
   ]);
-  if(!emojiButton.value) return;
+  const emojiButtonEl = emojiButton.value?.$el || emojiButton.value;
+  if(!emojiButtonEl) return;
   const emojiTab = new EmojiTab({
     managers: props.controller.managers,
     noPacks: false,
@@ -70,14 +71,15 @@ async function attachEmojiPicker() {
     tabsToRender: [emojiTab],
     customParentElement: document.body,
     getOpenPosition: () => {
-      const rect = emojiButton.value.getBoundingClientRect();
+      const target = emojiButton.value?.$el || emojiButton.value;
+      const rect = target.getBoundingClientRect();
       const position = cloneDOMRect(rect);
       position.top = rect.bottom + 8;
       return position;
     }
   });
   dropdownListeners = new ListenerSetter();
-  dropdown.attachButtonListener(emojiButton.value, dropdownListeners);
+  dropdown.attachButtonListener(emojiButtonEl, dropdownListeners);
   dropdown.setTextColor('primary-text-color');
 }
 
@@ -104,15 +106,14 @@ onBeforeUnmount(() => {
 PopupLayout.ai-tone-popup-layout(gap="sm" data-testid="create-tone-popup-layout")
   template(#header="")
     header.ai-tone-popup-header
-      button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
-        Icon(name="close" size="lg")
+      Button.popup-close(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" :disabled="snapshot.loading" @click="controller.requestClose()")
       h2.popup-title(:id="titleId") {{ t(popupProps.titleLangKey) }}
   main.ai-tone-popup-body
     Stack.ai-tone-emoji-header(direction="row" align="center" justify="center")
-      button.ai-tone-emoji-button(
+      Button.ai-tone-emoji-button(
         ref="emojiButton"
-        type="button"
-        data-testid="create-tone-emoji"
+        variant="subtle"
+        test-id="create-tone-emoji"
         :aria-label="t('AiEditor.NewStyle.EmojiUnsupported')"
       )
         CustomEmoji(v-if="snapshot.emojiId" :controller="controller" :doc-id="snapshot.emojiId" :size="64" :renderer="popupProps.renderEmoji" @fail="model.update({emojiId: undefined})")

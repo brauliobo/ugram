@@ -3,6 +3,7 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import rootScope from '@lib/rootScope';
+import Button from '@/vue/common/buttons/Button.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 
@@ -75,7 +76,7 @@ onBeforeUnmount(() => {
   .log-filters-popup-groups
     .log-filters-popup-title {{ t('AdminRecentActionsFilters.ByType') }}
     div(v-for="group in controller.getFilterGroups()" :key="group.i18nKey")
-      button.log-filters-popup-group(type="button" @click="expanded[group.i18nKey] = !expanded[group.i18nKey]")
+      Button.log-filters-popup-group(variant="subtle" full-width @click="expanded[group.i18nKey] = !expanded[group.i18nKey]")
         Checkbox(
           :checked="selectedCount(group) === group.items.length"
           :aria-label="t(group.i18nKey)"
@@ -108,8 +109,8 @@ onBeforeUnmount(() => {
         @change="controller.toggleAdmin(admin)"
       )
   .log-filters-popup-footer
-    button.btn-primary(type="button" @click="reset") {{ t('AdminRecentActionsFilters.ResetFilters') }}
-    button.btn-primary(type="button" @click="finish") {{ t('Apply') }}
+    Button(variant="ghost" @click="reset") {{ t('AdminRecentActionsFilters.ResetFilters') }}
+    Button(variant="primary" @click="finish") {{ t('Apply') }}
 </template>
 
 <style lang="scss">
@@ -152,6 +153,14 @@ onBeforeUnmount(() => {
 
 .log-filters-popup-group {
   cursor: pointer;
+  padding: 0;
+
+  > .ds-button__label {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: var(--ds-space-2-5);
+  }
 }
 
 .log-filters-popup-count {

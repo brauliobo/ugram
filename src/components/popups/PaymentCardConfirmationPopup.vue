@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
-import Icon from '@/vue/common/display/Icon.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -48,8 +47,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 PopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-confirmation-popup-content")
   template(#header="")
     Stack(direction="row" align="center" gap="md")
-      button.btn-icon.payment-card-confirm-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        Icon(name="close" size="lg")
+      Button.payment-card-confirm-close(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
       h2.payment-card-confirm-title {{ t('Checkout.PasswordEntry.Title') }}
   form.payment-card-confirm-form(autocomplete="off" @submit.prevent="submit")
     p.payment-card-confirm-description {{ t('Checkout.PasswordEntry.Text', [card]) }}

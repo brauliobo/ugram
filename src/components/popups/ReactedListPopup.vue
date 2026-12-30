@@ -1,12 +1,12 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {getIconContent} from '@components/icon';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {REACTED_LIST_ALL, REACTED_LIST_READ, reactedListReactionKey} from '@components/popups/reactedListModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -153,8 +153,8 @@ onBeforeUnmount(() => {
         @keydown="moveTab($event, index)"
       )
         span.reacted-list-native__tab-icon(aria-hidden="true")
-          span.tgico(v-if="tab.kind === REACTED_LIST_READ") {{ getIconContent('checks') }}
-          span.tgico(v-else-if="tab.kind === REACTED_LIST_ALL") {{ getIconContent('reactions') }}
+          Icon(v-if="tab.kind === REACTED_LIST_READ" name="checks")
+          Icon(v-else-if="tab.kind === REACTED_LIST_ALL" name="reactions")
           StickerMedia(
             v-else-if="reactionDocument(tab.reaction)"
             :controller-factory="popupProps.stickerControllerFactory"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
             group="REACTIONS-LIST"
           )
           span(v-else-if="isEmojiReaction(tab.reaction)") {{ tab.reaction.emoticon }}
-          span.tgico(v-else="") {{ getIconContent('reactions') }}
+          Icon(v-else="" name="reactions")
         span.reacted-list-native__tab-count {{ tab.count }}
   .reacted-list-native__content(
     ref="list"
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
             .row-row
               .row-title {{ row.title }}
               .row-subtitle
-                span.tgico.reacted-list-native__checks(v-if="row.mine" aria-hidden="true") {{ getIconContent(row.reaction ? 'reactions' : 'checks') }}
+                Icon.reacted-list-native__checks(v-if="row.mine" :name="row.reaction ? 'reactions' : 'checks'")
                 span {{ row.subtitle }}
             .reacted-list-native__reaction(v-if="row.reaction" aria-hidden="true")
               StickerMedia(
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
                 group="REACTIONS-LIST"
               )
               span(v-else-if="row.reaction._ === 'reactionEmoji'") {{ row.reaction.emoticon }}
-              span.tgico(v-else="") {{ getIconContent('reactions') }}
+              Icon(v-else="" name="reactions")
           Button.reacted-list-native__delete(
             v-if="row.deletable"
             variant="subtle"

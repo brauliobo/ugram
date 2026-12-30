@@ -1,12 +1,13 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import {getIconContent} from '@components/icon';
 import {hideToast, toastNew} from '@components/toast';
 import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -31,10 +32,6 @@ const now = ref(tsNow(true));
 const descriptionRef = ref(null);
 const peerTitles = ref({});
 let intervalId;
-
-const nextIcon = getIconContent('next');
-const boostCircleIcon = getIconContent('boostcircle');
-const boostIcon = getIconContent('boost');
 
 const boostEntries = computed(() => {
   const list = props.popupProps.myBoosts?.my_boosts || [];
@@ -192,11 +189,11 @@ onBeforeUnmount(() => {
           :peer-id="sourcePeerId"
           :size="60"
         )
-        span.tgico.popup-boost-avatars-avatar-icon(
+        Icon.popup-boost-avatars-avatar-icon(
+          name="boostcircle"
           :class="{'is-visible': idx === selectedPeerIds.length - 1}"
-          aria-hidden="true"
-        ) {{ boostCircleIcon }}
-    span.tgico.popup-boost-avatars-arrow(aria-hidden="true") {{ nextIcon }}
+        )
+    Icon.popup-boost-avatars-arrow(name="next")
     .popup-boost-avatars-right
       SessionAvatar.popup-boost-avatars-avatar(
         :middleware="props.controller.middleware"
@@ -228,15 +225,17 @@ onBeforeUnmount(() => {
       template(#trailing="")
         CheckCircle(:checked="isSelected(entry.key)" :disabled="getLeftTime(entry) > 0" size="md")
   footer.popup-footer
-    button.btn-primary.btn-color-primary.popup-boosts-button(
-      type="button"
+    Button.popup-boosts-button(
+      variant="primary"
+      size="lg"
+      full-width
       :disabled="processing || !count"
-      data-testid="reassign-boost-confirm"
+      test-id="reassign-boost-confirm"
       @click="handleConfirm"
     )
       span.popup-boosts-button-text {{ t('Boost.Reassign', [count || 1]) }}
       span.popup-boosts-badge.popup-boosts-button-badge(:class="{hide: !count}")
-        span.tgico.popup-boosts-badge-icon(aria-hidden="true") {{ boostIcon }}
+        Icon.popup-boosts-badge-icon(name="boost")
         | {{ count }}
 </template>
 

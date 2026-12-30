@@ -10,6 +10,7 @@ import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
@@ -256,21 +257,21 @@ onBeforeUnmount(() => {
   StateBlock(v-if="state.error" kind="error" compact :message="state.error" test-id="export-data-error")
 
   .export-data-actions
-    button.btn-primary.btn-transparent(
+    Button(
       v-if="isRunning"
-      type="button"
-      data-testid="export-data-cancel"
+      variant="ghost"
+      test-id="export-data-cancel"
       @click="handleCancel"
     ) Cancel
-    button.btn-primary.btn-transparent(
+    Button(
       v-else
-      type="button"
-      data-testid="export-data-close"
+      variant="ghost"
+      test-id="export-data-close"
       @click="handleClose"
     ) Close
-    button.btn-primary.btn-color-primary(
-      type="button"
-      data-testid="export-data-start"
+    Button(
+      variant="primary"
+      test-id="export-data-start"
       :disabled="isRunning"
       @click="handleStart"
     ) {{ state.status === 'completed' ? 'Export Again' : 'Export' }}

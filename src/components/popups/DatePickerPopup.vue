@@ -1,6 +1,5 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRaw, watch} from 'vue';
-import {getIconContent} from '@components/icon';
 import DatePickerMediaThumb from '@components/popups/DatePickerMediaThumb.vue';
 import {
   buildCalendarMonths,
@@ -12,7 +11,9 @@ import {
 import {earliestSelectableMinuteMs, formatSystemDateTime, formatTime} from '@helpers/date';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
+import Button from '@/vue/common/buttons/Button.vue';
 import Select from '@/vue/common/inputs/Select.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -297,31 +298,34 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .date-picker-native-layout(:class="{'is-rtl': isRtl}" @keydown="handleKeydown")
   .popup-header
-    button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    Button.popup-close(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" @click="controller.requestClose()")
     h2.popup-title.date-picker-month-title(:id="`${snapshot.testId}-title`") {{ title }}
     .date-picker-controls
-      button.date-picker-silent.btn-icon.primary(
+      Button.date-picker-silent(
         v-if="options.silent"
-        type="button"
+        variant="ghost"
+        size="md"
+        :icon="silent ? 'mute' : 'unmute'"
+        icon-size="lg"
+        icon-only
         :aria-label="options.silent.label"
         :aria-pressed="silent"
         @click="toggleSilent"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent(silent ? 'mute' : 'unmute') }}
-      button.date-picker-multiselect.btn-icon.primary(
+      Button.date-picker-multiselect(
         v-if="options.canMultiSelect || options.onPickRange || options.multiSelectAction"
-        type="button"
+        variant="ghost"
+        size="md"
+        icon="select"
+        icon-size="lg"
+        icon-only
         :class="{'is-active': multiSelect}"
         :aria-pressed="multiSelect"
         :aria-label="t('Calendar.SelectDays')"
         @click="toggleMultiSelect"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('select') }}
-      button.date-picker-prev.btn-icon.primary(type="button" :disabled="currentIndex <= 0" :aria-label="t('Previous')" @click="navigate(-1)")
-        span.tgico(aria-hidden="true") {{ getIconContent('up') }}
-      button.date-picker-next.btn-icon.primary(type="button" :disabled="currentIndex >= months.length - 1" :aria-label="t('Next')" @click="navigate(1)")
-        span.tgico(aria-hidden="true") {{ getIconContent('down') }}
+      Button.date-picker-prev(variant="ghost" size="md" icon="up" icon-size="lg" icon-only :disabled="currentIndex <= 0" :aria-label="t('Previous')" @click="navigate(-1)")
+      Button.date-picker-next(variant="ghost" size="md" icon="down" icon-size="lg" icon-only :disabled="currentIndex >= months.length - 1" :aria-label="t('Next')" @click="navigate(1)")
   .date-picker-scrollable(ref="scroll" tabindex="0" @scroll="scrollTop = $event.target.scrollTop")
     .date-picker-months(:style="{height: `${totalHeight}px`}")
       section.date-picker-month-section(
@@ -335,9 +339,9 @@ onBeforeUnmount(() => {
         .date-picker-month-grid(role="grid")
           template(v-for="(day, index) in month.days" :key="day?.key || `${month.key}-${index}`")
             .date-picker-spacer(v-if="!day")
-            button.btn-icon.date-picker-month-date(
+            Button.date-picker-month-date(
               v-if="day"
-              type="button"
+              variant="subtle"
               :class="[{active: isSelected(day), 'in-range': isInRange(day), 'with-media': mediaByDay.has(day.key)}, rangeClasses(day, index, month.days)]"
               :disabled="day.disabled"
               :aria-label="formatDate(day.date, {dateStyle: 'full'})"
@@ -347,20 +351,20 @@ onBeforeUnmount(() => {
               DatePickerMediaThumb(v-if="mediaByDay.has(day.key)" :render="renderMedia(mediaByDay.get(day.key))")
               span.date-picker-day-num {{ day.date.getDate() }}
   .date-picker-time(v-if="options.withTime")
-    input(
+    TextField.date-picker-time-input(
       aria-label="Hours"
       inputmode="numeric"
       maxlength="2"
-      :value="hours"
-      @input="hours = normalizeTime($event.target.value, 23)"
+      :model-value="hours"
+      @update:model-value="hours = normalizeTime($event, 23)"
     )
     .date-picker-time-delimiter :
-    input(
+    TextField.date-picker-time-input(
       aria-label="Minutes"
       inputmode="numeric"
       maxlength="2"
-      :value="minutes"
-      @input="minutes = normalizeTime($event.target.value, 59)"
+      :model-value="minutes"
+      @update:model-value="minutes = normalizeTime($event, 59)"
     )
   .date-picker-min-time(v-if="options.minTimeDate && minCaptionVisible") {{ t(options.minSendDateLangKey || 'SuggestedPosts.PublishingTime.MinSendTime', [toPlainText(formatTime(effectiveMinTime))]) }}
   .date-picker-repeat(v-if="options.repeat")
@@ -376,22 +380,27 @@ onBeforeUnmount(() => {
     )
   .popup-native-error(v-if="snapshot.error" role="alert") {{ snapshot.error }}
   .popup-footer.popup-footer-abitlarger
-    button.popup-footer-button.btn-primary(
-      type="button"
-      data-testid="date-picker-confirm"
-      :class="options.multiSelectAction?.isDanger && multiSelect ? 'btn-primary-transparent danger' : 'btn-color-primary'"
+    Button.popup-footer-button(
+      :variant="options.multiSelectAction?.isDanger && multiSelect ? 'danger' : 'primary'"
+      size="lg"
+      full-width
+      test-id="date-picker-confirm"
       :disabled="confirmDisabled || snapshot.loading"
       @click="confirm"
     ) {{ confirmLabel }}
-    button.popup-footer-button.btn-transparent.primary(
+    Button.popup-footer-button(
       v-if="options.btnDangerLangKey"
-      type="button"
+      variant="ghost"
+      size="lg"
+      full-width
       @click="chooseDanger"
     ) {{ t(options.btnDangerLangKey) }}
-    button.popup-footer-button.btn-transparent.primary(
+    Button.popup-footer-button(
       v-for="action in options.footerActions || []"
       :key="action.langKey"
-      type="button"
+      variant="ghost"
+      size="lg"
+      full-width
       :disabled="snapshot.loading"
       @click="runFooterAction(action)"
     ) {{ t(action.langKey) }}
@@ -517,6 +526,8 @@ onBeforeUnmount(() => {
       position: relative;
       width: 100%;
       height: var(--date-picker-cell);
+      min-height: 0;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -785,14 +796,12 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 }
 
-.date-picker-native-layout .date-picker-time input {
+.date-picker-native-layout .date-picker-time .date-picker-time-input {
   width: var(--ds-size-80);
-  height: var(--ds-space-12);
-  border: var(--ds-border-input);
-  border-radius: var(--ds-radius-lg);
-  background: transparent;
-  color: var(--primary-text-color);
-  text-align: center;
+
+  input {
+    text-align: center;
+  }
 }
 
 .date-picker-min-time {

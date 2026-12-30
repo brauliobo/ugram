@@ -6,8 +6,8 @@ import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
-import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
@@ -274,12 +274,15 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .pick-user-layout(@keydown.capture="handleKeydown")
   .popup-header
-    button.popup-close.btn-icon(
-      type="button"
+    Button.popup-close(
+      variant="subtle"
+      size="md"
+      :icon="snapshot.mode === 'topics' ? 'arrow_prev' : 'close'"
+      icon-size="lg"
+      icon-only
       :aria-label="t(snapshot.mode === 'topics' ? 'Back' : 'Close')"
       @click="closeOrBack"
     )
-      Icon(:name="snapshot.mode === 'topics' ? 'arrow_prev' : 'close'" size="lg")
     h2.popup-title {{ title }}
   .popup-body(v-if="picker")
     .popup-forward-search(v-if="snapshot.mode === 'recipients'")
@@ -314,8 +317,9 @@ onBeforeUnmount(() => {
           :class="{'is-selected': list.selected}"
           :data-testid="`forward-recent-list-${list.id}`"
         )
-          button.popup-forward-recent-list-select(
-            type="button"
+          Button.popup-forward-recent-list-select(
+            variant="subtle"
+            size="xs"
             :aria-pressed="list.selected"
             :aria-label="list.tooltip"
             :title="list.tooltip"
@@ -330,13 +334,16 @@ onBeforeUnmount(() => {
                 :middleware="controller.middleware"
               )
             span.popup-forward-recent-list-count {{ list.count }}
-          button.ds-pill__remove.popup-forward-recent-list-remove(
-            type="button"
+          Button.ds-pill__remove.popup-forward-recent-list-remove(
+            variant="subtle"
+            size="xs"
+            icon="close"
+            icon-size="xs"
+            icon-only
             :aria-label="t('Remove')"
-            :data-testid="`forward-recent-list-remove-${list.id}`"
+            :test-id="`forward-recent-list-remove-${list.id}`"
             @click.stop="picker.removeRecentList(list.id)"
           )
-            Icon(name="close" size="xs")
     .popup-forward-recipients-scroll(
       v-if="snapshot.mode === 'recipients'"
       data-testid="forward-recipients-scroll"
@@ -348,14 +355,14 @@ onBeforeUnmount(() => {
         :class="{'is-empty': !primaryRecipientRows.length}"
         data-testid="forward-share-recipient-list"
       )
-        button.popup-forward-recipient(
+        Button.popup-forward-recipient(
           v-for="row in primaryRecipientRows"
           :key="String(row.peerId)"
-          type="button"
+          variant="subtle"
           role="option"
           :aria-selected="row.selected"
           :data-peer-id="row.peerId"
-          :data-testid="`forward-recipient-${row.peerId}`"
+          :test-id="`forward-recipient-${row.peerId}`"
           @click="picker.activatePeer(row.peerId)"
         )
           .popup-forward-avatar
@@ -397,14 +404,14 @@ onBeforeUnmount(() => {
         aria-multiselectable="true"
         :data-testid="secondaryGridTestId"
       )
-        button.popup-forward-recipient(
+        Button.popup-forward-recipient(
           v-for="row in secondaryRecipientRows"
           :key="String(row.peerId)"
-          type="button"
+          variant="subtle"
           role="option"
           :aria-selected="row.selected"
           :data-peer-id="row.peerId"
-          :data-testid="`forward-recipient-${row.peerId}`"
+          :test-id="`forward-recipient-${row.peerId}`"
           @click="picker.activatePeer(row.peerId)"
         )
           .popup-forward-avatar
@@ -440,13 +447,14 @@ onBeforeUnmount(() => {
         :target="folderTabsTarget"
       )
     .popup-forward-topics(v-if="snapshot.mode === 'topics'" role="listbox" aria-multiselectable="true" data-testid="forward-topic-list")
-      button.popup-forward-topic(
+      Button.popup-forward-topic(
         v-for="topic in primaryTopics"
         :key="topic.key"
-        type="button"
+        variant="subtle"
+        full-width
         role="option"
         :aria-selected="isSelectedTopic(topic)"
-        :data-testid="`forward-topic-${topic.threadId}`"
+        :test-id="`forward-topic-${topic.threadId}`"
         @click="picker.activateTopic(topic)"
       )
         SessionAvatar.popup-forward-topic-icon(
@@ -470,13 +478,14 @@ onBeforeUnmount(() => {
       )
         span.popup-forward-separator-label(v-if="hasTopicSearchRecentSection") {{ t('Topics') }}
         span.popup-forward-separator-line(aria-hidden="true")
-      button.popup-forward-topic(
+      Button.popup-forward-topic(
         v-for="topic in secondaryTopics"
         :key="topic.key"
-        type="button"
+        variant="subtle"
+        full-width
         role="option"
         :aria-selected="isSelectedTopic(topic)"
-        :data-testid="`forward-topic-${topic.threadId}`"
+        :test-id="`forward-topic-${topic.threadId}`"
         @click="picker.activateTopic(topic)"
       )
         SessionAvatar.popup-forward-topic-icon(
@@ -508,9 +517,11 @@ onBeforeUnmount(() => {
       v-if="hasForwardFooter()"
       :controller="popupProps.footer.controller"
     )
-    button.popup-footer-button.btn-primary(
+    Button.popup-footer-button.btn-primary(
       v-else=""
-      type="button"
+      variant="primary"
+      size="lg"
+      full-width
       :disabled="popupProps.busy || !selectedCount"
       @click="controller.runDefaultAction($event)"
     ) {{ footerLabel() }}
@@ -717,6 +728,15 @@ onBeforeUnmount(() => {
 
     transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 
+    > .ds-button__label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      gap: var(--ds-space-1-5);
+    }
+
     &:not([aria-selected='true']):hover,
     &:not([aria-selected='true']):focus-visible {
       background: var(--ds-hover-surface);
@@ -818,6 +838,15 @@ onBeforeUnmount(() => {
 
     transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 
+    > .ds-button__label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      gap: var(--ds-space-1-5);
+    }
+
     &:not([aria-selected='true']):hover,
     &:not([aria-selected='true']):focus-visible {
       background: var(--ds-hover-surface);
@@ -832,7 +861,15 @@ onBeforeUnmount(() => {
       }
     }
 
-    > .popup-forward-topic-title {
+    > .ds-button__label {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      gap: var(--ds-space-3);
+    }
+
+    .popup-forward-topic-title {
       min-width: 0;
       flex: 1;
       overflow: hidden;

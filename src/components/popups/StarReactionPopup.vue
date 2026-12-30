@@ -4,7 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {SEND_PAID_REACTION_ANONYMOUS_PEER_ID} from '@appManagers/constants';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import ChatSendAs from '@components/chat/sendAs';
-import Icon, {getIconContent} from '@components/icon';
+import createIcon from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import findAndSplice from '@helpers/array/findAndSplice';
@@ -14,6 +14,7 @@ import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
 import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 
@@ -31,8 +32,6 @@ const senderTitles = ref({});
 const balance = ref(0);
 let unsubscribeStars;
 let sendAs;
-
-const starIcon = getIconContent('star');
 
 const [appState] = useAppState();
 const maximumStars = computed(() => appState.appConfig?.stars_paid_reaction_amount_max || 2500);
@@ -174,7 +173,7 @@ onMounted(() => {
       managers: props.controller.managers,
       menuContainer: sendAsContainerRef.value,
       onReady: (el) => {
-        sendAsContainerRef.value?.replaceChildren(el, Icon('down'));
+        sendAsContainerRef.value?.replaceChildren(el, createIcon('down'));
       },
       onChange: (peerId) => {
         if(sendAsPeerId.value === SEND_PAID_REACTION_ANONYMOUS_PEER_ID) return;
@@ -202,12 +201,12 @@ header.popup-header
   .stars-balance
     .stars-balance-title {{ t('StarsBalance') }}
     .stars-balance-subtitle
-      span.tgico.stars-star-icon(aria-hidden="true") {{ starIcon }}
+      Icon.stars-star-icon(name="star")
       | {{ balance }}
 .popup-body(data-testid="star-reaction-popup-content")
   .star-reaction-slider-wrap
     .popup-stars-slider-hint(data-testid="star-reaction-count")
-      span.tgico.stars-star-icon(aria-hidden="true") {{ starIcon }}
+      Icon.stars-star-icon(name="star")
       strong {{ starsCount }}
     Range.star-reaction-range(
       :min="0"
@@ -243,7 +242,7 @@ header.popup-header
             :size="60"
           )
           .popup-star-reaction-senders-amount
-            span.tgico(aria-hidden="true") {{ starIcon }}
+            Icon(name="star")
             | {{ sender.count }}
         .peer-title {{ sender.anonymous ? t('AuthorHiddenShort') : (senderTitles[sender.peerId] || String(sender.peerId)) }}
   .popup-star-reaction-checkbox

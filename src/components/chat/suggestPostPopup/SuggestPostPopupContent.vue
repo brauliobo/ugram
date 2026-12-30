@@ -3,7 +3,9 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import ripple from '@components/ripple';
+import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 
 const props = defineProps({
@@ -34,9 +36,9 @@ function t(key, args) {
   return i18nAdapter.t(key, args);
 }
 
-function onStarsInput(event) {
-  props.controller.setStars(event.currentTarget.value);
-  event.currentTarget.value = snapshot.value.stars;
+function onStarsInput(value, event) {
+  props.controller.setStars(value);
+  if(event?.target) event.target.value = snapshot.value.stars;
 }
 
 function clearTimestamp(event) {
@@ -46,7 +48,8 @@ function clearTimestamp(event) {
 
 i18nAdapter.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
-  disposeRipple = ripple(offerButton.value).dispose;
+  const offerButtonEl = offerButton.value?.$el || offerButton.value;
+  if(offerButtonEl) disposeRipple = ripple(offerButtonEl).dispose;
   focusFrame = requestAnimationFrame(() => starsInput.value?.focus());
 });
 onBeforeUnmount(() => {
@@ -70,12 +73,14 @@ form.suggest-post-content(
         .suggest-post-field__border-thick
         .suggest-post-side.suggest-post-side-first
           Icon.suggest-post-star(name="star_filled" size="xl" accent)
-        input.suggest-post-input(
+        TextField.suggest-post-input(
           ref="starsInput"
-          data-testid="suggest-post-stars"
+          variant="plain"
+          input-test-id="suggest-post-stars"
           type="number"
           inputmode="numeric"
-          :value="snapshot.stars"
+          :model-value="snapshot.stars"
+          :aria-label="t('SuggestedPosts.EnterPrice.Label')"
           :aria-invalid="snapshot.isBadPrice"
           :aria-describedby="snapshot.isBadPrice ? 'suggest-post-price-error' : 'suggest-post-price-description'"
           @input="onStarsInput"
@@ -104,21 +109,26 @@ form.suggest-post-content(
         .suggest-post-field__stub {{ timestampLabel }}
         span.suggest-post-time-label.suggest-post-field__label.is-active {{ t('SuggestedPosts.PublishingTime.Label') }}
         .suggest-post-side.suggest-post-side-last
-          button.btn-icon.suggest-post-clear-time(
+          Button.suggest-post-clear-time(
             v-if="snapshot.timestamp"
-            type="button"
+            variant="subtle"
+            size="sm"
+            icon="cross"
+            icon-only
             tabindex="-1"
             :aria-label="t('Clear')"
             @click="clearTimestamp"
           )
-            Icon(name="cross")
           Icon.suggest-post-dropdown(v-if="!snapshot.timestamp" name="down" size="xl" muted)
       .suggest-post-caption {{ t('SuggestedPosts.PublishingTime.Description') }}
 
-    button.btn-primary.btn-color-primary.btn-large.suggest-post-submit(
+    Button.suggest-post-submit(
       ref="offerButton"
+      variant="primary"
+      size="lg"
       type="submit"
-      data-testid="suggest-post-submit"
+      full-width
+      test-id="suggest-post-submit"
       :disabled="snapshot.hasErrors"
     ) {{ t('SuggestedPosts.MakeAnOffer') }}
 </template>
@@ -255,24 +265,32 @@ form.suggest-post-content(
 }
 
 .suggest-post-input {
-  border: none;
-  outline: none;
-  font-size: var(--ds-text-xl);
-  padding: 0;
-  margin: 0;
   height: 100%;
   flex: 1;
   min-width: 0;
 
-  &[type=number]::-webkit-inner-spin-button,
-  &[type=number]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+  :deep(.ds-text-field__control) {
+    height: 100%;
   }
 
-  &[type=number] {
-    -moz-appearance: textfield;
-    appearance: textfield;
+  :deep(.ds-text-field__input) {
+    border: none;
+    outline: none;
+    font-size: var(--ds-text-xl);
+    padding: 0;
+    margin: 0;
+    height: 100%;
+
+    &[type=number]::-webkit-inner-spin-button,
+    &[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    &[type=number] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
   }
 }
 
