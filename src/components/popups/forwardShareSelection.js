@@ -69,6 +69,7 @@ export function createForwardFooterController(options) {
             return sum + (starsAmountByPeer.get(peerId) || 0) * messageCount;
         }, 0) : 0;
         return {
+            canCopyLink: Boolean(options.canCopyLink),
             dropAuthor,
             dropCaptions,
             hasCaptions,

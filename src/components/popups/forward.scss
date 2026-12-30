@@ -326,7 +326,11 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--ds-space-1-5);
-    margin: 0 var(--section-padding-inline) var(--ds-space-2);
+    margin: 0 0 var(--ds-space-2);
+  }
+
+  .popup-forward-copy-link {
+    margin-inline-end: auto;
   }
 
   .popup-forward-send-actions {

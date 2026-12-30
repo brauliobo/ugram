@@ -64,17 +64,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-.popup-forward-footer-content(:class="{'is-hidden': snapshot.mode === 'hidden'}")
-  .popup-forward-footer-item(v-show="snapshot.mode === 'copy-link'")
-    Button.popup-footer-button.btn-primary(
-      variant="primary"
-      size="lg"
-      full-width
-      @click="controller.copyLink()"
-    ) {{ i18n.t('CopyShareLink') }}
-  .popup-forward-footer-item(v-show="snapshot.mode !== 'copy-link'")
-    .popup-forward-options(v-if="snapshot.showForwardOptions")
+.popup-forward-footer-content
+  .popup-forward-footer-item
+    .popup-forward-options(v-if="snapshot.showForwardOptions || snapshot.canCopyLink || snapshot.mode === 'copy-link'")
+      Button.popup-forward-copy-link(
+        v-if="snapshot.canCopyLink || snapshot.mode === 'copy-link'"
+        variant="secondary"
+        size="xs"
+        icon="link"
+        test-id="forward-share-copy-link"
+        @click="controller.copyLink()"
+      ) {{ i18n.t('CopyShareLink') }}
       TogglePill(
+        v-if="snapshot.showForwardOptions"
         variant="surface"
         icon="user"
         active-icon="check"
@@ -84,7 +86,7 @@ onBeforeUnmount(() => {
         @click="toggleHideSender"
       )
       TogglePill(
-        v-if="snapshot.hasCaptions"
+        v-if="snapshot.showForwardOptions && snapshot.hasCaptions"
         variant="surface"
         icon="hide"
         active-icon="check"

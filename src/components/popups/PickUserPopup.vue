@@ -5,6 +5,7 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import PickUserFolderTabs from '@components/popups/PickUserFolderTabs.vue';
 import PickUserForwardFooter from '@components/popups/PickUserForwardFooter.vue';
 import {isPickUserNavigationKey, movePickUserSelection} from '@components/popups/pickUserModel';
+import rootScope from '@lib/rootScope';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
@@ -331,6 +332,7 @@ onBeforeUnmount(() => {
                 :key="String(peerId)"
                 :size="22"
                 :peer-id="peerId"
+                :saved-messages="Boolean(rootScope.myId && peerId === rootScope.myId)"
                 :middleware="controller.middleware"
               )
             span.popup-forward-recent-list-count {{ list.count }}
@@ -366,7 +368,7 @@ onBeforeUnmount(() => {
           @click="picker.activatePeer(row.peerId)"
         )
           .popup-forward-avatar
-            SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            SessionAvatar(:peer-id="row.peerId" :saved-messages="row.isSavedMessages" :size="64" :middleware="controller.middleware")
             span.popup-forward-avatar-topic(
               v-if="row.selectedTopic"
               :title="row.selectedTopic.title"
@@ -415,7 +417,7 @@ onBeforeUnmount(() => {
           @click="picker.activatePeer(row.peerId)"
         )
           .popup-forward-avatar
-            SessionAvatar(:peer-id="row.peerId" :size="64" :middleware="controller.middleware")
+            SessionAvatar(:peer-id="row.peerId" :saved-messages="row.isSavedMessages" :size="64" :middleware="controller.middleware")
             span.popup-forward-avatar-topic(
               v-if="row.selectedTopic"
               :title="row.selectedTopic.title"
@@ -900,7 +902,7 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-footer-content {
-    padding: var(--ds-space-2-5) var(--ds-space-3) var(--ds-space-3);
+    padding: var(--ds-space-2-5) var(--ds-space-3) max(var(--ds-space-3), env(safe-area-inset-bottom, var(--ds-space-0)));
     border-top: var(--ds-border);
 
     &.is-hidden {
@@ -921,8 +923,8 @@ onBeforeUnmount(() => {
 
     .popup-container {
       width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: 100%;
+      max-height: 100%;
       border-radius: 0;
     }
   }

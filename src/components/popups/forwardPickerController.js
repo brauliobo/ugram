@@ -1,4 +1,6 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
+import rootScope from '@lib/rootScope';
+import I18n from '@lib/langPack';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {getForumTopic} from '@stores/dialogs';
 import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
@@ -147,13 +149,17 @@ export function createForwardPickerController(options) {
 
   function formatRecipientRow(row) {
     const peer = apiManagerProxy.getPeer(row.peerId);
+    const isSavedMessages = Boolean(rootScope.myId && row.peerId === rootScope.myId);
     return {
       ...row,
       isForum: !!peer?.pFlags?.forum,
       isBotforum: apiManagerProxy.isBotforum(row.peerId),
+      isSavedMessages,
       selected: selectedForPeer(row.peerId),
       selectedTopic: resolveSelectedTopicForPeer(row.peerId),
-      title: getPeerDisplayName(peer, {fallback: String(row.peerId)})
+      title: isSavedMessages ?
+        I18n.format('SavedMessages', true) :
+        getPeerDisplayName(peer, {fallback: String(row.peerId)})
     };
   }
 
