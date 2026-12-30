@@ -450,7 +450,13 @@ export const BubblesRenderMediaCoreMixin = {
       if(!middleware()) {
           return;
       }
-      const {width, height} = attachmentDiv.getBoundingClientRect();
+      let width = parseInt(attachmentDiv.style.width, 10);
+      let height = parseInt(attachmentDiv.style.height, 10);
+      if(!(width > 0 && height > 0)) {
+          const rect = attachmentDiv.getBoundingClientRect();
+          width = rect.width;
+          height = rect.height;
+      }
       const container = await wrapMediaSpoiler({
           media,
           width: Math.round(width),

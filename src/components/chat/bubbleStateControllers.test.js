@@ -84,4 +84,38 @@ describe('neutral bubble state controllers', () => {
     eventSource.dispatch('chat_update', 42);
     expect(bubble.classList.contains('no-forwards')).toBe(true);
   });
+
+  it('registers into a shared registry without attaching per-bubble eventSource listeners', () => {
+    const eventSource = {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    };
+    const registry = new Map();
+    const destroyCallbacks = [];
+    const peerId = {isUser: () => false, toChatId: () => 99};
+    const bubble = document.createElement('div');
+    let restricted = false;
+
+    bindMessageForwardability({
+      bubble,
+      eventSource,
+      getFullPeer: vi.fn(),
+      getPeer: () => ({pFlags: {noforwards: restricted}}),
+      message: {_: 'message', pFlags: {}, peerId},
+      middleware: {onDestroy: callback => destroyCallbacks.push(callback)},
+      registry
+    });
+
+    expect(eventSource.addEventListener).not.toHaveBeenCalled();
+    expect(registry.has(bubble)).toBe(true);
+    expect(bubble.classList.contains('no-forwards')).toBe(false);
+
+    restricted = true;
+    registry.forEach((refresh) => refresh());
+    expect(bubble.classList.contains('no-forwards')).toBe(true);
+
+    destroyCallbacks.forEach((callback) => callback());
+    expect(registry.has(bubble)).toBe(false);
+    expect(eventSource.removeEventListener).not.toHaveBeenCalled();
+  });
 });

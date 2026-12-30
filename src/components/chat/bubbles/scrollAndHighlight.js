@@ -30,12 +30,24 @@ export const BubblesScrollAndHighlightMixin = {
             const container = scrollable.container;
             const cTop = container.getBoundingClientRect().top;
             const bubbles = container.querySelectorAll('.bubble:not(.is-date):not(.is-sponsored):not(.botforum-new-topic-bubble)');
-            for(const bubble of bubbles) {
-                const rect = bubble.getBoundingClientRect();
-                if(rect.bottom > cTop + 1) { // first bubble reaching into the viewport from the top
-                    this.reflowAnchor = {element: bubble, offset: rect.top - cTop};
-                    break;
+            const length = bubbles.length;
+            let low = 0;
+            let high = length;
+            let foundRect;
+            while(low < high) {
+                const mid = (low + high) >> 1;
+                const rect = bubbles[mid].getBoundingClientRect();
+                if(rect.bottom <= cTop + 1) {
+                    low = mid + 1;
                 }
+                else {
+                    foundRect = rect;
+                    high = mid;
+                }
+            }
+            if(low < length) {
+                const bubble = bubbles[low];
+                this.reflowAnchor = {element: bubble, offset: foundRect.top - cTop};
             }
         };
         this.restoreReflowScroll = () => {

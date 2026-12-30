@@ -539,13 +539,17 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubbleContainer.prepend(existingCollapsedBar);
         }
         if(isMessage) {
+            const registry = message.peerId === this.peerId ?
+                (this.forwardabilityCallbacks || (this.forwardabilityCallbacks = new Map())) :
+                undefined;
             bindMessageForwardability({
                 bubble,
                 eventSource: rootScope,
                 getFullPeer: () => this.chat.fullPeer(),
                 getPeer: peerId => apiManagerProxy.getPeer(peerId),
                 message,
-                middleware
+                middleware,
+                registry
             });
         }
         if(!isEphemeral && !previewOnly && isMessage && message.effect && (context.isInUnread || context.isOutgoing)) {

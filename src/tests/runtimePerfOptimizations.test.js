@@ -52,6 +52,11 @@ import StickersTabCategory, {EmoticonsTabStyles} from '@components/emoticonsDrop
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import SortedUserList from '@components/sortedUserList';
 import {getMiddleware} from '@helpers/middleware';
+import BubbleGroups, {BubbleGroup} from '@components/chat/bubbleGroups';
+import {MessageRender} from '@components/chat/messageRender';
+import Scrollable from '@components/scrollable';
+import ScrollSaver from '@helpers/scrollSaver';
+import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 
 const ROOT = path.resolve(process.cwd());
 
@@ -546,6 +551,148 @@ describe('Live-profiled runtime performance optimizations', () => {
       mwHelper.destroy();
       vi.advanceTimersByTime(SortedUserList.SORT_INTERVAL * 3);
       expect(updateListSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('6. Chat open, bubble groups, rich text & scroll hot-path optimizations', () => {
+    it('batches updateGroupsClassNames once in BubbleGroups.mountUnmountGroups and updates first/last in O(1)', () => {
+      const dateContainer = {container: document.createElement('div'), groupsLength: 0};
+      const chat = {
+        type: ChatType.Chat,
+        peerId: 100,
+        isOutMessage: () => false,
+        bubbles: {
+          getMiddleware: () => getMiddleware().get(),
+          getDateContainerByTimestamp: () => dateContainer,
+          deleteEmptyDateGroups: vi.fn()
+        }
+      };
+      const groups = new BubbleGroups(chat);
+      const updateSpy = vi.spyOn(groups, 'updateGroupsClassNames');
+
+      const created = [];
+      for(let i = 0; i < 10; ++i) {
+        const group = new BubbleGroup(chat, groups, 1700000000000);
+        const bubble = document.createElement('div');
+        group.items.push({bubble, mid: i + 1, timestamp: 1700000000 + i, message: {_: 'message', mid: i + 1}});
+        groups.groups.unshift(group);
+        created.push(group);
+      }
+
+      groups.mountUnmountGroups(created);
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(groups.groups[0].container.classList.contains('bubbles-group-last')).toBe(true);
+      expect(groups.groups[groups.groups.length - 1].container.classList.contains('bubbles-group-first')).toBe(true);
+      expect(groups.groups[3].container.classList.contains('bubbles-group-first')).toBe(false);
+      expect(groups.groups[3].container.classList.contains('bubbles-group-last')).toBe(false);
+
+      // Adding a new newest group moves bubbles-group-last off the previous last group
+      const prevLast = groups.groups[0];
+      const newest = new BubbleGroup(chat, groups, 1700000000000);
+      newest.items.push({bubble: document.createElement('div'), mid: 99, timestamp: 1700000099, message: {_: 'message', mid: 99}});
+      groups.groups.unshift(newest);
+      groups.mountUnmountGroups([newest]);
+
+      expect(updateSpy).toHaveBeenCalledTimes(2);
+      expect(prevLast.container.classList.contains('bubbles-group-last')).toBe(false);
+      expect(newest.container.classList.contains('bubbles-group-last')).toBe(true);
+    });
+
+    it('Scrollable.setScrollPositionSilently suppresses the next scroll event without listener churn', () => {
+      const container = document.createElement('div');
+      let scrollTopValue = 0;
+      Object.defineProperty(container, 'scrollTop', {
+        get: () => scrollTopValue,
+        set: (v) => {
+          scrollTopValue = v;
+        },
+        configurable: true
+      });
+      const addSpy = vi.spyOn(container, 'addEventListener');
+      const removeSpy = vi.spyOn(container, 'removeEventListener');
+
+      const scrollable = new Scrollable(null, 'TEST', 300, undefined, container);
+      const onScrollSpy = vi.spyOn(scrollable, 'onScroll');
+      addSpy.mockClear();
+      removeSpy.mockClear();
+
+      scrollable.setScrollPositionSilently(250);
+      expect(addSpy).not.toHaveBeenCalled();
+      expect(removeSpy).not.toHaveBeenCalled();
+      expect(scrollable.ignoringNextScroll).toBe(true);
+
+      // First scroll event (from silent set) is ignored
+      container.dispatchEvent(new Event('scroll'));
+      expect(onScrollSpy).not.toHaveBeenCalled();
+      expect(scrollable.ignoringNextScroll).toBe(false);
+
+      // Subsequent real scroll event is processed normally
+      container.dispatchEvent(new Event('scroll'));
+      expect(onScrollSpy).toHaveBeenCalledTimes(1);
+
+      scrollable.destroy();
+    });
+
+    it('ScrollSaver.findElements locates visible bubbles via binary search without scanning all off-screen bubbles', () => {
+      const container = document.createElement('div');
+      container.getBoundingClientRect = () => ({top: 1000, bottom: 1300, left: 0, right: 400, width: 400, height: 300});
+
+      let rectReads = 0;
+      for(let i = 0; i < 100; ++i) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        const top = i * 50;
+        const bottom = top + 50;
+        bubble.getBoundingClientRect = () => {
+          ++rectReads;
+          return {top, bottom, left: 0, right: 400, width: 400, height: 50};
+        };
+        container.append(bubble);
+      }
+
+      const saver = new ScrollSaver({container}, '.bubble', true);
+      const found = saver.findElements();
+
+      // Viewport [1000, 1300] intersects bubbles 20..25 (6 bubbles)
+      expect(found).toHaveLength(6);
+      // Binary search (~7 reads) + visible window (~6 reads) << 100 linear reads
+      expect(rectReads).toBeLessThan(25);
+    });
+
+    it('wrapRichText preserves nested entities and skips fragment.normalize() for single-node fragments', () => {
+      const single = wrapRichText('hello world');
+      expect(single.textContent).toBe('hello world');
+      expect(single.childNodes.length).toBe(1);
+
+      const nested = wrapRichText('bold italic', {
+        entities: [
+          {_: 'messageEntityBold', offset: 0, length: 11},
+          {_: 'messageEntityItalic', offset: 5, length: 6}
+        ]
+      });
+      expect(nested.querySelector('strong')).toBeTruthy();
+      expect(nested.querySelector('strong em')?.textContent).toBe('italic');
+    });
+
+    it('MessageRender.setTime defers tooltip date formatting until hover', () => {
+      const timeSpan = MessageRender.setTime({
+        chatType: ChatType.Chat,
+        chat: {getPostAuthor: () => undefined, isAnyGroup: false},
+        isOut: true,
+        message: {
+          _: 'message',
+          peerId: 100,
+          date: 1700000000,
+          pFlags: {}
+        }
+      });
+
+      const inner = timeSpan.querySelector('.time-inner');
+      expect(inner).toBeTruthy();
+      expect(inner.title).toBe('');
+
+      inner.dispatchEvent(new MouseEvent('mouseenter'));
+      expect(inner.title.length).toBeGreaterThan(0);
     });
   });
 });

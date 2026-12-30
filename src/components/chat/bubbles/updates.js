@@ -795,6 +795,31 @@ export const BubblesUpdatesMixin = {
             middleware = null;
         }, this.listenerSetter);
 
+        if(!this.forwardabilityCallbacks) {
+            this.forwardabilityCallbacks = new Map();
+        }
+        const refreshForwardability = () => {
+            if(!this.forwardabilityCallbacks.size) {
+                return;
+            }
+            this.forwardabilityCallbacks.forEach((refresh) => refresh());
+        };
+        this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
+            if(this.peerId && !this.peerId.isUser() && chatId === this.peerId.toChatId()) {
+                refreshForwardability();
+            }
+        });
+        this.listenerSetter.add(rootScope)('user_update', (userId) => {
+            if(this.peerId && this.peerId.isUser() && userId === this.peerId.toUserId()) {
+                refreshForwardability();
+            }
+        });
+        this.listenerSetter.add(rootScope)('peer_full_update', (peerId) => {
+            if(this.peerId === peerId) {
+                refreshForwardability();
+            }
+        });
+
         this.listenerSetter.add(rootScope)('ugram_deletions_cleared', ({peerId, mids}) => {
             if(this.peerId !== peerId || !mids?.length) {
                 return;

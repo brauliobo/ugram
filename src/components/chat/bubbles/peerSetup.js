@@ -403,7 +403,6 @@ export const BubblesPeerSetupMixin = {
           this.container.classList.toggle('has-groups', !!Object.keys(this.dateMessages).length);
           log.warn('mounted chat', this.chatInner === chatInner, this.chatInner.parentElement, performance.now() - perf);
           animationIntersector.unlockGroup(this.chat.animationGroup);
-          animationIntersector.checkAnimations(false, this.chat.animationGroup /* , true */);
           // fastRaf(() => {
           this.lazyLoadQueue.unlock();
           // });

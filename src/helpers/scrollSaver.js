@@ -34,27 +34,47 @@ export default class ScrollSaver {
         };
     }
     findElements() {
-        if (!this.query)
+        if(!this.query)
             return [];
-        const { container } = this;
+        const {container} = this;
         const containerRect = container.getBoundingClientRect();
-        const bubbles = Array.from(container.querySelectorAll(this.query));
+        const bubbles = container.querySelectorAll(this.query);
+        const length = bubbles.length;
         const elements = [];
-        for (const bubble of bubbles) {
-            const elementRect = bubble.getBoundingClientRect();
+        let startIndex = 0;
+        let firstRect;
+        if(length > 16) {
+            let low = 0;
+            let high = length;
+            while(low < high) {
+                const mid = (low + high) >> 1;
+                const rect = bubbles[mid].getBoundingClientRect();
+                if(rect.bottom <= containerRect.top) {
+                    low = mid + 1;
+                }
+                else {
+                    firstRect = rect;
+                    high = mid;
+                }
+            }
+            startIndex = low;
+        }
+        for(let i = startIndex; i < length; ++i) {
+            const bubble = bubbles[i];
+            const elementRect = i === startIndex && firstRect ? firstRect : bubble.getBoundingClientRect();
             const visibleRect = getVisibleRect(bubble, container, undefined, elementRect, containerRect);
-            if (visibleRect) {
-                elements.push({ element: bubble, rect: elementRect });
+            if(visibleRect) {
+                elements.push({element: bubble, rect: elementRect});
                 // break; // find first
             }
-            else if (elements.length) { // find last
+            else if(elements.length || elementRect.top >= containerRect.bottom) { // find last
                 break;
             }
         }
-        if (!elements.length) {
+        if(!elements.length) {
             const bubble = bubbles[0];
-            if (bubble) {
-                elements.push({ element: bubble, rect: bubble.getBoundingClientRect() });
+            if(bubble) {
+                elements.push({element: bubble, rect: bubble.getBoundingClientRect()});
             }
         }
         return elements;

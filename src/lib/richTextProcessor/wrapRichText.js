@@ -31,6 +31,19 @@ import formatFormattedDate from '@helpers/date/formatFormattedDate';
 import formatRelativeTime from '@helpers/date/formatRelativeTime';
 import tsNow from '@helpers/tsNow';
 export const ENTITY_ELEMENT_MAP = new WeakMap();
+const UNSUPPORTED_EMOJI_UNICODES = new Set();
+if(IS_EMOJI_SUPPORTED) {
+    for(const version in EmojiVersions) {
+        if(version && !EMOJI_VERSIONS_SUPPORTED[version]) {
+            const emojiData = EmojiVersions[version];
+            for(const unicode in emojiData) {
+                if(Object.prototype.hasOwnProperty.call(emojiData, unicode)) {
+                    UNSUPPORTED_EMOJI_UNICODES.add(unicode);
+                }
+            }
+        }
+    }
+}
 function createMarkupFormatting(formatting, element = document.createElement('span')) {
     const str = 'markup-' + formatting;
     element.style.fontFamily = str;
@@ -366,18 +379,8 @@ export default function wrapRichText(text, options = {}) {
                 break;
             }
             case 'messageEntityEmoji': {
-                let isSupported = IS_EMOJI_SUPPORTED;
-                if (isSupported) {
-                    for (const version in EmojiVersions) {
-                        if (version) {
-                            const emojiData = EmojiVersions[version];
-                            if (emojiData.hasOwnProperty(entity.unicode) && !EMOJI_VERSIONS_SUPPORTED[version]) {
-                                isSupported = false;
-                                break;
-                            }
-                        }
-                    }
-                }
+                const isSupported = IS_EMOJI_SUPPORTED &&
+                    (!UNSUPPORTED_EMOJI_UNICODES.size || !UNSUPPORTED_EMOJI_UNICODES.has(entity.unicode));
                 // if(!(options.wrappingDraft && isSupported)) { // * fix safari emoji
                 if (!isSupported) { // no wrapping needed
                     // if(isSupported) { // ! contenteditable="false" нужен для поля ввода, иначе там будет меняться шрифт в Safari, или же рендерить смайлик напрямую, без контейнера
@@ -775,9 +778,9 @@ export default function wrapRichText(text, options = {}) {
         if (element && !element.parentNode) {
             (lastElement || fragment).append(element);
         }
-        while (nextEntity && nextEntity.offset < endOffset) {
+        while(nextEntity && nextEntity.offset < endOffset) {
             ++nasty.i;
-            (element || fragment).append(wrapRichText(nasty.text, Object.assign(Object.assign({}, options), { voodoo: true })));
+            (element || fragment).append(wrapRichText(nasty.text, {...options, voodoo: true}));
             nextEntity = entities[nasty.i + 1];
         }
         // if(!element?.parentNode) {
@@ -839,7 +842,9 @@ export default function wrapRichText(text, options = {}) {
             }
         }
     }
-    fragment.normalize();
+    if(fragment.childNodes.length > 1) {
+        fragment.normalize();
+    }
     return fragment;
 }
 export const createCustomFiller = (notFiller) => {

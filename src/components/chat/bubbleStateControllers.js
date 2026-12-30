@@ -35,12 +35,23 @@ export function computeMessageForwardability({message, getFullPeer, getPeer}) {
 }
 
 export function bindMessageForwardability(options) {
-  const {bubble, eventSource, message, middleware} = options;
+  const {bubble, eventSource, message, middleware, registry} = options;
   const refresh = () => {
     const canForward = computeMessageForwardability(options);
     bubble.classList.toggle('no-forwards', !canForward);
     options.onChange?.(canForward);
   };
+
+  if(registry) {
+    registry.set(bubble, refresh);
+    const dispose = () => {
+      registry.delete(bubble);
+    };
+    middleware.onDestroy(dispose);
+    refresh();
+    return {dispose, refresh};
+  }
+
   const onChatUpdate = chatId => {
     if(!message.peerId.isUser() && chatId === message.peerId.toChatId()) {
       refresh();

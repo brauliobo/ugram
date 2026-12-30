@@ -1,4 +1,5 @@
 import renderMediaWithFadeIn from '@helpers/dom/renderMediaWithFadeIn';
+import sequentialDom from '@helpers/sequentialDom';
 import mediaSizes from '@helpers/mediaSizes';
 import rootScope from '@lib/rootScope';
 import ProgressivePreloader from '@components/preloader';
@@ -232,8 +233,39 @@ export default async function wrapPhoto({ photo, message, container, boxWidth, b
                 // frosted glass (matches the official clients), instead of a weak blur on the full image
                 const result = blur(url, 10, 2, 48);
                 return result.promise.then(() => {
-                    // image = result.canvas;
-                    return renderOnLoad(result.canvas.toDataURL());
+                    if(middleware && !middleware()) {
+                        return false;
+                    }
+                    const canvas = result.canvas;
+                    if(media && media.classList.length) {
+                        canvas.classList.add(...media.classList);
+                    }
+                    ret.images.full = canvas;
+                    const targetFadeInElement = fadeInElement === media || !fadeInElement ? canvas : fadeInElement;
+                    if(needFadeIn) {
+                        targetFadeInElement.classList.add('fade-in');
+                    }
+                    return sequentialDom.mutateElement(container, () => {
+                        aspecter && aspecter.append(canvas);
+                        if(needFadeIn) {
+                            onRender && onRender();
+                            targetFadeInElement.addEventListener('animationend', () => {
+                                sequentialDom.mutate(() => {
+                                    targetFadeInElement.classList.remove('fade-in');
+                                    thumbImage && thumbImage.remove();
+                                    container && container.classList.add('no-background');
+                                    onRenderFinish && onRenderFinish();
+                                });
+                            }, {once: true});
+                        }
+                        else {
+                            thumbImage && thumbImage.remove();
+                            container && container.classList.add('no-background');
+                            onRender && onRender();
+                            onRenderFinish && onRenderFinish();
+                        }
+                        return true;
+                    });
                 });
             }
             const rendered = await renderOnLoad(url);

@@ -206,23 +206,23 @@ export class BubbleGroup {
         }
         item.group = undefined;
     }
-    mount(updateClassNames) {
-        if (!this.groups.groups.includes(this) || !this.items.length) { // group can be already removed
+    mount(updateClassNames, skipUpdateGroupsClassNames) {
+        if(!this.groups.groups.includes(this) || !this.items.length) { // group can be already removed
             debugger;
-            if (this.mounted) {
-                this.onItemUnmount();
+            if(this.mounted) {
+                this.onItemUnmount(skipUpdateGroupsClassNames);
             }
             return;
         }
-        const { offset, items } = this;
-        const { length } = items;
+        const {offset, items} = this;
+        const {length} = items;
         forEachReverse(items, (item, idx) => {
             this.mountItem(item, length - 1 - idx, offset);
         });
-        if (updateClassNames) {
+        if(updateClassNames) {
             this.updateClassNames();
         }
-        this.onItemMount();
+        this.onItemMount(skipUpdateGroupsClassNames);
     }
     mountItem(item, idx = this.items.indexOf(item), offset = this.offset) {
         if (item.mounted) {
@@ -239,35 +239,46 @@ export class BubbleGroup {
         item.mounted = false;
         this.onItemUnmount();
     }
-    onItemMount() {
+    onItemMount(skipUpdateGroupsClassNames) {
         var _a;
-        if (this.mounted) {
+        if(this.mounted) {
             return;
         }
         const dateContainer = this.dateContainer = this.chat.bubbles.getDateContainerByTimestamp(this.dateTimestamp / 1000);
-        // const idx = this.groups.indexOf(group);
-        const dateGroups = this.groups.groups.filter((_group) => _group.dateTimestamp === this.dateTimestamp);
-        const dateGroupsLength = dateGroups.length;
-        const idx = dateGroups.indexOf(this);
-        const unmountedLength = dateGroups.slice(idx + 1).reduce((acc, v) => acc + (v.mounted ? 0 : 1), 0);
-        positionElementByIndex(this.container, dateContainer.container, STICKY_OFFSET + dateGroupsLength - 1 - idx - unmountedLength);
+        const allGroups = this.groups.groups;
+        let seenSelf = false;
+        let mountedAfterCount = 0;
+        for(let i = 0, length = allGroups.length; i < length; ++i) {
+            const _group = allGroups[i];
+            if(_group === this) {
+                seenSelf = true;
+            }
+            else if(seenSelf && _group.dateTimestamp === this.dateTimestamp && _group.mounted) {
+                ++mountedAfterCount;
+            }
+        }
+        positionElementByIndex(this.container, dateContainer.container, STICKY_OFFSET + mountedAfterCount);
         ++dateContainer.groupsLength;
         this.mounted = true;
-        (_a = this.groups) === null || _a === void 0 ? void 0 : _a.updateGroupsClassNames();
+        if(!skipUpdateGroupsClassNames) {
+            (_a = this.groups) === null || _a === void 0 ? void 0 : _a.updateGroupsClassNames();
+        }
     }
-    onItemUnmount() {
+    onItemUnmount(skipUpdateGroupsClassNames) {
         var _a;
-        if (!this.mounted) {
+        if(!this.mounted) {
             return;
         }
-        if (!this.items.length) {
+        if(!this.items.length) {
             this.container.remove();
             this.dateContainer && --this.dateContainer.groupsLength;
             this.dateContainer = undefined;
             this.chat.bubbles.deleteEmptyDateGroups();
             this.mounted = false;
             this.middlewareHelper.clean();
-            (_a = this.groups) === null || _a === void 0 ? void 0 : _a.updateGroupsClassNames();
+            if(!skipUpdateGroupsClassNames) {
+                (_a = this.groups) === null || _a === void 0 ? void 0 : _a.updateGroupsClassNames();
+            }
         }
         else {
             this.updateClassNames();
@@ -369,11 +380,12 @@ export default class BubbleGroups {
         // groups.sort((a, b) => (b.lastItem?.mid ?? 0) - (a.lastItem?.mid ?? 0));
         const [toMount, toUnmount] = partition(groups, (group) => !!group.items.length);
         toUnmount.forEach((group) => {
-            group.onItemUnmount();
+            group.onItemUnmount(true);
         });
         toMount.forEach((group) => {
-            group.mount(true);
+            group.mount(true, true);
         });
+        this.updateGroupsClassNames();
         this.addChatThreadSeparators();
         this.addContinueLastTopicReplyMarkup();
     }
@@ -563,10 +575,22 @@ export default class BubbleGroups {
         return idx;
     }
     updateGroupsClassNames() {
-        this.groups.forEach((group, idx, arr) => {
-            group.container.classList.toggle('bubbles-group-last', idx === 0);
-            group.container.classList.toggle('bubbles-group-first', idx === (arr.length - 1));
-        });
+        const lastGroup = this.groups[0];
+        const firstGroup = this.groups[this.groups.length - 1];
+        if(this.prevLastGroup && this.prevLastGroup !== lastGroup) {
+            this.prevLastGroup.container.classList.remove('bubbles-group-last');
+        }
+        if(this.prevFirstGroup && this.prevFirstGroup !== firstGroup) {
+            this.prevFirstGroup.container.classList.remove('bubbles-group-first');
+        }
+        if(lastGroup) {
+            lastGroup.container.classList.add('bubbles-group-last');
+        }
+        if(firstGroup) {
+            firstGroup.container.classList.add('bubbles-group-first');
+        }
+        this.prevLastGroup = lastGroup;
+        this.prevFirstGroup = firstGroup;
     }
     addItemToCache(item) {
         this.insertItemToArray(item, this.itemsArr);
@@ -739,5 +763,7 @@ export default class BubbleGroups {
         this.itemsArr = [];
         this.groups = [];
         this.itemsMap.clear();
+        this.prevFirstGroup = undefined;
+        this.prevLastGroup = undefined;
     }
 }

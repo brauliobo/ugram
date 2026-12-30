@@ -20,6 +20,8 @@ import {i18n} from '@lib/langPack';
 import {setAppSettings} from '@stores/appSettings';
 import {getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 
+const READ_METRICS_BATCH_THROTTLE = 200;
+
 export const BubblesObserversMixin = {
   initBubbleObservers() {
         this.unreadedObserverCallback = (entry) => {
@@ -207,14 +209,23 @@ export const BubblesObserversMixin = {
       });
   },
   scheduleReadMetricsBatch() {
-      if(this.updateReadMetricsBatchScheduled || !this.readMetricsTracker) {
+      if(this.updateReadMetricsBatchScheduled || !this.readMetricsTracker || !this.readMetricsBubbles.size) {
           return;
       }
       this.updateReadMetricsBatchScheduled = true;
-      fastRaf(() => {
+      const now = performance.now();
+      const elapsed = this.lastReadMetricsBatchTime ? now - this.lastReadMetricsBatchTime : READ_METRICS_BATCH_THROTTLE;
+      const run = () => {
           this.updateReadMetricsBatchScheduled = false;
+          this.lastReadMetricsBatchTime = performance.now();
           this.updateReadMetricsBatch();
-      });
+      };
+      if(elapsed >= READ_METRICS_BATCH_THROTTLE) {
+          fastRaf(run);
+      }
+      else {
+          window.setTimeout(run, READ_METRICS_BATCH_THROTTLE - elapsed);
+      }
   },
   updateReadMetricsBatch() {
       const tracker = this.readMetricsTracker;

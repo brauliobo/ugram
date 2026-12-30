@@ -155,6 +155,20 @@ export const fireMessageEffectByBubble = ({ timeEffect, bubble, e, scrollable })
         middleware: bubble.middlewareHelper.get()
     });
 };
+const buildTimeTooltipTitle = ({isMessage, message, fwdFrom}) => {
+    let title = getFullDate(new Date(message.date * 1000));
+    if(isMessage) {
+        title += (message.edit_date && !message.pFlags.edit_hide ? `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}` : '') +
+            (fwdFrom ? `\nOriginal: ${getFullDate(new Date(fwdFrom.saved_date || fwdFrom.date * 1000))}` : '');
+        if(message.views) {
+            title += '\n' + I18n.format('ViewsTooltip', true, [numberThousandSplitter(message.views)]);
+            if(message.forwards) {
+                title += '\n' + I18n.format('SharesTooltip', true, [numberThousandSplitter(message.forwards)]);
+            }
+        }
+    }
+    return title;
+};
 // const makeSponsored = () => i18n('SponsoredMessage');
 export var MessageRender;
 (function (MessageRender) {
@@ -184,35 +198,28 @@ export var MessageRender;
         // * showing a forwarded/saved date (matches tdesktop's EditedPrimary && !ForwardedDate).
         const editDate = isMessage && message.edit_date;
         const editedPrimary = isMessage &&
-            !!useAppConfig().message_primary_edited_date &&
             !!editDate &&
+            !!useAppConfig()?.message_primary_edited_date &&
             chatType !== ChatType.Scheduled &&
             !message.pFlags.edit_hide &&
             !(includeDate && !!fwdFrom);
         const time = /* isSponsored ? undefined :  */ editedPrimary ?
             makeEditedTime(date, new Date(editDate * 1000)) :
             makeTime(date, includeDate);
-        let title = /* isSponsored ? undefined :  */ getFullDate(new Date(message.date * 1000));
-        if (isMessage) {
-            title += (message.edit_date && !message.pFlags.edit_hide ? `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}` : '') +
-                (fwdFrom ? `\nOriginal: ${getFullDate(new Date(fwdFrom.saved_date || fwdFrom.date * 1000))}` : '');
+        if(isMessage) {
             const messageMedia = message.media;
-            if ((messageMedia === null || messageMedia === void 0 ? void 0 : messageMedia._) === 'messageMediaDice' && messageMedia.game_outcome) {
+            if((messageMedia === null || messageMedia === void 0 ? void 0 : messageMedia._) === 'messageMediaDice' && messageMedia.game_outcome) {
                 const span = document.createElement('span');
                 span.classList.add('time-dice');
                 span.textContent = formatNanoton(messageMedia.game_outcome.stake_ton_amount);
                 const icon = Icon('ton', 'time-icon', 'time-part');
                 args.push(span, icon);
             }
-            if (message.views) {
+            if(message.views) {
                 const postViewsSpan = document.createElement('span');
                 postViewsSpan.classList.add('post-views');
                 postViewsSpan.textContent = formatNumber(message.views, 1);
                 const channelViews = Icon('channelviews', 'time-icon', 'time-part', 'time-icon-views');
-                title += '\n' + I18n.format('ViewsTooltip', true, [numberThousandSplitter(message.views)]);
-                if (message.forwards) {
-                    title += '\n' + I18n.format('SharesTooltip', true, [numberThousandSplitter(message.forwards)]);
-                }
                 args.push(postViewsSpan, channelViews);
             }
             const postAuthor = options.chat.getPostAuthor(message);
@@ -275,8 +282,11 @@ export var MessageRender;
         timeSpan.append(...args);
         const inner = document.createElement('div');
         inner.classList.add('time-inner');
-        if (title)
-            inner.title = title;
+        inner.addEventListener('mouseenter', () => {
+            if(!inner.title) {
+                inner.title = buildTimeTooltipTitle({isMessage, message, fwdFrom});
+            }
+        }, {once: true});
         let clonedArgs = args;
         if (editedSpan) {
             clonedArgs[clonedArgs.indexOf(editedSpan)] = makeEdited();

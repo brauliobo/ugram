@@ -69,34 +69,44 @@ export class ScrollableBase {
         this.lastScrollDirection = 0;
         this.isHeavyAnimationInProgress = false;
         this.needCheckAfterAnimation = false;
+        this.ignoringNextScroll = false;
+        this.onScrollEvent = () => {
+            if(this.ignoringNextScroll) {
+                this.ignoringNextScroll = false;
+                return;
+            }
+            this.onScroll();
+        };
         this.onScroll = () => {
             // if(this.debug) {
             // this.log('onScroll call', this.onScrollMeasure);
             // }
             // return;
-            if (this.isHeavyAnimationInProgress) {
+            if(this.isHeavyAnimationInProgress) {
                 this.cancelMeasure();
                 this.needCheckAfterAnimation = true;
                 return;
             }
             // if(this.onScrollMeasure || ((this.scrollLocked || (!this.onScrolledTop && !this.onScrolledBottom)) && !this.splitUp && !this.onAdditionalScroll)) return;
-            if ((!this.onScrolledTop && !this.onScrolledBottom) && !this.splitUp && !this.onAdditionalScroll)
+            if((!this.onScrolledTop && !this.onScrolledBottom) && !this.splitUp && !this.onAdditionalScroll)
                 return;
-            if (this.onScrollMeasure)
+            if(this.onScrollMeasure)
                 return;
             this.onScrollMeasure = throttleMeasurement(() => {
                 this.onScrollMeasure = 0;
                 const scrollPosition = this.scrollPosition;
+                const scrollSize = this.scrollSize;
+                const clientSize = this.clientSize;
                 this.lastScrollDirection = this.lastScrollPosition === scrollPosition ? 0 : (this.lastScrollPosition < scrollPosition ? 1 : -1); // * 1 - bottom, -1 - top
                 this.lastScrollPosition = scrollPosition;
-                this.updateThumb(scrollPosition);
                 // lastScrollDirection check is useless here, every callback should decide on its own
-                if (this.onAdditionalScroll /*  && this.lastScrollDirection !== 0 */) {
+                if(this.onAdditionalScroll /*  && this.lastScrollDirection !== 0 */) {
                     this.onAdditionalScroll();
                 }
-                if (this.checkForTriggers) {
-                    this.checkForTriggers();
+                if(this.checkForTriggers) {
+                    this.checkForTriggers(scrollSize, scrollPosition, clientSize);
                 }
+                this.updateThumb(scrollPosition, scrollSize, clientSize);
             });
         };
         this.onMouseMove = (e) => {
@@ -135,18 +145,19 @@ export class ScrollableBase {
         // this.onScroll();
     }
     addScrollListener() {
-        if (this.addedScrollListener) {
+        if(this.addedScrollListener) {
             return;
         }
         this.addedScrollListener = true;
-        this.container.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
+        this.container.addEventListener('scroll', this.onScrollEvent, {passive: true, capture: true});
     }
     removeScrollListener() {
-        if (!this.addedScrollListener) {
+        if(!this.addedScrollListener) {
             return;
         }
         this.addedScrollListener = false;
-        this.container.removeEventListener('scroll', this.onScroll, { capture: true });
+        this.ignoringNextScroll = false;
+        this.container.removeEventListener('scroll', this.onScrollEvent, {capture: true});
     }
     setListeners() {
         if (this.removeHeavyAnimationListener) {
@@ -205,19 +216,21 @@ export class ScrollableBase {
           this.setListeners();
         }); */
     }
-    updateThumb(scrollPosition = this.scrollPosition) {
-        if (IS_OVERLAY_SCROLL_SUPPORTED() || !this.thumb) {
+    updateThumb(
+        scrollPosition = this.scrollPosition,
+        scrollSize = this.container[this.scrollSizeProperty],
+        clientSize = this.container[this.clientSizeProperty]
+    ) {
+        if(IS_OVERLAY_SCROLL_SUPPORTED() || !this.thumb) {
             return;
         }
-        const scrollSize = this.container[this.scrollSizeProperty];
-        const clientSize = this.container[this.clientSizeProperty];
         const divider = scrollSize / clientSize / 0.75;
         const thumbSize = Math.max(20, clientSize / divider);
         const value = scrollPosition / (scrollSize - clientSize) * clientSize;
         // const b = (scrollPosition + clientSize) / scrollSize;
         const b = scrollPosition / (scrollSize - clientSize);
         const maxValue = clientSize - thumbSize;
-        if (clientSize < scrollSize) {
+        if(clientSize < scrollSize) {
             this.thumb.style.height = thumbSize + 'px';
             // this.thumb.style.top = `${Math.min(maxValue, value - thumbSize * b)}px`;
             this.thumb.style.transform = `translateY(${Math.min(maxValue, value - thumbSize * b)}px)`;
@@ -263,16 +276,16 @@ export class ScrollableBase {
     }
     setScrollPositionSilently(value) {
         this.lastScrollPosition = value;
+        const prev = this.scrollPosition;
         this.ignoreNextScrollEvent();
         this.scrollPosition = value;
+        if(this.scrollPosition === prev) {
+            this.ignoringNextScroll = false;
+        }
     }
     ignoreNextScrollEvent() {
-        if (this.removeHeavyAnimationListener) {
-            this.removeScrollListener();
-            this.container.addEventListener('scroll', (e) => {
-                cancelEvent(e);
-                this.addScrollListener();
-            }, { capture: true, passive: false, once: true });
+        if(this.removeHeavyAnimationListener) {
+            this.ignoringNextScroll = true;
         }
     }
     replaceChildren(...args) {
@@ -285,23 +298,26 @@ export default class Scrollable extends ScrollableBase {
         super(el, logPrefix, container);
         this.onScrollOffset = onScrollOffset;
         this.loadedAll = { top: true, bottom: false };
-        this.checkForTriggers = () => {
-            if ((!this.onScrolledTop && !this.onScrolledBottom))
+        this.checkForTriggers = (
+            scrollSize = this.scrollSize,
+            scrollPosition = this.scrollPosition,
+            clientSize = this.clientSize
+        ) => {
+            if((!this.onScrolledTop && !this.onScrolledBottom))
                 return;
-            if (this.isHeavyAnimationInProgress) {
+            if(this.isHeavyAnimationInProgress) {
                 this.onScroll();
                 return;
             }
-            const { scrollSize, scrollPosition, clientSize } = this;
-            if (!scrollSize) { // незачем вызывать триггеры если блок пустой или не виден
+            if(!scrollSize) { // незачем вызывать триггеры если блок пустой или не виден
                 return;
             }
             const maxScrollPosition = scrollSize - clientSize;
             // this.log('checkForTriggers:', scrollTop, maxScrollTop);
-            if (this.onScrolledTop && scrollPosition <= this.onScrollOffset && this.lastScrollDirection <= 0 /* && direction === -1 */) {
+            if(this.onScrolledTop && scrollPosition <= this.onScrollOffset && this.lastScrollDirection <= 0 /* && direction === -1 */) {
                 this.onScrolledTop();
             }
-            if (this.onScrolledBottom && (maxScrollPosition - scrollPosition) <= this.onScrollOffset && this.lastScrollDirection >= 0 /* && direction === 1 */) {
+            if(this.onScrolledBottom && (maxScrollPosition - scrollPosition) <= this.onScrollOffset && this.lastScrollDirection >= 0 /* && direction === 1 */) {
                 this.onScrolledBottom();
             }
         };
