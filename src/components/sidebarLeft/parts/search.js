@@ -416,7 +416,7 @@ export function initSidebarSearch(sidebar) {
     });
     searchSuper.selectTab(0);
     searchSuper.load(true);
-    globalFilters.sync();
+    globalFilters?.sync();
   };
   resetSearch();
 
@@ -667,6 +667,7 @@ export function initSidebarSearch(sidebar) {
     appImManager.openUrl(trimmed);
   };
 
+  let globalFilters;
   const updateSearchQuery = ({search: value, chatType}) => {
     const globalOnlyTabs = ['channels', 'apps', 'posts'];
     const hideGlobalOnlyTabs = !!selectedCommunityId || selectedArchive;
@@ -700,7 +701,7 @@ export function initSidebarSearch(sidebar) {
       maxDate: selectedMaxDate
     });
     searchSuper.load(true);
-    globalFilters.sync();
+    globalFilters?.sync();
     if(!trimmed) {
       helperMiddlewareHelper.clean();
       helper.replaceChildren();
@@ -758,7 +759,7 @@ export function initSidebarSearch(sidebar) {
   let first = true;
   let hideNewBtnMenuTimeout;
 
-  const globalFilters = attachGlobalSearchFilters({
+  globalFilters = attachGlobalSearchFilters({
     sidebar,
     searchSuper,
     searchContainer,
