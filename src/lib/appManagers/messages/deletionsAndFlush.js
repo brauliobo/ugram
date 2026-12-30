@@ -477,7 +477,7 @@ export class MessagesDeletionsAndFlushMixin {
       });
       this.deleteMessageFromStorage(storage, mid);
       this.deletePendingTopMsg(peerId, mid);
-  },
+  }
 
   deleteMessages(peerId, mids, revoke) {
       const ephemeralMids = [];
