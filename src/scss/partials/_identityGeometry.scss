@@ -17,7 +17,7 @@
 .identity-circle__content,
 .identity-glyph,
 .topic-icon-content,
-.badge:not(.badge-rectangle):not(.badge-icon),
+.badge:not(.badge-rectangle):not(.badge-icon):not(.is-badge-empty),
 .badge__label,
 .popup-forward-send-count,
 .ugram-multimodal-tab__badge,
