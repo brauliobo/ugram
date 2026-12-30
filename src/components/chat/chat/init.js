@@ -199,8 +199,7 @@ export const initMethods = {
         animateElements(oldElement, false).finally(() => destroySearchElement(oldElement));
         return;
       }
-      const sidebarLeft = getAppSidebarLeft();
-      const useSidebarSearch = window.innerWidth > 600 && !hasInChatQuery() && sidebarLeft;
+      const useSidebarSearch = window.innerWidth > 600 && !hasInChatQuery();
       const searchOptions = {
         chat: this,
         chatType: this.type,
@@ -243,8 +242,17 @@ export const initMethods = {
           searchSidebarTab.applyOptions(searchOptions);
           return;
         }
-        searchSidebarTab = sidebarLeft.createTab(AppChatSearchTab);
-        void searchSidebarTab.open(searchOptions);
+        void getAppSidebarLeft().then((sidebarLeft) => {
+          if(searchState !== state || !sidebarLeft) {
+            return;
+          }
+          if(searchSidebarTab) {
+            searchSidebarTab.applyOptions(searchOptions);
+            return;
+          }
+          searchSidebarTab = sidebarLeft.createTab(AppChatSearchTab);
+          void searchSidebarTab.open(searchOptions);
+        });
         return;
       }
       closeSidebarSearchTab();
