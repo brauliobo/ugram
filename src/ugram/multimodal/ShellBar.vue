@@ -6,6 +6,14 @@ import {
   getElectronWindowControls,
   getModeMeta
 } from '@/ugram/multimodal/constants';
+import {
+  TAB_DRAG_THRESHOLD_PX,
+  TAB_SETTLE_DURATION_MS,
+  computeDragTabLayout,
+  loadTabOrder,
+  reorderArray,
+  saveTabOrder
+} from '@/ugram/multimodal/tabOrder';
 import multimodalController from '@/ugram/multimodal/controller';
 import AccountMenu from '@/ugram/multimodal/AccountMenu.vue';
 import BridgeDrawer, {
@@ -27,10 +35,207 @@ const PLATFORM_PATHS = {
 };
 
 const externalModes = MULTIMODAL_MODES.filter((mode) => mode.id !== 'telegram');
+const modesById = new Map(MULTIMODAL_MODES.map((mode) => [mode.id, mode]));
 
 const snap = shallowRef(multimodalController.getState());
+const tabsNavRef = ref(null);
 const accountBtnRef = ref(null);
 const quickInputRef = ref(null);
+const tabOrder = ref(loadTabOrder());
+const orderedModes = computed(() => (
+  tabOrder.value.map((id) => modesById.get(id)).filter(Boolean)
+));
+
+const dragUi = ref({
+  active: false,
+  settling: false,
+  draggingId: null,
+  dragDeltaX: 0,
+  offsetsById: {}
+});
+
+let dragSession = null;
+let settleTimer = null;
+let suppressTabClickUntil = 0;
+
+function clearDragListeners() {
+  window.removeEventListener('pointermove', onTabPointerMove);
+  window.removeEventListener('pointerup', onTabPointerUp);
+  window.removeEventListener('pointercancel', onTabPointerCancel);
+  window.removeEventListener('keydown', onTabDragKeyDown);
+}
+
+function resetDragState() {
+  clearDragListeners();
+  if(settleTimer) {
+    window.clearTimeout(settleTimer);
+    settleTimer = null;
+  }
+  if(dragSession?.tabEl && dragSession.captured) {
+    try {
+      dragSession.tabEl.releasePointerCapture?.(dragSession.pointerId);
+    } catch(_err) {}
+  }
+  dragSession = null;
+  dragUi.value = {
+    active: false,
+    settling: false,
+    draggingId: null,
+    dragDeltaX: 0,
+    offsetsById: {}
+  };
+}
+
+function measureTabStrip(navEl) {
+  const buttons = Array.from(navEl.querySelectorAll('.ugram-multimodal-tab'));
+  const rects = buttons.map((btn) => {
+    const r = btn.getBoundingClientRect();
+    return {
+      id: btn.dataset.ugramMode || '',
+      left: r.left,
+      width: r.width
+    };
+  });
+  let gap = 4;
+  if(rects.length >= 2) {
+    gap = Math.max(0, Math.round(rects[1].left - (rects[0].left + rects[0].width)));
+  } else {
+    const parsed = Number.parseFloat(window.getComputedStyle(navEl).columnGap || window.getComputedStyle(navEl).gap);
+    if(Number.isFinite(parsed) && parsed >= 0) {
+      gap = parsed;
+    }
+  }
+  return {rects, gap};
+}
+
+function finishTabDrag(commit) {
+  const session = dragSession;
+  if(!session) return;
+  clearDragListeners();
+  if(session.tabEl && session.captured) {
+    try {
+      session.tabEl.releasePointerCapture?.(session.pointerId);
+    } catch(_err) {}
+  }
+  if(!session.started) {
+    dragSession = null;
+    return;
+  }
+  suppressTabClickUntil = Date.now() + 250;
+  const finalTargetIndex = commit ? session.targetIndex : session.fromIndex;
+  const finalSettleX = commit ? session.settleDeltaX : 0;
+  const finalOffsets = commit ? session.offsetsById : {};
+  dragUi.value = {
+    active: true,
+    settling: true,
+    draggingId: session.modeId,
+    dragDeltaX: finalSettleX,
+    offsetsById: finalOffsets
+  };
+  dragSession = null;
+  if(settleTimer) {
+    window.clearTimeout(settleTimer);
+  }
+  settleTimer = window.setTimeout(() => {
+    settleTimer = null;
+    if(commit && finalTargetIndex !== session.fromIndex) {
+      const next = reorderArray(tabOrder.value, session.fromIndex, finalTargetIndex);
+      tabOrder.value = saveTabOrder(next);
+    }
+    dragUi.value = {
+      active: false,
+      settling: false,
+      draggingId: null,
+      dragDeltaX: 0,
+      offsetsById: {}
+    };
+  }, TAB_SETTLE_DURATION_MS);
+}
+
+function onTabPointerMove(event) {
+  if(!dragSession || event.pointerId !== dragSession.pointerId) return;
+  const rawDeltaX = event.clientX - dragSession.startX;
+  if(!dragSession.started) {
+    if(Math.abs(rawDeltaX) < TAB_DRAG_THRESHOLD_PX) return;
+    dragSession.started = true;
+    try {
+      dragSession.tabEl?.setPointerCapture?.(dragSession.pointerId);
+      dragSession.captured = true;
+    } catch(_err) {}
+  }
+  const layout = computeDragTabLayout({
+    rects: dragSession.rects,
+    gap: dragSession.gap,
+    fromIndex: dragSession.fromIndex,
+    deltaX: rawDeltaX
+  });
+  dragSession.targetIndex = layout.targetIndex;
+  dragSession.settleDeltaX = layout.settleDeltaX;
+  dragSession.offsetsById = layout.offsetsById;
+  dragUi.value = {
+    active: true,
+    settling: false,
+    draggingId: dragSession.modeId,
+    dragDeltaX: layout.clampedDeltaX,
+    offsetsById: layout.offsetsById
+  };
+}
+
+function onTabPointerUp(event) {
+  if(!dragSession || event.pointerId !== dragSession.pointerId) return;
+  finishTabDrag(true);
+}
+
+function onTabPointerCancel(event) {
+  if(!dragSession || event.pointerId !== dragSession.pointerId) return;
+  finishTabDrag(false);
+}
+
+function onTabDragKeyDown(event) {
+  if(event.key === 'Escape' && dragSession) {
+    event.preventDefault();
+    finishTabDrag(false);
+  }
+}
+
+function onTabPointerDown(modeId, event) {
+  if(event.button !== 0 || event.isPrimary === false) return;
+  if(settleTimer) {
+    resetDragState();
+  }
+  const navEl = tabsNavRef.value;
+  if(!navEl) return;
+  const {rects, gap} = measureTabStrip(navEl);
+  const fromIndex = rects.findIndex((r) => r.id === modeId);
+  if(fromIndex === -1 || rects.length < 2) return;
+  dragSession = {
+    modeId,
+    pointerId: event.pointerId,
+    tabEl: event.currentTarget,
+    captured: false,
+    startX: event.clientX,
+    rects,
+    gap,
+    fromIndex,
+    targetIndex: fromIndex,
+    settleDeltaX: 0,
+    offsetsById: {},
+    started: false
+  };
+  window.addEventListener('pointermove', onTabPointerMove);
+  window.addEventListener('pointerup', onTabPointerUp);
+  window.addEventListener('pointercancel', onTabPointerCancel);
+  window.addEventListener('keydown', onTabDragKeyDown);
+}
+
+function tabStyle(modeId) {
+  if(!dragUi.value.active) return undefined;
+  if(dragUi.value.draggingId === modeId) {
+    return {transform: `translate3d(${dragUi.value.dragDeltaX}px, 0, 0)`};
+  }
+  const shift = dragUi.value.offsetsById[modeId] || 0;
+  return {transform: `translate3d(${shift}px, 0, 0)`};
+}
 
 const unsubState = multimodalController.subscribe((nextSnap) => {
   snap.value = nextSnap;
@@ -38,6 +243,7 @@ const unsubState = multimodalController.subscribe((nextSnap) => {
 });
 
 onBeforeUnmount(() => {
+  resetDragState();
   unsubState?.();
 });
 
@@ -133,6 +339,9 @@ function formatBadge(count) {
 }
 
 function switchMode(modeId) {
+  if(Date.now() < suppressTabClickUntil) {
+    return;
+  }
   void multimodalController.switchMode(modeId);
 }
 
@@ -249,16 +458,23 @@ function quickShareToTelegram() {
 
 <template lang="pug">
 header#ugram-multimodal-bar.ugram-multimodal-bar(role="banner")
-  nav.ugram-multimodal-tabs(role="tablist" aria-label="Workspaces")
+  nav.ugram-multimodal-tabs(
+    ref="tabsNavRef"
+    role="tablist"
+    aria-label="Workspaces"
+    :class="{'is-reordering': dragUi.active}"
+  )
     button.ugram-multimodal-tab(
-      v-for="mode in MULTIMODAL_MODES"
+      v-for="mode in orderedModes"
       :key="mode.id"
       type="button"
-      :class="[`ugram-multimodal-tab--${mode.id}`, {'is-active': activeMode === mode.id}]"
+      :class="[`ugram-multimodal-tab--${mode.id}`, {'is-active': activeMode === mode.id, 'is-dragging': dragUi.active && !dragUi.settling && dragUi.draggingId === mode.id, 'is-settling': dragUi.settling && dragUi.draggingId === mode.id}]"
+      :style="tabStyle(mode.id)"
       :data-ugram-mode="mode.id"
       role="tab"
       :aria-selected="activeMode === mode.id ? 'true' : 'false'"
       :title="`${mode.label} (${mode.shortcut})`"
+      @pointerdown="onTabPointerDown(mode.id, $event)"
       @click="switchMode(mode.id)"
     )
       svg.ugram-multimodal-icon(

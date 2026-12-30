@@ -126,6 +126,30 @@ html.is-ugram-shell-host.is-ugram-electron-custom-shell {
   min-width: var(--ds-space-0);
   overflow: hidden;
   -webkit-app-region: no-drag;
+
+  &.is-reordering {
+    overflow: visible;
+
+    .ugram-multimodal-tab {
+      transition: transform var(--ds-duration-normal) var(--ds-ease-standard), background-color var(--ds-duration-normal) var(--ds-ease-standard), color var(--ds-duration-normal) var(--ds-ease-standard), box-shadow var(--ds-duration-normal) var(--ds-ease-standard);
+      will-change: transform;
+    }
+
+    .ugram-multimodal-tab.is-dragging {
+      position: relative;
+      z-index: var(--ds-z-floating);
+      cursor: grabbing;
+      transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard), box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+      box-shadow: var(--ds-shadow-sm);
+      background: var(--ds-surface-hover-strong);
+    }
+
+    .ugram-multimodal-tab.is-settling {
+      position: relative;
+      z-index: var(--ds-z-floating);
+      transition: transform var(--ds-duration-fast) var(--ds-ease-standard), box-shadow var(--ds-duration-fast) var(--ds-ease-standard);
+    }
+  }
 }
 
 .ugram-multimodal-tab {
