@@ -79,7 +79,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     if(projectedKey === lastProjectedKey) return;
     lastProjectedKey = projectedKey;
     listeners.forEach((listener) => listener(snapshot));
-    if(ready || !visible) onHasArchiveDialogChanged?.(visible);
+    if(visible || ready) onHasArchiveDialogChanged?.(visible);
   };
   const setDialogs = (next) => {
     dialogs = next;
