@@ -286,6 +286,12 @@ describe('left chatlist archive & stories regressions', () => {
     expect(rows().map((el) => el.style.top)).toEqual(['0px', '62px', '124px']);
     expect(list.style.height).toBe('194px');
 
+    const {applyInterfaceScale} = await import('@helpers/interfaceAppearance');
+    applyInterfaceScale({defaultInterfaceScale: false, interfaceScale: 125});
+    expect(rows().map((el) => el.style.top)).toEqual(['0px', '78px', '156px']);
+    applyInterfaceScale({defaultInterfaceScale: true, interfaceScale: 100});
+    expect(rows().map((el) => el.style.top)).toEqual(['0px', '62px', '124px']);
+
     list.destroy();
   });
 });

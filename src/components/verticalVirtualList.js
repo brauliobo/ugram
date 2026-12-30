@@ -1,3 +1,5 @@
+import {getInterfaceScaleFactor, INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
+
 function getItemHeight(value) {
   const height = Number(value);
   return Number.isFinite(height) && height > 0 ? height : 64;
@@ -5,7 +7,9 @@ function getItemHeight(value) {
 
 export default function VerticalVirtualList(props = {}) {
   const list = document.createElement('ul');
-  const itemHeight = getItemHeight(props.itemHeight);
+  const baseItemHeight = getItemHeight(props.itemHeight);
+  const getScaledHeight = (base) => Math.round(base * getInterfaceScaleFactor());
+  let itemHeight = getScaledHeight(baseItemHeight);
   const rendered = new Map();
   const scrollableHost = props.scrollableHost;
   let disposed = false;
@@ -25,7 +29,7 @@ export default function VerticalVirtualList(props = {}) {
       return itemHeight;
     }
     const custom = props.getFirstItemHeight(items[0]);
-    return Number.isFinite(custom) && custom > 0 ? custom : itemHeight;
+    return Number.isFinite(custom) && custom > 0 ? getScaledHeight(custom) : itemHeight;
   };
   const getItemTop = (index, firstHeight) => index === 0 ? 0 : firstHeight + (index - 1) * itemHeight;
   const getHeight = (items = getItems(), firstHeight = getFirstHeight(items)) => {
@@ -54,6 +58,7 @@ export default function VerticalVirtualList(props = {}) {
     }
     reconciling = true;
     try {
+      itemHeight = getScaledHeight(baseItemHeight);
       const items = getItems();
       const firstHeight = getFirstHeight(items);
       const heightDelta = itemHeight - firstHeight;
@@ -142,7 +147,16 @@ export default function VerticalVirtualList(props = {}) {
       reconcile();
     });
   };
+  const onScaleChange = () => {
+    if(disposed) {
+      return;
+    }
+    reconcile();
+  };
   scrollableHost?.addEventListener('scroll', onScroll, {passive: true});
+  if(typeof window !== 'undefined') {
+    window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, onScaleChange);
+  }
   reconcile();
   list.refresh = reconcile;
   list.destroy = () => {
@@ -155,6 +169,9 @@ export default function VerticalVirtualList(props = {}) {
       scrollRaf = 0;
     }
     scrollableHost?.removeEventListener('scroll', onScroll);
+    if(typeof window !== 'undefined') {
+      window.removeEventListener(INTERFACE_SCALE_CHANGE_EVENT, onScaleChange);
+    }
     for(const [index, record] of rendered.entries()) {
       rendered.delete(index);
       destroyRecord(index, record);

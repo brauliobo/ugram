@@ -44,12 +44,37 @@ export function resolveInterfaceFontStack(fontFamily) {
   return INTERFACE_FONT_FAMILY_STACKS[normalizeInterfaceFontFamily(fontFamily)];
 }
 
+export const INTERFACE_SCALE_CHANGE_EVENT = 'ugram-interface-scale-change';
+
+export function getInterfaceScaleFactor(root = typeof document !== 'undefined' ? document.documentElement : null) {
+  const raw = root?.style?.getPropertyValue?.('--ds-scale');
+  const parsed = Number(raw);
+  if(Number.isFinite(parsed) && parsed > 0) {
+    return parsed;
+  }
+  const fontSize = root?.style?.fontSize;
+  if(fontSize && fontSize.endsWith('px')) {
+    const px = Number.parseFloat(fontSize);
+    if(Number.isFinite(px) && px > 0) {
+      return px / INTERFACE_BASE_FONT_SIZE_PX;
+    }
+  }
+  return 1;
+}
+
 export function applyInterfaceScale({defaultInterfaceScale = true, interfaceScale = INTERFACE_SCALE_DEFAULT} = {}, root = document.documentElement) {
   const effectiveScale = defaultInterfaceScale ? INTERFACE_SCALE_DEFAULT : clampInterfaceScale(interfaceScale);
+  const factor = effectiveScale / 100;
   if(root?.style) {
     root.style.fontSize = defaultInterfaceScale ?
       `${INTERFACE_BASE_FONT_SIZE_PX}px` :
-      `${INTERFACE_BASE_FONT_SIZE_PX * (effectiveScale / 100)}px`;
+      `${INTERFACE_BASE_FONT_SIZE_PX * factor}px`;
+    root.style.setProperty('--ds-scale', String(factor));
+  }
+  if(typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(INTERFACE_SCALE_CHANGE_EVENT, {
+      detail: {scale: effectiveScale, factor}
+    }));
   }
   return effectiveScale;
 }

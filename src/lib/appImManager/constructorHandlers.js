@@ -168,7 +168,7 @@ export function createConstructorHandlers(manager) {
     if(firstTime || textSizeChanged) {
       lastMessagesTextSize = messagesTextSize;
       manager.customEmojiSize = makeMediaSize(messagesTextSize + 4, messagesTextSize + 4);
-      document.documentElement.style.setProperty('--messages-text-size', messagesTextSize + 'px');
+      document.documentElement.style.setProperty('--messages-text-size', `${messagesTextSize / 16}rem`);
       mediaSizes.setMessageTextSize(messagesTextSize);
     }
     if(!firstTime && textSizeChanged) {
