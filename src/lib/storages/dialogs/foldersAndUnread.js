@@ -2,7 +2,6 @@ import tsNow from '@helpers/tsNow';
 import SearchIndex from '@lib/searchIndex';
 import {CAN_HIDE_TOPIC, FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import ctx from '@environment/ctx';
-import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
 import isObject from '@helpers/object/isObject';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
@@ -16,6 +15,72 @@ import {
 } from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import {FilterType, GLOBAL_FOLDER_ID, toggleSetMembership} from '@lib/storages/dialogs/shared';
+
+function findDialogIndexInFolder(dialogs, targetDialog, targetKey, wasDialogIndex, indexKey, getDialogIndex) {
+  const len = dialogs.length;
+  if(!len) {
+    return -1;
+  }
+  if(wasDialogIndex !== undefined) {
+    let lo = 0;
+    let hi = len - 1;
+    while(lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const cur = dialogs[mid];
+      if(cur === targetDialog || getDialogKey(cur) === targetKey) {
+        return mid;
+      }
+      const curIdx = getDialogIndex(cur, indexKey);
+      if(curIdx === wasDialogIndex) {
+        for(let i = mid - 1; i >= 0 && getDialogIndex(dialogs[i], indexKey) === wasDialogIndex; --i) {
+          if(dialogs[i] === targetDialog || getDialogKey(dialogs[i]) === targetKey) {
+            return i;
+          }
+        }
+        for(let i = mid + 1; i < len && getDialogIndex(dialogs[i], indexKey) === wasDialogIndex; ++i) {
+          if(dialogs[i] === targetDialog || getDialogKey(dialogs[i]) === targetKey) {
+            return i;
+          }
+        }
+        break;
+      } else if(curIdx > wasDialogIndex) {
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+  }
+  for(let i = 0; i < len; ++i) {
+    if(dialogs[i] === targetDialog || getDialogKey(dialogs[i]) === targetKey) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function insertDialogDescending(dialogs, dialog, newDialogIndex, indexKey, getDialogIndex) {
+  const len = dialogs.length;
+  if(!len || newDialogIndex <= getDialogIndex(dialogs[len - 1], indexKey)) {
+    dialogs.push(dialog);
+    return len;
+  }
+  if(newDialogIndex >= getDialogIndex(dialogs[0], indexKey)) {
+    dialogs.unshift(dialog);
+    return 0;
+  }
+  let lo = 0;
+  let hi = len - 1;
+  while(lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if(newDialogIndex > getDialogIndex(dialogs[mid], indexKey)) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  dialogs.splice(lo, 0, dialog);
+  return lo;
+}
 
 export const foldersAndUnreadMethods = {
   isDialogsLoaded(folderId) {
@@ -74,8 +139,9 @@ export const foldersAndUnreadMethods = {
       unreadUnmutedPeerIds: new Set(),
       unreadMentionsPeerIds: new Set()
     };
-    defineNotNumerableProperties(folder, ['dispatchUnreadTimeout', 'unreadVersion', 'cachedUnreadVersion', 'cachedUnreadCount']);
+    defineNotNumerableProperties(folder, ['dispatchUnreadTimeout', 'unreadVersion', 'cachedUnreadVersion', 'cachedUnreadCount', 'dialogMap']);
     folder.unreadVersion = 0;
+    folder.dialogMap = new Map();
     return folder;
   },
 
@@ -235,10 +301,21 @@ export const foldersAndUnreadMethods = {
     if(topicOrSavedId) {
       folderId = peerId;
     }
+    const targetKey = topicOrSavedId || peerId;
     if(folderId === undefined) {
-      folders.push(...Array.from(REAL_FOLDERS).map((folderId) => this.getFolder(folderId).dialogs));
-    } else {
+      for(const realFolderId of REAL_FOLDERS) {
+        const folder = this.getFolder(realFolderId);
+        if(!folder.dialogMap || folder.dialogMap.has(targetKey)) {
+          folders.push(folder.dialogs);
+        }
+      }
+    } else if(folderId === GLOBAL_FOLDER_ID) {
       folders.push(this.getFolderDialogs(folderId, false));
+    } else {
+      const folder = this.getFolder(folderId);
+      if(!folder.dialogMap || folder.dialogMap.has(targetKey)) {
+        folders.push(folder.dialogs);
+      }
     }
     let verify;
     if(topicOrSavedId) {
@@ -343,30 +420,61 @@ export const foldersAndUnreadMethods = {
     const indexKey = this.getDialogIndexKeyByFilterId(folderId);
     const folder = this.getFolder(folderId);
     const dialogs = folder.dialogs;
-    const m = {
-      dialog: (dialog1) => dialog1.peerId === dialog.peerId,
-      forumTopic: (dialog1) => dialog1.id === dialog.id,
-      savedDialog: (dialog1) => dialog1.savedPeerId === dialog.savedPeerId
-    };
-    const cmp = m[dialog._];
-    const wasIndex = dialogs.findIndex(cmp);
-    const wasDialog = dialogs[wasIndex];
+    const dialogMap = folder.dialogMap;
+    const dialogKey = getDialogKey(dialog);
+    const getIdx = (d, k) => this.getDialogIndex(d, k);
+    let wasDialog;
+    let wasIndex = -1;
+    if(dialogMap) {
+      wasDialog = dialogMap.get(dialogKey);
+    } else {
+      wasIndex = dialogs.findIndex((d) => getDialogKey(d) === dialogKey);
+      wasDialog = dialogs[wasIndex];
+    }
     const wasDialogIndex = this.getDialogIndex(wasDialog, indexKey);
     const newDialogIndex = noIndex ? undefined : this.setDialogIndexInFilter(dialog, indexKey, filter);
     if(wasDialogIndex === newDialogIndex) {
+      if(wasDialog && wasDialog !== dialog && dialogMap) {
+        wasIndex = findDialogIndexInFolder(dialogs, wasDialog, dialogKey, wasDialogIndex, indexKey, getIdx);
+        if(wasIndex !== -1) {
+          dialogs[wasIndex] = dialog;
+        }
+        dialogMap.set(dialogKey, dialog);
+      }
       return false;
     }
     if(!!wasDialogIndex !== !!newDialogIndex) {
       this.prepareFolderUnreadCountModifyingByDialog(folderId, dialog, !!newDialogIndex);
     }
+    if(wasDialog && wasIndex === -1) {
+      wasIndex = findDialogIndexInFolder(dialogs, wasDialog, dialogKey, wasDialogIndex, indexKey, getIdx);
+    }
+    if(wasIndex !== -1 && newDialogIndex) {
+      const prev = dialogs[wasIndex - 1];
+      const next = dialogs[wasIndex + 1];
+      if(
+        (!prev || this.getDialogIndex(prev, indexKey) >= newDialogIndex) &&
+        (!next || this.getDialogIndex(next, indexKey) <= newDialogIndex)
+      ) {
+        dialogs[wasIndex] = dialog;
+        dialogMap?.set(dialogKey, dialog);
+        return true;
+      }
+      dialogs.splice(wasIndex, 1);
+      insertDialogDescending(dialogs, dialog, newDialogIndex, indexKey, getIdx);
+      dialogMap?.set(dialogKey, dialog);
+      return true;
+    }
     if(wasIndex !== -1) {
       dialogs.splice(wasIndex, 1);
+      dialogMap?.delete(dialogKey);
       if(folder.count !== null) {
         --folder.count;
       }
     }
     if(newDialogIndex) {
-      insertInDescendSortedArray(dialogs, dialog, (dialog) => this.getDialogIndex(dialog, indexKey), -1);
+      insertDialogDescending(dialogs, dialog, newDialogIndex, indexKey, getIdx);
+      dialogMap?.set(dialogKey, dialog);
       if(wasIndex === -1 && folder.count !== null) {
         ++folder.count;
       }
@@ -455,7 +563,7 @@ export const foldersAndUnreadMethods = {
             !dialog ||
             !this.appPeersManager.isForum(peerId) ||
             !folder ||
-            !folder.dialogs.some((dialog) => dialog.peerId === peerId)
+            !(folder.dialogMap ? folder.dialogMap.has(peerId) : folder.dialogs.some((dialog) => dialog.peerId === peerId))
           ) {
             return;
           }

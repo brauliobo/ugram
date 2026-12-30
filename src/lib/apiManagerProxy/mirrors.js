@@ -6,6 +6,7 @@ import generateEmptyThumb from '@lib/storages/utils/thumbs/generateEmptyThumb';
 import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
 import callbackify from '@helpers/callbackify';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
+import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {touchSharedObjectURL} from '@helpers/objectUrl';
 import {isObjectURL} from '@helpers/objectUrlUtils';
@@ -135,45 +136,72 @@ export function createProcessMirrorTaskMap(proxy) {
       }
     },
     messages: (payload) => {
-      if(!payload.key) { // * mirroring all messages at once
-        for(const key in payload.value) {
-          for(const mid in payload.value[key]) {
-            proxy.processMirrorTaskMap.messages({
-              name: payload.name,
-              accountNumber: payload.accountNumber,
-              key: joinDeepPath(key, mid),
-              value: payload.value[key][mid]
-            });
+      const messagesMirror = proxy.mirrors.messages ?? (proxy.mirrors.messages = {});
+      const groupedMessages = proxy.mirrors.groupedMessages ?? (proxy.mirrors.groupedMessages = {});
+      const globalStorageKey = typeof proxy.getGlobalHistoryMessagesStorage === 'function' ?
+        proxy.getGlobalHistoryMessagesStorage() :
+        `${NULL_PEER_ID}_history`;
+
+      const updateGroupedMessage = (mid, message, previousMessage) => {
+        const groupedId = message ? message.grouped_id : previousMessage?.grouped_id;
+        if(!groupedId) {
+          return;
+        }
+        const map = groupedMessages[groupedId] ?? (groupedMessages[groupedId] = new Map());
+        if(!message) {
+          map.delete(mid);
+          if(!map.size) {
+            delete groupedMessages[groupedId];
+          }
+        } else {
+          map.set(message.mid ?? mid, message);
+        }
+      };
+
+      const applyMessageEntry = (deepKey, message) => {
+        const [storageKey, midStr] = splitDeepPath(deepKey);
+        const mid = +midStr;
+        const previousMessage = messagesMirror[storageKey]?.[midStr];
+        updateGroupedMessage(mid, message, previousMessage);
+        const syncGlobal = storageKey.endsWith('_history') &&
+          storageKey !== globalStorageKey &&
+          isLegacyMessageId(mid);
+        if(message === undefined) {
+          if(messagesMirror[storageKey]) {
+            delete messagesMirror[storageKey][midStr];
+          }
+          if(syncGlobal && !isEphemeralMessage(previousMessage) && messagesMirror[globalStorageKey]) {
+            delete messagesMirror[globalStorageKey][midStr];
+          }
+        } else {
+          (messagesMirror[storageKey] ?? (messagesMirror[storageKey] = {}))[midStr] = message;
+          if(syncGlobal && !isEphemeralMessage(message)) {
+            (messagesMirror[globalStorageKey] ?? (messagesMirror[globalStorageKey] = {}))[midStr] = message;
+          }
+        }
+      };
+
+      if(payload.batch) {
+        const batchValue = payload.value || {};
+        for(const batchKey in batchValue) {
+          applyMessageEntry(batchKey, batchValue[batchKey]);
+        }
+        return false;
+      }
+
+      if(!Object.prototype.hasOwnProperty.call(payload, 'key')) { // * mirroring all messages at once
+        const snapshot = payload.value || {};
+        for(const storageKey in snapshot) {
+          const storageMessages = snapshot[storageKey];
+          for(const midStr in storageMessages) {
+            updateGroupedMessage(+midStr, storageMessages[midStr], undefined);
           }
         }
         return;
       }
-      const message = payload.value;
-      let mid, groupedId;
-      if(message) {
-        mid = message.mid;
-        groupedId = message.grouped_id;
-      } else {
-        const [key, _mid] = splitDeepPath(payload.key);
-        mid = +_mid;
-        const previousMessage = proxy.mirrors.messages[key]?.[mid];
-        if(!previousMessage) {
-          return;
-        }
-        groupedId = previousMessage.grouped_id;
-      }
-      if(!groupedId) {
-        return;
-      }
-      const map = proxy.mirrors.groupedMessages[groupedId] ?? (proxy.mirrors.groupedMessages[groupedId] = new Map());
-      if(!message) {
-        map.delete(mid);
-        if(!map.size) {
-          delete proxy.mirrors.groupedMessages[groupedId];
-        }
-      } else {
-        map.set(mid, message);
-      }
+
+      applyMessageEntry(payload.key, payload.value);
+      return false;
     },
     state: (payload) => {
       if(payload.key) {

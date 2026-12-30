@@ -133,7 +133,7 @@ export class MessagesUpdatesMixin {
       // * local update
       const isLocalThreadUpdate = update._ === 'updateNewDiscussionMessage';
       // * temporary save the message for info (peerId, reply mids...)
-      this.saveMessages([message], {storage: this.createMessageStorage(peerId, 'history')});
+      this.saveMessages([message], {storage: this.createMessageStorage(peerId, 'temp')});
       // * check if sent message is already in storage
       // const oldMessage = this.getMessageFromStorage(storage, message.mid);
       // if(
@@ -461,12 +461,15 @@ export class MessagesUpdatesMixin {
           });
           dispatchEditEvent = false;
       }
-      dispatchEditEvent && this.rootScope.dispatchEvent('message_edit', {
-          storageKey: storage.key,
-          peerId,
-          mid,
-          message
-      });
+      if(dispatchEditEvent) {
+          this.flushMirroredMessages?.();
+          this.rootScope.dispatchEvent('message_edit', {
+              storageKey: storage.key,
+              peerId,
+              mid,
+              message
+          });
+      }
       if(isTopMessage) {
           this.dialogsStorage.setDialogToState(dialog);
       }
@@ -544,6 +547,7 @@ export class MessagesUpdatesMixin {
   }
 
   handleNewMessage(message) {
+      this.flushMirroredMessages?.();
       this.rootScope.dispatchEvent('history_multiappend', message);
   }
 

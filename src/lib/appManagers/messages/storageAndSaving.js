@@ -177,6 +177,9 @@ export class MessagesStorageAndSavingMixin {
   }
 
   mirrorAllMessages(port) {
+      if(!port) {
+          this.pendingMirroredMessages?.clear();
+      }
       const mirror = {};
       [
           this.messagesStorageByPeerId,
@@ -229,45 +232,94 @@ export class MessagesStorageAndSavingMixin {
       return storage === null || storage === void 0 ? void 0 : storage.get(mid) /*  || this.generateEmptyMessage(mid) */;
   }
 
+  flushMirroredMessages() {
+      this.pendingMirroredMessagesScheduled = false;
+      const pending = this.pendingMirroredMessages;
+      if(!pending || !pending.size) {
+          return;
+      }
+      const messagePort = MTProtoMessagePort.getInstance();
+      if(!messagePort) {
+          pending.clear();
+          return;
+      }
+      const accountNumber = this.getAccountNumber();
+      if(pending.size === 1) {
+          const [[key, value]] = pending.entries();
+          pending.clear();
+          messagePort.invokeVoid('mirror', {
+              name: 'messages',
+              key,
+              value,
+              accountNumber
+          });
+          return;
+      }
+      const batch = {};
+      for(const [key, value] of pending.entries()) {
+          batch[key] = value;
+      }
+      pending.clear();
+      messagePort.invokeVoid('mirror', {
+          name: 'messages',
+          batch: true,
+          value: batch,
+          accountNumber
+      });
+  }
+
+  scheduleFlushMirroredMessages() {
+      if(this.pendingMirroredMessagesScheduled) {
+          return;
+      }
+      this.pendingMirroredMessagesScheduled = true;
+      queueMicrotask(() => this.flushMirroredMessages());
+  }
+
+  queueMirroredMessage(storageKey, mid, value) {
+      if(!this.pendingMirroredMessages) {
+          this.pendingMirroredMessages = new Map();
+      }
+      this.pendingMirroredMessages.set(joinDeepPath(storageKey, mid), value);
+      this.scheduleFlushMirroredMessages();
+  }
+
   setMessageToStorage(storage, message) {
       storage = this.getMessagesStorage(storage);
+      if(!storage) {
+          return;
+      }
       const {mid} = message;
-      // * global storage mirror
-      if((storage === null || storage === void 0 ? void 0 : storage.type) === 'history' &&
+      // * global storage mirror (worker-side; main thread populates 0_history from legacy history mirror)
+      if(storage.type === 'history' &&
           isLegacyMessageId(mid) &&
           storage.peerId !== GLOBAL_HISTORY_PEER_ID &&
           !this.isEphemeralMessage(message)) {
           const globalStorage = this.getGlobalHistoryMessagesStorage();
-          this.setMessageToStorage(globalStorage, message);
+          globalStorage?.set(mid, message);
       }
-      if(storage.type !== 'grouped') {
-          MTProtoMessagePort.getInstance().invokeVoid('mirror', {
-              name: 'messages',
-              key: joinDeepPath(storage.key, mid),
-              value: message,
-              accountNumber: this.getAccountNumber()
-          });
+      if(storage.type !== 'grouped' && storage.type !== 'temp') {
+          this.queueMirroredMessage(storage.key, mid, message);
       }
-      return storage === null || storage === void 0 ? void 0 : storage.set(mid, message);
+      return storage.set(mid, message);
   }
 
   deleteMessageFromStorage(storage, mid) {
-      const message = storage === null || storage === void 0 ? void 0 : storage.get(mid);
-      if((storage === null || storage === void 0 ? void 0 : storage.type) === 'history' &&
+      if(!storage) {
+          return;
+      }
+      const message = storage.get(mid);
+      if(storage.type === 'history' &&
           isLegacyMessageId(mid) &&
           storage.peerId !== GLOBAL_HISTORY_PEER_ID &&
           !this.isEphemeralMessage(message)) {
           const globalStorage = this.getGlobalHistoryMessagesStorage();
-          this.deleteMessageFromStorage(globalStorage, mid);
+          globalStorage?.delete(mid);
       }
-      if(storage.type !== 'grouped') {
-          MTProtoMessagePort.getInstance().invokeVoid('mirror', {
-              name: 'messages',
-              key: joinDeepPath(storage.key, mid),
-              accountNumber: this.getAccountNumber()
-          });
+      if(storage.type !== 'grouped' && storage.type !== 'temp') {
+          this.queueMirroredMessage(storage.key, mid, undefined);
       }
-      return storage === null || storage === void 0 ? void 0 : storage.delete(mid);
+      return storage.delete(mid);
   }
 
   deleteMessageFromHistoryStorage(peerId, mid) {

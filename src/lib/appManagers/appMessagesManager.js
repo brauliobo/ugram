@@ -90,6 +90,7 @@ export class AppMessagesManager extends AppManager {
     this.ratedTranscriptions = new Set();
     this.pendingTranscriptionRatings = new Map();
     this.readMetricsPending = new Map();
+    this.lastNotifyPeerTypeMuted = new Map();
     this.name = 'MESSAGES';
     this.logTypes = LogTypes.Error | LogTypes.Debug | LogTypes.Log | LogTypes.Warn;
     this.clear = this.clear.bind(this);
@@ -134,6 +135,9 @@ export class AppMessagesManager extends AppManager {
           this.middleware = getMiddleware();
           this.uploadFilePromises = {};
       }
+      this.pendingMirroredMessages?.clear();
+      this.pendingMirroredMessagesScheduled = false;
+      this.lastNotifyPeerTypeMuted?.clear();
       this.fillConversationsPromises = {};
       this.messagesStorageByPeerId = {};
       this.groupedMessagesStorage = {};
@@ -217,9 +221,17 @@ export class AppMessagesManager extends AppManager {
           updateTranscribedAudio: this.onUpdateTranscribedAudio
       });
       ctx.setInterval(this.pruneEphemeralMessages, EPHEMERAL_MESSAGE_PRUNE_INTERVAL);
-      // ! Invalidate notify settings, can optimize though
       this.rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
           if(!key) {
+              return;
+          }
+          const nextMuted = this.appNotificationsManager?.isMuted ?
+              this.appNotificationsManager.isMuted(settings) :
+              !!(settings?.silent || settings?.mute_until);
+          const hasPrev = this.lastNotifyPeerTypeMuted.has(key);
+          const prevMuted = this.lastNotifyPeerTypeMuted.get(key);
+          this.lastNotifyPeerTypeMuted.set(key, nextMuted);
+          if(hasPrev && prevMuted === nextMuted) {
               return;
           }
           const dialogs = this.dialogsStorage.getFolderDialogs(0).concat(this.dialogsStorage.getFolderDialogs(1));
@@ -230,11 +242,25 @@ export class AppMessagesManager extends AppManager {
               filterFunc = (dialog) => this.appPeersManager.isBroadcast(dialog.peerId);
           else
               filterFunc = (dialog) => this.appPeersManager.isAnyGroup(dialog.peerId);
-          dialogs
-              .filter(filterFunc)
-              .forEach((dialog) => {
-              this.rootScope.dispatchEvent('dialog_notify_settings', dialog);
-          });
+          const updateMap = new Map();
+          for(let i = 0; i < dialogs.length; ++i) {
+              const dialog = dialogs[i];
+              if(!filterFunc(dialog)) {
+                  continue;
+              }
+              const ns = dialog.notify_settings;
+              if(ns && (ns.mute_until !== undefined || ns.silent !== undefined)) {
+                  continue;
+              }
+              this.dialogsStorage.processDialogForFilters(dialog);
+              this.dialogsStorage.prepareDialogUnreadCountModifying(dialog)();
+              this.appCommunitiesManager?.recomputeCommunityDialogByPeer?.(dialog.peerId);
+              updateMap.set(dialog.peerId, {dialog});
+          }
+          if(updateMap.size) {
+              this.dialogsStorage.flushMirroredDialogs?.();
+              this.rootScope.dispatchEvent('dialogs_multiupdate', updateMap);
+          }
       });
       this.rootScope.addEventListener('webpage_updated', ({id, msgs}) => {
           msgs.forEach(({peerId, mid, isScheduled}) => {
