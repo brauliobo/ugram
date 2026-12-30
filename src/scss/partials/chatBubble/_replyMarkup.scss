@@ -125,6 +125,10 @@
     min-width: var(--ds-size-100);
 
     .tgico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: var(--ds-leading-none);
       font-size: var(--ds-text-xl);
     }
   }
@@ -147,7 +151,10 @@
   align-items: center;
 
   &-icon {
-    line-height: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: var(--ds-leading-none);
   }
 }
 

@@ -158,7 +158,10 @@
     }
 
     &-arrow {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: var(--ds-leading-none);
       transform: rotate(135deg);
       font-size: var(--ds-text-xl);
 

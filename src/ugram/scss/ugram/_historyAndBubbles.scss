@@ -53,6 +53,7 @@ html.ugram-ux-streamer {
 .time-ugram-history {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   margin-inline-start: var(--ds-space-1);
   margin-inline-end: var(--ds-space-0-5);
   font-size: inherit !important;
@@ -79,6 +80,7 @@ html.ugram-ux-streamer {
 .time-ugram-history-icon {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font-size: var(--ds-text-sm);
   line-height: var(--ds-leading-none);
 }

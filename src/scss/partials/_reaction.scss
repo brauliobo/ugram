@@ -202,11 +202,13 @@
   }
 
   &-block &-counter {
+    display: inline-flex;
+    align-items: center;
     font-size: var(--ds-text-sm) !important;
     font-weight: var(--font-weight-bold);
     margin-block: 0;
     margin-inline: var(--ds-space-0-75) 0;
-    line-height: var(--ds-leading-tight);
+    line-height: var(--ds-leading-none);
     position: relative;
   }
 
@@ -307,7 +309,11 @@
       opacity: 1 !important;
 
       .reaction-sticker-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         font-size: var(--ds-text-xl-lg);
+        line-height: var(--ds-leading-none);
       }
     }
 
@@ -317,10 +323,12 @@
   }
 
   &-tag &-counter {
+    display: inline-flex;
+    align-items: center;
     font-size: var(--ds-text-xs) !important;
     font-weight: var(--font-weight-bold);
     margin-inline: var(--ds-space-0-75) var(--ds-space-px);
-    line-height: var(--ds-leading-tight);
+    line-height: var(--ds-leading-none);
     position: relative;
     color: var(--counter-color);
     pointer-events: none;

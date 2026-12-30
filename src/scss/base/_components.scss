@@ -361,8 +361,11 @@
 }
 
 .inline-icon {
-  vertical-align: bottom;
-  line-height: inherit !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: var(--ds-leading-none);
 
   &-left {
     margin-inline-end: var(--ds-space-0-5);

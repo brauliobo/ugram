@@ -209,10 +209,6 @@ ul.chatlist {
       }
     }
 
-    .premium-icon {
-      margin-top: calc(var(--ds-space-0-5) * -1);
-    }
-
     .topic-icon {
       flex: 0 0 auto;
       // margin-right: .375rem;
@@ -461,7 +457,7 @@ ul.chatlist {
 
   .sending-status-icon-premium_lock {
     font-size: var(--ds-text-base);
-    margin: var(--ds-space-0-5) 0 0 var(--ds-space-2);
+    margin-inline-start: var(--ds-space-2);
     color: var(--secondary-color);
   }
 
@@ -506,19 +502,15 @@ ul.chatlist {
 
   .message-status {
     margin-inline-end: var(--ds-space-0-5);
-    display: inline-block;
-    vertical-align: middle;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--chatlist-status-color);
     line-height: var(--ds-leading-none);
     width: var(--ds-space-5);
     height: var(--ds-space-5);
     font-size: var(--ds-text-2xl);
     position: relative;
-    margin-top: calc(var(--ds-space-px) * -1);
-
-    &:before {
-      vertical-align: middle;
-    }
   }
 
   .mention {
@@ -641,10 +633,11 @@ ul.chatlist {
 .dialog {
   &-title {
     &-details {
+      display: inline-flex;
+      align-items: center;
       font-size: var(--ds-text-xs);
-      line-height: var(--ds-leading-tight);
+      line-height: var(--ds-leading-none);
       font-variant-numeric: tabular-nums;
-      padding: var(--ds-space-px) 0px 0px 0px;
       flex: 0 0 auto;
       margin-inline-start: var(--ds-space-2) !important;
     }
@@ -653,6 +646,7 @@ ul.chatlist {
   &-subtitle {
     &-flex {
       display: flex;
+      align-items: center;
 
       .has-only-pinned-badge:not(.animating) & {
         margin-inline-end: var(--ds-space-6);
@@ -834,6 +828,9 @@ ul.chatlist {
       }
 
       &-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         font-size: var(--ds-text-xs);
         line-height: var(--ds-leading-none);
       }
@@ -860,11 +857,13 @@ ul.chatlist {
     }
 
     &-ico {
-      display: inline-block;
-      vertical-align: middle;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
       width: var(--ds-space-5);
       height: var(--ds-space-5);
-      line-height: var(--ds-leading-snug);
+      line-height: var(--ds-leading-none);
       color: var(--chatlist-pinned-color);
 
       &-storyreply {
@@ -916,9 +915,13 @@ ul.chatlist {
   }
 
   &-muted-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 auto;
     color: var(--chatlist-pinned-color);
     font-size: var(--ds-text-xl-lg);
+    line-height: var(--ds-leading-none);
     margin-inline-start: var(--ds-space-0-5);
   }
 }

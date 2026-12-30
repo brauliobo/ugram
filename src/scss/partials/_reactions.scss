@@ -110,8 +110,7 @@ html.no-touch:not(.is-safari) .btn-menu-reactions-reaction.is-hovered .btn-menu-
         left: var(--ds-pct-50);
         transform: translate(var(--ds-pct-neg-50), var(--ds-pct-neg-50));
         font-size: var(--type-caption-size);
-        margin-top: var(--ds-space-px);
-        margin-inline-start: calc(var(--ds-space-px) * -1);
+        line-height: var(--ds-leading-none);
       }
     }
   }

@@ -7,7 +7,7 @@
 .bubble {
   .title-flex {
     display: flex;
-    // align-items: center;
+    align-items: center;
     max-width: inherit;
     overflow: inherit;
 
@@ -32,8 +32,14 @@
 
     &-boosts {
       order: 1000;
+      display: inline-flex;
+      align-items: center;
 
       &-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: var(--ds-leading-none);
         margin-inline-end: var(--ds-space-0-5);
       }
     }

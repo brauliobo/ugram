@@ -156,8 +156,12 @@
     user-select: none;
 
     &-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex: 0 0 auto;
       font-size: var(--ds-text-md);
+      line-height: var(--ds-leading-none);
     }
 
     &-peer {

@@ -416,6 +416,9 @@ hr {
 
   &-icon {
     position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     line-height: var(--ds-leading-none) !important;
 
     &-sendingerror {
