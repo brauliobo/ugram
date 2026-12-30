@@ -714,7 +714,7 @@ onBeforeUnmount(() => {
 
 .user-profile-dialog-action:disabled {
   cursor: default;
-  opacity: .45;
+  opacity: var(--ds-opacity-disabled);
 }
 
 .user-profile-dialog-action:not(:disabled):hover,

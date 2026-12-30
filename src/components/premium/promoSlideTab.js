@@ -18,6 +18,7 @@ import lastItem from '@helpers/array/lastItem';
 import maybe2x from '@helpers/maybe2x';
 import wrapSticker from '@components/wrappers/sticker';
 import showStickersPopup from '@components/popups/stickers';
+import '@components/popups/giftPremium.scss';
 export function premiumOptionsForm({ periodOptions, onOption, checked = 0, users = 1, discountInTitle }) {
     const isGiftCode = periodOptions[0]._ === 'premiumGiftCodeOption';
     const shortestOption = periodOptions.slice().sort((a, b) => a.months - b.months)[0];

@@ -32,7 +32,7 @@
       } */
       @include hover() {
         .profile-avatars-arrow {
-          opacity: .2;
+          opacity: var(--ds-opacity-low);
         }
       }
 
@@ -305,7 +305,7 @@
       border-radius: var(--ds-radius-xs);
       margin: 0 var(--ds-space-0-5);
       background-color: var(--ds-color-white);
-      opacity: .2;
+      opacity: var(--ds-opacity-low);
       transition: opacity var(--ds-duration-md) ease-in-out;
       //min-width: 1.6875rem;
       height: inherit;
@@ -313,7 +313,7 @@
       overflow: hidden;
 
       &.active {
-        opacity: .6;
+        opacity: var(--ds-opacity-medium);
       }
 
       // While a video avatar plays, the active tab fills like a stories

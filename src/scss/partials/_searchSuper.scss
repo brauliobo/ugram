@@ -80,7 +80,7 @@
     }
 
     &.is-visible {
-      opacity: .99999;
+      opacity: var(--ds-opacity-compositor-max);
       visibility: visible;
       transition: opacity var(--ds-duration-md) ease;
     }
@@ -246,7 +246,7 @@
     font: inherit;
     font-size: var(--ds-text-sm);
     font-weight: var(--ds-weight-medium);
-    line-height: 1.2;
+    line-height: var(--ds-leading-ratio-tight);
     cursor: pointer;
     transition: background-color var(--ds-duration-fast) ease, color var(--ds-duration-fast) ease;
 
@@ -262,7 +262,7 @@
 
       .search-super-filter-pill-count {
         color: var(--ds-color-white);
-        opacity: .85;
+        opacity: var(--ds-opacity-high);
       }
     }
 

@@ -14,8 +14,8 @@ export const EmoticonsTabStyles = {
     Emoji: {
         getElementMediaSize: () => EMOJI_ELEMENT_SIZE,
         padding: 16,
-        gapX: 4,
-        gapY: 0,
+        gapX: 2,
+        gapY: 2,
         itemsClassName: 'super-emojis'
     },
     GIF: {

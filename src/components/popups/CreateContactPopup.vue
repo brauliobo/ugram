@@ -96,6 +96,49 @@ DsStack.create-contact-native-content(gap="md")
 
 <style lang="scss">
 @use 'responsive-breakpoints' as bp;
+@use "../../scss/shared" as *;
+
+.popup-create-contact {
+  --popup-width: var(--ds-size-420);
+  --popup-border-radius: var(--ds-radius-3xl);
+
+  .popup-container {
+    padding: 0 var(--ds-space-4) var(--ds-space-4) !important;
+  }
+
+  .popup-header {
+    padding: 0 !important;
+
+    .btn-primary {
+      width: auto;
+      height: var(--ds-space-10);
+      padding: 0 var(--ds-space-5);
+      border-radius: $border-radius-medium;
+      text-transform: uppercase;
+    }
+  }
+
+  .input-field {
+    width: 100%;
+    flex: 0 0 auto;
+    margin-top: var(--ds-space-4);
+  }
+
+  .name-fields {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-inline-start: var(--ds-space-16);
+  }
+
+  .avatar-placeholder {
+    position: absolute;
+    left: 0;
+    top: var(--ds-pct-50);
+    transform: translateY(var(--ds-pct-neg-50));
+  }
+}
+
 .popup-create-contact-native .popup-container {
   width: min(var(--ds-size-420), calc(100vw - var(--ds-space-8)));
 }

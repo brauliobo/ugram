@@ -344,7 +344,7 @@
     padding-bottom: #{$bubble-overflow-big + $bubble-margin};
     z-index: 2;
     transition: opacity var(--ds-duration-slower) ease;
-    opacity: .99999; // for safari
+    opacity: var(--ds-opacity-compositor-max); // for safari
     pointer-events: none;
     font-weight: var(--font-weight-bold);
 
@@ -358,7 +358,7 @@
     }
 
     &.is-sticky {
-      opacity: .00001; // for safari
+      opacity: var(--ds-opacity-compositor-min); // for safari
 
       .bubbles-inner:not(.is-scrolling) & {
         .bubble-content {
@@ -570,7 +570,7 @@
     font-size: 0;
 
     .bubble-content {
-      line-height: 1;
+      line-height: var(--ds-leading-none);
     }
 
     .attachment {

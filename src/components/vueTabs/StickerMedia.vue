@@ -120,6 +120,6 @@ onBeforeUnmount(() => {
 .sticker-media__placeholder {
   border-radius: var(--ds-radius-md);
   background: var(--light-filled-secondary-text-color);
-  opacity: .16;
+  opacity: var(--ds-opacity-faint);
 }
 </style>

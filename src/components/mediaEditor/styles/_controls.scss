@@ -200,7 +200,7 @@
 
     &--disabled {
       pointer-events: none;
-      opacity: 0.5;
+      opacity: var(--ds-opacity-half);
     }
 
   }
@@ -375,7 +375,7 @@
       position: relative;
       width: var(--ds-size-84);
       height: var(--ds-space-12);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
 
       overflow: hidden;
 

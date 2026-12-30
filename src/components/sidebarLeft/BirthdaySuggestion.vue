@@ -100,7 +100,7 @@ DsButton.birthday-suggestion-collapsed.hover-effect(
 
 .birthday-suggestion-emoji {
   font-size: var(--ds-text-3xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .birthday-suggestion {

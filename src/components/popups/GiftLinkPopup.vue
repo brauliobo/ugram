@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
 import {formatDaysDuration, formatFullSentTime} from '@helpers/date';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 
@@ -31,8 +31,6 @@ const actionLabel = computed(() => {
   return !inChat.value && !isUsed.value ? i18n.t('BoostingUseLink') : i18n.t('OK');
 });
 const displayError = computed(() => error.value || props.popupProps.error);
-const closeIcon = getIconContent('close');
-const linkIcon = getIconContent('link');
 
 function t(key, args) {
   languageVersion.value;
@@ -67,9 +65,7 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
     img.popup-gift-link-image(:src="'assets/img/premium-star.png'" alt="")
     h2.popup-gift-link-title {{ title }}
     p.popup-gift-link-subtitle {{ subtitle }}
-  button.invite-link-container(type="button" :disabled="!url || loading" @click="share")
-    span.tgico(aria-hidden="true") {{ linkIcon }}
-    span {{ url || t('BoostingLinkNotActivated') }}
+  DsButton.invite-link-container(variant="secondary" full-width icon="link" :disabled="!url || loading" @click="share") {{ url || t('BoostingLinkNotActivated') }}
   dl.popup-gift-link-table
     div.popup-gift-link-row
       dt {{ t('BoostingFrom') }}
@@ -84,10 +80,48 @@ div.popup-gift-link-wrapper(data-testid="gift-link-popup")
       dt {{ t('BoostingDate') }}
       dd {{ checkedGiftCode?.date ? toPlainText(formatFullSentTime(checkedGiftCode.date, undefined, true)) : '' }}
   p.popup-gift-link-share(v-if="!inChat || !isUsed")
-    button(type="button" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
+    DsButton(variant="ghost" size="sm" @click="share") {{ isUsed ? t('BoostingUsedLinkDate', [toPlainText(formatFullSentTime(checkedGiftCode.used_date, undefined, true))]) : t(toId ? 'Giveaway.SendLinkToFriend' : 'Giveaway.SendLinkToAnyone') }}
   p.popup-gift-link-error(v-if="displayError" role="alert") {{ displayError }}
   div.popup-gift-link-footer
-    button.btn-icon.popup-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ closeIcon }}
-    button.btn-primary(type="button" :disabled="loading" @click="apply") {{ actionLabel }}
+    DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+    DsButton(variant="primary" :disabled="loading" @click="apply") {{ actionLabel }}
 </template>
+
+<style lang="scss">
+.popup-gift-link {
+  --link-color: var(--primary-color);
+  word-break: break-word;
+
+  &-header {
+    text-align: center;
+    margin: var(--ds-space-6) 0 var(--ds-space-4);
+  }
+
+  &-image {
+    width: var(--ds-size-120);
+    height: var(--ds-size-120);
+  }
+
+  &-title {
+    font-weight: var(--font-weight-bold);
+    font-size: var(--type-heading-size);
+    margin-bottom: var(--ds-space-1);
+  }
+
+  &-wrapper {
+    padding: 0 var(--ds-space-4);
+  }
+
+  &-share {
+    text-align: center;
+  }
+
+  &-table {
+    margin: var(--ds-space-4) 0;
+  }
+
+  .invite-link-container {
+    padding: 0;
+  }
+}
+</style>

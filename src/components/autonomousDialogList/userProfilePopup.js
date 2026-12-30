@@ -5,6 +5,7 @@ import {
   createProductionUserProfileDialogController,
   translateUserProfileDialog
 } from '@components/profile/userProfileDialogProduction';
+import '@components/popups/peer.scss';
 
 export class DialogUserProfilePopup extends PopupElement {
   constructor(peerId, options = {}) {

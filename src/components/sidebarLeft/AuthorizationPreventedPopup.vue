@@ -76,7 +76,7 @@ DsPopupLayout.auth-prevented(
 .auth-prevented__sticker {
   margin: var(--ds-space-2) 0;
   font-size: var(--ds-text-5xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .auth-prevented__title {

@@ -152,7 +152,7 @@ DsPopupLayout.upgrade-price-popup(
   margin: 0;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-xl);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   text-align: center;
   text-wrap: balance;
 }

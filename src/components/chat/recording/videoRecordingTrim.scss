@@ -45,7 +45,7 @@
 }
 
 .video-recording-trim-playhead--visible {
-  opacity: 0.9;
+  opacity: var(--ds-opacity-high);
 }
 
 .video-recording-trim {
@@ -59,7 +59,7 @@
   top: 0;
   bottom: 0;
   background-color: var(--surface-color);
-  opacity: 0.65;
+  opacity: var(--ds-opacity-medium);
   pointer-events: none;
 }
 
@@ -119,7 +119,7 @@
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
   font-size: var(--ds-text-sm);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   color: var(--primary-text-color);
   min-width: var(--ds-space-9);
   text-align: end;

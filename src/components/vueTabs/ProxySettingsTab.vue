@@ -696,7 +696,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
   }
 
   &:disabled {
-    opacity: 0.55;
+    opacity: var(--ds-opacity-half);
     cursor: default;
   }
 }

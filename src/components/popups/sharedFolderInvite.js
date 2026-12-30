@@ -10,6 +10,8 @@ import I18n, { i18n, _i18n } from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import showLimitPopup from '@components/popups/limit';
+import '@components/popups/chatlistInvite.scss';
+import '@components/popups/forward.scss';
 const CLASS_NAME = 'popup-chatlist-invite';
 export default class PopupSharedFolderInvite extends PopupElement {
     constructor(options) {

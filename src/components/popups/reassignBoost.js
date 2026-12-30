@@ -2,6 +2,10 @@ import {VueRegionMode} from '@/vue';
 import ReassignBoostPopup from '@components/popups/ReassignBoostPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import rootScope from '@lib/rootScope';
+import '@components/popups/boost.scss';
+import '@components/popups/boostsViaGifts.scss';
+import '@components/popups/chatlistInvite.scss';
+import '@components/popups/forward.scss';
 
 export default class PopupReassignBoost {
   constructor(peerId, myBoosts, appConfig) {

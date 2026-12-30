@@ -9,6 +9,7 @@ import DsSection from '@/vue/common/DsSection.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsTextField from '@/vue/common/DsTextField.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
 import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
@@ -161,6 +162,7 @@ DsPopupLayout.offer-popup(
         variant="ghost"
         size="sm"
         icon="close"
+        icon-only
         :aria-label="t('Close')"
         @click="props.controller.requestClose()"
       )
@@ -173,22 +175,26 @@ DsPopupLayout.offer-popup(
     DsSection(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)])")
       DsStack.offer-tabs-wrap(direction="row" justify="center" full-width)
         DsStack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")
-          button.offer-tab(
-            type="button"
+          DsTogglePill.offer-tab(
             role="tab"
-            :aria-selected="!ton"
-            :class="{'is-active': !ton}"
-            data-testid="offer-tab-stars"
+            size="sm"
+            variant="subtle"
+            :aria-selected="String(!ton)"
+            :active="!ton"
+            test-id="offer-tab-stars"
+            :label="t('StarGiftOffer.CreateOfferStars')"
             @click="selectCurrency(false)"
-          ) {{ t('StarGiftOffer.CreateOfferStars') }}
-          button.offer-tab(
-            type="button"
+          )
+          DsTogglePill.offer-tab(
             role="tab"
-            :aria-selected="ton"
-            :class="{'is-active': ton}"
-            data-testid="offer-tab-ton"
+            size="sm"
+            variant="subtle"
+            :aria-selected="String(ton)"
+            :active="ton"
+            test-id="offer-tab-ton"
+            :label="t('StarGiftOffer.CreateOfferTON')"
             @click="selectCurrency(true)"
-          ) {{ t('StarGiftOffer.CreateOfferTON') }}
+          )
       DsTextField(
         ref="inputRef"
         :model-value="offerAmount"

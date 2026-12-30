@@ -1,5 +1,5 @@
 @use "sass:string";
-@use "../../shared" as *;
+@use "@/scss/shared" as *;
 
 .popup-peer {
   $parent: ".popup";

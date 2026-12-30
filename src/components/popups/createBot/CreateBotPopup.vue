@@ -87,7 +87,7 @@ footer.popup-buttons.create-bot-footer
 .create-bot-header-content { display: grid; justify-items: center; gap: var(--ds-space-2); padding: var(--ds-space-1) 0 var(--ds-space-4); text-align: center; }
 .create-bot-avatar { min-height: var(--ds-size-120); }
 .create-bot-title { margin: 0; font-size: var(--type-heading-size); }
-.create-bot-subtitle, .create-bot-caption { margin: 0; color: var(--secondary-text-color); font-size: var(--type-caption-size); line-height: 1.35; }
+.create-bot-subtitle, .create-bot-caption { margin: 0; color: var(--secondary-text-color); font-size: var(--type-caption-size); line-height: var(--ds-leading-ratio-snug); }
 .create-bot-section { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-3); border-radius: var(--ds-radius-xl); background: var(--surface-color); }
 .create-bot-section + .create-bot-section { margin-top: var(--ds-space-3); }
 .create-bot-section-header { padding: 0; }

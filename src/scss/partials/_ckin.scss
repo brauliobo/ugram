@@ -6,7 +6,7 @@
   inset-inline-end: 0;
   width: var(--ds-space-0-5);
   height: var(--ds-space-0-5);
-  opacity: .001;
+  opacity: var(--ds-opacity-compositor-min);
   pointer-events: none;
   overflow: hidden;
   z-index: -1;
@@ -196,7 +196,7 @@ body.ugram-pip-body {
     &--big {
       background: none;
       border: 0;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       color: var(--ds-on-accent);
       text-align: center;
       outline: 0;
@@ -498,7 +498,7 @@ video::-webkit-media-controls-enclosure {
 
   &__loaded,
   &:before {
-    opacity: .3;
+    opacity: var(--ds-opacity-dim);
     background-color: var(--secondary-color);
   }
 

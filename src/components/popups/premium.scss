@@ -1,4 +1,4 @@
-@use "../../shared" as *;
+@use "@/scss/shared" as *;
 
 .popup-premium {
   border-bottom: var(--ds-border-transparent);
@@ -271,7 +271,7 @@
       left: var(--ds-pct-50);
       transform: translateX(var(--ds-pct-neg-50));
       z-index: 1;
-      opacity: .7;
+      opacity: var(--ds-opacity-soft);
       font-size: var(--ds-text-5xl);
       color: var(--ds-color-white);
     }
@@ -411,7 +411,7 @@
                 display: block;
                 width: var(--ds-size-150);
                 height: var(--ds-size-150);
-                opacity: .6;
+                opacity: var(--ds-opacity-medium);
               }
 
               &.top-sibling {

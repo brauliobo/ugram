@@ -566,7 +566,7 @@
 
     margin-left: auto;
     margin-right: auto;
-    opacity: .6;
+    opacity: var(--ds-opacity-medium);
   }
 
   html:not(.is-mobile) & .badge {

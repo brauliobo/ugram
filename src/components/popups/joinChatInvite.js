@@ -11,6 +11,7 @@ import { avatarNew, wrapPhotoToAvatar } from '@components/avatarNew';
 import generateTitleIcons from '@components/generateTitleIcons';
 import { toastNew } from '@components/toast';
 import PopupPeer from '@components/popups/peer';
+import '@components/popups/joinChatInvite.scss';
 // const FAKE_CHAT_ID = Number.MAX_SAFE_INTEGER - 0x1000;
 const getJoinLangKey = (chatInvite) => {
     if (chatInvite._ === 'chatInvitePeek') {

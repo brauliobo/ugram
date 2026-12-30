@@ -196,6 +196,52 @@ export class MessagesSearchAndFetchingMixin {
       };
   }
 
+  async mergeLocalSearchResults(options, baseResult) {
+      const query = typeof options?.query === 'string' ? options.query.trim() : '';
+      if(!query || options.offsetId) {
+          return baseResult;
+      }
+      const localResult = await this.searchLocalMessages({
+          peerId: options.peerId || undefined,
+          threadId: options.threadId,
+          fromPeerId: options.fromPeerId,
+          inputFilter: options.inputFilter,
+          savedReaction: options.savedReaction,
+          query,
+          minDate: options.minDate,
+          maxDate: options.maxDate,
+          offsetId: 0,
+          limit: options.limit || 30
+      }).catch(() => null);
+      if(!localResult?.messages?.length) {
+          return baseResult;
+      }
+      const existingMessages = Array.isArray(baseResult.messages) ? baseResult.messages : [];
+      const seen = new Set(existingMessages.map((m) => `${m.peerId ?? options.peerId}_${m.mid ?? m.id}`));
+      const extra = [];
+      for(const localMsg of localResult.messages) {
+          const msgPeerId = localMsg.peerId ?? options.peerId;
+          const mid = localMsg.mid ?? localMsg.id;
+          const key = `${msgPeerId}_${mid}`;
+          if(!seen.has(key)) {
+              seen.add(key);
+              extra.push(localMsg);
+          }
+      }
+      if(!extra.length) {
+          return baseResult;
+      }
+      const merged = [...existingMessages, ...extra].sort((a, b) =>
+          ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0))
+      );
+      return {
+          ...baseResult,
+          messages: merged,
+          history: merged.map((m) => m.mid ?? m.id),
+          count: Math.max(baseResult.count || 0, merged.length)
+      };
+  }
+
   async computeLocalSearchCounters(peerId, filters, threadId) {
       const messages = await this.collectLocalPeerMessages(peerId, threadId);
       const isForum = !!this.appPeersManager?.isForum?.(peerId);

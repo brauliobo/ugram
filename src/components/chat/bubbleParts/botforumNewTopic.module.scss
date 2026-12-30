@@ -35,11 +35,11 @@
 }
 
 .ArrowDownIconContainer {
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   font-size: var(--ds-text-2xl);
   display: flex;
   align-items: center;
   height: var(--ds-space-px);
-  opacity: 0.4;
+  opacity: var(--ds-opacity-disabled);
   margin-bottom: calc(var(--ds-space-1) * -1);
 }

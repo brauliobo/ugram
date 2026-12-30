@@ -105,3 +105,149 @@ onBeforeUnmount(() => {
           clipPath#clip0_6002_2313
             rect(width="24" height="18" fill="var(--surface-color)")
 </template>
+
+<style lang="scss">
+.accounts-limit-popup {
+  .popup-header {
+    margin-bottom: 0px;
+  }
+  .popup-title {
+    padding: 0 var(--ds-space-3);
+    line-height: var(--ds-leading-display);
+  }
+  .popup-container {
+    padding: var(--ds-space-3);
+    max-width: var(--ds-size-360);
+    border-radius: var(--ds-radius-xl);
+  }
+
+  .popup-body {
+    padding-top: var(--ds-space-3);
+  }
+}
+
+.accounts-limit {
+  &__pin-container {
+    position: relative;
+    display: flex;
+    margin: 0 auto;
+    width: min-content;
+    margin-bottom: var(--ds-space-2);
+
+    transform-origin: var(--ds-pct-50) 100%;
+
+    animation: accounts-limit-pin-animation var(--ds-duration-long) forwards linear;
+  }
+
+  &__pin-icon {
+    position: absolute;
+    top: var(--ds-space-1-5);
+    left: var(--ds-space-3);
+    font-size: var(--ds-text-2xl);
+    color: var(--ds-color-white);
+  }
+  &__pin-count {
+    position: absolute;
+    top: var(--ds-space-1-5);
+    right: var(--ds-space-3);
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-relaxed);
+    color: var(--ds-color-white);
+    font-weight: var(--ds-weight-medium);
+    opacity: 0;
+    transform: translateY(100%);
+    animation: accounts-limit-pin-count-animation var(--ds-duration-fast) forwards var(--ds-duration-xl);
+  }
+
+  &__bar {
+    display: flex;
+    height: var(--ds-space-8);
+    margin: 0 var(--ds-space-1);
+    margin-bottom: var(--ds-space-2);
+
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-relaxed);
+    font-weight: var(--ds-weight-medium);
+
+    --radius: var(--ds-radius-md-lg);
+  }
+
+  &__bar-left {
+    flex: 1;
+    padding: var(--ds-space-1-5) var(--ds-space-3);
+    background-color: var(--limit-line-empty-background);
+    border-top-left-radius: var(--radius);
+    border-bottom-left-radius: var(--radius);
+  }
+
+  &__bar-right {
+    flex: 1;
+    padding: var(--ds-space-1-5) var(--ds-space-3);
+    color: var(--ds-color-white);
+    background: linear-gradient(84.4deg, var(--ds-premium-blue) calc(var(--ds-pct-4-85) * -1), var(--ds-premium-violet) var(--ds-pct-51-72), var(--ds-premium-pink) var(--ds-pct-110-7));
+    border-top-right-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__description {
+    padding: var(--ds-space-4) var(--ds-space-3);
+
+    b {
+      font-weight: var(--ds-weight-bold);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--ds-space-2-5);
+    justify-content: flex-end;
+    padding: var(--ds-space-1) var(--ds-space-2);
+
+    .popup-button {
+      display: flex;
+      align-items: center;
+      gap: var(--ds-space-1-5);
+      margin-inline-end: 0 !important;
+    }
+  }
+}
+
+@keyframes accounts-limit-pin-animation {
+  0% {
+    transform: translateX(calc(var(--ds-size-160) * -1)) rotate(-16deg);
+    opacity: var(--ds-opacity-half);
+  }
+
+  30% {
+    transform: translateX(0px) rotate(-16deg);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateX(0px) rotate(12deg);
+  }
+
+  75% {
+    transform: rotate(-2deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes accounts-limit-pin-count-animation {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+</style>

@@ -1,4 +1,4 @@
-@use "../../shared" as *;
+@use "../../scss/shared" as *;
 
 .popup-group-call {
   $parent: ".popup";
@@ -162,7 +162,7 @@
         vertical-align: middle;
         margin-right: var(--ds-space-1-5);
         // margin-top: 2px;
-        line-height: 1;
+        line-height: var(--ds-leading-none);
         display: inline-block;
         font-size: var(--ds-text-xl-lg);
         width: var(--ds-space-4-5);
@@ -265,7 +265,7 @@
         }
 
         .group-call-participant-status-container {
-          opacity: .6;
+          opacity: var(--ds-opacity-medium);
           // margin-top: -1px; // if no icon
           margin-top: calc(var(--ds-space-px) * -1); // if with icon
         }

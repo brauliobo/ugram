@@ -472,7 +472,7 @@ div.speakers-camera-settings(
 }
 
 .speakers-camera-ptt-reset:disabled {
-  opacity: 0.45;
+  opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
 

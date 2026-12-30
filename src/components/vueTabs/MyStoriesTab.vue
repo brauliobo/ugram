@@ -402,7 +402,7 @@ div.my-stories-tab(
 
 .my-stories-album-hint {
   margin-inline-start: var(--ds-space-1-5);
-  opacity: .55;
+  opacity: var(--ds-opacity-half);
 }
 
 .my-stories-albums-status {
@@ -413,7 +413,7 @@ div.my-stories-tab(
 
 .my-stories-album:disabled {
   cursor: default;
-  opacity: .6;
+  opacity: var(--ds-opacity-medium);
 }
 
 .my-stories-state,

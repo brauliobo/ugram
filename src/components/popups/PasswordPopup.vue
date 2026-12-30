@@ -1,6 +1,7 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import DsTextField from '@/vue/common/DsTextField.vue';
 
@@ -42,15 +43,19 @@ DsStack.password-popup-content(gap="md")
     @input="handleInput"
   )
     template(#trailing="")
-      button.password-popup-toggle.btn-icon(
-        type="button"
+      DsButton.password-popup-toggle(
+        variant="subtle"
+        size="sm"
+        :icon="visible ? 'eye2' : 'eye1'"
+        icon-only
         :aria-label="t(visible ? 'Hide' : 'Show')"
         :aria-pressed="visible"
         @click="visible = !visible"
-      ) {{ visible ? '×' : '•' }}
-  button.password-popup-recovery.btn-transparent.primary(
+      )
+  DsButton.password-popup-recovery(
     v-if="recoveryAvailable && onRecovery"
-    type="button"
+    variant="ghost"
+    size="sm"
     @click="onRecovery"
   ) {{ t('ForgotPassword') }}
 </template>

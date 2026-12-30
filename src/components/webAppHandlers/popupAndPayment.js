@@ -4,6 +4,7 @@ import PopupPeer from '@components/popups/peer';
 import {toastNew} from '@components/toast';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {debouncePopupMethod, dispatchWebViewEvent} from './helpers';
+import '@components/popups/confirmation.scss';
 
 const INVOICE_STATUSES = new Set(['paid', 'cancelled', 'failed', 'pending']);
 

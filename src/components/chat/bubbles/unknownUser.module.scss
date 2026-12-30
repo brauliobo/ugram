@@ -71,14 +71,14 @@
   --custom-emoji-size: var(--ds-space-3-5);
   font-size: var(--messages-secondary-text-size);
   color: var(--ds-color-white);
-  opacity: 0.8;
+  opacity: var(--ds-opacity-muted);
   display: flex;
   align-items: center;
   
   &Icon {
     margin-inline-end: var(--ds-space-1-5);
     vertical-align: bottom;
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 }
 

@@ -63,6 +63,7 @@ import {
   getMediaConversion,
   removeMediaSpoilerItem
 } from '@components/popups/newMedia/attachments';
+import '@components/popups/mediaAttacher.scss';
 
 let currentPopup;
 

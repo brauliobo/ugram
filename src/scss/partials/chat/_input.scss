@@ -421,7 +421,7 @@
 	}
 
 	50% {
-		opacity: .2;
+		opacity: var(--ds-opacity-low);
 	}
 
 	100% {

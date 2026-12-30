@@ -23,7 +23,7 @@
 .btn-icon {
   text-align: center;
   font-size: var(--ds-text-3xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   border-radius: var(--ds-radius-round) !important;
   color: var(--secondary-text-color);
   background-color: transparent;

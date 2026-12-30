@@ -172,7 +172,16 @@ export function extractSearchTokens(message, options = {}) {
   const maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
   const minLen = options.minLen ?? DEFAULT_MIN_TOKEN_LEN;
   const maxLen = options.maxLen ?? DEFAULT_MAX_TOKEN_LEN;
-  const normalized = normalizeSearchText(extractMessageSearchText(message));
+  const rawText = extractMessageSearchText(message);
+  if(!rawText) {
+    return [];
+  }
+  // Split camelCase and letter/digit transitions (e.g. Report2026Final.pdf -> Report 2026 Final pdf)
+  const expanded = rawText
+    .replace(/([\p{Ll}])([\p{Lu}])/gu, '$1 $2')
+    .replace(/([\p{L}])([\p{N}])/gu, '$1 $2')
+    .replace(/([\p{N}])([\p{L}])/gu, '$1 $2');
+  const normalized = normalizeSearchText(expanded);
   if(!normalized) {
     return [];
   }
@@ -818,10 +827,25 @@ export async function executeLocalCacheMessageSearch(db, options = {}) {
 
   const matchOptions = {peerId, threadId, fromPeerId, inputFilter, savedReaction, query, minDate, maxDate};
   const matched = [];
-  for(const row of candidateRows) {
-    if(row?.payload && matchesLocalSearch(row.payload, matchOptions)) {
-      matched.push(row);
+  const matchedKeys = new Set();
+  const collectMatches = (rows) => {
+    for(const row of rows) {
+      if(row?.payload && !matchedKeys.has(row.key) && matchesLocalSearch(row.payload, matchOptions)) {
+        matchedKeys.add(row.key);
+        matched.push(row);
+      }
     }
+  };
+  collectMatches(candidateRows);
+
+  // Token index only matches word prefixes (>= 3 chars). For single-peer searches with a
+  // query (e.g. substring inside a filename like "report" in "myreport.pdf" or ".py"),
+  // complement with a direct peer scan so filename/substring hits are never missed.
+  const hasQuery = typeof query === 'string' && Boolean(query.trim());
+  const hasPeerScope = peerId !== undefined && peerId !== null && peerId !== 0;
+  if(hasQuery && hasPeerScope && queryTokens.length && matched.length < limit) {
+    const peerRows = await db.query('messages', {where: {peer_id: String(peerId)}});
+    collectMatches(peerRows);
   }
 
   matched.sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid) - Number(a.mid)));

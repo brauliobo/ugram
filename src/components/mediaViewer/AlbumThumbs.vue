@@ -265,7 +265,7 @@ function onStripClick(e) {
   overflow: hidden;
   background-color: var(--ds-white-10);
   cursor: pointer;
-  opacity: .6;
+  opacity: var(--ds-opacity-medium);
   pointer-events: var(--media-viewer-album-thumbs-events, auto);
   animation: thumb-appear var(--ds-duration-md) ease-out;
 

@@ -97,7 +97,7 @@
       position: absolute;
       left: calc(var(--ds-em-sm) * -1);
       top: 0;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
 
       text {
         font-style: normal;

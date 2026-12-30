@@ -2,6 +2,7 @@ import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentShippingPopup from './PaymentShippingPopup.vue';
+import './payment.scss';
 
 export default class PopupPaymentShipping {
   constructor(paymentForm, inputInvoice, focus) {

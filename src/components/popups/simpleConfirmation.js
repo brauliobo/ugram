@@ -1,4 +1,6 @@
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import './peer.scss';
+import '@components/popups/confirmation.scss';
 
 export class SimpleConfirmationPopup {
   constructor(options) {

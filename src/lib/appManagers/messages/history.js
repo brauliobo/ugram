@@ -456,7 +456,7 @@ export class MessagesHistoryMixin {
           var _a;
           if(options.searchType === 'uncached') {
               const mids = historyResult.messages.map((message) => message.mid);
-              return {
+              const uncachedResult = {
                   count: (_a = historyResult.count) !== null && _a !== void 0 ? _a : historyStorage.count,
                   history: mids,
                   isEnd: historyStorage.history.slice.getEnds(),
@@ -465,6 +465,7 @@ export class MessagesHistoryMixin {
                   messages: historyResult.messages,
                   flood: historyResult === null || historyResult === void 0 ? void 0 : historyResult.search_flood
               };
+              return this.mergeLocalSearchResults(options, uncachedResult);
           }
           const slice = getPossibleSlice();
           const f = (slice === null || slice === void 0 ? void 0 : slice.slice) || historyStorage.history.constructSlice();

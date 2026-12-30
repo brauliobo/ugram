@@ -5,6 +5,8 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {REACTED_LIST_ALL, REACTED_LIST_READ, reactedListReactionKey} from '@components/popups/reactedListModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -121,27 +123,30 @@ onBeforeUnmount(() => {
 .reacted-list-native(:dir="direction")
   h2.sr-only(:id="titleId") {{ t('Reactions') }}
   header.reacted-list-native__header
-    button.popup-close.btn-icon(
-      type="button"
+    DsButton.popup-close(
+      variant="subtle"
+      size="md"
+      icon="close"
+      icon-only
       :aria-label="t('Close')"
-      data-testid="reacted-list-close"
+      test-id="reacted-list-close"
       @click="controller.requestClose()"
     )
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
     .reacted-list-native__tabs(
       v-if="state.tabs.length"
       role="tablist"
       :aria-label="t('Reactions')"
     )
-      button.reacted-list-native__tab(
+      DsTogglePill.reacted-list-native__tab(
         v-for="(tab, index) in state.tabs"
         :id="tabId(index)"
         :key="tab.id"
-        type="button"
         role="tab"
+        size="sm"
         :aria-controls="panelId()"
         :aria-label="tabLabel(tab)"
-        :aria-selected="state.selectedIndex === index"
+        :aria-selected="String(state.selectedIndex === index)"
+        :active="state.selectedIndex === index"
         :data-tab-kind="tab.kind"
         :tabindex="state.selectedIndex === index ? 0 : -1"
         @click="selectTab(index)"
@@ -173,14 +178,15 @@ onBeforeUnmount(() => {
     .reacted-list-native__status(v-if="state.status === 'loading'" role="status") {{ t('Loading') }}
     .reacted-list-native__status(v-else-if="state.status === 'error'" role="alert")
       span {{ t('Error.AnError') }}
-      button.btn-transparent.primary(type="button" @click="controller.initialize()") {{ t('Community.Retry') }}
+      DsButton(variant="ghost" size="sm" @click="controller.initialize()") {{ t('Community.Retry') }}
     .reacted-list-native__status(v-else-if="state.status === 'empty'" role="status") {{ t('NoReactions') }}
     template(v-else-if="selectedTab")
       .reacted-list-native__rows
         .reacted-list-native__row-wrap(v-for="row in selectedTab.rows" :key="row.key")
-          button.reacted-list-native__row.row.hover-effect(
-            type="button"
-            :data-testid="rowTestId(row.peerId)"
+          DsButton.reacted-list-native__row.row.hover-effect(
+            variant="subtle"
+            full-width
+            :test-id="rowTestId(row.peerId)"
             @click="controller.openPeer(row.peerId)"
             @contextmenu="controller.openDeleteReactionMenu($event, row)"
           )
@@ -207,21 +213,230 @@ onBeforeUnmount(() => {
               )
               span(v-else-if="row.reaction._ === 'reactionEmoji'") {{ row.reaction.emoticon }}
               span.tgico(v-else="") {{ getIconContent('reactions') }}
-          button.btn-icon.reacted-list-native__delete(
+          DsButton.reacted-list-native__delete(
             v-if="row.deletable"
-            type="button"
+            variant="subtle"
+            size="sm"
+            icon="delete"
+            icon-only
             :aria-label="t('DeleteReaction')"
             @click="controller.deleteReaction(row)"
           )
-            span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
       .reacted-list-native__status(v-if="selectedTab.loading" role="status") {{ t('Loading') }}
       .reacted-list-native__status(v-else-if="selectedTab.error" role="alert")
         span {{ t('Error.AnError') }}
-        button.btn-transparent.primary(type="button" @click="controller.loadSelectedTab()") {{ t('Community.Retry') }}
+        DsButton(variant="ghost" size="sm" @click="controller.loadSelectedTab()") {{ t('Community.Retry') }}
       .reacted-list-native__status(v-else-if="isEmptyTab(selectedTab)" role="status") {{ t('NoReactions') }}
-      button.reacted-list-native__more.btn-transparent.primary(
+      DsButton.reacted-list-native__more(
         v-else-if="!selectedTab.done"
-        type="button"
+        variant="ghost"
+        size="sm"
         @click="controller.loadSelectedTab()"
       ) {{ t('Loading') }}
 </template>
+
+<style lang="scss">
+@use 'responsive-breakpoints' as bp;
+@use "@/scss/shared" as *;
+
+.popup-reacted-list-native {
+  --popup-width: var(--ds-size-400);
+  --popup-max-width: var(--ds-size-400);
+  --popup-height: min(var(--ds-size-600), calc(100dvh - var(--ds-space-8)));
+
+  .popup-container {
+    width: min(var(--popup-width), calc(100vw - var(--ds-space-8)));
+    height: var(--popup-height);
+    max-height: calc(100dvh - var(--ds-space-8));
+    overflow: hidden;
+  }
+}
+
+.reacted-list-native {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  color: var(--primary-text-color);
+}
+
+.reacted-list-native__header {
+  display: flex;
+  align-items: center;
+  min-height: var(--ds-space-14);
+  padding: var(--ds-space-1) var(--ds-space-3) var(--ds-space-2);
+  border-bottom: var(--ds-border);
+  background: var(--surface-color);
+}
+
+.reacted-list-native__header .popup-close {
+  flex: 0 0 var(--ds-space-10);
+  margin-inline-end: var(--ds-space-2);
+}
+
+.reacted-list-native__tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reacted-list-native__tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  min-width: var(--ds-space-13);
+  height: var(--ds-space-10);
+  padding: 0 var(--ds-space-3);
+  border: 0;
+  border-radius: var(--ds-radius-2xl);
+  background: var(--light-filled-primary-color);
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+.reacted-list-native__tab[aria-selected="true"] {
+  background: var(--primary-color);
+  color: var(--primary-text-color);
+}
+
+.reacted-list-native__tab:focus-visible,
+.reacted-list-native__row:focus-visible,
+.reacted-list-native__delete:focus-visible {
+  outline: var(--ds-border-width-medium) solid var(--primary-color);
+  outline-offset: calc(var(--ds-space-0-5) * -1);
+}
+
+.reacted-list-native__tab-icon {
+  display: grid;
+  place-items: center;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  font-size: var(--ds-text-2xl);
+}
+
+.reacted-list-native__tab-count {
+  font-size: var(--type-secondary-size);
+  font-weight: var(--font-weight-bold);
+}
+
+.reacted-list-native__content {
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface-color);
+}
+
+.reacted-list-native__rows {
+  padding: var(--ds-space-2) 0;
+}
+
+.reacted-list-native__row-wrap {
+  position: relative;
+}
+
+.reacted-list-native__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--ds-size-72);
+  padding: var(--ds-space-2) var(--ds-space-12) var(--ds-space-2) var(--ds-space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+
+  .ds-button__label {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+[dir="rtl"] .reacted-list-native__row {
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-2) var(--ds-space-12);
+}
+
+.reacted-list-native__row .row-media {
+  margin-inline-end: var(--ds-space-3);
+}
+
+.reacted-list-native__row .row-row {
+  min-width: 0;
+}
+
+.reacted-list-native__row .row-title,
+.reacted-list-native__row .row-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reacted-list-native__row .row-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  color: var(--secondary-text-color);
+}
+
+.reacted-list-native__reaction {
+  display: grid;
+  flex: 0 0 var(--ds-space-6);
+  place-items: center;
+  width: var(--ds-space-6);
+  height: var(--ds-space-6);
+  margin-inline-start: auto;
+  font-size: var(--ds-text-2xl);
+}
+
+.reacted-list-native__checks {
+  color: var(--primary-color);
+}
+
+.reacted-list-native__delete {
+  position: absolute;
+  inset-block-start: var(--ds-space-4);
+  inset-inline-end: var(--ds-space-2);
+  opacity: 0;
+}
+
+.reacted-list-native__row-wrap:hover .reacted-list-native__delete,
+.reacted-list-native__delete:focus-visible {
+  opacity: 1;
+}
+
+.reacted-list-native__status {
+  display: grid;
+  place-items: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-size-96);
+  padding: var(--ds-space-4);
+  color: var(--secondary-text-color);
+  text-align: center;
+}
+
+.reacted-list-native__more {
+  display: block;
+  margin: 0 auto var(--ds-space-4);
+}
+
+@media (max-width: bp.$mobile-sm) {
+  .popup-reacted-list-native {
+    --popup-height: min(var(--ds-size-600), calc(100dvh - var(--ds-space-6)));
+
+    .popup-container {
+      width: calc(100vw - var(--ds-space-6));
+      max-height: calc(100dvh - var(--ds-space-6));
+    }
+  }
+
+  .reacted-list-native__tab {
+    min-width: var(--ds-space-12);
+    padding-inline: var(--ds-space-2-5);
+  }
+}
+</style>

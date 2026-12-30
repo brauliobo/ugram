@@ -448,6 +448,6 @@ template(v-else)
 }
 
 .add-to-folder__item-enter {
-  opacity: 0.5;
+  opacity: var(--ds-opacity-half);
 }
 </style>

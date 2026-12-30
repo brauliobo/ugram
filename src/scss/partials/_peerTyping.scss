@@ -71,7 +71,7 @@
     }
 
     &:before {
-      opacity: .3;
+      opacity: var(--ds-opacity-dim);
     }
 
     &:after {

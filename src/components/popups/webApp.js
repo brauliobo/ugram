@@ -3,6 +3,9 @@ import safeAssign from '@helpers/object/safeAssign';
 import { fastRaf } from '@helpers/schedulers';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import WebApp from '@components/webApp';
+import './payment.scss';
+import './paymentVerification.scss';
+import './webApp.scss';
 export default class PopupWebApp extends PopupElement {
     constructor(options) {
         super('popup-payment popup-payment-verification popup-web-app', {

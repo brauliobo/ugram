@@ -145,6 +145,9 @@
 
   // Line heights (compact desktop rhythm, derived proportionally from --ds-type-base)
   --ds-leading-none: 1;
+  --ds-leading-ratio-tight: 1.2;
+  --ds-leading-ratio-snug: 1.35;
+  --ds-leading-ratio-normal: 1.42;
   --ds-leading-tight: calc(var(--ds-type-base) * 1.1538); // 15px
   --ds-leading-snug: calc(var(--ds-type-base) * 1.3846); // 18px
   --ds-leading-normal: calc(var(--ds-type-base) * 1.4615); // 19px
@@ -332,8 +335,18 @@
   --ds-duration-ambient-slow: calc(var(--ds-duration-unit) * 64);
   --ds-duration-ambient-long: calc(var(--ds-duration-unit) * 100);
   --ds-ease-standard: ease;
+  --ds-opacity-compositor-min: .001;
+  --ds-opacity-subtle: .08;
+  --ds-opacity-faint: .16;
+  --ds-opacity-low: .24;
+  --ds-opacity-dim: .32;
   --ds-opacity-disabled: .45;
+  --ds-opacity-half: .5;
+  --ds-opacity-medium: .62;
+  --ds-opacity-soft: .74;
   --ds-opacity-muted: .8;
+  --ds-opacity-high: .88;
+  --ds-opacity-compositor-max: .99999;
 
   // Layering
   --ds-z-viewport: 380;

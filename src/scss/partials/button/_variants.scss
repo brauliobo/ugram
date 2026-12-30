@@ -111,7 +111,7 @@
     width: auto;
     margin: 0;
     border-radius: var(--ds-radius-lg-xl);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     font-weight: var(--font-weight-bold);
 
     @include animation-level(2) {
@@ -223,7 +223,7 @@
 
         &,
         &-text {
-          opacity: .8;
+          opacity: var(--ds-opacity-muted);
         }
       }
     }

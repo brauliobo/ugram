@@ -298,9 +298,9 @@ hr {
 }
 
 .super-emojis {
-  --esg-emoji-size: var(--ds-space-8-5);
-  --esg-emoji-total-size: calc(var(--esg-emoji-size) + var(--ds-space-2));
-  --custom-emoji-size: var(--ds-space-9);
+  --esg-emoji-size: var(--ds-space-7-5);
+  --esg-emoji-total-size: var(--ds-space-9-5);
+  --custom-emoji-size: var(--ds-space-8);
   // ! No chrome 56 support
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--esg-emoji-total-size));
@@ -308,10 +308,12 @@ hr {
   position: relative;
   font-size: var(--esg-emoji-size);
   line-height: var(--esg-emoji-size);
-  column-gap: var(--ds-space-1);
+  column-gap: var(--ds-space-0-5);
+  row-gap: var(--ds-space-0-5);
 
   .custom-emoji {
     display: block;
+    margin: 0;
 
     &-renderer {
       z-index: 1;
@@ -324,20 +326,23 @@ hr {
 }
 
 .super-emoji {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: var(--ds-space-1);
-  line-height: inherit;
+  line-height: var(--ds-leading-none);
   border-radius: $border-radius;
   cursor: pointer;
   vertical-align: middle;
   width: var(--esg-emoji-total-size);
   height: var(--esg-emoji-total-size);
   position: relative;
+  text-align: center;
 
   .emoji-placeholder {
     position: absolute;
-    left: var(--ds-space-1-75);
-    top: var(--ds-space-1-75);
+    inset: 0;
+    margin: auto;
     width: var(--ds-space-7);
     height: var(--ds-space-7);
     border-radius: var(--ds-radius-round);
@@ -351,15 +356,34 @@ hr {
   }
 
   .emoji {
-    width: 100%;
-    height: 100%;
-    vertical-align: unset;
-    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--esg-emoji-size);
+    height: var(--esg-emoji-size);
+    max-width: 100%;
+    max-height: 100%;
+    vertical-align: middle;
+    margin: 0 !important;
+    padding: 0;
+    line-height: var(--ds-leading-none) !important;
 
     @include animation-level(2) {
       opacity: 1;
       transition: opacity var(--ds-duration-md) ease-in-out;
     }
+  }
+
+  .emoji-native {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: var(--esg-emoji-size);
+    height: var(--esg-emoji-size);
+    margin: 0 !important;
+    margin-inline-end: 0 !important;
+    line-height: var(--ds-leading-none) !important;
+    text-align: center;
   }
 
   .premium-sticker-lock {
@@ -378,11 +402,6 @@ hr {
 
   &-regular {
     overflow: hidden;
-
-    html.native-emoji & {
-      padding-top: var(--ds-space-1-25);
-      padding-bottom: var(--ds-space-1-25);
-    }
   }
 
   @include hover-background-effect();
@@ -397,7 +416,7 @@ hr {
 
   &-icon {
     position: absolute;
-    line-height: 1 !important;
+    line-height: var(--ds-leading-none) !important;
 
     &-sendingerror {
       color: var(--danger-color);
@@ -480,6 +499,6 @@ hr {
   border-radius: var(--ds-radius-2xs);
   font-size: var(--ds-text-2xs);
   font-weight: var(--font-weight-bold);
-  line-height: 1 !important;
+  line-height: var(--ds-leading-none) !important;
   margin-inline: var(--ds-space-1) var(--ds-space-1);
 }

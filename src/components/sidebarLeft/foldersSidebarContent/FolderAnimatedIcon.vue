@@ -83,12 +83,12 @@ onBeforeUnmount(() => requestId++);
   justify-content: center;
   width: var(--ds-space-6-5);
   height: var(--ds-space-6-5);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .folders-sidebar__folder-item-native-emoji {
   font-size: var(--ds-text-2xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   display: inline-flex;
   align-items: center;
   justify-content: center;

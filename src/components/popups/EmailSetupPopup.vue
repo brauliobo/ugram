@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
@@ -108,13 +107,15 @@ onBeforeUnmount(() => {
 DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-setup-popup-content")
   template(#header="")
     DsStack.email-setup-header(direction="row" align="center" justify="start")
-      button.btn-icon.email-setup-close(
+      DsButton.email-setup-close(
         v-if="page || !props.popupProps.noskip"
-        type="button"
+        variant="subtle"
+        size="md"
+        :icon="page ? 'back' : 'close'"
+        icon-only
         :aria-label="t(page ? 'Back' : 'Close')"
         @click="page ? goBack() : props.controller.requestClose()"
       )
-        DsIcon(:name="page ? 'back' : 'close'" size="lg")
   .email-setup-illustration(aria-hidden="true") {{ page ? '✉️' : '📨' }}
   h2.email-setup-title {{ t(title) }}
   p.email-setup-subtitle {{ t(subtitle, page ? [sentCode?.email_pattern] : undefined) }}
@@ -185,7 +186,7 @@ DsPopupLayout.email-setup-popup(:scrollable="false" gap="md" data-testid="email-
   margin: 0 auto;
   max-width: var(--ds-size-320);
   color: var(--secondary-text-color);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   text-align: center;
 }
 

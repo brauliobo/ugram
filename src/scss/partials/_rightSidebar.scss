@@ -346,7 +346,7 @@
     &-item {
       display: flex;
       flex-direction: column;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       gap: var(--ds-space-1);
       overflow: hidden;
       min-height: var(--ds-space-10);

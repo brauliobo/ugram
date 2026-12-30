@@ -123,7 +123,7 @@
     .sparkles-container {
       color: var(--sparkles-color, var(--primary-text-color));
       font-size: var(--ds-text-2xs);
-      opacity: 0.5;
+      opacity: var(--ds-opacity-half);
     }
   }
 

@@ -570,7 +570,7 @@
   text-align: center;
 
   transform: translateY(calc(var(--ds-space-0-5) * -1));
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   padding: 0 var(--ds-space-6);
   font-size: var(--ds-text-xs);
 

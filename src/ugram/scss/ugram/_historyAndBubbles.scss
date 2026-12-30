@@ -39,7 +39,7 @@ html.ugram-ux-streamer {
 }
 
 .bubble.is-ugram-deleted {
-  opacity: 0.62;
+  opacity: var(--ds-opacity-medium);
 
   .bubble-beside-button.forward {
     display: none;

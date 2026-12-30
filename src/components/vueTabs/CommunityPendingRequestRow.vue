@@ -163,7 +163,7 @@ function apply(reject, event) {
   background: var(--light-secondary-text-color);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .community-request-pill-icon {

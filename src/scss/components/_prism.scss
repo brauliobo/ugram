@@ -24,7 +24,7 @@ https://prismjs.com/download.html#themes=prism&languages=markup+css+clike+javasc
   color: var(--secondary-text-color);
 
   .night & {
-    opacity: .5;
+    opacity: var(--ds-opacity-half);
   }
 }
 
@@ -34,7 +34,7 @@ https://prismjs.com/download.html#themes=prism&languages=markup+css+clike+javasc
 }
 
 .prism-token.prism-namespace {
-  opacity: .7;
+  opacity: var(--ds-opacity-soft);
 }
 
 .prism-token.prism-property,

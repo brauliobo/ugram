@@ -256,7 +256,7 @@
 
       .preloader-path-new {
         stroke: var(--secondary-text-color) !important;
-        opacity: .6;
+        opacity: var(--ds-opacity-medium);
       }
 
       &.with-arrow-back {

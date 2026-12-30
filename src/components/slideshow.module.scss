@@ -23,7 +23,7 @@
   } */
   @include hover-global() {
     .Arrow {
-      opacity: 0.2;
+      opacity: var(--ds-opacity-low);
     }
   }
 
@@ -89,12 +89,12 @@
   border-radius: var(--ds-radius-xs);
   margin: 0 var(--ds-space-0-5);
   background-color: var(--ds-color-white);
-  opacity: .2;
+  opacity: var(--ds-opacity-low);
   transition: opacity var(--ds-duration-md) ease-in-out;
   height: inherit;
 
   &.Active {
-    opacity: .6;
+    opacity: var(--ds-opacity-medium);
   }
 }
 

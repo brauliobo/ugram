@@ -10,6 +10,7 @@ import PopupPremium from '@components/popups/premium';
 import { AppAddMembersTab } from '@components/solidJsTabs';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import '@components/popups/giftPremium.scss';
 export async function handleMissingInvitees(chatId, missingInvitees) {
 
         if (!missingInvitees.length) {

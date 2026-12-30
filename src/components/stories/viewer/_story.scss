@@ -73,7 +73,7 @@
     }
 
     &Container.small &ContentMediaContainer {
-      opacity: .5;
+      opacity: var(--ds-opacity-half);
     }
 
     &Container.small &Info {
@@ -85,7 +85,7 @@
     }
 
     &Container.focused &ContentMediaContainer {
-      opacity: .8;
+      opacity: var(--ds-opacity-muted);
     }
 
     &Slides {
@@ -154,7 +154,7 @@
 
       &Secondary {
         font-size: var(--type-caption-size);
-        opacity: .5;
+        opacity: var(--ds-opacity-half);
         flex: 0 0 auto;
       }
 
@@ -473,7 +473,7 @@
 
           &.dark {
             background-color: var(--ds-color-black);
-            opacity: .5;
+            opacity: var(--ds-opacity-half);
           }
         }
 

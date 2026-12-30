@@ -100,6 +100,18 @@ DsPopupLayout.payment-card-confirm-popup(gap="md" data-testid="payment-card-conf
 .payment-card-confirm-description {
   margin: 0;
   color: var(--secondary-text-color);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
+}
+</style>
+
+<style lang="scss">
+.popup-payment-card-confirmation {
+  .popup-container {
+    min-height: auto;
+  }
+
+  .input-field-password {
+    margin-top: var(--ds-space-2) !important;
+  }
 }
 </style>

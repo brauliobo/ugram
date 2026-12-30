@@ -58,12 +58,12 @@
 
     @include hover() {
       &::after {
-        opacity: .14;
+        opacity: var(--ds-opacity-faint);
       }
     }
 
     &:active::after {
-      opacity: .22;
+      opacity: var(--ds-opacity-low);
     }
 
     &.is-first {
@@ -111,7 +111,7 @@
     }
 
     .custom-emoji {
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       vertical-align: middle;
     }
   }

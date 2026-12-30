@@ -1,5 +1,5 @@
-@use "../webApp";
-@use "popupVariables" as *;
+@use "@/scss/partials/webApp";
+@use "@/scss/partials/popups/popupVariables" as *;
 
 .popup-web-app {
   --p-secondary-text-color: var(--secondary-text-color);

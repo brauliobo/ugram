@@ -116,6 +116,6 @@ DsPopupLayout.web-app-permission-popup(
   max-width: var(--ds-size-420);
   margin: 0;
   color: var(--secondary-text-color);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
 }
 </style>

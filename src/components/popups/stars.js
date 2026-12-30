@@ -9,6 +9,7 @@ import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
+import './stars.scss';
 
 function createStarElement() {
   return Icon('star', 'stars-star-icon');

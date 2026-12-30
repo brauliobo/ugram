@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
   color: var(--primary-text-color);
   font-size: var(--font-size-title, var(--ds-text-xl-lg));
   font-weight: var(--font-weight-medium, var(--ds-weight-medium));
-  line-height: 1.35;
+  line-height: var(--ds-leading-ratio-snug);
   text-align: center;
 }
 

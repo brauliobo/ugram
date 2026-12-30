@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {i18n} from '@lib/langPack';
+import '@components/popups/giftPremium.scss';
 
 const props = defineProps({
   details: {type: Object, required: true},
@@ -92,3 +93,53 @@ onBeforeUnmount(() => {
       @click="props.onPremiumAction()"
     ) {{ buttonText2 }}
 </template>
+
+<style lang="scss">
+@use "@/scss/shared" as *;
+
+.popup-toggle-read-date {
+  --popup-min-width: var(--ds-size-384);
+  --popup-max-width: var(--ds-size-384);
+  text-align: center;
+  @include text-overflow(false);
+
+  .popup-header {
+    margin-bottom: 0;
+  }
+
+  .popup-body {
+    margin-top: calc(var(--ds-space-8) * -1);
+  }
+
+  &-sticker {
+    width: var(--ds-size-84);
+    height: var(--ds-size-84);
+    position: relative;
+    border-radius: var(--ds-radius-round);
+    background-color: var(--primary-color);
+    margin: 0 auto var(--ds-space-4);
+  }
+
+  &-title {
+    font-size: var(--type-heading-size);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--type-heading-leading);
+    margin-bottom: var(--ds-space-1);
+  }
+
+  &-subtitle {
+    line-height: var(--type-body-leading);
+  }
+
+  &-button {
+    height: var(--ds-space-12);
+    text-transform: initial;
+    margin-top: var(--ds-space-4);
+  }
+
+  .delimiter-with-text {
+    margin: var(--ds-space-5) 0 var(--ds-space-3-5);
+    padding: 0 var(--ds-space-8);
+  }
+}
+</style>

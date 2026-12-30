@@ -11,6 +11,7 @@ import DsIcon from '@/vue/common/DsIcon.vue';
 import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import StandardSearchInput from '@/vue/common/StandardSearchInput.vue';
+import '@components/popups/forward.scss';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -640,7 +641,7 @@ onBeforeUnmount(() => {
     color: var(--secondary-text-color);
     font-size: var(--ds-text-2xs);
     font-weight: var(--ds-weight-semibold);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 
   .popup-forward-recent-list-chip.is-selected .popup-forward-recent-list-count {
@@ -713,8 +714,8 @@ onBeforeUnmount(() => {
     flex: 0 0 auto;
     font-size: var(--ds-text-xs);
     font-weight: var(--ds-weight-medium);
-    line-height: 1.2;
-    opacity: .75;
+    line-height: var(--ds-leading-ratio-tight);
+    opacity: var(--ds-opacity-soft);
   }
 
   .popup-forward-separator-line {
@@ -804,7 +805,7 @@ onBeforeUnmount(() => {
     min-height: var(--ds-em-1-25);
     overflow: hidden;
     font-size: var(--type-secondary-size, var(--ds-text-lg));
-    line-height: 1.2;
+    line-height: var(--ds-leading-ratio-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -816,7 +817,7 @@ onBeforeUnmount(() => {
     color: var(--primary-color);
     font-size: var(--ds-text-xs);
     font-weight: var(--ds-weight-medium);
-    line-height: 1.2;
+    line-height: var(--ds-leading-ratio-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

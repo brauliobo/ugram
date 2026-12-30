@@ -59,7 +59,7 @@
       inset-inline-end: var(--ds-space-0-75);
       color: var(--primary-color);
       font-size: var(--ds-pct-78-57);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
     }
 
     &:after {

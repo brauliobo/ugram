@@ -10,6 +10,8 @@ import {
   getGroupCallMicrophoneButtonState,
   getGroupCallParticipantMutedState
 } from '@components/groupCall/model';
+import '@components/groupCall/groupCall.scss';
+import '@components/groupCall/conferenceCall.scss';
 
 export {
   GROUP_CALL_MICROPHONE_BUTTON_STATE,

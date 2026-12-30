@@ -347,10 +347,10 @@
       height: var(--ds-space-0-5);
       border-radius: var(--ds-radius-round);
       background-color: var(--ds-color-white);
-      opacity: .2;
+      opacity: var(--ds-opacity-low);
 
       &:nth-child(7n) {
-        opacity: .5;
+        opacity: var(--ds-opacity-half);
       }
     }
 

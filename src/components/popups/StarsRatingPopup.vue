@@ -165,7 +165,7 @@ DsPopupLayout.stars-rating-popup(
   margin: var(--ds-space-2) 0 0;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
   text-align: center;
 }
 
@@ -193,7 +193,7 @@ DsPopupLayout.stars-rating-popup(
   margin: 0;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-xl);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   text-align: center;
   text-wrap: balance;
 }
@@ -215,7 +215,7 @@ DsPopupLayout.stars-rating-popup(
   margin-top: var(--ds-space-0-5);
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
 }
 
 .stars-rating-badge {

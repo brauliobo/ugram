@@ -122,3 +122,15 @@ DsPopupLayout.shipping-methods-popup(gap="md" data-testid="payment-shipping-meth
   min-width: var(--ds-size-112);
 }
 </style>
+
+<style lang="scss">
+.popup-payment-shipping-methods {
+  .popup-container {
+    min-height: auto;
+  }
+
+  .row {
+    margin-top: 0 !important;
+  }
+}
+</style>

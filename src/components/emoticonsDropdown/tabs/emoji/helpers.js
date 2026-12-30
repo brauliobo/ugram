@@ -25,7 +25,7 @@ export const EMOJI_CATEGORIES = [
   ['Emoji.Flags', 'flag'],
   ['Skin Tones', '']
 ];
-export const EMOJI_ELEMENT_SIZE = makeMediaSize(42, 42);
+export const EMOJI_ELEMENT_SIZE = makeMediaSize(38, 38);
 export const RECENT_MAX_LENGTH = 32;
 
 export function appendEmoji(_emoji, unify = false) {

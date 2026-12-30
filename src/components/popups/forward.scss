@@ -1,6 +1,6 @@
 @use "sass:string";
-@use "../../shared" as *;
-@use "../../variables" as *;
+@use "../../scss/shared" as *;
+@use "../../scss/variables" as *;
 
 .popup-forward {
   $parent: ".popup";

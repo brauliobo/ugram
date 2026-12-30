@@ -58,7 +58,7 @@ watch(getAboutWatchSignature, renderAbout);
   color: var(--primary-text-color);
   font-size: var(--ds-text-xl);
   font-weight: var(--ds-weight-regular);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;

@@ -13,6 +13,8 @@ import rootScope from '@lib/rootScope';
 import safeAssign from '@helpers/object/safeAssign';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import PopupGiftLink from '@components/popups/giftLink';
+import './premium.scss';
+import '@components/popups/giftPremium.scss';
 export default class PopupPremium extends PopupElement {
     constructor(options = {}) {
         super('popup-premium', {

@@ -94,7 +94,7 @@ span.profile-badges(v-if="hasAnyBadge" data-testid="profile-badges")
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .profile-badge-icon {

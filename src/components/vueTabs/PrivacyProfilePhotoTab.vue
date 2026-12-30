@@ -262,7 +262,7 @@ div.privacy-profile-photo-tab(
 
 .privacy-public-photo button.row:disabled {
   cursor: default;
-  opacity: .56;
+  opacity: var(--ds-opacity-half);
 }
 
 .privacy-public-photo-media {

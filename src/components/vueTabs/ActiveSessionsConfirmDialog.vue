@@ -139,7 +139,7 @@ Teleport(v-if="open" :to="overlayRoot")
 .active-sessions-dialog-description {
   margin: 0;
   color: var(--secondary-text-color);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
 }
 
 .active-sessions-dialog-checkbox {

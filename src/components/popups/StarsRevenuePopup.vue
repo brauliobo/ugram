@@ -7,6 +7,7 @@ import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsTextField from '@/vue/common/DsTextField.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 
@@ -81,6 +82,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       variant="ghost"
       size="sm"
       icon="close"
+      icon-only
       :aria-label="t('Close')"
       @click="props.controller.requestClose()"
     )
@@ -92,9 +94,33 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
       @click="toggleCurrency"
     ) {{ t(ton ? 'GramBalance' : 'TelegramStars') }}
   nav.stars-revenue-tabs(role="tablist" :aria-label="t('StarsRevenue')")
-    button(type="button" role="tab" :aria-selected="tab === 'overview'" @click="selectTab('overview')") {{ t('StarsRevenueOverview') }}
-    button(type="button" role="tab" :aria-selected="tab === 'transactions'" @click="selectTab('transactions')") {{ t('StarsTransactionsAll') }}
-    button(type="button" role="tab" :aria-selected="tab === 'affiliates'" @click="selectTab('affiliates')") {{ t('StarsRevenueAffiliates') }}
+    DsTogglePill.stars-revenue-tab(
+      role="tab"
+      size="sm"
+      variant="subtle"
+      :aria-selected="String(tab === 'overview')"
+      :active="tab === 'overview'"
+      :label="t('StarsRevenueOverview')"
+      @click="selectTab('overview')"
+    )
+    DsTogglePill.stars-revenue-tab(
+      role="tab"
+      size="sm"
+      variant="subtle"
+      :aria-selected="String(tab === 'transactions')"
+      :active="tab === 'transactions'"
+      :label="t('StarsTransactionsAll')"
+      @click="selectTab('transactions')"
+    )
+    DsTogglePill.stars-revenue-tab(
+      role="tab"
+      size="sm"
+      variant="subtle"
+      :aria-selected="String(tab === 'affiliates')"
+      :active="tab === 'affiliates'"
+      :label="t('StarsRevenueAffiliates')"
+      @click="selectTab('affiliates')"
+    )
   div.stars-revenue-body(:aria-busy="loading")
     DsStateBlock(v-if="error" kind="error" compact :message="String(error)")
     DsStateBlock(v-else-if="loading" kind="loading" compact :message="t('Loading')")
@@ -171,6 +197,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
                 variant="danger"
                 size="sm"
                 icon="close"
+                icon-only
                 :aria-label="t('StarsRevenueRevoke')"
                 @click="props.popupProps.onRevoke?.(item)"
               )

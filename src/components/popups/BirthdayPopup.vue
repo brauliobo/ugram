@@ -7,6 +7,7 @@ import DsGrid from '@/vue/common/DsGrid.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardSelect from '@/vue/common/StandardSelect.vue';
 
 const MIN_YEAR = 1900;
@@ -94,15 +95,19 @@ onBeforeUnmount(() => i18n.dispose?.());
 DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
   template(#header="")
     DsStack(direction="row" justify="end")
-      button.btn-icon.birthday-close(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+      DsButton.birthday-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   .birthday-illustration(aria-hidden="true") 🎂
   h2.birthday-title {{ t(titleKey, props.popupProps.suggestForPeer ? [props.popupProps.peerTitle] : undefined) }}
   form.birthday-form(@submit.prevent="save(false)")
     DsGrid.birthday-date-picker(columns=".8fr 1.4fr 1fr" gap="md")
-      label.birthday-field
-        span {{ t('BirthdayPopup.Day') }}
-        input(data-testid="birthday-popup-day" v-model="day" inputmode="numeric" maxlength="2" @input="clampDay")
+      DsTextField.birthday-field(
+        v-model="day"
+        :label="t('BirthdayPopup.Day')"
+        input-test-id="birthday-popup-day"
+        inputmode="numeric"
+        maxlength="2"
+        @input="clampDay"
+      )
       label.birthday-field
         span {{ t('BirthdayPopup.Month') }}
         StandardSelect(
@@ -114,9 +119,14 @@ DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
           full-width
           @update:model-value="changeMonth"
         )
-      label.birthday-field
-        span {{ t('BirthdayPopup.Year') }}
-        input(v-model="year" inputmode="numeric" maxlength="4" @input="clampYear" @blur="clearIncompleteYear")
+      DsTextField.birthday-field(
+        v-model="year"
+        :label="t('BirthdayPopup.Year')"
+        inputmode="numeric"
+        maxlength="4"
+        @input="clampYear"
+        @blur="clearIncompleteYear"
+      )
     p.birthday-privacy(v-if="!props.popupProps.suggestForPeer")
       span {{ t(isContactsOnly ? 'BirthdayPopup.OnlyContacts' : 'BirthdayPopup.Choose') }}
       DsButton.birthday-privacy-link(variant="ghost" size="sm" @click="openPrivacy")
@@ -170,18 +180,6 @@ DsPopupLayout.birthday-popup(gap="md" data-testid="birthday-popup-content")
 .birthday-field span {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-}
-
-.birthday-field input {
-  width: 100%;
-  min-height: var(--ds-space-12);
-  padding: var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--border-color, var(--ds-gray-35));
-  border-radius: var(--ds-radius-lg);
-  background: var(--secondary-bg-color);
-  color: var(--text-color);
-  font: inherit;
-  box-sizing: border-box;
 }
 
 .birthday-privacy {

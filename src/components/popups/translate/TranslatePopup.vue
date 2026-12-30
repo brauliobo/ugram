@@ -167,7 +167,7 @@ onBeforeUnmount(() => {
   min-height: var(--ds-space-6);
   color: var(--primary-text-color);
   font-size: var(--type-body-size);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
   overflow-wrap: anywhere;
 }
 

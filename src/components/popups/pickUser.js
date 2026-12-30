@@ -28,6 +28,7 @@ import {
   shouldOpenForumTopicSelector,
   updateForwardSelection
 } from '@components/popups/forwardShareSelection';
+import '@components/popups/forward.scss';
 
 async function wrapTopicRow({peerId, threadId, middleware}) {
   const size = makeMediaSize(32, 32);

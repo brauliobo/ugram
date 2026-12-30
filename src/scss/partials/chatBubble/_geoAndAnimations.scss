@@ -22,7 +22,7 @@
     &.is-expired {
       .geo-live-pin {
         &-avatar {
-          opacity: .5;
+          opacity: var(--ds-opacity-half);
         }
 
         &-heading,
@@ -202,7 +202,7 @@
         stroke-linecap: round;
 
         &-shadow {
-          opacity: .2;
+          opacity: var(--ds-opacity-low);
         }
       }
     }

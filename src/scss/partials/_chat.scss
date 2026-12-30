@@ -103,7 +103,7 @@
 	}
 
 	&.is-scrolling .is-sticky {
-		opacity: 0.99999 !important; // 0.99999 сделано для сафари, т.к. без этого будет прыжок при скролле в самом низу или верху
+		opacity: var(--ds-opacity-compositor-max) !important; // 0.99999 сделано для сафари, т.к. без этого будет прыжок при скролле в самом низу или верху
 
 		html.is-safari & {
 			transform: translateY(calc(var(--translateY) * -1));

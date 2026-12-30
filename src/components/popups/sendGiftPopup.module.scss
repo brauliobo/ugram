@@ -64,7 +64,7 @@
   text-align: center;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   white-space: pre-line;
 }
 
@@ -105,7 +105,7 @@
 .premiumDuration {
   font-size: var(--ds-text-md);
   font-weight: var(--ds-weight-semibold);
-  line-height: 1.25;
+  line-height: var(--ds-leading-ratio-tight);
 }
 
 .premiumLabel {

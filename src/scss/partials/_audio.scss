@@ -381,7 +381,7 @@
 
     &-background {
       .audio-waveform-bar {
-        opacity: .3;
+        opacity: var(--ds-opacity-dim);
   
         @include hover() {
           opacity: 1;
@@ -562,7 +562,7 @@
 
   &.is-voice {
     .audio-time {
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       margin-left: calc(var(--ds-space-px) * -1);
       margin-top: var(--ds-space-1-5);
       align-items: center;

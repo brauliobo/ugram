@@ -5,6 +5,7 @@ import {TON_CURRENCY} from '@appManagers/constants';
 import makeError from '@helpers/makeError';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
+import './stars.scss';
 
 export default class PopupStarsPay {
   constructor(options = {}) {

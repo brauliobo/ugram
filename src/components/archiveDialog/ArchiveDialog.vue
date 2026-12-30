@@ -109,7 +109,7 @@ const archiveTarget = ref();
   font-size: var(--ds-text-sm);
   font-weight: var(--ds-weight-medium);
   color: var(--secondary-text-color);
-  opacity: 0.85;
+  opacity: var(--ds-opacity-high);
   transition: opacity var(--ds-duration-fast) ease, color var(--ds-duration-fast) ease;
 }
 .archive-dialog-surface.is-collapsed:hover .archive-dialog-title {

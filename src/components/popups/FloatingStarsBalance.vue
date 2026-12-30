@@ -99,7 +99,7 @@ DsStack.floating-stars-balance(
   border-radius: var(--ds-radius-pill);
   background: var(--surface-color);
   font-size: var(--type-caption-size, var(--ds-text-sm));
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   white-space: nowrap;
 }
 

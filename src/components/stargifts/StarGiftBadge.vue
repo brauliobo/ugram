@@ -38,7 +38,7 @@ function badgeStyle() {
   color: var(--ds-color-white);
   text-align: center;
   font-size: var(--ds-text-2xs);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   font-weight: var(--ds-weight-semibold);
 }
 </style>

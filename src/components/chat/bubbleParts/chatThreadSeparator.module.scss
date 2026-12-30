@@ -62,7 +62,7 @@ $round-border-radius: var(--ds-radius-pill);
   font-size: var(--ds-text-xl-lg);
   line-height: var(--ds-leading-snug);
   transform: rotate(-90deg);
-  opacity: 0.75;
+  opacity: var(--ds-opacity-soft);
 }
 
 .Separator {
@@ -72,10 +72,10 @@ $round-border-radius: var(--ds-radius-pill);
   width: 50vw;
   height: var(--ds-space-0-5);
 
-  opacity: 0.075;
+  opacity: var(--ds-opacity-subtle);
   background-image: url('/assets/img/chat-thread-separator-dash-black.svg');
   :global(.night) & {
-    opacity: 0.15;
+    opacity: var(--ds-opacity-faint);
     background-image: url('/assets/img/chat-thread-separator-dash.svg');
   }
 

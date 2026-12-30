@@ -189,7 +189,7 @@
         align-items: center;
         justify-content: center;
         font-size: var(--ds-space-5);
-        line-height: 1;
+        line-height: var(--ds-leading-none);
         height: var(--ds-space-5);
 
         &-comments {
@@ -345,7 +345,7 @@
         position: absolute;
         inset-inline-end: var(--ds-space-0-5);
         color: currentColor;
-        opacity: .4;
+        opacity: var(--ds-opacity-disabled);
         font-size: var(--ds-text-xl);
       }
 

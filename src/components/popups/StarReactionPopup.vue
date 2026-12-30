@@ -13,6 +13,7 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
+import DsButton from '@/vue/common/DsButton.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardRange from '@/vue/common/StandardRange.vue';
 
@@ -31,7 +32,6 @@ const balance = ref(0);
 let unsubscribeStars;
 let sendAs;
 
-const closeIcon = getIconContent('close');
 const starIcon = getIconContent('star');
 
 const [appState] = useAppState();
@@ -197,8 +197,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 header.popup-header
-  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-    span.tgico(aria-hidden="true") {{ closeIcon }}
+  DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   .popup-stars-send-as(ref="sendAsContainerRef")
   .stars-balance
     .stars-balance-title {{ t('StarsBalance') }}
@@ -227,10 +226,10 @@ header.popup-header
       span.popup-star-reaction-senders-text {{ t('StarsReactionTopSenders') }}
       .popup-star-reaction-senders-line
     .popup-star-reaction-senders-list
-      button.popup-star-reaction-senders-item(
+      DsButton.popup-star-reaction-senders-item(
         v-for="sender in topSendersWithMe"
         :key="sender.key"
-        type="button"
+        variant="subtle"
         :class="{'is-clickable': !sender.anonymous}"
         @click="openSender(sender)"
       )
@@ -255,13 +254,14 @@ header.popup-header
       @change="handleShowInTopChange"
     )
 footer.popup-footer.abitlarger
-  button.btn-primary.btn-color-primary(
-    type="button"
-    data-testid="star-reaction-send"
+  DsButton(
+    variant="primary"
+    size="lg"
+    full-width
+    icon="star"
+    test-id="star-reaction-send"
     @click="handleSend"
-  )
-    span.tgico(aria-hidden="true") {{ starIcon }}
-    span {{ t('PaidReaction.Send', [starsCount]) }}
+  ) {{ t('PaidReaction.Send', [starsCount]) }}
 </template>
 
 <style scoped>
@@ -281,6 +281,12 @@ footer.popup-footer.abitlarger
   border: 0;
   background: transparent;
   color: inherit;
+}
+
+.popup-star-reaction-senders-item :deep(.ds-button__label) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .star-reaction-checkbox-row {

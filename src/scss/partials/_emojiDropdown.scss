@@ -429,11 +429,19 @@ $menu-search-translateY: -#{$menu-height};
         inset: 0;
         inset-inline-start: var(--padding-horizontal);
         display: flex;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: space-between;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
         pointer-events: all;
         z-index: 1;
         opacity: 1;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
 
         @include animation-level(2) {
           transition: opacity var(--transition-standard-in);
@@ -455,6 +463,10 @@ $menu-search-translateY: -#{$menu-height};
         .input-search-placeholder {
           inset-inline-start: auto;
           position: relative;
+          flex: 0 0 auto;
+          display: inline-flex;
+          align-items: center;
+          margin: 0;
           min-width: var(--ds-size-128);
           cursor: text;
           pointer-events: all;
@@ -463,12 +475,18 @@ $menu-search-translateY: -#{$menu-height};
 
       &-categories {
         display: flex;
+        align-items: center;
+        flex: 0 0 auto;
         position: relative;
         margin-inline-end: var(--ds-space-1-5);
         gap: var(--ds-space-1-5);
       }
 
       &-category {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
         width: var(--ds-space-7);
         height: var(--ds-space-7);
         border-radius: var(--ds-radius-round);
@@ -476,7 +494,7 @@ $menu-search-translateY: -#{$menu-height};
         padding: var(--ds-space-0-5);
 
         &-sticker {
-          opacity: .3;
+          opacity: var(--ds-opacity-dim);
           position: relative;
           width: 100%;
           height: 100%;
@@ -488,7 +506,7 @@ $menu-search-translateY: -#{$menu-height};
         }
 
         &.active &-sticker {
-          opacity: .7;
+          opacity: var(--ds-opacity-soft);
         }
 
         @include hover() {

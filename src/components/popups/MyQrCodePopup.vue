@@ -2,7 +2,7 @@
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
-import {getIconContent} from '@components/icon';
+import DsButton from '@/vue/common/DsButton.vue';
 import {paintQrCode} from '@helpers/qrCode/paintQrCode';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createQrWallpaperSource, paintQrCard} from '@components/popups/myQrCodeCanvas';
@@ -222,22 +222,26 @@ onBeforeUnmount(() => {
     )
   .my-qr-popup-panel
     .my-qr-popup-header
-      button.my-qr-popup-close.btn-icon(
+      DsButton.my-qr-popup-close(
         autofocus
-        type="button"
+        variant="subtle"
+        size="md"
+        icon="close"
+        icon-only
         :aria-label="t('Close')"
         @click="controller.requestClose()"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
       h2.my-qr-popup-title(:id="`${popupProps.testId}-title`") {{ t('QRCode.Title') }}
-      button.my-qr-popup-mode.btn-icon(
-        type="button"
+      DsButton.my-qr-popup-mode(
+        variant="subtle"
+        size="md"
+        :icon="snapshot.nightMode ? 'darkmode_filled' : 'darkmode'"
+        icon-only
         :aria-label="t('DarkMode')"
         :aria-pressed="snapshot.nightMode"
-        data-testid="my-qr-night-mode"
+        test-id="my-qr-night-mode"
         @click="popupProps.model.setNightMode(!snapshot.nightMode)"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent(snapshot.nightMode ? 'darkmode_filled' : 'darkmode') }}
     component.my-qr-popup-themes(
       :is="popupProps.themePickerComponent || ChatThemesPicker"
       :base-theme="snapshot.baseTheme"
@@ -245,15 +249,16 @@ onBeforeUnmount(() => {
       @select="popupProps.model.setSelectedTheme"
     )
     .my-qr-popup-footer
-      button.my-qr-popup-copy.btn-primary.btn(
-        type="button"
-        :aria-busy="copying"
+      DsButton.my-qr-popup-copy(
+        variant="primary"
+        size="lg"
+        full-width
+        icon="copy"
+        :loading="copying"
         :disabled="copying"
-        data-testid="my-qr-copy"
+        test-id="my-qr-copy"
         @click="copyQrCode"
-      )
-        span.tgico(aria-hidden="true") {{ getIconContent('copy') }}
-        span {{ t('QRCode.Copy') }}
+      ) {{ t('QRCode.Copy') }}
 </template>
 
 <style lang="scss">

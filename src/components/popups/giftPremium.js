@@ -3,6 +3,7 @@ import PopupPayment from '@components/popups/payment';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import GiftPremiumPopup from './GiftPremiumPopup.vue';
+import '@components/popups/giftPremium.scss';
 
 export default class PopupGiftPremium {
   constructor(peerId, giftOptions) {

@@ -270,7 +270,7 @@
     padding-block: 0;
 
     &-text-faded {
-      opacity: 0.3;
+      opacity: var(--ds-opacity-dim);
     }
   }
 
@@ -300,7 +300,7 @@
 
 .btn-menu-item-auxiliary-text {
   font-weight: var(--ds-weight-regular);
-  opacity: 0.5;
+  opacity: var(--ds-opacity-half);
 }
 
 .reaction-context-menu {

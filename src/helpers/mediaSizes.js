@@ -11,7 +11,7 @@ export var ScreenSize;
     ScreenSize[ScreenSize["large"] = 2] = "large";
 })(ScreenSize || (ScreenSize = {}));
 const CUSTOM_EMOJI_SIZE = makeMediaSize(20, 20);
-const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(36, 36);
+const ESG_CUSTOM_EMOJI_SIZE = makeMediaSize(32, 32);
 const EMOJI_STATUS_SIZE = makeMediaSize(18, 18);
 const STORY_ASPECT_RATIO = 9 / 16;
 const DEFAULT_DESKTOP_MESSAGE_TARGETS = getMessageTargets('desktop');

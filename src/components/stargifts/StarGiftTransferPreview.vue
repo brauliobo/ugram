@@ -89,6 +89,6 @@ DsStack.stargift-transfer-preview(
 }
 
 .stargift-transfer-arrow {
-  opacity: 0.4;
+  opacity: var(--ds-opacity-disabled);
 }
 </style>

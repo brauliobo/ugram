@@ -169,7 +169,7 @@
       }
 
       html.is-touch & {
-        opacity: .6;
+        opacity: var(--ds-opacity-medium);
       }
     }
 

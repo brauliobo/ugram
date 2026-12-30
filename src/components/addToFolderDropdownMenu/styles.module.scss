@@ -144,7 +144,7 @@
     }
 
     &Enter {
-      opacity: 0.5;
+      opacity: var(--ds-opacity-half);
     }
   }
 
@@ -157,7 +157,7 @@
       bottom: calc(var(--ds-space-0-5) * -1);
 
       font-size: var(--ds-text-xs);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
 
       display: flex;
       color: var(--surface-color);

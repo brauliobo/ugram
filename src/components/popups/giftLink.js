@@ -6,6 +6,8 @@ import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import PopupPremium from '@components/popups/premium';
 import shareUrlToPeers from '@components/popups/shareUrl';
+import '@components/popups/boost.scss';
+import '@components/popups/boostsViaGifts.scss';
 
 export default class PopupGiftLink {
   constructor(slug, stack, checkedGiftCode) {

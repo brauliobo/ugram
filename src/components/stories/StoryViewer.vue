@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
 
 .story-viewer-navigation:disabled {
   cursor: default;
-  opacity: .3;
+  opacity: var(--ds-opacity-dim);
 }
 
 .story-viewer-stage {

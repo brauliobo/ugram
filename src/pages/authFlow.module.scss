@@ -179,11 +179,11 @@ $corner-button-size: var(--ds-space-10);
     width: var(--ds-space-6);
     height: var(--ds-space-6);
     margin-inline-start: var(--ds-space-1-5);
-    opacity: .5;
+    opacity: var(--ds-opacity-half);
     transition: var(--ds-duration-md) opacity;
     cursor: pointer;
     font-size: var(--ds-text-3xl);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
 
     @include hover() {
       opacity: 1;
@@ -220,7 +220,7 @@ $corner-button-size: var(--ds-space-10);
   font-weight: var(--font-weight-bold);
   font-size: var(--type-caption-size);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .qrDescriptionItem {

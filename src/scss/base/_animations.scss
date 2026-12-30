@@ -7,7 +7,7 @@
   }
 
   to {
-    opacity: .8;
+    opacity: var(--ds-opacity-muted);
   }
 }
 
@@ -157,7 +157,7 @@ b {
   &-icon {
     position: absolute;
     font-size: var(--ds-text-7xl);
-	  line-height: 1;
+	  line-height: var(--ds-leading-none);
     width: var(--ds-space-12);
     height: var(--ds-space-12);
     top: var(--ds-pct-50);
@@ -235,7 +235,7 @@ b {
     height: var(--ds-space-6-5);
     width: var(--ds-space-6-5);
     font-size: var(--ds-text-3xl);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 
   .scrollable {
@@ -258,7 +258,7 @@ b {
 
   font-family: apple color emoji,segoe ui emoji,noto color emoji,android emoji,emojisymbols,emojione mozilla,twemoji mozilla,segoe ui symbol;
   vertical-align: unset !important;
-  line-height: 1 !important;
+  line-height: var(--ds-leading-none) !important;
   // vertical-align: text-top !important;
 }
 
@@ -275,7 +275,8 @@ not screen and (                min-resolution: 2dppx) {
       margin-inline-end: var(--ds-space-1-25) !important;
     }
 
-    avatar-element .emoji-native {
+    avatar-element .emoji-native,
+    .super-emoji .emoji-native {
       margin-inline-end: 0 !important;
     }
   }
@@ -415,7 +416,7 @@ not screen and (                min-resolution: 2dppx) {
 @keyframes grow-icon {
   0% {
     transform: scale(.5);
-    opacity: .8;
+    opacity: var(--ds-opacity-muted);
   }
 
   50% {
@@ -431,7 +432,7 @@ not screen and (                min-resolution: 2dppx) {
 @keyframes hide-icon {
   from {
     transform: scale(1);
-    opacity: .4;
+    opacity: var(--ds-opacity-disabled);
   }
 
   to {

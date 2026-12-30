@@ -120,7 +120,7 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
 .email-setup-title {
   margin: var(--ds-space-5) 0 0;
   font-size: var(--ds-text-3xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   font-weight: var(--ds-weight-semibold);
 }
 

@@ -300,7 +300,7 @@
       }
 
       &-lock {
-        opacity: .2;
+        opacity: var(--ds-opacity-low);
         vertical-align: bottom;
         margin-inline-start: var(--ds-space-1);
 

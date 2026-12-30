@@ -364,7 +364,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
   height: var(--ds-space-7);
   flex: 0 0 auto;
   font-size: var(--ds-text-xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .chat-reaction-name {

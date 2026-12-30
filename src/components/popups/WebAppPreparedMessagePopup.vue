@@ -82,7 +82,7 @@ DsPopupLayout.prepared-message-popup(gap="sm" data-testid="web-app-prepared-mess
 .prepared-message-text,
 .prepared-message-description {
   margin: 0;
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
 }
 
 .prepared-message-text.muted,

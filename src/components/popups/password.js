@@ -5,6 +5,7 @@ import {passwordErrorKey} from '@components/popups/popupBatch2Model';
 import deferredPromise from '@helpers/cancellablePromise';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import '@components/popups/confirmation.scss';
 
 export async function passwordPopup(options) {
   const managers = options.managers || rootScope.managers;

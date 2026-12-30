@@ -97,7 +97,7 @@
       width: var(--size);
       height: var(--size);
       font-size: var(--size);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
     }
 
     &-animated-icon {
@@ -115,7 +115,7 @@
       width: 100%;
       height: 100%;
       font-size: var(--size);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
     }
 
     &-badge {

@@ -1,10 +1,11 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getMiddleware} from '@helpers/middleware';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
+import DsButton from '@/vue/common/DsButton.vue';
+import DsIcon from '@/vue/common/DsIcon.vue';
 
 const STICKER_EMOJI = '👮‍♀️';
 
@@ -27,10 +28,6 @@ const commentText = ref('');
 const loadingOption = ref(false);
 const submitting = ref(false);
 const stickerHostRef = ref(null);
-
-const closeIcon = getIconContent('close');
-const backIcon = getIconContent('left');
-const nextIcon = getIconContent('next');
 
 function t(key) {
   languageVersion.value;
@@ -143,13 +140,15 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .popup-header
-  button.btn-icon.popup-close(
-    type="button"
+  DsButton.popup-close(
+    variant="subtle"
+    size="md"
+    :icon="canGoBack ? 'left' : 'close'"
+    icon-only
     :aria-label="canGoBack ? t('Back') : t('Close')"
-    data-testid="report-ad-header-button"
+    test-id="report-ad-header-button"
     @click="goBackOrClose"
   )
-    span.tgico(aria-hidden="true") {{ canGoBack ? backIcon : closeIcon }}
   .popup-title
     .popup-report-ad-header-rows
       .popup-report-ad-header-title {{ title }}
@@ -160,17 +159,18 @@ onBeforeUnmount(() => {
       .sidebar-left-section-content
         .sidebar-left-section-name(v-if="currentSection.result.title") {{ currentSection.result.title }}
         .popup-report-ad-tab-options(v-if="!isComment")
-          button.row.row-clickable.hover-effect.popup-report-ad-option-row(
+          DsButton.row.row-clickable.hover-effect.popup-report-ad-option-row(
             v-for="(option, index) in (currentSection.result.options || [])"
             :key="`${currentSection.result.title || ''}:${option.text || ''}:${option.option ? Array.from(option.option).join(',') : index}`"
-            type="button"
+            variant="subtle"
+            full-width
             :disabled="loadingOption"
-            :data-testid="`report-ad-option-${index}`"
+            :test-id="`report-ad-option-${index}`"
             @click="selectOption(option)"
           )
             .row-title {{ option.text }}
             .row-right
-              span.tgico.popup-report-ad-option-arrow-icon(aria-hidden="true") {{ nextIcon }}
+              DsIcon.popup-report-ad-option-arrow-icon(name="next" size="md")
         .popup-report-ad-comment(v-else="")
           .media-sticker-wrapper(ref="stickerHostRef" aria-hidden="true")
           StandardTextarea(
@@ -182,22 +182,144 @@ onBeforeUnmount(() => {
             input-test-id="report-ad-comment-input"
             variant="plain"
           )
-          button.btn-primary.btn-color-primary.popup-report-ad-send-button(
-            type="button"
+          DsButton.popup-report-ad-send-button(
+            variant="primary"
+            size="lg"
+            full-width
             :disabled="isSendDisabled"
-            data-testid="report-ad-send-button"
+            test-id="report-ad-send-button"
             @click="submitComment"
           ) {{ sendLabel }}
         .sidebar-left-section-caption(v-if="captionText") {{ captionText }}
 </template>
 
 <style lang="scss">
+@use "@/scss/shared" as *;
+
+.popup-report-ad {
+  $parent: ".popup";
+
+  #{$parent} {
+    &-header {
+      margin: 0;
+      // margin-inline-start: .5rem;
+      padding-bottom: var(--ds-space-2);
+
+      .transition {
+        height: var(--ds-space-12);
+
+        &-item {
+          display: flex;
+          justify-content: center;
+          flex-direction: column;
+        }
+      }
+    }
+
+    &-container {
+      max-height: calc(var(--100vh) - var(--ds-size-80));
+      padding-bottom: 0;
+      padding-top: var(--ds-space-2);
+    }
+
+    &-body {
+      margin: 0 calc(var(--ds-space-4) * -1);
+    }
+
+    &-close {
+      margin-inline-end: var(--ds-space-4);
+    }
+
+    &-title {
+      overflow: unset;
+    }
+  }
+
+  &-header {
+    &-title {
+      font-size: var(--type-body-size);
+      line-height: var(--ds-leading-relaxed);
+    }
+
+    &-subtitle {
+      font-size: var(--type-caption-size);
+      line-height: var(--ds-leading-snug);
+      color: var(--secondary-text-color);
+      font-weight: var(--font-weight-normal);
+    }
+  }
+
+  &-tab {
+    width: var(--ds-size-360);
+    background-color: var(--surface-color) !important;
+    padding-bottom: var(--ds-space-4);
+
+    .sidebar-left-section {
+      padding-top: 0 !important;
+    }
+
+    &-options {
+      @include animation-level(2) {
+        transition: height var(--transition-standard-in);
+      }
+    }
+
+    // &.from &-options {
+    //   height: 0px !important;
+    // }
+  }
+
+  &-comment-caption {
+    margin-top: calc(var(--ds-space-16) * -1) !important;
+  }
+
+  // .scrollable-y {
+  //   border: none !important;
+  // }
+
+  .row-right {
+    display: flex;
+    font-size: var(--ds-text-3xl);
+    color: var(--secondary-color);
+    margin-inline-end: calc(var(--ds-space-3) * -1);
+    // margin-inline-start: .125rem;
+  }
+
+  .sidebar-left-section-caption {
+    font-size: var(--ds-text-xl);
+  }
+
+  .media-sticker-wrapper {
+    width: var(--ds-size-128);
+    height: var(--ds-size-128);
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .input-field {
+    margin: var(--ds-space-4) var(--ds-space-2) 0;
+  }
+
+  &-send-button {
+    margin: var(--ds-space-4) var(--ds-space-4) 0;
+    width: auto;
+    text-transform: uppercase;
+  }
+}
+
 .popup-report-ad-option-row {
   width: 100%;
   border: 0;
   background: transparent;
   color: inherit;
   text-align: start;
+
+  .ds-button__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
 }
 
 .popup-report-ad-comment {

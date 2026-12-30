@@ -1,4 +1,4 @@
-@use "../../shared" as *;
+@use "../../scss/shared" as *;
 
 .popup-boost {
   $parent: ".popup";
@@ -147,7 +147,7 @@
   }
 
   .is-unavailable {
-    opacity: .6;
+    opacity: var(--ds-opacity-medium);
   }
 
   .sidebar-left-section-name {

@@ -37,7 +37,7 @@ html.is-ugram-ux-swift {
     font-size: var(--ds-text-2xs);
     font-weight: var(--ds-weight-semibold);
     font-variant-numeric: tabular-nums;
-    line-height: 1 !important;
+    line-height: var(--ds-leading-none) !important;
   }
 
   #folders-sidebar .folders-sidebar__menu-button {
@@ -96,7 +96,7 @@ html.is-ugram-ux-swift {
       height: var(--ugram-shell-search-height);
       margin: 0 !important;
       padding: 0;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
     }
 
     > .sidebar-emoji-status .sidebar-emoji-status-emoji,

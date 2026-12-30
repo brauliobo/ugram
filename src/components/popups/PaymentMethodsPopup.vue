@@ -87,3 +87,11 @@ DsPopupLayout.payment-methods-popup(gap="md" data-testid="payment-methods-popup-
   background: var(--secondary-bg-color);
 }
 </style>
+
+<style lang="scss">
+.popup-payment-methods {
+  .popup-container {
+    padding-bottom: var(--ds-space-2);
+  }
+}
+</style>

@@ -75,7 +75,7 @@
       align-items: center;
       justify-content: center;
       font-size: var(--ds-text-xl-lg);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       overflow: hidden;
       cursor: pointer;
     }
@@ -115,7 +115,7 @@
       border-radius: var(--pinned-call-item-radius);
       overflow: hidden;
       font-weight: var(--font-weight-bold);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       color: var(--ds-color-white);
 
       display: flex;
@@ -152,7 +152,7 @@
     }
 
     &-status {
-      opacity: .8;
+      opacity: var(--ds-opacity-muted);
       font-weight: var(--font-weight-normal);
     }
 
@@ -224,7 +224,7 @@
   .call-description,
   .rtmp-description {
     white-space: nowrap;
-    opacity: .8;
+    opacity: var(--ds-opacity-muted);
     font-weight: var(--font-weight-normal);
   }
 

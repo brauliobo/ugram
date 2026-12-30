@@ -272,7 +272,8 @@ export function createSearchController(props, inputSearch, results) {
     } else {
       const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
       rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
-      const localPromise = (isFirstPage && isScopedThisChat) ? runLocalSearch() : Promise.resolve(null);
+      const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
+      const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);
       try {
         result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
       } catch(_err) {

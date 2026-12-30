@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: var(--ds-text-2xl);
   font-weight: var(--ds-weight-bold);
-  line-height: 1.25;
+  line-height: var(--ds-leading-ratio-tight);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
   margin: var(--ds-space-0-5) 0 0;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.35;
+  line-height: var(--ds-leading-ratio-snug);
 }
 
 .profile-rating {
@@ -553,7 +553,7 @@ onBeforeUnmount(() => {
   background: var(--surface-color, var(--ds-profile-surface-90));
   font: inherit;
   font-size: var(--ds-text-sm);
-  line-height: 1.25;
+  line-height: var(--ds-leading-ratio-tight);
   cursor: pointer;
 }
 
@@ -565,7 +565,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-primary-action:disabled {
-  opacity: .45;
+  opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
 
@@ -687,13 +687,13 @@ onBeforeUnmount(() => {
 .profile-row-copy strong {
   font-size: var(--ds-text-xl);
   font-weight: var(--ds-weight-medium);
-  line-height: 1.35;
+  line-height: var(--ds-leading-ratio-snug);
 }
 
 .profile-row-copy small {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.3;
+  line-height: var(--ds-leading-ratio-snug);
 }
 
 .profile-row-action {
@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: var(--ds-space-3);
   font-size: var(--ds-text-md);
-  line-height: 1.35;
+  line-height: var(--ds-leading-ratio-snug);
 }
 
 .profile-hours-day.is-today .profile-hours-day-name,

@@ -2,9 +2,9 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import DsButton from '@/vue/common/DsButton.vue';
-import DsIcon from '@/vue/common/DsIcon.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
 import DsStack from '@/vue/common/DsStack.vue';
+import DsTextField from '@/vue/common/DsTextField.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -46,7 +46,7 @@ function submit() {
 onMounted(() => {
   const focusId = props.popupProps.focusItemId;
   const index = tasks.value.findIndex((task) => task.id === focusId);
-  document.querySelector(index >= 0 ? `[data-checklist-task="${index}"]` : '[data-checklist-title]')?.focus();
+  document.querySelector(index >= 0 ? `[data-testid="checklist-task-${index}"]` : '[data-testid="checklist-title"]')?.focus();
 });
 
 onBeforeUnmount(() => i18n.dispose?.());
@@ -56,18 +56,26 @@ onBeforeUnmount(() => i18n.dispose?.());
 DsPopupLayout.checklist-popup(gap="sm" data-testid="checklist-popup-content")
   template(#header="")
     DsStack.checklist-header(direction="row" align="center" gap="md")
-      button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-        DsIcon(name="close" size="lg")
+      DsButton(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
       h2.checklist-title {{ t(props.popupProps.titleKey) }}
   form.checklist-form(@submit.prevent="submit")
-    label.checklist-field(v-if="!props.popupProps.appending")
-      span {{ t('NewChecklist.TitlePlaceholder') }}
-      input(v-model="title" data-checklist-title maxlength="255" autocomplete="off")
+    DsTextField.checklist-field(
+      v-if="!props.popupProps.appending"
+      v-model="title"
+      :label="t('NewChecklist.TitlePlaceholder')"
+      input-test-id="checklist-title"
+      maxlength="255"
+      autocomplete="off"
+    )
     DsStack(gap="sm")
-      label.checklist-task(v-for="(task, index) in tasks" :key="task.id")
-        input(v-model="task.title" :data-checklist-task="index" maxlength="255" autocomplete="off")
-        button.btn-icon(type="button" :aria-label="t('Delete')" @click="removeTask(index)")
-          DsIcon(name="close" size="md")
+      .checklist-task(v-for="(task, index) in tasks" :key="task.id")
+        DsTextField.checklist-task-input(
+          v-model="task.title"
+          :input-test-id="`checklist-task-${index}`"
+          maxlength="255"
+          autocomplete="off"
+        )
+        DsButton(variant="subtle" size="sm" icon="close" icon-only :aria-label="t('Delete')" @click="removeTask(index)")
     DsButton(
       variant="secondary"
       icon="plus"
@@ -115,34 +123,13 @@ DsPopupLayout.checklist-popup(gap="sm" data-testid="checklist-popup-content")
   padding: var(--ds-space-5);
 }
 
-.checklist-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ds-space-2);
-}
-
-.checklist-field span {
-  color: var(--secondary-text-color, var(--ds-white-68));
-}
-
 .checklist-task {
   display: flex;
   align-items: center;
   gap: var(--ds-space-2);
 }
 
-.checklist-field input,
-.checklist-task input {
-  min-width: 0;
-  padding: var(--ds-space-3);
-  border: var(--ds-border-width-hairline) solid var(--ds-white-14);
-  border-radius: var(--ds-radius-md-lg);
-  background: var(--input-background-color, var(--ds-black-18));
-  color: inherit;
-  font: inherit;
-}
-
-.checklist-task input {
+.checklist-task-input {
   flex: 1;
 }
 

@@ -6,6 +6,8 @@ const props = defineProps({
   size: {type: String, default: 'md'},
   type: {type: String, default: 'button'},
   icon: {type: String, default: undefined},
+  iconSize: {type: String, default: undefined},
+  iconOnly: {type: Boolean, default: false},
   fullWidth: {type: Boolean, default: false},
   disabled: {type: Boolean, default: false},
   loading: {type: Boolean, default: false},
@@ -28,11 +30,11 @@ button.ds-button(
   :aria-busy="loading ? 'true' : undefined"
   :aria-label="ariaLabel"
   :data-testid="testId"
-  :class="[`ds-button--${variant}`, `ds-button--${size}`, {'is-full-width': fullWidth, 'is-loading': loading}]"
+  :class="[`ds-button--${variant}`, `ds-button--${size}`, {'is-full-width': fullWidth, 'is-loading': loading, 'is-icon-only': iconOnly}]"
   @click="onClick"
 )
-  DsIcon(v-if="icon" :name="icon" size="md")
-  span.ds-button__label
+  DsIcon(v-if="icon" :name="icon" :size="iconSize || (size === 'xs' ? 'sm' : 'md')")
+  span.ds-button__label(v-if="!iconOnly")
     slot
 </template>
 
@@ -55,6 +57,12 @@ button.ds-button(
     opacity var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
+.ds-button--xs {
+  min-height: var(--ds-space-6-5);
+  padding: var(--ds-space-1) var(--ds-space-2);
+  font-size: var(--ds-text-xs);
+}
+
 .ds-button--sm {
   min-height: var(--ds-space-8);
   padding: var(--ds-space-1-5) var(--ds-space-3);
@@ -75,6 +83,36 @@ button.ds-button(
 
 .ds-button.is-full-width {
   width: 100%;
+}
+
+.ds-button.is-icon-only {
+  padding: 0;
+  border-radius: var(--ds-radius-round);
+}
+
+.ds-button.is-icon-only.ds-button--xs {
+  width: var(--ds-space-6-5);
+  height: var(--ds-space-6-5);
+}
+
+.ds-button.is-icon-only.ds-button--sm {
+  width: var(--ds-space-8);
+  height: var(--ds-space-8);
+}
+
+.ds-button.is-icon-only.ds-button--md {
+  width: var(--ds-space-10);
+  height: var(--ds-space-10);
+}
+
+.ds-button--subtle {
+  background: transparent;
+  color: var(--secondary-text-color);
+}
+
+.ds-button--subtle:hover:not(:disabled) {
+  background: var(--ds-hover-surface);
+  color: var(--primary-text-color);
 }
 
 .ds-button--primary {

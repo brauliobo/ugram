@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   border-radius: var(--ds-radius-xs);
   color: var(--primary-color);
   background: transparent;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .create-poll__setting,
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
 }
 
 .create-poll__setting.is-disabled {
-  opacity: .55;
+  opacity: var(--ds-opacity-half);
 }
 
 .create-poll__subrow {

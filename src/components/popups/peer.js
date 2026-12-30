@@ -6,6 +6,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import { avatarNew } from '@components/avatarNew';
 import toggleDisability from '@helpers/dom/toggleDisability';
 import rootScope from '@lib/rootScope';
+import './peer.scss';
 export default class PopupPeer extends PopupElement {
     constructor(className, options = {}) {
         super('popup-peer' + (className ? ' ' + className : ''), Object.assign(Object.assign({ overlayClosable: true }, options), { title: true, buttons: options.buttons && addCancelButton(options.buttons) }));

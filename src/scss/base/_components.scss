@@ -28,7 +28,7 @@
 
     text-transform: uppercase;
 
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     font-size: var(--ds-text-xs);
     border-radius: var(--ds-radius-xs);
     padding: var(--ds-space-0-75) var(--ds-space-1);

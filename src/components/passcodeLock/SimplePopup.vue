@@ -4,6 +4,8 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {getAppWindow} from '@helpers/appWindow';
 import DsButton from '@/vue/common/DsButton.vue';
 import DsPopupLayout from '@/vue/common/DsPopupLayout.vue';
+import '@components/popups/peer.scss';
+import '@components/popups/confirmation.scss';
 
 const props = defineProps({
   confirmButtonContent: {type: String, required: true},

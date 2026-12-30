@@ -149,6 +149,6 @@ div.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
   background: var(--primary-color);
   color: var(--ds-color-white);
   font-size: calc(var(--size) * .24);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 </style>

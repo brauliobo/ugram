@@ -18,6 +18,7 @@ import PopupPeer from '@components/popups/peer';
 import PopupPremium from '@components/popups/premium';
 import PopupReassignBoost from '@components/popups/reassignBoost';
 import { toastNew } from '@components/toast';
+import '@components/popups/boost.scss';
 const className = 'popup-boost';
 export default class PopupBoost extends PopupPeer {
     constructor(peerId, 

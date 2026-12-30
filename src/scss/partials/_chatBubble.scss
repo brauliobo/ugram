@@ -155,7 +155,7 @@
       background-color: transparent !important;
 
       > .thumbnail {
-        opacity: .8;
+        opacity: var(--ds-opacity-muted);
 
         &.fade-in {
           animation: thumbnail-fade-in-opacity var(--ds-duration-md) ease-in-out forwards;

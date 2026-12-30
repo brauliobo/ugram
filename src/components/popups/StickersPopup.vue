@@ -381,3 +381,68 @@ onBeforeUnmount(() => {
   overflow-y: auto;
 }
 </style>
+
+<style lang="scss">
+@use "@/scss/shared" as *;
+
+.popup-stickers {
+  $parent: ".popup";
+  --popup-width: var(--ds-size-420);
+  --popup-max-height: var(--ds-size-420);
+  --popup-footer-gradient-start: 0%;
+
+  #{$parent} {
+    &-scrollable {
+      padding-bottom: var(--popup-footer-height);
+
+      &.is-loading {
+        min-height: var(--ds-size-144);
+        position: relative;
+      }
+    }
+  }
+
+  .super-emojis {
+    padding: 0 var(--ds-space-2);
+  }
+
+  .sticker-set {
+    margin: var(--ds-space-px) 0;
+
+    .row-title {
+      font-weight: var(--font-weight-bold);
+    }
+
+    &-stickers {
+      --per-row: 5;
+      --item-size: var(--popup-sticker-size);
+      padding: 0 var(--ds-space-1);
+      display: grid;
+      grid-template-columns: repeat(var(--per-row), 1fr);
+      position: relative;
+
+      @include respond-to(handhelds) {
+        --per-row: 4;
+      }
+
+      .media-sticker-wrapper {
+        width: var(--item-size);
+        height: var(--item-size);
+        margin-bottom: var(--ds-space-0-5);
+        justify-self: center;
+        cursor: pointer;
+        position: relative;
+
+        @include respond-to(handhelds) {
+          margin-bottom: var(--ds-space-2);
+        }
+
+        @include hover() {
+          border-radius: var(--ds-radius-lg);
+          background-color: var(--light-secondary-text-color);
+        }
+      }
+    }
+  }
+}
+</style>

@@ -64,7 +64,7 @@
     transition: opacity var(--ds-duration-md) ease-out;
 
     &.is-visible {
-      opacity: 0.25;
+      opacity: var(--ds-opacity-low);
     }
 
     @include animation-level(0) {

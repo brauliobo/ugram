@@ -260,7 +260,7 @@
       html.no-touch &-answer:hover {
         .animation-ring {
           background-color: var(--message-out-primary-color);
-          opacity: .08;
+          opacity: var(--ds-opacity-subtle);
         }
       }
 
@@ -279,7 +279,7 @@
       background-color: var(--message-out-primary-color);
 
       &:not(.hiding) {
-        opacity: .08;
+        opacity: var(--ds-opacity-subtle);
       }
     }
   }
@@ -292,7 +292,7 @@
     .progress-line {
       &:before,
       &__loaded {
-        opacity: .1;
+        opacity: var(--ds-opacity-subtle);
         background-color: var(--primary-color);
       }
     }

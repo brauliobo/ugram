@@ -1,6 +1,7 @@
 import styles from '@components/browser.module.scss';
 import ButtonIcon from '@components/buttonIcon';
 import Icon from '@components/icon';
+import InputSearch from '@components/inputSearch';
 import WebApp from '@components/webApp';
 import TelegramWebView from '@components/telegramWebView';
 import {avatarNew} from '@components/avatarNew';
@@ -268,16 +269,11 @@ export async function openGameInAppBrowser(options) {
 function createCataloguePage() {
   const content = document.createElement('div');
   content.className = styles.BrowserCatalogue;
-  const search = document.createElement('input');
-  search.className = styles.BrowserCatalogueSearch;
-  search.placeholder = 'Search apps';
-  search.type = 'search';
+  let peers = [];
   const list = document.createElement('div');
   list.className = styles.BrowserCatalogueList;
-  content.append(search, list);
-  let peers = [];
-  const render = () => {
-    const query = search.value.trim().toLocaleLowerCase();
+  const render = (rawQuery = '') => {
+    const query = rawQuery.trim().toLocaleLowerCase();
     list.replaceChildren();
     peers.filter((peerId) => {
       const peer = apiManagerProxy.getUser?.(peerId.toUserId?.() || peerId);
@@ -294,12 +290,18 @@ function createCataloguePage() {
       list.append(button);
     });
   };
-  search.addEventListener('input', render);
+  const inputSearch = new InputSearch({
+    placeholder: 'Search',
+    debounceTime: 0,
+    onChange: render
+  });
+  inputSearch.container.classList.add(styles.BrowserCatalogueSearch);
+  content.append(inputSearch.container, list);
   void Promise.resolve(rootScope.managers.appUsersManager.getTopPeers('bots_app')).then((result) => {
     peers = (result || []).map((user) => user.id?.toPeerId?.(false) || user.id).filter(Boolean);
-    render();
+    render(inputSearch.value);
   });
-  return {title: 'Open App', icon: Icon('plus'), content, isCatalogue: true, dispose: () => {}};
+  return {title: 'Open App', icon: Icon('plus'), content, isCatalogue: true, dispose: () => inputSearch.remove()};
 }
 
 export function openCatalogueInAppBrowser() {

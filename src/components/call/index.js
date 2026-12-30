@@ -3,6 +3,7 @@ import PopupElement from '@components/popups';
 import {mountVueRegion} from '@/vue';
 import PrivateCallPopup from '@/vue/call/PrivateCallPopup.vue';
 import showCallSettingsPopup from '@components/call/settingsPopup';
+import '@components/call/call.scss';
 
 const MIN_WIDTH = 400;
 const MIN_HEIGHT = 580;

@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
 .profile-detail-viewer-action:disabled,
 .profile-detail-viewer-nav:disabled {
   cursor: default;
-  opacity: .3;
+  opacity: var(--ds-opacity-dim);
 }
 
 .profile-detail-viewer-stage {

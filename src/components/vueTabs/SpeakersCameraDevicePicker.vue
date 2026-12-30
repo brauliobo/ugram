@@ -228,7 +228,7 @@ Teleport(v-if="open" :to="overlayRoot")
   padding: var(--ds-space-2-5) var(--ds-space-3);
   border-radius: var(--ds-radius-lg);
   cursor: pointer;
-  line-height: 1.35;
+  line-height: var(--ds-leading-ratio-snug);
 }
 
 .speakers-camera-picker-option:hover,

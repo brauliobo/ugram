@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
   color: var(--ds-color-white);
   font-weight: var(--ds-weight-medium);
   font-size: var(--type-body-size);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   padding: var(--ds-space-1-5) var(--ds-space-2-5) var(--ds-space-1-5) var(--ds-space-3);
   position: relative;
   z-index: 1;
@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
   background: var(--overlay-color);
   border-radius: var(--ds-radius-pill);
   font-size: var(--ds-text-xs);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   font-weight: var(--ds-weight-medium);
   gap: var(--ds-space-0-5);
   height: var(--ds-space-4-5);

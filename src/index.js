@@ -69,6 +69,7 @@ import { toastNew } from '@components/toast';
 import { mountVueCoexistenceSmoke } from '@/vue/devSmoke';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
+import '@components/popups/instanceDeactivated.scss';
 // import commonStateStorage from '@lib/commonStateStorage';
 // import { STATE_INIT } from '@config/state';
 // if(DEBUG) {

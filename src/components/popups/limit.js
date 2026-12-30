@@ -3,6 +3,7 @@ import rootScope from '@lib/rootScope';
 import PopupPeer from '@components/popups/peer';
 import LimitLine from '@components/limit';
 import PopupPremium from '@components/popups/premium';
+import '@components/popups/limit.scss';
 const a = {
     pin: {
         title: 'LimitReached',

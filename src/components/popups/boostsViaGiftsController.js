@@ -12,6 +12,8 @@ import {groupedDurationOptions} from './boostsViaGiftsModel';
 import showPickUserPopup from '@components/popups/pickUser';
 import showDatePickerPopup from '@components/popups/datePicker';
 import PopupPayment from '@components/popups/payment';
+import '@components/popups/boost.scss';
+import '@components/popups/boostsViaGifts.scss';
 
 export function createBoostsBadge(boosts) {
   const badge = document.createElement('span');

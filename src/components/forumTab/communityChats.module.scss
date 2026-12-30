@@ -17,7 +17,7 @@
 
   :global(.button-icon) {
     font-size: var(--ds-text-3xl);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 }
 

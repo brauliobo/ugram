@@ -71,7 +71,7 @@
       --border-width: 0;
       outline: none;
       flex: 1 1 auto;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       padding-inline-end: 0;
       background: none;
 

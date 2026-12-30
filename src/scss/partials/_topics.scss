@@ -142,7 +142,7 @@
     --size: var(--ds-space-5);
     --custom-emoji-size: var(--size);
     font-size: calc(var(--size) * 0.5);
-    line-height: 1 !important;
+    line-height: var(--ds-leading-none) !important;
     display: inline-flex;
     position: relative;
     align-items: center;
@@ -224,7 +224,6 @@
       .topic-icon {
         --size: var(--esg-emoji-size);
         --custom-emoji-size: inherit;
-        margin-inline-start: calc((var(--custom-emoji-size) - var(--esg-emoji-size)) / 2);
       }
     }
   }

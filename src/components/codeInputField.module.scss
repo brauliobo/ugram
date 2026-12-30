@@ -21,7 +21,7 @@
   border: 0px solid transparent;
   outline: transparent solid 0px;
   box-shadow: none;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   letter-spacing: var(--ds-tracking-tighter);
   font-family: monospace;
   font-variant-numeric: tabular-nums;
@@ -57,7 +57,7 @@
   }
 
   .disabled & {
-    opacity: 0.75;
+    opacity: var(--ds-opacity-soft);
     pointer-events: none;
   }
 

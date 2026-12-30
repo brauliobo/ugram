@@ -34,7 +34,7 @@
 
 .calls-create:disabled {
   cursor: wait;
-  opacity: .65;
+  opacity: var(--ds-opacity-medium);
 }
 
 .calls-create__icon {
@@ -80,7 +80,7 @@
 
 .calls-list__load-more:disabled {
   cursor: wait;
-  opacity: .65;
+  opacity: var(--ds-opacity-medium);
 }
 
 .calls-row {

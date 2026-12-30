@@ -78,7 +78,7 @@ DsStack.checklist-bubble(direction="column" gap="none" data-testid="checklist-bu
 .checklist-bubble__subtitle {
   margin-top: var(--ds-space-0-5);
   font-size: var(--type-caption-size);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   color: var(--secondary-text-color);
 }
 
@@ -88,7 +88,7 @@ DsStack.checklist-bubble(direction="column" gap="none" data-testid="checklist-bu
 
 .checklist-bubble__completed {
   font-size: var(--type-caption-size);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   color: var(--secondary-text-color);
   text-align: center;
   margin-top: var(--ds-space-3);

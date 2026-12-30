@@ -22,7 +22,7 @@
 
     .reaction-tag-dot {
       background-color: var(--counter-color) !important;
-      opacity: .4;
+      opacity: var(--ds-opacity-disabled);
     }
 
     .reaction-block.is-paid {
@@ -60,7 +60,7 @@
 
     .premium-icon,
     .emoji-status-text-color {
-      opacity: .6;
+      opacity: var(--ds-opacity-medium);
       color: inherit;
     }
   }
@@ -130,7 +130,7 @@
       inset-inline-end: 0;
       display: flex;
       align-items: center;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       padding: inherit;
       white-space: nowrap;
       height: var(--messages-time-text-size); // * as font-size
@@ -255,7 +255,7 @@
     align-items: center;
     user-select: none;
     height: var(--height);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     opacity: 1;
 
     @include animation-level(2) {
@@ -418,7 +418,7 @@
     &-icon {
       flex: 0 0 auto;
       font-size: var(--ds-icon-xs);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       color: inherit;
       opacity: var(--ds-opacity-muted);
     }

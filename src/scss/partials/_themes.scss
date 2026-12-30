@@ -151,7 +151,7 @@
 
     &.is-in {
       background-color: var(--surface-color);
-      opacity: .72;
+      opacity: var(--ds-opacity-soft);
       top: var(--ds-space-6-5);
       left: var(--ds-space-2);
     }

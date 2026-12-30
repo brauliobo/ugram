@@ -13,7 +13,7 @@
 
   font-size: var(--ds-text-xs);
   font-weight: var(--ds-weight-semibold);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 
   color: var(--ds-color-white);
   background: linear-gradient(to right, var(--ds-star-gold), var(--ds-star-amber));

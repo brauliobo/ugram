@@ -155,7 +155,7 @@ DsPopupLayout.gift-value-popup(
   padding: 0 var(--ds-space-4);
   color: var(--text-color);
   font-size: var(--ds-text-xl);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   text-wrap: balance;
 }
 

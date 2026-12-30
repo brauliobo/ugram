@@ -112,7 +112,7 @@
     }
 
     &-icon {
-      line-height: 1;
+      line-height: var(--ds-leading-none);
 
       &--pause {
         display: none;
@@ -132,7 +132,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--primary-text-color);
     font-size: var(--ds-text-md);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     min-width: var(--ds-space-12);
     text-align: end;
     user-select: none;
@@ -151,7 +151,7 @@
     }
 
     &-icon {
-      line-height: 1;
+      line-height: var(--ds-leading-none);
 
       &--mic {
         display: none;

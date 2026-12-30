@@ -17,7 +17,7 @@
   color: var(--primary-text-color);
   cursor: pointer;
   font-size: var(--ds-text-2xs);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   pointer-events: auto;
   // Scaled away by `.dialog-avatar-corner-badge` in `_chatlist.scss` whenever
   // the row paints something else over the avatar.

@@ -132,3 +132,85 @@ onBeforeUnmount(() => {
                 span {{ collapsedLabel }}
                 span.tgico(:class="`${props.className}-expand-row-icon`" aria-hidden="true") {{ downIcon }}
 </template>
+
+<style lang="scss">
+@use "../../scss/shared" as *;
+
+ .popup-delete-megagroup-messages {
+  --popup-max-width: var(--ds-size-420);
+  --popup-min-width: var(--ds-size-360);
+  --disabled-opacity: 1;
+  $parent: ".popup";
+  @include text-overflow(true);
+
+  #{$parent} {
+    &-container {
+      max-height: calc(var(--100vh) - var(--ds-size-80));
+    }
+
+    &-body {
+      margin: 0 calc(var(--ds-space-2) * -1);
+    }
+
+    &-header {
+      gap: var(--ds-space-4);
+    }
+
+    &-buttons {
+      margin: calc(var(--ds-space-1) * -1) 0 var(--ds-space-3);
+    }
+  }
+
+  &-row {
+    margin-inline-start: var(--ds-space-14);
+    padding-inline-start: var(--ds-space-14);
+
+    &-title {
+      display: flex;
+      align-items: center;
+      gap: var(--ds-space-2);
+      font-weight: var(--font-weight-bold);
+    }
+  }
+
+  &-expand-row {
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+
+    &-icon {
+      transform: rotate(0deg);
+
+      // @include animation-level(2) {
+      //   transition: transform var(--transition-standard-in);
+      // }
+    }
+
+    &.is-expanded &-icon {
+      transform: rotate(180deg);
+    }
+  }
+
+  &-permissions {
+    overflow: hidden;
+
+    @include animation-level(2) {
+      transition: max-height var(--transition-standard-in);
+    }
+  }
+
+  &-avatars {
+    --margin-right: calc(var(--ds-space-4-5) * -1);
+    --border-size: var(--ds-space-0-5);
+  }
+
+  .scrollable-y {
+    padding: 0 var(--ds-space-2);
+
+    .scrollable-thumb-container {
+      display: none;
+    }
+  }
+}
+</style>

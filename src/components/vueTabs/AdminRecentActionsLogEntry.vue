@@ -128,7 +128,7 @@ function onIntent(intent) {
   font-weight: var(--ds-weight-semibold);
   white-space: nowrap;
   font-size: var(--ds-text-md);
-  line-height: 1.2;
+  line-height: var(--ds-leading-ratio-tight);
   padding: var(--ds-space-0-5) var(--ds-space-1);
   border-radius: var(--ds-radius-sm);
 }
@@ -169,15 +169,15 @@ function onIntent(intent) {
   text-overflow: ellipsis;
   font-size: var(--ds-text-md);
   color: var(--secondary-text-color);
-  line-height: 1.2;
+  line-height: var(--ds-leading-ratio-tight);
   padding-top: var(--ds-space-0-5);
   padding-left: var(--ds-space-1);
 }
 
 .admin-log-date {
   font-size: var(--ds-text-base);
-  line-height: 1;
-  opacity: 0.4;
+  line-height: var(--ds-leading-none);
+  opacity: var(--ds-opacity-disabled);
   font-weight: var(--ds-weight-extralight);
 }
 

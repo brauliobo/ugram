@@ -4,6 +4,7 @@ import StarReactionPopup from '@components/popups/StarReactionPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
+import './stars.scss';
 
 export default class PopupStarReaction {
   constructor(peerId, mid, chat) {

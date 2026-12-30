@@ -4,6 +4,8 @@ import appImManager from '@lib/appImManager';
 import TelegramWebView from '@components/telegramWebView';
 import PaymentVerificationPopup from './PaymentVerificationPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
+import './payment.scss';
+import './paymentVerification.scss';
 
 export function createVerificationIframe(options) {
   const result = new TelegramWebView({...options, sandbox: 'allow-forms allow-scripts allow-same-origin allow-modals'});

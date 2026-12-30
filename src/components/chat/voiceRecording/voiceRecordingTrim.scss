@@ -31,7 +31,7 @@
   top: 0;
   bottom: 0;
   background-color: var(--surface-color);
-  opacity: 0.55;
+  opacity: var(--ds-opacity-half);
   pointer-events: none;
 }
 
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.85;
+  opacity: var(--ds-opacity-high);
   transition: opacity var(--ds-duration-fast) ease, transform var(--ds-duration-fast) ease;
 }
 

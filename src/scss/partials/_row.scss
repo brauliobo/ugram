@@ -215,7 +215,7 @@ button.row {
       margin-inline-start: var(--ds-space-1-5);
       font-weight: var(--font-weight-bold);
       display: inline-block;
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       position: relative;
       top: calc(var(--ds-space-px) * -1);
     }
@@ -308,7 +308,7 @@ button.row {
     &-icon {
       font-size: var(--ds-text-3xl);
       height: var(--ds-space-6);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       color: var(--secondary-text-color);
       position: absolute;
       top: var(--ds-pct-50);

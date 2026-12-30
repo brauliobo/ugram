@@ -24,6 +24,7 @@ import ButtonIcon from '@components/buttonIcon';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {showPeerReport} from '@components/popups/reportAd';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
+import '@/scss/partials/_webApp.scss';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',

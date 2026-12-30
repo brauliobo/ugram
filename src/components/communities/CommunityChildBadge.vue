@@ -61,7 +61,7 @@ button.community-child-badge.dialog-avatar-corner-badge(
   color: var(--primary-text-color);
   cursor: pointer;
   font-size: var(--ds-text-2xs);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   pointer-events: auto;
   transition: transform var(--chatlist-badge-transition-in);
 }

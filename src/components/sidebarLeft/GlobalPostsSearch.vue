@@ -136,11 +136,11 @@ onBeforeUnmount(() => {
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-leading);
   font-weight: var(--font-weight-normal);
-  opacity: 0.8;
+  opacity: var(--ds-opacity-muted);
 }
 
 .global-posts-query {
-  opacity: 0.8;
+  opacity: var(--ds-opacity-muted);
   overflow: hidden;
   text-overflow: ellipsis;
 }

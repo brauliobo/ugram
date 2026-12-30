@@ -5,6 +5,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import readBlobAsDataURL from '@helpers/blob/readBlobAsDataURL';
 import appDownloadManager from '@lib/appDownloadManager';
 import Button from '@components/button';
+import '@components/popups/editAvatar.scss';
 export default class PopupAvatar extends PopupElement {
     constructor(options = {}) {
         super('popup-avatar', { closable: true });

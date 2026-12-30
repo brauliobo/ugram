@@ -37,12 +37,12 @@
     width: 100vw;
     height: var(--ds-space-0-5);
 
-    opacity: 0.075;
+    opacity: var(--ds-opacity-subtle);
     background-image: url('/assets/img/chat-thread-separator-dash-black.svg');
   }
 
   .night &::before {
-    opacity: 0.15;
+    opacity: var(--ds-opacity-faint);
     background-image: url('/assets/img/chat-thread-separator-dash.svg');
   }
 }

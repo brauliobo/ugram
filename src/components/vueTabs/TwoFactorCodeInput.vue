@@ -64,7 +64,7 @@ DsStack.two-factor-code-wrap(
   border: 0 solid transparent;
   outline: transparent solid 0;
   box-shadow: none;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   letter-spacing: var(--ds-tracking-tighter);
   font-family: monospace;
   font-variant-numeric: tabular-nums;
@@ -96,7 +96,7 @@ DsStack.two-factor-code-wrap(
 }
 
 .two-factor-code-wrap.is-disabled .two-factor-code-digit {
-  opacity: 0.75;
+  opacity: var(--ds-opacity-soft);
   pointer-events: none;
 }
 

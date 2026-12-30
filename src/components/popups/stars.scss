@@ -1,4 +1,4 @@
-@use "../../shared" as *;
+@use "@/scss/shared" as *;
 
  .popup-stars {
   --popup-min-width: var(--ds-size-420);
@@ -458,7 +458,7 @@
         &-text {
           @include text-overflow();
           // font-size: .875rem !important;
-          line-height: 1 !important;
+          line-height: var(--ds-leading-none) !important;
           display: flex;
           flex-direction: column;
           justify-content: center;
@@ -563,7 +563,7 @@
       left: var(--ds-pct-50);
       transform: translateX(calc(var(--ds-pct-neg-50) + var(--ds-space-px)));
       font-size: var(--ds-text-xs);
-      line-height: 1;
+      line-height: var(--ds-leading-none);
       display: flex;
       align-items: center;
       padding: var(--ds-space-0-5) var(--ds-space-1-5) var(--ds-space-0-5) var(--ds-space-1);

@@ -67,6 +67,61 @@ const FONT_WEIGHT_TO_TOKEN = new Map([
 
 const FONT_WEIGHT_TOKEN_RE = /\b(100|200|300|400|500|600|700|800|900|normal|bold)\b/gi;
 
+function mapUnitlessLineHeightToToken(n) {
+  if(n <= 1.05) return 'var(--ds-leading-none)';
+  if(n <= 1.27) return 'var(--ds-leading-ratio-tight)';
+  if(n <= 1.37) return 'var(--ds-leading-ratio-snug)';
+  return 'var(--ds-leading-ratio-normal)';
+}
+
+function mapFractionalOpacityToToken(n) {
+  if(n <= 0.01) return 'var(--ds-opacity-compositor-min)';
+  if(n <= 0.11) return 'var(--ds-opacity-subtle)';
+  if(n <= 0.18) return 'var(--ds-opacity-faint)';
+  if(n <= 0.28) return 'var(--ds-opacity-low)';
+  if(n <= 0.38) return 'var(--ds-opacity-dim)';
+  if(n <= 0.48) return 'var(--ds-opacity-disabled)';
+  if(n <= 0.58) return 'var(--ds-opacity-half)';
+  if(n <= 0.68) return 'var(--ds-opacity-medium)';
+  if(n <= 0.77) return 'var(--ds-opacity-soft)';
+  if(n <= 0.84) return 'var(--ds-opacity-muted)';
+  if(n <= 0.96) return 'var(--ds-opacity-high)';
+  return 'var(--ds-opacity-compositor-max)';
+}
+
+const STANDALONE_NUMBER_RE = /^(\s*)((?:\d+\.?\d*|\.\d+))(\s*(?:!important)?\s*)$/i;
+
+function transformLineHeightAndOpacityDeclarationValue(lowerProp, working, {fix = false} = {}) {
+  if(lowerProp !== 'line-height' && lowerProp !== 'opacity') {
+    return {nextValue: working, hadViolation: false, replacements: 0};
+  }
+  const match = STANDALONE_NUMBER_RE.exec(working);
+  if(!match) {
+    return {nextValue: working, hadViolation: false, replacements: 0};
+  }
+  const n = Number(match[2]);
+  if(!Number.isFinite(n)) {
+    return {nextValue: working, hadViolation: false, replacements: 0};
+  }
+  let mapped = null;
+  if(lowerProp === 'line-height' && n > 0) {
+    mapped = mapUnitlessLineHeightToToken(n);
+  } else if(lowerProp === 'opacity' && n > 0 && n < 1) {
+    mapped = mapFractionalOpacityToToken(n);
+  }
+  if(!mapped) {
+    return {nextValue: working, hadViolation: false, replacements: 0};
+  }
+  if(!fix) {
+    return {nextValue: working, hadViolation: true, replacements: 0};
+  }
+  return {
+    nextValue: `${match[1]}${mapped}${match[3]}`,
+    hadViolation: true,
+    replacements: 1
+  };
+}
+
 function transformFontWeightDeclarationValue(lowerProp, working, {fix = false} = {}) {
   if(lowerProp !== 'font-weight') {
     return {nextValue: working, hadViolation: false, replacements: 0};
@@ -527,6 +582,14 @@ function transformDeclarationValue(prop, rawValue, {fix = false, isHtmlBlock = f
     hadViolation = true;
     replacements += weightRes.replacements;
     working = weightRes.nextValue;
+  }
+
+  // 7. Replace unitless line-height and fractional opacity literals with --ds-* tokens
+  const lhOpRes = transformLineHeightAndOpacityDeclarationValue(lowerProp, working, {fix});
+  if(lhOpRes.hadViolation) {
+    hadViolation = true;
+    replacements += lhOpRes.replacements;
+    working = lhOpRes.nextValue;
   }
 
   return {

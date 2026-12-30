@@ -14,6 +14,7 @@ import {
   getBotId,
   getBotTitleNode
 } from './helpers';
+import '@components/popups/confirmation.scss';
 
 function isValidHttpUrl(url) {
   if(typeof url !== 'string' || !url.trim()) return false;

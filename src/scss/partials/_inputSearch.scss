@@ -10,6 +10,7 @@
   --padding-horizontal: calc(var(--height) + var(--ds-space-0-5) + var(--icon-left-add-offset) - var(--border-width));
   position: relative;
   width: 100%;
+  min-height: var(--height);
   margin-inline: var(--ds-space-2);
   overflow: hidden;
   display: flex;
@@ -70,6 +71,9 @@
 
   &-placeholder {
     position: absolute;
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
     color: $placeholder-color;
     z-index: 1;
     white-space: nowrap;
@@ -147,7 +151,7 @@
     font-size: var(--icon-size);
     color: var(--secondary-text-color);
     opacity: var(--max-opacity);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     z-index: 1;
 
     @include animation-level(2) {

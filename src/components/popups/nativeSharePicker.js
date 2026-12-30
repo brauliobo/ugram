@@ -3,6 +3,7 @@ import {createForwardPickerController} from '@components/popups/forwardPickerCon
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import rootScope from '@lib/rootScope';
 import {VueRegionMode} from '@/vue';
+import '@components/popups/forward.scss';
 
 export function showNativeSharingPickerPopup(options = {}) {
   const managers = options.managers || rootScope.managers;

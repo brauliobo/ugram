@@ -229,7 +229,7 @@ form.suggest-post-content(
   top: var(--ds-pct-50);
   transform: translateY(var(--ds-pct-neg-50));
   font-size: var(--ds-text-xl);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   color: $placeholder-color;
   pointer-events: none;
   text-align: start;

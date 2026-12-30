@@ -1,6 +1,7 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import DsButton from '@/vue/common/DsButton.vue';
 import DsIcon from '@/vue/common/DsIcon.vue';
 import DsTextField from '@/vue/common/DsTextField.vue';
 import anchorCallback from '@helpers/dom/anchorCallback';
@@ -87,8 +88,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 header.popup-header
-  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-    DsIcon(name="close" size="lg")
+  DsButton.popup-close(variant="subtle" size="md" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
   h2.popup-title {{ t('PaidMedia.Title') }}
 .popup-body(data-testid="make-paid-popup-content")
   .make-paid-section
@@ -109,15 +109,19 @@ header.popup-header
           DsIcon.make-paid-star(name="star" size="lg")
     p.make-paid-caption(ref="captionRef")
 footer.popup-footer.abitlarger
-  button.btn-primary.btn-color-primary(
-    type="button"
-    data-testid="make-paid-confirm"
+  DsButton(
+    variant="primary"
+    size="lg"
+    full-width
+    test-id="make-paid-confirm"
     @click="handleConfirm"
   ) {{ t('PaidMedia.Button') }}
-  button.btn-primary.btn-primary-transparent.primary(
+  DsButton.btn-primary-transparent(
     v-if="props.popupProps.editingFrom"
-    type="button"
-    data-testid="make-paid-keep-free"
+    variant="ghost"
+    size="lg"
+    full-width
+    test-id="make-paid-keep-free"
     @click="handleKeepFree"
   ) {{ t('PaidMedia.KeepFree') }}
 </template>
@@ -137,5 +141,44 @@ footer.popup-footer.abitlarger
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size, var(--ds-text-md));
   line-height: var(--type-caption-leading, 1.35);
+}
+</style>
+
+<style lang="scss">
+@use "../../scss/shared" as *;
+
+ .popup-make-paid {
+  --popup-min-width: var(--ds-size-420);
+  --popup-max-width: var(--ds-size-420);
+  $parent: ".popup";
+
+  #{$parent} {
+    &-header {
+      margin-bottom: var(--ds-space-4);
+    }
+
+    &-container {
+      max-height: calc(var(--100vh) - var(--ds-size-80));
+    }
+  }
+
+  &-star {
+    position: absolute;
+    inset-inline-start: var(--ds-space-3-5);
+    width: var(--ds-space-5);
+    height: var(--ds-space-5);
+    margin-top: calc(var(--ds-space-px) * -1);
+    // top: 50%;
+    // transform: translateY(-50%);
+    z-index: 2;
+  }
+
+  &-input {
+    --padding-horizontal: var(--ds-space-10);
+  }
+
+  .btn-primary-transparent {
+    margin-top: var(--ds-space-2) !important;
+  }
 }
 </style>

@@ -2,6 +2,7 @@ import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifec
 import {transferChatOwnershipAndLeave} from '@components/popups/chatOwnership';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
+import './peer.scss';
 
 export default class PopupDeleteDialog {
   constructor(

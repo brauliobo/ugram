@@ -2,6 +2,7 @@ import {VueRegionMode} from '@/vue';
 import confirmationPopup from '@components/confirmationPopup';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentCardPopup from './PaymentCardPopup.vue';
+import './payment.scss';
 
 export const SUPPORTED_NATIVE_PROVIDERS = new Set(['stripe', 'smartglocal']);
 

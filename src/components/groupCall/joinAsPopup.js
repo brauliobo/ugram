@@ -1,6 +1,7 @@
 import {VueRegionMode} from '@/vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import GroupCallJoinAsPopup from './GroupCallJoinAsPopup.vue';
+import '@components/groupCall/groupCall.scss';
 
 export default function showGroupCallJoinAsPopup(options) {
   return new Promise((resolve, reject) => {

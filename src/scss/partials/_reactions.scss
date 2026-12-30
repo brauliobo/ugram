@@ -40,7 +40,7 @@ html.no-touch:not(.is-safari) .btn-menu-reactions-reaction.is-hovered .btn-menu-
   &-tag {
     &.is-locked {
       .reaction-tag {
-        opacity: .6;
+        opacity: var(--ds-opacity-medium);
       }
     }
   }

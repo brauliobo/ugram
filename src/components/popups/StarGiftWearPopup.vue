@@ -132,7 +132,7 @@ DsPopupLayout.gift-wear-popup(
 
 .gift-wear-subtitle {
   color: var(--secondary-text-color);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
 }
 
 .gift-wear-benefit {

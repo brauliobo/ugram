@@ -132,19 +132,19 @@ DsStack.keyboard-shortcuts(gap="sm" data-testid="keyboard-shortcuts" :dir="isRTL
   font-family: var(--font-monospace);
   font-size: var(--ds-text-base);
   font-weight: var(--font-weight-bold);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 }
 
 .shortcut-plus {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-xs);
-  opacity: 0.65;
+  opacity: var(--ds-opacity-medium);
 }
 
 .shortcut-or {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-base);
   margin: 0 var(--ds-space-0-5);
-  opacity: 0.75;
+  opacity: var(--ds-opacity-soft);
 }
 </style>

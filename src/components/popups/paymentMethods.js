@@ -3,6 +3,7 @@ import deferredPromise from '@helpers/cancellablePromise';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentMethodsPopup from './PaymentMethodsPopup.vue';
+import './payment.scss';
 
 export default class PopupPaymentMethods {
   constructor(paymentForm, user, savedCard) {

@@ -17,7 +17,7 @@
     align-items: center;
     padding-inline-end: var(--ds-space-px) !important;
     cursor: pointer;
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     padding: var(--ds-space-px) var(--ds-space-2-5);
 
     // .night & {
@@ -98,7 +98,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  opacity: .4;
+  opacity: var(--ds-opacity-disabled);
   gap: var(--ds-space-2);
   flex: 0 0 auto;
   padding: 0 var(--ds-space-1);
@@ -109,7 +109,7 @@
     background-color: currentColor;
     flex: 1 1 auto;
     border-radius: var(--ds-space-px);
-    opacity: .5;
+    opacity: var(--ds-opacity-half);
   }
 }
 
@@ -240,7 +240,7 @@
     }
 
     50% {
-      opacity: 0.8;
+      opacity: var(--ds-opacity-muted);
     }
 
     100% {

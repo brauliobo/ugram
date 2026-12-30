@@ -103,7 +103,7 @@ DsPopupLayout.stars-popup(
   margin: 0 auto;
   max-width: var(--ds-size-384);
   color: var(--secondary-text-color);
-  line-height: 1.45;
+  line-height: var(--ds-leading-ratio-normal);
 }
 
 .stars-popup-balance {

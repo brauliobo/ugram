@@ -9,6 +9,7 @@ import rootScope from '@lib/rootScope';
 import {getCardDetailsInfo} from './paymentCheckoutModel';
 import PaymentCheckoutPopup from './PaymentCheckoutPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
+import './payment.scss';
 
 const USE_NATIVE_SYMBOL = true;
 

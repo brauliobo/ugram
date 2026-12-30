@@ -150,7 +150,7 @@ html.is-ugram-ux-swift {
 
   .bubbles-go-down,
   .bubbles-go-mention {
-    line-height: 1;
+    line-height: var(--ds-leading-none);
     border: var(--ds-border-divider);
     box-shadow: 0 var(--ds-space-1) var(--ds-space-3-5) var(--ds-black-22) !important;
   }
@@ -271,7 +271,7 @@ html.is-ugram-electron-custom-shell {
   .ugram-window-controls__control .tgico {
     display: block;
     font-size: var(--ds-text-md);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 
   .ugram-window-controls__control:hover,

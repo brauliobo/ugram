@@ -20,7 +20,7 @@
   font-weight: var(--ds-weight-regular);
   font-variant: normal;
   text-transform: none;
-  line-height: 1;
+  line-height: var(--ds-leading-none);
 
   /* Better Font Rendering =========== */
   -webkit-font-smoothing: antialiased;

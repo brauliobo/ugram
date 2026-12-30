@@ -1,5 +1,5 @@
 @use "sass:math";
-@use "../../shared" as *;
+@use "../../scss/shared" as *;
 
 .popup-new-media {
   --popup-width: var(--ds-size-420);
@@ -123,7 +123,7 @@
     display: flex;
     align-items: center;
     height: var(--height);
-    line-height: 1;
+    line-height: var(--ds-leading-none);
   }
 
   .popup-item:not(.album-item) {
@@ -286,7 +286,7 @@
 
   --padding: var(--ds-space-1);
   padding: var(--padding);
-  line-height: 1;
+  line-height: var(--ds-leading-none);
   border-radius: var(--ds-radius-round);
 
   height: calc(var(--size) + var(--padding) * 2);

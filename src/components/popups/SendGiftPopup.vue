@@ -9,6 +9,7 @@ import DsSection from '@/vue/common/DsSection.vue';
 import DsSectionHeader from '@/vue/common/DsSectionHeader.vue';
 import DsStack from '@/vue/common/DsStack.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
+import DsTogglePill from '@/vue/common/DsTogglePill.vue';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 import StandardTextarea from '@/vue/common/StandardTextarea.vue';
 import {STARS_CURRENCY} from '@appManagers/constants';
@@ -177,6 +178,7 @@ DsPopupLayout.send-gift-popup(
         variant="ghost"
         size="sm"
         :icon="chosen ? 'back' : 'close'"
+        icon-only
         :aria-label="t(chosen ? 'Back' : 'Close')"
         @click="chosen ? back() : props.controller.requestClose()"
       )
@@ -194,11 +196,11 @@ DsPopupLayout.send-gift-popup(
       DsSectionHeader.send-gift-section-title(:title="t('GiftPremium')")
       p.send-gift-section-subtitle {{ t('GiftTelegramPremiumDescription', [peerName]) }}
       DsGrid.send-gift-premium-grid(:columns="3" gap="sm")
-        button.send-gift-premium-card(
+        DsButton.send-gift-premium-card(
           v-for="option in premiumOptions"
           :key="`premium-${option.months}`"
-          type="button"
-          data-testid="send-gift-premium-card"
+          variant="secondary"
+          test-id="send-gift-premium-card"
           @click="choosePremium(option)"
         )
           StarGiftBadge.send-gift-discount-badge(v-if="option.discountPercent") -{{ Math.round(option.discountPercent) }}%
@@ -220,22 +222,26 @@ DsPopupLayout.send-gift-popup(
       DsSectionHeader.send-gift-section-title(v-if="showPremiumSection" :title="t('StarGiftSendGift')")
       p.send-gift-section-subtitle {{ starGiftsSubtitle }}
       DsStack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
-        button.send-gift-tab(
-          type="button"
+        DsTogglePill.send-gift-tab(
           role="tab"
-          :aria-selected="category === 'all'"
-          :class="{'is-active': category === 'all'}"
-          data-testid="send-gift-tab-all"
+          size="sm"
+          variant="subtle"
+          :aria-selected="String(category === 'all')"
+          :active="category === 'all'"
+          test-id="send-gift-tab-all"
+          :label="t('StarGiftCategoryAll')"
           @click="category = 'all'"
-        ) {{ t('StarGiftCategoryAll') }}
-        button.send-gift-tab(
-          type="button"
+        )
+        DsTogglePill.send-gift-tab(
           role="tab"
-          :aria-selected="category === 'collectibles'"
-          :class="{'is-active': category === 'collectibles'}"
-          data-testid="send-gift-tab-collectibles"
+          size="sm"
+          variant="subtle"
+          :aria-selected="String(category === 'collectibles')"
+          :active="category === 'collectibles'"
+          test-id="send-gift-tab-collectibles"
+          :label="t('StarGiftCategoryCollectibles')"
           @click="category = 'collectibles'"
-        ) {{ t('StarGiftCategoryCollectibles') }}
+        )
       DsStateBlock(v-if="!filteredGiftOptions.length" kind="empty" compact :message="t('NoResults')")
       StarGiftsGrid.send-gift-stars-grid(
         v-else=""
@@ -352,7 +358,7 @@ DsPopupLayout.send-gift-popup(
   text-align: center;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
-  line-height: 1.4;
+  line-height: var(--ds-leading-ratio-normal);
   white-space: pre-line;
 }
 
@@ -377,6 +383,14 @@ DsPopupLayout.send-gift-popup(
   cursor: pointer;
 }
 
+.send-gift-premium-card :deep(.ds-button__label) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  width: 100%;
+}
+
 .send-gift-premium-card:hover {
   background: var(--ds-hover-surface, var(--light-secondary-text-color));
 }
@@ -395,7 +409,7 @@ DsPopupLayout.send-gift-popup(
 .send-gift-premium-duration {
   font-size: var(--ds-text-md);
   font-weight: var(--ds-weight-semibold);
-  line-height: 1.25;
+  line-height: var(--ds-leading-ratio-tight);
 }
 
 .send-gift-premium-label {
