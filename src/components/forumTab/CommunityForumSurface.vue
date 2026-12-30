@@ -2,7 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter, createAdapterLifecycle} from '@/vue/adapters';
 import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
-import Icon from '@/vue/common/display/Icon.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -121,11 +121,10 @@ onBeforeUnmount(() => {
 <template lang="pug">
 div.community-forum-surface(data-testid="community-forum-surface" :data-ready="snapshot.loaded ? 'true' : 'false'")
   .community-forum-toolbar(role="toolbar" :aria-label="t('More')")
-    button.btn-primary.btn-transparent(type="button" data-testid="community-forum-add-chat" @click="props.openAddChat") {{ t('Community.AddChat') }}
-    button.btn-primary.btn-transparent(v-if="snapshot.pendingCount" type="button" data-testid="community-forum-pending" @click="props.openPendingRequests") {{ t('Community.PendingRequests') }}
+    Button.btn-primary.btn-transparent(variant="ghost" size="sm" test-id="community-forum-add-chat" @click="props.openAddChat") {{ t('Community.AddChat') }}
+    Button.btn-primary.btn-transparent(v-if="snapshot.pendingCount" variant="ghost" size="sm" test-id="community-forum-pending" data-testid="community-forum-pending" @click="props.openPendingRequests") {{ t('Community.PendingRequests') }}
     .community-forum-more
-      button.btn-icon(type="button" data-testid="community-forum-more" :aria-expanded="menuOpen" :aria-label="t('More')" @click.stop="toggleMenu")
-        Icon(name="more")
+      Button.btn-icon(variant="subtle" size="sm" icon="more" icon-only test-id="community-forum-more" :aria-expanded="menuOpen" :aria-label="t('More')" @click.stop="toggleMenu")
       ActionMenu(
         :open="menuOpen"
         :items="moreMenuItems"

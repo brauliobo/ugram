@@ -1,6 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {
   FOLDER_EMOTICON_PRESETS,
   getEmoticonIconName,
@@ -100,7 +101,7 @@ onBeforeUnmount(() => {
     @click="toggleOpen"
   )
     span.folder-icon-picker__emoji(v-if="displayEmoji" data-testid="folder-icon-picker-current-emoji") {{ displayEmoji }}
-    span.tgico.folder-icon-picker__icon(v-else :class="'tgico-' + displayIcon" data-testid="folder-icon-picker-current-icon") {{ getIconContent(displayIcon) }}
+    Icon.folder-icon-picker__icon(v-else :name="displayIcon" :class="'tgico-' + displayIcon" data-testid="folder-icon-picker-current-icon")
 
   .folder-icon-picker__popover(
     v-if="open"
@@ -110,10 +111,11 @@ onBeforeUnmount(() => {
   )
     .folder-icon-picker__header
       span.folder-icon-picker__title {{ label }}
-      button.folder-icon-picker__clear(
+      Button.folder-icon-picker__clear(
         v-if="normalizedValue"
-        type="button"
-        data-testid="folder-icon-picker-clear"
+        variant="ghost"
+        size="xs"
+        test-id="folder-icon-picker-clear"
         @click="selectEmoticon('')"
       ) Auto
 
@@ -127,7 +129,7 @@ onBeforeUnmount(() => {
         title="Auto"
         @click="selectEmoticon('')"
       )
-        span.tgico(:class="'tgico-' + (fallbackIcon || 'folder')") {{ getIconContent(fallbackIcon || 'folder') }}
+        Icon(:name="fallbackIcon || 'folder'" :class="'tgico-' + (fallbackIcon || 'folder')")
 
       button.folder-icon-picker__item(
         v-for="preset in FOLDER_EMOTICON_PRESETS"
@@ -140,7 +142,7 @@ onBeforeUnmount(() => {
         :title="preset.label"
         @click="selectEmoticon(preset.emoticon)"
       )
-        span.tgico(v-if="preset.icon" :class="'tgico-' + preset.icon") {{ getIconContent(preset.icon) }}
+        Icon(v-if="preset.icon" :name="preset.icon" :class="'tgico-' + preset.icon")
         span.folder-icon-picker__emoji(v-else) {{ preset.emoticon }}
 
     form.folder-icon-picker__custom(@submit.prevent="applyCustomEmoji")
@@ -153,12 +155,15 @@ onBeforeUnmount(() => {
         aria-label="Custom emoji"
         data-testid="folder-icon-picker-custom-input"
       )
-      button.folder-icon-picker__apply(
+      Button.folder-icon-picker__apply(
         type="submit"
-        data-testid="folder-icon-picker-custom-apply"
+        variant="primary"
+        size="sm"
+        icon="check"
+        icon-only
+        test-id="folder-icon-picker-custom-apply"
         :disabled="!customEmoji.trim()"
       )
-        span.tgico.tgico-check {{ getIconContent('check') }}
 </template>
 
 <style scoped>

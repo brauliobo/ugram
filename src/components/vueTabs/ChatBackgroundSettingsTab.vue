@@ -1,5 +1,5 @@
 <script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
 import {createChatBackgroundController} from '@components/vueTabs/chatBackgroundModel';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 const props = defineProps({
@@ -57,15 +57,9 @@ div.chat-background-settings(data-testid="chat-background-settings")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
-          button.btn-primary.btn-transparent.chat-background-action(type="button" data-testid="chat-background-upload" @click="controller?.upload()")
-            span.tgico.button-icon.cameraadd {{ getIconContent('cameraadd') }}
-            | {{ t('ChatBackground.UploadWallpaper') }}
-          button.btn-primary.btn-transparent.chat-background-action(type="button" data-testid="chat-background-color" @click="props.openColor")
-            span.tgico.button-icon.colorize {{ getIconContent('colorize') }}
-            | {{ t('SetColor') }}
-          button.btn-primary.btn-transparent.chat-background-action(type="button" data-testid="chat-background-reset" @click="controller?.reset()")
-            span.tgico.button-icon.favourites {{ getIconContent('favourites') }}
-            | {{ t('Appearance.Reset') }}
+          Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="cameraadd" test-id="chat-background-upload" @click="controller?.upload()") {{ t('ChatBackground.UploadWallpaper') }}
+          Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="colorize" test-id="chat-background-color" @click="props.openColor") {{ t('SetColor') }}
+          Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="favourites" test-id="chat-background-reset" @click="controller?.reset()") {{ t('Appearance.Reset') }}
           .row.no-subtitle
             label.checkbox-field.row-checkbox-field(:class="{'checkbox-disabled': state.blurDisabled}")
               input.checkbox-field-input(

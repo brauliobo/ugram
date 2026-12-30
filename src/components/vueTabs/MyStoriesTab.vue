@@ -1,6 +1,7 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
 import {createMyStoriesController} from '@components/vueTabs/myStoriesModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -239,49 +240,59 @@ onBeforeUnmount(() => {
 <template lang="pug">
 Teleport(:to="tab.header")
   .my-stories-header-actions(v-if="!snapshot.selecting")
-    button.btn-icon(
-      type="button"
-      data-testid="my-stories-menu"
+    Button.btn-icon(
+      variant="subtle"
+      icon="more"
+      icon-only
+      test-id="my-stories-menu"
       :aria-label="t('More')"
       :aria-expanded="menuOpen"
       @click="menuOpen = !menuOpen"
     )
-      span.tgico.tgico-more {{ getIconContent('more') }}
     .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="my-stories-menu-options")
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-create" :disabled="authoring" @click="createStory") {{ t(authoring ? 'Loading' : 'Story') }}
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-open-archive" @click="openArchive") {{ t('MyStories.ShowArchive') }}
       button.btn-menu-item(type="button" role="menuitem" data-testid="my-stories-select" @click="selectAll") {{ t('Message.Context.Select') }}
   .my-stories-selection(v-else role="toolbar" :aria-label="t('StoriesCount', [snapshot.selectedCount])")
-    button.btn-icon(type="button" data-testid="my-stories-clear-selection" :aria-label="t('Message.Context.Selection.Clear')" @click="controller.clearSelection()")
-      span.tgico.tgico-close {{ getIconContent('close') }}
+    Button.btn-icon(
+      variant="subtle"
+      icon="close"
+      icon-only
+      test-id="my-stories-clear-selection"
+      :aria-label="t('Message.Context.Selection.Clear')"
+      @click="controller.clearSelection()"
+    )
     span.my-stories-selection-count(data-testid="my-stories-selected-count") {{ t('StoriesCount', [snapshot.selectedCount]) }}
-    button.btn-icon(
+    Button.btn-icon(
       v-if="snapshot.canPin && !snapshot.isArchive"
-      type="button"
-      data-testid="my-stories-pin"
+      variant="subtle"
+      icon="pin"
+      icon-only
+      test-id="my-stories-pin"
       :disabled="snapshot.pendingAction"
       :aria-label="t('ChatList.Context.Pin')"
       @click="pinSelected"
     )
-      span.tgico.tgico-pin {{ getIconContent('pin') }}
-    button.btn-icon(
+    Button.btn-icon(
       v-if="snapshot.canPin"
-      type="button"
-      data-testid="my-stories-move"
+      variant="subtle"
+      :icon="snapshot.isArchive ? 'unarchive' : 'archive'"
+      icon-only
+      test-id="my-stories-move"
       :disabled="snapshot.pendingAction"
       :aria-label="t(snapshot.isArchive ? 'UnarchiveStories' : 'Archive')"
       @click="moveSelected"
     )
-      span.tgico(:class="snapshot.isArchive ? 'tgico-unarchive' : 'tgico-archive'") {{ getIconContent(snapshot.isArchive ? 'unarchive' : 'archive') }}
-    button.btn-icon.danger(
+    Button.btn-icon.danger(
       v-if="snapshot.canDelete"
-      type="button"
-      data-testid="my-stories-delete"
+      variant="danger"
+      icon="delete"
+      icon-only
+      test-id="my-stories-delete"
       :disabled="snapshot.pendingAction"
       :aria-label="t('Delete')"
       @click="deleteSelected"
     )
-      span.tgico.tgico-delete {{ getIconContent('delete') }}
 
 div.my-stories-tab(
   data-testid="my-stories-tab"
@@ -314,21 +325,21 @@ div.my-stories-tab(
   .my-stories-state(v-if="snapshot.status === 'loading'" role="status" data-testid="my-stories-loading") {{ t('Loading') }}
   .my-stories-state(v-else-if="snapshot.status === 'error'" role="alert" data-testid="my-stories-error")
     span {{ t('Error.AnError') }}
-    button.btn-primary.btn-color-primary.btn-control(type="button" data-testid="my-stories-retry" @click="controller.retry()") {{ t('Community.Retry') }}
+    Button.btn-primary.btn-color-primary.btn-control(variant="primary" test-id="my-stories-retry" @click="controller.retry()") {{ t('Community.Retry') }}
   .my-stories-placeholder(v-else-if="snapshot.isEmpty" data-testid="my-stories-empty")
     .sticker-container(v-if="!snapshot.isArchive" ref="animationHost")
     .caption {{ t(snapshot.isArchive ? 'ProfileStoriesArchiveHint' : 'MyStories.Subtitle') }}
-    button.btn-primary.btn-color-primary.btn-control(
+    Button.btn-primary.btn-color-primary.btn-control(
       v-if="!snapshot.isArchive"
-      type="button"
-      data-testid="my-stories-empty-create"
+      variant="primary"
+      test-id="my-stories-empty-create"
       :disabled="authoring"
       @click="createStory"
     ) {{ t(authoring ? 'Loading' : 'Story') }}
-    button.btn-primary.btn-color-primary.btn-control(
+    Button.btn-primary.btn-color-primary.btn-control(
       v-if="!snapshot.isArchive"
-      type="button"
-      data-testid="my-stories-empty-open-archive"
+      variant="primary"
+      test-id="my-stories-empty-open-archive"
       @click="openArchive"
     ) {{ t('MyStories.ShowArchive') }}
   .search-super-content-container.search-super-content-stories(v-else)
@@ -352,12 +363,12 @@ div.my-stories-tab(
           )
             img.grid-item-media(v-if="story.previewUrl" :src="story.previewUrl" alt="")
             .my-stories-media-placeholder(v-else aria-hidden="true")
-            span.grid-item-pin.tgico.tgico-pin(v-if="story.pinnedIndex !== undefined") {{ getIconContent('pin') }}
-            span.my-stories-check.tgico.tgico-check(v-if="isSelected(story.id)") {{ getIconContent('check') }}
-    button.my-stories-load-more.btn-primary.btn-color-primary.btn-control(
+            Icon.grid-item-pin.tgico-pin(v-if="story.pinnedIndex !== undefined" name="pin")
+            Icon.my-stories-check.tgico-check(v-if="isSelected(story.id)" name="check")
+    Button.my-stories-load-more.btn-primary.btn-color-primary.btn-control(
       v-if="snapshot.hasMore"
-      type="button"
-      data-testid="my-stories-load-more"
+      variant="primary"
+      test-id="my-stories-load-more"
       :disabled="snapshot.loadingMore"
       @click="controller.loadMore()"
     ) {{ t(snapshot.loadingMore ? 'Loading' : 'More') }}

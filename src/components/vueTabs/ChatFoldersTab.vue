@@ -1,5 +1,6 @@
 <script setup>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
 import rootScope from '@lib/rootScope';
 import FolderTitle from '@/vue/folders/FolderTitle.vue';
@@ -186,14 +187,13 @@ onBeforeUnmount(() => {
 div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isReady")
   .sticker-container(ref="stickerContainer" data-testid="chat-folders-animation")
   .caption {{ t('ChatList.Filter.Header') }}
-  button.btn-primary.btn-color-primary.btn-control(
-    type="button"
-    data-testid="chat-folders-create"
+  Button.btn-primary.btn-color-primary.btn-control(
+    variant="primary"
+    icon="add"
+    test-id="chat-folders-create"
     :disabled="!snapshot.canCreateFolder || snapshot.isAdding"
     @click="openNewFolder"
-  )
-    span.tgico.tgico-add {{ getIconContent('add') }}
-    span {{ t('ChatList.Filter.NewTitle') }}
+  ) {{ t('ChatList.Filter.NewTitle') }}
 
   section.sidebar-left-section-container(
     data-testid="chat-folders-list"
@@ -217,7 +217,7 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
               )
                 span.folder-category-icon(aria-hidden="true")
                   span.folder-category-emoji(v-if="item.filter.emoticon") {{ item.filter.emoticon }}
-                  span.tgico(v-else="") {{ getIconContent(folderIconName(item.filter)) }}
+                  Icon(v-else="" :name="folderIconName(item.filter)")
                 span.folder-category-copy
                   span.folder-category-title
                     FolderTitle(v-if="hasCustomTitle(item)" :title="folderTitle(item)" :middleware="props.tab.middleware")
@@ -252,7 +252,7 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
               .folder-category-button
                 span.folder-category-icon(aria-hidden="true")
                   span.folder-category-emoji(v-if="item.filter.emoticon") {{ item.filter.emoticon }}
-                  span.tgico(v-else="") {{ getIconContent(folderIconName(item.filter)) }}
+                  Icon(v-else="" :name="folderIconName(item.filter)")
                 span.folder-category-copy
                   span.folder-category-title
                     FolderTitle(v-if="hasCustomTitle(item)" :title="folderTitle(item)" :middleware="props.tab.middleware")
@@ -261,14 +261,15 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
                     template(v-for="(summary, index) in item.summary" :key="summary.key")
                       span(v-if="index") ,&nbsp;
                       span {{ summaryText(summary) }}
-              button.folder-category-add.btn-icon.blue(
-                type="button"
-                data-testid="chat-folder-add-suggested"
+              Button.folder-category-add.btn-icon.blue(
+                variant="ghost"
+                icon="add"
+                icon-only
+                test-id="chat-folder-add-suggested"
                 :disabled="item.isAdding || snapshot.isAdding"
                 :aria-label="t('Add')"
                 @click="addSuggested(item)"
               )
-                span.tgico.tgico-add {{ getIconContent('add') }}
 
   section.sidebar-left-section-container(data-testid="chat-folders-view")
     .sidebar-left

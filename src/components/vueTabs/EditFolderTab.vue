@@ -1,6 +1,7 @@
 <script setup>var _a;
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
@@ -210,24 +211,26 @@ const fallbackFolderIcon = computed(() => getIconForFilter(Object.assign(Object.
 <template lang="pug">
 div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady" :data-mode="snapshot.isNew ? 'create' : 'edit'")
   Teleport(:to="props.tab.header")
-    button.btn-icon.blue.btn-confirm(
+    Button.btn-icon.blue.btn-confirm(
       v-if="snapshot.isDirty"
-      type="button"
-      data-testid="edit-folder-save"
+      variant="ghost"
+      icon="check"
+      icon-only
+      test-id="edit-folder-save"
       :disabled="snapshot.isSaving"
       :aria-label="t('Save')"
       @click="save"
     )
-      span.tgico.tgico-check {{ getIconContent('check') }}
-    button.btn-icon.danger(
+    Button.btn-icon.danger(
       v-if="!snapshot.isNew"
-      type="button"
-      data-testid="edit-folder-delete"
+      variant="danger"
+      icon="delete"
+      icon-only
+      test-id="edit-folder-delete"
       :disabled="snapshot.isDeleting"
       :aria-label="t('FilterMenuDelete')"
       @click="deleteFolder"
     )
-      span.tgico.tgico-delete {{ getIconContent('delete') }}
 
   template(v-if="snapshot.isReady")
     .sticker-container(ref="stickerContainer" data-testid="edit-folder-animation")
@@ -256,7 +259,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 data-testid="edit-folder-add-included"
                 @click="openIncluded('included')"
               )
-                span.tgico.tgico-add {{ getIconContent('add') }}
+                Icon.tgico-add(name="add")
                 span {{ t('ChatList.Filter.Include.AddChat') }}
               button.folder-category-button.btn.btn-primary.btn-transparent(
                 v-for="category in INCLUDE_CATEGORIES"
@@ -266,7 +269,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 :class="{'is-active': isActive(category.key)}"
                 @click="toggleCategory(category.key)"
               )
-                span.tgico(:class="'tgico-' + category.icon") {{ getIconContent(category.icon) }}
+                Icon(:name="category.icon" :class="'tgico-' + category.icon")
                 span {{ t(category.text) }}
             .sidebar-left-section-caption {{ t('FilterIncludeInfo') }}
             .folder-selected-count(data-testid="edit-folder-include-count") {{ includePeerCount }}
@@ -285,7 +288,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 data-testid="edit-folder-add-excluded"
                 @click="openIncluded('excluded')"
               )
-                span.tgico.tgico-minus {{ getIconContent('minus') }}
+                Icon.tgico-minus(name="minus")
                 span {{ t('FilterRemoveChats') }}
               button.folder-category-button.btn.btn-primary.btn-transparent(
                 v-for="category in EXCLUDE_CATEGORIES"
@@ -295,7 +298,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 :class="{'is-active': isActive(category.key)}"
                 @click="toggleCategory(category.key)"
               )
-                span.tgico(:class="'tgico-' + category.icon") {{ getIconContent(category.icon) }}
+                Icon(:name="category.icon" :class="'tgico-' + category.icon")
                 span {{ t(category.text) }}
             .sidebar-left-section-caption {{ t('FilterExcludeInfo') }}
 
@@ -312,7 +315,7 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 data-testid="edit-folder-create-link"
                 @click="createInvite"
               )
-                span.tgico.tgico-add {{ getIconContent('add') }}
+                Icon.tgico-add(name="add")
                 span {{ t('SharedFolder.CreateLink') }}
             .folder-invite-list
               button.row.row-clickable.hover-effect(
@@ -322,13 +325,13 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 :data-testid="'edit-folder-invite-' + invite.url"
                 @click="openSharedFolder(invite)"
               )
-                span.tgico.tgico-link {{ getIconContent('link') }}
+                Icon.tgico-link(name="link")
                 span.row-title {{ invite.title || invite.url }}
                 span.row-title-right {{ invite.peers.length }}
                 span.btn-icon(@click.stop.prevent="copyTextToClipboard(invite.url)")
-                  span.tgico.tgico-copy {{ getIconContent('copy') }}
+                  Icon.tgico-copy(name="copy")
                 span.btn-icon.danger(@click.stop.prevent="deleteInvite(invite)")
-                  span.tgico.tgico-delete {{ getIconContent('delete') }}
+                  Icon.tgico-delete(name="delete")
 </template>
 
 <style scoped>

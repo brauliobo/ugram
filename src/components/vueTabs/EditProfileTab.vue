@@ -1,7 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
 import EditProfileAvatar from '@components/vueTabs/EditProfileAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {
@@ -22,7 +21,9 @@ import {trackAvatarUpload} from '@stores/avatarUpload';
 import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import shake from '@helpers/dom/shake';
+import Button from '@/vue/common/buttons/Button.vue';
 import Fab from '@/vue/common/buttons/Fab.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 
@@ -403,7 +404,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
               v-model="bio"
             )
           button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(v-if="!hasBirthday" type="button" data-testid="edit-profile-birthday" @click="addBirthday")
-            span.tgico.row-icon.gift(aria-hidden="true") {{ getIconContent('gift') }}
+            Icon.row-icon.gift(name="gift")
             .row-title-row.row-row
               .row-title {{ t('EditProfile.AddBirthdayRow') }}
     section.sidebar-left-section-container
@@ -424,13 +425,13 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
         .sidebar-left-section-content.edit-profile-usernames(role="list")
           .row.row-with-padding.row-with-icon.edit-profile-username-row(v-for="(item, index) in usernamesSnapshot.usernames" :key="item.username" role="listitem" :data-active="item.pFlags.active ? 'true' : 'false'" :draggable="item.pFlags.active && !item.pFlags.editable" @dragstart="startUsernameDrag(item)" @dragover.prevent @drop="dropUsername(item)")
             button.edit-profile-username-main.row-clickable.hover-effect(type="button" :disabled="usernamesSnapshot.busyUsername === item.username" :data-testid="`edit-profile-username-${item.username}`" @click="activateUsername(item)")
-              span.tgico.row-icon.limit_link(aria-hidden="true") {{ getIconContent('limit_link') }}
+              Icon.row-icon.limit_link(name="limit_link")
               .row-title-row.row-row
                 .row-title @{{ item.username }}
                 .row-title.row-title-right.row-title-right-secondary {{ t(item.pFlags.editable ? 'UsernameLinkEditable' : item.pFlags.active ? 'UsernameLinkActive' : 'UsernameLinkInactive') }}
             .edit-profile-username-order(v-if="item.pFlags.active && !item.pFlags.editable")
-              button.btn-icon(type="button" :disabled="index === 0 || !!usernamesSnapshot.busyUsername" :aria-label="`↑ @${item.username}`" :data-testid="`edit-profile-username-up-${item.username}`" @click="reorderUsername(item, -1)") ↑
-              button.btn-icon(type="button" :disabled="index === usernamesSnapshot.usernames.length - 1 || !!usernamesSnapshot.busyUsername" :aria-label="`↓ @${item.username}`" :data-testid="`edit-profile-username-down-${item.username}`" @click="reorderUsername(item, 1)") ↓
+              Button.btn-icon(variant="subtle" size="sm" :disabled="index === 0 || !!usernamesSnapshot.busyUsername" :aria-label="`↑ @${item.username}`" :test-id="`edit-profile-username-up-${item.username}`" @click="reorderUsername(item, -1)") ↑
+              Button.btn-icon(variant="subtle" size="sm" :disabled="index === usernamesSnapshot.usernames.length - 1 || !!usernamesSnapshot.busyUsername" :aria-label="`↓ @${item.username}`" :test-id="`edit-profile-username-down-${item.username}`" @click="reorderUsername(item, 1)") ↓
         .sidebar-left-section-caption.sidebar-left-section-content {{ t('UsernamesProfileHelp') }}
     section.sidebar-left-section-container
       .sidebar-left-section
@@ -438,7 +439,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
           .sidebar-left-h2.sidebar-left-section-name {{ t('EditProfile.PersonalChannel.Title') }}
           .sidebar-left-section-caption {{ t('EditProfile.PersonalChannel.Description') }}
           button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(type="button" data-testid="edit-profile-personal-channel" @click="openPersonalChannelPicker")
-            span.tgico.row-icon.newchannel(aria-hidden="true") {{ getIconContent('newchannel') }}
+            Icon.row-icon.newchannel(name="newchannel")
             .row-title-row.row-row
               .row-title(v-if="personalChannelId")
                 span(v-if="actions?.peerTitle") {{ injectedPeerTitle(personalChannelId.toPeerId(true)) }}
@@ -451,7 +452,7 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
           .sidebar-left-h2.sidebar-left-section-name {{ t('ChatAutomation.Title') }}
           .sidebar-left-section-caption {{ t('ChatAutomation.ProfileDescription') }}
           button.row.row-clickable.hover-effect.row-with-padding.row-with-icon.no-subtitle(type="button" :disabled="!connectedBotSnapshot.loaded && !connectedBotSnapshot.failed" data-testid="edit-profile-chat-automation" @click="openChatAutomation")
-            span.tgico.row-icon.bots(aria-hidden="true") {{ getIconContent('bots') }}
+            Icon.row-icon.bots(name="bots")
             .row-title-row.row-row
               .row-title(v-if="connectedBotSnapshot.bot")
                 span(v-if="actions?.peerTitle") {{ injectedPeerTitle(connectedBotSnapshot.bot.bot_id.toPeerId(false)) }}

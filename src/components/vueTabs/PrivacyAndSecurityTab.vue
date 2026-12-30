@@ -1,7 +1,8 @@
 <script setup>var _a;
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
 import {SETTINGS_INIT} from '@config/state';
 import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
@@ -354,7 +355,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
             @keydown.space.prevent="snapshot.loaded && navigationController.openBlockedUsers(snapshot.blockedPeerIds)"
           )
-            span.row-icon.tgico.tgico-deleteuser {{ getIconContent('deleteuser') }}
+            Icon.row-icon.tgico-deleteuser(name="deleteuser")
             .row-title-row.row-row
               .row-title {{ t('BlockedUsers') }}
               .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.blockedCount ? 'PrivacySettingsController.UserCount' : 'BlockedEmpty', snapshot.blockedCount ? [snapshot.blockedCount] : [0]) : t('Loading') }}
@@ -368,7 +369,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="openWebSessions"
             @keydown.space.prevent="openWebSessions"
           )
-            span.row-icon.tgico.tgico-mention {{ getIconContent('mention') }}
+            Icon.row-icon.tgico-mention(name="mention")
             .row-title-row.row-row
               .row-title {{ t('OtherWebSessions') }}
               .row-title.row-title-right.row-title-right-secondary {{ t('Privacy.Websites', [snapshot.webAuthorizations.length]) }}
@@ -383,7 +384,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="openAutoDelete"
             @keydown.space.prevent="openAutoDelete"
           )
-            span.row-icon.tgico.tgico-auto_delete_circle_clock {{ getIconContent('auto_delete_circle_clock') }}
+            Icon.row-icon.tgico-auto_delete_circle_clock(name="auto_delete_circle_clock")
             .row-title-row.row-row
               .row-title {{ t('AutoDeleteMessages') }}
               .row-title.row-title-right.row-title-right-secondary(ref="autoDeleteHost") {{ autoDeleteText() }}
@@ -398,7 +399,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="snapshot.loaded && openPasscode()"
             @keydown.space.prevent="snapshot.loaded && openPasscode()"
           )
-            span.row-icon.tgico.tgico-key {{ getIconContent('key') }}
+            Icon.row-icon.tgico-key(name="key")
             .row-title-row.row-row
               .row-title {{ t('PasscodeLock.Item.Title') }}
               .row-title.row-title-right.row-title-right-secondary {{ snapshot.loaded ? t(snapshot.passcodeEnabled ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
@@ -413,7 +414,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="openTwoFactor"
             @keydown.space.prevent="openTwoFactor"
           )
-            span.row-icon.tgico.tgico-lock {{ getIconContent('lock') }}
+            Icon.row-icon.tgico-lock(name="lock")
             .row-title-row.row-row
               .row-title {{ t('TwoStepVerification') }}
               .row-title.row-title-right.row-title-right-secondary {{ snapshot.passwordState ? t(snapshot.passwordState.pFlags.has_password ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') : t('Loading') }}
@@ -427,7 +428,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="openLoginEmail"
             @keydown.space.prevent="openLoginEmail"
           )
-            span.row-icon.tgico.tgico-email {{ getIconContent('email') }}
+            Icon.row-icon.tgico-email(name="email")
             .row-title-row.row-row
               .row-title {{ t('LoginEmail') }}
               .row-title.row-title-right.row-title-right-secondary(ref="loginEmailHost")
@@ -443,7 +444,7 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             @keydown.enter="snapshot.loaded && openPasskeys()"
             @keydown.space.prevent="snapshot.loaded && openPasskeys()"
           )
-            span.row-icon.tgico.tgico-faceid {{ getIconContent('faceid') }}
+            Icon.row-icon.tgico-faceid(name="faceid")
             .row-title-row.row-row
               .row-title {{ t('Privacy.Passkeys') }}
               .row-title.row-title-right.row-title-right-secondary {{ passkeysSnapshot.loaded ? t('Passkeys', [passkeysSnapshot.passkeys.length]) : t('Loading') }}
@@ -462,11 +463,11 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
               @keydown.enter="openPrivacy(row)"
               @keydown.space.prevent="openPrivacy(row)"
             )
-              span.row-icon.tgico(:class="'tgico-' + row.icon") {{ getIconContent(row.icon) }}
+              Icon.row-icon(:name="row.icon" :class="'tgico-' + row.icon")
               .row-title-row.row-row
                 .row-title
                   | {{ t(row.title) }}
-                  span.privacy-premium-icon.tgico.tgico-star(:class="{hide: !isPremium}" v-if="row.premiumOnly") {{ getIconContent('star') }}
+                  Icon.privacy-premium-icon.tgico-star(:class="{hide: !isPremium}" v-if="row.premiumOnly" name="star")
                 .row-title.row-title-right.row-title-right-secondary {{ privacyText(row.key) }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t(snapshot.privacyCaption || 'Loading') }}
 
@@ -521,15 +522,14 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('PrivacyPayments') }}
-          button.btn-primary.btn-transparent(
+          Button.btn-primary.btn-transparent(
             ref="clearButton"
-            type="button"
-            data-testid="privacy-clear-payments"
+            variant="ghost"
+            icon="delete"
+            test-id="privacy-clear-payments"
             :disabled="isClearing"
             @click="clearPayments"
-          )
-            span.tgico.button-icon {{ getIconContent('delete') }}
-            | {{ t('PrivacyPaymentsClear') }}
+          ) {{ t('PrivacyPaymentsClear') }}
     .sidebar-left-section-caption.sidebar-left-section-content {{ t('PrivacyPaymentsClearInfo') }}
 
   .sidebar-left-section-container(data-testid="privacy-drafts-section")
@@ -537,15 +537,14 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('FilterChats') }}
-          button.btn-primary.btn-transparent(
+          Button.btn-primary.btn-transparent(
             ref="deleteButton"
-            type="button"
-            data-testid="privacy-delete-drafts"
+            variant="ghost"
+            icon="delete"
+            test-id="privacy-delete-drafts"
             :disabled="isDeleting"
             @click="deleteDrafts"
-          )
-            span.tgico.button-icon {{ getIconContent('delete') }}
-            | {{ t('PrivacyDeleteCloudDrafts') }}
+          ) {{ t('PrivacyDeleteCloudDrafts') }}
 
   .sidebar-left-section-container(data-testid="ugram-settings-ghost")
     .sidebar-left
@@ -680,13 +679,15 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
                   input.checkbox-field-input(type="checkbox" :data-testid="'ugram-filter-rule-toggle-' + rule.id" :checked="rule.enabled" :aria-label="rule.pattern" @change="setRuleEnabled(rule, getChecked($event))")
                   .checkbox-toggle
                     .checkbox-toggle-circle
-                button.btn-icon.privacy-filter-delete(
-                  type="button"
-                  :data-testid="'ugram-filter-rule-delete-' + rule.id"
+                Button.btn-icon.privacy-filter-delete(
+                  variant="danger"
+                  size="sm"
+                  icon="delete"
+                  icon-only
+                  :test-id="'ugram-filter-rule-delete-' + rule.id"
                   :aria-label="t('Delete')"
                   @click.stop="deleteShadowHideRule(rule)"
                 )
-                  span.tgico {{ getIconContent('delete') }}
           .row.no-subtitle.row-clickable.hover-effect(
             data-testid="ugram-filter-export"
             role="button"
