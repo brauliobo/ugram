@@ -1,5 +1,5 @@
 <script setup>
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import MediaEditorColorPicker from '@/vue/mediaEditor/MediaEditorColorPicker.vue';
 import MediaEditorLargeButton from '@/vue/mediaEditor/MediaEditorLargeButton.vue';
 import MediaEditorRangeInput from '@/vue/mediaEditor/MediaEditorRangeInput.vue';
@@ -14,7 +14,7 @@ defineProps({
 <template lang="pug">
 .media-editor__native-tab.media-editor__text-tab
   MediaEditorLargeButton(:label="labels.add" @click="controller.addText")
-    span.tgico {{ getIconContent('add') }}
+    Icon(name="add")
     span {{ labels.add }}
   MediaEditorColorPicker(
     :label="labels.color"
@@ -24,7 +24,7 @@ defineProps({
   )
   .media-editor__toggle-group-row
     .media-editor__toggle-group(:aria-label="labels.alignment" role="group")
-      button.media-editor__toggle-button.tgico(
+      button.media-editor__toggle-button(
         v-for="alignment in ['left', 'center', 'right']"
         :key="alignment"
         type="button"
@@ -32,9 +32,10 @@ defineProps({
         :aria-pressed="state.text.alignment === alignment ? 'true' : 'false'"
         :class="{'media-editor__toggle-button--active': state.text.alignment === alignment}"
         @click="controller.setTextAlignment(alignment)"
-      ) {{ getIconContent('align_' + alignment) }}
+      )
+        Icon(:name="'align_' + alignment")
     .media-editor__toggle-group(:aria-label="labels.style" role="group")
-      button.media-editor__toggle-button.tgico(
+      button.media-editor__toggle-button(
         v-for="style in ['normal', 'outline', 'background']"
         :key="style"
         type="button"
@@ -42,7 +43,8 @@ defineProps({
         :aria-pressed="state.text.style === style ? 'true' : 'false'"
         :class="{'media-editor__toggle-button--active': state.text.style === style}"
         @click="controller.setTextStyle(style)"
-      ) {{ getIconContent(style === 'normal' ? 'fontframe' : style === 'outline' ? 'fontframe_outline' : 'fontframe_bg') }}
+      )
+        Icon(:name="style === 'normal' ? 'fontframe' : style === 'outline' ? 'fontframe_outline' : 'fontframe_bg'")
   MediaEditorRangeInput(
     :label="labels.size"
     :min="16"

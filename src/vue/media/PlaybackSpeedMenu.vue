@@ -1,6 +1,6 @@
 <script setup>
 import {nextTick, ref, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import {
   formatPlaybackSpeed,
@@ -102,5 +102,5 @@ defineExpose({focus, getElement});
     )
       span.playback-speed-menu__option-value {{ formatPlaybackSpeed(speed.value) }}
       span.playback-speed-menu__option-label {{ speed.label }}
-      span.tgico.playback-speed-menu__check(:class="{hide: speed.value !== normalizePlaybackSpeed(props.value)}") {{ getIconContent('check') }}
+      Icon.playback-speed-menu__check(name="check" :class="{hide: speed.value !== normalizePlaybackSpeed(props.value)}")
 </template>

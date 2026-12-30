@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import StackedCallAvatars from '@/vue/call/StackedCallAvatars.vue';
 
 const props = defineProps({
@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
     :aria-label="t(snapshot.muted ? 'VoipUnmute' : 'Call.Mute')"
     @click.stop="controller.toggleMute"
   )
-    span.tgico(aria-hidden="true") {{ getIconContent(snapshot.muted ? 'microphone_crossed_filled' : 'microphone_filled') }}
+    Icon(:name="snapshot.muted ? 'microphone_crossed_filled' : 'microphone_filled'")
   .topbar-call-center
     StackedCallAvatars(:middleware="middleware" :peer-ids="snapshot.avatarPeers" :size="16")
     .topbar-call-text
@@ -54,5 +54,5 @@ onBeforeUnmount(() => {
     :aria-label="t(snapshot.kind === 'rtmp' ? 'Close' : 'Call.End')"
     @click.stop="controller.end"
   )
-    span.tgico(aria-hidden="true") {{ getIconContent(snapshot.kind === 'rtmp' ? 'close' : 'endcall_filled') }}
+    Icon(:name="snapshot.kind === 'rtmp' ? 'close' : 'endcall_filled'")
 </template>

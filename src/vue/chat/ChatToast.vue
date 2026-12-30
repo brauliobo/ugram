@@ -2,7 +2,7 @@
 import {computed, onMounted, ref} from 'vue';
 import classNames from '@helpers/string/classNames';
 import {appendContent} from '@helpers/dom/appendContent';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   animation: {type: String, default: 'slide'},
@@ -20,7 +20,6 @@ const subtitleRef = ref(null);
 const rightRef = ref(null);
 
 const hasSubtitle = computed(() => Boolean(props.subtitleElement));
-const iconChar = computed(() => (props.icon ? getIconContent(props.icon) : ''));
 const rootClass = computed(() => classNames(
   'tooltip',
   'tooltip-top',
@@ -60,7 +59,7 @@ div(
   .tooltip-part.tooltip-background
   span.tooltip-part.tooltip-notch
   .tooltip-part.tooltip-text(ref="textRef")
-    span.tgico.tooltip-icon(v-if="icon" aria-hidden="true") {{ iconChar }}
+    Icon.tooltip-icon(v-if="icon" :name="icon")
     div(v-if="hasSubtitle" ref="mainRef")
     .tooltip-subtitle(v-if="hasSubtitle" ref="subtitleRef")
   .tooltip-part.tooltip-right(v-if="rightElement" ref="rightRef")

@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import I18n from '@lib/langPack';
 
 const props = defineProps({
@@ -8,7 +8,6 @@ const props = defineProps({
   model: {type: Object, required: true}
 });
 
-const backIcon = getIconContent(props.isPreview ? 'close' : 'left');
 const root = ref();
 const btnBack = ref();
 const chatInfo = ref();
@@ -64,7 +63,7 @@ defineExpose({getElements});
       :aria-label="backLabel"
       @click.stop="model.activateBack"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ backIcon }}
+      Icon.button-icon(:name="props.isPreview ? 'close' : 'left'")
     button.chat-info.chat-info-button(
       ref="chatInfo"
       type="button"

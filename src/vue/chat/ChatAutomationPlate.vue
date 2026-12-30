@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
           :aria-expanded="menuOpen"
           @click.stop="toggleMenu"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('more') }}
+          Icon(name="more")
         .btn-menu.bottom-right.active(v-if="menuOpen" data-testid="chat-automation-menu")
           button.btn-menu-item.rp-overflow(
             v-if="snapshot.manageUrl"
@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
             data-testid="chat-automation-manage"
             @click.stop="manage"
           )
-            span.btn-menu-item-icon.tgico(aria-hidden="true") {{ getIconContent('settings') }}
+            Icon.btn-menu-item-icon(name="settings")
             span.btn-menu-item-text {{ i18n.t('ChatAutomation.ManageBot') }}
           button.btn-menu-item.rp-overflow.danger(
             type="button"
@@ -111,6 +111,6 @@ onBeforeUnmount(() => {
             :disabled="snapshot.busy"
             @click.stop="remove"
           )
-            span.btn-menu-item-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+            Icon.btn-menu-item-icon(name="delete")
             span.btn-menu-item-text {{ i18n.t(removeText) }}
 </template>

@@ -1,6 +1,6 @@
 <script setup>
 import {ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   items: {type: Array, required: true},
@@ -63,5 +63,5 @@ nav.ugram-sidebar-bottom-bar(
     :aria-current="selectedId === item.id ? 'page' : undefined"
     @click="onItemClick(item, $event)"
   )
-    span.tgico.button-icon(aria-hidden="true") {{ getIconContent(item.icon) }}
+    Icon.button-icon(:name="item.icon")
 </template>

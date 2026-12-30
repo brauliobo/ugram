@@ -1,6 +1,6 @@
 <script setup>
-import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import {onBeforeUnmount, ref, shallowRef} from 'vue';
+import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
   ariaLabel: {type: String, required: true},
@@ -13,7 +13,6 @@ const sparklesHost = shallowRef();
 const unsubscribe = props.controller.subscribe(value => {
   active.value = value;
 });
-const icon = computed(() => getIconContent(active.value ? 'expand' : 'collapse'));
 
 onBeforeUnmount(unsubscribe);
 defineExpose({sparklesHost});
@@ -29,5 +28,5 @@ defineExpose({sparklesHost});
     @click="controller.toggle()"
   )
     span(ref="sparklesHost" aria-hidden="true")
-    span.tgico(aria-hidden="true") {{ icon }}
+    Icon(:name="active ? 'expand' : 'collapse'")
 </template>

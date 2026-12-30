@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import {getLangText} from '@lib/mediaPlayer/qualityText';
 
 const props = defineProps({model: {type: Object, required: true}});
@@ -33,7 +33,7 @@ template(v-if="state.active")
     :style="{'--left': `${state.x}px`, '--top': `${state.y}px`}"
   )
     .speed-drag-handler__speed-tip-arrows
-      span.tgico {{ getIconContent('arrow_prev') }}
-      span.tgico {{ getIconContent('arrow_next') }}
+      Icon(name="arrow_prev")
+      Icon(name="arrow_next")
     .speed-drag-handler__speed-tip-description {{ getLangText('PlaybackRateDragTip') }}
 </template>

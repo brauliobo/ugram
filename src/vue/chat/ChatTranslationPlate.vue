@@ -1,5 +1,5 @@
 <script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 const props = defineProps({
     model: {type: Object, required: true},
     hidden: {type: Object, required: true},
@@ -10,11 +10,6 @@ const state = ref(props.model.getState());
 const menuOpen = ref(false);
 let unsubscribe;
 const isHidden = computed(() => props.hidden.value);
-const translateIcon = getIconContent('premium_translate');
-const menuIcon = getIconContent('more');
-const languageIcon = getIconContent('premium_translate');
-const doNotTranslateIcon = getIconContent('hand');
-const hideIcon = getIconContent('crossround');
 function applyState(nextState) {
     state.value = nextState;
     props.onVisibleChange(nextState.visible);
@@ -81,7 +76,7 @@ div.pinned-container.pinned-translation(
     :aria-pressed="state.enabled"
     @click="toggleTranslation"
   )
-    span.tgico.pinned-translation-primary-button-icon(aria-hidden="true") {{ translateIcon }}
+    Icon.pinned-translation-primary-button-icon(name="premium_translate")
     | {{ state.primaryLabel }}
   button.btn-icon.more.btn-menu-toggle(
     type="button"
@@ -90,7 +85,7 @@ div.pinned-container.pinned-translation(
     :aria-expanded="menuOpen"
     @click.stop="toggleMenu"
   )
-    span.tgico(aria-hidden="true") {{ menuIcon }}
+    Icon(name="more")
   .btn-menu.bottom-left.pinned-translation-menu(
     v-if="menuOpen"
     data-testid="chat-translation-menu"
@@ -102,7 +97,7 @@ div.pinned-container.pinned-translation(
       data-testid="chat-translation-language"
       @click.stop="selectLanguage"
     )
-      span.btn-menu-item-icon.tgico(aria-hidden="true") {{ languageIcon }}
+      Icon.btn-menu-item-icon(name="premium_translate")
       span.btn-menu-item-text {{ state.translateMenuLabel }}
     button.btn-menu-item.rp-overflow(
       v-if="state.premium"
@@ -110,7 +105,7 @@ div.pinned-container.pinned-translation(
       data-testid="chat-translation-do-not-translate"
       @click.stop="addDoNotTranslate"
     )
-      span.btn-menu-item-icon.tgico(aria-hidden="true") {{ doNotTranslateIcon }}
+      Icon.btn-menu-item-icon(name="hand")
       span.btn-menu-item-text {{ state.doNotTranslateLabel }}
     hr(v-if="state.premium")
     button.btn-menu-item.rp-overflow(
@@ -118,6 +113,6 @@ div.pinned-container.pinned-translation(
       data-testid="chat-translation-hide"
       @click.stop="hide"
     )
-      span.btn-menu-item-icon.tgico(aria-hidden="true") {{ hideIcon }}
+      Icon.btn-menu-item-icon(name="crossround")
       span.btn-menu-item-text {{ state.hideLabel }}
 </template>

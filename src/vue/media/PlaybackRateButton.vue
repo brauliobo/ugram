@@ -1,6 +1,6 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {getFullScreenElement} from '@helpers/dom/fullScreen';
 import {getOverlayRoot} from '@helpers/appWindow';
@@ -134,11 +134,12 @@ button.btn-icon.btn-menu-toggle.playback-rate-button-menu(
   @click="toggle"
 )
   span.playback-speed-icon-floating
-    span.tgico.geometric-font-icon(
+    Icon.geometric-font-icon(
       v-for="(char, index) in formatPlaybackSpeed(value).split('')"
       :key="index"
+      :name="geometricFontMap[char]"
       :class="`geometric-font-icon--${char === '.' ? 'dot' : char}`"
-    ) {{ getIconContent(geometricFontMap[char]) }}
+    )
   Teleport(:to="menuTarget")
     PlaybackSpeedMenu.active(
       v-if="open"

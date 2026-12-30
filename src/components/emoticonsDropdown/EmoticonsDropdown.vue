@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
       aria-label="Search"
       :class="{hide: !snapshot.searchVisible}"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ getIconContent('search') }}
+      Icon.button-icon(name="search")
     button.btn-icon.menu-horizontal-div-item.emoji-tabs-emoji(
       type="button"
       data-tab="0"
@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
       aria-label="Emoji"
       :class="{active: snapshot.activeTabId === 0, hide: snapshot.hideEmojiTab}"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ getIconContent('smile') }}
+      Icon.button-icon(name="smile")
     button.btn-icon.menu-horizontal-div-item.emoji-tabs-stickers(
       type="button"
       data-tab="1"
@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
       aria-label="Stickers"
       :class="{active: snapshot.activeTabId === 1}"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ getIconContent('stickers_face') }}
+      Icon.button-icon(name="stickers_face")
     button.btn-icon.menu-horizontal-div-item.emoji-tabs-gifs(
       type="button"
       data-tab="2"
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
       aria-label="GIFs"
       :class="{active: snapshot.activeTabId === 2}"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ getIconContent('gifs') }}
+      Icon.button-icon(name="gifs")
     button.btn-icon.menu-horizontal-div-item.emoji-tabs-delete.justify-self-end(
       ref="deleteButton"
       type="button"
@@ -103,8 +103,8 @@ onBeforeUnmount(() => {
       aria-label="Delete"
       :class="{hide: !snapshot.deleteVisible}"
     )
-      span.tgico.button-icon(
-        aria-hidden="true"
+      Icon.button-icon(
+        name="deleteleft"
         :class="{'icon-reflect': isRtl}"
-      ) {{ getIconContent('deleteleft') }}
+      )
 </template>

@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import PopupElement from '@components/popups';
 import PopupAvatar from '@components/popups/avatar';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createManagerAccess} from '@/vue/adapters/managers';
@@ -25,7 +25,6 @@ const firstNameInvalid = ref(false);
 const avatarCanvas = ref();
 const submitting = ref(false);
 const signUpKey = ref('StartMessaging');
-const cameraIcon = getIconContent('cameraadd');
 let uploadAvatar;
 let disposed = false;
 
@@ -116,7 +115,7 @@ div(:class="[authStyles.card, authStyles.pageSignUp]" data-testid="auth-sign-up-
       @click="openAvatar"
     )
       canvas.avatar-edit-canvas(ref="avatarCanvas" aria-hidden="true")
-      span.tgico.avatar-edit-icon(aria-hidden="true") {{ cameraIcon }}
+      Icon.avatar-edit-icon(name="cameraadd")
     div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']" data-testid="auth-sign-up-title") {{ title }}
     div(:class="[mediaStyles.subtitle, 'text-center']") {{ t('Login.Register.Subtitle') }}
   form.input-wrapper(novalidate @submit.prevent="submit")

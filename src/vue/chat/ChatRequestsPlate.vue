@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 
 const props = defineProps({
@@ -16,7 +16,6 @@ const languageVersion = ref(0);
 const snapshot = ref(props.controller.getSnapshot());
 const avatarsSlot = ref();
 const primaryButton = ref();
-const closeIcon = getIconContent('close');
 
 const titleText = computed(() => {
   languageVersion.value;
@@ -69,5 +68,5 @@ button.btn-icon.pinned-container-close.pinned-requests-close(
   aria-label="Close"
   @click="onClose"
 )
-  span.tgico.button-icon(aria-hidden="true") {{ closeIcon }}
+  Icon.button-icon(name="close")
 </template>

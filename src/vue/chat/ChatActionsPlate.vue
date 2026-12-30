@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 
 const LANG_KEY_MAP = {
@@ -21,7 +21,6 @@ const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 const snapshot = ref(props.controller.getSnapshot());
 const buttonsContainer = ref();
-const closeIcon = getIconContent('close');
 
 function t(key) {
   languageVersion.value;
@@ -80,5 +79,5 @@ onBeforeUnmount(() => {
       aria-label="Close"
       @click="onClose"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ closeIcon }}
+      Icon.button-icon(name="close")
 </template>

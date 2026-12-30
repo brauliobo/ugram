@@ -1,6 +1,6 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import {getLangText} from '@lib/mediaPlayer/qualityText';
 
 const props = defineProps({
@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
     data-testid="video-quality"
     @click="toggle"
   )
-    span.tgico {{ getIconContent(state.selectedHeight === 1080 ? 'settings_clipped_corner' : 'settings') }}
+    Icon(:name="state.selectedHeight === 1080 ? 'settings_clipped_corner' : 'settings'")
     svg.quality-levels-switch-button__hd-icon(width="14" height="10" viewBox="0 0 14 10")
       rect(width="14" height="10" rx="2" fill="currentColor")
       path(fill="black" d="M2 2h1.5v2h1.5V2h1.5v6H5V5.5H3.5V8H2zm5.5 0H10a2.5 2.5 0 0 1 0 5H7.5zm1.5 1.5v3h1a1 1 0 0 0 0-3z")
@@ -121,7 +121,8 @@ onBeforeUnmount(() => {
       @keydown.enter.stop.prevent="select(option)"
       @keydown.space.stop.prevent="select(option)"
     )
-      span.tgico.btn-menu-item-icon {{ option.id === (state.selectedHeight || 'auto') ? getIconContent('check') : '' }}
+      Icon.btn-menu-item-icon(v-if="option.id === (state.selectedHeight || 'auto')" name="check")
+      span.btn-menu-item-icon(v-else aria-hidden="true")
       span.btn-menu-item-with-auxiliary-text
         span(v-text="getOptionLabel(option)")
         span.btn-menu-item-auxiliary-text(v-if="option.id !== 'auto'" v-text="option.id + 'p'")

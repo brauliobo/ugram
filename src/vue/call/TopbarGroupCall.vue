@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import StackedCallAvatars from '@/vue/call/StackedCallAvatars.vue';
 
 const props = defineProps({
@@ -31,7 +31,7 @@ onBeforeUnmount(() => {
 .pinned-container-wrapper.pinned-group-call-wrapper
   .pinned-group-call-side
     button.btn-icon.primary.disable-hover(type="button" :aria-label="t('PeerInfo.Action.VoiceChat')" @click="onJoin")
-      span.tgico(aria-hidden="true") {{ getIconContent('videochat') }}
+      Icon(name="videochat")
     .pinned-group-call-content
       .pinned-group-call-title.primary.text-bold.text-overflow-no-wrap {{ snapshot.title || t('PeerInfo.Action.VoiceChat') }}
       .pinned-group-call-subtitle.secondary.text-overflow-no-wrap {{ t('VoiceChat.Status.Members', [snapshot.participantsCount]) }}

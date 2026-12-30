@@ -1,5 +1,5 @@
 <script setup>
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import MediaEditorCropRatioIcon from '@/vue/mediaEditor/MediaEditorCropRatioIcon.vue';
 import MediaEditorLargeButton from '@/vue/mediaEditor/MediaEditorLargeButton.vue';
 
@@ -21,15 +21,15 @@ defineProps({
     :label="labels.ratios[ratio.key || 'free']"
     @click="controller.setCropRatio(ratio.key)"
   )
-    span.tgico(v-if="!ratio.key") {{ getIconContent('free_transform') }}
-    span.tgico(v-else-if="ratio.key === 'original'") {{ getIconContent('image_original') }}
+    Icon(v-if="!ratio.key" name="free_transform")
+    Icon(v-else-if="ratio.key === 'original'" name="image_original")
     MediaEditorCropRatioIcon(v-else :ratio="ratio.key")
     span {{ labels.ratios[ratio.key || 'free'] }}
   .media-editor__label {{ labels.transform }}
   MediaEditorLargeButton(:label="labels.rotate" @click="controller.rotateQuarter")
-    span.tgico {{ getIconContent('rotate') }}
+    Icon(name="rotate")
     span {{ labels.rotate }}
   MediaEditorLargeButton(:label="labels.flip" @click="controller.flipImage")
-    span.tgico {{ getIconContent('flip_image_horizontal') }}
+    Icon(name="flip_image_horizontal")
     span {{ labels.flip }}
 </template>
