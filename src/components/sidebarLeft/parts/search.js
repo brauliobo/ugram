@@ -409,6 +409,7 @@ export function initSidebarSearch(sidebar) {
   sidebar.watchChannelsTabVisibility(searchListenerSetter);
   scrollable.append(searchSuper.container);
 
+  let globalFilters;
   const resetSearch = () => {
     searchSuper.setQuery({
       peerId: ''.toPeerId(),
@@ -667,7 +668,6 @@ export function initSidebarSearch(sidebar) {
     appImManager.openUrl(trimmed);
   };
 
-  let globalFilters;
   const updateSearchQuery = ({search: value, chatType}) => {
     const globalOnlyTabs = ['channels', 'apps', 'posts'];
     const hideGlobalOnlyTabs = !!selectedCommunityId || selectedArchive;
