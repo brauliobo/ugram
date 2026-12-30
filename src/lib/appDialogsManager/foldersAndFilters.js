@@ -10,7 +10,7 @@ import appSidebarLeft from '@components/sidebarLeft';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
-import {doubleRaf, fastRafPromise} from '@helpers/schedulers';
+import {doubleRaf, fastRaf, fastRafPromise} from '@helpers/schedulers';
 import liteMode from '@helpers/liteMode';
 import Modes from '@config/modes';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
@@ -497,8 +497,16 @@ export const foldersAndFiltersMethods = {
       }
       const [, setHasFolders] = useHasFolders();
       setHasFolders(show);
-      this.changeFiltersAllChatsKey();
       this.showFiltersPromise = undefined;
+      if(!this.changeFiltersAllChatsKeyScheduled) {
+        this.changeFiltersAllChatsKeyScheduled = true;
+        fastRaf(() => {
+          this.changeFiltersAllChatsKeyScheduled = false;
+          if(this.folders?.menuScrollContainer?.firstElementChild && this.allChatsIntlElement) {
+            this.changeFiltersAllChatsKey();
+          }
+        });
+      }
     }));
   },
 

@@ -278,6 +278,8 @@ export const dialogRenderingMethods = {
           dom.lastTimeSpan.replaceChildren();
           dom.lastTimeText = '';
         }
+        dom.lastTimeTimestamp = undefined;
+        dom.lastTimeDayKey = undefined;
         delete dom.listEl.dataset.mid;
         delete dom.listEl.dataset.searchQuery;
         dom.lastMessageRenderKey = renderKey;
@@ -340,15 +342,26 @@ export const dialogRenderingMethods = {
       // * the subtitle itself was left alone
       if(lastMessage || draftMessage) {
         const date = draftMessage ? Math.max(draftMessage.date, lastMessage?.date || 0) : lastMessage.date;
-        const formattedDate = formatDateAccordingToTodayNew(new Date(date * 1000));
-        const nextTimeText = formattedDate?.textContent ?? '';
-        if(dom.lastTimeText !== nextTimeText || !dom.lastTimeSpan.childNodes.length) {
-          replaceContent(dom.lastTimeSpan, formattedDate);
-          dom.lastTimeText = nextTimeText;
+        const dayKey = Math.floor(Date.now() / 60000);
+        if(
+          dom.lastTimeTimestamp !== date ||
+          dom.lastTimeDayKey !== dayKey ||
+          !dom.lastTimeSpan.childNodes.length
+        ) {
+          const formattedDate = formatDateAccordingToTodayNew(new Date(date * 1000));
+          const nextTimeText = formattedDate?.textContent ?? '';
+          if(dom.lastTimeText !== nextTimeText || !dom.lastTimeSpan.childNodes.length) {
+            replaceContent(dom.lastTimeSpan, formattedDate);
+            dom.lastTimeText = nextTimeText;
+          }
+          dom.lastTimeTimestamp = date;
+          dom.lastTimeDayKey = dayKey;
         }
       } else if(dom.lastTimeText !== '') {
         dom.lastTimeSpan.textContent = '';
         dom.lastTimeText = '';
+        dom.lastTimeTimestamp = undefined;
+        dom.lastTimeDayKey = undefined;
       }
       dom.lastMessageRenderKey = renderKey;
       dom.lastMessageRenderParts = renderedParts;

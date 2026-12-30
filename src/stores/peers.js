@@ -1,6 +1,5 @@
-import deepEqual from '@helpers/object/deepEqual';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
-import reconcileValue from '@helpers/object/reconcileValue';
+import {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
 
 const read = (value) => typeof value === 'function' ? value() : value;
 
@@ -19,8 +18,9 @@ export function createPeersStore() {
       delete peers[peerId];
       return true;
     }
-    if(deepEqual(current, peer)) return false;
-    peers[peerId] = reconcileValue(current, peer);
+    const {changed, value: reconciled} = reconcileValueWithStatus(current, peer);
+    if(!changed) return false;
+    peers[peerId] = reconciled;
     return true;
   };
   const accessor = (select, options) => createSnapshotAccessor(source, ({value}) => select(value), options);
@@ -33,6 +33,7 @@ export function createPeersStore() {
         if(targetPeerId === undefined) return !Object.is(previous, next);
         const targetKey = '' + targetPeerId;
         if(change.peerId !== undefined) return '' + change.peerId === targetKey;
+        if(change.peerIdsSet) return change.peerIdsSet.has(targetKey);
         if(change.peerIds) return change.peerIds.includes(targetKey);
         return !Object.is(previous, next);
       }
@@ -59,7 +60,7 @@ export function createPeersStore() {
         if(applyPeer(peerId, peer)) peerIds.push(peerId);
       }
       if(!peerIds.length) return false;
-      publish({peerIds});
+      publish({peerIds, peerIdsSet: new Set(peerIds)});
       return true;
     },
     source
