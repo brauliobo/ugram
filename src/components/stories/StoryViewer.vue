@@ -81,9 +81,11 @@ onBeforeUnmount(() => {
       )
         DsIcon(name="previous" size="lg")
       article.story-viewer-card
-        .story-viewer-media-host(ref="mediaHost" :aria-busy="snapshot.loading")
-          DsStateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
-          DsStateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
+        .story-viewer-media-host(:aria-busy="snapshot.loading")
+          .story-viewer-media-slot(ref="mediaHost")
+          .story-viewer-state-overlay(v-if="snapshot.loading || snapshot.error")
+            DsStateBlock.story-viewer-state(v-if="snapshot.loading" kind="loading" :message="t('Loading')")
+            DsStateBlock.story-viewer-state(v-else-if="snapshot.error" kind="error" :message="t('Error.AnError')")
         p.story-viewer-caption(v-if="snapshot.caption") {{ snapshot.caption }}
         aside.story-viewer-viewers-panel(v-if="snapshot.viewersVisible" data-testid="story-viewer-viewers-panel" aria-live="polite")
           DsStateBlock.story-viewer-state(v-if="snapshot.viewersLoading" kind="loading" compact :message="t('Loading')")
@@ -243,6 +245,21 @@ onBeforeUnmount(() => {
   height: auto;
   max-height: calc(100vh - var(--ds-size-160));
   object-fit: contain;
+}
+
+.story-viewer-media-slot {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  place-items: center;
+}
+
+.story-viewer-state-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 
 .story-viewer-state {

@@ -50,13 +50,95 @@ export function renderSearchDownloadsList({
   if(!container) {
     return 0;
   }
-  container.replaceChildren();
   if(!Array.isArray(items) || items.length === 0) {
+    if(container.childNodes.length) {
+      container.replaceChildren();
+    }
     return 0;
   }
 
-  const fragment = document.createDocumentFragment();
-  for(const item of items) {
+  const existingRows = new Map();
+  for(const child of Array.from(container.children)) {
+    const id = child.dataset?.downloadId;
+    if(id) {
+      existingRows.set(id, child);
+    } else {
+      child.remove();
+    }
+  }
+
+  const createActionButton = ({icon, label, testId, handlerKey, row}) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-icon';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.dataset.testid = testId;
+    btn.append(Icon(icon));
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      row._downloadHandlers?.[handlerKey]?.(row._downloadItem);
+    });
+    return btn;
+  };
+
+  const syncRowActions = (row, actionsEl, item) => {
+    const isCompleted = item.status === DOWNLOAD_STATUS.COMPLETED;
+    const hasPeer = item.peerId !== undefined && item.peerId !== null;
+    const actionsKey = `${isCompleted ? 1 : 0}:${hasPeer ? 1 : 0}`;
+    if(row.dataset.actionsKey === actionsKey) {
+      return;
+    }
+    row.dataset.actionsKey = actionsKey;
+    const buttons = [];
+    if(isCompleted) {
+      buttons.push(createActionButton({
+        icon: 'eye',
+        label: 'Open',
+        testId: 'search-download-open',
+        handlerKey: 'onOpen',
+        row
+      }));
+      buttons.push(createActionButton({
+        icon: 'folder',
+        label: 'Show in folder',
+        testId: 'search-download-show-in-folder',
+        handlerKey: 'onShowInFolder',
+        row
+      }));
+    }
+    if(hasPeer) {
+      buttons.push(createActionButton({
+        icon: 'message',
+        label: 'Show in chat',
+        testId: 'search-download-show-in-chat',
+        handlerKey: 'onShowInChat',
+        row
+      }));
+    }
+    actionsEl.replaceChildren(...buttons);
+  };
+
+  const updateRow = (row, item) => {
+    row._downloadItem = item;
+    row._downloadHandlers = {onOpen, onShowInFolder, onShowInChat};
+    const nextTitle = item.displayName || item.fileName || '';
+    const nextTitleTooltip = item.filePath || nextTitle;
+    if(row._titleEl.textContent !== nextTitle) {
+      row._titleEl.textContent = nextTitle;
+    }
+    if(row._titleEl.title !== nextTitleTooltip) {
+      row._titleEl.title = nextTitleTooltip;
+    }
+    const nextSubtitle = formatDownloadStatusText(item);
+    if(row._subtitleEl.textContent !== nextSubtitle) {
+      row._subtitleEl.textContent = nextSubtitle;
+    }
+    syncRowActions(row, row._actionsEl, item);
+  };
+
+  const createRow = (item) => {
     const row = document.createElement('div');
     row.className = 'search-super-item search-downloads-item row row-grid row-with-padding hover-effect';
     row.dataset.downloadId = String(item.id);
@@ -70,93 +152,69 @@ export function renderSearchDownloadsList({
 
     const title = document.createElement('div');
     title.className = 'row-title';
-    title.textContent = item.displayName || item.fileName || '';
-    title.title = item.filePath || item.displayName || item.fileName || '';
 
     const subtitle = document.createElement('div');
     subtitle.className = 'row-subtitle';
-    subtitle.textContent = formatDownloadStatusText(item);
 
     const actions = document.createElement('div');
     actions.className = 'row-right search-downloads-item-actions';
 
-    const createActionButton = ({icon, label, testId, handler}) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-icon';
-      btn.title = label;
-      btn.setAttribute('aria-label', label);
-      btn.dataset.testid = testId;
-      btn.append(Icon(icon));
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handler?.(item);
-      });
-      return btn;
-    };
-
-    const isCompleted = item.status === DOWNLOAD_STATUS.COMPLETED;
-    const hasPeer = item.peerId !== undefined && item.peerId !== null;
-
-    if(isCompleted) {
-      actions.append(createActionButton({
-        icon: 'eye',
-        label: 'Open',
-        testId: 'search-download-open',
-        handler: onOpen
-      }));
-      actions.append(createActionButton({
-        icon: 'folder',
-        label: 'Show in folder',
-        testId: 'search-download-show-in-folder',
-        handler: onShowInFolder
-      }));
-    }
-
-    if(hasPeer) {
-      actions.append(createActionButton({
-        icon: 'message',
-        label: 'Show in chat',
-        testId: 'search-download-show-in-chat',
-        handler: onShowInChat
-      }));
-    }
+    row._titleEl = title;
+    row._subtitleEl = subtitle;
+    row._actionsEl = actions;
 
     row.addEventListener('click', () => {
-      onOpen?.(item);
+      row._downloadHandlers?.onOpen?.(row._downloadItem);
     });
     row.addEventListener('keydown', (e) => {
       if(e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        onOpen?.(item);
+        row._downloadHandlers?.onOpen?.(row._downloadItem);
       }
     });
 
     row.append(iconWrap, title, subtitle, actions);
-    fragment.append(row);
+    updateRow(row, item);
+    return row;
+  };
+
+  const nextIds = new Set();
+  let prevNode = null;
+  for(const item of items) {
+    const id = String(item.id);
+    nextIds.add(id);
+    let row = existingRows.get(id);
+    if(!row) {
+      row = createRow(item);
+    } else {
+      updateRow(row, item);
+    }
+    const expectedNext = prevNode ? prevNode.nextElementSibling : container.firstElementChild;
+    if(expectedNext !== row) {
+      if(prevNode) {
+        prevNode.after(row);
+      } else {
+        container.prepend(row);
+      }
+    }
+    prevNode = row;
   }
 
-  container.append(fragment);
+  for(const [id, row] of existingRows) {
+    if(!nextIds.has(id)) {
+      row.remove();
+    }
+  }
+
   return items.length;
 }
 
 export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
-  const checkChannelsVisiblity = async() => {
-    if(!sidebar.searchSuper) {
-      return;
-    }
-    const dialogs = await sidebar.managers.dialogsStorage.getCachedDialogs();
-    if(!sidebar.searchSuper) {
-      return;
-    }
-    let hasChannels = false;
-    for(const dialog of dialogs) {
-      hasChannels = await sidebar.managers.appPeersManager.isBroadcast(dialog.peerId);
-      if(hasChannels) {
-        break;
-      }
-    }
+  let hasChannelsKnown = false;
+  let checkTimer;
+  let checkVersion = 0;
+
+  const applyVisibility = (hasChannels) => {
     if(!sidebar.searchSuper) {
       return;
     }
@@ -164,12 +222,51 @@ export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
     const {communityId, folderId} = sidebar.searchSuper.searchContext;
     channelsTab?.menuTab?.classList.toggle('hide', !hasChannels || !!communityId || folderId === FOLDER_ID_ARCHIVE);
   };
-  checkChannelsVisiblity();
+
+  const checkChannelsVisiblity = async() => {
+    if(!sidebar.searchSuper) {
+      return;
+    }
+    const version = ++checkVersion;
+    const dialogs = await sidebar.managers.dialogsStorage.getCachedDialogs();
+    if(!sidebar.searchSuper || version !== checkVersion) {
+      return;
+    }
+    let hasChannels = false;
+    for(const dialog of dialogs) {
+      hasChannels = await sidebar.managers.appPeersManager.isBroadcast(dialog.peerId);
+      if(!sidebar.searchSuper || version !== checkVersion) {
+        return;
+      }
+      if(hasChannels) {
+        break;
+      }
+    }
+    hasChannelsKnown = hasChannels;
+    applyVisibility(hasChannels);
+  };
+
+  const scheduleCheck = (force = false) => {
+    if(!sidebar.searchSuper) {
+      return;
+    }
+    if(!force && hasChannelsKnown) {
+      applyVisibility(true);
+      return;
+    }
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => {
+      checkTimer = undefined;
+      void checkChannelsVisiblity();
+    }, 200);
+  };
+
+  void checkChannelsVisiblity();
   listenerSetter.add(rootScope)('channel_update', () => {
-    pause(200).then(() => checkChannelsVisiblity());
+    scheduleCheck(false);
   });
   listenerSetter.add(rootScope)('peer_deleted', () => {
-    checkChannelsVisiblity();
+    scheduleCheck(true);
   });
 }
 
@@ -293,6 +390,19 @@ export function initSidebarSearch(sidebar) {
       return Promise.resolve();
     }
     return origLoadType(options);
+  };
+
+  const origAfterPerforming = searchSuper.afterPerforming.bind(searchSuper);
+  searchSuper.afterPerforming = (length, mediaTab) => {
+    if(searchSuper.pendingClearTabs?.delete(mediaTab.type) && !length) {
+      mediaTab.itemsTab.replaceChildren();
+      if(mediaTab.type === 'chats') {
+        searchSuper.searchGroups.messages?.clear();
+      } else if(mediaTab.type === 'media') {
+        searchSuper.searchGroupMedia?.clear();
+      }
+    }
+    return origAfterPerforming(length, mediaTab);
   };
 
   sidebar.watchChannelsTabVisibility(searchListenerSetter);
@@ -442,7 +552,8 @@ export function initSidebarSearch(sidebar) {
     pickedElements.push(element);
   };
 
-  const helperMiddlewareHelper = sidebar.middlewareHelper.get().create();
+  let helperMiddlewareHelper = sidebar.middlewareHelper.get().create();
+  let lastSearchContextKey = '';
   const helper = document.createElement('div');
   helper.classList.add('search-helper', 'hide');
   helper.addEventListener('click', (e) => {
@@ -471,14 +582,14 @@ export function initSidebarSearch(sidebar) {
     return isCommunity(chat) ? chat : undefined;
   };
 
-  const renderEntity = (key, title) => {
+  const renderEntity = (key, title, entityMiddleware = helperMiddlewareHelper.get()) => {
     const peerId = key.isPeerId() ? key.toPeerId() : undefined;
     const community = peerId && getCommunityByPeerId(peerId);
     const isArchive = key === ARCHIVE_SEARCH_KEY;
     const rendered = AppSelectPeers.renderEntity({
       key,
       title: title ?? (isArchive ? i18n('ArchiveSearchFilter') : community?.title),
-      middleware: helperMiddlewareHelper.get(),
+      middleware: entityMiddleware,
       avatarSize: 30,
       fallbackIcon: 'calendarfilter',
       primary: true
@@ -567,7 +678,16 @@ export function initSidebarSearch(sidebar) {
       searchSuper.globalPostsSearch?.setQuery(value);
       return;
     }
-    searchSuper.cleanupHTML();
+    const trimmed = value.trim();
+    const contextKey = `${selectedPeerId}:${selectedCommunityId || ''}:${selectedArchive ? 1 : 0}:${selectedMinDate}:${selectedMaxDate}:${chatType || ''}`;
+    const shouldImmediateCleanup = !trimmed || contextKey !== lastSearchContextKey;
+    lastSearchContextKey = contextKey;
+    if(shouldImmediateCleanup) {
+      searchSuper.pendingClearTabs?.clear();
+      searchSuper.cleanupHTML();
+    } else {
+      searchSuper.pendingClearTabs = new Set(searchSuper.mediaTabs.map((tab) => tab.type));
+    }
     searchSuper.setQuery({
       peerId: selectedPeerId,
       communityId: selectedCommunityId,
@@ -578,32 +698,44 @@ export function initSidebarSearch(sidebar) {
       maxDate: selectedMaxDate
     });
     searchSuper.load(true);
-    helperMiddlewareHelper.clean();
-    onHelperLength(true);
+    if(!trimmed) {
+      helperMiddlewareHelper.clean();
+      helper.replaceChildren();
+      onHelperLength(true);
+      return;
+    }
+    const queryMiddleware = searchSuper.middleware.get();
+    const nextHelperMiddlewareHelper = sidebar.middlewareHelper.get().create();
+    const nextHelperMiddleware = nextHelperMiddlewareHelper.get();
     const promises = [];
-    if(!selectedMinDate && value.trim()) {
+    if(!selectedMinDate) {
       const dates = [];
       fillTipDates(value, dates);
-      const elements = dates.map((dateData) => renderEntity('date_' + dateData.minDate + '_' + dateData.maxDate, dateData.title));
+      const elements = dates.map((dateData) => renderEntity('date_' + dateData.minDate + '_' + dateData.maxDate, dateData.title, nextHelperMiddleware));
       promises.push(elements);
     }
-    if(!selectedPeerId && !selectedCommunityId && !selectedArchive && value.trim()) {
-      const queryMiddleware = searchSuper.middleware.get();
+    if(!selectedPeerId && !selectedCommunityId && !selectedArchive) {
       const promise = Promise.all([
         sidebar.managers.dialogsStorage.getDialogs({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
         sidebar.managers.appUsersManager.getContactsPeerIds(value, true)
       ]).then((results) => {
         if(!queryMiddleware()) {
-          return;
+          return [];
         }
         const peerIds = new Set(results[0].concat(results[1]).slice(0, 20));
-        return [...peerIds].map((peerId) => renderEntity(peerId));
+        return [...peerIds].map((peerId) => renderEntity(peerId, undefined, nextHelperMiddleware));
       });
       promises.push(promise);
     }
     Promise.all(promises).then((arrays) => {
+      if(!queryMiddleware()) {
+        nextHelperMiddlewareHelper.destroy();
+        return;
+      }
+      helperMiddlewareHelper.destroy();
+      helperMiddlewareHelper = nextHelperMiddlewareHelper;
       helper.replaceChildren();
-      appendToHelper(flatten(arrays));
+      appendToHelper(flatten(arrays).filter(Boolean));
     });
   };
 

@@ -282,6 +282,7 @@ export const typingAndStatusMethods = {
     if(!middleware()) {
       return;
     }
+    const placeholder = useWhitespace ? NBSP : '';
     const set = async() => {
       const subtitle = result && (await result.result);
       if(!middleware()) {
@@ -289,15 +290,12 @@ export const typingAndStatusMethods = {
       }
       return () => replaceContent(element, subtitle || placeholder);
     };
-    const placeholder = useWhitespace ? NBSP : '';
-    if(!result || result.cached || needClear === undefined) {
+    if(!result || result.cached || !needClear) {
       return set();
-    } else if(needClear) {
-      return () => {
-        element.textContent = placeholder;
-        return set().then((callback) => callback?.());
-      };
     }
+    return () => {
+      return set().then((callback) => callback?.());
+    };
   },
 
   setChoosingStickerTyping(cancel) {

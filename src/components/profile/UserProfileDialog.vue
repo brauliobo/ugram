@@ -27,6 +27,7 @@ const previewUrls = ref({});
 let unsubscribe;
 let unregisterEscapeHandler;
 let previewGeneration = 0;
+const resolvedPreviewKeys = new Set();
 
 const moreActions = computed(() => getUserProfileDialogMoreActions()
   .filter((item) => snapshot.value.capabilities[item.capability]));
@@ -161,37 +162,79 @@ function resolveGiftMediaTarget(gift) {
   return {isSticker: true, media: doc, sizes: doc.thumbs};
 }
 
-function setPreviewUrl(key, url, generation) {
-  if(!url || generation !== previewGeneration) return;
-  previewUrls.value = {...previewUrls.value, [key]: url};
-}
-
-function hydrateMediaPreview(key, target, generation) {
-  if(!target?.media) return;
-  const {full, stripped} = pickPreviewThumb(target.sizes);
-  if(stripped) {
-    try {
-      const strippedUrl = getPreviewURLFromThumb(target.media, stripped, target.isSticker);
-      setPreviewUrl(key, strippedUrl, generation);
-    } catch{
-      // Ignore malformed stripped thumb bytes.
-    }
-  }
-  if(full && target.media.id && typeof appDownloadManager?.downloadMediaURL === 'function') {
-    Promise.resolve(appDownloadManager.downloadMediaURL({media: target.media, thumb: full}))
-      .then((url) => setPreviewUrl(key, url, generation))
-      .catch(() => {});
-  }
-}
-
 function refreshMediaPreviews() {
   const generation = ++previewGeneration;
-  previewUrls.value = {};
+  const nextTargets = new Map();
   for(const story of snapshot.value.stories || []) {
-    hydrateMediaPreview(storyKey(story), resolveStoryMediaTarget(story), generation);
+    nextTargets.set(storyKey(story), resolveStoryMediaTarget(story));
   }
   for(const gift of snapshot.value.pinnedGifts || []) {
-    hydrateMediaPreview(giftKey(gift), resolveGiftMediaTarget(gift), generation);
+    nextTargets.set(giftKey(gift), resolveGiftMediaTarget(gift));
+  }
+
+  const current = previewUrls.value;
+  const retained = {};
+  let removedAny = false;
+  for(const key of Object.keys(current)) {
+    if(nextTargets.has(key)) {
+      retained[key] = current[key];
+    } else {
+      resolvedPreviewKeys.delete(key);
+      removedAny = true;
+    }
+  }
+  if(removedAny) {
+    previewUrls.value = retained;
+  }
+
+  const syncUpdates = {};
+  let hasSyncUpdates = false;
+  const asyncPromises = [];
+  for(const [key, target] of nextTargets) {
+    if(resolvedPreviewKeys.has(key) && retained[key]) continue;
+    if(!target?.media) continue;
+    const {full, stripped} = pickPreviewThumb(target.sizes);
+    const hasFullDownload = Boolean(full && target.media.id && typeof appDownloadManager?.downloadMediaURL === 'function');
+    if(!retained[key] && stripped) {
+      try {
+        const strippedUrl = getPreviewURLFromThumb(target.media, stripped, target.isSticker);
+        if(strippedUrl) {
+          syncUpdates[key] = strippedUrl;
+          hasSyncUpdates = true;
+          if(!hasFullDownload) resolvedPreviewKeys.add(key);
+        }
+      } catch{
+        // Ignore malformed stripped thumb bytes.
+      }
+    }
+    if(hasFullDownload) {
+      asyncPromises.push(
+        Promise.resolve(appDownloadManager.downloadMediaURL({media: target.media, thumb: full}))
+          .then((url) => (url ? [key, url] : undefined))
+          .catch(() => undefined)
+      );
+    }
+  }
+
+  if(hasSyncUpdates) {
+    previewUrls.value = {...previewUrls.value, ...syncUpdates};
+  }
+  if(asyncPromises.length) {
+    void Promise.all(asyncPromises).then((entries) => {
+      if(generation !== previewGeneration) return;
+      const resolved = {};
+      let hasResolved = false;
+      for(const entry of entries) {
+        if(entry) {
+          resolved[entry[0]] = entry[1];
+          resolvedPreviewKeys.add(entry[0]);
+          hasResolved = true;
+        }
+      }
+      if(hasResolved) {
+        previewUrls.value = {...previewUrls.value, ...resolved};
+      }
+    });
   }
 }
 

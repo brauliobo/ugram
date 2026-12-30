@@ -39,18 +39,33 @@ class SavedMusicListLoader {
     this.loading = true;
     try {
       const result = await rootScope.managers.appProfileManager.getSavedMusic(this.peerId.toUserId(), this.offset, 50);
+      if(!middleware())
+        return;
       this.offset += result.documents.length;
       this.finished = this.offset >= result.count;
       const queue = new LazyLoadQueue();
-      for(const doc of result.documents) {
-        const message = await createFakeMessage(doc, this.peerId, --this.mid);
+      const startMid = this.mid;
+      this.mid -= result.documents.length;
+      const elements = await Promise.all(result.documents.map(async(doc, idx) => {
+        const message = await createFakeMessage(doc, this.peerId, startMid - idx - 1);
+        if(!middleware())
+          return;
         appMediaPlaybackController.addMedia({message, autoload: false, clean: false, middleware});
         const element = await wrapDocument({message, middleware, fontWeight: 400, voiceAsMusic: true, lazyLoadQueue: queue, autoDownloadSize: 0, getSize: () => 320});
+        if(!middleware())
+          return;
         element.classList.add('audio-48', 'search-super-item');
         element.message = message;
-        target.append(element);
-      }
+        return element;
+      }));
       queue.clear();
+      if(!middleware())
+        return;
+      const fragment = document.createDocumentFragment();
+      for(const element of elements) {
+        if(element) fragment.append(element);
+      }
+      target.append(fragment);
       target.closest('.scrollable')?.checkForTriggers?.();
     }
     finally {
@@ -65,9 +80,9 @@ function createContent(peerId, scrollable) {
   const list = document.createElement('div');
   list.className = styles.list;
   content.append(list);
-  const middleware = getMiddleware();
+  const middlewareHelper = getMiddleware();
   const loader = new SavedMusicListLoader(peerId);
-  const load = () => loader.load(list, middleware);
+  const load = () => loader.load(list, middlewareHelper.get());
   scrollable.onScrolledBottom = load;
   createContextMenu({
     listenTo: list,
@@ -101,6 +116,7 @@ function createContent(peerId, scrollable) {
   void load();
   return {content, destroy: () => {
     scrollable.onScrolledBottom = undefined;
+    middlewareHelper.destroy();
     list.replaceChildren();
   }};
 }

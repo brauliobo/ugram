@@ -82,6 +82,17 @@ async function getTestContactBirthdays(state) {
   };
 }
 
+function areBirthdaySnapshotsEqual(prev, next) {
+  return prev.collapsed === next.collapsed &&
+    prev.contactBirthdays === next.contactBirthdays &&
+    prev.firstName === next.firstName &&
+    prev.loading === next.loading &&
+    prev.premiumPurchaseBlocked === next.premiumPurchaseBlocked &&
+    prev.promoDataLoaded === next.promoDataLoaded &&
+    prev.dismissedSuggestions === next.dismissedSuggestions &&
+    prev.pendingSuggestions === next.pendingSuggestions;
+}
+
 export function createBirthdaySuggestionsController(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
   const dismissedSuggestions = options.dismissedSuggestions || useDismissedSuggestions();
@@ -101,7 +112,7 @@ export function createBirthdaySuggestionsController(options = {}) {
     promoDataLoaded: promoDataLoaded(),
     dismissedSuggestions: dismissedSuggestions(),
     pendingSuggestions: pendingSuggestions()
-  }, {equals: () => false});
+  }, {equals: areBirthdaySnapshotsEqual});
   const cleanups = [];
   let contactBirthdaysRequest = 0;
   let midnightTimeout;
@@ -169,7 +180,6 @@ export function createBirthdaySuggestionsController(options = {}) {
     const nextMidnight = new Date(now);
     nextMidnight.setHours(24, 0, 0, 0);
     midnightTimeout = window.setTimeout(() => {
-      update({contactBirthdays: undefined, firstName: ''});
       scheduleMidnightRefresh();
       void Promise.all([
         managers.appPromoManager.getPromoData(true).catch(() => {}),

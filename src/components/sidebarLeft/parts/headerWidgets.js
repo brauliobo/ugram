@@ -83,6 +83,9 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
       emojiStatus,
       size: makeMediaSize(24, 24)
     });
+    if(!middleware()) {
+      return;
+    }
     container.classList.replace('emoji-status', 'sidebar-emoji-status-emoji');
     container.classList.add('identity-circle__content');
     statusBtnIcon.replaceChildren(container);

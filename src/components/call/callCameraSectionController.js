@@ -20,55 +20,69 @@ export function createCallCameraSectionController(controllerOptions) {
     const applyDevice = controllerOptions.applyDeviceToActiveCall || applyDeviceToActiveCall;
     const { state, settingsAdapter } = controllerOptions;
     let acquisition;
+    let pendingAcquisition;
     let disposed = false;
     let started = false;
     const syncSettings = (settings) => {
         var _a;
-        if (disposed)
+        if(disposed)
             return;
         const nextCameraId = ((_a = settings.callDevices) === null || _a === void 0 ? void 0 : _a.cameraId) || '';
-        if (state.cameraId === nextCameraId)
+        if(state.cameraId === nextCameraId)
             return;
         state.cameraId = nextCameraId;
         void startPreview();
     };
     const refreshDevices = async() => {
-        if (disposed || !(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices))
+        if(disposed || !(mediaDevices === null || mediaDevices === void 0 ? void 0 : mediaDevices.enumerateDevices))
             return;
         try {
             const devices = await mediaDevices.enumerateDevices();
-            if (!disposed)
+            if(!disposed)
                 state.devices = devices;
         }
         catch {
-            if (!disposed)
+            if(!disposed)
                 state.devices = [];
         }
     };
     const stopPreview = () => {
-        acquisition === null || acquisition === void 0 ? void 0 : acquisition.dispose();
+        pendingAcquisition?.dispose();
+        pendingAcquisition = undefined;
+        acquisition?.dispose();
         acquisition = undefined;
         state.previewStream = undefined;
     };
     const startPreview = async() => {
-        if (disposed)
+        if(disposed)
             return;
-        stopPreview();
-        state.previewError = undefined;
-        const current = acquisition = acquire({
+        pendingAcquisition?.dispose();
+        const current = pendingAcquisition = acquire({
             video: getConstraints(state.cameraId)
         });
         try {
             const stream = await current.promise;
-            if (!stream || disposed)
+            if(disposed || pendingAcquisition !== current) {
                 return;
+            }
+            pendingAcquisition = undefined;
+            if(!stream) {
+                current.dispose();
+                return;
+            }
+            const previous = acquisition;
+            acquisition = current;
             state.previewStream = stream;
             state.previewError = undefined;
-        }
-        catch (error) {
-            if (!disposed) {
-                state.previewError = error instanceof Error ? error.message : String(error);
+            if(previous && previous !== current) {
+                previous.dispose();
             }
+        }
+        catch(error) {
+            if(disposed || pendingAcquisition !== current)
+                return;
+            pendingAcquisition = undefined;
+            state.previewError = error instanceof Error ? error.message : String(error);
         }
     };
     const persistCamera = (deviceId) => {

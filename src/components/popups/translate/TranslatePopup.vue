@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {toastNew} from '@components/toast';
@@ -64,6 +64,14 @@ async function selectLanguage(value) {
 async function close() {
   props.controller.requestClose();
 }
+
+watch(() => snapshot.value.original, (value) => {
+  renderContent(originalContent.value, value);
+});
+
+watch(() => snapshot.value.translation, (value) => {
+  renderContent(translationContent.value, value);
+});
 
 onMounted(async() => {
   await nextTick();

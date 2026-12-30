@@ -21,6 +21,14 @@ function isNotificationSuggestionAvailable(settings, supported) {
   return supported && !settings.notifications?.suggested && notificationPermission() !== 'granted';
 }
 
+function arePendingSuggestionSnapshotsEqual(prev, next) {
+  return prev.kind === next.kind &&
+    prev.collapsed === next.collapsed &&
+    prev.premiumPurchaseBlocked === next.premiumPurchaseBlocked &&
+    prev.botConnectionReviews === next.botConnectionReviews &&
+    prev.pendingSuggestions === next.pendingSuggestions;
+}
+
 export function createPendingSuggestionController(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
   const stateSource = options.appStateSource || appStateSource;
@@ -45,7 +53,7 @@ export function createPendingSuggestionController(options = {}) {
     kind: undefined,
     pendingSuggestions: pendingSuggestions(),
     premiumPurchaseBlocked: false
-  }, {equals: () => false});
+  }, {equals: arePendingSuggestionSnapshotsEqual});
   const cleanups = [];
   let disposed = false;
 
@@ -69,7 +77,6 @@ export function createPendingSuggestionController(options = {}) {
     const reviews = reviewsSource.getSnapshot();
     const availability = getAvailability();
     const nextKind = availability.bot ? 'bot' : selectPendingSuggestion(availability);
-    const state = observable.getSnapshot();
     observable.setSnapshot({
       botConnectionReviews: reviews,
       collapsed: sidebarSource.getSnapshot().isSidebarCollapsed,
@@ -138,8 +145,17 @@ export function createPendingSuggestionController(options = {}) {
   }
 
   cleanups.push(sidebarSource.subscribe(update));
-  cleanups.push(stateSource.subscribe(update));
-  cleanups.push(settingsSource.subscribe(update));
+  cleanups.push(stateSource.subscribe((_snapshot, change) => {
+    if(!change || !Array.isArray(change.keys) || !change.keys.length || change.keys.includes('appConfig')) {
+      update();
+    }
+  }));
+  cleanups.push(settingsSource.subscribe((change) => {
+    const keys = change?.keys;
+    if(!Array.isArray(keys) || !keys.length || keys[0] === 'notifications') {
+      update();
+    }
+  }));
   cleanups.push(pendingSuggestions.subscribe(update));
   cleanups.push(reviewsSource.subscribe(update));
   cleanups.push(birthdaySuggestions.subscribe(update));

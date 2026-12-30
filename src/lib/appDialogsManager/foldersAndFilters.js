@@ -86,12 +86,6 @@ export const foldersAndFiltersMethods = {
       content: this.folders.container,
       onClick: selectFolderByIndex,
       onTransitionEnd: () => {
-        for(const folderId in this.xds) {
-          const numericId = +folderId;
-          if(numericId !== this.filterId && numericId !== FOLDER_ID_ARCHIVE && numericId !== FOLDER_ID_ALL) {
-            this.xds[folderId].clear();
-          }
-        }
         this.pinnedTransitionFolderId = undefined;
         this.evictFolderViews();
       },

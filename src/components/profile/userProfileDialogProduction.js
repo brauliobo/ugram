@@ -19,7 +19,7 @@ import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {openAvatarPhotoViewer, openPinnedGiftViewer} from '@components/mediaViewer/profileDetailViewerMount';
-import {matchesProfilePeerEvent} from './peerProfileController';
+import {isRelevantProfileSettingsUpdate, matchesProfilePeerEvent} from './peerProfileController';
 import {getProfilePeerName} from './profilePresentation';
 import showPeerBirthdayPopup from './profileBirthdayPopup';
 import showPeerReport from './profileReportPopup';
@@ -310,7 +310,11 @@ function subscribeToProductionProfile(peerId, refresh) {
       }
     });
   }
-  const unsubscribeSettings = appSettingsSource.subscribe(() => refresh());
+  const unsubscribeSettings = appSettingsSource.subscribe((update) => {
+    if(isRelevantProfileSettingsUpdate(update)) {
+      refresh();
+    }
+  });
   return () => {
     unsubscribeSettings?.();
     listenerSetter.removeAll();

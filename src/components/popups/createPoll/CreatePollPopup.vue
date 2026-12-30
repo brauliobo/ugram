@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
       DsSectionHeader#poll-options-heading.create-poll__section-header(:title="t('PollOptions')")
       .create-poll__option(
         v-for="(option, index) in state.pollOptions"
-        :key="index"
+        :key="option.id"
         :class="{'is-placeholder': !option.text && !option.attachment}"
       )
         button.create-poll__correct(

@@ -212,6 +212,22 @@ export function updateFilesFilterBarActive(searchSuper) {
   }
 }
 
+function setFilesFilterLoading(searchSuper, loading) {
+  const filesTab = searchSuper.mediaTabsMap?.get('files');
+  if(!filesTab?.contentTab) return;
+  const existing = filesTab.contentTab.querySelector('.search-super-filter-loading');
+  if(loading) {
+    if(!existing) {
+      const indicator = document.createElement('div');
+      indicator.className = 'search-super-filter-loading text-center content-empty no-select';
+      indicator.append(i18n('Loading'));
+      filesTab.contentTab.append(indicator);
+    }
+  } else {
+    existing?.remove();
+  }
+}
+
 export async function setFilesTypeFilter(searchSuper, filterId) {
   const nextFilter = filterId || 'all';
   searchSuper.activeFileTypeFilter = nextFilter;
@@ -219,24 +235,35 @@ export async function setFilesTypeFilter(searchSuper, filterId) {
   updateFilesFilterBarActive(searchSuper);
   let visibleCount = syncFilesFilterDOM(searchSuper);
   if(nextFilter === 'all' || visibleCount >= MIN_VISIBLE_FILTERED_FILES || searchSuper.loaded.files) {
+    setFilesFilterLoading(searchSuper, false);
     return;
   }
   const middleware = searchSuper.middleware.get();
-  for(let page = 0; page < MAX_AUTO_LOAD_PAGES; ++page) {
-    if(!middleware() || loadToken !== searchSuper.filesFilterLoadToken || searchSuper.loaded.files) {
-      break;
-    }
-    await searchSuper.load(true);
-    if(!middleware() || loadToken !== searchSuper.filesFilterLoadToken) {
-      break;
-    }
-    visibleCount = syncFilesFilterDOM(searchSuper);
-    if(visibleCount >= MIN_VISIBLE_FILTERED_FILES) {
-      break;
-    }
+  if(visibleCount === 0 && !searchSuper.loaded.files) {
+    setFilesFilterLoading(searchSuper, true);
   }
-  if(middleware() && loadToken === searchSuper.filesFilterLoadToken) {
-    syncFilesFilterDOM(searchSuper);
+  try {
+    for(let page = 0; page < MAX_AUTO_LOAD_PAGES; ++page) {
+      if(!middleware() || loadToken !== searchSuper.filesFilterLoadToken || searchSuper.loaded.files) {
+        break;
+      }
+      await searchSuper.load(true);
+      if(!middleware() || loadToken !== searchSuper.filesFilterLoadToken) {
+        break;
+      }
+      visibleCount = syncFilesFilterDOM(searchSuper);
+      if(visibleCount > 0) {
+        setFilesFilterLoading(searchSuper, false);
+      }
+      if(visibleCount >= MIN_VISIBLE_FILTERED_FILES) {
+        break;
+      }
+    }
+  } finally {
+    if(middleware() && loadToken === searchSuper.filesFilterLoadToken) {
+      setFilesFilterLoading(searchSuper, false);
+      syncFilesFilterDOM(searchSuper);
+    }
   }
 }
 
@@ -246,6 +273,7 @@ export function resetFilesTypeFilter(searchSuper) {
   updateFilesFilterBarActive(searchSuper);
   const filesTab = searchSuper.mediaTabsMap?.get('files');
   filesTab?.contentTab?.querySelector('.search-super-filter-empty')?.remove();
+  filesTab?.contentTab?.querySelector('.search-super-filter-loading')?.remove();
 }
 
 export function attachFilesFilterBar(searchSuper, filesTab) {

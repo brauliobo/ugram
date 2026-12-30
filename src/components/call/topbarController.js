@@ -34,11 +34,17 @@ async function loadPeerTitle(managers, peerId) {
   return getPeerDisplayName(peer, {includeUsername: isUser});
 }
 
+function arePeerArraysEqual(prev, next) {
+  return prev.length === next.length && prev.every((item, idx) => item === next[idx]);
+}
+
 export function createCallTopbarController(options) {
   const listeners = new ListenerSetter();
   let instanceListeners;
   let instance;
   let titleVersion = 0;
+  let avatarsVersion = 0;
+  let activeActivityName;
   let durationTimer;
   let snapshot = emptySnapshot();
   const subscribers = new Set();
@@ -46,6 +52,26 @@ export function createCallTopbarController(options) {
   const publish = (patch) => {
     snapshot = {...snapshot, ...patch};
     subscribers.forEach((subscriber) => subscriber(snapshot));
+  };
+
+  const reuseAvatarPeers = (nextPeers) => (
+    arePeerArraysEqual(snapshot.avatarPeers, nextPeers) ? snapshot.avatarPeers : nextPeers
+  );
+
+  const setUninteruptableActivity = (activity, active) => {
+    if(active) {
+      if(activeActivityName === activity) return;
+      if(activeActivityName) {
+        apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: activeActivityName, active: false});
+      }
+      activeActivityName = activity;
+      apiManagerProxy.invoke('toggleUninteruptableActivity', {activity, active: true});
+      return;
+    }
+    const target = activity || activeActivityName;
+    if(!target || activeActivityName !== target) return;
+    activeActivityName = undefined;
+    apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: target, active: false});
   };
 
   const kindOf = (value) => value instanceof GroupCallInstance ? 'group' :
@@ -63,8 +89,13 @@ export function createCallTopbarController(options) {
   };
 
   const refreshConferenceAvatars = async(value) => {
+    const version = ++avatarsVersion;
     const participants = await value.participants;
-    if(value === instance) publish({avatarPeers: Array.from(participants.keys()).filter(Boolean).slice(0, 3)});
+    if(version !== avatarsVersion || value !== instance) return;
+    const nextPeers = Array.from(participants.keys()).filter(Boolean).slice(0, 3);
+    if(!arePeerArraysEqual(snapshot.avatarPeers, nextPeers)) {
+      publish({avatarPeers: nextPeers});
+    }
   };
 
   const refresh = () => {
@@ -72,14 +103,14 @@ export function createCallTopbarController(options) {
     const state = callPlateState(kind, instance);
     if(!instance || state.closed) {
       publish({state: '', visible: false});
-      apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: instance?.constructor?.name, active: false});
+      setUninteruptableActivity(instance?.constructor?.name, false);
       return;
     }
     const patch = {kind, state: state.name, visible: true};
     if(kind === 'private') {
       const status = privateCallStatus(instance);
       Object.assign(patch, {
-        avatarPeers: [instance.interlocutorUserId.toPeerId()],
+        avatarPeers: reuseAvatarPeers([instance.interlocutorUserId.toPeerId()]),
         duration: status.duration,
         muted: instance.isMuted,
         statusArgs: undefined,
@@ -89,7 +120,7 @@ export function createCallTopbarController(options) {
     else if(kind === 'group') {
       const connecting = instance.state === GROUP_CALL_STATE.CONNECTING;
       Object.assign(patch, {
-        avatarPeers: instance.chatId ? [instance.chatId.toPeerId(true)] : snapshot.avatarPeers,
+        avatarPeers: instance.chatId ? reuseAvatarPeers([instance.chatId.toPeerId(true)]) : snapshot.avatarPeers,
         duration: '',
         muted: instance.isMuted,
         participantsCount: instance.groupCall?.participants_count || 1,
@@ -101,7 +132,7 @@ export function createCallTopbarController(options) {
     else {
       const playing = instance.state === RTMP_STATE.PLAYING;
       Object.assign(patch, {
-        avatarPeers: [instance.peerId],
+        avatarPeers: reuseAvatarPeers([instance.peerId]),
         duration: '',
         live: true,
         muted: undefined,
@@ -111,7 +142,7 @@ export function createCallTopbarController(options) {
       });
     }
     publish(patch);
-    apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: instance.constructor.name, active: true});
+    setUninteruptableActivity(instance.constructor.name, true);
   };
 
   const setInstance = (next) => {
@@ -124,7 +155,8 @@ export function createCallTopbarController(options) {
     instanceListeners = undefined;
     instance = next;
     ++titleVersion;
-    if(previous) apiManagerProxy.invoke('toggleUninteruptableActivity', {activity: previous.constructor.name, active: false});
+    ++avatarsVersion;
+    if(previous) setUninteruptableActivity(previous.constructor.name, false);
     if(!instance) {
       publish(emptySnapshot());
       return;
@@ -156,7 +188,12 @@ export function createCallTopbarController(options) {
     if(instance instanceof GroupCallInstance && String(instance.id) === String(groupCallId)) void refreshConferenceAvatars(instance);
   });
   durationTimer = window.setInterval(() => {
-    if(instance instanceof CallInstance && instance.connectionState === CALL_STATE.CONNECTED) refresh();
+    if(instance instanceof CallInstance && instance.connectionState === CALL_STATE.CONNECTED) {
+      const status = privateCallStatus(instance);
+      if(status.duration !== snapshot.duration || status.key !== snapshot.statusKey) {
+        publish({duration: status.duration, statusKey: status.key});
+      }
+    }
   }, 1000);
   setInstance(rtmpCallsController.currentCall || groupCallsController.groupCall || callsController.currentCall);
 
@@ -164,6 +201,7 @@ export function createCallTopbarController(options) {
     dispose() {
       clearInterval(durationTimer);
       ++titleVersion;
+      ++avatarsVersion;
       listeners.removeAll();
       instanceListeners?.removeAll();
       subscribers.clear();

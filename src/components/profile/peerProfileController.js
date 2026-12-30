@@ -83,6 +83,14 @@ export function matchesProfilePeerId(targetPeerId, candidatePeerId, currentPeer)
   return false;
 }
 
+const RELEVANT_PROFILE_SETTINGS_KEYS = new Set(['showPeerIds', 'timeFormat', 'ugram']);
+
+export function isRelevantProfileSettingsUpdate(update) {
+  const keys = update?.keys;
+  if(!Array.isArray(keys) || !keys.length) return true;
+  return RELEVANT_PROFILE_SETTINGS_KEYS.has(keys[0]);
+}
+
 export function matchesProfilePeerEvent(eventName, payload, {currentPeer, myId, peerId}) {
   if(eventName === 'chat_update') {
     if(getPeerIdIsUser(peerId, currentPeer) !== false) return false;
@@ -295,6 +303,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   const rootListeners = [];
   let disposed = false;
   let hasLoaded = false;
+  let inFlightRefreshVersion = 0;
   let requestVersion = 0;
   let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || apiManagerProxy.getPeer(peerId);
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
@@ -505,6 +514,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   async function refresh() {
     if(disposed) return;
     const version = ++requestVersion;
+    inFlightRefreshVersion = version;
     const showLoading = !hasLoaded;
     loadError = undefined;
     unavailable = false;
@@ -570,7 +580,13 @@ export function createPeerProfileController(options, dependencies = {}) {
       }
     }
     if(disposed || version !== requestVersion) return;
-    await loadExtras(version);
+    try {
+      await loadExtras(version);
+    } finally {
+      if(inFlightRefreshVersion === version) {
+        inFlightRefreshVersion = 0;
+      }
+    }
   }
 
   function listen(name, callback) {
@@ -608,10 +624,14 @@ export function createPeerProfileController(options, dependencies = {}) {
   const unsubscribeFullPeer = fullPeerSource?.subscribe?.((nextFullPeer) => {
     if(nextFullPeer) fullPeer = nextFullPeer;
     updateSnapshot(false);
-    void loadExtras(requestVersion);
+    if(inFlightRefreshVersion !== requestVersion) {
+      void loadExtras(requestVersion);
+    }
   });
-  const unsubscribeSettings = appSettingsSource.subscribe(() => {
-    updateSnapshot(snapshot.loading);
+  const unsubscribeSettings = appSettingsSource.subscribe((update) => {
+    if(isRelevantProfileSettingsUpdate(update)) {
+      updateSnapshot(snapshot.loading);
+    }
   });
   if(options.setCollapsedOn) options.setCollapsedOn.classList.add('profile-container');
 

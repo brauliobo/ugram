@@ -19,13 +19,18 @@ export class StarsRevenueController {
       connected: [],
       error: undefined,
       loading: true,
+      loadingAffiliates: false,
       loadingMore: false,
+      loadingStats: false,
       hasMore: true,
       stats: undefined,
       suggested: [],
       transactions: [],
       ton: !!options.ton
     };
+    this.statsVersion = 0;
+    this.transactionsVersion = 0;
+    this.affiliatesVersion = 0;
     this.transactionOffset = '';
     this.popup = createVuePopup({
       className: 'popup-stars-revenue',
@@ -59,15 +64,36 @@ export class StarsRevenueController {
   }
 
   async loadStats(ton = false) {
-    this.transactionOffset = '';
-    this.update({error: undefined, hasMore: true, loading: true, transactions: [], loadingMore: false});
+    const version = ++this.statsVersion;
+    const hasExistingStats = !!this.state.stats;
+    this.update({
+      error: undefined,
+      loading: !hasExistingStats,
+      loadingMore: false,
+      loadingStats: true
+    });
     try {
       const stats = await this.managers.appPaymentsManager.getStarsRevenueStats({peerId: this.peerId, ton, overwrite: true});
-      this.update({loading: false, stats, ton});
+      if(version !== this.statsVersion) return undefined;
+      this.transactionOffset = '';
+      ++this.transactionsVersion;
+      this.update({
+        hasMore: true,
+        loading: false,
+        loadingStats: false,
+        stats,
+        ton,
+        transactions: []
+      });
       return stats;
     }
     catch(error) {
-      this.update({error: error?.message || String(error), loading: false});
+      if(version !== this.statsVersion) return undefined;
+      this.update({
+        error: error?.message || String(error),
+        loading: false,
+        loadingStats: false
+      });
       return undefined;
     }
   }
@@ -75,40 +101,48 @@ export class StarsRevenueController {
   async loadTransactions(append = false) {
     if(this.state.loadingMore)
       return;
-    if(!append)
-      this.transactionOffset = '';
+    const version = ++this.transactionsVersion;
+    const offset = append ? this.transactionOffset : '';
+    const ton = this.state.ton;
     this.update({error: undefined, loadingMore: true});
     try {
-      const result = await this.managers.appPaymentsManager.getStarsTransactions(this.transactionOffset, true, this.state.ton);
+      const result = await this.managers.appPaymentsManager.getStarsTransactions(offset, true, ton);
+      if(version !== this.transactionsVersion) return;
       const history = result?.history || [];
       this.transactionOffset = result?.next_offset || '';
       const transactions = append ? this.state.transactions.concat(history) : history;
       this.update({hasMore: !!this.transactionOffset, loadingMore: false, transactions});
     }
     catch(error) {
+      if(version !== this.transactionsVersion) return;
       this.update({error: error?.message || String(error), loadingMore: false});
     }
   }
 
   async loadAffiliates() {
-    this.update({error: undefined, loading: true});
+    const version = ++this.affiliatesVersion;
+    this.update({error: undefined, loadingAffiliates: true});
     try {
       const [connectedResult, suggestedResult] = await Promise.all([
         this.managers.appPaymentsManager.getConnectedStarRefBots({peerId: this.peerId}),
         this.managers.appPaymentsManager.getSuggestedStarRefBots({peerId: this.peerId})
       ]);
+      if(version !== this.affiliatesVersion) return;
       const connected = await Promise.all((connectedResult?.connected_bots || []).map(async(item) => ({
         ...item,
         title: await titleForPeer(this.managers, this.peerId, item.bot_id)
       })));
+      if(version !== this.affiliatesVersion) return;
       const suggested = await Promise.all((suggestedResult?.suggested_bots || []).map(async(item) => ({
         ...item,
         title: await titleForPeer(this.managers, this.peerId, item.bot_id)
       })));
-      this.update({connected, loading: false, suggested});
+      if(version !== this.affiliatesVersion) return;
+      this.update({connected, loadingAffiliates: false, suggested});
     }
     catch(error) {
-      this.update({error: error?.message || String(error), loading: false});
+      if(version !== this.affiliatesVersion) return;
+      this.update({error: error?.message || String(error), loadingAffiliates: false});
     }
   }
 

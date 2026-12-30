@@ -14,6 +14,7 @@ import replaceContent from '@helpers/dom/replaceContent';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import {getDialog as getCachedDialog} from '@stores/dialogs';
 
 export function createChatPreviewSession({backgroundHost, chatHost, controller, options}) {
   const managers = controller.managers;
@@ -89,27 +90,36 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
     observer.observe(plateCenter, {
       attributeFilter: ['class'],
       attributes: true,
-      childList: true,
-      subtree: true
+      childList: true
     });
 
     let currentKey;
+    let refreshVersion = 0;
     const setLabel = (key) => {
       if(key === currentKey) return;
       currentKey = key;
       replaceContent(button, i18n(key));
     };
     const refresh = async() => {
+      const version = ++refreshVersion;
       try {
         const dialog = await getDialog();
-        if(!dialog || !controller.middleware()) return;
+        if(!dialog || !controller.middleware() || version !== refreshVersion) return;
         const unread = await managers.appMessagesManager.isDialogUnread(dialog);
-        if(controller.middleware()) setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
+        if(controller.middleware() && version === refreshVersion) {
+          setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
+        }
       } catch{
         // Ignore transient/deleted-peer errors while refreshing preview unread state.
       }
     };
-    setLabel('MarkAsRead');
+    const cachedDialog = !options.threadId && !options.monoforumThreadId ?
+      getCachedDialog(options.peerId) :
+      undefined;
+    if(cachedDialog) {
+      const initialUnread = !!(cachedDialog.unread_count || cachedDialog.pFlags?.unread_mark);
+      setLabel(initialUnread ? 'MarkAsRead' : 'MarkAsUnread');
+    }
     void refresh();
     listenerSetter.add(rootScope)('dialog_unread', ({peerId}) => {
       if(peerId === options.peerId) void refresh();

@@ -153,6 +153,8 @@ export function createConstructorHandlers(manager) {
     }
   };
 
+  let lastMessagesTextSize;
+
   const setSettings = () => {
     const [appSettings, setAppSettings] = useAppSettings();
     let {messagesTextSize} = appSettings;
@@ -161,11 +163,15 @@ export function createConstructorHandlers(manager) {
       void setAppSettings('ugram', 'ux', 'messagesTextSizeCalibrated', true);
       void setAppSettings('messagesTextSize', 13);
     }
-    manager.customEmojiSize = makeMediaSize(messagesTextSize + 4, messagesTextSize + 4);
-    document.documentElement.style.setProperty('--messages-text-size', messagesTextSize + 'px');
-    mediaSizes.setMessageTextSize(messagesTextSize);
     const firstTime = !manager.customEmojiSize;
-    if(!firstTime) {
+    const textSizeChanged = lastMessagesTextSize !== undefined && lastMessagesTextSize !== messagesTextSize;
+    if(firstTime || textSizeChanged) {
+      lastMessagesTextSize = messagesTextSize;
+      manager.customEmojiSize = makeMediaSize(messagesTextSize + 4, messagesTextSize + 4);
+      document.documentElement.style.setProperty('--messages-text-size', messagesTextSize + 'px');
+      mediaSizes.setMessageTextSize(messagesTextSize);
+    }
+    if(!firstTime && textSizeChanged) {
       const ellipsisElements = document.querySelectorAll('middle-ellipsis-element');
       ellipsisElements.forEach((element) => {
         element.disconnectedCallback();

@@ -40,6 +40,8 @@ const topicSearch = ref();
 const folderTabsTarget = ref();
 const legacyTabs = ref();
 let observer;
+let enhanceRafId;
+let enhanceScheduled = false;
 let unsubscribe;
 let previousMode;
 
@@ -143,11 +145,33 @@ function visibleLegacyRows() {
 }
 
 function enhanceLegacyRows() {
-  for(const row of visibleLegacyRows()) {
+  if(!legacyTabs.value) return;
+  const rows = legacyTabs.value.querySelectorAll('.selector.active .row[data-peer-id]');
+  for(const row of rows) {
     if(!row.hasAttribute('role')) row.setAttribute('role', 'option');
     if(!row.hasAttribute('tabindex')) row.tabIndex = -1;
-    row.setAttribute('aria-selected', String(!!row.querySelector('input[type="checkbox"]:checked')));
+    const selectedValue = String(!!row.querySelector('input[type="checkbox"]:checked'));
+    if(row.getAttribute('aria-selected') !== selectedValue) {
+      row.setAttribute('aria-selected', selectedValue);
+    }
   }
+}
+
+function scheduleEnhanceLegacyRows() {
+  if(enhanceScheduled) return;
+  enhanceScheduled = true;
+  if(typeof requestAnimationFrame === 'function') {
+    enhanceRafId = requestAnimationFrame(() => {
+      enhanceRafId = undefined;
+      enhanceScheduled = false;
+      enhanceLegacyRows();
+    });
+    return;
+  }
+  queueMicrotask(() => {
+    enhanceScheduled = false;
+    enhanceLegacyRows();
+  });
 }
 
 function navigationRows() {
@@ -211,7 +235,7 @@ function footerLabel() {
 onMounted(() => {
   if(!picker) {
     legacyTabs.value?.append(props.popupProps.tabsContainer);
-    observer = new MutationObserver(enhanceLegacyRows);
+    observer = new MutationObserver(scheduleEnhanceLegacyRows);
     observer.observe(legacyTabs.value, {childList: true, subtree: true});
     enhanceLegacyRows();
     props.popupProps.onMounted?.();
@@ -234,6 +258,11 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if(enhanceRafId !== undefined && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(enhanceRafId);
+    enhanceRafId = undefined;
+  }
+  enhanceScheduled = false;
   unsubscribe?.();
   observer?.disconnect();
   picker?.destroy();

@@ -40,7 +40,9 @@ function appendRow(list, boost, middleware) {
   const subtitle = document.createElement('span');
   subtitle.className = 'row-subtitle boosts-user-subtitle';
   if(peerId)
-    wrapPeerTitle({peerId}).then((element) => title.append(element));
+    wrapPeerTitle({peerId}).then((element) => {
+      if(middleware()) title.append(element);
+    });
   else
     title.textContent = boost.stars ? i18n('Stars', [boost.stars]).textContent : i18n(boost.pFlags?.unclaimed ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
   subtitle.textContent = i18n('BoostsExpiration', [boost.multiplier || 1, formatSystemDateTimestamp(boost.expires)]).textContent;
@@ -77,22 +79,29 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
 
   async loadBoosts(peerId, content) {
     const middleware = this.middlewareHelper.get();
-    content.replaceChildren();
-    const loadingSection = createSection(i18n('Boosts').textContent);
-    const statusEl = document.createElement('div');
-    statusEl.className = 'sidebar-left-section-caption';
-    statusEl.textContent = i18n('Loading').textContent;
-    loadingSection.body.append(statusEl);
-    content.append(loadingSection.container);
+    let loadingTimer;
+    let statusEl;
+    if(!content.childElementCount) {
+      loadingTimer = setTimeout(() => {
+        if(!middleware() || content.childElementCount) return;
+        const loadingSection = createSection(i18n('Boosts').textContent);
+        statusEl = document.createElement('div');
+        statusEl.className = 'sidebar-left-section-caption';
+        statusEl.textContent = i18n('Loading').textContent;
+        loadingSection.body.append(statusEl);
+        content.append(loadingSection.container);
+      }, 150);
+    }
 
     try {
       const [status, result] = await Promise.all([
         this.managers.appBoostsManager.getBoostsStatus(peerId),
         this.managers.appBoostsManager.getBoostsList({peerId, offset: '', limit: 20, gifts: false})
       ]);
+      clearTimeout(loadingTimer);
       if(!middleware()) return;
-      content.replaceChildren();
 
+      const fragment = document.createDocumentFragment();
       const overviewSection = createSection(i18n('BoostsLevel', [status.level || 0]).textContent);
       const grid = document.createElement('div');
       grid.className = 'statistics-overview';
@@ -124,7 +133,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         };
         overviewSection.body.append(linkBtn);
       }
-      content.append(overviewSection.container);
+      fragment.append(overviewSection.container);
 
       const listSection = createSection(i18n('Boosts').textContent);
       const list = document.createElement('div');
@@ -138,22 +147,51 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         list.append(empty);
       }
       listSection.body.append(list);
-      if(result.next_offset) {
+      let nextOffset = result.next_offset;
+      if(nextOffset) {
         const more = document.createElement('button');
+        more.type = 'button';
         more.className = 'btn btn-primary btn-transparent primary';
         more.textContent = i18n('BoostingShowMoreBoosts').textContent;
         more.onclick = async() => {
-          more.remove();
-          const next = await this.managers.appBoostsManager.getBoostsList({peerId, offset: result.next_offset, limit: 100, gifts: false});
-          if(!middleware()) return;
-          next.boosts.forEach((boost) => appendRow(list, boost, middleware));
+          if(more.disabled || !nextOffset) return;
+          more.disabled = true;
+          try {
+            const next = await this.managers.appBoostsManager.getBoostsList({peerId, offset: nextOffset, limit: 100, gifts: false});
+            if(!middleware()) return;
+            const nextFragment = document.createDocumentFragment();
+            (next.boosts || []).forEach((boost) => appendRow(nextFragment, boost, middleware));
+            list.append(nextFragment);
+            nextOffset = next.next_offset;
+            if(!nextOffset) {
+              more.remove();
+            } else {
+              more.disabled = false;
+            }
+          } catch{
+            if(middleware()) {
+              more.disabled = false;
+            }
+          }
         };
         listSection.body.append(more);
       }
-      content.append(listSection.container);
+      fragment.append(listSection.container);
+      content.replaceChildren(fragment);
     } catch(error) {
+      clearTimeout(loadingTimer);
       if(!middleware()) return;
-      statusEl.textContent = typeof error === 'string' ? error : error?.type || error?.message || i18n('Error.AnError').textContent;
+      const errorMessage = typeof error === 'string' ? error : error?.type || error?.message || i18n('Error.AnError').textContent;
+      if(statusEl) {
+        statusEl.textContent = errorMessage;
+      } else {
+        const errorSection = createSection(i18n('Boosts').textContent);
+        const errEl = document.createElement('div');
+        errEl.className = 'sidebar-left-section-caption';
+        errEl.textContent = errorMessage;
+        errorSection.body.append(errEl);
+        content.replaceChildren(errorSection.container);
+      }
     }
   }
 }

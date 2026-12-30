@@ -15,6 +15,9 @@ export function createStoryViewerController(options) {
   let index = Math.max(0, Math.min(options.index || 0, stories.length - 1));
   let mediaController;
   let mediaHost;
+  let mediaGeneration = 0;
+  let viewersGeneration = 0;
+  let reactionsGeneration = 0;
   let disposed = false;
   let loading = false;
   let error;
@@ -65,6 +68,7 @@ export function createStoryViewerController(options) {
   };
 
   const disposeMedia = () => {
+    ++mediaGeneration;
     mediaController?.dispose();
     mediaController = undefined;
     if(mediaHost)
@@ -72,6 +76,8 @@ export function createStoryViewerController(options) {
   };
 
   const resetViewers = () => {
+    ++viewersGeneration;
+    ++reactionsGeneration;
     viewers = [];
     viewersCount = undefined;
     viewersLoading = false;
@@ -92,7 +98,11 @@ export function createStoryViewerController(options) {
     const story = stories[index];
     if(!story || !options.peerId || (!force && viewersLoaded && viewersStoryId === story.id))
       return;
-    viewersLoading = true;
+    const generation = ++viewersGeneration;
+    const keepExisting = force && viewersLoaded && viewersStoryId === story.id;
+    if(!keepExisting) {
+      viewersLoading = true;
+    }
     viewersError = undefined;
     emit();
     try {
@@ -106,9 +116,9 @@ export function createStoryViewerController(options) {
         true,
         false
       );
-      if(disposed || stories[index]?.id !== story.id)
+      if(disposed || generation !== viewersGeneration || stories[index]?.id !== story.id)
         return;
-      viewers = await Promise.all(result.views.map(async(view) => {
+      const nextViewers = await Promise.all(result.views.map(async(view) => {
         const userId = view.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
         const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
@@ -119,16 +129,19 @@ export function createStoryViewerController(options) {
           title: getPeerDisplayName(peer, {fallback: String(userId)})
         };
       }));
+      if(disposed || generation !== viewersGeneration || stories[index]?.id !== story.id)
+        return;
+      viewers = nextViewers;
       viewersCount = result.count;
       viewersStoryId = story.id;
       viewersLoaded = true;
     }
     catch(nextError) {
-      if(!disposed)
+      if(!disposed && generation === viewersGeneration && stories[index]?.id === story.id)
         viewersError = nextError;
     }
     finally {
-      if(!disposed) {
+      if(!disposed && generation === viewersGeneration) {
         viewersLoading = false;
         emit();
       }
@@ -139,7 +152,11 @@ export function createStoryViewerController(options) {
     const story = stories[index];
     if(!story || !options.peerId || (!force && reactionsLoaded && reactionsStoryId === story.id))
       return;
-    reactionsLoading = true;
+    const generation = ++reactionsGeneration;
+    const keepExisting = force && reactionsLoaded && reactionsStoryId === story.id;
+    if(!keepExisting) {
+      reactionsLoading = true;
+    }
     reactionsError = undefined;
     emit();
     try {
@@ -151,9 +168,9 @@ export function createStoryViewerController(options) {
         '',
         false
       );
-      if(disposed || stories[index]?.id !== story.id)
+      if(disposed || generation !== reactionsGeneration || stories[index]?.id !== story.id)
         return;
-      reactions = await Promise.all((result.reactions || []).map(async(reaction) => {
+      const nextReactions = await Promise.all((result.reactions || []).map(async(reaction) => {
         const userId = reaction.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
         const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
@@ -164,16 +181,19 @@ export function createStoryViewerController(options) {
           title: getPeerDisplayName(peer, {fallback: String(userId)})
         };
       }));
+      if(disposed || generation !== reactionsGeneration || stories[index]?.id !== story.id)
+        return;
+      reactions = nextReactions;
       reactionsCount = result.count;
       reactionsStoryId = story.id;
       reactionsLoaded = true;
     }
     catch(nextError) {
-      if(!disposed)
+      if(!disposed && generation === reactionsGeneration && stories[index]?.id === story.id)
         reactionsError = nextError;
     }
     finally {
-      if(!disposed) {
+      if(!disposed && generation === reactionsGeneration) {
         reactionsLoading = false;
         emit();
       }
@@ -181,30 +201,47 @@ export function createStoryViewerController(options) {
   };
 
   const mountMedia = async() => {
-    disposeMedia();
+    const generation = ++mediaGeneration;
     const story = stories[index];
-    if(!story || !mediaHost)
+    if(!story || !mediaHost) {
+      disposeMedia();
+      loading = false;
+      error = undefined;
+      emit();
       return;
+    }
+    const storyId = story.id;
     loading = true;
     error = undefined;
     emit();
+    let nextController;
     try {
-      mediaController = createStoryMediaController({
+      nextController = createStoryMediaController({
         peerId: options.peerId,
         storyItem: story,
         forViewer: true,
         middleware: options.middleware,
         containerProps: {class: 'story-viewer-media'}
       });
-      mediaHost.append(mediaController.container);
-      await mediaController.readyPromise;
+      await nextController.readyPromise;
+      if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId || !mediaHost) {
+        nextController.dispose();
+        return;
+      }
+      const previousController = mediaController;
+      mediaController = nextController;
+      nextController = undefined;
+      mediaHost.replaceChildren(mediaController.container);
+      previousController?.dispose();
     }
     catch(nextError) {
-      if(!disposed)
-        error = nextError;
+      nextController?.dispose();
+      if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId)
+        return;
+      error = nextError;
     }
     finally {
-      if(!disposed) {
+      if(!disposed && generation === mediaGeneration) {
         loading = false;
         emit();
       }

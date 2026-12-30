@@ -390,13 +390,19 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   async loadStats({chatId, peerId, mid, storyId, isPoll, content}) {
     this.cleanupRunResources();
     const middleware = this.middlewareHelper.get();
-    content.replaceChildren();
-    const loadingSection = createSection(i18n('StatisticOverview').textContent);
-    const status = document.createElement('div');
-    status.className = 'sidebar-left-section-caption';
-    status.textContent = i18n('LoadingStats').textContent;
-    loadingSection.body.append(status);
-    content.append(loadingSection.container);
+    let loadingTimer;
+    let loadingStatus;
+    if(!content.childElementCount) {
+      loadingTimer = setTimeout(() => {
+        if(!middleware() || content.childElementCount) return;
+        const loadingSection = createSection(i18n('StatisticOverview').textContent);
+        loadingStatus = document.createElement('div');
+        loadingStatus.className = 'sidebar-left-section-caption';
+        loadingStatus.textContent = i18n('LoadingStats').textContent;
+        loadingSection.body.append(loadingStatus);
+        content.append(loadingSection.container);
+      }, 150);
+    }
 
     let timeoutId;
     try {
@@ -428,6 +434,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       });
       const result = await Promise.race([fetchPromise, timeoutPromise]);
       clearTimeout(timeoutId);
+      clearTimeout(loadingTimer);
       if(!middleware()) return;
 
       const stats = result?.stats || result || {};
@@ -437,7 +444,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       } else if(stats._ === 'stats.broadcastStats') {
         statsMode = 'broadcast';
       }
-      content.replaceChildren();
+      const nextContent = document.createDocumentFragment();
 
       const periodText = formatPeriod(stats.period);
       const overviewMetrics = buildOverviewMetrics(stats, {isPoll});
@@ -449,7 +456,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           appendOverviewMetric(overview, metric);
         }
         overviewSection.body.append(overview);
-        content.append(overviewSection.container);
+        nextContent.append(overviewSection.container);
       }
 
       const mountedCharts = new Set();
@@ -548,7 +555,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
               i18n('PollStats.NoVotes').textContent :
               errorText(graph);
             graphSection.body.append(detail);
-            content.append(graphSection.container);
+            nextContent.append(graphSection.container);
           }
           continue;
         }
@@ -559,7 +566,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         chartHost.className = 'statistics-chart';
         chartHost.dataset.graph = key;
         graphSection.body.append(chartHost);
-        content.append(graphSection.container);
+        nextContent.append(graphSection.container);
 
         if(graph._ === 'statsGraph') {
           chartHost.append(createChartPlaceholder());
@@ -576,7 +583,9 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         } else if(graph._ === 'statsGraphAsync') {
           chartHost.append(createChartPlaceholder());
           const loadThisAsyncGraph = (priority = false) => {
-            chartHost.replaceChildren(createChartPlaceholder());
+            if(!chartHost.firstElementChild || chartHost.querySelector('.statistics-chart-error')) {
+              chartHost.replaceChildren(createChartPlaceholder());
+            }
             void asyncQueue.enqueue(async() => {
               if(!middleware()) return;
               const resolved = await manager.loadAsyncGraph(graph.token, undefined, dcId);
@@ -637,7 +646,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         middleware
       });
       if(recentPostsSection) {
-        content.append(recentPostsSection);
+        nextContent.append(recentPostsSection);
       }
 
       const topPeersSections = this.renderTopPeersSections({
@@ -646,21 +655,26 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         middleware
       });
       for(const sectionEl of topPeersSections) {
-        content.append(sectionEl);
+        nextContent.append(sectionEl);
       }
 
-      if(!content.childElementCount) {
+      if(!nextContent.childElementCount) {
         const emptySection = createSection(i18n('Statistics').textContent);
         const empty = document.createElement('div');
         empty.className = 'sidebar-left-section-caption';
         empty.textContent = i18n(isPoll ? 'PollStats.NoVotes' : 'NoResult').textContent;
         emptySection.body.append(empty);
-        content.append(emptySection.container);
+        nextContent.append(emptySection.container);
       }
+      content.replaceChildren(nextContent);
     } catch(error) {
       clearTimeout(timeoutId);
+      clearTimeout(loadingTimer);
       if(!middleware()) return;
-      status.textContent = errorText(error);
+      const errorSection = createSection(i18n('StatisticOverview').textContent);
+      const errStatus = document.createElement('div');
+      errStatus.className = 'sidebar-left-section-caption';
+      errStatus.textContent = errorText(error);
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'btn-primary btn-transparent primary';
@@ -668,7 +682,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       retryBtn.onclick = () => {
         void this.loadStats({chatId, peerId, mid, storyId, isPoll, content});
       };
-      loadingSection.body.append(retryBtn);
+      errorSection.body.append(errStatus, retryBtn);
+      content.replaceChildren(errorSection.container);
     }
   }
 }

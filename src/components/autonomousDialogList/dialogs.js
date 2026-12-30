@@ -87,8 +87,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             });
         }
         this.needPlaceholderAtFirstTime = true;
-        this.listenerSetter.add(rootScope)('peer_typings', async({ peerId, typings }) => {
-            if(!this.isActive) {
+        this.listenerSetter.add(rootScope)('peer_typings', async({peerId, typings}) => {
+            if(!this.isActive || !this.sortedList.has(peerId)) {
                 return;
             }
             const [dialog, isForum] = await Promise.all([
@@ -696,22 +696,79 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return (_a = this.communityProjectionRows
             .get(peerId.toChatId())) === null || _a === void 0 ? void 0 : _a.getElement();
     }
+    async reconcileFetchedDialogs(dialogs, count) {
+        if(!this.sortedList || !Array.isArray(dialogs) || !dialogs.length) {
+            return;
+        }
+        const indexUpdates = [];
+        const addPromises = [];
+        const existingIndexById = new Map(
+            this.sortedList.getSortedItems().map((item) => [item.id, item.index])
+        );
+        for(let i = 0; i < dialogs.length; ++i) {
+            const dialog = dialogs[i];
+            if(!dialog) {
+                continue;
+            }
+            const key = this.getDialogKey(dialog);
+            const nextIndex = getDialogIndex(dialog, this.indexKey);
+            if(this.sortedList.has(key)) {
+                const indexChanged = nextIndex !== undefined && existingIndexById.get(key) !== nextIndex;
+                if(indexChanged) {
+                    indexUpdates.push([key, nextIndex]);
+                }
+                const dialogElement = this.getDialogElement(key);
+                if(dialogElement) {
+                    const nextSig = `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${dialog.pFlags?.unread_mark ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
+                    if(indexChanged || dialogElement.reconcileSig !== nextSig || !dialogElement.dom?.lastMessageRenderKey) {
+                        dialogElement.reconcileSig = nextSig;
+                        this.appDialogsManager.setLastMessageN({
+                            dialog,
+                            dialogElement,
+                            setUnread: true
+                        });
+                    }
+                }
+            } else if(this.canAddFetchedDialog(dialog)) {
+                addPromises.push(this.sortedList.add(key, undefined, dialog));
+            }
+        }
+        if(addPromises.length) {
+            await Promise.all(addPromises);
+        }
+        if(indexUpdates.length) {
+            this.sortedList.updateItems(indexUpdates);
+        }
+        if(typeof count === 'number' && count >= 0) {
+            this.sortedList.totalCount = count;
+            this.sortedList.updateTotalCount();
+        }
+        const sortedItems = this.sortedList.getSortedItems();
+        const last = sortedItems[sortedItems.length - 1];
+        this.cursorFetcher.setFetchedItemsCount(sortedItems.length);
+        this.cursorFetcher.setNeededCount(Math.max(sortedItems.length, this.guessLoadCount()));
+        if(last) {
+            this.cursorFetcher.setCursor(last.index);
+        }
+    }
     /**
      * Удалит неподходящие чаты из списка, но не добавит их(!)
      */
     async validateListForFilter() {
-        this.sortedList.getAllDialogElementsMap().forEach(async(_, key) => {
+        const keys = [...this.sortedList.getAllDialogElementsMap().keys()];
+        await Promise.all(keys.map(async(key) => {
             const dialog = await rootScope.managers.appMessagesManager.getDialogOnly(key);
-            if (!this.testDialogForFilter(dialog)) {
-                if (REAL_FOLDERS.has(this.filterId) &&
-                    this.getCollapsedCommunityId(dialog.peerId)) {
-                    this.sortedList.delete(dialog.peerId, false);
-                }
-                else {
+            if(!dialog || !this.testDialogForFilter(dialog)) {
+                if(REAL_FOLDERS.has(this.filterId) &&
+                    this.getCollapsedCommunityId(dialog ? dialog.peerId : key)) {
+                    this.sortedList.delete(dialog ? dialog.peerId : key, false);
+                } else if(dialog) {
                     this.deleteDialog(dialog);
+                } else {
+                    this.deleteDialogByKey(key);
                 }
             }
-        });
+        }));
     }
     updateDialog(dialog) {
         const collapsedCommunityId = this.getCollapsedCommunityId(dialog.peerId);

@@ -331,7 +331,7 @@ onBeforeUnmount(() => {
       )
         h3.date-picker-month-label {{ formatDate(month.date, {month: 'long', year: 'numeric'}) }}
         .date-picker-weekdays(role="row")
-          .date-picker-weekday(v-for="weekday in weekdays" :key="weekday" role="columnheader") {{ weekday }}
+          .date-picker-weekday(v-for="(weekday, dayIndex) in weekdays" :key="dayIndex" role="columnheader") {{ weekday }}
         .date-picker-month-grid(role="grid")
           template(v-for="(day, index) in month.days" :key="day?.key || `${month.key}-${index}`")
             .date-picker-spacer(v-if="!day")

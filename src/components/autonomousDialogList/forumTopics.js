@@ -20,6 +20,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
         super(args);
         this.peerId = peerId;
+        this.queryGeneration = 0;
         this.skipMigrated = !!CAN_HIDE_TOPIC;
         this.placeholderOptions = {
             avatarSize: 0,
@@ -110,11 +111,39 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
     }
     setQuery(query) {
         query = normalizeForumTopicSearchQuery(query);
-        if (this.query === query) {
+        if(this.query === query) {
             return;
         }
         this.query = query;
-        return this.fullReset();
+        const generation = ++this.queryGeneration;
+        this.reset();
+        const limit = this.guessLoadCount();
+        return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(undefined, limit))
+            .then(async(result) => {
+                if(generation !== this.queryGeneration || !this.sortedList) {
+                    return;
+                }
+                const topics = result?.dialogs || [];
+                const nextKeys = new Set(topics.map((topic) => this.getDialogKey(topic)));
+                for(const existingKey of [...this.sortedList.getAllDialogElementsMap().keys()]) {
+                    if(!nextKeys.has(existingKey)) {
+                        this.sortedList.delete(existingKey, false);
+                    }
+                }
+                this.cursorFetcher.reset();
+                if(topics.length) {
+                    await this.reconcileFetchedDialogs(topics, result.count);
+                } else {
+                    this.sortedList.totalCount = result?.count || 0;
+                    this.sortedList.updateTotalCount();
+                }
+                if(generation !== this.queryGeneration) {
+                    return;
+                }
+                this.loadedDialogsAtLeastOnce = true;
+                this.hasReachedTheEnd = !!result?.isEnd;
+                this.placeholder?.detach(this.sortedList.itemsLength());
+            });
     }
     canUpdateDialog(dialog) {
         if (dialog.pFlags.hidden)

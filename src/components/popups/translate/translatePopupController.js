@@ -19,6 +19,7 @@ export function createTranslatePopupModel(options, managers) {
   let language = options.language || peerTranslation?.language() || i18n.getSnapshot().normalizedLanguageCode;
   let translation;
   let loading = false;
+  let translateVersion = 0;
   let error;
   let disposed = false;
   const unsubscribePeer = peerTranslation?.subscribe(() => {
@@ -47,18 +48,24 @@ export function createTranslatePopupModel(options, managers) {
   }
 
   async function translate() {
-    if(disposed || loading) return;
+    if(disposed) return;
+    const version = ++translateVersion;
     loading = true;
     error = undefined;
     emit();
     try {
-      translation = await managers.appTranslationsManager.translateText({...source, lang: language});
+      const nextTranslation = await managers.appTranslationsManager.translateText({...source, lang: language});
+      if(disposed || version !== translateVersion) return;
+      translation = nextTranslation;
     } catch(reason) {
+      if(disposed || version !== translateVersion) return;
       error = reason;
       translation = undefined;
     } finally {
-      loading = false;
-      emit();
+      if(!disposed && version === translateVersion) {
+        loading = false;
+        emit();
+      }
     }
   }
 
@@ -87,6 +94,7 @@ export function createTranslatePopupModel(options, managers) {
     dispose() {
       if(disposed) return;
       disposed = true;
+      ++translateVersion;
       unsubscribePeer?.();
       unsubscribeI18n?.();
       listeners.clear();

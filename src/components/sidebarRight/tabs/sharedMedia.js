@@ -167,8 +167,7 @@ export default function initSharedMedia(tab) {
       toggleEditBtn(true),
       changeTitleKey(),
       (() => {
-        activeProfileMount?.dispose();
-        activeProfileMount = undefined;
+        let nextProfileMount;
         if(!tab.noProfile) {
           const openEditContact = () => {
             openEditContactModal({peerId: tab.peerId});
@@ -187,7 +186,7 @@ export default function initSharedMedia(tab) {
             }
             tab.searchSuper.scrollToStart();
           };
-          const profileMount = createPeerProfileMount({
+          nextProfileMount = createPeerProfileMount({
             actions: {
               addContact: openEditContact,
               addMembers: () => addChatUsers({peerId: tab.peerId, slider: tab.slider}),
@@ -272,18 +271,25 @@ export default function initSharedMedia(tab) {
               tab.searchSuper.setPinnedGifts(gifts);
             }
           });
-          activeProfileMount = profileMount;
-          tab.scrollable.append(profileMount.element);
         }
-        // * keep same layout
-        if(tab.noProfile) {
-          tab.container.classList.add('profile-container');
-          const content = document.createElement('div');
-          content.classList.add('profile-content');
-          tab.searchSuper.container.replaceWith(content);
-          content.append(tab.searchSuper.container);
-        }
-        return () => {};
+        return () => {
+          if(activeProfileMount && activeProfileMount !== nextProfileMount) {
+            activeProfileMount.dispose();
+          }
+          activeProfileMount = nextProfileMount;
+          if(nextProfileMount) {
+            tab.scrollable.append(nextProfileMount.element);
+          } else if(tab.noProfile) {
+            // * keep same layout
+            tab.container.classList.add('profile-container');
+            if(!tab.searchSuper.container.parentElement?.classList.contains('profile-content')) {
+              const content = document.createElement('div');
+              content.classList.add('profile-content');
+              tab.searchSuper.container.replaceWith(content);
+              content.append(tab.searchSuper.container);
+            }
+          }
+        };
       })()
     ]);
     return () => {
@@ -347,6 +353,9 @@ export default function initSharedMedia(tab) {
 
   const renderNewMessage = async(message) => {
     const {peerId} = message;
+    if(tab.peerId !== peerId && !historiesStorage[peerId]) {
+      return;
+    }
     const isForum = await tab.managers.appPeersManager.isForum(peerId);
     const threadId = getMessageThreadId(message, {isForum});
     if(tab.peerId === peerId && tab.threadId === threadId) {
@@ -648,7 +657,12 @@ export default function initSharedMedia(tab) {
     return index;
   };
 
+  let lastIsSharedMedia;
   const setIsSharedMedia = (isSharedMedia) => {
+    if(lastIsSharedMedia === isSharedMedia) {
+      return;
+    }
+    lastIsSharedMedia = isSharedMedia;
     animatedCloseIcon.classList.toggle('state-back', tab.isFirst || isSharedMedia);
     tab.searchSuper.container.classList.toggle('is-full-viewport', isSharedMedia);
     tab.header.classList.toggle('hide-border', isSharedMedia);
@@ -682,6 +696,7 @@ export default function initSharedMedia(tab) {
         element: tab.scrollable.container.querySelector('.profile-content'),
         position: 'start'
       });
+      lastIsSharedMedia = false;
       transition(TitleIndex.Profile);
       if(!tab.isFirst) {
         animatedCloseIcon.classList.remove('state-back');
@@ -798,7 +813,9 @@ export default function initSharedMedia(tab) {
         mediaFilters.videos = true;
         mediaFilterCheckboxFields.photos.checked = true;
         mediaFilterCheckboxFields.videos.checked = true;
-        mediaSubtitle.replaceChildren(i18n('Loading'));
+        if(!mediaSubtitle.childNodes.length) {
+          mediaSubtitle.replaceChildren(i18n('Loading'));
+        }
         return;
       }
       activeProfileMount?.controller?.setSharedMediaCounters({

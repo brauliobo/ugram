@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
         .popup-report-ad-tab-options(v-if="!isComment")
           button.row.row-clickable.hover-effect.popup-report-ad-option-row(
             v-for="(option, index) in (currentSection.result.options || [])"
-            :key="index"
+            :key="`${currentSection.result.title || ''}:${option.text || ''}:${option.option ? Array.from(option.option).join(',') : index}`"
             type="button"
             :disabled="loadingOption"
             :data-testid="`report-ad-option-${index}`"

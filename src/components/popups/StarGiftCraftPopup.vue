@@ -61,7 +61,7 @@ DsPopupLayout.craft-popup(
     p.craft-hint(v-if="!gifts.length") {{ t('StarGiftCraftNoGifts') }}
     StandardCheckbox.craft-item(
       v-for="(gift, index) in gifts"
-      :key="gift.input?.msg_id || index"
+      :key="gift.input?.msg_id ?? gift.raw?.id ?? gift.raw?.slug ?? index"
       :checked="isSelected(index)"
       :label="gift.raw?.title || gift.raw?.slug || t('StarGiftTitle')"
       @change="props.popupProps.onToggle(index)"

@@ -10,8 +10,10 @@ export const DEFAULT_CREATE_POLL_LIMITS = Object.freeze({
   maxQuestionLength: 255
 });
 
+let nextPollOptionId = 1;
+
 function emptyOption() {
-  return {text: '', entities: []};
+  return {id: nextPollOptionId++, text: '', entities: []};
 }
 
 export function createInitialPollState() {
@@ -85,7 +87,7 @@ export function getFinalPayload(state, isBroadcast = false) {
   if(!cloned.limitByCountry) cloned.countriesIso2 = [];
   if(cloned.hasCorrectAnswer || !cloned.showWhoVoted) cloned.allowAddingOptions = false;
   if(!cloned.durationLimited) cloned.timeLimit = undefined;
-  cloned.pollOptions = submittedOptions(cloned).map(({attachment, ...option}) => ({
+  cloned.pollOptions = submittedOptions(cloned).map(({attachment, id: _id, ...option}) => ({
     ...option,
     attachment: finalizeAttachment(attachment)
   }));
@@ -104,6 +106,9 @@ export function hasMeaningfulChanges(state) {
 export class CreatePollModel {
   constructor(options = {}) {
     this.state = options.state || createInitialPollState();
+    for(const option of this.state.pollOptions || []) {
+      option.id ??= nextPollOptionId++;
+    }
     this.limits = {...DEFAULT_CREATE_POLL_LIMITS, ...options.limits};
     this.isBroadcast = !!options.isBroadcast;
     this.supportedMediaTypes = [...(options.supportedMediaTypes || [])];

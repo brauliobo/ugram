@@ -528,6 +528,14 @@ export class AppDialogsManager {
       });
       this.syncFolderContainersOrder();
     });
+    rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
+      if(key && settings) {
+        this.notifyPeerTypeSettings = {
+          ...(this.notifyPeerTypeSettings || {}),
+          [key]: settings
+        };
+      }
+    });
   }
 
   getTextColor(active) {
@@ -616,14 +624,6 @@ export class AppDialogsManager {
     this.managers.appNotificationsManager.getNotifyPeerTypeSettings().then((settings) => {
       this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
     }, noop);
-    rootScope.addEventListener('notify_peer_type_settings', ({key, settings} = {}) => {
-      if(key && settings) {
-        this.notifyPeerTypeSettings = {
-          ...(this.notifyPeerTypeSettings || {}),
-          [key]: settings
-        };
-      }
-    });
     this.managers.appMessagesManager.fillConversations();
     if(!this.suggestionContainer) {
       this.suggestionContainer = document.createElement('div');

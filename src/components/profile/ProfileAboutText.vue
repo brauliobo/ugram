@@ -34,8 +34,19 @@ function renderAbout() {
   host.replaceChildren(fragment);
 }
 
+function getAboutWatchSignature() {
+  const peer = props.peer;
+  const isChat = peer?._ === 'chat';
+  const isChannel = peer?._ === 'channel';
+  const isBroadcast = isChannel && Boolean(peer?.pFlags?.broadcast);
+  const isAnyGroup = isChat || (isChannel && Boolean(peer?.pFlags?.megagroup));
+  const isBot = peer?._ === 'user' && Boolean(peer?.pFlags?.bot);
+  const isPremium = peer?._ === 'user' && Boolean(peer?.pFlags?.premium);
+  return `${String(props.text || '')}\0${peer?._ || ''}:${peer?.id ?? ''}:${isBroadcast ? 1 : 0}:${isAnyGroup ? 1 : 0}:${isBot ? 1 : 0}:${isPremium ? 1 : 0}`;
+}
+
 onMounted(renderAbout);
-watch(() => [props.text, props.peer], renderAbout);
+watch(getAboutWatchSignature, renderAbout);
 </script>
 
 <template lang="pug">

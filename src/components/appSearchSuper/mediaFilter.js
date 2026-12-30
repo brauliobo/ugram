@@ -337,6 +337,7 @@ export function setPinnedGifts(searchSuper, gifts) {
   if(!menuTabName) {
     return;
   }
+  const middleware = searchSuper.middleware.get();
   menuTabName.classList.add('search-super-pinned-gifts-wrap');
   Promise.all(gifts.slice(0, 3).map(async(gift) => {
     const div = document.createElement('div');
@@ -344,12 +345,15 @@ export function setPinnedGifts(searchSuper, gifts) {
       div,
       static: true,
       doc: gift.sticker,
-      middleware: searchSuper.middleware.get(),
+      middleware,
       width: 18,
       height: 18
     }).then(({render}) => render);
     return div;
   })).then((giftElements) => {
+    if(!middleware()) {
+      return;
+    }
     let wrap = menuTabName.querySelector('.search-super-pinned-gifts');
     if(giftElements.length === 0) {
       wrap?.remove();

@@ -31,30 +31,64 @@ export function createGlobalPostsSearchController(options = {}) {
   const premium = options.premium || usePremium();
   const renderResults = options.renderResults;
   const bindResultList = options.bindResultList;
-  const middlewareHelper = getMiddleware();
+  let resultsMiddlewareHelper = getMiddleware();
   const observable = createObservableSnapshot(createInitialState(options.query || '', premium()));
   let requestVersion = 0;
   let lastMessage;
   let nextRate = 0;
   let resultHost;
+  let syncedResults;
+  let resetInterval;
   let disposed = false;
 
   const update = (next) => observable.setSnapshot({...observable.getSnapshot(), ...next});
+  const stopResetInterval = () => {
+    if(resetInterval !== undefined) {
+      window.clearInterval(resetInterval);
+      resetInterval = undefined;
+    }
+  };
   const updateResetLabel = () => {
     const flood = observable.getSnapshot().flood;
     const seconds = flood?.wait_till ? flood.wait_till - tsNow(true) : 0;
+    if(seconds <= 0) {
+      stopResetInterval();
+    }
     const duration = seconds > 0 ? wrapLeftDuration(seconds) : '';
     const label = typeof duration === 'string' ? duration : duration.textContent || '';
-    update({remainingUntilReset: label});
+    if(label !== observable.getSnapshot().remainingUntilReset) {
+      update({remainingUntilReset: label});
+    }
   };
-  const resetInterval = window.setInterval(updateResetLabel, 1000);
-  const syncResults = () => {
-    if(resultHost) resultHost.replaceChildren(...observable.getSnapshot().results);
+  const syncResetInterval = () => {
+    const flood = observable.getSnapshot().flood;
+    if(flood?.wait_till && flood.wait_till > tsNow(true)) {
+      if(resetInterval === undefined) {
+        resetInterval = window.setInterval(updateResetLabel, 1000);
+      }
+    } else {
+      stopResetInterval();
+    }
+  };
+  const syncResults = (appendedDoms) => {
+    if(!resultHost) return;
+    const currentResults = observable.getSnapshot().results;
+    if(appendedDoms && syncedResults && currentResults.length === syncedResults.length + appendedDoms.length) {
+      if(appendedDoms.length) {
+        resultHost.append(...appendedDoms);
+      }
+      syncedResults = currentResults;
+      return;
+    }
+    if(syncedResults === currentResults) return;
+    resultHost.replaceChildren(...currentResults);
+    syncedResults = currentResults;
   };
 
   function resetQueryState(query) {
     ++requestVersion;
-    middlewareHelper.clean();
+    stopResetInterval();
+    resultsMiddlewareHelper.clean();
     lastMessage = undefined;
     nextRate = 0;
     update({
@@ -76,25 +110,21 @@ export function createGlobalPostsSearchController(options = {}) {
     if(disposed || !state.query || (state.loading && !refetch) || (!state.hasMore && !refetch)) {
       return;
     }
-    if(refetch) {
-      middlewareHelper.clean();
-      lastMessage = undefined;
-      nextRate = 0;
-      update({error: false, hasMore: true, placeholder: true, results: []});
-      syncResults();
-    }
 
     const version = requestVersion;
     const query = state.query;
-    const previousOffset = lastMessage ? `${lastMessage.peerId}:${lastMessage.mid}:${nextRate}` : '';
-    update({loading: true});
+    const offsetId = refetch ? 0 : (lastMessage?.mid || 0);
+    const offsetPeerId = refetch ? NULL_PEER_ID : (lastMessage?.peerId || NULL_PEER_ID);
+    const requestNextRate = refetch ? 0 : nextRate;
+    const previousOffset = !refetch && lastMessage ? `${lastMessage.peerId}:${lastMessage.mid}:${nextRate}` : '';
+    update({error: false, hasMore: refetch ? true : state.hasMore, loading: true});
     try {
       const response = await managers.appMessagesManager.getHistory({
         peerId: NULL_PEER_ID,
         inputFilter: {_: 'inputMessagesFilterEmpty'},
-        offsetId: lastMessage?.mid || 0,
-        offsetPeerId: lastMessage?.peerId || NULL_PEER_ID,
-        nextRate,
+        offsetId,
+        offsetPeerId,
+        nextRate: requestNextRate,
         limit: PAGE_SIZE,
         isPublicPosts: true,
         query,
@@ -117,29 +147,56 @@ export function createGlobalPostsSearchController(options = {}) {
       const responseRate = response.nextRate || 0;
       const nextOffset = nextMessage ? `${nextMessage.peerId}:${nextMessage.mid}:${responseRate}` : '';
       const hasProgress = !!messages.length && nextOffset !== previousOffset;
+      const nextMiddlewareHelper = refetch ? getMiddleware() : undefined;
       const doms = hasProgress ? await renderResults({
         messages,
         query,
-        middleware: middlewareHelper.get()
+        middleware: (nextMiddlewareHelper || resultsMiddlewareHelper).get()
       }) : [];
-      if(disposed || version !== requestVersion) return;
+      if(disposed || version !== requestVersion) {
+        nextMiddlewareHelper?.destroy();
+        return;
+      }
 
-      lastMessage = hasProgress ? nextMessage : lastMessage;
-      nextRate = hasProgress ? responseRate : nextRate;
-      update({
-        error: false,
-        flood: response.flood || observable.getSnapshot().flood,
-        hasMore: hasProgress && messages.length >= PAGE_SIZE,
-        loading: false,
-        placeholder: false,
-        results: [...observable.getSnapshot().results, ...doms]
-      });
-      syncResults();
+      if(refetch) {
+        resultsMiddlewareHelper.destroy();
+        resultsMiddlewareHelper = nextMiddlewareHelper;
+        lastMessage = hasProgress ? nextMessage : undefined;
+        nextRate = hasProgress ? responseRate : 0;
+        update({
+          error: false,
+          flood: response.flood || observable.getSnapshot().flood,
+          hasMore: hasProgress && messages.length >= PAGE_SIZE,
+          loading: false,
+          placeholder: false,
+          results: doms
+        });
+        syncResults();
+      } else {
+        lastMessage = hasProgress ? nextMessage : lastMessage;
+        nextRate = hasProgress ? responseRate : nextRate;
+        update({
+          error: false,
+          flood: response.flood || observable.getSnapshot().flood,
+          hasMore: hasProgress && messages.length >= PAGE_SIZE,
+          loading: false,
+          placeholder: false,
+          results: [...observable.getSnapshot().results, ...doms]
+        });
+        syncResults(doms);
+      }
+      updateResetLabel();
+      syncResetInterval();
     }
     catch(error) {
       if(disposed || version !== requestVersion) return;
       const match = (error.type || '').match(/^FLOOD_WAIT_(\d+)_OR_STARS_(\d+)$/);
       if(match) {
+        if(refetch) {
+          resultsMiddlewareHelper.clean();
+          lastMessage = undefined;
+          nextRate = 0;
+        }
         update({
           flood: {
             _: 'searchPostsFlood',
@@ -149,12 +206,26 @@ export function createGlobalPostsSearchController(options = {}) {
             wait_till: tsNow(true) + Number(match[1]),
             stars_amount: Number(match[2])
           },
-          loading: false
+          loading: false,
+          ...(refetch ? {placeholder: true, results: []} : {})
         });
+        if(refetch) syncResults();
         updateResetLabel();
+        syncResetInterval();
         return;
       }
-      update({error: true, loading: false, placeholder: false});
+      if(refetch) {
+        resultsMiddlewareHelper.clean();
+        lastMessage = undefined;
+        nextRate = 0;
+      }
+      update({
+        error: true,
+        loading: false,
+        placeholder: false,
+        ...(refetch ? {results: []} : {})
+      });
+      if(refetch) syncResults();
     }
   }
 
@@ -164,15 +235,28 @@ export function createGlobalPostsSearchController(options = {}) {
     try {
       const flood = await managers.appMessagesManager.checkSearchPostsFlood(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
-      update({canShowButtonAfterEmpty: true, flood, loading: false});
-      updateResetLabel();
       if(flood.pFlags.query_is_free) {
+        update({canShowButtonAfterEmpty: true, flood});
+        updateResetLabel();
+        syncResetInterval();
         await loadMore(true);
+        return;
       }
+      resultsMiddlewareHelper.clean();
+      lastMessage = undefined;
+      nextRate = 0;
+      update({canShowButtonAfterEmpty: true, flood, loading: false, placeholder: true, results: []});
+      syncResults();
+      updateResetLabel();
+      syncResetInterval();
     }
     catch(error) {
       if(!disposed && version === requestVersion) {
-        update({error: true, loading: false, placeholder: false});
+        resultsMiddlewareHelper.clean();
+        lastMessage = undefined;
+        nextRate = 0;
+        update({error: true, loading: false, placeholder: false, results: []});
+        syncResults();
       }
     }
   }
@@ -189,10 +273,13 @@ export function createGlobalPostsSearchController(options = {}) {
   return {
     attachResultHost(host) {
       if(resultHost === host) {
-        syncResults();
+        if(syncedResults !== observable.getSnapshot().results) {
+          syncResults();
+        }
         return;
       }
       resultHost = host;
+      syncedResults = undefined;
       bindResultList(host);
       syncResults();
     },
@@ -201,10 +288,11 @@ export function createGlobalPostsSearchController(options = {}) {
       disposed = true;
       ++requestVersion;
       applyQuery.clearTimeout();
-      window.clearInterval(resetInterval);
+      stopResetInterval();
       unsubscribePremium();
-      middlewareHelper.destroy();
+      resultsMiddlewareHelper.destroy();
       resultHost = undefined;
+      syncedResults = undefined;
     },
     getSnapshot: observable.getSnapshot,
     loadMore,
@@ -214,8 +302,18 @@ export function createGlobalPostsSearchController(options = {}) {
     setQuery(query) {
       const normalized = query.trim();
       applyQuery.clearTimeout();
-      resetQueryState(normalized);
-      if(normalized) void applyQuery(normalized);
+      if(!normalized) {
+        resetQueryState('');
+        return;
+      }
+      ++requestVersion;
+      update({
+        canShowButtonAfterEmpty: false,
+        error: false,
+        hasMore: true,
+        query: normalized
+      });
+      void applyQuery(normalized);
     },
     subscribe: observable.subscribe
   };

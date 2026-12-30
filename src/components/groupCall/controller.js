@@ -73,7 +73,29 @@ export function createGroupCallController(options) {
 
   async function loadParticipants() {
     const current = await instance.participants;
-    await Promise.all([...current.values()].map(updateParticipant));
+    if(disposed) return;
+    const pendingTitles = [];
+    for(const participant of current.values()) {
+      const peerId = getPeerId(participant.peer);
+      if(participant.pFlags.left) {
+        participants.delete(peerId);
+        continue;
+      }
+      const row = projectParticipant(participant, participants.get(peerId));
+      participants.set(peerId, row);
+      if(!row.title && !row.self) {
+        pendingTitles.push({peerId, row});
+      }
+    }
+    sync();
+    if(!pendingTitles.length) return;
+    await Promise.all(pendingTitles.map(async({peerId, row}) => {
+      const title = await titleForPeer(peerId);
+      if(!disposed && participants.get(peerId) === row) {
+        row.title = title;
+      }
+    }));
+    if(!disposed) sync();
   }
 
   async function loadTitle() {

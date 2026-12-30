@@ -37,6 +37,14 @@ export function formatAuthorizationOrigin(authorization) {
   return [authorization.device, authorization.location].filter(Boolean).join(', ');
 }
 
+function areAuthorizationSnapshotsEqual(prev, next) {
+  return prev.authorization === next.authorization &&
+    prev.authorizations === next.authorizations &&
+    prev.collapsed === next.collapsed &&
+    prev.processing === next.processing &&
+    prev.total === next.total;
+}
+
 export function createNewAuthorizationController(options = {}) {
   const authorizationsSource = options.authorizationsSource || unconfirmedAuthorizationsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
@@ -51,7 +59,7 @@ export function createNewAuthorizationController(options = {}) {
     collapsed: !!sidebarSource.getSnapshot().isSidebarCollapsed,
     processing: false,
     total: initialAuthorizations.length
-  }, {equals: () => false});
+  }, {equals: areAuthorizationSnapshotsEqual});
   const cleanups = [
     authorizationsSource.subscribe(update),
     sidebarSource.subscribe(update)

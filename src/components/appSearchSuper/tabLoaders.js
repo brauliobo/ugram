@@ -305,17 +305,31 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             if(!listMiddleware()) {
               return;
             }
+            const participantsList = chatFull?.participants?.participants || [];
             const processedPeerIds = new Set();
-            for(const participant of chatFull.participants.participants) {
+            const toRender = [];
+            for(const participant of participantsList) {
               const peerId = participant.user_id.toPeerId(false);
               processedPeerIds.add(peerId);
-              renderParticipant(participant);
+              const existing = membersParticipantMap.get(peerId);
+              if(
+                !existing ||
+                existing._ !== participant._ ||
+                existing.date !== participant.date ||
+                getParticipantRank(existing) !== getParticipantRank(participant)
+              ) {
+                toRender.push(participant);
+              }
             }
             membersParticipantMap.forEach((participant, peerId) => {
               if(!processedPeerIds.has(peerId)) {
                 deleteByPeerId(peerId);
               }
             });
+            if(toRender.length) {
+              void renderParticipants(toRender);
+            }
+            searchSuper.setCounter(mediaTab.type, participantsList.length);
           };
           rootScope.addEventListener('chat_full_update', onChatFullUpdate);
           listMiddleware.onClean(() => {
@@ -599,6 +613,7 @@ export async function renderPeerDialogs(searchSuper, peerIds, group, middleware,
 
 export async function loadChannels(searchSuper, {mediaTab, middleware}) {
   const offline = await isManagersOffline(searchSuper.managers);
+  if(!middleware()) return;
   if(searchSuper.searchContext.query) {
     const group = createSearchGroup({name: 'Channels', type: 'channels', middleware});
     group.setActive();
@@ -612,13 +627,20 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
         filterId: 0,
         forceLocal: true
       }).catch(() => ({dialogs: []}));
+      if(!middleware()) return;
       const localBroadcasts = await filterAsync(localRes.dialogs || [], (dialog) => searchSuper.managers.appPeersManager.isBroadcast(dialog.peerId));
+      if(!middleware()) return;
       peerIds = localBroadcasts.map((dialog) => dialog.peerId);
     } else {
       const {results: globalResults} = await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200)
         .catch(() => ({results: []}));
+      if(!middleware()) return;
       const filteredResults = await filterAsync(globalResults, (user) => searchSuper.managers.appPeersManager.isBroadcast(user));
+      if(!middleware()) return;
       peerIds = filteredResults.map((user) => user.toPeerId(true));
+    }
+    if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+      mediaTab.itemsTab.replaceChildren();
     }
     void searchSuper.renderPeerDialogs(peerIds, group, middleware);
     if(peerIds.length) {
@@ -629,7 +651,12 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
     return;
   }
   const dialogs = await searchSuper.managers.dialogsStorage.getCachedDialogs();
+  if(!middleware()) return;
   const channelDialogs = await filterAsync(dialogs, (dialog) => searchSuper.managers.appPeersManager.isBroadcast(dialog.peerId));
+  if(!middleware()) return;
+  if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+    mediaTab.itemsTab.replaceChildren();
+  }
   if(channelDialogs.length) {
     const group = createSearchGroup({name: 'Chat.Search.JoinedChannels', type: 'channels', middleware});
     group.setActive();
@@ -641,6 +668,7 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
   }
   if(!offline) {
     const recommendations = await searchSuper.managers.appChatsManager.getChannelRecommendations().catch(() => ({chats: []}));
+    if(!middleware()) return;
     if(recommendations.chats.length) {
       const group = createSearchGroup({name: 'SimilarChannels', type: 'channels', middleware});
       group.setActive();
@@ -657,6 +685,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     return searchSuper._loadMoreApps();
   }
   const offline = await isManagersOffline(searchSuper.managers);
+  if(!middleware()) return;
   const onClick = (el) => {
     void (async() => {
       const peerId = el.dataset.peerId.toPeerId();
@@ -677,7 +706,12 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     const {results: globalResults} = offline ?
       {results: []} :
       await searchSuper.managers.appUsersManager.searchContacts(searchSuper.searchContext.query, 200).catch(() => ({results: []}));
+    if(!middleware()) return;
     const filteredResults = await filterAsync(globalResults, (user) => searchSuper.managers.appPeersManager.isBot(user));
+    if(!middleware()) return;
+    if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+      mediaTab.itemsTab.replaceChildren();
+    }
     void searchSuper.renderPeerDialogs(filteredResults.map((user) => user.toPeerId(false)), group, middleware, 'bots');
     if(filteredResults.length) {
       mediaTab.itemsTab.append(group.container);
@@ -687,6 +721,10 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     return;
   }
   const myTopApps = await rootScope.managers.appUsersManager.getTopPeers('bots_app').catch(() => []);
+  if(!middleware()) return;
+  if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+    mediaTab.itemsTab.replaceChildren();
+  }
   if(myTopApps.length) {
     const group = createSearchGroup({name: 'MiniApps.Apps', type: 'apps', onFound: onClick, middleware});
     group.setActive();
@@ -712,7 +750,15 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     }
     loadPromise = rootScope.managers.appAttachMenuBotsManager.getPopularAppBots(currentOffset, 20);
     const {nextOffset, userIds} = await loadPromise;
+    if(!middleware()) {
+      loadPromise = undefined;
+      return;
+    }
     await searchSuper.renderPeerDialogs(userIds.map((id) => id.toPeerId(false)), group, middleware, 'bots');
+    if(!middleware()) {
+      loadPromise = undefined;
+      return;
+    }
     currentOffset = nextOffset || undefined;
     loadPromise = undefined;
     if(!currentOffset) {
@@ -721,6 +767,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
   };
   searchSuper._loadMoreApps = loadMoreApps;
   await loadMoreApps();
+  if(!middleware()) return;
   middleware.onClean(() => {
     searchSuper._loadMoreApps = undefined;
   });

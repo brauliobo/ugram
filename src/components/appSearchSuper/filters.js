@@ -23,16 +23,19 @@ import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
 import {classifyDocumentFileType, syncFilesFilterDOM} from '@components/appSearchSuper/fileTypeFilter';
 
-export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab}) {
+export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab, stageContainer}) {
   const isSaved = mediaTab.type === 'saved';
   let peerId = isSaved ? message.fromId : message.peerId;
   peerId = (await searchSuper.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
   const middleware = searchSuper.middleware.get();
+  if(!middleware()) {
+    return;
+  }
   const loadPromises = [];
   const dialogElement = appDialogsManager.addDialogNew({
     dontSetActive: true,
     peerId,
-    container: searchGroup?.list || false,
+    container: stageContainer || searchGroup?.list || false,
     avatarSize: 'bigger',
     loadPromises,
     wrapOptions: {middleware},
@@ -242,7 +245,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     }
   }
   row.applyMediaElement(previewDiv, 'big');
-  if(row.container.innerText.trim().length) {
+  if(row.container.textContent.trim().length) {
     return {message, element: row.container};
   }
 }
@@ -255,6 +258,9 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
   const isSaved = mediaTab.type === 'saved';
   let inputFilter = mediaTab.inputFilter;
   await getHeavyAnimationPromise();
+  if(!middleware()) {
+    return 0;
+  }
   let searchGroup;
   if(inputFilter === 'inputMessagesFilterPhotoVideo' && !!searchSuper.searchContext.query.trim()) {
     inputFilter = 'inputMessagesFilterEmpty';
@@ -263,7 +269,8 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
   } else if(inputFilter === 'inputMessagesFilterEmpty' && !isSaved) {
     searchGroup = searchSuper.searchGroups.messages;
   }
-  if(canAnimateIn && liteMode.isAvailable('animations') && searchGroup?.container) {
+  const isPendingClear = !!searchSuper.pendingClearTabs?.has(mediaTab.type);
+  if(!isPendingClear && canAnimateIn && liteMode.isAvailable('animations') && searchGroup?.container) {
     searchGroup.container.classList.add('is-hidden');
     setTimeout(() => SetTransition({
       element: searchGroup.container,
@@ -276,6 +283,7 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
       }
     }), 100);
   }
+  const stageContainer = isPendingClear && searchGroup ? document.createDocumentFragment() : undefined;
   const options = {
     elemsToAppend,
     inputFilter,
@@ -283,7 +291,8 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     middleware,
     promises,
     searchGroup,
-    mediaTab
+    mediaTab,
+    stageContainer
   };
   let processCallback;
   switch(inputFilter) {
@@ -312,21 +321,16 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     processCallback = processCallback.bind(searchSuper);
     const results = messages.map(async(message) => {
       try {
-        options.message = message;
-        return await processCallback(options);
+        return await processCallback({...options, message});
       } catch(err) {
         searchSuper.log.error('error rendering filter', inputFilter, options, message, err);
       }
     });
     const awaited = (await Promise.all(results)).filter(Boolean);
-    elemsToAppend.push(...awaited);
-  }
-  const showSearchGroupAnyway = mediaTab.type === 'chats' && searchGroup.createPlaceholder;
-  if(searchGroup && (searchGroup.list.childElementCount || showSearchGroupAnyway)) {
-    searchGroup.setActive();
-    if(!searchGroup.list?.childElementCount && searchGroup.createPlaceholder) {
-      searchGroup.addPlaceholder(searchGroup.createPlaceholder());
+    if(!middleware()) {
+      return 0;
     }
+    elemsToAppend.push(...awaited);
   }
   if(searchSuper.loadMutex) {
     promises.push(searchSuper.loadMutex);
@@ -335,6 +339,25 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     await Promise.all(promises);
     if(!middleware()) {
       return 0;
+    }
+  }
+  if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
+    if(searchGroup) {
+      searchGroup.clear();
+      if(stageContainer?.childNodes.length) {
+        searchGroup.list.append(stageContainer);
+      }
+    } else {
+      searchSuper.tabs[inputFilter]?.replaceChildren();
+    }
+  } else if(stageContainer?.childNodes.length && searchGroup) {
+    searchGroup.list.append(stageContainer);
+  }
+  const showSearchGroupAnyway = mediaTab.type === 'chats' && searchGroup.createPlaceholder;
+  if(searchGroup && (searchGroup.list.childElementCount || showSearchGroupAnyway)) {
+    searchGroup.setActive();
+    if(!searchGroup.list?.childElementCount && searchGroup.createPlaceholder) {
+      searchGroup.addPlaceholder(searchGroup.createPlaceholder());
     }
   }
   const length = elemsToAppend.length;

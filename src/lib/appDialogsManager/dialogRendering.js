@@ -274,9 +274,14 @@ export const dialogRenderingMethods = {
         const emptySubtitle = this.getEmptySubtitle(peerId, dom.listEl);
         disposeTextHighlight(dom);
         dom.lastMessageSpan.replaceChildren(...(emptySubtitle ? [emptySubtitle] : []));
-        dom.lastTimeSpan.replaceChildren();
+        if(dom.lastTimeText !== '') {
+          dom.lastTimeSpan.replaceChildren();
+          dom.lastTimeText = '';
+        }
         delete dom.listEl.dataset.mid;
         delete dom.listEl.dataset.searchQuery;
+        dom.lastMessageRenderKey = renderKey;
+        dom.lastMessageRenderParts = emptySubtitle ? [emptySubtitle] : [];
         promise.resolve();
         return;
       }
@@ -335,9 +340,15 @@ export const dialogRenderingMethods = {
       // * the subtitle itself was left alone
       if(lastMessage || draftMessage) {
         const date = draftMessage ? Math.max(draftMessage.date, lastMessage?.date || 0) : lastMessage.date;
-        replaceContent(dom.lastTimeSpan, formatDateAccordingToTodayNew(new Date(date * 1000)));
-      } else {
+        const formattedDate = formatDateAccordingToTodayNew(new Date(date * 1000));
+        const nextTimeText = formattedDate?.textContent ?? '';
+        if(dom.lastTimeText !== nextTimeText || !dom.lastTimeSpan.childNodes.length) {
+          replaceContent(dom.lastTimeSpan, formattedDate);
+          dom.lastTimeText = nextTimeText;
+        }
+      } else if(dom.lastTimeText !== '') {
         dom.lastTimeSpan.textContent = '';
+        dom.lastTimeText = '';
       }
       dom.lastMessageRenderKey = renderKey;
       dom.lastMessageRenderParts = renderedParts;

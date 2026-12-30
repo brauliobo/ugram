@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {STARS_CURRENCY} from '@appManagers/constants';
@@ -15,9 +15,6 @@ const state = ref(props.controller.getSnapshot());
 const resultsHost = ref();
 const unsubscribe = props.controller.subscribe((next) => {
   state.value = next;
-  void nextTick(() => {
-    if(resultsHost.value) props.controller.attachResultHost(resultsHost.value);
-  });
 });
 const titleKey = computed(() => {
   if(!state.value.isPremium) return 'PostsSearch.Title';

@@ -1,9 +1,11 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import {getIconContent} from '@components/icon';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
+import apiManagerProxy from '@lib/apiManagerProxy';
 import StandardCheckbox from '@/vue/common/StandardCheckbox.vue';
 
 const props = defineProps({
@@ -13,19 +15,33 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const selectedPeerId = ref(props.popupProps.options.selectedPeerId);
-const remember = ref(props.popupProps.options.remember !== false);
-const titles = ref(new Map());
-const busy = ref(false);
 const options = props.popupProps.options;
+const selectedPeerId = ref(options.selectedPeerId);
+const remember = ref(options.remember !== false);
+const busy = ref(false);
+
+function peerId(peer) {
+  return peer.peerId ?? peer;
+}
+
+function createInitialTitles() {
+  const initial = new Map();
+  for(const peer of options.peers || []) {
+    const id = peerId(peer);
+    const cachedPeer = apiManagerProxy.getPeer?.(id);
+    const displayName = getPeerDisplayName(cachedPeer, {fallback: ''});
+    if(displayName) {
+      initial.set(String(id), displayName);
+    }
+  }
+  return initial;
+}
+
+const titles = ref(createInitialTitles());
 
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
-}
-
-function peerId(peer) {
-  return peer.peerId ?? peer;
 }
 
 function titleFor(peer) {
@@ -34,7 +50,9 @@ function titleFor(peer) {
 }
 
 async function loadTitles() {
-  await Promise.all(options.peers.map(async(peer) => {
+  const missingPeers = (options.peers || []).filter((peer) => !titles.value.has(String(peerId(peer))));
+  if(!missingPeers.length) return;
+  const resolved = await Promise.all(missingPeers.map(async(peer) => {
     const id = peerId(peer);
     try {
       const title = await getPeerTitle({
@@ -43,14 +61,25 @@ async function loadTitles() {
         plainText: true,
         useManagers: true
       });
-      const next = new Map(titles.value);
-      next.set(String(id), title || String(id));
-      titles.value = next;
+      return [String(id), title || String(id)];
     }
     catch(error) {
       void error;
+      return undefined;
     }
   }));
+  if(lifecycle.disposed) return;
+  let changed = false;
+  const next = new Map(titles.value);
+  for(const entry of resolved) {
+    if(entry && next.get(entry[0]) !== entry[1]) {
+      next.set(entry[0], entry[1]);
+      changed = true;
+    }
+  }
+  if(changed) {
+    titles.value = next;
+  }
 }
 
 async function choose() {

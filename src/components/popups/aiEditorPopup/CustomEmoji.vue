@@ -14,10 +14,21 @@ let generation = 0;
 
 async function render() {
   const current = ++generation;
-  host.value?.replaceChildren();
-  if(!props.docId || !host.value) return;
+  if(!host.value) return;
+  if(!props.docId) {
+    host.value.replaceChildren();
+    return;
+  }
   if(props.renderer) {
-    await props.renderer(host.value, props.docId, props.size);
+    const stage = document.createElement('div');
+    try {
+      await props.renderer(stage, props.docId, props.size);
+    } catch(_) {
+      if(current === generation) emit('fail');
+      return;
+    }
+    if(current !== generation || !host.value) return;
+    host.value.replaceChildren(...stage.childNodes);
     return;
   }
   const wrapped = wrapAdaptiveCustomEmoji({
@@ -29,9 +40,10 @@ async function render() {
       textColor: 'primary-text-color'
     }
   });
-  host.value.append(wrapped.container);
   try {
     await wrapped.loadPromise;
+    if(current !== generation || !host.value) return;
+    host.value.replaceChildren(wrapped.container);
   } catch(_) {
     if(current === generation) emit('fail');
   }

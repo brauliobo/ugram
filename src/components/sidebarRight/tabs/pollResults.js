@@ -28,7 +28,10 @@ export default class AppPollResultsTab extends SliderSuperTab {
   async init(message) {
     this.container.id = 'poll-results-container';
     this.container.classList.add('chatlist-container');
+    const middleware = this.middlewareHelper.get();
     const poll = await this.managers.appPollsManager.getPoll(message.media.poll.id);
+    if(!middleware())
+      return;
     this.setTitle(poll.poll.pFlags.quiz ? 'PollResults.Title.Quiz' : 'PollResults.Title.Poll');
     const header = document.createElement('div');
     header.className = 'sidebar-header__rows';
@@ -44,7 +47,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
     this.scrollable.append(content);
     const question = wrapTextWithEntities(poll.poll.question);
     const questionElement = document.createElement('h3');
-    setInnerHTML(questionElement, wrapRichText(question.text, {entities: question.entities, middleware: this.middlewareHelper.get()}));
+    setInnerHTML(questionElement, wrapRichText(question.text, {entities: question.entities, middleware}));
     content.append(questionElement);
     const percents = getRoundedPercentsFromResults(poll.results);
     for(const [index, result] of poll.results.results.entries()) {
@@ -53,38 +56,57 @@ export default class AppPollResultsTab extends SliderSuperTab {
       const answer = poll.poll.answers[index];
       const answerText = wrapTextWithEntities(answer.text);
       const answerTitle = document.createElement('span');
-      setInnerHTML(answerTitle, wrapRichText(answerText.text, {entities: answerText.entities, middleware: this.middlewareHelper.get()}));
+      setInnerHTML(answerTitle, wrapRichText(answerText.text, {entities: answerText.entities, middleware}));
       const body = appendSection(content, answerTitle, `${Math.round(percents[index])}%`);
       const list = appDialogsManager.createChatList();
       list.classList.add('poll-results-voters');
       list.style.minHeight = `${Math.min(result.voters, 4) * 48}px`;
       body.append(list);
       let offset;
+      let moreButton;
       const load = async() => {
-        if(answer._ !== 'pollAnswer')
+        if(answer._ !== 'pollAnswer' || !middleware())
           return;
-        const votes = await this.managers.appPollsManager.getVotes(message, answer.option, offset, offset ? 20 : 4);
-        offset = votes.next_offset;
-        const elements = votes.votes.map(vote => {
-          const {dom} = appDialogsManager.addDialogNew({peerId: getPeerId(vote.peer), container: false, rippleEnabled: false, meAsSaved: false, avatarSize: 'small', withStories: false, wrapOptions: {middleware: this.middlewareHelper.get()}, dontSetActive: true});
-          dom.lastMessageSpan?.parentElement?.remove();
-          const {dateEl, timeEl} = formatFullSentTimeRaw(vote.date);
-          const time = document.createElement('span');
-          time.className = 'vote-time-container disable-hover';
-          time.append(Object.assign(document.createElement('span'), {className: 'vote-time-title secondary', textContent: dateEl.textContent}), Object.assign(document.createElement('span'), {className: 'vote-time-subtitle primary-text', textContent: timeEl.textContent}));
-          dom.containerEl.append(time);
-          return dom.containerEl;
-        });
-        list.append(...elements);
-        if(offset) {
-          const more = document.createElement('button');
-          more.className = 'btn btn-primary btn-transparent primary';
-          more.textContent = i18n('PollResults.LoadMore', [votes.count - list.children.length]).textContent;
-          more.onclick = async() => {
-            more.remove();
-            await load();
-          };
-          body.append(more);
+        if(moreButton) {
+          moreButton.disabled = true;
+        }
+        try {
+          const votes = await this.managers.appPollsManager.getVotes(message, answer.option, offset, offset ? 20 : 4);
+          if(!middleware())
+            return;
+          offset = votes.next_offset;
+          const elements = votes.votes.map((vote) => {
+            const {dom} = appDialogsManager.addDialogNew({peerId: getPeerId(vote.peer), container: false, rippleEnabled: false, meAsSaved: false, avatarSize: 'small', withStories: false, wrapOptions: {middleware}, dontSetActive: true});
+            dom.lastMessageSpan?.parentElement?.remove();
+            const {dateEl, timeEl} = formatFullSentTimeRaw(vote.date);
+            const time = document.createElement('span');
+            time.className = 'vote-time-container disable-hover';
+            time.append(Object.assign(document.createElement('span'), {className: 'vote-time-title secondary', textContent: dateEl.textContent}), Object.assign(document.createElement('span'), {className: 'vote-time-subtitle primary-text', textContent: timeEl.textContent}));
+            dom.containerEl.append(time);
+            return dom.containerEl;
+          });
+          list.append(...elements);
+          if(offset) {
+            if(!moreButton) {
+              moreButton = document.createElement('button');
+              moreButton.type = 'button';
+              moreButton.className = 'btn btn-primary btn-transparent primary';
+              moreButton.onclick = () => {
+                if(moreButton.disabled) return;
+                void load();
+              };
+              body.append(moreButton);
+            }
+            moreButton.textContent = i18n('PollResults.LoadMore', [votes.count - list.children.length]).textContent;
+            moreButton.disabled = false;
+          } else if(moreButton) {
+            moreButton.remove();
+            moreButton = undefined;
+          }
+        } catch{
+          if(middleware() && moreButton) {
+            moreButton.disabled = false;
+          }
         }
       };
       void load();
