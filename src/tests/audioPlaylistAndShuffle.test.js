@@ -478,13 +478,13 @@ describe('Audio playlist popover UI and chat audio model wiring', () => {
     expect(popover).toBeTruthy();
     expect(popover.hidden).toBe(true);
 
+    // Clicking subtitle triggers openSource
+    subtitle.click();
+    expect(openSource).toHaveBeenCalledTimes(1);
+
     // Clicking the track title toggles the popover without triggering openSource
     title.click();
     expect(popover.hidden).toBe(false);
-    expect(openSource).not.toHaveBeenCalled();
-
-    // Clicking subtitle still triggers openSource
-    subtitle.click();
     expect(openSource).toHaveBeenCalledTimes(1);
 
     // Popover renders queued tracks with title, performer, duration, and active indicator
@@ -497,11 +497,19 @@ describe('Audio playlist popover UI and chat audio model wiring', () => {
     expect(rows[1].querySelector('[data-testid="audio-playlist-track-duration"]').textContent).toBe('4:02');
     expect(rows[2].querySelector('[data-testid="audio-playlist-track-performer"]').textContent).toBe('Unknown artist');
 
-    // 1-click jump to track #2 ("Night Drive")
+    // Timeupdate must NOT destroy or replace track button nodes while open
+    const initialRow0 = rows[0];
+    const initialRow1 = rows[1];
+    controller.getPlayingDetails().media.currentTime = 12;
+    controller.getPlayingDetails().media.dispatchEvent(new Event('timeupdate'));
+    expect(popover.querySelectorAll('[data-testid="audio-playlist-track"]')[0]).toBe(initialRow0);
+
+    // 1-click jump to track #2 ("Night Drive") patches active/playing state in place without destroying rows
     rows[1].click();
     vi.runAllTimers();
     expect(controller.getPlayingDetails().message.mid).toBe(20);
     const updatedRows = popover.querySelectorAll('[data-testid="audio-playlist-track"]');
+    expect(updatedRows[1]).toBe(initialRow1);
     expect(updatedRows[1].classList.contains('is-active')).toBe(true);
     expect(updatedRows[1].querySelector('[data-testid="audio-playlist-active-indicator"]')).toBeTruthy();
 

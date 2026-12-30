@@ -1,10 +1,12 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-const {getPollVoteRestriction, listeners, openMedia, sendVote} = vi.hoisted(() => ({
+const {confettiCreate, getPollVoteRestriction, listeners, openMedia, sendVote, wrapPhotoMock} = vi.hoisted(() => ({
+  confettiCreate: vi.fn(),
   getPollVoteRestriction: vi.fn(async() => undefined),
   listeners: new Map(),
   openMedia: vi.fn(),
-  sendVote: vi.fn(async() => {})
+  sendVote: vi.fn(async() => {}),
+  wrapPhotoMock: vi.fn(async({container}) => container.append(document.createElement('img')))
 }));
 
 vi.mock('@lib/rootScope', () => ({
@@ -38,7 +40,7 @@ vi.mock('@components/stackedAvatars', () => ({
   }
 }));
 vi.mock('@components/confettiController', () => ({
-  createConfettiController: () => ({create: vi.fn(), dispose: vi.fn()})
+  createConfettiController: () => ({create: confettiCreate, dispose: vi.fn()})
 }));
 vi.mock('@components/mediaViewer/static', () => ({
   default: class {
@@ -50,7 +52,7 @@ vi.mock('@components/mediaViewer/static', () => ({
 vi.mock('@components/toast', () => ({toastNew: vi.fn()}));
 vi.mock('@components/wrappers/document', () => ({default: vi.fn(async() => document.createElement('div'))}));
 vi.mock('@components/wrappers/geo', () => ({default: vi.fn()}));
-vi.mock('@components/wrappers/photo', () => ({default: vi.fn(async({container}) => container.append(document.createElement('img')))}));
+vi.mock('@components/wrappers/photo', () => ({default: wrapPhotoMock}));
 vi.mock('@components/wrappers/sticker', () => ({default: vi.fn(async() => {})}));
 vi.mock('@components/wrappers/video', () => ({default: vi.fn(async({container}) => container.append(document.createElement('video')))}));
 vi.mock('@components/chat/bubbleParts/pollResultsLauncher', () => ({default: vi.fn()}));
@@ -107,9 +109,11 @@ function clickOption(options, index) {
 describe('native poll message content', () => {
   beforeEach(() => {
     listeners.clear();
+    confettiCreate.mockClear();
     sendVote.mockClear();
     getPollVoteRestriction.mockClear();
     openMedia.mockClear();
+    wrapPhotoMock.mockClear();
   });
 
   it('keeps multiple-choice selection local until the footer submits it', async() => {
@@ -147,5 +151,82 @@ describe('native poll message content', () => {
     expect(options.element.textContent).toContain('Edited question');
     options.middleware.destroy();
     expect([...listeners.values()].every(values => values.size === 0)).toBe(true);
+  });
+
+  it('preserves option rows, media, and add-option input across mount settles, toggleOption, highlight, and poll_update', async() => {
+    const options = createOptions({open_answers: true});
+    options.poll.answers[0].media = {_: 'messageMediaPhoto', photo: {_: 'photo', id: 'p1'}};
+    document.body.append(options.element);
+    createPollMessageContent(options);
+
+    const row0 = options.element.querySelector('[data-poll-option-idx="0"]');
+    const input = options.element.querySelector('input[placeholder="NewPoll.Option"]');
+    expect(row0).toBeTruthy();
+    expect(input).toBeTruthy();
+    expect(wrapPhotoMock).toHaveBeenCalledTimes(1);
+
+    input.focus();
+    input.value = 'Draft option';
+    input.dispatchEvent(new Event('input'));
+
+    // Flush async mount promises (getPollVoteRestriction -> undefined, getServerTimeOffset -> 0)
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(options.element.querySelector('[data-poll-option-idx="0"]')).toBe(row0);
+    expect(wrapPhotoMock).toHaveBeenCalledTimes(1);
+
+    // toggleOption + highlightAnswer must preserve DOM nodes and input focus
+    clickOption(options, 0);
+    options.controls.highlightAnswer(0);
+    expect(options.element.querySelector('[data-poll-option-idx="0"]')).toBe(row0);
+    expect(options.element.querySelector('input[placeholder="NewPoll.Option"]')).toBe(input);
+    expect(document.activeElement).toBe(input);
+
+    // poll_update with same options updates percentages in place without destroying row or media
+    const nextPoll = {...options.poll, chosenIndexes: [0]};
+    const nextResults = {results: [{voters: 3}, {voters: 1}], total_voters: 4};
+    listeners.get('poll_update')?.forEach((fn) => fn({poll: nextPoll, results: nextResults}));
+    expect(options.element.querySelector('[data-poll-option-idx="0"]')).toBe(row0);
+    expect(wrapPhotoMock).toHaveBeenCalledTimes(1);
+    expect(row0.textContent).toContain('75%');
+
+    options.middleware.destroy();
+    options.element.remove();
+  });
+
+  it('mounts quiz confetti after DOM update so canvas is preserved', () => {
+    const options = createOptions({multiple_choice: false, quiz: true});
+    createPollMessageContent(options);
+    const nextPoll = {...options.poll, chosenIndexes: [0], correctIndexes: [0]};
+    const nextResults = {results: [{voters: 1, pFlags: {correct: true}}, {voters: 0}], total_voters: 1};
+    listeners.get('poll_update')?.forEach((fn) => fn({poll: nextPoll, results: nextResults}));
+
+    expect(confettiCreate).toHaveBeenCalledTimes(1);
+    expect(options.element.querySelector('canvas')).not.toBeNull();
+    options.middleware.destroy();
+  });
+
+  it('updates close timer textContent in place on 1s ticks without rebuilding options', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1700000000000);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const options = createOptions();
+      options.poll.close_date = nowSec + 125;
+      createPollMessageContent(options);
+
+      const row0 = options.element.querySelector('[data-poll-option-idx="0"]');
+      const timerEl = options.element.lastElementChild;
+      expect(timerEl.textContent).toBe('Chat.Poll.EndsIn:2:05');
+
+      vi.advanceTimersByTime(1000);
+      expect(options.element.querySelector('[data-poll-option-idx="0"]')).toBe(row0);
+      expect(options.element.lastElementChild).toBe(timerEl);
+      expect(timerEl.textContent).toBe('Chat.Poll.EndsIn:2:04');
+
+      options.middleware.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -657,11 +657,60 @@ function attachStickerEffectHandler(options) {
     });
     options.middleware.onDestroy(detach);
 }
+const stickerTsxObservers = new WeakMap();
+
+function observeStickerTsxDisconnect(div, onDisconnect) {
+    const doc = div.ownerDocument;
+    if(!doc) {
+        return () => {};
+    }
+    let state = stickerTsxObservers.get(doc);
+    if(!state) {
+        const entries = new Set();
+        const observer = new MutationObserver(() => {
+            for(const entry of Array.from(entries)) {
+                if(!entry.wasConnected) {
+                    if(entry.div.isConnected) {
+                        entry.wasConnected = true;
+                    }
+                    continue;
+                }
+                if(!entry.div.isConnected) {
+                    entries.delete(entry);
+                    entry.onDisconnect();
+                }
+            }
+            if(!entries.size) {
+                observer.disconnect();
+                stickerTsxObservers.delete(doc);
+            }
+        });
+        observer.observe(doc, {childList: true, subtree: true});
+        state = {observer, entries};
+        stickerTsxObservers.set(doc, state);
+    }
+    const entry = {
+        div,
+        wasConnected: div.isConnected,
+        onDisconnect
+    };
+    state.entries.add(entry);
+    return () => {
+        state.entries.delete(entry);
+        if(!state.entries.size) {
+            state.observer.disconnect();
+            if(stickerTsxObservers.get(doc) === state) {
+                stickerTsxObservers.delete(doc);
+            }
+        }
+    };
+}
+
 export function StickerTsx(props) {
     const div = document.createElement('div');
     props.class && div.classList.add(props.class);
     const middleware = getMiddleware();
-    if (props.autoStyle) {
+    if(props.autoStyle) {
         div.style.width = props.width + 'px';
         div.style.height = props.height + 'px';
         div.style.position = 'relative';
@@ -678,29 +727,26 @@ export function StickerTsx(props) {
         // the clean above makes a superseded in-flight generation's load() throw
         // MIDDLEWARE - catch so the rejection cannot kill the serialized chain
         // (the next run awaits lastRender)
-        lastRender = wrapSticker(Object.assign(Object.assign({middleware: middleware.get()}, props.extraOptions), {width: props.width, height: props.height, div, doc})).then(res => res.render).then(it => {
+        lastRender = wrapSticker(Object.assign(Object.assign({middleware: middleware.get()}, props.extraOptions), {width: props.width, height: props.height, div, doc})).then((res) => res.render).then((it) => {
             var _a;
             it && ((_a = props.onRender) === null || _a === void 0 ? void 0 : _a.call(props, it));
         }).catch(noop);
     };
     render(props.sticker);
-    let wasConnected = div.isConnected;
-    const observer = new MutationObserver(() => {
-        if(!wasConnected) {
-            wasConnected = div.isConnected;
-            return;
-        }
-        if(div.isConnected)
-            return;
-        observer.disconnect();
-        middleware.destroy();
-    });
-    observer.observe(div.ownerDocument, {childList: true, subtree: true});
-    div.dispose = () => {
-        observer.disconnect();
+    let stopObserving;
+    const dispose = () => {
+        stopObserving?.();
+        stopObserving = undefined;
         middleware.destroy();
     };
-    if (typeof props.ref === 'function') {
+    const parentMiddleware = props.middleware || props.extraOptions?.middleware;
+    if(parentMiddleware?.onDestroy) {
+        parentMiddleware.onDestroy(dispose);
+    } else {
+        stopObserving = observeStickerTsxDisconnect(div, dispose);
+    }
+    div.dispose = dispose;
+    if(typeof props.ref === 'function') {
         props.ref(div);
     }
     return div;

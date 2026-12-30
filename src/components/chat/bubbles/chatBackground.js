@@ -257,13 +257,23 @@ export function createChatBackground(initialProps = {}) {
     // Monotonic counter — each update claims one. If a later update starts before this one
     // finishes (e.g. props change during async URL load), the older one aborts at its next checkpoint.
     let tempId = 0;
+    let swapVersion = 0;
+    const cancelSlotTransitionEnd = (slot) => {
+        if(slot.onTransitionEnd) {
+            slot.el.removeEventListener('transitionend', slot.onTransitionEnd);
+            slot.onTransitionEnd = undefined;
+        }
+    };
     const onResize = () => ChatBackgroundPatternRenderer.resizeInstancesOf(layer);
     layer.append(visibleSlot.el, stagingSlot.el);
     window.addEventListener('resize', onResize);
     /** Promotes `stagingSlot` to visible and demotes `visibleSlot`, then swaps the references. */
     const presentStagingSlot = (transition) => {
+        const mySwapVersion = ++swapVersion;
         const incoming = stagingSlot;
         const outgoing = visibleSlot;
+        cancelSlotTransitionEnd(incoming);
+        cancelSlotTransitionEnd(outgoing);
         incoming.el.classList.remove(...FADE_TRANSITION_CLASSES);
         outgoing.el.classList.remove(...FADE_TRANSITION_CLASSES);
         const transitionClass = transitionClassFor(transition);
@@ -289,10 +299,19 @@ export function createChatBackground(initialProps = {}) {
         [visibleSlot, stagingSlot] = [incoming, outgoing];
         const demotedSlot = stagingSlot;
         if(demotedSlot.appliedWallPaper) {
-            demotedSlot.el.addEventListener('transitionend', () => {
+            const onTransitionEnd = (event) => {
+                if(event.target !== demotedSlot.el) {
+                    return;
+                }
+                cancelSlotTransitionEnd(demotedSlot);
+                if(mySwapVersion !== swapVersion || demotedSlot !== stagingSlot) {
+                    return;
+                }
                 demotedSlot.el.classList.remove(styles.SlotActive);
                 clearSlot(demotedSlot);
-            }, {once: true});
+            };
+            demotedSlot.onTransitionEnd = onTransitionEnd;
+            demotedSlot.el.addEventListener('transitionend', onTransitionEnd);
         }
     };
     const renderBackground = async(renderProps) => {
@@ -394,6 +413,9 @@ export function createChatBackground(initialProps = {}) {
     };
     const destroy = () => {
         ++tempId;
+        ++swapVersion;
+        cancelSlotTransitionEnd(visibleSlot);
+        cancelSlotTransitionEnd(stagingSlot);
         window.removeEventListener('resize', onResize);
         clearSlot(visibleSlot);
         clearSlot(stagingSlot);

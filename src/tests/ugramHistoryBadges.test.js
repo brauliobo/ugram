@@ -209,6 +209,44 @@ describe('ugram history badges — edited + deleted coexistence', () => {
     }
   });
 
+  test('decorateUgramHistoryBadge optimistically paints first edit synchronously and reconciles count on resolve', async() => {
+    const {bubble, timeSpan, timeInner} = createBubbleFixture({withNativeEdited: true});
+    const message = {_: 'message', peerId: 504, mid: 16, message: 'edited once', edit_date: 1700000600};
+    let resolveSummary;
+    const summaryPromise = new Promise((resolve) => {
+      resolveSummary = resolve;
+    });
+
+    decorateUgramHistoryBadge({
+      managers: {
+        appUgramManager: {
+          getPeerHistorySummaryMap: () => summaryPromise
+        }
+      },
+      bubble,
+      message,
+      timeSpan,
+      middleware: () => true
+    });
+
+    // Synchronous optimistic paint BEFORE worker resolves (no sideways jump 1-2 frames later)
+    const syncOuterBadge = timeSpan.querySelector(':scope > .time-ugram-history-edited');
+    const syncInnerBadge = timeInner.querySelector(':scope > .time-ugram-history-edited');
+    expect(syncOuterBadge).not.toBeNull();
+    expect(syncInnerBadge).not.toBeNull();
+    expect(syncOuterBadge.dataset.ugramEdits).toBe('1');
+    expect(syncInnerBadge.dataset.ugramEdits).toBe('1');
+
+    // Reconcile exact count silently on the same DOM badge nodes
+    resolveSummary({'16': {edits: 3, deletions: 0}});
+    await flushMicrotasks();
+
+    expect(timeSpan.querySelector(':scope > .time-ugram-history-edited')).toBe(syncOuterBadge);
+    expect(timeInner.querySelector(':scope > .time-ugram-history-edited')).toBe(syncInnerBadge);
+    expect(syncOuterBadge.dataset.ugramEdits).toBe('3');
+    expect(syncInnerBadge.title).toBe('Edited (3 edits)');
+  });
+
   test('hovering edited badge shows edit diffs and hovering deleted badge shows deleted info on edited+deleted message', async() => {
     const {bubble, timeSpan, timeInner} = createBubbleFixture();
     const message = {_: 'message', peerId: 503, mid: 15, message: 'v2 text', edit_date: 1700000400};

@@ -762,7 +762,10 @@ export const BubblesMediaAndLookupMixin = {
               const topic = await this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId);
               if(!realMiddleware())
                   return;
-              this.placeholderTopicIconContainer.replaceChildren(await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE}));
+              const topicIcon = await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE});
+              if(!realMiddleware())
+                  return;
+              this.placeholderTopicIconContainer.replaceChildren(topicIcon);
           })();
       realMiddleware.onClean(() => {
           (this.chat.destroyPromise || this.chat.setPeerPromise || Promise.resolve()).then(() => {

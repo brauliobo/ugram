@@ -132,13 +132,14 @@ export default class ReactionElement extends HTMLElement {
     if(!doNotRenderSticker) {
       this.renderStickerPlaceholder();
     }
-    if(hadStickerContainer) {
+    if(this.stickerRendered) {
       return this.customEmojiElement;
     }
     const reactionCount = this.reactionCount;
-    if(doNotRenderSticker || hadStickerContainer) {
+    if(doNotRenderSticker) {
       return;
     }
+    this.stickerRendered = true;
     const reaction = reactionCount.reaction;
     if(reaction._ === 'reactionEmoji') {
       const availableReaction = apiManagerProxy.getReaction(reaction.emoticon);
@@ -313,6 +314,8 @@ export default class ReactionElement extends HTMLElement {
         this.counter = undefined;
       }
       this.hasTitle = false;
+      this.renderedTitle = undefined;
+      this.renderedCount = undefined;
       return;
     }
     let setTitle = false;
@@ -323,16 +326,23 @@ export default class ReactionElement extends HTMLElement {
       }
       const formatted = formatNumber(reactionCount.count);
       if(title) {
-        const span = document.createElement('span');
-        span.classList.add(CLASS_NAME + '-counter-title');
-        span.append(typeof title === 'string' ? wrapEmojiText(title) : title);
-        this.counter.replaceChildren(span);
-        setTitle = true;
-        if(force) {
-          this.counter.append(' ', formatted);
+        const nextCount = force ? formatted : undefined;
+        if(this.renderedTitle !== title || this.renderedCount !== nextCount) {
+          const span = document.createElement('span');
+          span.classList.add(CLASS_NAME + '-counter-title');
+          span.append(typeof title === 'string' ? wrapEmojiText(title) : title);
+          this.counter.replaceChildren(span);
+          if(force) {
+            this.counter.append(' ', formatted);
+          }
+          this.renderedTitle = title;
+          this.renderedCount = nextCount;
         }
-      } else if(this.counter.textContent !== formatted) {
+        setTitle = true;
+      } else if(this.renderedTitle !== undefined || this.renderedCount !== formatted || this.counter.textContent !== formatted) {
         this.counter.textContent = formatted;
+        this.renderedTitle = undefined;
+        this.renderedCount = formatted;
       }
       if(!this.counter.parentElement) {
         this.append(this.counter);
@@ -340,6 +350,8 @@ export default class ReactionElement extends HTMLElement {
     } else if(this.counter?.parentElement) {
       this.counter.remove();
       this.counter = undefined;
+      this.renderedTitle = undefined;
+      this.renderedCount = undefined;
     }
     this.hasTitle = setTitle;
   }

@@ -491,6 +491,61 @@ function formatTrackDuration(duration) {
   return toHHMMSS(seconds, false);
 }
 
+function createActiveIndicator(playing) {
+  const indicator = document.createElement('span');
+  indicator.className = playing ?
+    'ugram-audio-playlist__indicator is-playing' :
+    'ugram-audio-playlist__indicator';
+  indicator.dataset.testid = 'audio-playlist-active-indicator';
+  indicator.setAttribute('aria-label', playing ? 'Playing' : 'Paused');
+  for(let i = 0; i < 3; ++i) {
+    const bar = document.createElement('span');
+    bar.className = 'ugram-audio-playlist__bar';
+    indicator.append(bar);
+  }
+  return indicator;
+}
+
+function patchTrackRow(row, track) {
+  const isActive = !!track.active;
+  const isPlaying = !!track.playing;
+  row.classList.toggle('is-active', isActive);
+  row.dataset.trackIndex = String(track.index);
+  row.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  if(isActive) {
+    row.setAttribute('aria-current', 'true');
+  } else {
+    row.removeAttribute('aria-current');
+  }
+
+  const indexSlot = row.querySelector('.ugram-audio-playlist__index');
+  if(indexSlot) {
+    let indicator = indexSlot.querySelector('[data-testid="audio-playlist-active-indicator"]');
+    if(isActive) {
+      if(!indicator) {
+        indicator = createActiveIndicator(isPlaying);
+        indexSlot.replaceChildren(indicator);
+      } else {
+        indicator.classList.toggle('is-playing', isPlaying);
+        indicator.setAttribute('aria-label', isPlaying ? 'Playing' : 'Paused');
+      }
+    } else {
+      const nextIndexText = String(track.index + 1);
+      if(indicator || indexSlot.textContent !== nextIndexText) {
+        indexSlot.textContent = nextIndexText;
+      }
+    }
+  }
+
+  const durationEl = row.querySelector('[data-testid="audio-playlist-track-duration"]');
+  if(durationEl) {
+    const nextDuration = formatTrackDuration(track.duration);
+    if(durationEl.textContent !== nextDuration) {
+      durationEl.textContent = nextDuration;
+    }
+  }
+}
+
 function buildTrackRow(track) {
   const item = document.createElement('button');
   item.type = 'button';
@@ -506,18 +561,7 @@ function buildTrackRow(track) {
   const indexSlot = document.createElement('span');
   indexSlot.className = 'ugram-audio-playlist__index';
   if(track.active) {
-    const indicator = document.createElement('span');
-    indicator.className = track.playing ?
-      'ugram-audio-playlist__indicator is-playing' :
-      'ugram-audio-playlist__indicator';
-    indicator.dataset.testid = 'audio-playlist-active-indicator';
-    indicator.setAttribute('aria-label', track.playing ? 'Playing' : 'Paused');
-    for(let i = 0; i < 3; ++i) {
-      const bar = document.createElement('span');
-      bar.className = 'ugram-audio-playlist__bar';
-      indicator.append(bar);
-    }
-    indexSlot.append(indicator);
+    indexSlot.append(createActiveIndicator(track.playing));
   } else {
     indexSlot.textContent = String(track.index + 1);
   }
@@ -644,6 +688,9 @@ export function attachAudioPlaylist({host, model}) {
 
   let currentOpen = false;
   let disposed = false;
+  let lastTrackIdentityKey = null;
+  let lastTrackFullKey = null;
+  let renderedRows = [];
 
   const onToggleClick = (event) => {
     event.stopPropagation();
@@ -729,6 +776,10 @@ export function attachAudioPlaylist({host, model}) {
     popover.hidden = !isOpen;
     popover.classList.toggle('is-open', isOpen);
 
+    if(!isOpen) {
+      return;
+    }
+
     shuffleControl.button.classList.toggle('is-active', !!state.shuffleActive);
     shuffleControl.button.setAttribute('aria-pressed', state.shuffleActive ? 'true' : 'false');
 
@@ -739,17 +790,41 @@ export function attachAudioPlaylist({host, model}) {
     const repeatLabel = repeatIconName === 'audio_repeat_single' ?
       'Repeat one' :
       state.repeatActive ? 'Repeat all' : 'Repeat off';
-    repeatControl.iconEl.textContent = getIconContent(repeatIconName);
+    const repeatIconText = getIconContent(repeatIconName);
+    if(repeatControl.iconEl.textContent !== repeatIconText) {
+      repeatControl.iconEl.textContent = repeatIconText;
+    }
     repeatControl.button.classList.toggle('is-active', !!state.repeatActive);
     repeatControl.button.setAttribute('aria-pressed', state.repeatActive ? 'true' : 'false');
     repeatControl.button.setAttribute('aria-label', repeatLabel);
     repeatControl.button.title = repeatLabel;
 
     const tracks = Array.isArray(state.playlistTracks) ? state.playlistTracks : [];
-    countEl.textContent = tracks.length === 1 ? '1 track' : `${tracks.length} tracks`;
+    const nextCountText = tracks.length === 1 ? '1 track' : `${tracks.length} tracks`;
+    if(countEl.textContent !== nextCountText) {
+      countEl.textContent = nextCountText;
+    }
 
+    const identityKey = tracks.map((track) => `${track.peerId}:${track.mid}:${track.title || ''}:${track.performer || ''}`).join('|');
+    const fullKey = tracks.map((track) => `${track.peerId}:${track.mid}:${track.active ? 1 : 0}:${track.playing ? 1 : 0}:${Math.round(track.duration || 0)}:${track.title || ''}:${track.performer || ''}`).join('|');
+
+    if(fullKey === lastTrackFullKey) {
+      return;
+    }
+
+    if(tracks.length && identityKey === lastTrackIdentityKey && renderedRows.length === tracks.length) {
+      for(let i = 0; i < tracks.length; ++i) {
+        patchTrackRow(renderedRows[i], tracks[i]);
+      }
+      lastTrackFullKey = fullKey;
+      return;
+    }
+
+    lastTrackIdentityKey = identityKey;
+    lastTrackFullKey = fullKey;
     listEl.textContent = '';
     if(!tracks.length) {
+      renderedRows = [];
       const emptyEl = document.createElement('div');
       emptyEl.className = 'ugram-audio-playlist__empty';
       emptyEl.dataset.testid = 'audio-playlist-empty';
@@ -758,10 +833,14 @@ export function attachAudioPlaylist({host, model}) {
       return;
     }
 
+    const nextRows = [];
     const fragment = document.createDocumentFragment();
     for(const track of tracks) {
-      fragment.append(buildTrackRow(track));
+      const row = buildTrackRow(track);
+      nextRows.push(row);
+      fragment.append(row);
     }
+    renderedRows = nextRows;
     listEl.append(fragment);
   };
 

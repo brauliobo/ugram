@@ -72,7 +72,7 @@ export const BubblesRenderMediaCoreMixin = {
                         wrapAlbum({
                             messages: groupedMessages,
                             attachmentDiv: context.attachmentDiv,
-                            middleware: this.getMiddleware(),
+                            middleware,
                             isOut: our,
                             lazyLoadQueue: this.lazyLoadQueue,
                             chat: this.chat,
@@ -92,7 +92,7 @@ export const BubblesRenderMediaCoreMixin = {
                         withTail,
                         isOut,
                         lazyLoadQueue: this.lazyLoadQueue,
-                        middleware: this.getMiddleware(),
+                        middleware,
                         loadPromises,
                         autoDownloadSize: this.chat.autoDownload.photo
                     });

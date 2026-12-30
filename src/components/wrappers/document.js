@@ -125,7 +125,8 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     withoutPreloader: true,
                     lazyLoadQueue,
                     size: choosePhotoSize(doc, 54, 54, true),
-                    managers
+                    managers,
+                    middleware
                 });
                 // console.log('was wrapping photo', performance.now() - perf);
                 icoDiv.style.width = icoDiv.style.height = '';

@@ -2,10 +2,12 @@ import forEachReverse from '@helpers/array/forEachReverse';
 import callbackifyAll from '@helpers/callbackifyAll';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
 import { makeMediaSize } from '@helpers/mediaSize';
+import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
 import rootScope from '@lib/rootScope';
+import {getCachedFullPeer} from '@stores/fullPeers';
 import ReactionElement, { ReactionLayoutType, REACTIONS_DISPLAY_COUNTER_AT, REACTIONS_SIZE } from '@components/chat/reaction';
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import pause from '@helpers/schedulers/pause';
@@ -25,10 +27,16 @@ export function getPendingPaidReactionKey(message) {
 const PAID_REACTION_AVAILABLE = new Map();
 function getPaidReactionAvailable(managers, peerId) {
     let value = PAID_REACTION_AVAILABLE.get(peerId);
-    if (value === undefined) {
+    if(value === undefined) {
+        const cachedFull = apiManagerProxy.getCachedFullPeer?.(peerId) ?? getCachedFullPeer(peerId);
+        if(cachedFull) {
+            value = Boolean(cachedFull.pFlags?.paid_reactions_available);
+            PAID_REACTION_AVAILABLE.set(peerId, value);
+            return value;
+        }
         value = managers.appReactionsManager.isPaidReactionAvailable(peerId);
         PAID_REACTION_AVAILABLE.set(peerId, value);
-        if (value instanceof Promise) {
+        if(value instanceof Promise) {
             value.then((resolved) => PAID_REACTION_AVAILABLE.set(peerId, resolved), () => PAID_REACTION_AVAILABLE.delete(peerId));
         }
     }

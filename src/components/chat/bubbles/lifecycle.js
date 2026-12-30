@@ -24,6 +24,7 @@ import pause from '@helpers/schedulers/pause';
 import {getHeavyAnimationPromise, interruptHeavyAnimation} from '@hooks/useHeavyAnimationCheck';
 import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
+import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {DO_NOT_UPDATE_MESSAGE_VIEWS, GLOBAL_MIDS, ensureAdminLogResolver, getBubbleFullMid, getResolveAdminLog, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 
 export const BubblesLifecycleMixin = {
@@ -127,7 +128,11 @@ export const BubblesLifecycleMixin = {
       this.listenerSetter.add(rootScope)('dialog_unread', ({peerId}) => {
           if(peerId === this.peerId) {
               this.chat.input.setUnreadCount();
+              const middleware = this.getMiddleware();
               getHeavyAnimationPromise().then(() => {
+                  if(!middleware()) {
+                      return;
+                  }
                   this.updateUnreadByDialog();
               });
           }
@@ -341,7 +346,12 @@ export const BubblesLifecycleMixin = {
       // * pinned part end
       // * scheduled part start
       const onUpdate = async() => {
-          this.chat.topbar.setTitle((await this.managers.appMessagesManager.getScheduledMessagesStorage(this.peerId)).size);
+          const middleware = this.getMiddleware();
+          const storage = await this.managers.appMessagesManager.getScheduledMessagesStorage(this.peerId);
+          if(!middleware()) {
+              return;
+          }
+          this.chat.topbar.setTitle(storage.size);
       };
       this.listenerSetter.add(rootScope)('scheduled_new', (message) => {
           if(this.chat.type !== ChatType.Scheduled || message.peerId !== this.peerId)
@@ -359,13 +369,17 @@ export const BubblesLifecycleMixin = {
   },
   async onHistoryReload() {
       const {peerId} = this;
+      const middleware = this.getMiddleware();
       const wasLikeGroup = this.chat.isLikeGroup;
       this.chat.isLikeGroup = await this.chat._isLikeGroup(peerId);
+      if(!middleware())
+          return;
       const finishPeerChange = wasLikeGroup !== this.chat.isLikeGroup && (await this.finishPeerChange());
+      if(!middleware())
+          return;
       // * filter local and outgoing
       const fullMids = this.getRenderedHistory('desc', true);
       const mids = fullMids.map((fullMid) => splitFullMid(fullMid).mid);
-      const middleware = this.getMiddleware();
       this.managers.appMessagesManager.reloadMessages(peerId, mids).then((messages) => {
           if(!middleware())
               return;
@@ -376,7 +390,11 @@ export const BubblesLifecycleMixin = {
                   const bubble = this.getBubble(peerId, message.mid);
                   if(!bubble)
                       return;
-                  if(!finishPeerChange && bubble.message && deepEqual(bubble.message, message)) {
+                  const prevMessage = bubble._ugramMessage || bubble.message;
+                  if(!finishPeerChange && prevMessage && deepEqual(prevMessage, message)) {
+                      return;
+                  }
+                  if(!finishPeerChange && tryPatchMessageBubbleInPlace({bubbles: this, bubble, message})) {
                       return;
                   }
                   this.safeRenderMessage({

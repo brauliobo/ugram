@@ -463,9 +463,19 @@ export default class AudioElement extends HTMLElement {
                 this.append(downloadDiv);
             }
             const onTypeLoad = await (isVoice || this.shouldWrapAsVoice ? wrapVoiceMessage(this) : wrapAudio(this));
+            if(this.middleware && !this.middleware()) {
+                return;
+            }
             const audioTimeDiv = this.querySelector('.audio-time');
-            audioTimeDiv.textContent = getDurationStr();
-            this.middleware.onDestroy(() => this.destroy());
+            let lastTimeText = getDurationStr();
+            audioTimeDiv.textContent = lastTimeText;
+            const setTimeText = (str) => {
+                if(lastTimeText !== str) {
+                    lastTimeText = str;
+                    audioTimeDiv.textContent = str;
+                }
+            };
+            this.middleware?.onDestroy(() => this.destroy());
             const onLoad = this.onLoad = (autoload) => {
                 var _a;
                 this.onLoad = undefined;
@@ -485,7 +495,7 @@ export default class AudioElement extends HTMLElement {
                 this.onTypeDisconnect = onTypeLoad();
                 const getTimeStr = () => toHHMMSS(audio.currentTime | 0) + (isVoice ? (' / ' + getDurationStr()) : '');
                 const onPlay = () => {
-                    audioTimeDiv.innerText = getTimeStr();
+                    setTimeText(getTimeStr());
                     toggle.classList.toggle('playing', !audio.paused);
                 };
                 if (!audio.paused || (audio.currentTime > 0 && audio.currentTime !== audio.duration)) {
@@ -498,12 +508,12 @@ export default class AudioElement extends HTMLElement {
                 // attachClickEvent(toggle, onToggleClick, {listenerSetter: this.listenerSetter});
                 this.addAudioListener('ended', () => {
                     toggle.classList.remove('playing');
-                    audioTimeDiv.innerText = getDurationStr();
+                    setTimeText(getDurationStr());
                 });
                 this.addAudioListener('timeupdate', () => {
                     if ((!audio.currentTime && audio.paused) || appMediaPlaybackController.isSafariBuffering(audio))
                         return;
-                    audioTimeDiv.innerText = getTimeStr();
+                    setTimeText(getTimeStr());
                 });
                 this.addAudioListener('pause', () => {
                     toggle.classList.remove('playing');
@@ -516,6 +526,9 @@ export default class AudioElement extends HTMLElement {
                 img.classList.add('media-photo', 'audio-thumb');
                 toggle.classList.add('media-container');
                 await renderMediaWithFadeIn({container: toggle, media: img, url: this.cover, needFadeIn: false});
+                if(this.middleware && !this.middleware()) {
+                    return;
+                }
                 this.classList.add('audio-with-thumb');
             }
             else if ((_e = doc.thumbs) === null || _e === void 0 ? void 0 : _e.length) {
@@ -531,6 +544,9 @@ export default class AudioElement extends HTMLElement {
                     lazyLoadQueue: this.lazyLoadQueue,
                     middleware: this.middleware
                 });
+                if(this.middleware && !this.middleware()) {
+                    return;
+                }
                 toggle.style.width = toggle.style.height = '';
                 if (wrapped.images.thumb)
                     imgs.push(wrapped.images.thumb);

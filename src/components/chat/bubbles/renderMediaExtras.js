@@ -208,7 +208,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             wrapAlbum({
                                 media: innerMedia,
                                 attachmentDiv: context.attachmentDiv,
-                                middleware: this.getMiddleware(),
+                                middleware,
                                 isOut: our,
                                 lazyLoadQueue: this.lazyLoadQueue,
                                 chat: this.chat,

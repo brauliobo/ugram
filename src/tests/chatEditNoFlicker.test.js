@@ -138,6 +138,82 @@ describe('chat message edit flicker prevention', () => {
     expect(bubbles.bubbleGroups.changeBubbleMessage).toHaveBeenCalledWith(bubble, next);
   });
 
+  it('patches first edit in place without replacing timeSpan or stripping sending-status and replies', () => {
+    const initial = {
+      _: 'message',
+      mid: 43,
+      peerId: 100,
+      fromId: 100,
+      date: 1700000000,
+      message: 'Initial text',
+      pFlags: {}
+    };
+    const next = {
+      ...initial,
+      message: 'Edited text',
+      edit_date: 1700000015
+    };
+    const {bubble, timeSpan, timeInner, bubbles} = createMockBubble(initial);
+    const outerStatus = document.createElement('span');
+    outerStatus.className = 'time-sending-status';
+    const outerReplies = document.createElement('span');
+    outerReplies.className = 'time-replies';
+    timeSpan.prepend(outerReplies, outerStatus);
+    const innerStatus = document.createElement('span');
+    innerStatus.className = 'time-sending-status';
+    const innerReplies = document.createElement('span');
+    innerReplies.className = 'time-replies';
+    timeInner.prepend(innerReplies, innerStatus);
+
+    const patched = tryPatchMessageBubbleInPlace({bubbles, bubble, message: next});
+
+    expect(patched).toBe(true);
+    expect(bubble.timeSpan).toBe(timeSpan);
+    expect(timeSpan.querySelector(':scope > .time-edited')).not.toBeNull();
+    expect(timeInner.querySelector(':scope > .time-edited')).not.toBeNull();
+    expect(timeSpan.querySelector(':scope > .time-sending-status')).toBe(outerStatus);
+    expect(timeSpan.querySelector(':scope > .time-replies')).toBe(outerReplies);
+    expect(timeInner.querySelector(':scope > .time-sending-status')).toBe(innerStatus);
+    expect(timeInner.querySelector(':scope > .time-replies')).toBe(innerReplies);
+  });
+
+  it('preserves sending-status and replies and updates all timeAppenders when timeSpan must be replaced', () => {
+    const initial = {
+      _: 'message',
+      mid: 44,
+      peerId: 100,
+      fromId: 100,
+      date: 1700000000,
+      views: 10,
+      message: 'Channel post',
+      pFlags: {}
+    };
+    const next = {
+      ...initial,
+      views: 11,
+      message: 'Channel post edited',
+      edit_date: 1700000020
+    };
+    const {bubble, timeSpan, bubbles, context} = createMockBubble(initial);
+    const outerStatus = document.createElement('span');
+    outerStatus.className = 'time-sending-status';
+    timeSpan.prepend(outerStatus);
+    const otherHost = document.createElement('div');
+    bubble.timeAppenders = [
+      {element: context.messageDiv, callback: () => context.messageDiv.append(timeSpan)},
+      {element: otherHost, callback: () => otherHost.append(timeSpan)}
+    ];
+
+    const patched = tryPatchMessageBubbleInPlace({bubbles, bubble, message: next});
+
+    expect(patched).toBe(true);
+    expect(bubble.timeSpan).not.toBe(timeSpan);
+    expect(bubble.timeSpan.querySelector(':scope > .time-sending-status')).toBe(outerStatus);
+    bubble.timeAppenders[1].callback();
+    expect(otherHost.contains(bubble.timeSpan)).toBe(true);
+    expect(otherHost.contains(timeSpan)).toBe(false);
+  });
+
   it('patches changed inline reply markup in place without rebuilding the bubble', () => {
     const initial = {
       _: 'message',

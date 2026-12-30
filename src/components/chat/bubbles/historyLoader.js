@@ -173,6 +173,7 @@ export const BubblesHistoryLoaderMixin = {
   },
   async performHistoryResult(historyResult, reverse, includeEphemeralHistory = false) {
       var _a;
+      const middleware = this.getMiddleware?.();
       const log = false || true ? this.log.bindPrefix('perform-' + (Math.random() * 1000 | 0)) : undefined;
       log === null || log === void 0 ? void 0 : log('start', this.chatInner.parentElement, historyResult);
       let history = historyResult.messages || historyResult.history;
@@ -224,6 +225,9 @@ export const BubblesHistoryLoaderMixin = {
           !this.ephemeralHistoryLoaded &&
           (this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
           (this.scrollable.loadedAll.bottom || !!(isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom)), () => this.getEphemeralHistoryMessages());
+      if(middleware && !middleware()) {
+          return;
+      }
       if(ephemeralMessages.length) {
           ++this.pendingEphemeralHistory;
       }
@@ -239,12 +243,24 @@ export const BubblesHistoryLoaderMixin = {
       }
       if(setLoadedPromises.length) {
           await Promise.all(setLoadedPromises);
+          if(middleware && !middleware()) {
+              if(ephemeralMessages.length) {
+                  this.pendingEphemeralHistory = Math.max(0, this.pendingEphemeralHistory - 1);
+              }
+              return;
+          }
       }
       if(this.sponsoredMessageEvery && this.sponsoredMessagesAvailable.length) {
           const [readMaxId, chatMaxId] = await Promise.all([
               this.managers.appMessagesManager.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
               this.chat.getHistoryMaxId()
           ]);
+          if(middleware && !middleware()) {
+              if(ephemeralMessages.length) {
+                  this.pendingEphemeralHistory = Math.max(0, this.pendingEphemeralHistory - 1);
+              }
+              return;
+          }
           let prevGroupedId;
           for(const mid_ of history) {
               if(typeof mid_ === 'object' && (mid_ === null || mid_ === void 0 ? void 0 : mid_._) === 'channelAdminLogEvent')
@@ -296,13 +312,22 @@ export const BubblesHistoryLoaderMixin = {
               this.pendingEphemeralHistory = Math.max(0, this.pendingEphemeralHistory - 1);
           }
       }
+      if(middleware && !middleware()) {
+          return;
+      }
       if(ephemeralMessages.length) {
           this.updateHasMessages();
       }
       // * have to check again, because it can be skipped above
       const placeholderPromise = this.checkIfEmptyPlaceholderNeeded();
       placeholderPromise && (await placeholderPromise);
+      if(middleware && !middleware()) {
+          return;
+      }
       this.messagesQueuePromise && (await this.messagesQueuePromise);
+      if(middleware && !middleware()) {
+          return;
+      }
       if(this.scrollable.loadedAll.top && this.messagesQueueOnRenderAdditional) {
           this.messagesQueueOnRenderAdditional();
           (_a = this.messagesQueueOnRenderAdditional) === null || _a === void 0 ? void 0 : _a.call(this); // * can set it second time

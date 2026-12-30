@@ -2,6 +2,7 @@ import rootScope from '@lib/rootScope';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
+import deepEqual from '@helpers/object/deepEqual';
 import formatNumber from '@helpers/number/formatNumber';
 import classNames from '@helpers/string/classNames';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
@@ -42,6 +43,10 @@ function element(tag, ...classes) {
 function appendText(target, textWithEntities) {
   if(!textWithEntities) return;
   target.append(wrapRichText(textWithEntities.text || '', {entities: textWithEntities.entities || []}));
+}
+
+function optionKey(option) {
+  return Array.from(option?.option || []).join(',');
 }
 
 function getPhoto(media) {
@@ -104,7 +109,7 @@ function makeMessage(state) {
 }
 
 function initialIndex(state, option) {
-  return state.poll.answers.findIndex(value => value._ === 'pollAnswer' && compareUint8Arrays(value.option, option.option));
+  return state.poll.answers.findIndex((value) => value._ === 'pollAnswer' && compareUint8Arrays(value.option, option.option));
 }
 
 function showingResults(state) {
@@ -131,29 +136,50 @@ function showRestriction(state, restriction) {
   toastNew({...text, duration: 5000});
 }
 
+function isSameRestriction(prev, next) {
+  if(!prev && !next) return true;
+  if(!prev || !next) return false;
+  return prev.restriction === next.restriction && prev.updatedAt === next.updatedAt;
+}
+
 function setRestriction(state, restriction) {
   self.clearTimeout(state.restrictionTimeout);
-  state.serverRestriction = isPollVoteRestrictionActive(restriction) ? restriction : undefined;
+  state.restrictionTimeout = undefined;
+  const next = isPollVoteRestrictionActive(restriction) ? restriction : undefined;
+  const changed = !isSameRestriction(state.serverRestriction, next);
+  state.serverRestriction = next;
   if(state.serverRestriction && isExpiringPollVoteRestriction(state.serverRestriction.restriction)) {
     const delay = Math.max(0, state.serverRestriction.updatedAt + POLL_VOTE_RESTRICTION_EXPIRY - Date.now());
     state.restrictionTimeout = self.setTimeout(() => {
+      state.restrictionTimeout = undefined;
+      if(!state.middleware()) return;
       state.serverRestriction = undefined;
       state.render();
     }, delay);
   }
+  return changed;
 }
 
 function track(state, promise) {
   if(promise) state.loadPromises?.push(promise);
 }
 
-function registerViewerTarget(state, media, target) {
-  const index = state.mediaTargets.length;
-  state.mediaTargets.push({element: target, media});
-  target.dataset.pollViewerIdx = String(index);
+function rebuildMediaTargets(state) {
+  state.mediaTargets = [
+    ...state.descriptionTargets,
+    ...state.explanationTargets,
+    ...state.optionTargets
+  ];
+  state.mediaTargets.forEach((entry, index) => {
+    entry.element.dataset.pollViewerIdx = String(index);
+  });
 }
 
-function renderMedia(state, media, target, compact = false) {
+function registerViewerTarget(targets, media, target) {
+  targets.push({element: target, media});
+}
+
+function renderMedia(state, media, target, middleware, targets, compact = false) {
   const photo = getPhoto(media);
   const video = getVideo(media);
   const sticker = getSticker(media);
@@ -162,89 +188,173 @@ function renderMedia(state, media, target, compact = false) {
   const document = !video && getDocument(media);
   const size = compact ? 32 : 400;
   if(photo) {
-    registerViewerTarget(state, photo, target);
-    track(state, wrapPhoto({photo, container: target, boxWidth: size, boxHeight: size, middleware: state.renderMiddleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
+    registerViewerTarget(targets, photo, target);
+    track(state, wrapPhoto({photo, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
   } else if(video) {
-    registerViewerTarget(state, video, target);
-    track(state, wrapVideo({doc: video, container: target, boxWidth: size, boxHeight: size, middleware: state.renderMiddleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, noInfo: compact, withPreview: true}));
+    registerViewerTarget(targets, video, target);
+    track(state, wrapVideo({doc: video, container: target, boxWidth: size, boxHeight: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, noInfo: compact, withPreview: true}));
   } else if(sticker) {
-    track(state, wrapSticker({doc: sticker.document, div: target, width: size, height: size, middleware: state.renderMiddleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
+    track(state, wrapSticker({doc: sticker.document, div: target, width: size, height: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
   } else if(geo) {
-    wrapGeo({messageMedia: geo, attachmentDiv: target, middleware: state.renderMiddleware, loadPromises: state.loadPromises || [], date: state.message.date, wrapOptions: {middleware: state.renderMiddleware, lazyLoadQueue: state.lazyLoadQueue, animationGroup: state.animationGroup}});
+    wrapGeo({messageMedia: geo, attachmentDiv: target, middleware, loadPromises: state.loadPromises || [], date: state.message.date, wrapOptions: {middleware, lazyLoadQueue: state.lazyLoadQueue, animationGroup: state.animationGroup}});
   } else if(webpage) {
     target.append(Icon('link', styles.pollOptionMediaLinkIcon));
-    if(webpage.photo) track(state, wrapPhoto({photo: webpage.photo, container: target, boxWidth: size, boxHeight: size, middleware: state.renderMiddleware}));
+    if(webpage.photo) track(state, wrapPhoto({photo: webpage.photo, container: target, boxWidth: size, boxHeight: size, middleware}));
   } else if(document) {
-    const promise = wrapDocument({message: state.message, doc: document, middleware: state.renderMiddleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, withTime: false, canTranscribeVoice: false}).then(node => target.append(node));
+    const promise = wrapDocument({message: state.message, doc: document, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises, withTime: false, canTranscribeVoice: false}).then((node) => {
+      if(middleware()) target.append(node);
+    });
     track(state, promise);
   }
 }
 
-function renderDescription(state, root) {
+function syncDescription(state) {
+  const {dom} = state;
   const attached = state.media.attached_media;
-  if(attached) {
-    const wrapper = element('div', styles.pollDescriptionMediaWrapper);
-    const media = element('div', styles.pollDescriptionMedia);
-    renderMedia(state, attached, media);
-    wrapper.append(media);
-    root.append(wrapper);
+  if(!deepEqual(dom.attachedMedia, attached)) {
+    state.descriptionHelper.clean();
+    state.descriptionTargets = [];
+    dom.descriptionMediaWrapper?.remove();
+    dom.descriptionMediaWrapper = undefined;
+    dom.attachedMedia = attached;
+    if(attached) {
+      const wrapper = element('div', styles.pollDescriptionMediaWrapper);
+      const media = element('div', styles.pollDescriptionMedia);
+      renderMedia(state, attached, media, state.descriptionHelper.get(), state.descriptionTargets);
+      wrapper.append(media);
+      dom.descriptionMediaWrapper = wrapper;
+      const anchor = dom.descriptionEl || dom.header;
+      anchor.before(wrapper);
+    }
+    rebuildMediaTargets(state);
   }
-  if(state.message.message) {
-    const description = element('div', styles.description);
-    appendText(description, {text: state.message.message, entities: state.message.entities});
-    root.append(description);
+  const msgText = state.message.message || '';
+  const msgEntities = state.message.entities || [];
+  if(msgText) {
+    if(!dom.descriptionEl || dom.descriptionText !== msgText || !deepEqual(dom.descriptionEntities, msgEntities)) {
+      if(!dom.descriptionEl) {
+        dom.descriptionEl = element('div', styles.description);
+        dom.header.before(dom.descriptionEl);
+      } else {
+        dom.descriptionEl.replaceChildren();
+      }
+      appendText(dom.descriptionEl, {text: msgText, entities: msgEntities});
+      dom.descriptionText = msgText;
+      dom.descriptionEntities = msgEntities;
+    }
+  } else if(dom.descriptionEl) {
+    dom.descriptionEl.remove();
+    dom.descriptionEl = undefined;
+    dom.descriptionText = undefined;
+    dom.descriptionEntities = undefined;
   }
 }
 
-function renderHeader(state, root) {
-  const header = element('div', styles.header);
-  const titleContainer = element('div', styles.headerTitleContainer);
-  const title = element('div', styles.headerTitle);
-  const subtitle = element('div', styles.headerSubtitle);
-  appendText(title, state.poll.question);
-  subtitle.append(i18n(pollType(state.poll)));
-  if(state.results?.recent_voters?.length) {
-    const avatars = new StackedAvatars({avatarSize: 22, middleware: state.renderMiddleware});
-    avatars.render(state.results.recent_voters.slice(0, 3).map(getPeerId).filter(Boolean));
-    subtitle.append(avatars.container);
+function syncHeader(state) {
+  const {dom} = state;
+  const question = state.poll.question;
+  if(dom.questionText !== question?.text || !deepEqual(dom.questionEntities, question?.entities)) {
+    dom.headerTitle.replaceChildren();
+    appendText(dom.headerTitle, question);
+    dom.questionText = question?.text;
+    dom.questionEntities = question?.entities;
   }
-  titleContainer.append(title, subtitle);
-  header.append(titleContainer);
-  if(showingResults(state) && (state.results?.solution || state.results?.solution_media)) {
+  const nextTypeKey = pollType(state.poll);
+  if(dom.pollTypeKey !== nextTypeKey) {
+    dom.headerTypeEl.replaceChildren(i18n(nextTypeKey));
+    dom.pollTypeKey = nextTypeKey;
+  }
+  const voterPeerIds = state.results?.recent_voters?.length ?
+    state.results.recent_voters.slice(0, 3).map(getPeerId).filter(Boolean) :
+    [];
+  const votersKey = voterPeerIds.join(',');
+  if(voterPeerIds.length) {
+    if(!dom.stackedAvatars) {
+      dom.stackedAvatars = new StackedAvatars({avatarSize: 22, middleware: state.avatarsHelper.get()});
+      dom.headerSubtitle.append(dom.stackedAvatars.container);
+    }
+    if(dom.votersKey !== votersKey) {
+      dom.stackedAvatars.render(voterPeerIds);
+      dom.votersKey = votersKey;
+    }
+  } else if(dom.stackedAvatars) {
+    dom.stackedAvatars.container.remove();
+    dom.stackedAvatars = undefined;
+    dom.votersKey = '';
+    state.avatarsHelper.clean();
+  }
+  const hasExplanation = showingResults(state) && !!(state.results?.solution || state.results?.solution_media);
+  if(hasExplanation && !dom.explanationBtn) {
     const explanation = element('button', 'btn-icon');
     explanation.type = 'button';
     explanation.append(Icon('lamp'));
     explanation.addEventListener('click', () => {
       state.explanationOpen = !state.explanationOpen;
-      state.render();
+      syncExplanation(state);
     });
-    header.append(explanation);
+    dom.explanationBtn = explanation;
+    dom.header.append(explanation);
+  } else if(!hasExplanation && dom.explanationBtn) {
+    dom.explanationBtn.remove();
+    dom.explanationBtn = undefined;
   }
-  root.append(header);
 }
 
-function renderExplanation(state, root) {
-  if(!state.explanationOpen) return;
+function syncExplanation(state) {
+  const {dom} = state;
+  const shouldShow = state.explanationOpen && showingResults(state) && !!(state.results?.solution || state.results?.solution_media);
+  if(!shouldShow) {
+    if(dom.explanationEl) {
+      dom.explanationEl.remove();
+      dom.explanationEl = undefined;
+      dom.explanationSolution = undefined;
+      dom.explanationEntities = undefined;
+      dom.explanationMedia = undefined;
+      state.explanationHelper.clean();
+      state.explanationTargets = [];
+      rebuildMediaTargets(state);
+    }
+    return;
+  }
+  const solution = state.results?.solution;
+  const solutionEntities = state.results?.solution_entities;
+  const solutionMedia = state.results?.solution_media;
+  if(
+    dom.explanationEl &&
+    dom.explanationSolution === solution &&
+    deepEqual(dom.explanationEntities, solutionEntities) &&
+    deepEqual(dom.explanationMedia, solutionMedia)
+  ) {
+    return;
+  }
+  state.explanationHelper.clean();
+  state.explanationTargets = [];
+  dom.explanationEl?.remove();
   const explanation = element('div', 'reply', 'quote-like', 'quote-like-border', styles.explanation);
   const content = element('div', 'reply-content');
   const title = element('div', 'reply-title');
   title.append(i18n('Chat.Quiz.Explanation'));
   content.append(title);
-  if(state.results.solution) {
+  if(solution) {
     const text = element('div', styles.explanationText, 'reply-subtitle');
-    appendText(text, {text: state.results.solution, entities: state.results.solution_entities});
+    appendText(text, {text: solution, entities: solutionEntities});
     content.append(text);
   }
-  if(state.results.solution_media) {
+  if(solutionMedia) {
     const media = element('div', styles.explanationMedia);
-    renderMedia(state, state.results.solution_media, media);
+    renderMedia(state, solutionMedia, media, state.explanationHelper.get(), state.explanationTargets);
     content.append(media);
   }
   explanation.append(content);
-  root.append(explanation);
+  dom.header.after(explanation);
+  dom.explanationEl = explanation;
+  dom.explanationSolution = solution;
+  dom.explanationEntities = solutionEntities;
+  dom.explanationMedia = solutionMedia;
+  rebuildMediaTargets(state);
 }
 
-function createCheck(state, checked, round, result) {
+function createCheck(checked, round, result) {
   const input = document.createElement('input');
   input.type = round ? 'radio' : 'checkbox';
   input.checked = checked;
@@ -255,53 +365,172 @@ function createCheck(state, checked, round, result) {
   return input;
 }
 
-function renderOption(state, option, shuffledIndex, root) {
-  const index = initialIndex(state, option);
+function updateCheckInput(input, checked, round, result) {
+  const nextType = round ? 'radio' : 'checkbox';
+  if(input.type !== nextType) input.type = nextType;
+  if(input.checked !== checked) input.checked = checked;
+  if(result?.correct) input.dataset.correct = '1';
+  else delete input.dataset.correct;
+  if(result && !result.correct) input.dataset.wrong = '1';
+  else delete input.dataset.wrong;
+}
+
+function computeOptionResult(state, index, percents) {
+  if(!showingResults(state)) return undefined;
   const resultSource = state.results?.results?.[index];
-  const result = showingResults(state) ? {
+  return {
     chosen: !!state.poll.chosenIndexes?.includes(index),
     correct: !!state.poll.correctIndexes?.includes(index),
-    percent: getRoundedPercentsFromResults(state.results)[index] || 0,
+    percent: percents[index] || 0,
     voters: resultSource?.voters || 0
-  } : undefined;
-  const row = element('div', styles.pollOption, option.media && styles.hasMedia);
-  row.dataset.pollOptionIdx = String(index);
-  const click = element('button', styles.clickableArea, state.highlighted.has(index) && styles.hovered);
-  click.type = 'button';
-  click.setAttribute('aria-label', option.text.text);
-  click.addEventListener('click', () => toggleOption(state, shuffledIndex));
-  const check = element('div', styles.checkContainer);
-  if(result && !hideResults(state)) {
-    const percent = element('div', styles.percent);
-    percent.textContent = result.percent + '%';
-    check.append(percent);
+  };
+}
+
+function patchOptionRow(state, rowState, option, shuffledIndex, percents) {
+  const index = initialIndex(state, option);
+  const result = computeOptionResult(state, index, percents);
+  const hidden = hideResults(state);
+  rowState.index = index;
+  rowState.shuffledIndex = shuffledIndex;
+  rowState.row.dataset.pollOptionIdx = String(index);
+  rowState.click.classList.toggle(styles.hovered, state.highlighted.has(index));
+  const nextText = option.text?.text || '';
+  const nextEntities = option.text?.entities || [];
+  if(rowState.text !== nextText || !deepEqual(rowState.entities, nextEntities)) {
+    rowState.click.setAttribute('aria-label', nextText);
+    rowState.textEl.replaceChildren();
+    appendText(rowState.textEl, option.text);
+    rowState.text = nextText;
+    rowState.entities = nextEntities;
+  }
+  if(result && !hidden) {
+    const percentStr = result.percent + '%';
+    if(!rowState.percentEl) {
+      rowState.checkInput?.remove();
+      rowState.checkInput = undefined;
+      rowState.percentEl = element('div', styles.percent);
+      rowState.check.append(rowState.percentEl);
+    }
+    if(rowState.percentEl.textContent !== percentStr) {
+      rowState.percentEl.textContent = percentStr;
+    }
   } else {
-    check.append(createCheck(state, result ? result.chosen : state.chosen.has(shuffledIndex), !state.poll.pFlags.multiple_choice, result));
+    const checked = result ? result.chosen : state.chosen.has(shuffledIndex);
+    const round = !state.poll.pFlags.multiple_choice;
+    if(!rowState.checkInput) {
+      rowState.percentEl?.remove();
+      rowState.percentEl = undefined;
+      rowState.checkInput = createCheck(checked, round, result);
+      rowState.check.append(rowState.checkInput);
+    } else {
+      updateCheckInput(rowState.checkInput, checked, round, result);
+    }
   }
-  const label = element('div', styles.labelRow);
-  const text = element('div', styles.labelText);
-  appendText(text, option.text);
-  label.append(text);
   if(result?.voters) {
-    const stats = element('div', styles.labelStats);
-    stats.textContent = formatNumber(result.voters, 1);
-    label.append(stats);
+    const votersStr = formatNumber(result.voters, 1);
+    if(!rowState.statsEl) {
+      rowState.statsEl = element('div', styles.labelStats);
+      rowState.textEl.after(rowState.statsEl);
+    }
+    if(rowState.statsEl.textContent !== votersStr) {
+      rowState.statsEl.textContent = votersStr;
+    }
+  } else if(rowState.statsEl) {
+    rowState.statsEl.remove();
+    rowState.statsEl = undefined;
   }
-  if(result && !hideResults(state)) {
-    const progress = element('div', styles.labelProgress, result.correct && styles.correct, state.poll.pFlags.quiz && !result.correct && styles.wrong);
-    const fill = element('div', styles.labelProgressFill);
-    fill.style.setProperty('--progress', String(result.percent / 100));
-    progress.append(fill);
-    label.append(progress);
+  if(result && !hidden) {
+    if(!rowState.progressEl) {
+      rowState.progressEl = element('div', styles.labelProgress);
+      rowState.fillEl = element('div', styles.labelProgressFill);
+      rowState.progressEl.append(rowState.fillEl);
+      rowState.label.append(rowState.progressEl);
+    }
+    rowState.progressEl.classList.toggle(styles.correct, !!result.correct);
+    rowState.progressEl.classList.toggle(styles.wrong, !!(state.poll.pFlags.quiz && !result.correct));
+    const progressValue = String(result.percent / 100);
+    if(rowState.progressValue !== progressValue) {
+      rowState.fillEl.style.setProperty('--progress', progressValue);
+      rowState.progressValue = progressValue;
+    }
+  } else if(rowState.progressEl) {
+    rowState.progressEl.remove();
+    rowState.progressEl = undefined;
+    rowState.fillEl = undefined;
+    rowState.progressValue = undefined;
   }
+}
+
+function createOptionRow(state, option, shuffledIndex, percents, middleware) {
+  const index = initialIndex(state, option);
+  const row = element('div', styles.pollOption, option.media && styles.hasMedia);
+  const click = element('button', styles.clickableArea);
+  click.type = 'button';
+  const check = element('div', styles.checkContainer);
+  const label = element('div', styles.labelRow);
+  const textEl = element('div', styles.labelText);
+  label.append(textEl);
   row.append(click, check, element('div', styles.pollOptionSpacerFirst), label);
   if(option.media) {
-    const media = element('div', styles.pollOptionSpacerLast);
+    const mediaSpacer = element('div', styles.pollOptionSpacerLast);
     const preview = element('div', styles.pollOptionMedia, styles.stripped);
-    renderMedia(state, option.media, preview, true);
-    row.append(media, preview);
+    renderMedia(state, option.media, preview, middleware, state.optionTargets, true);
+    row.append(mediaSpacer, preview);
   }
-  root.append(row);
+  const rowState = {
+    key: optionKey(option),
+    media: option.media,
+    index,
+    shuffledIndex,
+    row,
+    click,
+    check,
+    label,
+    textEl
+  };
+  click.addEventListener('click', () => toggleOption(state, rowState.shuffledIndex));
+  patchOptionRow(state, rowState, option, shuffledIndex, percents);
+  return rowState;
+}
+
+function canPatchOptionRowsInPlace(state) {
+  if(state.optionRows.length !== state.options.length) return false;
+  for(let i = 0; i < state.options.length; ++i) {
+    const rowState = state.optionRows[i];
+    const option = state.options[i];
+    if(rowState.key !== optionKey(option)) return false;
+    if(!deepEqual(rowState.media, option.media)) return false;
+  }
+  return true;
+}
+
+function syncOptionRows(state) {
+  const percents = showingResults(state) ? getRoundedPercentsFromResults(state.results) : [];
+  if(canPatchOptionRowsInPlace(state)) {
+    state.options.forEach((option, shuffledIndex) => {
+      patchOptionRow(state, state.optionRows[shuffledIndex], option, shuffledIndex, percents);
+    });
+    return;
+  }
+  state.optionsHelper.clean();
+  state.optionTargets = [];
+  state.optionRows.forEach((rowState) => rowState.row.remove());
+  const middleware = state.optionsHelper.get();
+  const anchor = state.dom.addOptionRow || state.dom.footer;
+  const fragment = document.createDocumentFragment();
+  state.optionRows = state.options.map((option, shuffledIndex) => {
+    const rowState = createOptionRow(state, option, shuffledIndex, percents, middleware);
+    fragment.append(rowState.row);
+    return rowState;
+  });
+  anchor.before(fragment);
+  rebuildMediaTargets(state);
+}
+
+function syncOptionHighlights(state) {
+  state.optionRows.forEach((rowState) => {
+    rowState.click.classList.toggle(styles.hovered, state.highlighted.has(rowState.index));
+  });
 }
 
 async function toggleOption(state, index) {
@@ -324,7 +553,7 @@ async function sendVote(state, shuffledIndexes) {
   if(!shuffledIndexes.length || state.pending) return;
   state.pending = true;
   state.render();
-  const indexes = shuffledIndexes.map(index => initialIndex(state, state.options[index])).filter(index => index !== -1);
+  const indexes = shuffledIndexes.map((index) => initialIndex(state, state.options[index])).filter((index) => index !== -1);
   try {
     await rootScope.managers.appPollsManager.sendVote(makeMessage(state), indexes);
     setRestriction(state);
@@ -338,30 +567,47 @@ async function sendVote(state, shuffledIndexes) {
     showRestriction(state, restriction);
   } finally {
     state.pending = false;
-    state.render();
+    if(state.middleware()) state.render();
   }
 }
 
-function renderAddOption(state, root) {
-  if(!state.poll.pFlags.open_answers || showingResults(state) || activeRestriction(state) || state.options.length >= 12) return;
-  const row = element('div', styles.pollOption, styles.hasMedia, styles.isAddOption, state.isOutgoing ? styles.isOutgoing : styles.isIncoming);
-  const check = element('div', styles.checkContainer);
-  check.append(Icon('add', styles.addOptionPlus));
-  const label = element('div', styles.labelRow);
-  const input = document.createElement('input');
-  input.className = styles.inputFieldInput;
-  input.placeholder = i18n('NewPoll.Option').textContent;
-  input.maxLength = 100;
-  input.value = state.newOption;
-  input.addEventListener('input', () => state.newOption = input.value);
-  input.addEventListener('keydown', async(event) => {
-    if(event.key !== 'Enter') return;
-    event.preventDefault();
-    await addOption(state);
-  });
-  label.append(input);
-  row.append(check, element('div', styles.pollOptionSpacerFirst), label);
-  root.append(row);
+function syncAddOption(state) {
+  const {dom} = state;
+  const shouldShow = !!(state.poll.pFlags.open_answers && !showingResults(state) && !activeRestriction(state) && state.options.length < 12);
+  if(!shouldShow) {
+    if(dom.addOptionRow) {
+      dom.addOptionRow.remove();
+      dom.addOptionRow = undefined;
+      dom.addOptionInput = undefined;
+    }
+    return;
+  }
+  if(!dom.addOptionRow) {
+    const row = element('div', styles.pollOption, styles.hasMedia, styles.isAddOption, state.isOutgoing ? styles.isOutgoing : styles.isIncoming);
+    const check = element('div', styles.checkContainer);
+    check.append(Icon('add', styles.addOptionPlus));
+    const label = element('div', styles.labelRow);
+    const input = document.createElement('input');
+    input.className = styles.inputFieldInput;
+    input.placeholder = i18n('NewPoll.Option').textContent;
+    input.maxLength = 100;
+    input.value = state.newOption;
+    input.addEventListener('input', () => {
+      state.newOption = input.value;
+    });
+    input.addEventListener('keydown', async(event) => {
+      if(event.key !== 'Enter') return;
+      event.preventDefault();
+      await addOption(state);
+    });
+    label.append(input);
+    row.append(check, element('div', styles.pollOptionSpacerFirst), label);
+    dom.footer.before(row);
+    dom.addOptionRow = row;
+    dom.addOptionInput = input;
+  } else if(dom.addOptionInput.value !== state.newOption) {
+    dom.addOptionInput.value = state.newOption;
+  }
 }
 
 async function addOption(state) {
@@ -379,43 +625,85 @@ async function addOption(state) {
     showRestriction(state, restriction);
   } finally {
     state.pending = false;
-    state.render();
+    if(state.middleware()) state.render();
   }
 }
 
-function renderFooter(state, root) {
-  const footer = element('div', styles.footer);
-  const button = element('button', styles.footerButton, state.isOutgoing && styles.outgoing);
-  button.type = 'button';
-  const canView = !activeRestriction(state) && state.poll.pFlags.public_voters && showingResults(state) && state.results?.results?.some(result => result.voters);
-  if(canView) button.append(i18n('Chat.Poll.ViewVotes', [String(state.results.total_voters || 0)]));
-  else if(state.chosen.size) button.append(i18n('Chat.Poll.SubmitVote'));
-  else if(showingResults(state) || activeRestriction(state)) button.append(pollVotes(state.results, state.poll));
-  else button.append(i18n('Chat.Poll.SelectAnOption'));
-  const clickable = canView || state.chosen.size;
-  button.disabled = !clickable || state.pending;
-  button.classList.toggle(styles.clickable, !!clickable);
-  button.addEventListener('click', () => {
-    if(canView) openPollResults(makeMessage(state));
-    else sendVote(state, [...state.chosen]);
-  });
-  footer.append(button);
-  root.append(footer);
+function syncFooter(state) {
+  const {dom} = state;
+  const restriction = activeRestriction(state);
+  const resultsShown = showingResults(state);
+  const canView = !restriction && !!state.poll.pFlags.public_voters && resultsShown && !!state.results?.results?.some((result) => result.voters);
+  const totalVoters = state.results?.total_voters || 0;
+  let modeKey;
+  if(canView) modeKey = `view:${totalVoters}`;
+  else if(state.chosen.size) modeKey = 'submit';
+  else if(resultsShown || restriction) modeKey = `votes:${totalVoters}:${state.poll.pFlags.quiz ? 1 : 0}:${state.poll.pFlags.closed ? 1 : 0}`;
+  else modeKey = 'select';
+
+  if(dom.footerModeKey !== modeKey) {
+    let labelNode;
+    if(canView) labelNode = i18n('Chat.Poll.ViewVotes', [String(totalVoters)]);
+    else if(state.chosen.size) labelNode = i18n('Chat.Poll.SubmitVote');
+    else if(resultsShown || restriction) labelNode = pollVotes(state.results, state.poll);
+    else labelNode = i18n('Chat.Poll.SelectAnOption');
+    dom.footerButton.replaceChildren(labelNode);
+    dom.footerModeKey = modeKey;
+  }
+  const clickable = canView || state.chosen.size > 0;
+  dom.footerCanView = canView;
+  dom.footerButton.disabled = !clickable || state.pending;
+  dom.footerButton.classList.toggle(styles.clickable, clickable);
 }
 
-function renderCloseTimer(state, root) {
-  if(state.poll.pFlags.closed || !state.poll.close_date) return;
+function syncCloseTimer(state) {
+  const {dom} = state;
+  if(state.poll.pFlags.closed || !state.poll.close_date) {
+    self.clearTimeout(state.timerTimeout);
+    state.timerTimeout = undefined;
+    if(dom.timer) {
+      dom.timer.remove();
+      dom.timer = undefined;
+      dom.timerFormatted = undefined;
+    }
+    return;
+  }
   const remaining = Math.max(0, state.poll.close_date - state.serverTimeOffset - Date.now() / 1000);
-  if(!remaining) return;
+  if(!remaining) {
+    self.clearTimeout(state.timerTimeout);
+    state.timerTimeout = undefined;
+    if(dom.timer) {
+      dom.timer.remove();
+      dom.timer = undefined;
+      dom.timerFormatted = undefined;
+    }
+    return;
+  }
   const minutes = Math.floor(remaining / 60);
   const seconds = Math.floor(remaining % 60);
-  const timer = element('div', styles.timer);
-  timer.append(i18n('Chat.Poll.EndsIn', [`${minutes}:${String(seconds).padStart(2, '0')}`]));
-  root.append(timer);
+  const formatted = `${minutes}:${String(seconds).padStart(2, '0')}`;
+  if(!dom.timer) {
+    dom.timer = element('div', styles.timer);
+    dom.footer.after(dom.timer);
+  }
+  if(dom.timerFormatted !== formatted) {
+    const nextText = i18n('Chat.Poll.EndsIn', [formatted]).textContent;
+    if(dom.timer.textContent !== nextText) {
+      dom.timer.textContent = nextText;
+    }
+    dom.timerFormatted = formatted;
+  }
   if(remaining < 3660 && !state.timerTimeout) {
     state.timerTimeout = self.setTimeout(() => {
       state.timerTimeout = undefined;
-      state.render();
+      if(!state.middleware()) return;
+      const nextRemaining = Math.max(0, state.poll.close_date - state.serverTimeOffset - Date.now() / 1000);
+      if(!nextRemaining) {
+        syncCloseTimer(state);
+        state.render();
+      } else {
+        syncCloseTimer(state);
+      }
     }, 1000 - Date.now() % 1000);
   }
 }
@@ -439,14 +727,14 @@ function showConfetti(state) {
 }
 
 function syncOptions(state) {
-  const current = state.poll.answers.filter(answer => answer._ === 'pollAnswer');
+  const current = state.poll.answers.filter((answer) => answer._ === 'pollAnswer');
   if(!state.options.length) {
     state.options = shouldShufflePollOptions(state.poll) ? shufflePollOptions({options: current, userId: rootScope.myId, pollId: state.poll.id}) : current.slice();
     return;
   }
-  const ordered = state.options.filter(option => current.some(value => compareUint8Arrays(option.option, value.option)));
+  const ordered = state.options.filter((option) => current.some((value) => compareUint8Arrays(option.option, value.option)));
   current.forEach((option) => {
-    const index = ordered.findIndex(value => compareUint8Arrays(value.option, option.option));
+    const index = ordered.findIndex((value) => compareUint8Arrays(value.option, option.option));
     if(index === -1) ordered.push(option);
     else ordered[index] = option;
   });
@@ -455,16 +743,29 @@ function syncOptions(state) {
 
 export function createPollMessageContent(options) {
   const listenerSetter = new ListenerSetter();
-  const renderHelper = getMiddleware();
-  options.middleware.onDestroy(() => {
-    self.clearTimeout(highlightTimeout);
-    self.clearTimeout(state?.restrictionTimeout);
-    self.clearTimeout(state?.timerTimeout);
-    state?.confettiController?.dispose();
-    listenerSetter.removeAll();
-    renderHelper.destroy();
-  });
+  const descriptionHelper = getMiddleware();
+  const avatarsHelper = getMiddleware();
+  const explanationHelper = getMiddleware();
+  const optionsHelper = getMiddleware();
   let highlightTimeout;
+
+  const header = element('div', styles.header);
+  const titleContainer = element('div', styles.headerTitleContainer);
+  const headerTitle = element('div', styles.headerTitle);
+  const headerSubtitle = element('div', styles.headerSubtitle);
+  const headerTypeEl = element('span');
+  headerSubtitle.append(headerTypeEl);
+  titleContainer.append(headerTitle, headerSubtitle);
+  header.append(titleContainer);
+
+  const footer = element('div', styles.footer);
+  const footerButton = element('button', styles.footerButton, options.isOutgoing && styles.outgoing);
+  footerButton.type = 'button';
+  footer.append(footerButton);
+
+  options.element.className = classNames('poll-message-content', styles.container, options.isOutgoing && styles.outgoing);
+  options.element.replaceChildren(header, footer);
+
   const state = {
     ...options,
     chosen: new Set(),
@@ -472,62 +773,98 @@ export function createPollMessageContent(options) {
     highlighted: new Set(),
     newOption: '',
     options: [],
+    optionRows: [],
     pending: false,
     mediaTargets: [],
+    descriptionTargets: [],
+    explanationTargets: [],
+    optionTargets: [],
     serverTimeOffset: 0,
-    renderMiddleware: renderHelper.get()
+    descriptionHelper,
+    avatarsHelper,
+    explanationHelper,
+    optionsHelper,
+    dom: {
+      header,
+      headerTitle,
+      headerSubtitle,
+      headerTypeEl,
+      footer,
+      footerButton,
+      footerCanView: false
+    }
   };
+
+  footerButton.addEventListener('click', () => {
+    if(state.dom.footerCanView) openPollResults(makeMessage(state));
+    else sendVote(state, [...state.chosen]);
+  });
+
+  options.middleware.onDestroy(() => {
+    self.clearTimeout(highlightTimeout);
+    self.clearTimeout(state.restrictionTimeout);
+    self.clearTimeout(state.timerTimeout);
+    state.confettiController?.dispose();
+    listenerSetter.removeAll();
+    descriptionHelper.destroy();
+    avatarsHelper.destroy();
+    explanationHelper.destroy();
+    optionsHelper.destroy();
+  });
+
   const render = state.render = () => {
-    renderHelper.clean();
-    state.renderMiddleware = renderHelper.get();
     syncOptions(state);
-    state.mediaTargets = [];
-    options.element.replaceChildren();
-    options.element.className = classNames('poll-message-content', styles.container, state.isOutgoing && styles.outgoing);
-    renderDescription(state, options.element);
-    renderHeader(state, options.element);
-    renderExplanation(state, options.element);
-    state.options.forEach((option, index) => renderOption(state, option, index, options.element));
-    renderAddOption(state, options.element);
-    renderFooter(state, options.element);
-    renderCloseTimer(state, options.element);
+    syncDescription(state);
+    syncHeader(state);
+    syncExplanation(state);
+    syncOptionRows(state);
+    syncAddOption(state);
+    syncFooter(state);
+    syncCloseTimer(state);
   };
+
   options.controls.highlightAnswer = (index) => {
     state.highlighted.clear();
     if(typeof index === 'number') state.highlighted.add(index);
-    render();
+    syncOptionHighlights(state);
   };
   options.controls.highlightAnswerWithTimeout = (index, timeout) => {
     self.clearTimeout(highlightTimeout);
     state.highlighted = new Set([index]);
-    render();
+    syncOptionHighlights(state);
     highlightTimeout = self.setTimeout(() => {
       state.highlighted.clear();
-      render();
+      if(options.middleware()) syncOptionHighlights(state);
     }, timeout);
   };
+
   listenerSetter.add(rootScope)('poll_update', ({poll, results}) => {
     if(poll.id !== state.poll.id) return;
     state.poll = poll;
     state.results = results;
-    if(poll.pFlags.quiz && hasSelectedCorrectAnswers(poll)) showConfetti(state);
     render();
+    if(poll.pFlags.quiz && hasSelectedCorrectAnswers(poll)) showConfetti(state);
   });
   listenerSetter.add(rootScope)('poll_vote_restriction', ({pollId, state: restriction}) => {
     if(pollId !== state.poll.id) return;
-    setRestriction(state, restriction);
-    render();
+    if(setRestriction(state, restriction)) {
+      render();
+    }
   });
   rootScope.managers.appPollsManager.getPollVoteRestriction(state.poll.id).then((restriction) => {
     if(!options.middleware()) return;
-    setRestriction(state, restriction);
-    render();
+    if(setRestriction(state, restriction)) {
+      render();
+    }
   });
   rootScope.managers.timeManager.getServerTimeOffset().then((offset) => {
     if(!options.middleware()) return;
+    if(state.serverTimeOffset === offset) return;
     state.serverTimeOffset = offset;
-    render();
+    if(!state.poll.close_date || state.poll.pFlags.closed) return;
+    syncCloseTimer(state);
   });
+
   options.controls.openMediaViewer = (index) => {
     const getTarget = (targetIndex) => {
       const target = state.mediaTargets[targetIndex];
@@ -550,6 +887,7 @@ export function createPollMessageContent(options) {
       fromRight: 0
     });
   };
+
   render();
   return {
     update(message) {

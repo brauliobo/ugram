@@ -13,7 +13,9 @@ import { hideToast, toastNew } from '@components/toast';
 import wrapDocument from '@components/wrappers/document';
 import { SpinnerElement } from '@components/spinner';
 const ANIMATION_TIME = 180;
-export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, searchContext }) {
+export function wrapRoundVideoBubble({bubble, message, globalMediaDeferred, searchContext, middleware}) {
+    const activeMiddleware = middleware || bubble.middlewareHelper?.get();
+    const isAlive = () => !activeMiddleware || activeMiddleware();
     const content = bubble.querySelector('.bubble-content');
     const hasBesideButton = !!bubble.querySelector('.bubble-beside-button');
     const transcribe = document.createElement('div');
@@ -38,16 +40,20 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
     let hasAddedTranscription = false;
     let isTranscribeDisabled = false;
     let animatedCanvas;
+    activeMiddleware?.onClean(() => {
+        animatedCanvas?.remove();
+        animatedCanvas = undefined;
+    });
     async function drawCurrentFrame() {
-        if (!animatedCanvas)
+        if(!isAlive() || !animatedCanvas)
             return;
         const currentFrameVideo = mediaContainer.querySelector('.media-video');
         const currentFrameCanvas = mediaContainer.querySelector('.video-round-canvas');
         const ctx = animatedCanvas.getContext('2d');
         const globalMedia = await globalMediaDeferred;
-        if (!animatedCanvas)
+        if(!isAlive() || !animatedCanvas)
             return;
-        if (appMediaPlaybackController.getPlayingMedia() === globalMedia) {
+        if(appMediaPlaybackController.getPlayingMedia() === globalMedia) {
             ctx.drawImage(currentFrameCanvas, 0, 0, animatedCanvas.width, animatedCanvas.height); // In case the video is playing
         }
         else {
@@ -101,22 +107,33 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
             elementToHide === null || elementToHide === void 0 ? void 0 : elementToHide.style.removeProperty('display');
         });
         await doubleRaf();
+        if(!isAlive() || !animatedCanvas) {
+            animatedCanvas?.remove();
+            animatedCanvas = undefined;
+            return;
+        }
         const targetHeight = mediaContainer.clientHeight;
         const targetWidth = mediaContainer.clientWidth;
+        const animCoords = insideBubbleContainerCoords();
+        const contentBcr = content.getBoundingClientRect();
+        const isOutBubble = bubble.classList.contains('is-out');
+        const finalContentLeft = isOutBubble ? contentBcr.right - targetWidth : contentBcr.left;
+        const targetLeft = animCoords.x(finalContentLeft + targetWidth / 2);
+        const targetTop = animCoords.y(contentBcr.top + targetHeight / 2);
+        const targetSize = targetWidth;
+        const initialRadiusNums = initialRadiuses.map((r) => parseInt(r));
         animateValue(0, 1, ANIMATION_TIME, (progress) => {
-            const coords = insideBubbleContainerCoords();
-            const targetBcr = content === null || content === void 0 ? void 0 : content.getBoundingClientRect();
-            const targetLeft = coords.x(targetBcr.left + targetBcr.width / 2);
-            const targetTop = coords.y(targetBcr.top + targetBcr.height / 2);
-            const targetSize = targetBcr.width;
+            if(!isAlive() || !animatedCanvas) {
+                return;
+            }
             animatedCanvas.style.left = lerp(initialThumbLeft, targetLeft, progress) + 'px';
             animatedCanvas.style.top = lerp(initialThumbTop, targetTop, progress) + 'px';
             animatedCanvas.style.width = lerp(initialThumbSize, targetSize, progress) + 'px';
             animatedCanvas.style.height = lerp(initialThumbSize, targetSize, progress) + 'px';
             content.style.height = lerp(initialHeight, targetHeight, progress) + 'px';
             content.style.width = lerp(initialWidth, targetWidth, progress) + 'px';
-            const tr = initialRadiuses
-                .map((r) => lerp(parseInt(r), targetSize, progress * Math.sqrt(progress)) + 'px')
+            const tr = initialRadiusNums
+                .map((r) => lerp(r, targetSize, progress * Math.sqrt(progress)) + 'px')
                 .join(' ');
             content.style.setProperty('border-radius', tr);
             audioMessageContainer.style.opacity = lerp(0.5, 0, Math.min(1, progress * 2)) + '';
@@ -124,8 +141,11 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
         }, {
             easing: simpleEasing,
             onEnd: () => {
-                animatedCanvas.remove();
+                animatedCanvas?.remove();
                 animatedCanvas = undefined;
+                if(!isAlive()) {
+                    return;
+                }
                 audioMessageContainer.style.display = 'none';
                 mediaContainer.style.removeProperty('opacity');
                 mediaContainer.style.removeProperty('position');
@@ -165,17 +185,28 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
             transcribedText.classList.add('video-transcribed-text');
             try {
                 const transcribeResult = await rootScope.managers.appMessagesManager.transcribeAudio(message, true);
-                if (!transcribeResult.text)
+                if(!isAlive()) {
+                    spinner.remove();
+                    return;
+                }
+                if(!transcribeResult.text)
                     throw '';
                 transcribedText.innerText = transcribeResult.text;
             }
-            catch (err) {
+            catch(err) {
+                if(!isAlive()) {
+                    spinner.remove();
+                    return;
+                }
                 transcribedText.append(i18n('Chat.Voice.Transribe.Error'));
             }
             audioMessageContainer.append(transcribedText);
             transcribedText.append(audioSentTime);
             transcribedText.append(createElementFromMarkup(`<span class="clearfix"></span>`));
             spinner.remove();
+        }
+        if(!isAlive()) {
+            return;
         }
         const bcr = content.getBoundingClientRect();
         const initialSize = bcr.width;
@@ -225,6 +256,12 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
         measure.append(audioMessageContainer);
         contentWrapper.append(measure);
         await doubleRaf();
+        if(!isAlive()) {
+            measure.remove();
+            animatedCanvas?.remove();
+            animatedCanvas = undefined;
+            return;
+        }
         const targetWidth = measure.clientWidth;
         const targetHeight = measure.clientHeight;
         const audioStyle = window.getComputedStyle(audioMessageContainer);
@@ -233,57 +270,93 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
         const bubbleTail = bubble.querySelector('.bubble-tail');
         selectorsToHideWhenCollapsed.forEach((selector) => {
             const elementToHide = bubble.querySelector(selector);
-            if (elementToHide)
+            if(elementToHide)
                 elementToHide.style.setProperty('display', 'none', 'important');
         });
         measure.remove();
         content.append(audioMessageContainer);
         await doubleRaf();
+        if(!isAlive()) {
+            animatedCanvas?.remove();
+            animatedCanvas = undefined;
+            return;
+        }
         contentWrapper.style.removeProperty('position');
         await doubleRaf();
-        const bubbleStyle = window.getComputedStyle(bubbleTail);
-        const initialTailTransform = bubbleStyle.transform;
-        bubbleTail.style.transform = `${initialTailTransform !== 'none' ? initialTailTransform : ''} translateX(calc(100% * var(--reflect)))`;
-        bubbleTail.style.transition = '.2s';
-        if (true)
+        if(!isAlive() || !animatedCanvas) {
+            animatedCanvas?.remove();
+            animatedCanvas = undefined;
+            return;
+        }
+        const bubbleStyle = bubbleTail ? window.getComputedStyle(bubbleTail) : undefined;
+        const initialTailTransform = bubbleStyle?.transform;
+        if(bubbleTail) {
+            bubbleTail.style.transform = `${initialTailTransform !== 'none' ? initialTailTransform : ''} translateX(calc(100% * var(--reflect)))`;
+            bubbleTail.style.transition = '.2s';
+        }
+        const animCoords = insideBubbleContainerCoords();
+        const contentBcr = content.getBoundingClientRect();
+        const thumbBcr = audioMessageContainer.querySelector('.audio-thumb')?.getBoundingClientRect();
+        const isOutBubble = bubble.classList.contains('is-out');
+        const finalContentLeft = isOutBubble ? contentBcr.right - targetWidth : contentBcr.left;
+        const thumbOffsetX = thumbBcr ? (thumbBcr.left + thumbBcr.width / 2) - contentBcr.left : targetWidth / 2;
+        const thumbOffsetY = thumbBcr ? (thumbBcr.top + thumbBcr.height / 2) - contentBcr.top : targetHeight / 2;
+        const targetLeft = animCoords.x(finalContentLeft + thumbOffsetX);
+        const targetTop = animCoords.y(contentBcr.top + thumbOffsetY);
+        const targetSize = thumbBcr ? thumbBcr.width : initialSize;
+        const targetRadiusNums = targetRadiuses.map((r) => parseInt(r));
+        if(true)
             animateValue(0, 1, ANIMATION_TIME, (progress) => {
-                var _a;
-                const coords = insideBubbleContainerCoords();
-                const targetBcr = (_a = audioMessageContainer.querySelector('.audio-thumb')) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect();
-                const targetLeft = coords.x(targetBcr.left + targetBcr.width / 2);
-                const targetTop = coords.y(targetBcr.top + targetBcr.height / 2);
-                const targetSize = targetBcr.width;
+                if(!isAlive() || !animatedCanvas) {
+                    return;
+                }
                 animatedCanvas.style.left = lerp(initialLeft, targetLeft, progress) + 'px';
                 animatedCanvas.style.top = lerp(initialTop, targetTop, progress) + 'px';
                 animatedCanvas.style.width = lerp(initialSize, targetSize, progress) + 'px';
                 animatedCanvas.style.height = lerp(initialSize, targetSize, progress) + 'px';
                 content.style.height = lerp(initialHeight, targetHeight, progress) + 'px';
                 content.style.width = lerp(initialWidth, targetWidth, progress) + 'px';
-                const tr = targetRadiuses
-                    .map((r) => lerp(initialRadius, parseInt(r), Math.min(1, progress * 1)) + 'px')
+                const tr = targetRadiusNums
+                    .map((r) => lerp(initialRadius, r, Math.min(1, progress * 1)) + 'px')
                     .join(' ');
                 content.style.setProperty('border-radius', tr);
                 drawCurrentFrame();
             }, {
                 easing: simpleEasing,
-                onEnd: async () => {
+                onEnd: async() => {
                     isTranscribeDisabled = false;
-                    animatedCanvas.style.opacity = '1';
-                    animatedCanvas.style.transition = '.2s';
+                    if(!isAlive()) {
+                        animatedCanvas?.remove();
+                        animatedCanvas = undefined;
+                        return;
+                    }
+                    if(animatedCanvas) {
+                        animatedCanvas.style.opacity = '1';
+                        animatedCanvas.style.transition = '.2s';
+                    }
                     content.style.removeProperty('overflow');
-                    bubbleTail === null || bubbleTail === void 0 ? void 0 : bubbleTail.style.removeProperty('transform');
+                    bubbleTail?.style.removeProperty('transform');
                     await doubleRaf();
-                    animatedCanvas.style.opacity = '0';
+                    if(!isAlive()) {
+                        animatedCanvas?.remove();
+                        animatedCanvas = undefined;
+                        return;
+                    }
+                    if(animatedCanvas) {
+                        animatedCanvas.style.opacity = '0';
+                    }
                     await pause(200);
-                    animatedCanvas.remove();
+                    animatedCanvas?.remove();
+                    animatedCanvas = undefined;
+                    if(!isAlive()) {
+                        return;
+                    }
                     content.style.removeProperty('width');
                     content.style.removeProperty('height');
                     content.style.removeProperty('border-radius');
                     audioMessageContainer.style.removeProperty('width');
                     audioMessageContainer.style.removeProperty('height');
-                    animatedCanvas.style.removeProperty('transition');
-                    animatedCanvas.style.removeProperty('opacity');
-                    bubbleTail === null || bubbleTail === void 0 ? void 0 : bubbleTail.style.removeProperty('transition');
+                    bubbleTail?.style.removeProperty('transition');
                 }
             });
     }
@@ -298,14 +371,20 @@ export function wrapRoundVideoBubble({ bubble, message, globalMediaDeferred, sea
             hideAudio();
         });
         const globalMedia = await globalMediaDeferred;
+        if(!isAlive()) {
+            return;
+        }
         const audioElement = await wrapDocument({
             message: message,
-            middleware: bubble.middlewareHelper.get(),
+            middleware: activeMiddleware,
             customAudioToTextButton: closeButton,
             shouldWrapAsVoice: true,
             globalMedia,
             searchContext
         });
+        if(!isAlive()) {
+            return;
+        }
         audioMessageContainer.append(audioElement);
         // audioContainer.append(transcribedText);
     })();

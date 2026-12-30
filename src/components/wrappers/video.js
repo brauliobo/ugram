@@ -181,6 +181,9 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
             ctx.arc(canvas.width / 2, canvas.height / 2, canvas.width / 2, 0, Math.PI * 2);
             ctx.clip(); */
             const onLoad = () => {
+                if(middleware && !middleware()) {
+                    return;
+                }
                 const message = divRound.message;
                 const globalVideo = appMediaPlaybackController.addMedia({
                     message,
@@ -258,6 +261,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 globalVideo.addEventListener('timeupdate', throttledTimeUpdate);
                 globalVideo.addEventListener('pause', onPaused);
                 globalVideo.addEventListener('ended', onEnded);
+                middleware?.onClean?.(clear);
                 attachClickEvent(canvas, (e) => {
                     cancelEvent(e);
                     // ! костыль
@@ -525,6 +529,10 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                 const videoLeakPromise = handleVideoLeak(video, onMediaLoadPromise);
                 videoLeakPromise.catch(onError);
                 onMediaLoadPromise.then(() => {
+                    if(middleware && !middleware()) {
+                        renderDeferred.resolve();
+                        return;
+                    }
                     if (group) {
                         animationIntersector.addAnimation({
                             animation: video,

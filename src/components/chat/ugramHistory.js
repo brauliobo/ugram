@@ -649,8 +649,7 @@ export function decorateUgramHistoryBadge(options) {
     } else if(
         message?.edit_date &&
         !message?.pFlags?.edit_hide &&
-        (!historySettings || historySettings.keepEditHistory !== false) &&
-        bubble?.classList?.contains('has-ugram-edit')
+        (!historySettings || historySettings.keepEditHistory !== false)
     ) {
         applyIfRelevant({edits: 1, deletions: 0});
     }

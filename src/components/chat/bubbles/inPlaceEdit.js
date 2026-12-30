@@ -1,11 +1,12 @@
 import {createInlineReplyMarkup} from '@components/chat/bubbleParts/replyMarkupLayout';
+import {ChatType} from '@components/chat/chatType';
 import {MessageRender} from '@components/chat/messageRender';
 import {decorateUgramHistoryBadge, decorateUgramShadowHide} from '@components/chat/ugramHistory';
 import {getFullDate} from '@helpers/date/getFullDate';
 import deepEqual from '@helpers/object/deepEqual';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
-import I18n from '@lib/langPack';
+import I18n, {_i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {useAppConfig} from '@stores/appState';
 
@@ -139,7 +140,7 @@ function patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context) 
   bubble.classList.remove('with-reply-markup');
 }
 
-function canReuseBubbleTimeSpan(prevMessage, message) {
+function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
   if(!prevMessage || !message) {
     return false;
   }
@@ -148,10 +149,12 @@ function canReuseBubbleTimeSpan(prevMessage, message) {
   }
   const prevEdited = Boolean(prevMessage.edit_date && !prevMessage.pFlags?.edit_hide);
   const nextEdited = Boolean(message.edit_date && !message.pFlags?.edit_hide);
-  if(prevEdited !== nextEdited) {
+  const primaryEditedDate = Boolean(useAppConfig?.()?.message_primary_edited_date);
+  const canPatchFirstEditInPlace = !prevEdited && nextEdited && !primaryEditedDate && chatType !== ChatType.Scheduled;
+  if(prevEdited !== nextEdited && !canPatchFirstEditInPlace) {
     return false;
   }
-  if(nextEdited && useAppConfig?.()?.message_primary_edited_date && prevMessage.edit_date !== message.edit_date) {
+  if(nextEdited && primaryEditedDate && prevMessage.edit_date !== message.edit_date) {
     return false;
   }
   if(
@@ -173,6 +176,49 @@ function canReuseBubbleTimeSpan(prevMessage, message) {
     return false;
   }
   return true;
+}
+
+function insertTimeEditedInPlace(target) {
+  if(!target || target.querySelector(':scope > .time-edited')) {
+    return;
+  }
+  const edited = document.createElement('i');
+  edited.classList.add('time-edited', 'time-part');
+  _i18n(edited, 'EditedMessage');
+  let insertAfter = null;
+  for(const child of target.children) {
+    if(
+      child.classList.contains('time-replies') ||
+      child.classList.contains('time-sending-status') ||
+      child.classList.contains('time-pinned')
+    ) {
+      insertAfter = child;
+    } else {
+      break;
+    }
+  }
+  if(insertAfter) {
+    insertAfter.after(edited);
+  } else {
+    target.prepend(edited);
+  }
+}
+
+function preserveTimeSpanPrefixNodes(prevTarget, nextTarget) {
+  if(!prevTarget || !nextTarget) {
+    return;
+  }
+  const nodes = [];
+  for(const child of Array.from(prevTarget.children)) {
+    if(child.classList.contains('time-sending-status') && !nextTarget.querySelector(':scope > .time-sending-status')) {
+      nodes.push(child);
+    } else if(child.classList.contains('time-replies') && !nextTarget.querySelector(':scope > .time-replies')) {
+      nodes.push(child);
+    }
+  }
+  if(nodes.length) {
+    nextTarget.prepend(...nodes);
+  }
 }
 
 function buildMessageTimeTitle(message) {
@@ -201,9 +247,16 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   const haveRTLChar = isRTL(message.message, true);
   const needsBlock = I18n.getIsRTL() ? !endsWithRTL(message.message) : haveRTLChar;
 
-  if(canReuseBubbleTimeSpan(prevMessage, message)) {
+  const chatType = bubbles.chat?.type;
+  if(canReuseBubbleTimeSpan(prevMessage, message, chatType)) {
     prevTimeSpan.classList.toggle('is-block', needsBlock);
     const inner = prevTimeSpan.querySelector('.time-inner');
+    const prevEdited = Boolean(prevMessage.edit_date && !prevMessage.pFlags?.edit_hide);
+    const nextEdited = Boolean(message.edit_date && !message.pFlags?.edit_hide);
+    if(!prevEdited && nextEdited && chatType !== ChatType.Scheduled) {
+      insertTimeEditedInPlace(prevTimeSpan);
+      insertTimeEditedInPlace(inner);
+    }
     if(inner) {
       const nextTitle = buildMessageTimeTitle(message);
       if(inner.title !== nextTitle) {
@@ -237,6 +290,11 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   if(needsBlock) {
     nextTimeSpan.classList.add('is-block');
   }
+  preserveTimeSpanPrefixNodes(prevTimeSpan, nextTimeSpan);
+  preserveTimeSpanPrefixNodes(
+    prevTimeSpan.querySelector(':scope > .time-inner'),
+    nextTimeSpan.querySelector(':scope > .time-inner')
+  );
   decorateUgramHistoryBadge({
     managers: bubbles.managers,
     bubble,
@@ -248,12 +306,15 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   bubble.timeSpan = nextTimeSpan;
   if(Array.isArray(bubble.timeAppenders)) {
     for(const appender of bubble.timeAppenders) {
-      if(appender?.element === context.messageDiv) {
-        const clearfixEl = context.messageDiv.querySelector(':scope > .clearfix');
-        appender.callback = () => {
-          context.messageDiv.append(nextTimeSpan, ...(clearfixEl ? [clearfixEl] : []));
-        };
+      if(!appender?.element) {
+        continue;
       }
+      const targetEl = appender.element;
+      const clearfixEl = targetEl.querySelector?.(':scope > .clearfix');
+      appender.callback = () => {
+        const currentTimeSpan = bubble.timeSpan || nextTimeSpan;
+        targetEl.append(currentTimeSpan, ...(clearfixEl ? [clearfixEl] : []));
+      };
     }
   }
 }

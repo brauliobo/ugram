@@ -32,9 +32,9 @@ export default class RepliesElement extends HTMLElement {
             if (this.firstElementChild) {
                 leftPart = this.firstElementChild;
             }
-            if (replies === null || replies === void 0 ? void 0 : replies.recent_repliers) {
-                if (leftPart && !leftPart.classList.contains('replies-footer-avatars')) {
-                    this.replaceChildren();
+            if(replies?.recent_repliers?.length) {
+                if(leftPart && !leftPart.classList.contains('replies-footer-avatars')) {
+                    leftPart.remove();
                     leftPart = null;
                 }
                 if(!this.stackedAvatars) {
