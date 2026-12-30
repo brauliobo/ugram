@@ -1,5 +1,4 @@
 import ButtonIcon from '@components/buttonIcon';
-import showDatePickerPopup from '@components/popups/datePicker';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import styles from './searchFiltersPanel.module.scss';
 
@@ -173,7 +172,8 @@ export function createSearchFiltersPanel({
     pickDateBtn.type = 'button';
     pickDateBtn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
     pickDateBtn.textContent = 'Pick day…';
-    pickDateBtn.addEventListener('click', () => {
+    pickDateBtn.addEventListener('click', async() => {
+      const {default: showDatePickerPopup} = await import('@components/popups/datePicker');
       showDatePickerPopup({
         initDate: new Date(),
         onPick: (timestamp) => {
