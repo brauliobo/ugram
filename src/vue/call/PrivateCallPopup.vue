@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
 .call.call-native-surface(:class="{'no-video': !hasVideo, 'two-button-rows': snapshot.incoming}" data-testid="private-call-popup")
   .call-native-header
     .call-emojis(aria-label="Encryption fingerprint")
-      span(v-for="emoji in snapshot.fingerprint" :key="emoji") {{ emoji }}
+      span(v-for="(emoji, index) in snapshot.fingerprint" :key="`${index}-${emoji}`") {{ emoji }}
     button.btn-icon(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
       span.tgico(aria-hidden="true") {{ getIconContent('settings_filled') }}
   .call-info

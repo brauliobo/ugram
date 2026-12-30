@@ -45,9 +45,20 @@ function mediaFailed() {
   controller.mediaFailed(error);
 }
 
-watch(() => [props.document, props.set], () => void load(), {deep: false});
-watch(() => snapshot.value.kind, () => void mountLottie());
-watch(() => [props.autoplay, props.loop], ([autoplay, loop]) => controller.setPlayback?.(autoplay, loop));
+watch(
+  [
+    () => props.document?.id ?? props.document,
+    () => props.document?.w,
+    () => props.document?.h,
+    () => props.set?.id ?? props.set
+  ],
+  () => void load()
+);
+watch(
+  [() => snapshot.value.kind, () => snapshot.value.animationData, () => props.size],
+  () => void mountLottie()
+);
+watch([() => props.autoplay, () => props.loop], ([autoplay, loop]) => controller.setPlayback?.(autoplay, loop));
 watch(() => props.textColor, (textColor) => controller.setTextColor?.(textColor));
 
 onMounted(() => void load());

@@ -64,7 +64,7 @@ function onKeydown(event) {
     .ugram-auto-timeline
       .ugram-auto-timeline__item(
         v-for="(step, stepIdx) in timeline"
-        :key="stepIdx"
+        :key="`${step.at ?? stepIdx}-${step.status}-${step.text}`"
       )
         span.ugram-auto-timeline__dot(
           aria-hidden="true"

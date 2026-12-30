@@ -89,4 +89,21 @@ describe('peer language controller', () => {
     sources.setSettings({translations: {doNotTranslate: []}});
     expect(listener).toHaveBeenCalledOnce();
   });
+
+  it('skips notifying when resolved language is unchanged and ignores unrelated settings', async() => {
+    const sources = createSources();
+    const controller = createPeerLanguageController(sources);
+    const listener = vi.fn();
+    controller.subscribe(30, listener, true);
+
+    for(let mid = 1; mid <= MIN_TOTAL_PROCESSED_MESSAGES + 2; mid += 1) {
+      sources.messages.set(mid, {message: `hola ${mid}`});
+      await controller.processMessage(30, mid);
+    }
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenLastCalledWith('es');
+
+    sources.setSettings({theme: 'night', translations: {doNotTranslate: []}});
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

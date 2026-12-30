@@ -109,6 +109,61 @@ describe('createSwrStore', () => {
     expect(value).toEqual({_: 'userFull', about: 'via-accessor'});
     expect(accessor()).toEqual({_: 'userFull', about: 'via-accessor'});
   });
+
+  test('ignores global subscribe events for untracked or unsubscribed peers', async() => {
+    const {emit, requests, store} = harness();
+    emit(999);
+    expect(requests).toHaveLength(0);
+    expect(store.getSize()).toBe(0);
+
+    const accessor = store.getAccessor(1);
+    const unsub = accessor.subscribe(vi.fn());
+    expect(requests).toHaveLength(1);
+    requests[0].resolve({_: 'userFull', about: 'initial'});
+    await flush();
+    unsub();
+
+    emit(1);
+    expect(requests).toHaveLength(1);
+    const resub = accessor.subscribe(vi.fn());
+    expect(requests).toHaveLength(2);
+    resub();
+  });
+
+  test('schedules timeout before interval on reactivation without double polling', async() => {
+    vi.useFakeTimers();
+    const {requests, store} = harness();
+    const accessor = store.getAccessor(1);
+    const unsub1 = accessor.subscribe(vi.fn());
+    expect(requests).toHaveLength(1);
+    requests[0].resolve({_: 'userFull', about: 'v1'});
+    await flush();
+
+    // First fresh poll sets entry.expiration = now + ttl
+    vi.advanceTimersByTime(1_000);
+    expect(requests).toHaveLength(2);
+    requests[1].resolve({_: 'userFull', about: 'v2'});
+    await flush();
+
+    vi.advanceTimersByTime(400);
+    unsub1();
+    vi.advanceTimersByTime(100);
+
+    // Remaining delay is 500ms: only timeout should fire at +500ms, then interval at +1500ms (not +1000ms)
+    const unsub2 = accessor.subscribe(vi.fn());
+    expect(requests).toHaveLength(2);
+    vi.advanceTimersByTime(500);
+    expect(requests).toHaveLength(3);
+    requests[2].resolve({_: 'userFull', about: 'v3'});
+    await flush();
+
+    vi.advanceTimersByTime(500);
+    expect(requests).toHaveLength(3);
+    vi.advanceTimersByTime(500);
+    expect(requests).toHaveLength(4);
+    unsub2();
+    vi.useRealTimers();
+  });
 });
 
 describe('defineSwrQuery', () => {

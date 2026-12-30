@@ -32,8 +32,19 @@ async function exposeSource() {
   } else emit('source', media.value);
 }
 
-watch(() => [props.document, props.set], () => void load(), {deep: false});
-watch(() => snapshot.value.kind, () => void exposeSource());
+watch(
+  [
+    () => props.document?.id ?? props.document,
+    () => props.document?.w,
+    () => props.document?.h,
+    () => props.set?.id ?? props.set
+  ],
+  () => void load()
+);
+watch(
+  [() => snapshot.value.kind, () => snapshot.value.animationData, () => props.size],
+  () => void exposeSource()
+);
 onMounted(() => void load());
 onBeforeUnmount(() => {
   emit('source', undefined);

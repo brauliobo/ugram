@@ -25,10 +25,18 @@ describe('group call UI remainder contracts', () => {
     expect(chat).toContain('parseMarkdown');
     expect(chat).toContain('mergeEntities');
     expect(chat).toContain('wrapRichText');
+    expect(chat).toContain('renderedMessageSignatures');
     expect(chat).toContain('getGroupCallStars');
     expect(chat).toContain('allowPaidStars');
     expect(chat).toContain('!isEncrypted');
     expect(chat).not.toContain('invokeApi(');
+  });
+
+  it('keys PrivateCallPopup 4-emoji fingerprint uniquely by index and emoji', () => {
+    const popup = read('src/vue/call/PrivateCallPopup.vue');
+
+    expect(popup).toContain(':key="`${index}-${emoji}`"');
+    expect(popup).not.toContain(':key="emoji"');
   });
 
   it('gates participant moderation and encrypted-message deletion by server capabilities', () => {

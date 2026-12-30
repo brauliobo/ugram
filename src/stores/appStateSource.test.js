@@ -26,6 +26,22 @@ describe('app state source', () => {
     expect(changes.every(({next}) => next === state)).toBe(true);
   });
 
+  it('skips notifications on no-op keyed and root writes', () => {
+    const source = createAppStateSource({persist: vi.fn()});
+    source.setSilent({feature: {enabled: true}, list: [1, 2]});
+    const listener = vi.fn();
+    source.subscribe(listener);
+
+    source.setSilent('feature', 'enabled', true);
+    source.setSilent('feature', {enabled: true});
+    source.setSilent('list', [1, 2]);
+    source.setSilent({feature: {enabled: true}, list: [1, 2]});
+    expect(listener).not.toHaveBeenCalled();
+
+    source.setSilent('feature', 'enabled', false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it('publishes updates before persistence and preserves the top-level persistence API', async() => {
     const order = [];
     const persist = vi.fn((key, value) => {

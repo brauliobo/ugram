@@ -9,6 +9,24 @@ import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 export const MIN_TOTAL_PROCESSED_MESSAGES = 8;
 export const MIN_FOREIGN_PERCENTAGE = 0.65;
 
+function haveSameArray(a, b) {
+  if(a === b) return true;
+  if(!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for(let i = 0; i < a.length; i++) {
+    if(a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function haveSameSet(a, b) {
+  if(a === b) return true;
+  if(!a || !b || a.size !== b.size) return false;
+  for(const item of a) {
+    if(!b.has(item)) return false;
+  }
+  return true;
+}
+
 function createEmptyPeerLanguageState() {
   return {
     messages: new Map(),
@@ -31,7 +49,18 @@ function createDefaultSources() {
     getSettings: appSettings.getSnapshot,
     subscribeLanguage: (listener) => I18n.subscribe(({snapshot}) => listener(snapshot)),
     subscribeSettings(listener) {
-      const onSettings = ({settings}) => listener(settings);
+      let lastDoNotTranslate = appSettings.getSnapshot()?.translations?.doNotTranslate;
+      const onSettings = ({key, settings}) => {
+        if(key && key !== 'settings' && !key.includes('translations')) {
+          return;
+        }
+        const nextDoNotTranslate = settings?.translations?.doNotTranslate;
+        if(haveSameArray(lastDoNotTranslate, nextDoNotTranslate)) {
+          return;
+        }
+        lastDoNotTranslate = Array.isArray(nextDoNotTranslate) ? nextDoNotTranslate.slice() : nextDoNotTranslate;
+        listener(settings);
+      };
       rootScope.addEventListener('settings_updated', onSettings);
       return () => rootScope.removeEventListener('settings_updated', onSettings);
     }
@@ -42,7 +71,7 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
   const peerStates = new Map();
   const peerListeners = new Map();
   let started = false;
-  let myLanguages = new Set();
+  let myLanguages;
 
   const getState = (peerId) => peerStates.get(peerId);
   const getSnapshot = (peerId, onlyIfForeign = false) => {
@@ -56,16 +85,25 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
     return current.language;
   };
   const notify = (peerId) => {
-    peerListeners.get(peerId)?.forEach(({listener, onlyIfForeign}) => {
-      listener(getSnapshot(peerId, onlyIfForeign));
+    peerListeners.get(peerId)?.forEach((entry) => {
+      const next = getSnapshot(peerId, entry.onlyIfForeign);
+      if(next === entry.lastValue) {
+        return;
+      }
+      entry.lastValue = next;
+      entry.listener(next);
     });
   };
   const rebuildMyLanguages = (settings = sources.getSettings(), language = sources.getLanguageSnapshot()) => {
-    myLanguages = new Set([
-      ...settings.translations.doNotTranslate,
+    const nextLanguages = new Set([
+      ...(settings?.translations?.doNotTranslate || []),
       sources.getBrowserLanguage(),
       language.normalizedLanguageCode
     ]);
+    if(myLanguages && haveSameSet(myLanguages, nextLanguages)) {
+      return;
+    }
+    myLanguages = nextLanguages;
     peerStates.forEach((current, peerId) => {
       let totalForeign = 0;
       current.languages.forEach((count, code) => {
@@ -149,7 +187,11 @@ export function createPeerLanguageController(sources = createDefaultSources()) {
     subscribe(peerId, listener, onlyIfForeign = false) {
       start();
       const listeners = peerListeners.get(peerId) || new Set();
-      const entry = {listener, onlyIfForeign};
+      const entry = {
+        lastValue: getSnapshot(peerId, onlyIfForeign),
+        listener,
+        onlyIfForeign
+      };
       listeners.add(entry);
       peerListeners.set(peerId, listeners);
       let subscribed = true;

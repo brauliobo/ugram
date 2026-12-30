@@ -57,6 +57,7 @@ const textAreaRef = ref(null);
 const urlInputRef = ref(null);
 const fileInputRef = ref(null);
 const pendingFiles = ref([]);
+let nextPendingFileId = 0;
 
 const isOpen = computed(() => Boolean(props.snap.bridgeOpen));
 const historyCount = computed(() => (
@@ -84,11 +85,11 @@ function syncDrawerWidth() {
 }
 
 watch(
-  () => [
-    props.snap.bridgeOpen,
-    props.snap.bridgeHistoryVersion,
-    props.snap.bridgeHistory?.length,
-    props.snap.activeMode
+  [
+    () => props.snap.bridgeOpen,
+    () => props.snap.bridgeHistoryVersion,
+    () => props.snap.bridgeHistory?.length,
+    () => props.snap.activeMode
   ],
   ([open], prev) => {
     if(!open) return;
@@ -135,8 +136,8 @@ function triggerFilePicker() {
   fileInputRef.value?.click();
 }
 
-function removePendingFile(idx) {
-  pendingFiles.value = pendingFiles.value.filter((_, i) => i !== idx);
+function removePendingFile(id) {
+  pendingFiles.value = pendingFiles.value.filter((fileObj) => fileObj.id !== id);
 }
 
 async function ingestBrowserFiles(fileList) {
@@ -146,6 +147,7 @@ async function ingestBrowserFiles(fileList) {
     const dataUrl = await blobToDataUrl(file, file.type || 'application/octet-stream');
     if(dataUrl) {
       next.push({
+        id: ++nextPendingFileId,
         name: file.name || `pasted-${Date.now()}`,
         mime: file.type || 'application/octet-stream',
         dataUrl,
@@ -173,7 +175,7 @@ function onPaste(event) {
 async function submitComposer(target) {
   const text = (textAreaRef.value?.value || '').trim();
   const url = (urlInputRef.value?.value || '').trim();
-  const files = pendingFiles.value.slice();
+  const files = pendingFiles.value.map(({name, mime, dataUrl, size}) => ({name, mime, dataUrl, size}));
   if(!text && !url && !files.length) {
     multimodalController.showToast('Add text, a URL, or a file to share', 'warn');
     return;
@@ -301,14 +303,14 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
         )
         .ugram-bridge-composer__file-chips
           DsTogglePill(
-            v-for="(fileObj, idx) in pendingFiles"
-            :key="`${fileObj.name}-${idx}`"
+            v-for="fileObj in pendingFiles"
+            :key="fileObj.id"
             variant="subtle"
             size="sm"
             :removable="true"
             :label="fileObj.name"
             :remove-label="`Remove ${fileObj.name}`"
-            @remove="removePendingFile(idx)"
+            @remove="removePendingFile(fileObj.id)"
           )
 
       .ugram-bridge-composer__targets

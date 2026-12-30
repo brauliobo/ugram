@@ -1,3 +1,4 @@
+import deepEqual from '@helpers/object/deepEqual';
 import {
   DEFAULT_DRAWER_WIDTH,
   getElectronMultimodalApi,
@@ -163,13 +164,16 @@ export function postBroadcast(message) {
   }
 }
 
+function cloneSingleView(view) {
+  return {
+    ...view,
+    ...(Array.isArray(view?.accounts) ? {accounts: view.accounts.map((a) => ({...a}))} : {})
+  };
+}
+
 export function cloneViews(views) {
   return MULTIMODAL_MODE_IDS.reduce((acc, modeId) => {
-    const view = views[modeId];
-    acc[modeId] = {
-      ...view,
-      ...(Array.isArray(view?.accounts) ? {accounts: view.accounts.map((a) => ({...a}))} : {})
-    };
+    acc[modeId] = cloneSingleView(views[modeId]);
     return acc;
   }, {});
 }
@@ -317,6 +321,90 @@ export function saveLocalAutomationState(nextState) {
   } catch(_err) {}
 }
 
+let cachedViews = null;
+let cachedBridgeHistory = null;
+let cachedBridgeHistorySource = null;
+let cachedBridgeHistoryVersion = -1;
+let cachedBridgeHistoryLength = -1;
+let cachedAutomationState = null;
+let cachedAutomationStateSource = null;
+let cachedTelegramPeers = null;
+let cachedTelegramPeersSource = null;
+let cachedTelegramPeersLength = -1;
+let cachedLastToast = null;
+let cachedLastToastSource = null;
+
+function getSharedViews(views) {
+  if(!cachedViews) {
+    cachedViews = cloneViews(views);
+    return cachedViews;
+  }
+  let changed = false;
+  let nextViews = cachedViews;
+  for(const modeId of MULTIMODAL_MODE_IDS) {
+    const currentView = views[modeId];
+    if(!shallowEqualObject(cachedViews[modeId], currentView)) {
+      if(!changed) {
+        nextViews = {...cachedViews};
+        changed = true;
+      }
+      nextViews[modeId] = cloneSingleView(currentView);
+    }
+  }
+  if(changed) {
+    cachedViews = nextViews;
+  }
+  return cachedViews;
+}
+
+function getSharedBridgeHistory() {
+  if(
+    cachedBridgeHistory &&
+    cachedBridgeHistorySource === state.bridgeHistory &&
+    cachedBridgeHistoryVersion === state.bridgeHistoryVersion &&
+    cachedBridgeHistoryLength === state.bridgeHistory.length
+  ) {
+    return cachedBridgeHistory;
+  }
+  cachedBridgeHistorySource = state.bridgeHistory;
+  cachedBridgeHistoryVersion = state.bridgeHistoryVersion;
+  cachedBridgeHistoryLength = state.bridgeHistory.length;
+  cachedBridgeHistory = state.bridgeHistory.slice();
+  return cachedBridgeHistory;
+}
+
+function getSharedAutomationState() {
+  if(cachedAutomationState && cachedAutomationStateSource === state.automationState) {
+    return cachedAutomationState;
+  }
+  cachedAutomationStateSource = state.automationState;
+  cachedAutomationState = cloneAutomationState(state.automationState);
+  return cachedAutomationState;
+}
+
+function getSharedTelegramPeers() {
+  if(
+    cachedTelegramPeers &&
+    cachedTelegramPeersSource === state.telegramPeers &&
+    cachedTelegramPeersLength === state.telegramPeers.length
+  ) {
+    return cachedTelegramPeers;
+  }
+  cachedTelegramPeersSource = state.telegramPeers;
+  cachedTelegramPeersLength = state.telegramPeers.length;
+  cachedTelegramPeers = state.telegramPeers.map((p) => ({...p}));
+  return cachedTelegramPeers;
+}
+
+function getSharedLastToast() {
+  if(cachedLastToastSource === state.lastToast) {
+    return cachedLastToast;
+  }
+  cachedLastToastSource = state.lastToast;
+  cachedLastToast = state.lastToast ? {...state.lastToast} : null;
+  return cachedLastToast;
+}
+
 export function getSnapshot() {
   return {
     activeMode: state.activeMode,
@@ -325,17 +413,17 @@ export function getSnapshot() {
     isPopoverHost: state.isPopoverHost,
     isEmbeddedTelegram: state.isEmbeddedTelegram,
     isolatedShell: state.isolatedShell,
-    views: cloneViews(state.views),
+    views: getSharedViews(state.views),
     overlayVisible: state.overlayVisible,
     drawerWidth: state.drawerWidth,
     drawerRightInset: state.drawerRightInset,
     bridgeOpen: state.bridgeOpen,
     accountMenuOpen: state.accountMenuOpen,
-    bridgeHistory: state.bridgeHistory.slice(),
+    bridgeHistory: getSharedBridgeHistory(),
     bridgeHistoryVersion: state.bridgeHistoryVersion,
-    automationState: cloneAutomationState(state.automationState),
-    telegramPeers: state.telegramPeers.map((p) => ({...p})),
-    lastToast: state.lastToast ? {...state.lastToast} : null,
+    automationState: getSharedAutomationState(),
+    telegramPeers: getSharedTelegramPeers(),
+    lastToast: getSharedLastToast(),
     modes: MULTIMODAL_MODES,
     hmrRevision: state.hmrRevision
   };
@@ -364,12 +452,17 @@ export function emitIncoming(item) {
 
 export function applyAutomationState(nextState, {silent = false} = {}) {
   if(!nextState || typeof nextState !== 'object') {
-    return;
+    return false;
   }
-  state.automationState = cloneAutomationState(nextState);
+  const cloned = cloneAutomationState(nextState);
+  if(deepEqual(state.automationState, cloned)) {
+    return false;
+  }
+  state.automationState = cloned;
   if(!silent) {
     emitState();
   }
+  return true;
 }
 
 export function applyExternalState(remoteState, {silent = false} = {}) {

@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {nextTick} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import multimodalController from '@/ugram/multimodal/controller';
+import {applyAutomationState} from '@/ugram/multimodal/controller/state';
 import BridgeDrawer from '@/ugram/multimodal/BridgeDrawer.vue';
 import ShellBar from '@/ugram/multimodal/ShellBar.vue';
 import TelegramPeerPicker from '@/ugram/multimodal/TelegramPeerPicker.vue';
@@ -729,5 +730,29 @@ describe('Pure Vue 3.6 Vapor Automations & Bridge Drawer UI', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0].actions).toEqual([{type: 'notify', template: 'Second step'}]);
     expect(Object.hasOwn(saved[0].actions[0], '_key')).toBe(false);
+  });
+
+  it('preserves structural sharing across unchanged multimodal snapshot subtrees and guards identical automationState', () => {
+    const initial = multimodalController.getState();
+    multimodalController.showToast('Transient notice', 'info', 0);
+    const afterToast = multimodalController.getState();
+
+    expect(afterToast.lastToast?.message).toBe('Transient notice');
+    expect(afterToast.views).toBe(initial.views);
+    expect(afterToast.automationState).toBe(initial.automationState);
+    expect(afterToast.bridgeHistory).toBe(initial.bridgeHistory);
+    expect(afterToast.telegramPeers).toBe(initial.telegramPeers);
+
+    const listener = vi.fn();
+    const unsub = multimodalController.subscribe(listener);
+    expect(applyAutomationState(structuredClone(initial.automationState))).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+
+    const changed = {...structuredClone(initial.automationState), masterEnabled: false};
+    expect(applyAutomationState(changed)).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(applyAutomationState(changed)).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsub();
   });
 });

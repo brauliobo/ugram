@@ -236,4 +236,53 @@ describe('sticker settings controllers', () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(dispose).toHaveBeenCalledOnce();
   });
+
+  it('keeps previous sticker media mounted during async replacement and skips same-id re-pass reloads', async() => {
+    let resolveSecond;
+    const downloadMediaURL = vi.fn()
+      .mockResolvedValueOnce('blob:first')
+      .mockImplementationOnce(() => new Promise((resolve) => resolveSecond = resolve));
+    const controller = createStickerMediaController({
+      manager: {},
+      downloadManager: {downloadMediaURL}
+    });
+
+    await controller.loadDocument(document(11));
+    expect(controller.getSnapshot()).toMatchObject({status: 'ready', kind: 'image', url: 'blob:first'});
+
+    await controller.loadDocument(document(11));
+    expect(downloadMediaURL).toHaveBeenCalledTimes(1);
+
+    const pendingSwap = controller.loadDocument(document(12));
+    expect(controller.getSnapshot()).toMatchObject({status: 'ready', kind: 'image', url: 'blob:first'});
+    resolveSecond('blob:second');
+    await pendingSwap;
+    expect(controller.getSnapshot()).toMatchObject({status: 'ready', kind: 'image', url: 'blob:second'});
+    controller.dispose();
+
+    const loadDocument = vi.fn();
+    const controllerFactory = vi.fn(() => ({
+      dispose: vi.fn(),
+      getSnapshot: () => ({status: 'loading'}),
+      loadDocument,
+      subscribe: () => vi.fn()
+    }));
+    const props = reactive({
+      controllerFactory,
+      document: document(20),
+      manager: {}
+    });
+    const host = globalThis.document.createElement('div');
+    const mount = mountVueRegion({component: StickerMedia, target: host, props});
+    expect(loadDocument).toHaveBeenCalledTimes(1);
+
+    props.document = document(20);
+    await nextTick();
+    expect(loadDocument).toHaveBeenCalledTimes(1);
+
+    props.document = document(21);
+    await nextTick();
+    expect(loadDocument).toHaveBeenCalledTimes(2);
+    mount.unmount();
+  });
 });

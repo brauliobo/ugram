@@ -7,8 +7,20 @@ function emptySnapshot() {
     status: 'loading',
     kind: undefined,
     url: undefined,
+    animationData: undefined,
+    document: undefined,
     error: undefined
   };
+}
+
+function getDocumentKey(document) {
+  if(document?.id === undefined) return undefined;
+  return `doc:${document.id}:${document.sticker ?? ''}:${document.w ?? ''}x${document.h ?? ''}`;
+}
+
+function getSetKey(set) {
+  if(set?.id === undefined) return undefined;
+  return `set:${set.id}`;
 }
 
 export function createStickerMediaController(options) {
@@ -23,6 +35,9 @@ export function createStickerMediaController(options) {
   let loop      = true;
   let unpin;
   let player;
+  let loadedKey;
+  let inFlightKey;
+  let inFlightPromise;
 
   const emit = () => {
     if(disposed)
@@ -42,82 +57,145 @@ export function createStickerMediaController(options) {
     objectURLs?.dispose();
     objectURLs = undefined;
   };
-  const resolveDocument = async(document, currentRequest) => {
+  const commitMedia = (nextSnapshot, nextResources = {}) => {
+    const previousUnpin = unpin;
+    const previousObjectURLs = objectURLs;
+    const previousPlayer = player;
+    const keepLottiePlayerForSwap = nextSnapshot.kind === 'lottie' && snapshot.kind === 'lottie';
+    unpin = nextResources.unpin;
+    objectURLs = nextResources.objectURLs;
+    if(!keepLottiePlayerForSwap) {
+      mountId++;
+      player = undefined;
+      previousPlayer?.remove();
+    }
+    loadedKey = nextResources.key;
+    inFlightKey = undefined;
+    inFlightPromise = undefined;
+    snapshot = {
+      status: nextSnapshot.status,
+      kind: nextSnapshot.kind,
+      url: nextSnapshot.url,
+      animationData: nextSnapshot.animationData,
+      document: nextSnapshot.document,
+      error: nextSnapshot.error
+    };
+    emit();
+    previousUnpin?.();
+    previousObjectURLs?.dispose();
+  };
+  const commitError = (error) => {
+    loadedKey = undefined;
+    inFlightKey = undefined;
+    inFlightPromise = undefined;
+    clearMedia();
+    snapshot = {
+      ...emptySnapshot(),
+      status: 'error',
+      error
+    };
+    emit();
+    options.onError?.(error);
+  };
+  const resolveDocument = async(document, currentRequest, key) => {
     try {
       const downloadManager = options.downloadManager || (await import('@lib/appDownloadManager')).default;
       if(document.sticker === StickerType.Lottie) {
         const animationData = await downloadManager.downloadMedia({media: document});
         if(disposed || currentRequest !== requestId)
           return false;
-        setSnapshot({status: 'ready', kind: 'lottie', animationData, document});
+        commitMedia({status: 'ready', kind: 'lottie', animationData, document}, {key});
         return true;
       }
       const url = await downloadManager.downloadMediaURL({media: document});
       if(disposed || currentRequest !== requestId)
         return false;
       const kind = document.sticker === StickerType.WebM ? 'video' : 'image';
+      let nextUnpin;
       if(kind === 'video') {
         const {pinObjectURL} = await import('@helpers/objectUrl');
         if(disposed || currentRequest !== requestId)
           return false;
-        unpin = pinObjectURL(url);
+        nextUnpin = pinObjectURL(url);
       }
-      setSnapshot({status: 'ready', kind, url, document});
+      commitMedia({status: 'ready', kind, url, document}, {key, unpin: nextUnpin});
       return true;
     } catch(error) {
       if(disposed || currentRequest !== requestId)
         return false;
-      setSnapshot({status: 'error', error});
-      options.onError?.(error);
+      commitError(error);
       return false;
     }
   };
   const loadDocument = (document) => {
+    const key = getDocumentKey(document);
+    if(key !== undefined && snapshot.status === 'ready' && loadedKey === key && !inFlightKey) {
+      return Promise.resolve(true);
+    }
+    if(key !== undefined && inFlightKey === key && inFlightPromise) {
+      return inFlightPromise;
+    }
     const currentRequest = ++requestId;
-    clearMedia();
-    setSnapshot(emptySnapshot());
-    return resolveDocument(document, currentRequest);
+    inFlightKey = key;
+    if(snapshot.kind === undefined && snapshot.status !== 'loading') {
+      setSnapshot(emptySnapshot());
+    }
+    const promise = resolveDocument(document, currentRequest, key);
+    inFlightPromise = promise;
+    return promise;
   };
-  const loadSet = async(set) => {
+  const loadSet = (set) => {
+    const key = getSetKey(set);
+    if(key !== undefined && (snapshot.status === 'ready' || snapshot.status === 'empty') && loadedKey === key && !inFlightKey) {
+      return Promise.resolve(true);
+    }
+    if(key !== undefined && inFlightKey === key && inFlightPromise) {
+      return inFlightPromise;
+    }
     const currentRequest = ++requestId;
-    clearMedia();
-    setSnapshot(emptySnapshot());
-    try {
-      if(set.thumbs?.length) {
-        const downloadOptions = await options.manager.getStickerSetThumbDownloadOptions(set);
-        const downloadManager = options.downloadManager || (await import('@lib/appDownloadManager')).default;
-        const blob = await downloadManager.download(downloadOptions);
-        if(disposed || currentRequest !== requestId)
-          return false;
-        if(downloadOptions.mimeType === 'application/x-tgsticker') {
-          setSnapshot({status: 'ready', kind: 'lottie', animationData: blob});
+    inFlightKey = key;
+    if(snapshot.kind === undefined && snapshot.status !== 'loading') {
+      setSnapshot(emptySnapshot());
+    }
+    const promise = (async() => {
+      try {
+        if(set.thumbs?.length) {
+          const downloadOptions = await options.manager.getStickerSetThumbDownloadOptions(set);
+          const downloadManager = options.downloadManager || (await import('@lib/appDownloadManager')).default;
+          const blob = await downloadManager.download(downloadOptions);
+          if(disposed || currentRequest !== requestId)
+            return false;
+          if(downloadOptions.mimeType === 'application/x-tgsticker') {
+            commitMedia({status: 'ready', kind: 'lottie', animationData: blob}, {key});
+            return true;
+          }
+          const {ObjectURLScope} = await import('@helpers/objectUrl');
+          if(disposed || currentRequest !== requestId)
+            return false;
+          const nextObjectURLs = new ObjectURLScope();
+          const url = nextObjectURLs.create(blob);
+          const kind = set.thumbs.some((thumb) => thumb.type === 'v') ? 'video' : 'image';
+          commitMedia({status: 'ready', kind, url}, {key, objectURLs: nextObjectURLs});
           return true;
         }
-        const {ObjectURLScope} = await import('@helpers/objectUrl');
+        const full = await options.manager.getStickerSet(getStickerSetInputById(set));
         if(disposed || currentRequest !== requestId)
           return false;
-        objectURLs = new ObjectURLScope();
-        const url = objectURLs.create(blob);
-        const kind = set.thumbs.some((thumb) => thumb.type === 'v') ? 'video' : 'image';
-        setSnapshot({status: 'ready', kind, url});
-        return true;
-      }
-      const full = await options.manager.getStickerSet(getStickerSetInputById(set));
-      if(disposed || currentRequest !== requestId)
+        const document = full?.documents?.find((item) => item?._ === 'document');
+        if(!document) {
+          commitMedia({status: 'empty'}, {key});
+          return true;
+        }
+        return resolveDocument(document, currentRequest, key);
+      } catch(error) {
+        if(disposed || currentRequest !== requestId)
+          return false;
+        commitError(error);
         return false;
-      const document = full?.documents?.find((item) => item?._ === 'document');
-      if(!document) {
-        setSnapshot({status: 'empty'});
-        return true;
       }
-      return resolveDocument(document, currentRequest);
-    } catch(error) {
-      if(disposed || currentRequest !== requestId)
-        return false;
-      setSnapshot({status: 'error', error});
-      options.onError?.(error);
-      return false;
-    }
+    })();
+    inFlightPromise = promise;
+    return promise;
   };
   const applyPlayback = () => {
     if(!player)
@@ -142,8 +220,6 @@ export function createStickerMediaController(options) {
       return;
     const currentMount = ++mountId;
     const previousPlayer = player;
-    player = undefined;
-    previousPlayer?.remove();
     setPlayback(nextAutoplay, nextLoop);
     try {
       const loader = options.lottieLoader || (await import('@lib/lottie/lottieLoader')).default;
@@ -163,11 +239,18 @@ export function createStickerMediaController(options) {
         nextPlayer.remove();
         return;
       }
+      if(previousPlayer && previousPlayer !== nextPlayer) {
+        previousPlayer.remove();
+      }
       player = nextPlayer;
       applyPlayback();
     } catch(error) {
       if(disposed || currentMount !== mountId)
         return;
+      if(previousPlayer && previousPlayer === player) {
+        player = undefined;
+        previousPlayer.remove();
+      }
       setSnapshot({status: 'error', error});
       options.onError?.(error);
     }
@@ -192,6 +275,7 @@ export function createStickerMediaController(options) {
     mediaFailed(error) {
       if(disposed)
         return;
+      loadedKey = undefined;
       setSnapshot({status: 'error', error});
       options.onError?.(error);
     },
@@ -200,6 +284,9 @@ export function createStickerMediaController(options) {
         return;
       disposed = true;
       requestId++;
+      loadedKey = undefined;
+      inFlightKey = undefined;
+      inFlightPromise = undefined;
       if(media?.tagName === 'VIDEO')
         clearMediaElementSource(media);
       clearMedia();

@@ -8,10 +8,20 @@ export default function useCommunities(options = {}) {
   const adapter = options.adapter || createCommunitiesAdapter();
   const lifecycle = createAdapterLifecycle();
   const revision = ref(0);
-  adapter.subscribe(() => revision.value++, lifecycle);
+  const communityId = options.communityId;
+  let lastJoinedCommunities = adapter.getJoinedCommunities();
+  adapter.subscribe(() => {
+    if(communityId === undefined) {
+      const nextJoined = adapter.getJoinedCommunities();
+      if(nextJoined === lastJoinedCommunities) {
+        return;
+      }
+      lastJoinedCommunities = nextJoined;
+    }
+    revision.value++;
+  }, lifecycle);
   onBeforeUnmount(() => lifecycle.dispose());
 
-  const communityId = options.communityId;
   const community = computed(() => {
     revision.value;
     return communityId === undefined ? undefined : adapter.getCommunity(read(communityId));

@@ -89,6 +89,23 @@ describe('framework-neutral app settings source', () => {
     expect(persist).toHaveBeenCalledWith('settings', root);
   });
 
+  it('skips publishing notifications on no-op writes and external echoes', () => {
+    const source = createAppSettingsSource(() => Promise.resolve(), {userPreferences: null});
+    const listener = vi.fn();
+    source.setSilent({notifications: {desktop: true}, theme: 'day'});
+    source.subscribe(listener);
+
+    source.setSilent('theme', 'day');
+    source.setSilent('notifications', {desktop: true});
+    source.setSilent({theme: 'day'});
+    source.applyExternalUpdate(['theme'], 'day');
+    source.hydrateExternal({notifications: {desktop: true}, theme: 'day'});
+    expect(listener).not.toHaveBeenCalled();
+
+    source.setSilent('theme', 'night');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the neutral source free of framework ownership and the Vue boundary free of Solid', () => {
     const storeSource = readFileSync(resolve('src/stores/appSettings.js'), 'utf8');
     const vueSources = readSources(resolve('src/vue'))

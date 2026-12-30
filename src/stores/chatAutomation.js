@@ -1,10 +1,11 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
 
 const EMPTY_REVIEWS = [];
 
 export function createBotConnectionReviewsSource(options) {
-  const observable = createObservableSnapshot(EMPTY_REVIEWS);
+  const observable = createObservableSnapshot(EMPTY_REVIEWS, {equals: deepEqual});
   let started = false;
   let disposed = false;
   let updateVersion = 0;

@@ -192,5 +192,22 @@ describe('folders store recovery', () => {
         yield mocks.emit('folder_unread', filters[1]);
         expect(foldersSource.getSnapshot().folderItems[1].notifications).toEqual({count: 4, muted: false});
     }));
+    it('skips emitting new folderItems on unchanged folder_unread, hydrateFilters, and order updates', () => __awaiter(void 0, void 0, void 0, function* () {
+        const filters = [makeFilter(0, 0), makeFilter(2, 2), makeFilter(3, 3)];
+        filters.forEach((filter) => mocks.filters.set(filter.id, filter));
+        const {foldersSource} = yield import('@stores/folders');
+        yield foldersSource.hydrateFilters(filters);
+        const beforeItems = foldersSource.getSnapshot().folderItems;
+        const listener = vi.fn();
+        foldersSource.subscribe(listener);
+
+        yield mocks.emit('folder_unread', filters[1]);
+        yield foldersSource.hydrateFilters(filters.map((filter) => structuredClone(filter)));
+        foldersSource.applyFolderOrder([0, 2, 3]);
+        foldersSource.setSelectedFolderId(0);
+
+        expect(listener).not.toHaveBeenCalled();
+        expect(foldersSource.getSnapshot().folderItems).toBe(beforeItems);
+    }));
 });
 export {};

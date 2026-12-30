@@ -81,7 +81,7 @@ article.ugram-auto-run-item.ugram-auto-run-card.ds-card.is-clickable(
     .ugram-auto-timeline(v-if="timeline.length > 0")
       .ugram-auto-timeline__item(
         v-for="(step, stepIdx) in timeline"
-        :key="stepIdx"
+        :key="`${step.at ?? stepIdx}-${step.status}-${step.text}`"
       )
         span.ugram-auto-timeline__dot(
           aria-hidden="true"

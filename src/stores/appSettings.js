@@ -26,14 +26,33 @@ function shallowCloneObjectTree(value) {
 
 function setValueAtPath(settings, keys, value) {
   let target = settings;
+  let createdIntermediate = false;
   for(const key of keys.slice(0, -1)) {
-    target = target[key] ?? (target[key] = {});
+    if(target[key] === undefined || target[key] === null) {
+      target[key] = {};
+      createdIntermediate = true;
+    }
+    target = target[key];
   }
 
   const key = keys.at(-1);
+  const hadKey = !createdIntermediate && Object.prototype.hasOwnProperty.call(target, key);
   const previousValue = target[key];
-  target[key] = typeof value === 'function' ? value(previousValue) : value;
-  return target[key];
+  const nextValue = typeof value === 'function' ? value(previousValue) : value;
+  if(hadKey && arePreferenceValuesEqual(previousValue, nextValue)) {
+    return {changed: false, value: previousValue};
+  }
+  target[key] = nextValue;
+  return {changed: true, value: nextValue};
+}
+
+function hasObjectPatchChanges(target, patch) {
+  for(const key of Object.keys(patch)) {
+    if(!Object.prototype.hasOwnProperty.call(target, key) || !arePreferenceValuesEqual(target[key], patch[key])) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function createAppSettingsSource(
@@ -56,14 +75,20 @@ export function createAppSettingsSource(
 
   const apply = (...args) => {
     if(args.length === 1 && typeof args[0] === 'object') {
-      Object.assign(settings, args[0]);
-      publish([], args[0]);
-      return args[0];
+      const patch = args[0];
+      if(!patch || !hasObjectPatchChanges(settings, patch)) {
+        return patch;
+      }
+      Object.assign(settings, patch);
+      publish([], patch);
+      return patch;
     }
 
     const keys = args.slice(0, -1);
-    const value = setValueAtPath(settings, keys, args.at(-1));
-    publish(keys, value);
+    const {changed, value} = setValueAtPath(settings, keys, args.at(-1));
+    if(changed) {
+      publish(keys, value);
+    }
     return value;
   };
 
@@ -102,8 +127,10 @@ export function createAppSettingsSource(
 
     const merged = shallowCloneObjectTree(incomingSettings);
     const reconciled = prefs?.applySettingsToObject?.(merged) ?? {changedPaths: [], appliedCount: 0};
-    Object.assign(settings, merged);
-    publish([], settings);
+    if(hasObjectPatchChanges(settings, merged)) {
+      Object.assign(settings, merged);
+      publish([], settings);
+    }
 
     if(hydrateOptions.repairWorker && reconciled.changedPaths.length) {
       for(const path of reconciled.changedPaths) {
@@ -130,8 +157,10 @@ export function createAppSettingsSource(
     const reconciledValue = prefs?.overlayDescendantSettings ?
       prefs.overlayDescendantSettings(keys, value) :
       value;
-    const next = setValueAtPath(settings, keys, reconciledValue);
-    publish(keys, next);
+    const {changed, value: next} = setValueAtPath(settings, keys, reconciledValue);
+    if(changed) {
+      publish(keys, next);
+    }
     return next;
   };
 

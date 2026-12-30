@@ -66,11 +66,23 @@ describe('chat automation review store', () => {
 
     harness.dispatch(reviews);
     harness.dispatch(reviews);
+    harness.dispatch([{botId: 11}]);
 
     expect(updates).toEqual([
       ['first', reviews],
       ['second', reviews]
     ]);
+  });
+
+  it('does not notify when initial empty reviews match the initial snapshot', async() => {
+    const harness = createHarness();
+    const listener = vi.fn();
+    harness.source.subscribe(listener);
+
+    harness.request.resolve([]);
+    await flushPromises();
+
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it('keeps an event update when the initial request resolves later', async() => {

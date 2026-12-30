@@ -90,12 +90,26 @@ export function createSwrStore(options) {
     return promise;
   };
 
+  function startPolling(entry) {
+    if(options.setInterval && entry.subscribers > 0) {
+      entry.interval = options.setInterval(() => request(entry.args, true), ttl);
+    }
+  }
+
   function activate(entry) {
     if(!entry.expiration || !entry.source.getSnapshot().value) void request(entry.args, false);
     if(!ttl) return;
     const delay = entry.expiration - options.now();
-    if(delay > 0 && options.setTimeout) entry.timeout = options.setTimeout(() => request(entry.args, true), delay);
-    if(options.setInterval) entry.interval = options.setInterval(() => request(entry.args, true), ttl);
+    if(delay > 0 && options.setTimeout) {
+      entry.timeout = options.setTimeout(() => {
+        entry.timeout = 0;
+        if(entry.subscribers === 0) return;
+        void request(entry.args, true);
+        startPolling(entry);
+      }, delay);
+      return;
+    }
+    startPolling(entry);
   }
 
   function deactivate(entry) {
@@ -104,7 +118,15 @@ export function createSwrStore(options) {
     entry.interval = entry.timeout = 0;
   }
 
-  options.subscribe?.((args) => void request(args, undefined));
+  options.subscribe?.((args) => {
+    const entry = entries.get(keyOf(args));
+    if(!entry) return;
+    if(entry.subscribers === 0 && entry.inFlight.size === 0) {
+      entry.expiration = 0;
+      return;
+    }
+    void request(args, undefined);
+  });
   return {
     getAccessor: (args) => getEntry(args).accessor,
     getCached: (args) => entries.get(keyOf(args))?.source.getSnapshot().value,

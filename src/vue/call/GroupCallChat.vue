@@ -45,9 +45,20 @@ function getMessageText(message) {
   return message.message || {text: '', entities: []};
 }
 
+const renderedMessageSignatures = new WeakMap();
+
+function getMessageSignature(textObj) {
+  const entities = textObj.entities || [];
+  if(!entities.length) return textObj.text;
+  return `${textObj.text}\0${JSON.stringify(entities, (_key, value) => typeof value === 'bigint' ? String(value) : value)}`;
+}
+
 function renderMessage(target, message) {
   if(!target) return;
   const text = getMessageText(message);
+  const signature = getMessageSignature(text);
+  if(renderedMessageSignatures.get(target) === signature) return;
+  renderedMessageSignatures.set(target, signature);
   target.replaceChildren(wrapRichText(text.text, {
     entities: text.entities || [],
     textColor: 'primary-text-color'

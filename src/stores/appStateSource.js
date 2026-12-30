@@ -1,5 +1,6 @@
 import rootScope from '@lib/rootScope';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import deepEqual from '@helpers/object/deepEqual';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -41,22 +42,34 @@ export function createAppStateSource(options = {}) {
   };
   const applyPath = (path, next) => {
     let target = state;
+    let createdIntermediate = false;
     path.slice(0, -1).forEach((key) => {
       if(!isRecord(target[key]) && !Array.isArray(target[key])) {
         target[key] = {};
+        createdIntermediate = true;
       }
       target = target[key];
     });
     const key = path.at(-1);
-    const value = typeof next === 'function' ? next(target[key]) : next;
-    target[key] = reconcileValue(target[key], value);
+    const hadKey = !createdIntermediate && Object.prototype.hasOwnProperty.call(target, key);
+    const previous = target[key];
+    const value = typeof next === 'function' ? next(previous) : next;
+    if(hadKey && deepEqual(previous, value)) {
+      return false;
+    }
+    target[key] = reconcileValue(previous, value);
+    return true;
   };
   const setSilent = (...args) => {
     if(args.length === 1 && isRecord(args[0])) {
-      const paths = Object.keys(args[0]).map((key) => [key]);
-      paths.forEach(([key]) => applyPath([key], args[0][key]));
-      if(paths.length) {
-        notify(paths);
+      const changedPaths = [];
+      for(const key of Object.keys(args[0])) {
+        if(applyPath([key], args[0][key])) {
+          changedPaths.push([key]);
+        }
+      }
+      if(changedPaths.length) {
+        notify(changedPaths);
       }
       return state;
     }
@@ -66,8 +79,9 @@ export function createAppStateSource(options = {}) {
     if(!path.length) {
       throw new Error('App state updates require a key');
     }
-    applyPath(path, next);
-    notify([path]);
+    if(applyPath(path, next)) {
+      notify([path]);
+    }
     return state;
   };
   const set = (...args) => {

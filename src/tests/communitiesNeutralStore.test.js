@@ -38,6 +38,9 @@ function createStore() {
     setJoined(ids) {
       joinedCommunityIds = ids;
       derivedListeners.forEach((listener) => listener());
+    },
+    emitPeerUpdate(peerId) {
+      derivedListeners.forEach((listener) => listener(peerId));
     }
   };
 }
@@ -74,6 +77,33 @@ describe('framework-neutral communities store', () => {
     store.reconcileCommunityPeerLinkRequestsState(10, {loaded: true, totalCount: 1, requests: []});
     expect(store.useCommunityPendingRequestsCount(10)()).toBe(1);
     expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores unrelated peer_cache_update events and preserves joinedCommunities array identity when unchanged', () => {
+    const {emitPeerUpdate, peers, setJoined, store} = createStore();
+    peers[10..toPeerId(true)] = community(10, 'First');
+    peers[42] = {_: 'user', id: 42, first_name: 'Alice'};
+    setJoined([10]);
+
+    const joinedAccessor = store.useJoinedCommunities();
+    const initialJoined = joinedAccessor();
+    const storeListener = vi.fn();
+    const joinedListener = vi.fn();
+    store.subscribe(storeListener);
+    joinedAccessor.subscribe(joinedListener);
+
+    emitPeerUpdate(42);
+    expect(storeListener).not.toHaveBeenCalled();
+    expect(joinedListener).not.toHaveBeenCalled();
+
+    store.reconcileCommunityFull(10, full(10, 'Updated'));
+    expect(storeListener).toHaveBeenCalledTimes(1);
+    expect(joinedAccessor()).toBe(initialJoined);
+    expect(joinedListener).not.toHaveBeenCalled();
+
+    emitPeerUpdate(10..toPeerId(true));
+    expect(storeListener).toHaveBeenCalledTimes(2);
+    expect(joinedListener).toHaveBeenCalledTimes(1);
   });
 
   it('owns Vue subscriptions for exactly the component lifetime', async() => {

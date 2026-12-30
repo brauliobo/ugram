@@ -24,7 +24,71 @@ export function collectCollapsedCommunityDialogsKey(peers, dialogs, joinedCommun
 export function createCommunitiesStore(options) {
   const observable = createObservableSnapshot({dialogs: {}, fulls: {}, requests: {}, revision: 0});
   const cleanups = [];
+  const knownCommunityPeerIds = new Set();
+  let cachedJoinedCommunities;
   const publish = () => observable.setSnapshot((snapshot) => ({...snapshot, revision: snapshot.revision + 1}));
+  const isRelevantPeerUpdate = (peerId) => {
+    if(peerId === undefined) return true;
+    const peers = options.getPeers();
+    const peer = peers[peerId];
+    const key = String(peerId);
+    if(isCommunity(peer)) {
+      knownCommunityPeerIds.add(key);
+      return true;
+    }
+    if(knownCommunityPeerIds.has(key)) {
+      knownCommunityPeerIds.delete(key);
+      return true;
+    }
+    if(peer?.linked_community_id !== undefined) {
+      return true;
+    }
+    const numericPeerId = Number(peerId);
+    const chatId = Number.isFinite(numericPeerId) && numericPeerId < 0 ? -numericPeerId : undefined;
+    if(chatId === undefined) return false;
+    const snapshot = observable.getSnapshot();
+    if(chatId in snapshot.dialogs || chatId in snapshot.fulls || chatId in snapshot.requests) {
+      return true;
+    }
+    const joinedIds = options.getJoinedCommunityIds();
+    return Array.isArray(joinedIds) && joinedIds.some((id) => +id === chatId);
+  };
+  const onDerivedUpdate = (peerId) => {
+    if(!isRelevantPeerUpdate(peerId)) {
+      return;
+    }
+    const numericPeerId = Number(peerId);
+    const chatId = Number.isFinite(numericPeerId) && numericPeerId < 0 ? -numericPeerId : undefined;
+    const joinedIds = options.getJoinedCommunityIds();
+    const affectsJoined = peerId === undefined ||
+      (chatId !== undefined && Array.isArray(joinedIds) && joinedIds.some((id) => +id === chatId));
+    if(affectsJoined) {
+      cachedJoinedCommunities = undefined;
+    }
+    publish();
+  };
+  const selectJoinedCommunities = () => {
+    const ids = options.getJoinedCommunityIds();
+    if(!ids) {
+      cachedJoinedCommunities = null;
+      return null;
+    }
+    const peers = options.getPeers();
+    const communities = ids.map((id) => peers[id.toPeerId(true)]).filter(isCommunity);
+    if(communities.length !== ids.length) {
+      cachedJoinedCommunities = null;
+      return null;
+    }
+    if(
+      Array.isArray(cachedJoinedCommunities) &&
+      cachedJoinedCommunities.length === communities.length &&
+      cachedJoinedCommunities.every((item, index) => item === communities[index])
+    ) {
+      return cachedJoinedCommunities;
+    }
+    cachedJoinedCommunities = communities;
+    return cachedJoinedCommunities;
+  };
   const reconcileEntry = (name, key, value) => {
     const map = observable.getSnapshot()[name];
     if(value === undefined) {
@@ -48,7 +112,7 @@ export function createCommunitiesStore(options) {
     publish();
     return true;
   };
-  const accessor = (select) => createSnapshotAccessor(observable, select);
+  const accessor = (select, accessorOptions) => createSnapshotAccessor(observable, select, accessorOptions);
   const store = {
     getSnapshot: observable.getSnapshot,
     subscribe: observable.subscribe,
@@ -65,12 +129,8 @@ export function createCommunitiesStore(options) {
       const communityId = read(id);
       return snapshot.requests[communityId]?.totalCount ?? snapshot.fulls[communityId]?.peer_link_requests_pending ?? 0;
     }),
-    useJoinedCommunities: () => accessor(() => {
-      const ids = options.getJoinedCommunityIds();
-      if(!ids) return null;
-      const peers = options.getPeers();
-      const communities = ids.map((id) => peers[id.toPeerId(true)]).filter(isCommunity);
-      return communities.length === ids.length ? communities : null;
+    useJoinedCommunities: () => accessor(selectJoinedCommunities, {
+      shouldNotify: (_snapshot, previous, next) => previous !== next
     }),
     useCollapsedCommunityDialogsKey: () => accessor((snapshot) => {
       return collectCollapsedCommunityDialogsKey(options.getPeers(), snapshot.dialogs, options.getJoinedCommunityIds());
@@ -86,7 +146,7 @@ export function createCommunitiesStore(options) {
     }
   };
   for(const subscribe of options.subscribeDerived || []) {
-    const cleanup = subscribe(publish);
+    const cleanup = subscribe(onDerivedUpdate);
     if(cleanup) cleanups.push(cleanup);
   }
   return store;
@@ -100,10 +160,17 @@ export const communitiesStore = createCommunitiesStore({
   getPeers,
   getJoinedCommunityIds: () => appState.joinedCommunityIds,
   subscribeDerived: [
-    (listener) => subscribeRootScope('peer_cache_update', listener),
-    (listener) => subscribeRootScope('app_state_cache_update', (key) => {
-      if(key === 'joinedCommunityIds') listener();
-    })
+    (listener) => subscribeRootScope('peer_cache_update', (peerId) => listener(peerId)),
+    (listener) => {
+      let prevJoinedIds = appState.joinedCommunityIds;
+      return subscribeRootScope('app_state_cache_update', (key) => {
+        if(key !== 'joinedCommunityIds') return;
+        const nextJoinedIds = appState.joinedCommunityIds;
+        if(deepEqual(prevJoinedIds, nextJoinedIds)) return;
+        prevJoinedIds = Array.isArray(nextJoinedIds) ? nextJoinedIds.slice() : nextJoinedIds;
+        listener();
+      });
+    }
   ]
 });
 

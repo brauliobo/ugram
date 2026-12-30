@@ -36,6 +36,21 @@ function haveSameNotifications(a, b) {
   return a.count === b.count && a.muted === b.muted;
 }
 
+function haveSameArrayItems(a, b) {
+  if(a === b) {
+    return true;
+  }
+  if(a.length !== b.length) {
+    return false;
+  }
+  for(let i = 0; i < a.length; i++) {
+    if(a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function reuseUnchangedFolderItem(previous, next) {
   if(!previous) {
     return next;
@@ -68,6 +83,9 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
 
   const setSnapshot = (next) => observable.setSnapshot((current) => {
     const updated = typeof next === 'function' ? next(current) : next;
+    if(updated === current) {
+      return current;
+    }
     const selectedFolderIndex = updated.folderItems.findIndex(({id}) => id === updated.selectedFolderId);
     if(updated.selectedFolderIndex === selectedFolderIndex) {
       return updated;
@@ -75,15 +93,17 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
 
     return {...updated, selectedFolderIndex};
   });
-  const setFolderItems = (folderItems) => setSnapshot((snapshot) => ({...snapshot, folderItems}));
-  const setSelectedFolderId = (next) => setSnapshot((snapshot) => ({
-    ...snapshot,
-    selectedFolderId: typeof next === 'function' ? next(snapshot.selectedFolderId) : next
-  }));
-  const setOnClick = (next) => setSnapshot((snapshot) => ({
-    ...snapshot,
-    onClick: typeof next === 'function' ? next(snapshot.onClick) : next
-  }));
+  const setFolderItems = (folderItems) => setSnapshot((snapshot) => (
+    haveSameArrayItems(snapshot.folderItems, folderItems) ? snapshot : {...snapshot, folderItems}
+  ));
+  const setSelectedFolderId = (next) => setSnapshot((snapshot) => {
+    const selectedFolderId = typeof next === 'function' ? next(snapshot.selectedFolderId) : next;
+    return selectedFolderId === snapshot.selectedFolderId ? snapshot : {...snapshot, selectedFolderId};
+  });
+  const setOnClick = (next) => setSnapshot((snapshot) => {
+    const onClick = typeof next === 'function' ? next(snapshot.onClick) : next;
+    return onClick === snapshot.onClick ? snapshot : {...snapshot, onClick};
+  });
 
   function updateFolderItem(folderId, payload) {
     const snapshot = observable.getSnapshot();
@@ -92,8 +112,14 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
       return;
     }
 
+    const currentItem = snapshot.folderItems[index];
+    const nextItem = reuseUnchangedFolderItem(currentItem, payload);
+    if(nextItem === currentItem) {
+      return;
+    }
+
     const folderItems = snapshot.folderItems.slice();
-    folderItems[index] = reuseUnchangedFolderItem(folderItems[index], payload);
+    folderItems[index] = nextItem;
     setFolderItems(folderItems);
   }
 
@@ -187,6 +213,9 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
       excludedIds: [FOLDER_ID_ARCHIVE],
       lockedIds: scope.getPremium() ? [] : [FOLDER_ID_ALL]
     });
+    if(haveSameArrayItems(currentOrder, normalizedOrder)) {
+      return;
+    }
     const itemsById = new Map(snapshot.folderItems.map((item) => [item.id, item]));
     setFolderItems(normalizedOrder.map((id) => itemsById.get(id)));
   }
@@ -233,7 +262,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     });
     scope.addEventListener('filter_joined', (filter) => setSelectedFolderId(filter.id));
     scope.addEventListener('premium_toggle', async(isPremium) => {
-      setSnapshot((snapshot) => ({...snapshot, isPremium}));
+      setSnapshot((snapshot) => (snapshot.isPremium === isPremium ? snapshot : {...snapshot, isPremium}));
       if(isPremium) {
         return;
       }
