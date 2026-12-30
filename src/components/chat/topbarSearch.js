@@ -217,7 +217,7 @@ export function createSearchController(props, inputSearch, results) {
       const title = await wrapPeerTitle({peerId: senderPeerId});
       const peer = apiManagerProxy.getPeer(senderPeerId);
       const username = getPeerActiveUsernames(peer)[0];
-      const row = new Row({title: '', clickable: true});
+      const row = new Row({title: true, clickable: true});
       const bold = document.createElement('b');
       bold.append(title);
       row.title.append(bold, username ? document.createTextNode(` @${username}`) : '');
