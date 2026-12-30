@@ -16,6 +16,7 @@ import {readCachedMessagesPage} from '@/ugram/storage/localCacheHydrator';
 import {
   buildLocalCalendarResult,
   computeSearchCountersFromMessages,
+  executeLocalCacheMessageSearch,
   isOfflineError,
   matchesLocalSearch
 } from '@/ugram/storage/offlineSearch';
@@ -105,6 +106,94 @@ export class MessagesSearchAndFetchingMixin {
           }
       }
       return Array.from(byMid.values());
+  }
+
+  async searchLocalMessages(options = {}) {
+      const {
+          peerId,
+          threadId,
+          fromPeerId,
+          inputFilter,
+          savedReaction,
+          query,
+          minDate,
+          maxDate,
+          offsetId = 0,
+          limit = 30
+      } = options;
+      const accountNumber = typeof this.getAccountNumber === 'function' ? this.getAccountNumber() : 1;
+      const isForum = !!this.appPeersManager?.isForum?.(peerId);
+      const isBotforum = !!this.appPeersManager?.isBotforum?.(peerId);
+      const matchOptions = {
+          peerId,
+          threadId,
+          fromPeerId,
+          inputFilter,
+          savedReaction,
+          query,
+          minDate,
+          maxDate,
+          isForum,
+          isBotforum
+      };
+      const byKey = new Map();
+      const addMatched = (msg) => {
+          if(!msg || msg._ === 'messageEmpty') return;
+          const mid = msg.mid ?? msg.id;
+          if(mid === undefined || mid === null) return;
+          const msgPeerId = msg.peerId ?? peerId;
+          const key = `${msgPeerId}_${mid}`;
+          if(byKey.has(key)) return;
+          if(matchesLocalSearch(msg, matchOptions)) {
+              byKey.set(key, msg);
+          }
+      };
+
+      const db = getLocalCacheDb(accountNumber);
+      const [idbResult, preservedMessages] = await Promise.all([
+          executeLocalCacheMessageSearch(db, {
+              peerId,
+              threadId,
+              fromPeerId,
+              inputFilter,
+              savedReaction,
+              query,
+              minDate,
+              maxDate,
+              offsetId: 0,
+              limit: 500
+          }).catch(() => ({messages: [], totalCount: 0, hasMore: false})),
+          peerId ? (this.appUgramManager?.getPreservedMessages?.(peerId).catch(() => []) ?? Promise.resolve([])) : Promise.resolve([])
+      ]);
+
+      for(const msg of (idbResult?.messages || [])) {
+          addMatched(msg);
+      }
+      if(peerId) {
+          const storage = this.getHistoryMessagesStorage?.(peerId);
+          if(storage) {
+              for(const msg of storage.values()) {
+                  addMatched(msg);
+              }
+          }
+      }
+      for(const msg of (preservedMessages || [])) {
+          addMatched(msg);
+      }
+
+      const allMatched = Array.from(byKey.values());
+      allMatched.sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0)));
+      const filtered = offsetId ?
+          allMatched.filter((msg) => Number(msg.mid ?? msg.id ?? 0) < Number(offsetId)) :
+          allMatched;
+      const page = filtered.slice(0, limit);
+      return {
+          messages: page,
+          history: page.map((msg) => msg.mid ?? msg.id),
+          count: allMatched.length,
+          isEnd: {top: filtered.length <= page.length, bottom: !offsetId},
+          fromLocalDb: true
+      };
   }
 
   async computeLocalSearchCounters(peerId, filters, threadId) {

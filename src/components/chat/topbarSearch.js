@@ -79,6 +79,11 @@ export function createSearchController(props, inputSearch, results) {
     messages: [],
     senders: [],
     searchType: undefined,
+    inputFilter: {_: 'inputMessagesFilterEmpty'},
+    minDate: undefined,
+    maxDate: undefined,
+    localOnly: false,
+    localHitCount: 0,
     filterPeerId: initialFilterPeerId,
     reaction: props.reaction?.(),
     selectingSender: false,
@@ -225,12 +230,16 @@ export function createSearchController(props, inputSearch, results) {
   const loadMessages = async(version, requestMiddlewareHelper, isFirstPage) => {
     const middleware = requestMiddlewareHelper.get();
     const fromSavedDialog = props.peerId === rootScope.myId && props.threadId;
+    const isScopedThisChat = state.searchType === 'this' || !state.searchType;
+    const effectiveFilter = state.inputFilter || {_: 'inputMessagesFilterEmpty'};
     const requestHistoryOptions = {
-      peerId: state.searchType === 'this' || !state.searchType ? props.peerId : NULL_PEER_ID,
-      threadId: state.searchType === 'this' || !state.searchType ? props.threadId : undefined,
+      peerId: isScopedThisChat ? props.peerId : NULL_PEER_ID,
+      threadId: isScopedThisChat ? props.threadId : undefined,
       monoforumThreadId: props.chat.monoforumThreadId,
       query: state.query,
-      inputFilter: {_: 'inputMessagesFilterEmpty'},
+      inputFilter: effectiveFilter,
+      minDate: state.minDate || undefined,
+      maxDate: state.maxDate || undefined,
       offsetId: isFirstPage ? 0 : (lastMessage?.mid || 0),
       offsetPeerId: isFirstPage ? NULL_PEER_ID : (lastMessage?.peerId || NULL_PEER_ID),
       limit: 30,
@@ -241,22 +250,68 @@ export function createSearchController(props, inputSearch, results) {
       isCacheableSearch: !!state.searchType,
       hashtagType: state.searchType
     };
-    const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
-    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+
+    const runLocalSearch = () => rootScope.managers.appMessagesManager.searchLocalMessages({
+      peerId: requestHistoryOptions.peerId,
+      threadId: requestHistoryOptions.threadId,
+      fromPeerId: requestHistoryOptions.fromPeerId,
+      inputFilter: requestHistoryOptions.inputFilter,
+      savedReaction: requestHistoryOptions.savedReaction,
+      query: requestHistoryOptions.query,
+      minDate: requestHistoryOptions.minDate,
+      maxDate: requestHistoryOptions.maxDate,
+      offsetId: requestHistoryOptions.offsetId,
+      limit: requestHistoryOptions.limit
+    }).catch(() => ({messages: [], count: 0, isEnd: {top: true}}));
+
     let result;
-    try {
-      result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
-    } finally {
-      rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+    let localResult;
+    if(state.localOnly) {
+      result = await runLocalSearch();
+      localResult = result;
+    } else {
+      const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
+      rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+      const localPromise = (isFirstPage && isScopedThisChat) ? runLocalSearch() : Promise.resolve(null);
+      try {
+        result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
+      } catch(_err) {
+        result = null;
+      } finally {
+        rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+      }
+      localResult = await localPromise;
+      if(!result) {
+        result = localResult || {messages: [], count: 0, isEnd: {top: true}};
+      }
     }
+
     if(disposed || version !== requestVersion || !middleware()) {
       if(isFirstPage) requestMiddlewareHelper.destroy();
       return;
     }
     let messages = result.messages;
     const nextPageRate = result.nextRate;
-    if(!messages) messages = result.history.map((mid) => apiManagerProxy.getMessageByPeer(props.peerId, mid)).filter(Boolean);
+    if(!messages) messages = (result.history || []).map((mid) => apiManagerProxy.getMessageByPeer(props.peerId, mid)).filter(Boolean);
     messages = messages.filter(Boolean);
+
+    let localAdded = 0;
+    if(!state.localOnly && isFirstPage && localResult?.messages?.length) {
+      const seen = new Set(messages.map((m) => `${m.peerId ?? props.peerId}_${m.mid ?? m.id}`));
+      const extra = [];
+      for(const localMsg of localResult.messages) {
+        const k = `${localMsg.peerId ?? props.peerId}_${localMsg.mid ?? localMsg.id}`;
+        if(!seen.has(k)) {
+          seen.add(k);
+          extra.push(localMsg);
+        }
+      }
+      if(extra.length) {
+        localAdded = extra.length;
+        messages = [...messages, ...extra].sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0)));
+      }
+    }
+
     const rendered = await renderHistoryResult({
       ...requestHistoryOptions,
       fromSavedDialog,
@@ -274,6 +329,7 @@ export function createSearchController(props, inputSearch, results) {
     if(isFirstPage) {
       state.senders = [];
       state.messages = messages.slice();
+      state.localHitCount = state.localOnly ? (localResult?.count || messages.length) : localAdded;
       offset = 0;
       commitFirstPage(requestMiddlewareHelper, elements);
     } else {
@@ -281,7 +337,7 @@ export function createSearchController(props, inputSearch, results) {
       results.append(...elements);
     }
     state.count = state.messages.length;
-    state.totalCount = result.count;
+    state.totalCount = Math.max(result.count ?? state.count, state.count);
     if(isFirstPage) {
       state.selectedIndex = -1;
     }
@@ -319,7 +375,9 @@ export function createSearchController(props, inputSearch, results) {
     const version = ++requestVersion;
     destroyPendingRequest();
     const query = state.query.trim();
-    const hasFilter = Boolean(state.filterPeerId || state.reaction);
+    const hasMediaFilter = Boolean(state.inputFilter && state.inputFilter._ !== 'inputMessagesFilterEmpty');
+    const hasDateFilter = Boolean(state.minDate || state.maxDate);
+    const hasFilter = Boolean(state.filterPeerId || state.reaction || hasMediaFilter || hasDateFilter);
     const shouldLoadParticipants = Boolean(state.selectingSender);
     if(!shouldLoadParticipants && !hasFilter && (!query || query === '#')) {
       loading = false;
@@ -331,6 +389,7 @@ export function createSearchController(props, inputSearch, results) {
       state.count = undefined;
       state.totalCount = undefined;
       state.selectedIndex = -1;
+      state.localHitCount = 0;
       state.loadMore = undefined;
       results.replaceChildren();
       destroyActiveRequest();
@@ -379,6 +438,22 @@ export function createSearchController(props, inputSearch, results) {
   state.startSelectingSender = () => {
     state.selectingSender = true;
     state.filteringSender = true;
+    void api.reset();
+  };
+  state.setInputFilter = (filterName) => {
+    state.inputFilter = {_: filterName || 'inputMessagesFilterEmpty'};
+    props.onStateChange?.(state);
+    void api.reset();
+  };
+  state.setDateRange = (minDate, maxDate) => {
+    state.minDate = minDate || undefined;
+    state.maxDate = maxDate || undefined;
+    props.onStateChange?.(state);
+    void api.reset();
+  };
+  state.setLocalOnly = (localOnly) => {
+    state.localOnly = Boolean(localOnly);
+    props.onStateChange?.(state);
     void api.reset();
   };
   state.setSearchType = (type) => {
