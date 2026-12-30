@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-busy="snapshot.status === 'loading'")
+div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-busy="snapshot.status === 'loading' || snapshot.isLoading")
   .input-wrapper.stickers-search
     StandardSearchInput(
       ref="searchInput"
@@ -104,7 +104,7 @@ div.stickers-tab(data-testid="stickers-tab" :dir="isRTL ? 'rtl' : 'ltr'" :aria-b
       :aria-label="t('Search')"
       @update:model-value="search"
     )
-  .stickers-tab-status(v-if="snapshot.status === 'loading'" role="status" data-testid="stickers-loading") {{ t('Loading') }}
+  .stickers-tab-status(v-if="snapshot.status === 'loading' && !snapshot.sets.length" role="status" data-testid="stickers-loading") {{ t('Loading') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'error'" role="alert" data-testid="stickers-error") {{ t('Error.AnError') }}
   .stickers-tab-status(v-else-if="snapshot.status === 'empty'" role="status" data-testid="stickers-empty") {{ t('GroupStickers.NotFound') }}
   .sticker-sets(v-else="" data-testid="sticker-sets")

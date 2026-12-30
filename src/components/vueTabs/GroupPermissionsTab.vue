@@ -163,11 +163,11 @@ function onScroll() {
   }
 }
 
-watch(() => [
-  snapshot.value.hasChanges,
-  snapshot.value.isReady,
-  snapshot.value.isSaving,
-  languageVersion.value
+watch([
+  () => snapshot.value.hasChanges,
+  () => snapshot.value.isReady,
+  () => snapshot.value.isSaving,
+  languageVersion
 ], updateSaveButton, {immediate: true});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 

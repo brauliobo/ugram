@@ -271,9 +271,11 @@ export function createRingtonesController(options) {
       emit();
     },
     async load(overwrite = false) {
-      isLoading = true;
       error = undefined;
-      emit();
+      if(!isReady) {
+        isLoading = true;
+        emit();
+      }
       try {
         const [appConfig, result] = await Promise.all([
           options.getAppConfig ? Promise.resolve(options.getAppConfig()).catch(() => undefined) : Promise.resolve(undefined),

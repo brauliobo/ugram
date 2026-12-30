@@ -72,7 +72,7 @@ const unsubscribe = controller.subscribe((nextState) => {
 const searchCaption = computed(() => isEmoji ? 'GroupEmojiPack.LinkInfo' : 'GroupStickers.LinkInfo');
 const searchPlaceholder = computed(() => isEmoji ? 'GroupEmojiPack.LinkPlaceholder' : 'GroupStickers.LinkPlaceholder');
 const notFoundCaption = computed(() => isEmoji ? 'AddEmojiNotFound' : 'GroupStickers.NotFound');
-const displayedSet = computed(() => state.value.searching || state.value.searchFinished ? state.value.foundSet : state.value.currentSet);
+const displayedSet = computed(() => state.value.searchFinished ? state.value.foundSet : (state.value.foundSet || state.value.currentSet));
 const requiredLevel = computed(() => state.value.appConfig.group_emoji_stickers_level_min ?? 0);
 
 async function openSet(set) {
@@ -226,7 +226,7 @@ DsStack.group-stickers-tab(
           )
           .input-field-border
       DsStateBlock(
-        v-if="state.searching"
+        v-if="state.searching && !displayedSet"
         kind="loading"
         :message="t('Loading')"
         aria-live="polite"

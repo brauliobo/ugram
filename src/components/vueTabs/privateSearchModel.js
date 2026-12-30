@@ -87,7 +87,8 @@ export function createPrivateSearchController(options) {
     loading: false,
     loadingMore: false,
     query: getPrivateSearchQuery(options),
-    results: []
+    results: [],
+    settledQuery: ''
   };
   const listeners = new Set();
 
@@ -139,7 +140,8 @@ export function createPrivateSearchController(options) {
         error: undefined,
         loading: false,
         loadingMore: false,
-        results
+        results,
+        settledQuery: query
       });
     } catch(error) {
       if(disposed || version !== requestVersion)
@@ -154,9 +156,21 @@ export function createPrivateSearchController(options) {
       return;
     clearPending();
     const query = value;
-    publish({count: 0, done: false, error: undefined, loading: false, loadingMore: false, query, results: []});
-    if(!query.trim())
+    const trimmed = query.trim();
+    if(!trimmed) {
+      publish({
+        count: 0,
+        done: false,
+        error: undefined,
+        loading: false,
+        loadingMore: false,
+        query,
+        results: [],
+        settledQuery: ''
+      });
       return;
+    }
+    publish({done: false, error: undefined, loading: false, loadingMore: false, query});
     if(settings.immediate) {
       void search();
       return;
@@ -175,7 +189,7 @@ export function createPrivateSearchController(options) {
     },
     getSnapshot: () => snapshot,
     loadMore: () => search(true),
-    retry: () => search(!!snapshot.results.length),
+    retry: () => search(!!snapshot.results.length && snapshot.settledQuery === snapshot.query.trim()),
     setQuery,
     start() {
       if(snapshot.query.trim())

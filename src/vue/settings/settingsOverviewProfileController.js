@@ -115,14 +115,20 @@ export function createSettingsOverviewProfileController(options) {
   const refresh = async(overwrite = false) => {
     if(disposed) return getSnapshot();
     const version = ++requestVersion;
-    loading = true;
+    const needsLoading = !fullPeerAccessor();
     error = undefined;
-    publish();
+    if(needsLoading) {
+      loading = true;
+      publish();
+    }
     try {
       await fullPeers.request(peerId, overwrite);
       if(disposed || version !== requestVersion) return getSnapshot();
-      loading = false;
-      publish();
+      if(loading || error !== undefined) {
+        loading = false;
+        error = undefined;
+        publish();
+      }
     } catch(nextError) {
       if(disposed || version !== requestVersion) return getSnapshot();
       loading = false;
@@ -138,10 +144,28 @@ export function createSettingsOverviewProfileController(options) {
     return actionHandlers[id]?.(action.intent, getSnapshot());
   };
 
+  const peerKey = '' + peerId;
+  const unsubscribePeer = typeof peers.getPeerAccessor === 'function' ?
+    peers.getPeerAccessor(peerId).subscribe(publish) :
+    peers.source.subscribe((event) => {
+      const change = event?.change;
+      if(change?.peerId !== undefined && '' + change.peerId !== peerKey) return;
+      if(change?.peerIds && !change.peerIds.includes(peerKey)) return;
+      publish();
+    });
+
+  let lastThemeId = settingsSource.getSnapshot()?.qrCode?.selectedThemeId;
+  const onSettingsChange = () => {
+    const nextThemeId = settingsSource.getSnapshot()?.qrCode?.selectedThemeId;
+    if(nextThemeId === lastThemeId) return;
+    lastThemeId = nextThemeId;
+    publish();
+  };
+
   cleanups.push(
-    peers.source.subscribe(publish),
+    unsubscribePeer,
     fullPeerAccessor.subscribe(publish),
-    settingsSource.subscribe(publish, options.lifecycle)
+    settingsSource.subscribe(onSettingsChange, options.lifecycle)
   );
 
   return {

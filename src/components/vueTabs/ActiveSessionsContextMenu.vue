@@ -47,7 +47,7 @@ watch(() => props.open, (open) => {
     restoreFocus();
   }
 }, {immediate: true});
-watch(() => [props.position.x, props.position.y], () => {
+watch([() => props.position.x, () => props.position.y], () => {
   if(props.open) void positionAndFocus();
 });
 onBeforeUnmount(() => {

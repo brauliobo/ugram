@@ -10,6 +10,7 @@ const EMPTY_STATE = Object.freeze({
   history: [],
   historyOffset: '',
   loading: false,
+  loadingMore: false,
   premiumOptions: [],
   premiumActive: false,
   premiumPlans: [],
@@ -89,7 +90,7 @@ export function createSettingsOverviewController(options) {
 
   const fail = (version, error) => {
     if(!isCurrent(version)) return;
-    publish({busy: false, error: getErrorMessage(error), loading: false});
+    publish({busy: false, error: getErrorMessage(error), loading: false, loadingMore: false});
   };
 
   const openPremium = async() => {
@@ -119,12 +120,13 @@ export function createSettingsOverviewController(options) {
       history: offset ? [...state.history, ...(result.history || []).map((item) => presentTransaction(item, state.ton))] :
         (result.history || []).map((item) => presentTransaction(item, state.ton)),
       historyOffset: result.next_offset || '',
-      loading: false
+      loading: false,
+      loadingMore: false
     });
   };
 
   const openWallet = async(ton) => {
-    const version = beginRequest({history: [], historyOffset: '', ton, view: 'wallet', walletBalance: ''});
+    const version = beginRequest({history: [], historyOffset: '', loadingMore: false, ton, view: 'wallet', walletBalance: ''});
     try {
       const status = await paymentsManager[ton ? 'getStarsStatusTon' : 'getStarsStatus'](true);
       if(!isCurrent(version)) return;
@@ -137,8 +139,9 @@ export function createSettingsOverviewController(options) {
   };
 
   const loadMoreHistory = async() => {
-    if(state.loading || !state.historyOffset) return;
-    const version = beginRequest();
+    if(state.loading || state.loadingMore || !state.historyOffset) return;
+    const version = ++requestVersion;
+    publish({error: undefined, loadingMore: true});
     try {
       await loadWalletPage(version, state.historyOffset);
     }
@@ -148,7 +151,7 @@ export function createSettingsOverviewController(options) {
   };
 
   const searchRecipients = async(query = '') => {
-    const version = beginRequest({recipients: []});
+    const version = beginRequest();
     try {
       const [contactPeerIds, discovered] = await Promise.all([
         usersManager.getContactsPeerIds(query, false, 'name', 50),

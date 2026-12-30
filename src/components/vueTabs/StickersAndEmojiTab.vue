@@ -225,8 +225,8 @@ div.stickers-emoji-settings(
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('Telegram.InstalledStickerPacksController') }}
-          DsStateBlock(v-if="snapshot.status === 'loading'" kind="loading" :message="t('Loading')" test-id="stickers-installed-loading" compact)
-          DsStateBlock(v-else-if="snapshot.status === 'error'" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
+          DsStateBlock(v-if="snapshot.status === 'loading' && !snapshot.stickerSets.length" kind="loading" :message="t('Loading')" test-id="stickers-installed-loading" compact)
+          DsStateBlock(v-else-if="snapshot.status === 'error' && !snapshot.stickerSets.length" kind="error" :message="t('Error.AnError')" test-id="stickers-installed-error" compact)
           DsStateBlock(v-else-if="snapshot.status === 'empty'" kind="empty" :message="t('GroupStickers.NotFound')" role="status" test-id="stickers-installed-empty" compact)
           .stickers-installed-list(v-else ref="stickerList" data-testid="stickers-installed-list")
             DsRow.stickers-set-row(

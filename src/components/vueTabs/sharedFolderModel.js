@@ -70,6 +70,7 @@ export function createSharedFolderController(options) {
   let loadError;
   let actionError;
   let loadRevision = 0;
+  let hasLoaded = false;
 
   const getSnapshot = () => ({
     filter,
@@ -120,9 +121,11 @@ export function createSharedFolderController(options) {
 
   const load = async() => {
     const revision = ++loadRevision;
-    isLoading = true;
     loadError = undefined;
-    emit();
+    if(!hasLoaded) {
+      isLoading = true;
+      emit();
+    }
     try {
       const peerRows = await Promise.all(getCandidatePeerIds(filter, selectedPeerIds).map(loadPeerRow));
       if(disposed || revision !== loadRevision) return;
@@ -131,10 +134,13 @@ export function createSharedFolderController(options) {
         const rightRank = right.selected ? 2 : Number(right.canSelect);
         return rightRank - leftRank;
       });
+      hasLoaded = true;
     } catch(error) {
       if(disposed || revision !== loadRevision) return;
       loadError = error;
-      rows = [];
+      if(!hasLoaded) {
+        rows = [];
+      }
     } finally {
       if(!disposed && revision === loadRevision) {
         isLoading = false;

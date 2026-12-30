@@ -41,7 +41,8 @@ const snapshot = shallowRef({
   loading: false,
   loadingMore: false,
   query: getPrivateSearchQuery(props.payload),
-  results: []
+  results: [],
+  settledQuery: ''
 });
 let controller;
 let unsubscribe;
@@ -57,8 +58,14 @@ const statusText = computed(() => {
     return t('Loading');
   if(snapshot.value.error)
     return t('Error.AnError');
-  if(!snapshot.value.query.trim())
+  const trimmed = snapshot.value.query.trim();
+  if(!trimmed)
     return t('Chat.Search.PrivateSearch');
+  if(snapshot.value.settledQuery !== trimmed) {
+    return snapshot.value.count ?
+      t('Chat.Search.MessagesFound', [snapshot.value.count]) :
+      t('Loading');
+  }
   return t(
     snapshot.value.count ? 'Chat.Search.MessagesFound' : 'Chat.Search.NoMessagesFound',
     snapshot.value.count ? [snapshot.value.count] : undefined

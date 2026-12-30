@@ -179,38 +179,59 @@ export function createChatAutomationController(options) {
         });
     };
     const scheduleSearch = () => {
-        var _a;
-        if (searchTimer)
+        if(searchTimer)
             clearTimeout(searchTimer);
         ++searchRequestId;
-        search = Object.assign(Object.assign({}, search), { searchResults: [], unsupportedUserId: undefined, searchFailed: false, searchFinished: false });
-        if (!search.editingBotQuery || !search.query.trim()) {
-            search = Object.assign(Object.assign({}, search), { searching: false });
+        if(!search.editingBotQuery || !search.query.trim()) {
+            search = {
+                ...search,
+                searching: false,
+                searchFinished: false,
+                searchResults: [],
+                unsupportedUserId: undefined,
+                searchFailed: false
+            };
             emit();
             return;
         }
         const requestId = searchRequestId;
-        search = Object.assign(Object.assign({}, search), { searching: true });
+        search = {
+            ...search,
+            searching: true,
+            searchFailed: false,
+            searchFinished: false
+        };
         emit();
         searchTimer = setTimeout(async() => {
             try {
                 const result = await options.managers.appBusinessManager.searchBusinessBots(search.query);
-                if (disposed || requestId !== searchRequestId)
+                if(disposed || requestId !== searchRequestId)
                     return;
-                search = Object.assign(Object.assign({}, search), { searchResults: result.userIds, unsupportedUserId: result.unsupportedUserId });
-            }
-            catch (_a) {
-                if (disposed || requestId !== searchRequestId)
+                search = {
+                    ...search,
+                    searchResults: result.userIds,
+                    unsupportedUserId: result.unsupportedUserId
+                };
+            } catch{
+                if(disposed || requestId !== searchRequestId)
                     return;
-                search = Object.assign(Object.assign({}, search), { searchFailed: true });
-            }
-            finally {
-                if (!disposed && requestId === searchRequestId) {
-                    search = Object.assign(Object.assign({}, search), { searching: false, searchFinished: true });
+                search = {
+                    ...search,
+                    searchResults: [],
+                    unsupportedUserId: undefined,
+                    searchFailed: true
+                };
+            } finally {
+                if(!disposed && requestId === searchRequestId) {
+                    search = {
+                        ...search,
+                        searching: false,
+                        searchFinished: true
+                    };
                     emit();
                 }
             }
-        }, (_a = options.searchDelay) !== null && _a !== void 0 ? _a : 400);
+        }, options.searchDelay ?? 400);
     };
     if (initialState.botId)
         loadBotUsername(initialState.botId, true);

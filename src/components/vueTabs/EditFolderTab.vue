@@ -166,7 +166,7 @@ async function initialize() {
             console.error('edit folder animation error', error);
     }
 }
-watch(() => [snapshot.value.isReady, snapshot.value.isNew, languageVersion.value], () => {
+watch([() => snapshot.value.isReady, () => snapshot.value.isNew, languageVersion], () => {
     if(!snapshot.value.isReady)
         return;
     props.tab.title.replaceChildren(t(snapshot.value.isNew ? 'FilterNew' : 'FilterHeaderEdit'));

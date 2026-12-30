@@ -16,6 +16,7 @@ export function createQuickReactionController(options) {
   const lifecycle = createAdapterLifecycle();
   const listeners = new Set();
   let committedReaction;
+  let hasLoaded = false;
   let loadGeneration = 0;
   let queuedReaction;
   let savePromise;
@@ -30,7 +31,11 @@ export function createQuickReactionController(options) {
 
   async function load() {
     const generation = ++loadGeneration;
-    publish({error: undefined, isLoading: true});
+    if(!hasLoaded) {
+      publish({error: undefined, isLoading: true});
+    } else if(snapshot.error !== undefined) {
+      publish({error: undefined});
+    }
     try {
       const [quickReaction, availableReactions] = await Promise.all([
         options.manager.getQuickReaction(),
@@ -38,6 +43,7 @@ export function createQuickReactionController(options) {
       ]);
       if(lifecycle.disposed || generation !== loadGeneration)
         return false;
+      hasLoaded = true;
       committedReaction = getQuickReactionValue(quickReaction);
       publish({
         error: undefined,
@@ -100,7 +106,7 @@ export function createQuickReactionController(options) {
     if(value === undefined)
       return;
     committedReaction = value;
-    if(queuedReaction === undefined)
+    if(queuedReaction === undefined && value !== snapshot.selectedReaction)
       publish({selectedReaction: value});
   }, lifecycle, options.eventSource);
 

@@ -300,12 +300,12 @@ async function confirmOnClose() {
             throw reason;
     }
 }
-watch(() => [
-    snapshot.value.hasChanges,
-    snapshot.value.isReady,
-    snapshot.value.isSaving,
-    snapshot.value.canEdit,
-    languageVersion.value
+watch([
+    () => snapshot.value.hasChanges,
+    () => snapshot.value.isReady,
+    () => snapshot.value.isSaving,
+    () => snapshot.value.canEdit,
+    languageVersion
 ], updateSaveButton, {immediate: true});
 i18nAdapter.subscribe(() => {
     languageVersion.value++;

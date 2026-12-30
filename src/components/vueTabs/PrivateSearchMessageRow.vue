@@ -35,7 +35,7 @@ async function applyHighlight() {
   }
 }
 
-watch(() => [props.query, props.row.preview], () => void applyHighlight(), {immediate: true});
+watch([() => props.query, () => props.row.preview], () => void applyHighlight(), {immediate: true});
 onBeforeUnmount(() => highlight?.dispose());
 </script>
 

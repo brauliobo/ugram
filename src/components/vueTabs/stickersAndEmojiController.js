@@ -22,6 +22,7 @@ export function createStickersAndEmojiController(options) {
   const listeners = new Set();
   let snapshot = createSnapshot();
   let disposed = false;
+  let hasLoaded = false;
   let requestId = 0;
 
   const emit = () => {
@@ -35,8 +36,16 @@ export function createStickersAndEmojiController(options) {
     emit();
   };
   const onDeleted = (set) => {
-    snapshot.stickerSets = removeStickerSet(snapshot.stickerSets, set.id);
-    snapshot.myStickerSets = removeStickerSet(snapshot.myStickerSets, set.id);
+    const nextStickerSets = removeStickerSet(snapshot.stickerSets, set.id);
+    const nextMyStickerSets = removeStickerSet(snapshot.myStickerSets, set.id);
+    if(
+      nextStickerSets.length === snapshot.stickerSets.length &&
+      nextMyStickerSets.length === snapshot.myStickerSets.length
+    ) {
+      return;
+    }
+    snapshot.stickerSets = nextStickerSets;
+    snapshot.myStickerSets = nextMyStickerSets;
     emit();
   };
   const onOrder = ({type, order}) => {
@@ -46,7 +55,14 @@ export function createStickersAndEmojiController(options) {
     emit();
   };
   const onTop = (id) => {
-    snapshot.stickerSets = moveStickerSetToTop(snapshot.stickerSets, id);
+    const nextStickerSets = moveStickerSetToTop(snapshot.stickerSets, id);
+    if(
+      nextStickerSets.length === snapshot.stickerSets.length &&
+      nextStickerSets.every((item, index) => item === snapshot.stickerSets[index])
+    ) {
+      return;
+    }
+    snapshot.stickerSets = nextStickerSets;
     emit();
   };
   const onAuthoringUpdate = (result) => {
@@ -140,14 +156,22 @@ export function createStickersAndEmojiController(options) {
     },
     async load() {
       requestId++;
-      snapshot = {...createSnapshot()};
-      emit();
+      if(!hasLoaded) {
+        snapshot = {...createSnapshot()};
+        emit();
+      }
       await Promise.all([loadStickerSets(), loadMyStickerSets(), loadQuickReaction()]);
       if(disposed)
         return false;
-      snapshot = {...snapshot, status: snapshot.stickersError ? 'error' : snapshot.stickerSets.length ? 'ready' : 'empty'};
+      if(!snapshot.stickersError) {
+        hasLoaded = true;
+      }
+      const nextStatus = snapshot.stickersError ?
+        (hasLoaded && snapshot.stickerSets.length ? 'ready' : 'error') :
+        (snapshot.stickerSets.length ? 'ready' : 'empty');
+      snapshot = {...snapshot, status: nextStatus};
       emit();
-      return snapshot.status !== 'error';
+      return !snapshot.stickersError;
     },
     reorder(order) {
       snapshot.stickerSets = applyStickerSetOrder(snapshot.stickerSets, order);

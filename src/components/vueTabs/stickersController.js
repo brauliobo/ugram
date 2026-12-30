@@ -2,7 +2,7 @@ import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getSticker
 import {filterStickerSets} from '@components/vueTabs/stickersModel';
 
 function createSnapshot() {
-  return {status: 'loading', query: '', sets: [], documents: {}, installed: {}, changing: {}};
+  return {status: 'loading', isLoading: false, query: '', sets: [], documents: {}, installed: {}, changing: {}};
 }
 
 export function createStickersController(options) {
@@ -60,21 +60,45 @@ export function createStickersController(options) {
     },
     async load(query = snapshot.query) {
       const currentRequest = ++requestId;
-      snapshot = {...snapshot, status: 'loading', query, sets: [], documents: {}, installed: {}};
+      const hasLoadedSets = snapshot.sets.length > 0;
+      snapshot = {
+        ...snapshot,
+        status: hasLoadedSets ? snapshot.status : 'loading',
+        isLoading: true,
+        query
+      };
       emit();
       try {
         const coveredSets = query ? await options.manager.searchStickerSets(query, false) : await options.manager.getFeaturedStickers();
         if(disposed || currentRequest !== requestId)
           return false;
         const sets = filterStickerSets(coveredSets, query);
-        snapshot = {...snapshot, status: sets.length ? 'ready' : 'empty', sets, installed: Object.fromEntries(sets.map((set) => [String(set.id), !!set.installed_date]))};
+        const nextDocuments = {};
+        for(const set of sets) {
+          const key = String(set.id);
+          if(snapshot.documents[key]) {
+            nextDocuments[key] = snapshot.documents[key];
+          }
+        }
+        snapshot = {
+          ...snapshot,
+          status: sets.length ? 'ready' : 'empty',
+          isLoading: false,
+          sets,
+          documents: nextDocuments,
+          installed: Object.fromEntries(sets.map((set) => [String(set.id), !!set.installed_date]))
+        };
         emit();
         void loadFullSets(sets, currentRequest);
         return true;
       } catch(error) {
         if(disposed || currentRequest !== requestId)
           return false;
-        snapshot = {...snapshot, status: 'error'};
+        snapshot = {
+          ...snapshot,
+          status: hasLoadedSets ? snapshot.status : 'error',
+          isLoading: false
+        };
         emit();
         options.onError?.(error);
         return false;
@@ -100,7 +124,6 @@ export function createStickersController(options) {
         if(disposed)
           return false;
         snapshot.changing[key] = false;
-        snapshot.status = 'error';
         emit();
         options.onError?.(error);
         return false;

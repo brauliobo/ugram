@@ -15,6 +15,7 @@ const props = defineProps({
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const state = ref(props.payload.state);
+let latestState = props.payload.state;
 const password = ref('');
 const error = ref();
 const submitting = ref(false);
@@ -36,11 +37,25 @@ function t(key) {
 function clearError() {
     error.value = undefined;
 }
+function hasPasswordUiStateChanged(previous, next) {
+    if(!previous || !next)
+        return previous !== next;
+    return previous.hint !== next.hint ||
+        previous.has_recovery !== next.has_recovery ||
+        previous.pending_reset_date !== next.pending_reset_date ||
+        previous.login_email_pattern !== next.login_email_pattern ||
+        !!previous.pFlags?.has_recovery !== !!next.pFlags?.has_recovery ||
+        !!previous.pFlags?.has_password !== !!next.pFlags?.has_password ||
+        previous.current_algo?._ !== next.current_algo?._;
+}
 async function refreshState() {
     try {
-        state.value = await props.managers.passwordManager.getState();
-    }
-    catch(_a) {
+        const nextState = await props.managers.passwordManager.getState();
+        latestState = nextState;
+        if(hasPasswordUiStateChanged(state.value, nextState)) {
+            state.value = nextState;
+        }
+    } catch{
         // The current state remains authoritative until the manager can refresh it.
     }
 }
@@ -59,7 +74,7 @@ async function submit() {
             controller.openNewPassword(password.value, props.payload);
             return;
         }
-        const result = await controller.checkCurrentPassword(password.value, state.value);
+        const result = await controller.checkCurrentPassword(password.value, latestState);
         if(result.status === 'rejected') {
             error.value = 'PASSWORD_HASH_INVALID';
             (_a = input.value) === null || _a === void 0 ? void 0 : _a.select();

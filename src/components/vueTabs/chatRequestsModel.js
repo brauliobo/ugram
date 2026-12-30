@@ -23,8 +23,10 @@ export function createChatRequestsController(options) {
     let actionPeerId;
     let changedLength = 0;
     let disposed = false;
+    let hasLoaded = false;
     let generation = 0;
     let queuedLoad = false;
+    let pendingFresh = false;
     const getSnapshot = () => ({
         rows,
         isLoading,
@@ -36,52 +38,56 @@ export function createChatRequestsController(options) {
         const snapshot = getSnapshot();
         listeners.forEach((listener) => listener(snapshot));
     };
-    const load = async(nextQuery = query) => {
-        var _a;
-        if (disposed)
+    const load = async(nextQuery = query, forceFresh = false) => {
+        if(disposed)
             return false;
-        if (nextQuery !== query) {
+        const isNewQuery = nextQuery !== query;
+        const isFresh = forceFresh || isNewQuery || !hasLoaded;
+        if(isNewQuery) {
             query = nextQuery;
-            rows = [];
-            isEnd = false;
             generation++;
-            emit();
         }
-        if (isLoading) {
+        if(isLoading) {
+            if(isFresh)
+                pendingFresh = true;
             queuedLoad = true;
+            if(isNewQuery)
+                emit();
             return false;
         }
-        if (isEnd)
+        if(!isFresh && isEnd)
             return false;
         const requestGeneration = generation;
-        const lastRow = rows[rows.length - 1];
+        const lastRow = isFresh ? undefined : rows[rows.length - 1];
         isLoading = true;
         emit();
         try {
             const result = await options.managers.appChatInvitesManager.getChatInviteImporters({
                 chatId: options.chatId,
                 limit: PAGE_SIZE,
-                offsetDate: lastRow === null || lastRow === void 0 ? void 0 : lastRow.date,
-                offsetUserId: lastRow === null || lastRow === void 0 ? void 0 : lastRow.peerId,
+                offsetDate: lastRow?.date,
+                offsetUserId: lastRow?.peerId,
                 q: query,
                 requested: true
             });
-            if (disposed || requestGeneration !== generation)
+            if(disposed || requestGeneration !== generation)
                 return false;
-            rows = rows.concat(result.importers.map((importer) => createRow(importer, result.users)));
+            const nextRows = result.importers.map((importer) => createRow(importer, result.users));
+            rows = isFresh ? nextRows : rows.concat(nextRows);
+            hasLoaded = true;
             isEnd = result.importers.length < PAGE_SIZE;
             return true;
-        }
-        catch (error) {
-            (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
+        } catch(error) {
+            options.onError?.(error);
             return false;
-        }
-        finally {
+        } finally {
             isLoading = false;
             emit();
-            if (queuedLoad && !disposed) {
+            if(queuedLoad && !disposed) {
+                const nextFresh = pendingFresh;
                 queuedLoad = false;
-                void load(query);
+                pendingFresh = false;
+                void load(query, nextFresh);
             }
         }
     };

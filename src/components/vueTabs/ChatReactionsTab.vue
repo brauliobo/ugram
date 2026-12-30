@@ -1,7 +1,5 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import wrapSticker from '@components/wrappers/sticker';
-import {getMiddleware} from '@helpers/middleware';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import DsFab from '@/vue/common/DsFab.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
@@ -13,6 +11,7 @@ import {
   getInitialReactionSettings,
   getReactionArtworkDoc
 } from '@components/vueTabs/chatReactionsModel';
+import {createStagedStickerPool} from '@components/vueTabs/stagedStickerRenderer';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -35,7 +34,7 @@ const languageVersion = ref(0);
 const isBroadcast = ref(false);
 const availableReactions = shallowRef([]);
 const reactionsListRef = ref(null);
-const artworkMiddleware = getMiddleware();
+const artworkPool = createStagedStickerPool();
 const snapshot = shallowRef({
   mode: 'chatReactionsNone',
   selectedEmoticons: new Set(),
@@ -101,35 +100,26 @@ function isSelected(emoticon) {
 
 async function hydrateReactionArtwork() {
   await nextTick();
-  artworkMiddleware.clean();
   const container = reactionsListRef.value;
   if(!container || !availableReactions.value.length) {
+    artworkPool.prune([]);
     return;
   }
-  const mw = artworkMiddleware.get();
   const byEmoji = new Map(availableReactions.value.map((item) => [item.reaction, item]));
-  const hosts = container.querySelectorAll('[data-reaction-artwork]');
+  const hosts = Array.from(container.querySelectorAll('[data-reaction-artwork]'));
+  artworkPool.prune(hosts);
   for(const host of hosts) {
     const item = byEmoji.get(host.dataset.reactionArtwork);
     const doc = getReactionArtworkDoc(item);
     if(!doc) {
-      host.textContent = item?.reaction || '';
+      artworkPool.setFallback(host, item?.reaction || '');
       continue;
     }
-    host.replaceChildren();
-    void wrapSticker({
-      doc,
-      div: host,
-      width: 28,
-      height: 28,
+    void artworkPool.render(host, doc, {
+      key: String(doc.id),
+      size: 28,
       play: false,
-      loop: false,
-      static: true,
-      middleware: mw
-    }).catch(() => {
-      if(host.isConnected) {
-        host.textContent = item?.reaction || '';
-      }
+      fallbackText: item?.reaction || ''
     });
   }
 }
@@ -200,7 +190,7 @@ onBeforeUnmount(() => {
   }
   unsubscribe?.();
   controller?.dispose();
-  artworkMiddleware.destroy();
+  artworkPool.destroy();
   props.tab.container.classList.remove('edit-peer-container', 'chat-reactions-container');
   lifecycle.dispose();
 });
@@ -297,7 +287,6 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             .row-title-row.row-row
               .row-title.chat-reaction-row-title
                 span.chat-reaction-artwork(:data-reaction-artwork="available.reaction" aria-hidden="true")
-                  | {{ available.reaction }}
                 span.chat-reaction-name {{ available.title || available.reaction }}
               label.checkbox-field.checkbox-field-toggle
                 input.checkbox-field-input(

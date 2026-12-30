@@ -58,7 +58,7 @@ onMounted(() => {
   syncCount();
 });
 
-watch(() => [snapshot.value.isReport, snapshot.value.length], () => {
+watch([() => snapshot.value.isReport, () => snapshot.value.length], () => {
   syncCount();
 }, {flush: 'post'});
 

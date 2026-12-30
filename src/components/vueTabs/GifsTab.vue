@@ -50,8 +50,10 @@ async function search(query, newSearch = true) {
         const isCurrent = finishGifsPage(state, query, currentQuery, next_offset || '', results.length);
         if(!isCurrent || !gifsDiv)
             return;
-        if(newSearch)
+        if(newSearch) {
+            masonry?.clear();
             gifsDiv.replaceChildren();
+        }
         results.forEach((result) => {
             if(result._ === 'botInlineMediaResult' && result.document) {
                 masonry.add(result.document);
@@ -97,7 +99,7 @@ onMounted(async() => {
         placeholder: 'SearchGifsTitle',
         onChange: (value) => {
             currentQuery = value;
-            reset();
+            resetGifsSearchState(state);
             void search(value);
         }
     });

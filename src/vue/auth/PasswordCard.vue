@@ -38,6 +38,7 @@ const stateLoading = ref(false);
 const nextKey = ref('Login.Next');
 const stickerSize = mediaSizes.isMobile ? 100 : 130;
 let state;
+let fetchingState = false;
 let getStateInterval;
 let cancelFocus;
 let disposed = false;
@@ -119,17 +120,24 @@ function renderResetLink() {
 }
 
 async function getState() {
-  if(disposed || stateLoading.value) return;
-  stateLoading.value = true;
+  if(disposed || fetchingState) return;
+  fetchingState = true;
+  if(!state) {
+    stateLoading.value = true;
+  }
   try {
     const nextState = await passwordManager.getState();
     if(disposed) return;
     state = nextState;
-    passwordHint.value = state.hint || '';
+    const nextHint = state.hint || '';
+    if(passwordHint.value !== nextHint) {
+      passwordHint.value = nextHint;
+    }
   } catch(error) {
     if(!disposed) console.warn('[Auth] password state unavailable', error);
   } finally {
-    if(!disposed) stateLoading.value = false;
+    fetchingState = false;
+    if(!disposed && stateLoading.value) stateLoading.value = false;
   }
 }
 

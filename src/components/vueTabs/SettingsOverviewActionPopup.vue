@@ -16,12 +16,14 @@ const props = defineProps({
   rtl: {type: Boolean, default: false},
   t: {type: Function, required: true}
 });
+const RECIPIENT_SEARCH_DEBOUNCE_MS = 200;
 const state = ref(props.controller.getSnapshot());
 const recipientQuery = ref('');
 const dialog = ref();
 const overlayRoot = getOverlayRoot();
 let restoreFocus;
 let navigationItem;
+let recipientSearchTimer;
 const unsubscribe = props.controller.subscribe((snapshot) => {
   state.value = snapshot;
 });
@@ -33,6 +35,28 @@ const title = computed(() => ({
   wallet: props.t(state.value.ton ? 'MenuTelegramStarsTon' : 'MenuTelegramStars')
 })[state.value.view] || '');
 const canGoBack = computed(() => state.value.view === 'gift-options' || state.value.view === 'gift-confirm');
+const showTopLoading = computed(() => {
+  if(!state.value.loading) return false;
+  if(state.value.view === 'gift-recipients') return !state.value.recipients.length;
+  if(state.value.view === 'wallet') return !state.value.history.length && !state.value.walletBalance;
+  return true;
+});
+
+function clearRecipientSearchTimer() {
+  if(recipientSearchTimer !== undefined) {
+    clearTimeout(recipientSearchTimer);
+    recipientSearchTimer = undefined;
+  }
+}
+
+function onRecipientSearch(value) {
+  recipientQuery.value = value;
+  clearRecipientSearchTimer();
+  recipientSearchTimer = setTimeout(() => {
+    recipientSearchTimer = undefined;
+    void props.controller.searchRecipients(value);
+  }, RECIPIENT_SEARCH_DEBOUNCE_MS);
+}
 
 function close() {
   if(state.value.busy) return;
@@ -81,6 +105,12 @@ function openPlan(plan) {
 }
 
 watch(() => state.value.view, async(view, previous) => {
+  if(view !== 'gift-recipients') {
+    clearRecipientSearchTimer();
+  }
+  if(view === 'gift-recipients' && previous !== 'gift-options') {
+    recipientQuery.value = '';
+  }
   if(view && !previous) {
     restoreFocus = document.activeElement;
     overlayCounter.isOverlayActive = true;
@@ -112,6 +142,7 @@ watch(() => state.value.view, async(view, previous) => {
   initialControl?.focus();
 });
 onBeforeUnmount(() => {
+  clearRecipientSearchTimer();
   unsubscribe();
   if(state.value.view) overlayCounter.isOverlayActive = false;
   if(navigationItem) appNavigationController.removeItem(navigationItem);
@@ -133,7 +164,7 @@ Teleport(:to="overlayRoot")
       ref="dialog"
       role="dialog"
       aria-modal="true"
-      :aria-busy="state.loading || state.busy ? 'true' : 'false'"
+      :aria-busy="state.loading || state.loadingMore || state.busy ? 'true' : 'false'"
       :aria-label="title"
     )
       .popup-header
@@ -154,7 +185,7 @@ Teleport(:to="overlayRoot")
         .popup-title {{ title }}
       .popup-body
         DsStateBlock(v-if="state.error" kind="error" :message="state.error" compact)
-        DsStateBlock(v-if="state.loading" kind="loading" :message="t('Loading')" compact)
+        DsStateBlock(v-if="showTopLoading" kind="loading" :message="t('Loading')" compact)
 
         .settings-overview-premium(v-if="state.view === 'premium' && !state.loading")
           p.settings-overview-popup-copy(v-if="state.premiumActive") {{ t('TelegramPremiumSubscribedSubtitle') }}
@@ -185,9 +216,9 @@ Teleport(:to="overlayRoot")
             size="md"
             full-width
             test-id="settings-wallet-load-more"
-            :disabled="state.loading"
+            :disabled="state.loading || state.loadingMore"
             @click="controller.loadMoreHistory()"
-          ) {{ t('ShowMore') }}
+          ) {{ state.loadingMore ? t('Loading') : t('ShowMore') }}
 
         .settings-overview-recipients(v-if="state.view === 'gift-recipients'")
           StandardSearchInput(
@@ -195,7 +226,7 @@ Teleport(:to="overlayRoot")
             input-test-id="settings-gift-recipient-search"
             :aria-label="t('Search')"
             :placeholder="t('Search')"
-            @update:model-value="(value) => { recipientQuery = value; controller.searchRecipients(value); }"
+            @update:model-value="onRecipientSearch"
           )
           DsRow(
             v-for="recipient in state.recipients"

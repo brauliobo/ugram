@@ -133,7 +133,7 @@ function updateScrollableClass() {
   props.tab.scrollable.container.classList.toggle(BULK_ACTIONS_SCROLLABLE_CLASS, hasBulkActions.value);
 }
 
-watch(() => [snapshot.value.state?.nextOffset, snapshot.value.state?.loaded], updateObserver, {flush: 'post'});
+watch([() => snapshot.value.state?.nextOffset, () => snapshot.value.state?.loaded], updateObserver, {flush: 'post'});
 watch(hasBulkActions, updateScrollableClass, {flush: 'post'});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(async() => {

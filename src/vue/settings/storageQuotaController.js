@@ -57,21 +57,25 @@ export function createStorageQuotaController(options) {
   };
 
   const load = async() => {
-    setFilesState({status: 'loading'});
-    setStreamState({status: 'loading'});
+    if(state.cachedFilesSizes.status !== 'ready') {
+      setFilesState({status: 'loading'});
+    }
+    if(state.cachedVideoStreamChunksSize.status !== 'ready') {
+      setStreamState({status: 'loading'});
+    }
     await Promise.all([
-      collectCachedFilesSizes(createStorage).then(value => {
+      collectCachedFilesSizes(createStorage).then((value) => {
         if(!disposed)
           setFilesState({status: 'ready', value});
       }, () => {
-        if(!disposed)
+        if(!disposed && state.cachedFilesSizes.status !== 'ready')
           setFilesState({status: 'error'});
       }),
-      collectCachedVideoStreamChunksSize(createStorage).then(value => {
+      collectCachedVideoStreamChunksSize(createStorage).then((value) => {
         if(!disposed)
           setStreamState({status: 'ready', value});
       }, () => {
-        if(!disposed)
+        if(!disposed && state.cachedVideoStreamChunksSize.status !== 'ready')
           setStreamState({status: 'error'});
       })
     ]);

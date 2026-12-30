@@ -394,9 +394,12 @@ export function createEditChatController(options) {
       if(disposed) {
         return false;
       }
-      isLoading = true;
-      status = 'loading';
-      emit();
+      const alreadyReady = status === 'ready';
+      if(!alreadyReady) {
+        isLoading = true;
+        status = 'loading';
+        emit();
+      }
       try {
         const [loadedChat, loadedFull, broadcast] = await Promise.all([
           options.managers.appChatsManager.getChat(options.payload.chatId),
@@ -494,7 +497,9 @@ export function createEditChatController(options) {
       } catch(nextError) {
         error = nextError;
         isLoading = false;
-        status = 'error';
+        if(!alreadyReady) {
+          status = 'error';
+        }
         options.onError?.(nextError);
         emit();
         return false;

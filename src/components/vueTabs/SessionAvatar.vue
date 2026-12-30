@@ -64,7 +64,13 @@ onMounted(() => {
   void controller.refresh();
 });
 
-watch(() => [props.peerId, props.size, props.savedMessages, props.meAsNotes, props.withVideo], () => {
+watch([
+  () => props.peerId,
+  () => props.size,
+  () => props.savedMessages,
+  () => props.meAsNotes,
+  () => props.withVideo
+], () => {
   void controller.update({
     meAsNotes: props.meAsNotes,
     peerId: props.peerId,

@@ -123,9 +123,9 @@ Teleport(v-if="open" :to="overlayRoot")
           DsIcon(name="close" size="lg")
         h2#speakers-camera-picker-title {{ title }}
       .speakers-camera-picker-body
-        DsStateBlock(v-if="loading" kind="loading" :message="loadingLabel" compact)
+        DsStateBlock(v-if="loading && !devices.length" kind="loading" :message="loadingLabel" compact)
         DsStateBlock(
-          v-else-if="error"
+          v-else-if="error && !devices.length"
           kind="error"
           :message="error"
           :action-label="retryLabel"

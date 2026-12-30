@@ -241,56 +241,59 @@ export function createChatInviteLinkController(options) {
     let isLoading = false;
     let isEnd = false;
     let query = '';
+    let hasLoaded = false;
     let actionPeerId;
     let generation = 0;
-    const getSnapshot = () => ({ rows: [...rows], isLoading, isEnd, query, actionPeerId });
+    const getSnapshot = () => ({rows: [...rows], isLoading, isEnd, query, actionPeerId});
     const emit = () => {
-        if (disposed)
+        if(disposed)
             return;
         const snapshot = getSnapshot();
         listeners.forEach((listener) => listener(snapshot));
     };
     const load = async(nextQuery = query) => {
-        var _a;
-        if (disposed)
+        if(disposed)
             return false;
-        if (nextQuery !== query) {
+        const isNewQuery = nextQuery !== query;
+        if(isNewQuery) {
             query = nextQuery;
-            rows = [];
-            isEnd = false;
             generation++;
-        }
-        if (isLoading || isEnd) {
+        } else if(isLoading || isEnd) {
             emit();
             return false;
         }
         const currentGeneration = generation;
+        const isFreshFetch = isNewQuery || !hasLoaded;
         isLoading = true;
         emit();
         try {
-            const lastRow = rows[rows.length - 1];
+            const lastRow = isFreshFetch ? undefined : rows[rows.length - 1];
             const result = await options.managers.appChatInvitesManager.getChatInviteImporters({
                 chatId: options.payload.chatId,
                 link: options.payload.chatInvite.link,
                 requested: !!options.payload.chatInvite.requested,
                 q: query,
                 limit: 50,
-                offsetDate: lastRow === null || lastRow === void 0 ? void 0 : lastRow.date,
-                offsetUserId: lastRow === null || lastRow === void 0 ? void 0 : lastRow.peerId
+                offsetDate: lastRow?.date,
+                offsetUserId: lastRow?.peerId
             });
-            if (disposed || currentGeneration !== generation)
+            if(disposed || currentGeneration !== generation)
                 return false;
-            rows = rows.concat(createImporterRows(result.importers, result.users, !!options.payload.chatInvite.requested));
+            const nextRows = createImporterRows(result.importers, result.users, !!options.payload.chatInvite.requested);
+            rows = isFreshFetch ? nextRows : rows.concat(nextRows);
+            hasLoaded = true;
             isEnd = result.importers.length < 50;
             return true;
-        }
-        catch (error) {
-            (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
+        } catch(error) {
+            if(currentGeneration === generation) {
+                options.onError?.(error);
+            }
             return false;
-        }
-        finally {
-            isLoading = false;
-            emit();
+        } finally {
+            if(currentGeneration === generation) {
+                isLoading = false;
+                emit();
+            }
         }
     };
     return {

@@ -36,9 +36,11 @@ const scroller = shallowRef();
 const createController = props.controllerFactory || createPeerSelectorController;
 const controller = createController({...props.options, onLimitReached: () => emit('limit')});
 const LOADING_DELAY_MS = 180;
+const REFRESH_COALESCE_MS = 500;
 const snapshot = shallowRef(controller.getSnapshot());
 const showLoading = ref(false);
 let loadingTimer;
+let refreshTimer;
 let unsubscribe;
 const rootListeners = [];
 
@@ -47,6 +49,25 @@ function clearLoadingTimer() {
     window.clearTimeout(loadingTimer);
     loadingTimer = undefined;
   }
+}
+
+function clearRefreshTimer() {
+  if(refreshTimer !== undefined) {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = undefined;
+  }
+}
+
+function scheduleBackgroundRefresh() {
+  if(lifecycle.disposed || refreshTimer !== undefined) {
+    return;
+  }
+  refreshTimer = window.setTimeout(() => {
+    refreshTimer = undefined;
+    if(!lifecycle.disposed) {
+      void controller.refresh({preserveRows: true});
+    }
+  }, REFRESH_COALESCE_MS);
 }
 
 function updateLoadingIndicator(isLoading) {
@@ -113,8 +134,18 @@ onMounted(() => {
   });
   const eventSource = props.options.eventSource || rootScope;
   const peerTypes = props.options.peerTypes?.length ? props.options.peerTypes : ['contacts'];
+  const channelChatId = props.options.channelPeerId?.toChatId?.();
   for(const event of getSubscribedEvents(peerTypes)) {
-    const listener = () => void controller.refresh({preserveRows: true});
+    const listener = (payload) => {
+      if(event === 'chat_participant') {
+        if(channelChatId !== undefined && payload?.channel_id !== undefined && String(payload.channel_id) !== String(channelChatId)) {
+          return;
+        }
+        void controller.refresh({preserveRows: true});
+        return;
+      }
+      scheduleBackgroundRefresh();
+    };
     eventSource.addEventListener(event, listener);
     rootListeners.push([eventSource, event, listener]);
   }
@@ -123,6 +154,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   clearLoadingTimer();
+  clearRefreshTimer();
   unsubscribe?.();
   rootListeners.forEach(([eventSource, event, listener]) => eventSource.removeEventListener(event, listener));
   rootListeners.length = 0;

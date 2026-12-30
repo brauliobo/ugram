@@ -188,8 +188,6 @@ async function onDevicesClick() {
     authorizations: authorizations.value || [],
     connectedBot: connectedBot.value,
     onClose: () => {
-      authorizations.value = undefined;
-      connectedBot.value = undefined;
       void updateActiveSessions(true);
     }
   });

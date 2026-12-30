@@ -100,36 +100,54 @@ export function createGroupStickersController(options) {
         }
     };
     const setQuery = (value) => {
-        if (disposed)
+        if(disposed)
             return;
         searchRequestId++;
-        if (searchTimer)
+        if(searchTimer)
             clearTimeout(searchTimer);
-        snapshot = Object.assign(Object.assign({}, snapshot), { query: value, foundSet: undefined, searchFinished: false });
         const shortName = extractStickerSetShortName(value);
-        if (!shortName) {
-            snapshot = Object.assign(Object.assign({}, snapshot), { searching: false });
+        if(!shortName) {
+            snapshot = {
+                ...snapshot,
+                query: value,
+                foundSet: undefined,
+                searching: false,
+                searchFinished: false
+            };
             emit();
             return;
         }
         const requestId = searchRequestId;
-        snapshot = Object.assign(Object.assign({}, snapshot), { searching: true });
+        snapshot = {
+            ...snapshot,
+            query: value,
+            searching: true,
+            searchFinished: false
+        };
         emit();
         searchTimer = setTimeout(async() => {
-            var _a, _b;
             try {
                 const stickerSet = await options.managers.appStickersManager.getStickerSet(shortName);
-                if (disposed || requestId !== searchRequestId)
+                if(disposed || requestId !== searchRequestId)
                     return;
-                const set = stickerSet === null || stickerSet === void 0 ? void 0 : stickerSet.set;
-                snapshot = Object.assign(Object.assign({}, snapshot), { foundSet: set && !!((_a = set.pFlags) === null || _a === void 0 ? void 0 : _a.emojis) === isEmoji ? set : undefined, searching: false, searchFinished: true });
+                const set = stickerSet?.set;
+                snapshot = {
+                    ...snapshot,
+                    foundSet: set && !!set.pFlags?.emojis === isEmoji ? set : undefined,
+                    searching: false,
+                    searchFinished: true
+                };
                 emit();
-            }
-            catch (error) {
-                if (disposed || requestId !== searchRequestId)
+            } catch(error) {
+                if(disposed || requestId !== searchRequestId)
                     return;
-                snapshot = Object.assign(Object.assign({}, snapshot), { searching: false, searchFinished: true });
-                (_b = options.onError) === null || _b === void 0 ? void 0 : _b.call(options, error);
+                snapshot = {
+                    ...snapshot,
+                    foundSet: undefined,
+                    searching: false,
+                    searchFinished: true
+                };
+                options.onError?.(error);
                 emit();
             }
         }, SEARCH_DEBOUNCE);

@@ -194,9 +194,14 @@ async function loadAnimation() {
         console.error('chat discussion animation error', error);
     }
 }
+let lastTitle;
 function updateTitle() {
     const titleKey = snapshot.value.isBroadcast ? 'DiscussionController.Channel.Title' : 'DiscussionController.Group.Title';
-    props.tab.title.replaceChildren(document.createTextNode(t(titleKey)));
+    const nextTitle = t(titleKey);
+    if(nextTitle === lastTitle)
+        return;
+    lastTitle = nextTitle;
+    props.tab.title.replaceChildren(document.createTextNode(nextTitle));
 }
 const unsubscribe = controller.subscribe((nextSnapshot) => {
     snapshot.value = nextSnapshot;

@@ -16,6 +16,7 @@ export function createPrivacyProfilePhotoController(options) {
   const lifecycle = createAdapterLifecycle();
   const listeners = new Set();
   let loadGeneration = 0;
+  let hasLoaded = false;
   let snapshot = initialSnapshot();
 
   function publish(patch) {
@@ -29,11 +30,16 @@ export function createPrivacyProfilePhotoController(options) {
     if(lifecycle.disposed || snapshot.isRemoving || snapshot.isUploading)
       return false;
     const generation = ++loadGeneration;
-    publish({error: undefined, isLoading: true});
+    if(!hasLoaded) {
+      publish({error: undefined, isLoading: true});
+    } else if(snapshot.error !== undefined) {
+      publish({error: undefined});
+    }
     try {
       const userFull = await options.profileManager.getProfile(options.myUserId);
       if(lifecycle.disposed || generation !== loadGeneration)
         return false;
+      hasLoaded = true;
       publish({
         error: undefined,
         fallback: userFull?.fallback_photo,

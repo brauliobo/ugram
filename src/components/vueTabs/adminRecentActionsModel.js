@@ -109,24 +109,23 @@ export function createAdminRecentActionsController(options) {
     const loadLogs = async() => {
         const currentRequestId = ++requestId;
         isLoading = true;
-        isReady = false;
         isLoadingMore = false;
-        reachedEnd = false;
-        logs = [];
-        expandedLogIds = new Set();
+        if(!isReady) {
+            reachedEnd = false;
+        }
         emit();
         try {
             const nextLogs = await fetchLogs();
-            if (disposed || currentRequestId !== requestId)
+            if(disposed || currentRequestId !== requestId)
                 return;
             logs = nextLogs;
+            expandedLogIds = new Set();
             isReady = true;
             isLoading = false;
             reachedEnd = nextLogs.length < fetchLimit;
             emit();
-        }
-        catch (error) {
-            if (disposed || currentRequestId !== requestId)
+        } catch(error) {
+            if(disposed || currentRequestId !== requestId)
                 return;
             isReady = true;
             isLoading = false;

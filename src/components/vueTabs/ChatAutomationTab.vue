@@ -214,7 +214,7 @@ DsStack.chat-automation-tab(gap="sm" data-testid="chat-automation-tab")
           @activate="openBot"
           @add="controller.selectBot"
         )
-      .chat-automation-status(v-if="snapshot.searching" data-testid="chat-automation-searching") {{ t('ChatAutomation.Searching') }}
+      .chat-automation-status(v-if="snapshot.searching && !snapshot.searchResults.length" data-testid="chat-automation-searching") {{ t('ChatAutomation.Searching') }}
       .chat-automation-status(v-else-if="snapshot.searchFinished && !snapshot.searchResults.length" data-testid="chat-automation-search-empty") {{ t(snapshot.searchFailed ? 'ChatAutomation.SearchFailed' : (snapshot.unsupportedUserId ? 'ChatAutomation.BotUnsupported' : 'ChatAutomation.BotNotFound')) }}
   DsSection(
     variant="card"

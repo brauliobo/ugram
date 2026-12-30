@@ -26,6 +26,7 @@ export function createSpeakersCameraController(options) {
   let cameraAcquisition;
   let disposed = false;
   let started = false;
+  let devicesLoaded = false;
   let refreshGeneration = 0;
 
   function syncSettings(settings) {
@@ -54,7 +55,9 @@ export function createSpeakersCameraController(options) {
   async function refreshDevices() {
     const generation = ++refreshGeneration;
     let shouldReconcilePicker = false;
-    state.devicesLoading = true;
+    if(!devicesLoaded) {
+      state.devicesLoading = true;
+    }
     state.devicesError = undefined;
     if(!mediaDevices?.enumerateDevices) {
       state.devices = [];
@@ -65,11 +68,12 @@ export function createSpeakersCameraController(options) {
     try {
       const devices = await mediaDevices.enumerateDevices();
       if(disposed || generation !== refreshGeneration) return;
+      devicesLoaded = true;
       state.devices = devices;
       shouldReconcilePicker = Boolean(state.pickerKind);
     } catch(error) {
       if(disposed || generation !== refreshGeneration) return;
-      state.devices = [];
+      if(!devicesLoaded) state.devices = [];
       state.devicesError = errorMessage(error);
     } finally {
       if(!disposed && generation === refreshGeneration) state.devicesLoading = false;

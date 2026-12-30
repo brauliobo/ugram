@@ -28,30 +28,49 @@ export function createPasscodeLockController(options) {
 
   const applySettings = (settings) => {
     const passcode = settings?.passcode;
+    const enabled = !!passcode?.enabled;
+    const autoLockTimeoutMins = passcode?.autoLockTimeoutMins || 0;
+    const lockShortcutEnabled = !!passcode?.lockShortcutEnabled;
+    const lockShortcut = passcode?.lockShortcut || [];
+    const sameShortcut = lockShortcut.length === state.lockShortcut.length &&
+      lockShortcut.every((key, index) => key === state.lockShortcut[index]);
+    if(
+      state.status === 'ready' &&
+      state.enabled === enabled &&
+      state.autoLockTimeoutMins === autoLockTimeoutMins &&
+      state.lockShortcutEnabled === lockShortcutEnabled &&
+      sameShortcut
+    ) {
+      return;
+    }
     state = {
       ...state,
       status: 'ready',
-      enabled: !!passcode?.enabled,
-      autoLockTimeoutMins: passcode?.autoLockTimeoutMins || 0,
-      lockShortcutEnabled: !!passcode?.lockShortcutEnabled,
-      lockShortcut: passcode?.lockShortcut || []
+      enabled,
+      autoLockTimeoutMins,
+      lockShortcutEnabled,
+      lockShortcut
     };
     notify();
   };
 
   options.settingsAdapter.subscribe(({settings}) => applySettings(settings), lifecycle);
 
-  const load = async () => {
-    state = {...state, status: 'loading'};
-    notify();
+  const load = async() => {
+    if(state.status !== 'ready') {
+      state = {...state, status: 'loading'};
+      notify();
+    }
     try {
       const loaded = await options.managers.appStateManager.getState();
       if(disposed) return;
       applySettings(loaded?.settings);
-    } catch(error) {
+    } catch{
       if(disposed) return;
-      state = {...state, status: 'error'};
-      notify();
+      if(state.status !== 'ready') {
+        state = {...state, status: 'error'};
+        notify();
+      }
     }
   };
 

@@ -1,12 +1,11 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import wrapSticker from '@components/wrappers/sticker';
-import {getMiddleware} from '@helpers/middleware';
 import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
 import DsFab from '@/vue/common/DsFab.vue';
 import DsStateBlock from '@/vue/common/DsStateBlock.vue';
 import DsSwitch from '@/vue/common/DsSwitch.vue';
 import {createEditTopicController} from '@components/vueTabs/editTopicModel';
+import {createStagedStickerPool, createStagedStickerSlot} from '@components/vueTabs/stagedStickerRenderer';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -36,8 +35,8 @@ const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const previewStickerHost = ref(null);
 const iconsGridRef = ref(null);
-const previewMiddleware = getMiddleware();
-const gridMiddleware = getMiddleware();
+const previewStickerSlot = createStagedStickerSlot();
+const gridStickerPool = createStagedStickerPool();
 
 function t(key, args) {
   languageVersion.value;
@@ -70,64 +69,49 @@ function isIconSelected(docId) {
   return !!snapshot.value.iconEmojiId && String(snapshot.value.iconEmojiId) === String(docId);
 }
 
-async function renderStickerInto(host, doc, size, middleware, play) {
-  if(!host) {
-    return;
-  }
-  host.replaceChildren();
-  if(!doc) {
-    return;
-  }
-  try {
-    await wrapSticker({
-      doc,
-      div: host,
-      width: size,
-      height: size,
-      play,
-      loop: play,
-      static: !play,
-      isCustomEmoji: true,
-      middleware
-    });
-  } catch{
-    if(host.isConnected && doc.stickerEmojiRaw) {
-      host.textContent = doc.stickerEmojiRaw;
-    }
-  }
-}
-
 async function renderPreviewSticker() {
   await nextTick();
-  previewMiddleware.clean();
   const host = previewStickerHost.value;
-  if(!host || !snapshot.value.selectedIconDoc) {
-    host?.replaceChildren();
+  const doc = snapshot.value.selectedIconDoc;
+  if(!host || !snapshot.value.iconEmojiId || !doc) {
+    previewStickerSlot.clear(host);
     return;
   }
-  await renderStickerInto(host, snapshot.value.selectedIconDoc, 48, previewMiddleware.get(), true);
+  await previewStickerSlot.render(host, doc, {
+    key: String(doc.id),
+    size: 48,
+    play: true,
+    isCustomEmoji: true,
+    fallbackText: doc.stickerEmojiRaw || ''
+  });
 }
 
 async function renderGridIcons() {
   await nextTick();
-  gridMiddleware.clean();
   const grid = iconsGridRef.value;
   const docs = snapshot.value.defaultIcons;
   if(!grid || !docs.length) {
+    gridStickerPool.prune([]);
     return;
   }
-  const mw = gridMiddleware.get();
   const docById = new Map(docs.map((doc) => [String(doc.id), doc]));
-  const hosts = grid.querySelectorAll('[data-topic-icon-doc-id]');
+  const hosts = Array.from(grid.querySelectorAll('[data-topic-icon-doc-id]'));
+  gridStickerPool.prune(hosts);
   for(const host of hosts) {
     const doc = docById.get(host.dataset.topicIconDocId);
     if(doc) {
-      void renderStickerInto(host, doc, 32, mw, false);
+      void gridStickerPool.render(host, doc, {
+        key: String(doc.id),
+        size: 32,
+        play: false,
+        isCustomEmoji: true,
+        fallbackText: doc.stickerEmojiRaw || ''
+      });
     }
   }
 }
 
-watch(() => [snapshot.value.iconEmojiId, snapshot.value.selectedIconDoc], () => void renderPreviewSticker());
+watch([() => snapshot.value.iconEmojiId, () => snapshot.value.selectedIconDoc?.id], () => void renderPreviewSticker());
 watch(() => snapshot.value.defaultIcons, () => void renderGridIcons());
 
 i18nAdapter.subscribe(() => {
@@ -142,8 +126,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   unsubscribe();
   controller.dispose();
-  previewMiddleware.destroy();
-  gridMiddleware.destroy();
+  previewStickerSlot.destroy();
+  gridStickerPool.destroy();
   props.tab.container.classList.remove('edit-topic-container');
   lifecycle.dispose();
 });
@@ -236,7 +220,6 @@ div.edit-topic-tab(data-testid="edit-topic-tab" :aria-busy="snapshot.isLoading |
               @click="controller.selectIconEmoji(doc)"
             )
               span.edit-topic-icon-tile-media(:data-topic-icon-doc-id="String(doc.id)" aria-hidden="true")
-                | {{ doc.stickerEmojiRaw || '' }}
   DsStateBlock(
     v-if="snapshot.isLoading"
     kind="loading"

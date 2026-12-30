@@ -233,14 +233,14 @@ onBeforeUnmount(() => {
     p.sidebar-left-section-caption {{ t('SharedFolder.Edit.Subtitle') }}
 
     DsStateBlock(
-      v-if="snapshot.isLoading"
+      v-if="snapshot.isLoading && !snapshot.rows.length"
       kind="loading"
       :message="t('Loading')"
       test-id="shared-folder-loading"
       compact
     )
     DsStateBlock(
-      v-else-if="snapshot.loadError"
+      v-else-if="snapshot.loadError && !snapshot.rows.length"
       kind="error"
       :message="t('Error.AnError')"
       :action-label="t('Retry')"

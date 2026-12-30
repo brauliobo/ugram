@@ -49,8 +49,8 @@ watch(() => props.modelValue, (value) => {
     if(field && field.value !== value)
         field.value = value;
 });
-watch(() => [props.error, props.disabled], syncError);
-watch(() => [props.label, props.labelText], syncLabel);
+watch([() => props.error, () => props.disabled], syncError);
+watch([() => props.label, () => props.labelText], syncLabel);
 onBeforeUnmount(() => {
     if(field) {
         field.value = '';
