@@ -16,7 +16,7 @@ export default class PopupCall extends PopupElement {
       withoutOverlay: true
     });
     this.instance = instance;
-    this.container.classList.add('call', 'night');
+    this.container.classList.add('night');
     const host = document.createElement('div');
     host.dataset.vueMountOwner = 'private-call-popup';
     this.container.append(host);

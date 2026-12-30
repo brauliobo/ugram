@@ -831,3 +831,94 @@ test('8. day & night theme switch keeps zero overflow, zero missing glyphs, zero
   expect(results.nightSnap.bg).not.toBe(results.daySnap.bg);
   expect(runtimeErrors).toEqual([]);
 });
+
+test('9. PrivateCallPopup avatar sizing, centered info & non-overlapping bottom controls', async({page, runtimeErrors}) => {
+  await gotoHarness(page);
+
+  const result = await page.evaluate(async() => {
+    await import('/src/helpers/peerIdPolyfill.js');
+    const {mountVueRegion} = await import('/src/vue/index.js');
+    const {default: PrivateCallPopup} = await import('/src/vue/call/PrivateCallPopup.vue');
+    await import('/src/components/call/call.scss');
+    const {auditNoSiblingOverlap, auditNoHorizontalOverflow} = await import('/src/tests/fixtures/anonymizedApi/uiAuditors.js');
+    const {getMiddleware} = await import('/src/helpers/middleware.js');
+    const EventListenerBase = (await import('/src/helpers/eventListenerBase.js')).default;
+
+    const root = document.getElementById('e2e-root');
+    const popupShell = document.createElement('div');
+    popupShell.className = 'popup popup-call night active';
+    popupShell.style.cssText = 'position:relative;width:400px;height:580px;overflow:hidden;border-radius:12px;background:#182018;';
+    root.append(popupShell);
+
+    const mockInstance = Object.assign(new EventListenerBase(), {
+      interlocutorUserId: 100002,
+      connectionState: 3,
+      isOutgoing: true,
+      isMuted: false,
+      isSharingVideo: false,
+      isSharingScreen: false,
+      duration: 42,
+      getMediaState: (type) => type === 'output' ? {muted: true, videoState: 'inactive', screencastState: 'inactive'} : {muted: false, videoState: 'inactive', screencastState: 'inactive'},
+      getEmojisFingerprint: async() => ['🦊', '🌿', '⚡', '🎯'],
+      getVideoElement: () => null,
+      toggleMuted: () => {},
+      toggleVideoSharing: () => {},
+      toggleScreenSharing: () => {},
+      hangUp: () => {},
+      acceptCall: () => {}
+    });
+
+    const middlewareHelper = getMiddleware();
+    const handle = mountVueRegion({
+      component: PrivateCallPopup,
+      props: {
+        instance: mockInstance,
+        middleware: middlewareHelper.get(),
+        onClose: () => {},
+        onOpenSettings: () => {}
+      },
+      target: popupShell
+    });
+
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const shellRect = popupShell.getBoundingClientRect();
+    const avatar = popupShell.querySelector('.call-avatar');
+    const avatarRect = avatar.getBoundingClientRect();
+    const infoRect = popupShell.querySelector('.call-info').getBoundingClientRect();
+    const buttons = Array.from(popupShell.querySelectorAll('.call-controls-dock .call-button-container'));
+    const buttonRects = buttons.map((b) => {
+      const r = b.getBoundingClientRect();
+      return {
+        left: Math.round(r.left - shellRect.left),
+        right: Math.round(r.right - shellRect.left),
+        width: Math.round(r.width)
+      };
+    });
+    const outOfBounds = buttonRects.filter((r) => r.left < 0 || r.right > shellRect.width + 1);
+    const overlap = auditNoSiblingOverlap(buttons, 1);
+    const overflow = auditNoHorizontalOverflow(popupShell, 1);
+
+    handle.unmount();
+    middlewareHelper.destroy();
+
+    return {
+      avatarWidth: Math.round(avatarRect.width),
+      avatarHeight: Math.round(avatarRect.height),
+      infoTopRelative: Math.round(infoRect.top - shellRect.top),
+      buttonCount: buttons.length,
+      buttonRects,
+      outOfBounds,
+      overlap,
+      overflow
+    };
+  });
+
+  expect(result.avatarWidth).toBeGreaterThanOrEqual(128);
+  expect(result.avatarHeight).toBeGreaterThanOrEqual(128);
+  expect(result.infoTopRelative).toBeGreaterThan(120);
+  expect(result.buttonCount).toBeGreaterThanOrEqual(3);
+  expect(result.outOfBounds).toEqual([]);
+  expect(result.overlap.ok, JSON.stringify(result.overlap.violations)).toBe(true);
+  expect(result.overflow.ok, JSON.stringify(result.overflow.violations)).toBe(true);
+  expect(runtimeErrors).toEqual([]);
+});
