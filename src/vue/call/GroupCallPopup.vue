@@ -1,7 +1,8 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {toastNew} from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -160,8 +161,13 @@ onBeforeUnmount(() => {
       p(role="status" aria-live="polite") {{ snapshot.connecting ? t('VoiceChat.Status.Connecting') : t('VoiceChat.Status.Members', [snapshot.participantCount]) }}
     .group-call-native__fingerprint(v-if="snapshot.fingerprint.length" aria-label="Encryption fingerprint")
       span(v-for="emoji in snapshot.fingerprint" :key="emoji") {{ emoji }}
-    button.btn-icon(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
-      span.tgico(aria-hidden="true") {{ getIconContent('settings_filled') }}
+    Button.btn-icon(
+      variant="subtle"
+      icon="settings_filled"
+      icon-only
+      :aria-label="t('CallSettings.Title')"
+      @click="onOpenSettings"
+    )
   main.group-call-native__body
     section.group-call-native__stage(v-if="media.length" :data-count="media.length" aria-label="Call videos")
       button.group-call-participant-video-container(
@@ -175,32 +181,52 @@ onBeforeUnmount(() => {
       )
         .group-call-participant-video-info
           span {{ entry.participant.title || t('VoiceChat.Status.You') }}
-          span.tgico(v-if="snapshot.pinnedSource === entry.source" aria-hidden="true") {{ getIconContent('pin') }}
+          Icon(v-if="snapshot.pinnedSource === entry.source" name="pin")
     section.group-call-native__participants(aria-label="Participants")
       article.group-call-participant(v-for="participant in snapshot.participants" :key="participant.peerId" :data-peer-id="participant.peerId")
         CallAvatar(:controller-factory="avatarControllerFactory" :middleware="middleware" :peer-id="participant.peerId" :size="48")
         .group-call-participant__copy
           strong {{ participant.title || (participant.self ? t('VoiceChat.Status.You') : String(participant.peerId)) }}
           span(:class="`is-${participant.mutedState}`") {{ participant.about || t(participant.statusKey) }}
-        span.tgico.group-call-participant__state(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_filled' : 'microphone_crossed_filled') }}
-        button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self" type="button" :aria-label="t(participant.mutedState === 'unmuted' ? 'VoiceChat.MutePeer' : 'VoiceChat.UnmutePeer')" @click="toggleParticipantMute(participant)")
-          span.tgico(aria-hidden="true") {{ getIconContent(participant.mutedState === 'unmuted' ? 'microphone_crossed' : 'microphone_filled') }}
-        button.btn-icon.group-call-participant__moderate(v-if="canManage && !participant.self && !instance.e2e" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.RemovePeer')" @click="removeParticipant(participant)")
-          span.tgico(aria-hidden="true") {{ getIconContent('delete') }}
-        button.btn-icon.group-call-participant__moderate.group-call-participant__block(v-if="canBan && !participant.self && !instance.e2e && isUserParticipant(participant)" type="button" :disabled="moderationBusy.has(String(participant.peerId))" :aria-label="t('VoiceChat.BlockPeer')" @click="removeParticipant(participant, true)")
-          span.tgico(aria-hidden="true") {{ getIconContent('lock') }}
+        Icon.group-call-participant__state(:name="participant.mutedState === 'unmuted' ? 'microphone_filled' : 'microphone_crossed_filled'")
+        Button.btn-icon.group-call-participant__moderate(
+          v-if="canManage && !participant.self"
+          variant="subtle"
+          :icon="participant.mutedState === 'unmuted' ? 'microphone_crossed' : 'microphone_filled'"
+          icon-only
+          :aria-label="t(participant.mutedState === 'unmuted' ? 'VoiceChat.MutePeer' : 'VoiceChat.UnmutePeer')"
+          @click="toggleParticipantMute(participant)"
+        )
+        Button.btn-icon.group-call-participant__moderate(
+          v-if="canManage && !participant.self && !instance.e2e"
+          variant="subtle"
+          icon="delete"
+          icon-only
+          :disabled="moderationBusy.has(String(participant.peerId))"
+          :aria-label="t('VoiceChat.RemovePeer')"
+          @click="removeParticipant(participant)"
+        )
+        Button.btn-icon.group-call-participant__moderate.group-call-participant__block(
+          v-if="canBan && !participant.self && !instance.e2e && isUserParticipant(participant)"
+          variant="danger"
+          icon="lock"
+          icon-only
+          :disabled="moderationBusy.has(String(participant.peerId))"
+          :aria-label="t('VoiceChat.BlockPeer')"
+          @click="removeParticipant(participant, true)"
+        )
       GroupCallChat(v-if="instance.e2e || messagesEnabled" :instance="instance" :managers="managers")
   footer.group-call-buttons(aria-label="Call controls")
     button.group-call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" :aria-label="t('Call.Camera')" @click="controller.toggleVideo")
-      span.tgico(aria-hidden="true") {{ getIconContent('videocamera_filled') }}
+      Icon(name="videocamera_filled")
     button.group-call-button(v-if="IS_SCREEN_SHARING_SUPPORTED" type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" :aria-label="t('Call.Screen')" @click="controller.toggleScreen")
-      span.tgico(aria-hidden="true") {{ getIconContent('sharescreen_filled') }}
+      Icon(name="sharescreen_filled")
     button.group-call-button.group-call-microphone-button(type="button" :aria-label="t(snapshot.micState === 'unmuted' ? 'Call.Mute' : 'VoipUnmute')" @click="controller.toggleMute")
-      span.tgico(aria-hidden="true") {{ getIconContent(micIcon()) }}
+      Icon(:name="micIcon()")
     button.group-call-button(type="button" :aria-label="t('CallSettings.Title')" @click="onOpenSettings")
-      span.tgico(aria-hidden="true") {{ getIconContent('settings_filled') }}
+      Icon(name="settings_filled")
     button.group-call-button.group-call-button-red(type="button" :aria-label="t('VoiceChat.Leave')" @click="onLeave")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+      Icon(name="close")
 </template>
 
 <style scoped lang="scss">

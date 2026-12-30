@@ -1,6 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 import I18n from '@lib/langPack';
 
@@ -14,12 +14,6 @@ const state = shallowRef(props.controller.getSnapshot());
 let rippleHandle;
 let unsubscribeController;
 let unsubscribeLanguage;
-
-const icons = {
-  letters: getIconContent('ai_letters'),
-  star1: getIconContent('ai_star1'),
-  star2: getIconContent('ai_star2')
-};
 
 function getLabel() {
   languageVersion.value;
@@ -54,7 +48,7 @@ button.chat-input-ai-editor-button.btn-icon(
   @click="controller.open"
 )
   span.overlayed-icon.chat-input-ai-editor-button__icon(aria-hidden="true")
-    span.tgico {{ icons.letters }}
-    span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1 {{ icons.star1 }}
-    span.tgico.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2 {{ icons.star2 }}
+    Icon(name="ai_letters")
+    Icon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-1(name="ai_star1")
+    Icon.overlayed-icon__floating-icon.chat-input-ai-editor-button__star-2(name="ai_star2")
 </template>

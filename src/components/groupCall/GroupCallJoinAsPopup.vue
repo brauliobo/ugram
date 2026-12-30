@@ -3,9 +3,10 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
-import {getIconContent} from '@components/icon';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 
 const props = defineProps({
@@ -101,8 +102,13 @@ onBeforeUnmount(() => {
 <template lang="pug">
 section.group-call-join-as(data-testid="group-call-join-as-popup")
   header.group-call-join-as__header
-    button.btn-icon(type="button" :aria-label="t('Close')" @click="props.controller.requestClose()")
-      span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+    Button.btn-icon(
+      variant="subtle"
+      icon="close"
+      icon-only
+      :aria-label="t('Close')"
+      @click="props.controller.requestClose()"
+    )
     h2.popup-title {{ t(options.titleLangKey || 'VoiceChat.JoinAs.Title') }}
   p.group-call-join-as__about {{ t(options.aboutLangKey || 'VoiceChat.JoinAs.About') }}
   .group-call-join-as__list(role="radiogroup" :aria-label="t('VoiceChat.JoinAs.Title')")
@@ -119,13 +125,13 @@ section.group-call-join-as(data-testid="group-call-join-as-popup")
       span.group-call-join-as__copy
         strong {{ titleFor(peer) }}
         small(v-if="peer.status") {{ peer.status }}
-      span.tgico.group-call-join-as__check(v-if="String(selectedPeerId) === String(peerId(peer))" aria-hidden="true") {{ getIconContent('check') }}
+      Icon.group-call-join-as__check(v-if="String(selectedPeerId) === String(peerId(peer))" name="check")
   Checkbox.group-call-join-as__remember(
     v-model="remember"
     :label="t('VoiceChat.JoinAs.Remember')"
   )
   footer.group-call-join-as__footer
-    button.btn-primary(type="button" :disabled="busy || selectedPeerId === undefined" @click="choose") {{ t('Continue') }}
+    Button(variant="primary" :disabled="busy || selectedPeerId === undefined" @click="choose") {{ t('Continue') }}
 </template>
 
 <style scoped>

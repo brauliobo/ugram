@@ -1,6 +1,6 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 import SetTransition from '@components/singleTransition';
 import {doubleRaf} from '@helpers/schedulers';
@@ -98,11 +98,11 @@ div.pinned-container.pinned-audio(
 )
   .pinned-container-wrapper.pinned-audio-wrapper
     button.btn-icon.fast_rewind.active(type="button" data-testid="chat-audio-previous" aria-label="Previous audio" :disabled="state.previousDisabled" @click="props.model.previous")
-      span.tgico.button-icon {{ getIconContent('fast_rewind') }}
+      Icon.button-icon(name="fast_rewind")
     button.btn-icon.active.pinned-audio-ico(type="button" data-testid="chat-audio-play" :class="[state.playIcon]" :aria-label="state.playIcon === 'pause' ? 'Pause audio' : 'Play audio'" @click="props.model.toggle")
-      span.tgico.button-icon {{ getIconContent(state.playIcon) }}
+      Icon.button-icon(:name="state.playIcon")
     button.btn-icon.fast_forward(type="button" data-testid="chat-audio-next" aria-label="Next audio" :class="{active: state.nextActive}" :disabled="state.nextDisabled" @click="props.model.next")
-      span.tgico.button-icon {{ getIconContent('fast_forward') }}
+      Icon.button-icon(name="fast_forward")
     .pinned-container-content.pinned-audio-content.hover-effect.rp(ref="content" data-testid="chat-audio-source" @click="props.model.openSource")
       .pinned-container-title.pinned-audio-title(data-testid="chat-audio-title" v-html="state.titleHtml")
       .pinned-container-subtitle.pinned-audio-subtitle(data-testid="chat-audio-subtitle")
@@ -111,19 +111,19 @@ div.pinned-container.pinned-audio(
         span(v-html="state.subtitleHtml")
     .pinned-container-wrapper-utils.pinned-audio-wrapper-utils
       .btn-icon.player-volume.pinned-audio-volume.active(data-testid="chat-audio-volume" :aria-label="state.muted ? 'Unmute audio' : 'Mute audio'" @click="props.model.toggleMute")
-        span.tgico.button-icon.player-volume__icon {{ getIconContent(getVolumeIcon()) }}
+        Icon.button-icon.player-volume__icon(:name="getVolumeIcon()")
         .progress-line-container
           .progress-line
             .progress-line__filled(:style="{width: `${Math.max(0, Math.min(1, state.volume / state.volumeMax)) * 100}%`}")
             input.progress-line__seek(data-testid="chat-audio-volume-range" type="range" min="0" :max="state.volumeMax" step="0.01" :value="state.volume" aria-label="Volume" @click.stop="ignore" @input.stop="props.model.setVolume(Number($event.target.value))")
       button.btn-icon.btn-menu-toggle.pinned-audio-rate(ref="rateButton" type="button" data-testid="chat-audio-rate" :class="{active: state.playbackRateActive, 'menu-open': rateMenuOpen}" aria-label="Playback speed" :aria-expanded="rateMenuOpen" @click.stop="rateMenuOpen = !rateMenuOpen")
-        span.tgico {{ getIconContent(state.playbackRate === .5 ? 'playback_05' : state.playbackRate === 1.5 ? 'playback_15' : state.playbackRate === 2 ? 'playback_2x' : 'playback_1x') }}
+        Icon(:name="state.playbackRate === .5 ? 'playback_05' : state.playbackRate === 1.5 ? 'playback_15' : state.playbackRate === 2 ? 'playback_2x' : 'playback_1x'")
       .playback-speed-menu-host(v-if="rateMenuOpen" data-testid="chat-audio-rate-menu" @click.stop="ignore")
         PlaybackSpeedMenu.active(ref="rateMenu" :value="state.playbackRate" @change="props.model.setPlaybackRate" @close="closeRateMenu")
       button.btn-icon(type="button" data-testid="chat-audio-repeat" :class="[state.repeatIcon, {active: state.repeatActive, hide: state.repeatHidden}]" aria-label="Repeat audio" :aria-pressed="state.repeatActive" @click="props.model.toggleRepeat")
-        span.tgico.button-icon {{ getIconContent(state.repeatIcon) }}
+        Icon.button-icon(:name="state.repeatIcon")
       button.btn-icon.close.pinned-container-close.pinned-audio-close(type="button" data-testid="chat-audio-close" aria-label="Close audio player" @click="props.model.stop")
-        span.tgico.button-icon {{ getIconContent('close') }}
+        Icon.button-icon(name="close")
   .pinned-audio-progress-wrapper
     .pinned-audio-progress.progress-line(data-testid="chat-audio-progress")
       .progress-line__filled(:style="{width: `${Math.max(0, Math.min(1, state.progress)) * 100}%`}")

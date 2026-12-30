@@ -2,7 +2,7 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
-import Icons from '@/icons';
+import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 
 const props = defineProps({
@@ -15,14 +15,6 @@ const props = defineProps({
   onCopy: {type: Function, required: false},
   onDownload: {type: Function, required: false}
 });
-
-const iconChar = (name) => String.fromCharCode(parseInt(Icons[name], 16));
-const closeIcon = iconChar('close');
-const deleteIcon = iconChar('delete');
-const sendIcon = iconChar('send2');
-const forwardIcon = iconChar('forward');
-const copyIcon = iconChar('copy');
-const downloadIcon = iconChar('download');
 
 const labelText = (key) => i18n(key)?.textContent || key;
 const copyLabel = labelText('Message.Context.Selection.Copy');
@@ -79,14 +71,14 @@ onBeforeUnmount(() => {
       type="button"
       @click="onCancel"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ closeIcon }}
+      Icon.button-icon(name="close")
     button.btn-icon.danger.selection-container-delete(
       v-else
       type="button"
       :disabled="snapshot.cantDelete"
       @click="onDelete"
     )
-      span.tgico.button-icon(aria-hidden="true") {{ deleteIcon }}
+      Icon.button-icon(name="delete")
   .chat-input-plate-center
     button.btn-primary.btn-transparent.text-bold.chat-input-plate-button.selection-container-report(
       v-if="snapshot.isReport"
@@ -111,7 +103,7 @@ onBeforeUnmount(() => {
         :disabled="snapshot.cantCopy"
         @click="onCopy && onCopy()"
       )
-        span.tgico.button-icon(aria-hidden="true") {{ copyIcon }}
+        Icon.button-icon(name="copy")
       button.btn-icon.selection-container-download(
         v-if="snapshot.downloadableCount > 0"
         type="button"
@@ -120,7 +112,7 @@ onBeforeUnmount(() => {
         :aria-label="downloadLabel"
         @click="onDownload && onDownload()"
       )
-        span.tgico.button-icon(aria-hidden="true") {{ downloadIcon }}
+        Icon.button-icon(name="download")
         span.selection-container-download-badge(
           v-if="snapshot.downloadableCount > 1"
           data-testid="selection-download-count"
@@ -132,14 +124,14 @@ onBeforeUnmount(() => {
         :disabled="snapshot.cantSend"
         @click="onSendNow"
       )
-        span.tgico.button-icon(aria-hidden="true") {{ sendIcon }}
+        Icon.button-icon(name="send2")
       button.btn-icon.selection-container-forward(
         v-else
         type="button"
         :disabled="snapshot.cantForward"
         @click="onForward"
       )
-        span.tgico.button-icon(aria-hidden="true") {{ forwardIcon }}
+        Icon.button-icon(name="forward")
 </template>
 
 <style scoped>
