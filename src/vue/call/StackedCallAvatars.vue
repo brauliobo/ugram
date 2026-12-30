@@ -1,30 +1,33 @@
 <script setup>
-import CallAvatar from '@/vue/call/CallAvatar.vue';
+import StackedAvatars from '@/vue/common/display/StackedAvatars.vue';
 
 defineProps({
+  controllerFactory: {type: Function, required: false},
+  maxCount: {type: Number, default: 3},
   middleware: {type: [Function, Object], required: true},
+  overlap: {type: [Number, String], default: 0.32},
   peerIds: {type: Array, default: () => []},
   size: {type: Number, default: 36}
 });
 </script>
 
 <template lang="pug">
-.stacked-avatars.call-stacked-avatars(v-if="peerIds.length" :style="{'--avatar-size': `${size}px`}")
-  CallAvatar(v-for="peerId in peerIds.slice(0, 3)" :key="peerId" :middleware="middleware" :peer-id="peerId" :size="size")
+StackedAvatars.call-stacked-avatars(
+  avatar-class="call-avatar-native"
+  :controller-factory="controllerFactory"
+  :fit-container="true"
+  :max-count="maxCount"
+  :middleware="middleware"
+  :overlap="overlap"
+  :peer-ids="peerIds"
+  :size="size"
+  :with-video="true"
+)
 </template>
 
 <style scoped>
 .call-stacked-avatars {
-  display: flex;
+  --border-size: var(--ds-border-width-medium);
   align-items: center;
-}
-
-.call-stacked-avatars :deep(.call-avatar-native) {
-  flex: 0 0 auto;
-  border: var(--ds-border-surface);
-}
-
-.call-stacked-avatars :deep(.call-avatar-native + .call-avatar-native) {
-  margin-inline-start: calc(var(--avatar-size) * -.32);
 }
 </style>

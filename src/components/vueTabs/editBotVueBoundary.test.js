@@ -19,7 +19,7 @@ describe('Edit Bot Vue boundary', () => {
 
   it('uses Vue peer primitives and framework-neutral controller actions', () => {
     const actionsSource = read('./editBotActions.js');
-    expect(read('./EditBotAvatar.vue')).toContain('SessionAvatar');
+    expect(read('./EditBotAvatar.vue')).toContain('AvatarPickerButton');
     expect(read('./EditBotCommunitySection.vue')).toContain('CommunityPeerRow');
     expect(read('./EditBotCommunitySection.vue')).toContain('createEditBotCommunityController');
     expect(read('./EditBotUsernames.vue')).toContain('createEditBotUsernamesController');

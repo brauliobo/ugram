@@ -1,41 +1,28 @@
 <script setup>
-import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import StackedAvatars from '@components/stackedAvatars';
-import {getMiddleware} from '@helpers/middleware';
+import StackedAvatars from '@/vue/common/display/StackedAvatars.vue';
 
-const props = defineProps({
+defineProps({
   avatarSize: {type: Number, required: true},
+  controllerFactory: {type: Function, required: false},
   lazyLoadQueue: Object,
+  maxCount: {type: Number, default: 3},
+  middleware: {type: [Function, Object], required: false},
+  overlap: {type: [Number, String], default: undefined},
   peerIds: {type: Array, default: () => []}
 });
-const host = ref();
-const middleware = getMiddleware();
-let renderer;
-
-function mountRenderer() {
-  renderer = new StackedAvatars({
-    avatarSize: props.avatarSize,
-    lazyLoadQueue: props.lazyLoadQueue,
-    middleware: middleware.get()
-  });
-  host.value.replaceChildren(renderer.container);
-  void renderer.render(props.peerIds);
-}
-
-onMounted(mountRenderer);
-watch(() => props.peerIds, (peerIds) => {
-  if(renderer) void renderer.render(peerIds);
-}, {deep: true});
-watch(() => props.avatarSize, () => {
-  middleware.clean();
-  host.value.replaceChildren();
-  mountRenderer();
-});
-onBeforeUnmount(() => middleware.destroy());
 </script>
 
 <template lang="pug">
-span.stacked-avatars-host(ref="host" aria-hidden="true")
+span.stacked-avatars-host(aria-hidden="true")
+  StackedAvatars(
+    :controller-factory="controllerFactory"
+    :max-count="maxCount"
+    :middleware="middleware"
+    :overlap="overlap"
+    :peer-ids="peerIds"
+    :reverse="true"
+    :size="avatarSize"
+  )
 </template>
 
 <style scoped>

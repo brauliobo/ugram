@@ -1,10 +1,9 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import AvatarPickerButton from '@/vue/common/display/AvatarPickerButton.vue';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import {avatarResultPayloadToUploadPayload} from '@components/avatarPayload';
-import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 
 const props = defineProps({
   middleware: {type: [Function, Object], required: true},
@@ -76,51 +75,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-button.edit-profile-avatar.avatar-edit(
-  type="button"
-  data-testid="edit-profile-avatar"
-  :aria-label="uploadLabel"
-  :aria-busy="busy"
-  :disabled="busy"
+AvatarPickerButton.edit-profile-avatar(
+  :busy="busy"
+  :initials="initials"
+  :label="uploadLabel"
+  :middleware="middleware"
+  :peer-id="peerId"
+  :preview-url="previewUrl"
+  test-id="edit-profile-avatar"
   @click="select"
 )
-  img.avatar-edit-canvas(v-if="previewUrl" :src="previewUrl" alt="")
-  span.edit-profile-avatar-initials(v-if="!previewUrl && initials" aria-hidden="true") {{ initials }}
-  SessionAvatar.edit-profile-avatar-current(v-else-if="!previewUrl" :peer-id="peerId" :size="120" :middleware="middleware")
-  span.tgico.avatar-edit-icon(aria-hidden="true") {{ getIconContent('cameraadd') }}
 </template>
 
-<style scoped lang="scss">
-@use 'responsive-breakpoints' as bp;
+<style scoped>
 .edit-profile-avatar {
-  position: relative;
-  display: grid;
-  overflow: hidden;
-  margin: var(--ds-space-5) auto;
-  padding: 0;
-  border: 0;
-  place-items: center;
-}
-
-.edit-profile-avatar-current,
-.edit-profile-avatar-current :deep(.avatar),
-.avatar-edit-canvas {
-  width: 100%;
-  height: 100%;
-}
-
-.avatar-edit-canvas {
-  object-fit: cover;
-}
-
-.edit-profile-avatar-initials {
-  color: var(--ds-color-white);
-  font-size: var(--ds-text-5xl);
-}
-
-@media (max-width: bp.$mobile-max) {
-  .edit-profile-avatar {
-    margin-block: var(--ds-space-4);
-  }
+  margin-block: var(--ds-space-5);
 }
 </style>
