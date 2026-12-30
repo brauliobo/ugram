@@ -14,7 +14,7 @@ import {isDialog} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import TopbarSearch from '@components/chat/topbarSearch';
 import AppChatSearchTab from '@components/sidebarLeft/tabs/chatSearchTab';
-import getAppSidebarLeft from '@components/sidebarLeft/getAppSidebarLeft';
+import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import liteMode from '@helpers/liteMode';
 import namedPromises from '@helpers/namedPromises';
 import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
