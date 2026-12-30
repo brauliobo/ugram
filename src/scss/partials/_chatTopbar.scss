@@ -294,8 +294,8 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 
         .topbar-search-left-container {
           --height: var(--ds-space-9);
-          align-self: center;
-          margin-top: 0;
+          align-self: flex-start;
+          margin-top: var(--ds-space-0-5);
         }
 
         .topbar-search-input-container {

@@ -59,7 +59,7 @@ async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages,
   return Promise.all(promises);
 }
 
-function createSearchController(props, inputSearch, results) {
+export function createSearchController(props, inputSearch, results) {
   const api = {};
   let disposed = false;
   let loading = false;
@@ -70,16 +70,19 @@ function createSearchController(props, inputSearch, results) {
   let mode = 'messages';
   let activeMiddlewareHelper;
   let pendingMiddlewareHelper;
+  const initialFilterPeerId = props.filterPeerId?.();
   const state = {
     query: '',
     count: undefined,
     totalCount: undefined,
+    selectedIndex: -1,
     messages: [],
     senders: [],
     searchType: undefined,
-    filterPeerId: props.filterPeerId?.(),
+    filterPeerId: initialFilterPeerId,
     reaction: props.reaction?.(),
-    filteringSender: !!props.filterPeerId?.()
+    selectingSender: false,
+    filteringSender: false
   };
 
   const destroyPendingRequest = () => {
@@ -110,27 +113,40 @@ function createSearchController(props, inputSearch, results) {
     });
   };
 
+  const selectElement = (element, value, index, resultMode) => {
+    if(resultMode === 'senders') {
+      state.filterPeerId = value.peerId;
+      state.selectingSender = false;
+      state.filteringSender = false;
+      props.onFilterPeerChange?.(value.peerId);
+      state.setQuery('');
+      return;
+    }
+    const message = value;
+    const previous = results.querySelector('.active');
+    previous?.classList.remove('active');
+    element.classList.add('active');
+    state.selectedIndex = index;
+    props.chat.bubbles.container.classList.remove('search-results-active');
+    if(!props.keepFocusOnSelect) {
+      blurActiveElement();
+    }
+    props.onStateChange?.(state);
+    appImManager.chat.setMessageId({
+      lastMsgId: message.mid,
+      lastMsgPeerId: message.peerId,
+      highlight: state.query.trim() ? {type: 'search', query: state.query.trim()} : undefined
+    });
+    if(state.loadMore && index >= state.messages.length - 6) {
+      void api.loadMore();
+    }
+  };
+
   const prepareResult = (element, value, index, resultMode) => {
     element.classList.add('topbar-search-result');
     element.dataset.searchIndex = String(index);
     element.addEventListener('click', () => {
-      if(resultMode === 'senders') {
-        state.filterPeerId = value.peerId;
-        state.filteringSender = true;
-        state.setQuery('');
-        return;
-      }
-      const message = value;
-      const previous = results.querySelector('.active');
-      previous?.classList.remove('active');
-      element.classList.add('active');
-      props.chat.bubbles.container.classList.remove('search-results-active');
-      blurActiveElement();
-      appImManager.chat.setMessageId({
-        lastMsgId: message.mid,
-        lastMsgPeerId: message.peerId,
-        highlight: state.query.trim() ? {type: 'search', query: state.query.trim()} : undefined
-      });
+      selectElement(element, value, index, resultMode);
     });
     return element;
   };
@@ -195,11 +211,15 @@ function createSearchController(props, inputSearch, results) {
     }
     state.count = state.senders.length;
     state.totalCount = result.count ?? state.count;
+    if(isFirstPage) {
+      state.selectedIndex = -1;
+    }
     if(!rendered.length || offset >= state.totalCount) {
       state.loadMore = undefined;
     } else if(isFirstPage) {
       state.loadMore = () => loadParticipants(version, activeMiddlewareHelper, false);
     }
+    props.onStateChange?.(state);
   };
 
   const loadMessages = async(version, requestMiddlewareHelper, isFirstPage) => {
@@ -262,12 +282,16 @@ function createSearchController(props, inputSearch, results) {
     }
     state.count = state.messages.length;
     state.totalCount = result.count;
+    if(isFirstPage) {
+      state.selectedIndex = -1;
+    }
     lastMessage = messages.at(-1);
     if(result.isEnd?.top || !messages.length) {
       state.loadMore = undefined;
     } else if(isFirstPage) {
       state.loadMore = () => loadMessages(version, activeMiddlewareHelper, false);
     }
+    props.onStateChange?.(state);
   };
 
   const runLoad = async(version, loader) => {
@@ -295,7 +319,9 @@ function createSearchController(props, inputSearch, results) {
     const version = ++requestVersion;
     destroyPendingRequest();
     const query = state.query.trim();
-    if(!query || query === '#') {
+    const hasFilter = Boolean(state.filterPeerId || state.reaction);
+    const shouldLoadParticipants = Boolean(state.selectingSender);
+    if(!shouldLoadParticipants && !hasFilter && (!query || query === '#')) {
       loading = false;
       lastMessage = undefined;
       nextRate = undefined;
@@ -304,19 +330,34 @@ function createSearchController(props, inputSearch, results) {
       state.senders = [];
       state.count = undefined;
       state.totalCount = undefined;
+      state.selectedIndex = -1;
       state.loadMore = undefined;
       results.replaceChildren();
       destroyActiveRequest();
       api.inputSearch?.toggleLoading(false);
+      props.onStateChange?.(state);
       return;
     }
     const nextMiddlewareHelper = pendingMiddlewareHelper = getMiddleware();
-    const firstPageLoader = state.filteringSender ?
+    const firstPageLoader = shouldLoadParticipants ?
       () => loadParticipants(version, nextMiddlewareHelper, true) :
       () => loadMessages(version, nextMiddlewareHelper, true);
     state.loadMore = firstPageLoader;
     api.inputSearch?.toggleLoading(true);
     await runLoad(version, firstPageLoader);
+  };
+  const selectByIndex = (index) => {
+    if(mode !== 'messages' || !state.messages.length) {
+      return false;
+    }
+    const clamped = Math.max(0, Math.min(state.messages.length - 1, index));
+    const element = results.children[clamped];
+    if(!element) {
+      return false;
+    }
+    element.scrollIntoView({block: 'nearest'});
+    selectElement(element, state.messages[clamped], clamped, 'messages');
+    return true;
   };
   state.setQuery = (query) => {
     state.query = query;
@@ -330,8 +371,15 @@ function createSearchController(props, inputSearch, results) {
   };
   state.setFilter = (peerId) => {
     state.filterPeerId = peerId;
-    state.filteringSender = !!peerId || state.filteringSender;
-    state.setQuery('');
+    state.selectingSender = false;
+    state.filteringSender = false;
+    props.onFilterPeerChange?.(peerId);
+    void api.reset();
+  };
+  state.startSelectingSender = () => {
+    state.selectingSender = true;
+    state.filteringSender = true;
+    void api.reset();
   };
   state.setSearchType = (type) => {
     state.searchType = type;
@@ -340,7 +388,7 @@ function createSearchController(props, inputSearch, results) {
     void api.reset();
   };
   state.loadMore = undefined;
-  Object.assign(api, {state, loadMore, reset, inputSearch, destroy: () => {
+  Object.assign(api, {state, loadMore, reset, selectByIndex, inputSearch, destroy: () => {
     disposed = true;
     requestVersion++;
     loading = false;
@@ -426,9 +474,9 @@ export default function TopbarSearch(props) {
     filter.addEventListener('click', (event) => {
       cancelEvent(event);
       state.filteringSender = true;
-      controller.state.filteringSender = true;
       inputSearch.value = '';
-      inputSearch.onChange('');
+      controller.state.query = '';
+      controller.state.startSelectingSender();
       placeCaretAtEnd(inputSearch.input, true);
     });
     right.append(filter);
@@ -512,9 +560,15 @@ export default function TopbarSearch(props) {
   };
   controller.state.query = props.query?.() || '';
   controller.state.filterPeerId = props.filterPeerId?.();
-  controller.state.filteringSender = !!controller.state.filterPeerId;
+  controller.state.selectingSender = false;
+  controller.state.filteringSender = false;
   controller.state.setQuery(controller.state.query);
   updateOfflineBadge();
+  queueMicrotask(() => {
+    if(!destroyed) {
+      placeCaretAtEnd(inputSearch.input, true);
+    }
+  });
   container.destroy = controller.destroy;
   return container;
 }

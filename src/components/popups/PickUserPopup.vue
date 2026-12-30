@@ -316,6 +316,7 @@ onBeforeUnmount(() => {
           button.popup-forward-recent-list-select(
             type="button"
             :aria-pressed="list.selected"
+            :aria-label="list.tooltip"
             :title="list.tooltip"
             @click="picker.applyRecentList(list.id)"
           )
@@ -327,7 +328,6 @@ onBeforeUnmount(() => {
                 :peer-id="peerId"
                 :middleware="controller.middleware"
               )
-            span.popup-forward-recent-list-name {{ list.label }}
             span.popup-forward-recent-list-count {{ list.count }}
           button.popup-forward-recent-list-remove(
             type="button"
@@ -626,15 +626,6 @@ onBeforeUnmount(() => {
         margin-inline-start: calc(var(--ds-space-2) * -1);
       }
     }
-  }
-
-  .popup-forward-recent-list-name {
-    min-width: 0;
-    overflow: hidden;
-    font-size: var(--ds-text-sm);
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .popup-forward-recent-list-count {

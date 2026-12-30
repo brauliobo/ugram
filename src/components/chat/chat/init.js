@@ -13,6 +13,8 @@ import deferredPromise from '@helpers/cancellablePromise';
 import {isDialog} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import TopbarSearch from '@components/chat/topbarSearch';
+import AppChatSearchTab from '@components/sidebarLeft/tabs/chatSearchTab';
+import getAppSidebarLeft from '@components/sidebarLeft/getAppSidebarLeft';
 import liteMode from '@helpers/liteMode';
 import namedPromises from '@helpers/namedPromises';
 import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
@@ -146,6 +148,7 @@ export const initMethods = {
     const hasInChatQuery = () => this.type === ChatType.Logs;
     let searchState;
     let searchElement;
+    let searchSidebarTab;
     const closingSearchElements = new Set();
     const destroySearchElement = (element) => {
       if(!element) {
@@ -157,6 +160,15 @@ export const initMethods = {
       } else {
         element.remove();
       }
+    };
+    const closeSidebarSearchTab = () => {
+      if(!searchSidebarTab) {
+        return;
+      }
+      const tab = searchSidebarTab;
+      searchSidebarTab = undefined;
+      tab.closedProgrammatically = true;
+      tab.close();
     };
     let renderSearch = () => {};
     this.searchSignal = (...args) => {
@@ -177,6 +189,7 @@ export const initMethods = {
     };
     renderSearch = (state) => {
       if(!state) {
+        closeSidebarSearchTab();
         if(!searchElement) {
           return;
         }
@@ -186,8 +199,9 @@ export const initMethods = {
         animateElements(oldElement, false).finally(() => destroySearchElement(oldElement));
         return;
       }
-      destroySearchElement(searchElement);
-      searchElement = TopbarSearch({
+      const sidebarLeft = getAppSidebarLeft();
+      const useSidebarSearch = window.innerWidth > 600 && !hasInChatQuery() && sidebarLeft;
+      const searchOptions = {
         chat: this,
         chatType: this.type,
         peerId: this.peerId,
@@ -199,6 +213,7 @@ export const initMethods = {
         noList: hasInChatQuery(),
         onValueChange: hasInChatQuery() ? setInChatQueryDebounced : undefined,
         onClose: () => {
+          searchSidebarTab = undefined;
           this.searchSignal(undefined);
           this.bubbles.setInChatQuery('');
         },
@@ -220,11 +235,26 @@ export const initMethods = {
         onSearchTypeChange: () => {
           this.ignoreSearchCleaning = true;
         }
-      });
+      };
+      if(useSidebarSearch) {
+        destroySearchElement(searchElement);
+        searchElement = undefined;
+        if(searchSidebarTab) {
+          searchSidebarTab.applyOptions(searchOptions);
+          return;
+        }
+        searchSidebarTab = sidebarLeft.createTab(AppChatSearchTab);
+        void searchSidebarTab.open(searchOptions);
+        return;
+      }
+      closeSidebarSearchTab();
+      destroySearchElement(searchElement);
+      searchElement = TopbarSearch(searchOptions);
       this.topbar.container.append(searchElement);
       void animateElements(searchElement, true);
     };
     this.middlewareHelper.get().onClean(() => {
+      closeSidebarSearchTab();
       destroySearchElement(searchElement);
       searchElement = undefined;
       searchState = undefined;
