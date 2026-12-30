@@ -246,6 +246,25 @@ export function prepareBrandedElectronExec(electronBin, env = process.env, deps 
     return {execPath: electronBin, subprocessArgs: [], extraEnv: {}};
   }
   const resolved = resolveRealElectronElf(electronBin, deps);
+  const packagedRuntimeBin = '/usr/lib/ugram/runtime/ugram';
+  if(existsSync(packagedRuntimeBin)) {
+    try {
+      const runtimeStat = lstatSync(packagedRuntimeBin);
+      const targetStat = resolved ? lstatSync(resolved.elfPath) : null;
+      if(!targetStat || (runtimeStat.dev === targetStat.dev && runtimeStat.ino === targetStat.ino)) {
+        return {
+          execPath: packagedRuntimeBin,
+          subprocessArgs: [],
+          extraEnv: {
+            ELECTRON_IS_DEV: env.ELECTRON_IS_DEV ?? '0',
+            ELECTRON_FORCE_IS_PACKAGED: env.ELECTRON_FORCE_IS_PACKAGED ?? 'true'
+          }
+        };
+      }
+    } catch(_err) {
+      // Fall through to symlink fallback.
+    }
+  }
   if(!resolved) {
     return {execPath: electronBin, subprocessArgs: [], extraEnv: {}};
   }
