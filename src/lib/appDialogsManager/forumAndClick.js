@@ -362,8 +362,15 @@ export const forumAndClickMethods = {
       }
       const isForum = !!elem.querySelector('.is-forum');
       if(isForum && !threadId && !e.shiftKey && !lastMsgId) {
+        const explicitTopicId = getClickedRecentForumTopicId(e.target, elem);
+        const usesForumTabs = Boolean(peer?._ === 'channel' && peer.pFlags?.forum_tabs);
+        if(usesForumTabs) {
+          this.toggleForumTab();
+          void appImManager.setInnerPeer({peerId, threadId: explicitTopicId});
+          return;
+        }
         coordinateForumNavigation({
-          explicitTopicId: getClickedRecentForumTopicId(e.target, elem),
+          explicitTopicId,
           twoPane: !mediaSizes.isLessThanFloatingLeftSidebar,
           getRecentTopics: () => this.getRecentForumTopics(peerId),
           openTopicList: () => this.toggleForumTabByPeerId(peerId, undefined, false),

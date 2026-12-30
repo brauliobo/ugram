@@ -6,6 +6,7 @@ import ChatContextMenu from '@components/chat/contextMenu';
 import ChatInput from '@components/chat/input';
 import ChatSelection from '@components/chat/selection';
 import ChatTopbar from '@components/chat/topbar';
+import ChatTopicsBar from '@components/chat/topicsBar';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import animationIntersector from '@components/animationIntersector';
@@ -32,6 +33,7 @@ function evictIfInactiveWarmChat(chat) {
 export const initMethods = {
   init() {
     this.topbar = new ChatTopbar(this, appSidebarRight, this.managers);
+    this.topicsBar = !this.isPreview ? new ChatTopicsBar(this, this.managers) : undefined;
     this.bubbles = new ChatBubbles(this, this.managers);
     this.input = new ChatInput(this, this.appImManager, this.managers, 'chat-input-main');
     this.contextMenu = new ChatContextMenu(this, this.managers);
@@ -54,7 +56,11 @@ export const initMethods = {
     this.bubbles.attachContainerListeners();
     this.bubblesViewport = document.createElement('div');
     this.bubblesViewport.classList.add('bubbles-viewport', 'disable-hover');
-    this.container.append(this.topbar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
+    if(this.topicsBar) {
+      this.container.append(this.topbar.container, this.topicsBar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
+    } else {
+      this.container.append(this.topbar.container, this.bubbles.container, this.bubblesViewport, this.input.chatInput);
+    }
     this.bubbles.listenerSetter.add(rootScope)('dialog_migrate', ({migrateFrom, migrateTo}) => {
       if(this.peerId === migrateFrom) {
         if(evictIfInactiveWarmChat(this)) {
@@ -286,6 +292,7 @@ export const initMethods = {
     this.destroyPromise?.resolve();
     this.destroySharedMediaTab();
     this.topbar?.destroy();
+    this.topicsBar?.destroy();
     this.bubbles?.destroy();
     this.input?.destroy();
     this.contextMenu?.destroy();
@@ -294,7 +301,8 @@ export const initMethods = {
     this.middlewareHelper?.destroy();
     this.destroyMiddlewareHelper.destroy();
     this.topbar =
-      this.bubbles =
+      this.topicsBar =
+        this.bubbles =
         this.input =
           this.contextMenu =
             this.selection =

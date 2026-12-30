@@ -1,0 +1,181 @@
+@use "../../scss/mixins" as *;
+
+.bar {
+  position: absolute;
+  top: calc(var(--chat-topbar-height, var(--ds-topbar-height)) + var(--ds-space-2));
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  background-color: var(--surface-color);
+  border-bottom: var(--ds-border-divider);
+  padding: var(--ds-space-1) var(--ds-space-2);
+  width: 100%;
+  height: var(--ds-space-10-5);
+  z-index: 3;
+  box-sizing: border-box;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.isLeft {
+    inset-block: calc(var(--chat-topbar-height, var(--ds-topbar-height)) + var(--ds-space-2)) 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: var(--ds-space-24);
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    border-bottom: 0;
+    border-inline-end: var(--ds-border-divider);
+    padding: var(--ds-space-1-5) var(--ds-space-1);
+    gap: var(--ds-space-1);
+  }
+}
+
+.scroll {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .isLeft & {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 0;
+  }
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  flex: 0 0 auto;
+  max-width: var(--ds-size-180);
+  min-height: var(--ds-space-8);
+  padding: var(--ds-space-1) var(--ds-space-2-5);
+  border: 0;
+  border-radius: var(--ds-radius-md-lg);
+  background: transparent;
+  color: var(--secondary-text-color);
+  font-family: inherit;
+  font-size: var(--type-secondary-size);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--type-secondary-leading);
+  cursor: pointer;
+  white-space: nowrap;
+  position: relative;
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover {
+    background-color: var(--ds-hover-surface);
+    color: var(--primary-text-color);
+  }
+
+  &.isActive {
+    background-color: var(--ds-surface-accent-subtle);
+    color: var(--primary-color);
+  }
+
+  .isLeft & {
+    flex-direction: column;
+    justify-content: center;
+    max-width: 100%;
+    width: 100%;
+    min-height: var(--ds-space-13);
+    padding: var(--ds-space-1-5) var(--ds-space-1);
+    gap: var(--ds-space-0-75);
+    text-align: center;
+  }
+}
+
+.tabIcon {
+  @include icon-center();
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+  flex: 0 0 auto;
+  font-size: var(--ds-text-xl-lg);
+
+  .isLeft & {
+    width: var(--ds-space-6);
+    height: var(--ds-space-6);
+    font-size: var(--ds-text-2xl);
+  }
+}
+
+.tabLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+
+  .isLeft & {
+    max-width: 100%;
+    font-size: var(--ds-text-xs);
+    line-height: var(--ds-leading-tight);
+  }
+}
+
+.badge {
+  @include icon-center();
+  flex: 0 0 auto;
+  min-width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
+  padding: 0 var(--ds-space-1);
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--primary-color);
+  color: var(--ds-on-accent);
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-semibold);
+
+  &.isMuted {
+    background-color: var(--ds-surface-hover-strong);
+    color: var(--secondary-text-color);
+  }
+
+  .isLeft & {
+    position: absolute;
+    top: var(--ds-space-1);
+    inset-inline-end: var(--ds-space-1);
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-0-5);
+  flex: 0 0 auto;
+
+  .isLeft & {
+    justify-content: center;
+    padding-top: var(--ds-space-1);
+    border-top: var(--ds-border-divider);
+  }
+}
+
+.actionBtn {
+  @include icon-center();
+  width: var(--ds-space-7-5);
+  height: var(--ds-space-7-5);
+  font-size: var(--ds-text-xl);
+  color: var(--secondary-text-color);
+  border-radius: var(--ds-radius-round);
+
+  &:hover {
+    background-color: var(--ds-hover-surface);
+    color: var(--primary-text-color);
+  }
+}

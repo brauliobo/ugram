@@ -426,6 +426,7 @@ export default class Chat extends EventListenerBase {
     this.cleanup(false);
     const sharedMediaTab = this.sharedMediaTab;
     applyPeerChangeCallback(this.topbar?.finishPeerChange(options));
+    this.topicsBar?.setPeer(this.peerId, this.threadId);
     applyPeerChangeCallback(this.bubbles?.finishPeerChange());
     applyPeerChangeCallback(this.input?.finishPeerChange(options));
     void this.handleBackgrounds()?.then((callback) => {
