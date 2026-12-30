@@ -782,6 +782,9 @@ export const BubblesMediaAndLookupMixin = {
           if(prevBubble) {
               // Keep prevBubble & its Vue shell mounted and intact until processBatch swaps
               // newBubble into the DOM atomically, avoiding blank-frame flicker during async render.
+              if(prevBubble._ugramHistorySummary) {
+                  newBubble._ugramHistorySummary = {...prevBubble._ugramHistorySummary};
+              }
               this.skippedMids.delete(fullMid);
               this.bubblesToReplace.set(newBubble, prevBubble);
           }

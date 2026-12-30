@@ -41,7 +41,7 @@ export function TranslatableMessageTsx(props) {
             loadPromises,
             entities: value.entities
         }));
-        Promise.all(loadPromises).then(() => {
+        const applyWrapped = () => {
             if(!props.middleware() || revision !== requestRevision) return;
             const set = () => {
                 if(!props.middleware() || revision !== requestRevision) return;
@@ -53,7 +53,12 @@ export function TranslatableMessageTsx(props) {
             };
             if(hadText && props.onTranslation) props.onTranslation(set);
             else set();
-        });
+        };
+        if(!loadPromises.length) {
+            applyWrapped();
+        } else {
+            Promise.all(loadPromises).then(applyWrapped);
+        }
     };
     const setOriginalText = (loading = false, revision = requestRevision) => {
         renderText(originalText, loading, revision);

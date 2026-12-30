@@ -318,7 +318,9 @@ function upsertEditedBadge(target, summary, className, context) {
     const editLabel = summary.edits === 1 ? 'Edited (1 edit)' : `Edited (${summary.edits} edits)`;
     badge.title = editLabel;
     badge.setAttribute('aria-label', editLabel);
-    badge.replaceChildren(Icon('edit', 'time-ugram-history-icon'));
+    if(!badge.querySelector(':scope > .time-ugram-history-icon')) {
+        badge.replaceChildren(Icon('edit', 'time-ugram-history-icon'));
+    }
     if(shouldBindHistoryBadgeEvents(target)) {
         attachHistoryHoverHandlers(badge, context, summary, false);
     }
@@ -349,7 +351,9 @@ function upsertDeletedBadge(target, summary, className, context, editedBadge) {
     const deleteLabel = 'Deleted message (kept locally)';
     badge.title = deleteLabel;
     badge.setAttribute('aria-label', deleteLabel);
-    badge.replaceChildren(Icon('delete', 'time-ugram-history-icon'));
+    if(!badge.querySelector(':scope > .time-ugram-history-icon')) {
+        badge.replaceChildren(Icon('delete', 'time-ugram-history-icon'));
+    }
     if(shouldBindHistoryBadgeEvents(target)) {
         attachHistoryHoverHandlers(badge, context, summary, true);
     }
@@ -638,6 +642,18 @@ export function decorateUgramHistoryBadge(options) {
         }
         applyUgramHistoryBadge(bubble, timeSpan, normalized, {managers, message});
     };
+    // Paint any already-known history badge synchronously before async worker reconciliation
+    // so rebuilt timeSpans on edits/re-renders never flash without the edit/delete icon.
+    if(bubble?._ugramHistorySummary?.edits || bubble?._ugramHistorySummary?.deletions) {
+        applyIfRelevant(bubble._ugramHistorySummary);
+    } else if(
+        message?.edit_date &&
+        !message?.pFlags?.edit_hide &&
+        (!historySettings || historySettings.keepEditHistory !== false) &&
+        bubble?.classList?.contains('has-ugram-edit')
+    ) {
+        applyIfRelevant({edits: 1, deletions: 0});
+    }
     if(typeof appUgramManager.getPeerHistorySummaryMap === 'function') {
         const result = getPeerHistorySummaryMapCached(appUgramManager, message.peerId);
         const midKey = String(message.mid);

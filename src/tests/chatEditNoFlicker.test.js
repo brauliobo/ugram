@@ -68,7 +68,10 @@ describe('chat message edit flicker prevention', () => {
     });
     const timeSpan = document.createElement('span');
     timeSpan.className = 'time';
-    timeSpan.textContent = '20:08';
+    const timeInner = document.createElement('div');
+    timeInner.className = 'time-inner';
+    timeInner.textContent = '06:23';
+    timeSpan.append(timeInner);
     messageDiv.append(translatable, timeSpan);
     bubbleContent.append(replyEl, messageDiv);
     contentWrapper.append(bubbleContent);
@@ -101,15 +104,16 @@ describe('chat message edit flicker prevention', () => {
       bubbleGroups: {changeBubbleMessage: vi.fn()}
     };
 
-    return {bubble, replyEl, translatable, bubbles, context};
+    return {bubble, replyEl, translatable, timeSpan, timeInner, bubbles, context};
   }
 
-  it('patches bot progress text edits in place without touching reply DOM or rebuilding the bubble', () => {
+  it('patches bot progress text edits in place without touching reply DOM or replacing timeSpan', () => {
     const initial = {
       _: 'message',
       mid: 42,
       peerId: 100,
       fromId: 100,
+      date: 1700000000,
       message: 'dubbing: separating voice',
       edit_date: 1700000010,
       pFlags: {},
@@ -121,13 +125,15 @@ describe('chat message edit flicker prevention', () => {
       message: 'dubbing: 45%',
       edit_date: 1700000015
     };
-    const {bubble, replyEl, translatable, bubbles} = createMockBubble(initial);
+    const {bubble, replyEl, translatable, timeSpan, timeInner, bubbles} = createMockBubble(initial);
     const patched = tryPatchMessageBubbleInPlace({bubbles, bubble, message: next});
 
     expect(patched).toBe(true);
     expect(translatable.updateMessage).toHaveBeenCalledWith(next);
     expect(translatable.textContent).toBe('dubbing: 45%');
     expect(bubble.querySelector('.reply')).toBe(replyEl);
+    expect(bubble.timeSpan).toBe(timeSpan);
+    expect(timeInner.title).toContain('Edited:');
     expect(bubble._ugramMessage).toBe(next);
     expect(bubbles.bubbleGroups.changeBubbleMessage).toHaveBeenCalledWith(bubble, next);
   });

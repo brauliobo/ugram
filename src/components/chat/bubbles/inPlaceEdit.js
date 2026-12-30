@@ -1,10 +1,13 @@
 import {createInlineReplyMarkup} from '@components/chat/bubbleParts/replyMarkupLayout';
 import {MessageRender} from '@components/chat/messageRender';
 import {decorateUgramHistoryBadge, decorateUgramShadowHide} from '@components/chat/ugramHistory';
+import {getFullDate} from '@helpers/date/getFullDate';
 import deepEqual from '@helpers/object/deepEqual';
+import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
 import I18n from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
+import {useAppConfig} from '@stores/appState';
 
 function isEmojiOnlyMessage(message) {
   const text = message?.message;
@@ -136,11 +139,87 @@ function patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context) 
   bubble.classList.remove('with-reply-markup');
 }
 
-function patchBubbleTimeSpan(bubbles, bubble, message, context) {
+function canReuseBubbleTimeSpan(prevMessage, message) {
+  if(!prevMessage || !message) {
+    return false;
+  }
+  if(prevMessage.date !== message.date) {
+    return false;
+  }
+  const prevEdited = Boolean(prevMessage.edit_date && !prevMessage.pFlags?.edit_hide);
+  const nextEdited = Boolean(message.edit_date && !message.pFlags?.edit_hide);
+  if(prevEdited !== nextEdited) {
+    return false;
+  }
+  if(nextEdited && useAppConfig?.()?.message_primary_edited_date && prevMessage.edit_date !== message.edit_date) {
+    return false;
+  }
+  if(
+    prevMessage.views !== message.views ||
+    prevMessage.forwards !== message.forwards ||
+    prevMessage.post_author !== message.post_author ||
+    prevMessage.via_business_bot_id !== message.via_business_bot_id ||
+    Boolean(prevMessage.pFlags?.pinned) !== Boolean(message.pFlags?.pinned) ||
+    prevMessage.effect !== message.effect ||
+    prevMessage.paid_message_stars !== message.paid_message_stars ||
+    prevMessage.schedule_repeat_period !== message.schedule_repeat_period
+  ) {
+    return false;
+  }
+  if(!deepEqual(prevMessage.fwd_from, message.fwd_from)) {
+    return false;
+  }
+  if(!deepEqual(prevMessage.media?.game_outcome, message.media?.game_outcome)) {
+    return false;
+  }
+  return true;
+}
+
+function buildMessageTimeTitle(message) {
+  const fwdFrom = message.fwd_from;
+  let title = getFullDate(new Date(message.date * 1000));
+  if(message.edit_date && !message.pFlags?.edit_hide) {
+    title += `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}`;
+  }
+  if(fwdFrom) {
+    title += `\nOriginal: ${getFullDate(new Date(fwdFrom.saved_date || fwdFrom.date * 1000))}`;
+  }
+  if(message.views) {
+    title += '\n' + I18n.format('ViewsTooltip', true, [numberThousandSplitter(message.views)]);
+    if(message.forwards) {
+      title += '\n' + I18n.format('SharesTooltip', true, [numberThousandSplitter(message.forwards)]);
+    }
+  }
+  return title;
+}
+
+function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   const prevTimeSpan = bubble.timeSpan;
   if(!prevTimeSpan || !prevTimeSpan.parentElement) {
     return;
   }
+  const haveRTLChar = isRTL(message.message, true);
+  const needsBlock = I18n.getIsRTL() ? !endsWithRTL(message.message) : haveRTLChar;
+
+  if(canReuseBubbleTimeSpan(prevMessage, message)) {
+    prevTimeSpan.classList.toggle('is-block', needsBlock);
+    const inner = prevTimeSpan.querySelector('.time-inner');
+    if(inner) {
+      const nextTitle = buildMessageTimeTitle(message);
+      if(inner.title !== nextTitle) {
+        inner.title = nextTitle;
+      }
+    }
+    decorateUgramHistoryBadge({
+      managers: bubbles.managers,
+      bubble,
+      message,
+      timeSpan: prevTimeSpan,
+      middleware: context.middleware
+    });
+    return;
+  }
+
   const loadPromises = [];
   const nextTimeSpan = MessageRender.setTime({
     chat: bubbles.chat,
@@ -155,8 +234,7 @@ function patchBubbleTimeSpan(bubbles, bubble, message, context) {
   if(prevTimeSpan.classList.contains('is-floating')) {
     nextTimeSpan.classList.add('is-floating');
   }
-  const haveRTLChar = isRTL(message.message, true);
-  if(I18n.getIsRTL() ? !endsWithRTL(message.message) : haveRTLChar) {
+  if(needsBlock) {
     nextTimeSpan.classList.add('is-block');
   }
   decorateUgramHistoryBadge({
@@ -200,7 +278,7 @@ export function tryPatchMessageBubbleInPlace({bubbles, bubble, message}) {
     }
   }
 
-  patchBubbleTimeSpan(bubbles, bubble, message, context);
+  patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context);
   patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context);
   decorateUgramShadowHide(bubble, message);
 
