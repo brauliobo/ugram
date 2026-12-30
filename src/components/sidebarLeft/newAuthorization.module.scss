@@ -25,16 +25,16 @@
 
 .title {
   color: var(--primary-text-color);
-  font-size: var(--type-caption-size);
+  font-size: var(--type-row-title-size);
   font-weight: var(--ds-weight-semibold);
-  line-height: var(--type-caption-leading);
+  line-height: var(--type-row-title-leading);
 }
 
 .subtitle {
   margin-top: var(--ds-space-0-5);
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
 }
 
 .actions {
@@ -55,9 +55,9 @@
   color: var(--primary-color);
   cursor: pointer;
   font-family: inherit;
-  font-size: var(--type-caption-size);
+  font-size: var(--type-secondary-size);
   font-weight: var(--ds-weight-semibold);
-  line-height: var(--type-caption-leading);
+  line-height: var(--type-secondary-leading);
 
   &:disabled {
     cursor: default;

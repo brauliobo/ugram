@@ -92,15 +92,15 @@ template(v-if="authorization")
 
 .new-auth-title {
   color: var(--primary-text-color);
-  font-size: var(--type-caption-size);
+  font-size: var(--type-row-title-size);
   font-weight: var(--ds-weight-semibold);
-  line-height: var(--type-caption-leading);
+  line-height: var(--type-row-title-leading);
 }
 
 .new-auth-subtitle {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
 }
 
 .new-auth-actions {
@@ -110,8 +110,8 @@ template(v-if="authorization")
 .new-auth-action {
   min-height: var(--ds-space-7-5);
   padding: var(--ds-space-1) var(--ds-space-2-5);
-  font-size: var(--type-caption-size);
+  font-size: var(--type-secondary-size);
   font-weight: var(--ds-weight-semibold);
-  line-height: var(--type-caption-leading);
+  line-height: var(--type-secondary-leading);
 }
 </style>

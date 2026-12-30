@@ -40,13 +40,13 @@
 }
 
 .contextTitle {
-  font-size: var(--ds-text-sm);
+  font-size: var(--type-row-title-size);
   font-weight: var(--ds-weight-medium);
   color: var(--primary-text-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: var(--ds-leading-snug);
+  line-height: var(--type-row-title-leading);
 }
 
 .topLineActions {
@@ -73,7 +73,8 @@
   justify-content: space-between;
   gap: var(--ds-space-2);
   padding: var(--ds-space-1-5) var(--ds-space-3);
-  font-size: var(--ds-text-xs);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   color: var(--secondary-text-color);
   border-bottom: var(--ds-border-divider);
   flex: 0 0 auto;
@@ -140,7 +141,8 @@
 .emptyState {
   padding: var(--ds-space-8) var(--ds-space-4);
   text-align: center;
-  font-size: var(--ds-text-sm);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   color: var(--secondary-text-color);
 
   &[hidden] {

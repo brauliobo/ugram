@@ -96,8 +96,8 @@ template(v-if="snapshot.review")
 
 .bot-review-text {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-leading);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
 }
 
 .bot-review-actions {
@@ -108,6 +108,6 @@ template(v-if="snapshot.review")
   min-width: 0;
   flex: 1 1 0;
   height: var(--ds-space-9);
-  font-size: var(--type-caption-size);
+  font-size: var(--type-secondary-size);
 }
 </style>

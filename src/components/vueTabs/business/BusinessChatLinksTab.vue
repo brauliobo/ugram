@@ -324,8 +324,8 @@ Stack.business-chat-links-tab(gap="md" data-testid="business-chat-links-tab")
 }
 
 .business-item-subtitle {
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   color: var(--ds-text-secondary);
   word-break: break-word;
 }

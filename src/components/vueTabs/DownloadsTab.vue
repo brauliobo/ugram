@@ -324,7 +324,8 @@ div.downloads-tab(data-testid="downloads-tab" :dir="isRTL ? 'rtl' : 'ltr'")
 }
 
 .downloads-folder-path {
-  font-size: var(--ds-text-sm);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
   color: var(--ds-text-primary);
   white-space: nowrap;
   overflow: hidden;

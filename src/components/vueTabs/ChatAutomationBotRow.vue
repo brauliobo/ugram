@@ -68,8 +68,8 @@ Row.chat-automation-bot-row(
 
 .chat-automation-bot-subtitle {
   color: var(--secondary-text-color);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

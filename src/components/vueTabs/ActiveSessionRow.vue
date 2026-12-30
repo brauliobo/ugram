@@ -117,8 +117,8 @@ Row.session-row(
 .session-row__subtitle {
   width: 100%;
   color: var(--secondary-text-color);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
