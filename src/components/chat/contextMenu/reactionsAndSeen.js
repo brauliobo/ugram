@@ -105,6 +105,10 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   if(!viewsButton) {
     return;
   }
+  const middleware = ctx.middleware.get();
+  if(!middleware()) {
+    return;
+  }
   if(ctx.peerId.isUser()) {
     viewsButton.element.prepend(Icon('checks', 'btn-menu-item-icon'));
     const loader = document.createElement('div');
@@ -112,7 +116,6 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     viewsButton.textElement.append(loader);
     viewsButton.element.after(document.createElement('hr'));
     const delimiter = viewsButton.element.nextElementSibling;
-    const middleware = ctx.middleware.get();
     ctx.managers.appMessagesManager.getOutboxReadDate(ctx.message.peerId, ctx.message.mid).then((outboxReadDate) => {
       if(!middleware()) {
         return;
@@ -139,9 +142,16 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const reactions = ctx.message.reactions;
   const recentReactions = reactions?.recent_reactions;
   const isViewingReactions = !!recentReactions?.length;
-  const participantsCount = (await ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message)) ?
+  const canViewReadParticipants = await ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message);
+  if(!middleware()) {
+    return;
+  }
+  const participantsCount = canViewReadParticipants ?
     (await ctx.managers.appPeersManager.getPeer(ctx.peerId)).participants_count :
     undefined;
+  if(!middleware()) {
+    return;
+  }
   const reactedLength = reactions ? reactions.results.reduce((acc, r) => acc + r.count, 0) : undefined;
   viewsButton.element.prepend(Icon(isViewingReactions ? 'reactions' : 'checks', 'btn-menu-item-icon'));
   const i18nElem = new I18n.IntlElement({
@@ -166,7 +176,6 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const PADDING_PER_AVATAR = 1.125;
   i18nElem.element.style.visibility = 'hidden';
   i18nElem.element.style.paddingRight = isViewingReactions ? PADDING_PER_AVATAR * Math.min(MAX_AVATARS, recentReactions.length) + 'rem' : '1rem';
-  const middleware = ctx.middleware.get();
   ctx.managers.appMessagesManager.getMessageReactionsListAndReadParticipants(ctx.message).then((result) => {
     if(!middleware()) {
       return;
@@ -265,6 +274,10 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
   if(!emojisButton) {
     return;
   }
+  const middleware = ctx.middleware.get();
+  if(!middleware()) {
+    return;
+  }
   emojisButton.element.classList.add('is-multiline');
   emojisButton.element.parentElement.insertBefore(document.createElement('hr'), emojisButton.element);
   const setPadding = () => {
@@ -276,7 +289,13 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     ctx.getUniqueCustomEmojisFromMessage();
   const inputsPromise = ctx.emojiInputsPromise = deferredPromise();
   await ctx.managers.appEmojiManager.getCachedCustomEmojiDocuments(docIds).then(async(docs) => {
+    if(!middleware()) {
+      return;
+    }
     const renderPacks = async(resolvedDocs) => {
+      if(!middleware()) {
+        return;
+      }
       const s = new Map();
       resolvedDocs.forEach((doc) => {
         if(!doc || s.has(doc.stickerSetInput.id)) {
@@ -288,6 +307,9 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
       inputsPromise.resolve(inputs);
       if(s.size === 1) {
         return ctx.managers.appStickersManager.getStickerSet(inputs[0]).then((set) => {
+          if(!middleware()) {
+            return;
+          }
           const el = i18n(ctx.isTag ? 'Reaction.Tag.From' : (ctx.reactionElement ? 'MessageContainsReactionPack' : 'MessageContainsEmojiPack'), [wrapEmojiText(set.set.title)]);
           replaceContent(emojisButton.textElement, el);
         });

@@ -31,15 +31,20 @@ class ReplyKeyboard extends DropdownHover {
     this.attachButtonListener(this.btnHover, this.listenerSetter);
     this.listenerSetter.add(rootScope)('history_reply_markup', async({peerId}) => {
       if(this.peerId !== peerId) return;
-      if(await this.checkAvailability() && this.isActive()) await this.render();
-      getHeavyAnimationPromise().then(() => this.checkForceReply());
+      if(await this.checkAvailability() && this.peerId === peerId && this.isActive()) await this.render();
+      if(this.peerId !== peerId) return;
+      getHeavyAnimationPromise().then(() => {
+        if(this.peerId === peerId) this.checkForceReply();
+      });
     });
   }
 
   init() {
     this.appendTo.append(this.element);
     this.listenerSetter.add(this)('open', async() => {
+      const peerId = this.peerId;
       await this.render();
+      if(this.peerId !== peerId) return;
       if(IS_TOUCH_SUPPORTED) {
         this.touchListener = this.listenerSetter.add(document.body)('touchstart', this.onBodyTouchStart, {passive: false, capture: true});
         this.listenerSetter.add(this)('close', () => this.listenerSetter.remove(this.touchListener), {once: true});
@@ -49,8 +54,9 @@ class ReplyKeyboard extends DropdownHover {
   }
 
   async checkForceReply() {
+    const peerId = this.peerId;
     const replyMarkup = await this.getReplyMarkup();
-    if(this.ephemeralMode) return;
+    if(this.peerId !== peerId || this.ephemeralMode) return;
     if(replyMarkup._ === 'replyKeyboardForceReply' && !replyMarkup.pFlags.hidden && !replyMarkup.pFlags.used) {
       replyMarkup.pFlags.used = true;
       this.chatInput.initMessageReply({replyToMsgId: replyMarkup.mid});
@@ -62,19 +68,22 @@ class ReplyKeyboard extends DropdownHover {
   }
 
   async render(replyMarkup) {
+    const peerId = this.peerId;
     if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
+    if(this.peerId !== peerId) return;
     if(deepEqual(this.lastRenderedReplyMarkup, replyMarkup)) return;
     this.lastRenderedReplyMarkup = replyMarkup;
     this.scrollable.replaceChildren();
     this.middlewareHelper.clean();
     if(!replyMarkup.rows?.length) return;
+    const middleware = this.middlewareHelper.get();
     const rows = replyMarkup.rows.map((row) => ReplyMarkupLayout.Row({
       class: `${ReplyKeyboard.BASE_CLASS}-row`,
       children: row.buttons.map((button) => wrapKeyboardButton({
         button,
         chat: this.chatInput.chat,
         replyMarkup,
-        wrapOptions: {textColor: 'primary-color'},
+        wrapOptions: {middleware, textColor: 'primary-color'},
         onClick: () => this.toggle(false),
         className: classNames(`${ReplyKeyboard.BASE_CLASS}-button`, 'btn')
       }))
@@ -83,7 +92,9 @@ class ReplyKeyboard extends DropdownHover {
   }
 
   async checkAvailability(replyMarkup) {
+    const peerId = this.peerId;
     if(replyMarkup === undefined) replyMarkup = await this.getReplyMarkup();
+    if(this.peerId !== peerId) return false;
     const hide = this.ephemeralMode || replyMarkup._ === 'replyKeyboardHide' || !replyMarkup.rows?.length;
     this.btnHover.classList.toggle('hide', hide);
     if(hide) this.toggle(false);

@@ -11,8 +11,10 @@ var BAR_HEIGHTS;
 const GAP = 2;
 const WIDTH = 3;
 const BASE_CLASS = 'pinned-message-border';
+let nextInstanceId = 0;
 export default class PinnedMessageBorder {
     constructor() {
+        this.instanceId = ++nextInstanceId;
         this.drawRect = (x, y, width, height, radius) => {
             return `M${x},${y + radius}a${radius},${radius},0,0,1,${width},0v${height - 2 * radius}a${radius},${radius},0,0,1,${-width},0Z`;
         };
@@ -117,25 +119,30 @@ export default class PinnedMessageBorder {
         };
     }
     render(count, index) {
-        if (!this.border) {
+        if(this.border && this.count === count && this.index === index) {
+            return this.border;
+        }
+        if(!this.border) {
             this.border = document.createElement('div');
             this.border.classList.add(BASE_CLASS);
             this.wrapper = document.createElement('div');
             this.border.append(this.wrapper);
         }
-        if (count === 1) {
-            if (this.count !== count) {
+        if(count === 1) {
+            if(this.count !== count) {
                 this.wrapper.className = BASE_CLASS + '-wrapper-1';
                 this.border.classList.remove(BASE_CLASS + '-mask');
                 this.wrapper.replaceChildren();
                 this.wrapper.style.cssText = '';
             }
+            this.count = count;
+            this.index = index;
             return this.border;
         }
         const barHeight = this.getBarHeight(count, index);
         const markHeight = this.getMarkHeight(count, index);
         const trackHeight = this.getTrackHeight(count, barHeight);
-        const clipPathId = `clipPath_${count}`;
+        const clipPathId = `clipPath_${this.instanceId}_${count}`;
         const clipPath = this.getClipPath(clipPathId, barHeight, count);
         const markTranslateY = this.getMarkTranslateY(index, barHeight, count);
         const trackTranslateY = this.getTrackTranslateY(index, count, barHeight, trackHeight);

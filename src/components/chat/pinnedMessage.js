@@ -55,6 +55,9 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     let wasPinnedIndex = 0;
     let wasPinnedMediaIndex = 0;
     let customButtonMiddleware;
+    let currentActionButtonKey;
+    let renderSeq = 0;
+    let destroyed = false;
     // Listeners — top-level for the lifetime of this plate, plus a transient
     // one for the wait-for-bottom-scroll flow.
     const listenerSetter = new ListenerSetter();
@@ -177,7 +180,6 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             return;
         if(userHidden) {
             userHidden = false;
-            plateSetHidden(false);
         }
         const anchorMid = pinnedMid;
         if(loading) {
@@ -261,7 +263,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 (!loadedTop && (count - 1 - currentIndex) <= LOAD_OFFSET)));
     }
     async function getCurrentIndex(mid, correctAfter = true) {
-        if(loading)
+        if(destroyed || loading)
             return;
         loading = true;
         try {
@@ -284,7 +286,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             ];
             if(!pinnedMaxMid) {
                 const promise = managers.appMessagesManager.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
-                    if(!p.maxId)
+                    if(destroyed || !p.maxId)
                         return;
                     pinnedMaxMid = p.maxId;
                     if(!gotRest && correctAfter) {
@@ -298,6 +300,8 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 promises.push(promise);
             }
             const result = (await Promise.all(promises))[0];
+            if(destroyed)
+                return;
             const history = result.history;
             let backLimited = history.findIndex((_mid) => _mid <= mid);
             if(backLimited === -1) {
@@ -322,7 +326,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             // `pinnedMid` against the fresh window here so the sync first
             // `_setPinnedMessage` already paints with the right pin.
             const reconciledMid = mids[pinnedIndex - offsetIndex];
-            if(oldCount !== count || (reconciledMid && oldPinnedMid !== reconciledMid)) {
+            if(oldCount !== count || (reconciledMid && oldPinnedMid !== reconciledMid) || (count && plate.hidden() && !userHidden && !prepared)) {
                 if(reconciledMid)
                     pinnedMid = reconciledMid;
                 setPinnedMessageDebounced();
@@ -333,6 +337,9 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
         }
         loading = false;
         getCurrentIndexPromise = undefined;
+        if(destroyed) {
+            return;
+        }
         if(hasPendingPinnedRefresh) {
             const nextAnchor = pendingPinnedRefreshAnchor;
             hasPendingPinnedRefresh = false;
@@ -399,17 +406,22 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
         });
     }
     async function _setPinnedMessage(skipReveal = false) {
+        const seq = ++renderSeq;
+        if(destroyed) {
+            return;
+        }
         if(count) {
-            const message = chat.getMessage(pinnedMid);
-            const isLast = pinnedIndex === 0;
-            animatedCounter.container.classList.toggle('is-last', isLast);
-            if(!isLast) {
-                animatedCounter.setCount(count - pinnedIndex);
+            const currentMid = pinnedMid;
+            const currentIndex = pinnedIndex;
+            const currentCount = count;
+            const message = chat.getMessage(currentMid);
+            if(!message) {
+                return;
             }
-            const fromTop = pinnedIndex > wasPinnedIndex;
-            debug && log('setPinnedMessage: fromTop', fromTop, pinnedIndex, wasPinnedIndex);
-            const writeTo = animatedSubtitle.getRow(pinnedIndex);
-            const writeMediaTo = animatedMedia.getRow(pinnedIndex);
+            const fromTop = currentIndex > wasPinnedIndex;
+            debug && log('setPinnedMessage: fromTop', fromTop, currentIndex, wasPinnedIndex);
+            const writeTo = animatedSubtitle.getRow(currentIndex);
+            const writeMediaTo = animatedMedia.getRow(currentIndex);
             writeMediaTo.classList.add('pinned-message-media');
             const loadPromises = [];
             const isMediaSet = await wrapReplyDivAndCaption({
@@ -422,9 +434,20 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 isSensitive: chat.isSensitive || isMessageSensitive(message),
                 textColor: 'primary-text-color',
                 canTranslate: translatesMessage(chat.type, message),
-                middleware: animatedSubtitle.getRow(pinnedIndex).middlewareHelper.get()
+                middleware: writeTo.middlewareHelper.get()
             });
+            if(destroyed || seq !== renderSeq) {
+                return;
+            }
             await Promise.all(loadPromises);
+            if(destroyed || seq !== renderSeq) {
+                return;
+            }
+            const isLast = currentIndex === 0;
+            animatedCounter.container.classList.toggle('is-last', isLast);
+            if(!isLast) {
+                animatedCounter.setCount(currentCount - currentIndex);
+            }
             isMedia = isMediaSet;
             updatePlateClasses();
             // Flip the plate visible only after content (text + media) is in
@@ -433,16 +456,16 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             if(!skipReveal) {
                 plateSetHidden(false);
             }
-            animatedSubtitle.animate(pinnedIndex, wasPinnedIndex);
+            animatedSubtitle.animate(currentIndex, wasPinnedIndex);
             if(isMediaSet) {
-                animatedMedia.animate(pinnedIndex, wasPinnedMediaIndex);
-                wasPinnedMediaIndex = pinnedIndex;
+                animatedMedia.animate(currentIndex, wasPinnedMediaIndex);
+                wasPinnedMediaIndex = currentIndex;
             }
             else {
                 animatedMedia.clearRows();
             }
-            pinnedMessageBorder.render(count, count - pinnedIndex - 1);
-            wasPinnedIndex = pinnedIndex;
+            pinnedMessageBorder.render(currentCount, currentCount - currentIndex - 1);
+            wasPinnedIndex = currentIndex;
             plate.container.dataset.mid = '' + message.mid;
             updateActionButton(message);
         }
@@ -466,17 +489,31 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     }
     function updateActionButton(message) {
         const oldBtn = actionContainer.querySelector('.pinned-container-action-button:not(.is-leaving)');
-        const oldMiddleware = customButtonMiddleware;
-        customButtonMiddleware = undefined;
-        let newBtn;
-        let buttonText;
         // Join-call button: when the pinned message is a `telegram_call` web-page
         // preview, reuse the exact onclick the bubble web-page renderer attaches
         // (wrapUrl → internal-link dispatch), gated to that single type so no other
         // preview type produces an action here. Labelled `PinnedJoinCall`.
-        const media = message === null || message === void 0 ? void 0 : message.media;
-        const webPage = (media === null || media === void 0 ? void 0 : media._) === 'messageMediaWebPage' ? media.webpage : undefined;
+        const media = message?.media;
+        const webPage = media?._ === 'messageMediaWebPage' ? media.webpage : undefined;
         const onCallClick = webPage && getWebPageActionOnClick(webPage, ['telegram_call']);
+        const button = onCallClick ? undefined : getSingleInlineButton(message);
+        let nextButtonKey;
+        if(onCallClick) {
+            nextButtonKey = `${message.mid}:call:${webPage.url || webPage.id || ''}:${I18n.format('PinnedJoinCall', true)}`;
+        } else if(button) {
+            nextButtonKey = `${message.mid}:inline:${button._ || ''}:${button.text}`;
+        }
+        if(nextButtonKey && oldBtn && currentActionButtonKey === nextButtonKey) {
+            return;
+        }
+        if(!nextButtonKey && !oldBtn) {
+            currentActionButtonKey = undefined;
+            return;
+        }
+        const oldMiddleware = customButtonMiddleware;
+        customButtonMiddleware = undefined;
+        let newBtn;
+        let buttonText;
         if(onCallClick) {
             buttonText = I18n.format('PinnedJoinCall', true);
             newBtn = createCustomActionButton({
@@ -484,34 +521,32 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 onClick: onCallClick
             });
         }
-        else {
-            const button = getSingleInlineButton(message);
-            if(button) {
-                const middleware = getMiddleware();
-                const handler = getKeyboardButtonHandler({
-                    button,
-                    chat,
-                    message,
-                    wrapOptions: {
-                        middleware: middleware.get(),
-                        textColor: 'white'
-                    }
+        else if(button) {
+            const middleware = getMiddleware();
+            const handler = getKeyboardButtonHandler({
+                button,
+                chat,
+                message,
+                wrapOptions: {
+                    middleware: middleware.get(),
+                    textColor: 'white'
+                }
+            });
+            if(handler) {
+                buttonText = button.text;
+                newBtn = createCustomActionButton({
+                    text: handler.text,
+                    onClick: handler.onClick,
+                    as: handler.as
                 });
-                if(handler) {
-                    buttonText = button.text;
-                    newBtn = createCustomActionButton({
-                        text: handler.text,
-                        onClick: handler.onClick,
-                        as: handler.as
-                    });
-                    handler.refCallbacks.forEach((cb) => cb(newBtn));
-                    customButtonMiddleware = middleware;
-                }
-                else {
-                    middleware.destroy();
-                }
+                handler.refCallbacks.forEach((cb) => cb(newBtn));
+                customButtonMiddleware = middleware;
+            }
+            else {
+                middleware.destroy();
             }
         }
+        currentActionButtonKey = newBtn ? nextButtonKey : undefined;
         if(newBtn) {
             actionContainer.append(newBtn);
             // Measure the actual button width: text + horizontal padding (1rem each side = 32px),
@@ -530,7 +565,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             oldBtn.classList.add('is-leaving');
             setTimeout(() => {
                 oldBtn.remove();
-                oldMiddleware === null || oldMiddleware === void 0 ? void 0 : oldMiddleware.destroy();
+                oldMiddleware?.destroy();
             }, 200);
         }
     }
@@ -586,27 +621,33 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             return pinnedMid ? {mid: pinnedMid, index: pinnedIndex, count} : undefined;
         },
         prepareInitial: async({mid, index, count: hintCount}) => {
-            if(userHidden || !mid || pinnedMid === mid)
+            if(destroyed || userHidden || !mid || pinnedMid === mid)
                 return;
             if(!chat.getMessage(mid))
                 return;
             pinnedMid = mid;
             pinnedIndex = index !== null && index !== void 0 ? index : 0;
             count = Math.max(hintCount !== null && hintCount !== void 0 ? hintCount : 1, pinnedIndex + 1);
+            const expectedSeq = renderSeq + 1;
             await _setPinnedMessage(true);
+            if(destroyed || expectedSeq !== renderSeq)
+                return;
             prepared = true;
         },
         revealPrepared: () => {
-            if(!prepared)
+            if(destroyed || !prepared)
                 return;
             prepared = false;
             plateSetHidden(false);
         },
         destroy: () => {
+            destroyed = true;
+            ++renderSeq;
+            currentActionButtonKey = undefined;
             animatedMedia.destroy();
             animatedSubtitle.destroy();
             animatedCounter.destroy();
-            customButtonMiddleware === null || customButtonMiddleware === void 0 ? void 0 : customButtonMiddleware.destroy();
+            customButtonMiddleware?.destroy();
             customButtonMiddleware = undefined;
             listenerSetter.removeAll();
             unsetScrollDownListener(false);

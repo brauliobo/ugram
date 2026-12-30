@@ -541,7 +541,10 @@ class AppMediaViewerBase extends EventListenerBase {
       appNavigationController.removeItem(this.navigationItem);
     }
     this.lazyLoadQueue.clear();
+    this.author.pendingAvatarMiddlewareHelper?.destroy();
+    this.author.pendingAvatarMiddlewareHelper = undefined;
     this.author.avatarMiddlewareHelper?.destroy();
+    this.author.avatarMiddlewareHelper = undefined;
     const promise = this.setMoverToTarget(this.target?.element, true).then(({onAnimationEnd}) => onAnimationEnd);
     this.listLoader.reset();
     this.listLoader.cleanup && this.listLoader.cleanup();
@@ -661,6 +664,11 @@ class AppMediaViewerBase extends EventListenerBase {
   }
 
   setAuthorInfo(fromId, timestamp) {
+    replaceContent(this.author.date, this.live ? i18n('Rtmp.MediaViewer.Streaming') : formatFullSentTime(timestamp));
+    if(this.author.fromId === fromId && (this.author.avatarEl || this.author.pendingAvatarMiddlewareHelper)) {
+      return Promise.resolve();
+    }
+    this.author.fromId = fromId;
     const isPeerId = fromId.isPeerId();
     let wrapTitlePromise;
     if(isPeerId) {
@@ -675,30 +683,52 @@ class AppMediaViewerBase extends EventListenerBase {
       title.append(wrapEmojiText(fromId));
       title.classList.add('peer-title');
     }
-    const oldAvatar = this.author.avatarEl;
-    const oldAvatarMiddlewareHelper = this.author.avatarMiddlewareHelper;
-    const newAvatar = this.author.avatarEl = avatarNew({
-      middleware: (this.author.avatarMiddlewareHelper = this.middlewareHelper.get().create()).get(),
+    const nextAvatarMiddlewareHelper = this.middlewareHelper.get().create();
+    const newAvatar = avatarNew({
+      middleware: nextAvatarMiddlewareHelper.get(),
       size: 44,
       peerId: fromId || NULL_PEER_ID,
       peerTitle: isPeerId ? undefined : '' + fromId
     });
     newAvatar.node.classList.add(MEDIA_VIEWER_CLASSNAME + '-userpic');
-    replaceContent(this.author.date, this.live ? i18n('Rtmp.MediaViewer.Streaming') : formatFullSentTime(timestamp));
-    if(oldAvatar?.node && oldAvatar.node.parentElement) {
-      oldAvatar.node.replaceWith(newAvatar.node);
-    } else {
-      this.author.container.prepend(newAvatar.node);
-    }
-    if(oldAvatar) {
-      oldAvatar.node.remove();
-      oldAvatarMiddlewareHelper.destroy();
-    }
-    void Promise.resolve(newAvatar.readyThumbPromise).catch(() => {});
-    return Promise.resolve(wrapTitlePromise).then((title) => {
-      if(this.author.avatarEl === newAvatar) {
-        replaceContent(this.author.nameEl, title);
+    const requestSeq = (this.author.requestSeq || 0) + 1;
+    this.author.requestSeq = requestSeq;
+    const previousPendingMiddlewareHelper = this.author.pendingAvatarMiddlewareHelper;
+    this.author.pendingAvatarMiddlewareHelper = nextAvatarMiddlewareHelper;
+    previousPendingMiddlewareHelper?.destroy();
+
+    const avatarReadyPromise = Promise.resolve(newAvatar.readyThumbPromise).catch(() => {});
+    return Promise.all([
+      Promise.resolve(wrapTitlePromise),
+      avatarReadyPromise
+    ]).then(([title]) => {
+      if(this.closing || this.author.requestSeq !== requestSeq) {
+        nextAvatarMiddlewareHelper.destroy();
+        return;
       }
+      if(this.author.pendingAvatarMiddlewareHelper === nextAvatarMiddlewareHelper) {
+        this.author.pendingAvatarMiddlewareHelper = undefined;
+      }
+      const oldAvatar = this.author.avatarEl;
+      const oldAvatarMiddlewareHelper = this.author.avatarMiddlewareHelper;
+      this.author.avatarEl = newAvatar;
+      this.author.avatarMiddlewareHelper = nextAvatarMiddlewareHelper;
+      if(oldAvatar?.node && oldAvatar.node.parentElement) {
+        oldAvatar.node.replaceWith(newAvatar.node);
+      } else {
+        this.author.container.prepend(newAvatar.node);
+      }
+      replaceContent(this.author.nameEl, title);
+      if(oldAvatar && oldAvatar !== newAvatar) {
+        oldAvatar.node.remove();
+        oldAvatarMiddlewareHelper?.destroy();
+      }
+    }, (err) => {
+      if(this.author.pendingAvatarMiddlewareHelper === nextAvatarMiddlewareHelper) {
+        this.author.pendingAvatarMiddlewareHelper = undefined;
+      }
+      nextAvatarMiddlewareHelper.destroy();
+      throw err;
     });
   }
 

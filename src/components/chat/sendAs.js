@@ -76,6 +76,7 @@ export default class ChatSendAs {
             },
             onOpen: (e, btnMenu) => {
                 sendAsButtons[0].element.classList.add('btn-menu-item-header');
+                this.headerElement = sendAsButtons[0].element;
                 this.btnMenu = btnMenu;
                 this.btnMenu.classList.add('scrollable', 'scrollable-y', 'new-message-send-as-menu');
                 this.btnMenu.append(...this.buttons.map((button) => button.element));
@@ -90,53 +91,53 @@ export default class ChatSendAs {
         this.container.append(this.closeBtn);
     }
     async updateButtons(peers) {
-        var _a;
+        const middleware = this.middlewareHelper.get();
         const promises = peers.map(async(sendAsPeer, idx) => {
             const textElement = document.createElement('div');
-            const { peerId: sendAsPeerId, needPremium } = sendAsPeer;
+            const {peerId: sendAsPeerId, needPremium} = sendAsPeer;
             const subtitle = document.createElement('div');
             subtitle.classList.add('btn-menu-item-subtitle');
-            if (sendAsPeerId.isUser()) {
+            if(sendAsPeerId.isUser()) {
                 subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
             }
-            else if (sendAsPeerId === this.peerId && apiManagerProxy.getPeer(this.peerId).pFlags.megagroup) {
+            else if(sendAsPeerId === this.peerId && apiManagerProxy.getPeer(this.peerId).pFlags.megagroup) {
                 subtitle.append(i18n('VoiceChat.DiscussionGroup'));
             }
             else {
                 subtitle.append(await getChatMembersString(sendAsPeerId.toChatId()));
             }
             const title = document.createElement('div');
-            title.append(new PeerTitle({ peerId: sendAsPeerId }).element);
-            if (needPremium) {
+            title.append(new PeerTitle({peerId: sendAsPeerId}).element);
+            if(needPremium) {
                 title.append(Icon('premium_lock', 'new-message-send-as-lock'));
             }
             textElement.append(title, subtitle);
             return {
                 onClick: idx ? async() => {
-                    if (sendAsPeer.needPremium && !rootScope.premium) {
+                    if(sendAsPeer.needPremium && !rootScope.premium) {
                         PopupPremium.show();
                         return;
                     }
                     const currentPeerId = this.peerId;
                     this.changeSendAsPeerId(sendAsPeerId);
-                    const middleware = this.middlewareHelper.get();
+                    const clickMiddleware = this.middlewareHelper.get();
                     const executeButtonsUpdate = () => {
-                        if (this.sendAsPeerId !== sendAsPeerId || !middleware())
+                        if(this.sendAsPeerId !== sendAsPeerId || !clickMiddleware())
                             return;
-                        const peers = this.sendAsPeers.slice();
-                        const idx = peers.findIndex((peer) => peer.peerId === sendAsPeerId);
-                        if (idx !== -1)
-                            peers.splice(idx, 1);
-                        peers.unshift(sendAsPeer);
-                        this.updateButtons(peers);
+                        const nextPeers = this.sendAsPeers.slice();
+                        const nextIdx = nextPeers.findIndex((peer) => peer.peerId === sendAsPeerId);
+                        if(nextIdx !== -1)
+                            nextPeers.splice(nextIdx, 1);
+                        nextPeers.unshift(sendAsPeer);
+                        this.updateButtons(nextPeers);
                     };
-                    if (liteMode.isAvailable('animations')) {
+                    if(liteMode.isAvailable('animations')) {
                         setTimeout(executeButtonsUpdate, 250);
                     }
                     else {
                         executeButtonsUpdate();
                     }
-                    if (!this.forPaidReaction) {
+                    if(!this.forPaidReaction) {
                         this.managers.appMessagesManager.saveDefaultSendAs(currentPeerId, sendAsPeerId);
                     }
                 } : undefined,
@@ -144,44 +145,68 @@ export default class ChatSendAs {
             };
         });
         const buttons = await Promise.all(promises);
-        const btnMenu = ButtonMenuSync({ buttons } /* , this.listenerSetter */);
+        if(!middleware()) {
+            return;
+        }
+        const previousButtons = this.buttons;
+        const previousButtonsMiddleware = this.buttonsMiddlewareHelper;
+        const buttonsMiddleware = this.buttonsMiddlewareHelper = middleware.create();
+        ButtonMenuSync({buttons} /* , this.listenerSetter */);
         buttons.forEach((button, idx) => {
-            const { peerId } = peers[idx];
+            const {peerId} = peers[idx];
             const avatar = avatarNew({
-                middleware: this.middlewareHelper.get(),
+                middleware: buttonsMiddleware.get(),
                 size: 26,
                 peerId
             });
             avatar.node.classList.add('btn-menu-item-icon', 'btn-menu-item-avatar');
-            if (!idx) {
+            if(!idx) {
                 avatar.node.classList.add('active');
             }
             button.element.prepend(avatar.node);
         });
         this.buttons = buttons;
         // if already opened
-        (_a = this.btnMenu) === null || _a === void 0 ? void 0 : _a.append(...this.buttons.map((button) => button.element));
+        if(this.btnMenu) {
+            if(this.headerElement && this.headerElement.parentElement === this.btnMenu) {
+                this.btnMenu.replaceChildren(this.headerElement, ...this.buttons.map((button) => button.element));
+            } else {
+                previousButtons.forEach((button) => button.element.remove());
+                this.btnMenu.append(...this.buttons.map((button) => button.element));
+            }
+        }
+        previousButtonsMiddleware?.destroy();
     }
     async updateAvatar(sendAsPeerId, skipAnimation) {
         const previousAvatar = this.avatar;
-        if (previousAvatar) {
-            if (previousAvatar.node.dataset.peerId.toPeerId() === sendAsPeerId) {
+        if(previousAvatar) {
+            if(previousAvatar.node.dataset.peerId.toPeerId() === sendAsPeerId) {
                 return;
             }
         }
-        if (!previousAvatar) {
+        if(!this.mountedAvatar) {
             skipAnimation = true;
         }
         const useRafs = skipAnimation ? 0 : 2;
         const duration = skipAnimation ? 0 : SEND_AS_ANIMATION_DURATION;
+        const middleware = this.middlewareHelper.get();
+        const avatarMiddlewareHelper = middleware.create();
         const avatar = this.avatar = avatarNew({
-            middleware: this.middlewareHelper.get(),
+            middleware: avatarMiddlewareHelper.get(),
             size: 40,
             isDialog: false,
             peerId: sendAsPeerId
         });
         avatar.node.classList.add('new-message-send-as-avatar');
         await avatar.readyThumbPromise;
+        if(!middleware() || this.avatar !== avatar) {
+            avatarMiddlewareHelper.destroy();
+            return;
+        }
+        const outgoingAvatar = this.mountedAvatar;
+        const outgoingAvatarMiddleware = this.mountedAvatarMiddlewareHelper;
+        this.mountedAvatar = avatar;
+        this.mountedAvatarMiddlewareHelper = avatarMiddlewareHelper;
         SetTransition({
             element: avatar.node,
             className: 'is-visible',
@@ -189,14 +214,15 @@ export default class ChatSendAs {
             duration,
             useRafs
         });
-        if (previousAvatar) {
+        if(outgoingAvatar && outgoingAvatar !== avatar) {
             SetTransition({
-                element: previousAvatar.node,
+                element: outgoingAvatar.node,
                 className: 'is-visible',
                 forwards: false,
                 duration,
                 onTransitionEnd: () => {
-                    previousAvatar.node.remove();
+                    outgoingAvatar.node.remove();
+                    outgoingAvatarMiddleware?.destroy();
                 },
                 useRafs
             });
@@ -219,9 +245,14 @@ export default class ChatSendAs {
     async updateManual(skipAnimation) {
         const peerId = this.peerId;
         const peer = getPeer(peerId);
-        if (this.updatingPromise || !isChannelPeer(peer) || isMonoforumPeer(peer)) {
+        if(!isChannelPeer(peer) || isMonoforumPeer(peer)) {
             return;
         }
+        if(this.updatingPromise) {
+            this.pendingUpdate = true;
+            return;
+        }
+        this.pendingUpdate = false;
         const middleware = this.middlewareHelper.get(() => {
             return !this.updatingPromise || this.updatingPromise === updatingPromise;
         });
@@ -287,11 +318,17 @@ export default class ChatSendAs {
             return callback;
         });
         updatingPromise.finally(() => {
-            if (this.updatingPromise === updatingPromise) {
+            if(this.updatingPromise === updatingPromise) {
                 this.updatingPromise = undefined;
+                if(this.pendingUpdate) {
+                    this.pendingUpdate = false;
+                    if(this.peerId === peerId) {
+                        void this.update();
+                    }
+                }
             }
         });
-        if (!auto) {
+        if(!auto) {
             return updatingPromise;
         }
     }
@@ -303,7 +340,9 @@ export default class ChatSendAs {
           this.avatar.remove();
           this.avatar = undefined;
         } */
+        this.pendingUpdate = false;
         this.middlewareHelper.clean();
+        this.buttonsMiddlewareHelper = undefined;
         this.updatingPromise = undefined;
         this.peerId = peerId;
     }

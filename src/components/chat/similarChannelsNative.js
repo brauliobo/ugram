@@ -147,14 +147,15 @@ export function SimilarPeer(props) {
     }
     element.append(badge);
   }
-  const title = props.isLast ? i18n('MoreSimilar') : new PeerTitle().element;
-  title.classList.add('similar-channels-channel-name');
-  element.append(title);
   const promises = [avatar.refresh()];
-  if(!props.isLast) {
+  if(props.isLast) {
+    const title = i18n('MoreSimilar');
+    title.classList.add('similar-channels-channel-name');
+    element.append(title);
+  } else {
     const peerTitle = new PeerTitle();
-    title.replaceWith(peerTitle.element);
     peerTitle.element.classList.add('similar-channels-channel-name');
+    element.append(peerTitle.element);
     promises.push(peerTitle.update({peerId: props.peerId}));
   }
   props.promises?.push(...promises);
@@ -221,9 +222,6 @@ export function createSimilarChannels(options) {
 
   const render = async() => {
     const currentGeneration = ++generation;
-    detachListClick?.();
-    childDisposers.splice(0).forEach((dispose) => dispose());
-    list.replaceChildren();
     const hidden = apiManagerProxy.isPremiumFeaturesHidden();
     const recommendations = readSwrThenFetch(channelRecommendationsStore, chatId);
     const appConfig = apiManagerProxy.getAppConfig();
@@ -241,26 +239,35 @@ export function createSimilarChannels(options) {
     if(currentGeneration !== generation || !middleware())
       return;
     if(!messagesChats.chats.length) {
+      detachListClick?.();
+      detachListClick = undefined;
+      list.replaceChildren();
+      childDisposers.splice(0).forEach((dispose) => dispose());
       options.onEmpty?.();
       return;
     }
     const count = messagesChats.count ?? messagesChats.chats.length;
     const hasMore = count > defaultLimit && !isPremiumFeaturesHidden;
     const rendered = new Map();
-    const peers = await Promise.all(messagesChats.chats.slice(0, defaultLimit).map(async(chat, index) => {
+    const nextDisposers = [];
+    const nextPeers = await Promise.all(messagesChats.chats.slice(0, defaultLimit).map(async(chat, index) => {
       const isLast = hasMore && index === defaultLimit - 1;
       const peer = await createPeer({chat, count, defaultLimit, isLast, middleware, premium: rootScope.premium});
       if(currentGeneration !== generation || !middleware()) {
         peer.destroy();
         return;
       }
-      childDisposers.push(peer.destroy);
+      nextDisposers.push(peer.destroy);
       rendered.set(peer.element, isLast ? undefined : chat);
       return peer.element;
     }));
-    if(currentGeneration !== generation || !middleware())
+    if(currentGeneration !== generation || !middleware()) {
+      nextDisposers.forEach((dispose) => dispose());
       return;
-    list.append(...peers);
+    }
+    const previousDisposers = childDisposers.splice(0, childDisposers.length, ...nextDisposers);
+    detachListClick?.();
+    list.replaceChildren(...nextPeers);
     detachListClick = attachClickEvent(list, async(event) => {
       const target = findUpClassName(event.target, 'similar-channels-channel');
       if(!target)
@@ -273,6 +280,7 @@ export function createSimilarChannels(options) {
       }
       await openMoreChannels({messagesChats, premium: rootScope.premium, premiumLimit, target});
     });
+    previousDisposers.forEach((dispose) => dispose());
     options.onReady?.();
   };
   const onPremiumToggle = () => void render();

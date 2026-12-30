@@ -1,7 +1,5 @@
 import InputSearch from '@components/inputSearch';
 import ButtonIcon from '@components/buttonIcon';
-import ButtonCorner from '@components/buttonCorner';
-import classNames from '@helpers/string/classNames';
 import showDatePickerPopup from '@components/popups/datePicker';
 import rootScope from '@lib/rootScope';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -19,9 +17,7 @@ import appNavigationController from '@components/appNavigationController';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import cancelEvent from '@helpers/dom/cancelEvent';
-import I18n, {i18n} from '@lib/langPack';
-import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import stringMiddleOverflow from '@helpers/string/stringMiddleOverflow';
+import {i18n} from '@lib/langPack';
 import {getMiddleware} from '@helpers/middleware';
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
 import {NULL_PEER_ID} from '@appManagers/constants';
@@ -39,13 +35,6 @@ function createTypeButton(type, state, onChange) {
   button.textContent = i18n(`Search.Types.${type === 'this' ? 'ThisChat' : type === 'my' ? 'MyMessages' : 'PublicPosts'}`).textContent;
   button.addEventListener('click', () => onChange(state.searchType === type ? undefined : type));
   return button;
-}
-
-function createEmptyResult(text) {
-  const element = document.createElement('div');
-  element.className = 'topbar-search-left-results-empty';
-  element.append(text);
-  return element;
 }
 
 async function renderHistoryResult({peerId, threadId, fromSavedDialog, messages, query, searchType, middleware}) {
@@ -79,7 +68,8 @@ function createSearchController(props, inputSearch, results) {
   let nextRate;
   let offset = 0;
   let mode = 'messages';
-  let middlewareHelper;
+  let activeMiddlewareHelper;
+  let pendingMiddlewareHelper;
   const state = {
     query: '',
     count: undefined,
@@ -92,9 +82,19 @@ function createSearchController(props, inputSearch, results) {
     filteringSender: !!props.filterPeerId?.()
   };
 
-  const destroyRequest = () => {
-    middlewareHelper?.destroy();
-    middlewareHelper = undefined;
+  const destroyPendingRequest = () => {
+    pendingMiddlewareHelper?.destroy();
+    pendingMiddlewareHelper = undefined;
+  };
+
+  const destroyActiveRequest = () => {
+    activeMiddlewareHelper?.destroy();
+    activeMiddlewareHelper = undefined;
+  };
+
+  const destroyRequests = () => {
+    destroyPendingRequest();
+    destroyActiveRequest();
   };
 
   const updateContext = () => {
@@ -110,11 +110,11 @@ function createSearchController(props, inputSearch, results) {
     });
   };
 
-  const appendResult = (element, value, index) => {
+  const prepareResult = (element, value, index, resultMode) => {
     element.classList.add('topbar-search-result');
     element.dataset.searchIndex = String(index);
     element.addEventListener('click', () => {
-      if(mode === 'senders') {
+      if(resultMode === 'senders') {
         state.filterPeerId = value.peerId;
         state.filteringSender = true;
         state.setQuery('');
@@ -132,28 +132,34 @@ function createSearchController(props, inputSearch, results) {
         highlight: state.query.trim() ? {type: 'search', query: state.query.trim()} : undefined
       });
     });
-    results.append(element);
+    return element;
   };
 
-  const renderEmpty = () => {
-    const hashtag = state.query.startsWith('#') ? state.query.slice(1) : undefined;
-    const text = hashtag ?
-      (state.totalCount === undefined ? i18n('Search.HelpHashtag') : i18n('Search.EmptyHashtag', [wrapEmojiText(stringMiddleOverflow(hashtag, 18))])) :
-      (state.filterPeerId ? i18n('Search.EmptyFrom', [wrapEmojiText(String(state.filterPeerId))]) : i18n('Search.Empty', [wrapEmojiText(stringMiddleOverflow(state.query, 18))]));
-    results.replaceChildren(createEmptyResult(text));
+  const commitFirstPage = (requestMiddlewareHelper, elements) => {
+    const previousActive = activeMiddlewareHelper;
+    activeMiddlewareHelper = requestMiddlewareHelper;
+    if(pendingMiddlewareHelper === requestMiddlewareHelper) {
+      pendingMiddlewareHelper = undefined;
+    }
+    results.replaceChildren(...elements);
+    previousActive?.destroy();
   };
 
-  const loadParticipants = async(version) => {
-    mode = 'senders';
+  const loadParticipants = async(version, requestMiddlewareHelper, isFirstPage) => {
+    const requestOffset = isFirstPage ? 0 : offset;
+    const middleware = requestMiddlewareHelper.get();
     const peerId = props.peerId;
     const result = await rootScope.managers.appProfileManager.getParticipants({
       id: peerId.toChatId(),
       filter: {_: 'channelParticipantsSearch', q: state.query},
       limit: 30,
-      offset,
+      offset: requestOffset,
       forMessagesSearch: true
     });
-    if(disposed || version !== requestVersion) return;
+    if(disposed || version !== requestVersion || !middleware()) {
+      if(isFirstPage) requestMiddlewareHelper.destroy();
+      return;
+    }
     const peerIds = result.participants.map(getParticipantPeerId);
     const rendered = await Promise.all(peerIds.map(async(peerId) => {
       const title = await wrapPeerTitle({peerId});
@@ -163,23 +169,41 @@ function createSearchController(props, inputSearch, results) {
       row.title.append(document.createElement('b'), username ? document.createTextNode(` @${username}`) : '');
       row.title.firstChild.textContent = title;
       row.container.classList.add('topbar-search-left-sender');
-      const avatar = avatarNew({peerId, size: 40, middleware: middlewareHelper.get()});
+      const avatar = avatarNew({peerId, size: 40, middleware});
       row.createMedia('40').append(avatar.node);
       await avatar.readyThumbPromise;
       return {element: row.container, peerId};
     }));
-    if(disposed || version !== requestVersion) return;
-    state.senders.push(...rendered.map((item) => item.peerId));
+    if(disposed || version !== requestVersion || !middleware()) {
+      if(isFirstPage) requestMiddlewareHelper.destroy();
+      return;
+    }
+    mode = 'senders';
+    const baseIndex = isFirstPage ? 0 : state.senders.length;
+    const elements = rendered.map((item, index) => prepareResult(item.element, {peerId: item.peerId}, baseIndex + index, 'senders'));
+    if(isFirstPage) {
+      state.messages = [];
+      state.senders = rendered.map((item) => item.peerId);
+      lastMessage = undefined;
+      nextRate = undefined;
+      offset = rendered.length;
+      commitFirstPage(requestMiddlewareHelper, elements);
+    } else {
+      state.senders.push(...rendered.map((item) => item.peerId));
+      offset = requestOffset + rendered.length;
+      results.append(...elements);
+    }
     state.count = state.senders.length;
     state.totalCount = result.count ?? state.count;
-    rendered.forEach((item, index) => appendResult(item.element, {peerId: item.peerId}, index));
-    offset += rendered.length;
-    if(!rendered.length || offset >= state.totalCount) state.loadMore = undefined;
-    api.inputSearch.toggleLoading(false);
+    if(!rendered.length || offset >= state.totalCount) {
+      state.loadMore = undefined;
+    } else if(isFirstPage) {
+      state.loadMore = () => loadParticipants(version, activeMiddlewareHelper, false);
+    }
   };
 
-  const loadMessages = async(version) => {
-    mode = 'messages';
+  const loadMessages = async(version, requestMiddlewareHelper, isFirstPage) => {
+    const middleware = requestMiddlewareHelper.get();
     const fromSavedDialog = props.peerId === rootScope.myId && props.threadId;
     const requestHistoryOptions = {
       peerId: state.searchType === 'this' || !state.searchType ? props.peerId : NULL_PEER_ID,
@@ -187,74 +211,112 @@ function createSearchController(props, inputSearch, results) {
       monoforumThreadId: props.chat.monoforumThreadId,
       query: state.query,
       inputFilter: {_: 'inputMessagesFilterEmpty'},
-      offsetId: lastMessage?.mid || 0,
-      offsetPeerId: lastMessage?.peerId || NULL_PEER_ID,
+      offsetId: isFirstPage ? 0 : (lastMessage?.mid || 0),
+      offsetPeerId: isFirstPage ? NULL_PEER_ID : (lastMessage?.peerId || NULL_PEER_ID),
       limit: 30,
       fromPeerId: state.filterPeerId,
       savedReaction: state.reaction ? [state.reaction] : undefined,
-      nextRate,
+      nextRate: isFirstPage ? undefined : nextRate,
       isPublicHashtag: state.searchType === 'public',
       isCacheableSearch: !!state.searchType,
       hashtagType: state.searchType
     };
     const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
     rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
-    const result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
-    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
-    if(disposed || version !== requestVersion) return;
+    let result;
+    try {
+      result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
+    } finally {
+      rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+    }
+    if(disposed || version !== requestVersion || !middleware()) {
+      if(isFirstPage) requestMiddlewareHelper.destroy();
+      return;
+    }
     let messages = result.messages;
-    nextRate = result.nextRate;
+    const nextPageRate = result.nextRate;
     if(!messages) messages = result.history.map((mid) => apiManagerProxy.getMessageByPeer(props.peerId, mid)).filter(Boolean);
     messages = messages.filter(Boolean);
     const rendered = await renderHistoryResult({
       ...requestHistoryOptions,
       fromSavedDialog,
       messages,
-      middleware: middlewareHelper.get()
+      middleware
     });
-    if(disposed || version !== requestVersion) return;
-    state.messages.push(...messages);
+    if(disposed || version !== requestVersion || !middleware()) {
+      if(isFirstPage) requestMiddlewareHelper.destroy();
+      return;
+    }
+    mode = 'messages';
+    const baseIndex = isFirstPage ? 0 : state.messages.length;
+    const elements = rendered.map((element, index) => prepareResult(element, messages[index], baseIndex + index, 'messages'));
+    nextRate = nextPageRate;
+    if(isFirstPage) {
+      state.senders = [];
+      state.messages = messages.slice();
+      offset = 0;
+      commitFirstPage(requestMiddlewareHelper, elements);
+    } else {
+      state.messages.push(...messages);
+      results.append(...elements);
+    }
     state.count = state.messages.length;
     state.totalCount = result.count;
-    rendered.forEach((element, index) => appendResult(element, messages[index], state.messages.length - messages.length + index));
     lastMessage = messages.at(-1);
-    if(result.isEnd?.top || !messages.length) state.loadMore = undefined;
-    api.inputSearch.toggleLoading(false);
+    if(result.isEnd?.top || !messages.length) {
+      state.loadMore = undefined;
+    } else if(isFirstPage) {
+      state.loadMore = () => loadMessages(version, activeMiddlewareHelper, false);
+    }
+  };
+
+  const runLoad = async(version, loader) => {
+    loading = true;
+    try {
+      await loader();
+    } finally {
+      if(version === requestVersion) {
+        loading = false;
+        if(!disposed) {
+          api.inputSearch?.toggleLoading(false);
+        }
+      }
+    }
   };
 
   const loadMore = async() => {
-    if(loading || !state.loadMore) return;
-    loading = true;
-    try {
-      await state.loadMore();
-    } finally {
-      loading = false;
-    }
+    if(disposed || loading || !state.loadMore) return;
+    const version = requestVersion;
+    await runLoad(version, state.loadMore);
   };
   state.loadMore = undefined;
 
   const reset = async() => {
     const version = ++requestVersion;
-    loading = false;
-    lastMessage = undefined;
-    nextRate = undefined;
-    offset = 0;
-    state.messages = [];
-    state.senders = [];
-    state.count = undefined;
-    state.totalCount = undefined;
-    results.replaceChildren();
-    destroyRequest();
-    middlewareHelper = getMiddleware();
+    destroyPendingRequest();
     const query = state.query.trim();
     if(!query || query === '#') {
-    api.inputSearch.toggleLoading(false);
+      loading = false;
+      lastMessage = undefined;
+      nextRate = undefined;
+      offset = 0;
+      state.messages = [];
+      state.senders = [];
+      state.count = undefined;
+      state.totalCount = undefined;
       state.loadMore = undefined;
+      results.replaceChildren();
+      destroyActiveRequest();
+      api.inputSearch?.toggleLoading(false);
       return;
     }
-    state.loadMore = state.filteringSender ? () => loadParticipants(version) : () => loadMessages(version);
-    api.inputSearch.toggleLoading(true);
-    await state.loadMore();
+    const nextMiddlewareHelper = pendingMiddlewareHelper = getMiddleware();
+    const firstPageLoader = state.filteringSender ?
+      () => loadParticipants(version, nextMiddlewareHelper, true) :
+      () => loadMessages(version, nextMiddlewareHelper, true);
+    state.loadMore = firstPageLoader;
+    api.inputSearch?.toggleLoading(true);
+    await runLoad(version, firstPageLoader);
   };
   state.setQuery = (query) => {
     state.query = query;
@@ -264,7 +326,7 @@ function createSearchController(props, inputSearch, results) {
       state.searchType = undefined;
       updateContext();
     }
-    void reset();
+    void api.reset();
   };
   state.setFilter = (peerId) => {
     state.filterPeerId = peerId;
@@ -275,10 +337,15 @@ function createSearchController(props, inputSearch, results) {
     state.searchType = type;
     props.onSearchTypeChange?.();
     updateContext();
-    void reset();
+    void api.reset();
   };
   state.loadMore = undefined;
-  Object.assign(api, {state, loadMore, reset, inputSearch, destroy: () => {disposed = true; requestVersion++; destroyRequest();}});
+  Object.assign(api, {state, loadMore, reset, inputSearch, destroy: () => {
+    disposed = true;
+    requestVersion++;
+    loading = false;
+    destroyRequests();
+  }});
   return api;
 }
 
@@ -384,10 +451,6 @@ export default function TopbarSearch(props) {
   typeBar.append(typeScroll);
   left.append(typeBar);
   container.append(left, right);
-  controller.state.query = props.query?.() || '';
-  controller.state.filterPeerId = props.filterPeerId?.();
-  controller.state.filteringSender = !!controller.state.filterPeerId;
-  controller.state.setQuery(controller.state.query);
 
   function updateActive() {
     const mobile = window.innerWidth <= 600;
@@ -424,7 +487,12 @@ export default function TopbarSearch(props) {
       void controller.reset();
     }
   });
+  let destroyed = false;
   controller.destroy = ((destroy) => () => {
+    if(destroyed) {
+      return;
+    }
+    destroyed = true;
     destroy();
     unsubscribeConnectivity?.();
     detachNavigation?.detach?.();
@@ -438,8 +506,15 @@ export default function TopbarSearch(props) {
   controller.reset = async() => {
     updateOfflineBadge();
     await originalReset();
-    updateActive();
+    if(!destroyed) {
+      updateActive();
+    }
   };
+  controller.state.query = props.query?.() || '';
+  controller.state.filterPeerId = props.filterPeerId?.();
+  controller.state.filteringSender = !!controller.state.filterPeerId;
+  controller.state.setQuery(controller.state.query);
   updateOfflineBadge();
+  container.destroy = controller.destroy;
   return container;
 }

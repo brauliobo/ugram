@@ -247,9 +247,10 @@ watch(selectedEffect, async(effect) => {
     return;
   }
   selectedEffectPendingRender = undefined;
-  selectedEffectDispose?.();
+  const previousDispose = selectedEffectDispose;
   selectedEffectDispose = () => middlewareHelper.destroy();
   selectedEffectContainer.value?.replaceChildren(element);
+  previousDispose?.();
 });
 
 defineExpose({

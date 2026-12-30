@@ -331,6 +331,9 @@ export async function openMediaBase(viewer, {
           }
         }
         const storyboard = await storyboardPromise;
+        if(viewer.tempId !== tempId) {
+          return;
+        }
         const play = !isLiveStream;
         const pipTitle = resolveVideoPipTitle({message, media});
         const player = viewer.videoPlayer = new VideoPlayer({
@@ -404,7 +407,7 @@ export async function openMediaBase(viewer, {
         let attachedCanPlay = false;
         let buffering = false;
         const _onBuffering = (noCanPlay) => {
-          if(buffering) {
+          if(buffering || viewer.tempId !== tempId) {
             return;
           }
           buffering = true;
@@ -414,6 +417,9 @@ export async function openMediaBase(viewer, {
           video.parentElement.classList.add('is-buffering');
         };
         onAnimationEnd.then(() => {
+          if(viewer.tempId !== tempId) {
+            return;
+          }
           if(video.readyState < video.HAVE_FUTURE_DATA) {
             _onBuffering(true);
           }
@@ -424,6 +430,9 @@ export async function openMediaBase(viewer, {
           }
           attachedCanPlay = true;
           video.addEventListener('canplay', () => {
+            if(viewer.tempId !== tempId) {
+              return;
+            }
             attachedCanPlay = false;
             buffering = false;
             onCanPlay?.();
@@ -457,7 +466,13 @@ export async function openMediaBase(viewer, {
         const promise = supportsStreaming || isLiveStream ? Promise.resolve() : appDownloadManager.downloadMediaURL({media});
         if(!supportsStreaming) {
           onAnimationEnd.then(async() => {
+            if(viewer.tempId !== tempId) {
+              return;
+            }
             if(!(await getCacheContext()).url) {
+              if(viewer.tempId !== tempId) {
+                return;
+              }
               preloader?.attach(mover, true, promise);
             }
           });
@@ -471,6 +486,9 @@ export async function openMediaBase(viewer, {
             return;
           }
           const url = (await getCacheContext()).url;
+          if(viewer.tempId !== tempId) {
+            return;
+          }
           const moverMiddleware = mover.middlewareHelper.get();
           moverMiddleware.onClean(pinObjectURL(url));
           let showedUnsupportedToast = false;
@@ -534,6 +552,9 @@ export async function openMediaBase(viewer, {
             createPlayer();
           } else {
             onMediaLoadPromise.then(() => {
+              if(viewer.tempId !== tempId) {
+                return;
+              }
               createPlayer();
             });
           }
@@ -554,7 +575,13 @@ export async function openMediaBase(viewer, {
         const fullPhotoSize = photoSizes?.[0];
         const cancellableFullPromise = !isDocument && fullPhotoSize !== size && appDownloadManager.downloadMediaURL({media, thumb: fullPhotoSize});
         onAnimationEnd.then(async() => {
+          if(viewer.tempId !== tempId) {
+            return;
+          }
           if(!(await getCacheContext()).url) {
+            if(viewer.tempId !== tempId) {
+              return;
+            }
             viewer.preloader.attachPromise(cancellablePromise);
           }
         });
@@ -564,6 +591,9 @@ export async function openMediaBase(viewer, {
             return;
           }
           const url = (await getCacheContext()).url;
+          if(viewer.tempId !== tempId) {
+            return;
+          }
           if(target instanceof SVGSVGElement) {
             viewer.updateMediaSource(target, url, 'img');
             viewer.updateMediaSource(mover, url, 'img');
@@ -579,6 +609,9 @@ export async function openMediaBase(viewer, {
             const haveImage = ['CANVAS', 'IMG'].includes(div.firstElementChild?.tagName) ? div.firstElementChild : null;
             const renderPicture = (image, picUrl, thumb, onLoad, retried) => {
               renderImageFromUrl(image, picUrl, () => {
+                if(viewer.tempId !== tempId) {
+                  return;
+                }
                 if(image.naturalWidth) {
                   onLoad(picUrl);
                   return;
@@ -602,12 +635,15 @@ export async function openMediaBase(viewer, {
               const fullImage = cancellableFullPromise && new Image();
               renderPicture(image, url, isDocument ? undefined : size, (loadedUrl) => {
                 fastRaf(() => {
-                  if(fullImage?.isConnected) {
+                  if(viewer.tempId !== tempId || fullImage?.isConnected) {
                     return;
                   }
                   viewer.updateMediaSource(target, loadedUrl, 'img');
                   if(haveImage) {
                     fastRaf(() => {
+                      if(viewer.tempId !== tempId) {
+                        return;
+                      }
                       haveImage.remove();
                     });
                   }
@@ -615,9 +651,15 @@ export async function openMediaBase(viewer, {
                 });
               });
               cancellableFullPromise && cancellableFullPromise.then((fullUrl) => {
+                if(viewer.tempId !== tempId) {
+                  return;
+                }
                 fullImage.classList.add('thumbnail');
                 renderPicture(fullImage, fullUrl, fullPhotoSize, () => {
                   fastRaf(() => {
+                    if(viewer.tempId !== tempId) {
+                      return;
+                    }
                     const shown = image.isConnected ? image : haveImage;
                     if(shown?.isConnected) {
                       shown.replaceWith(fullImage);
@@ -630,6 +672,9 @@ export async function openMediaBase(viewer, {
             }
           }
         }).catch((err) => {
+          if(viewer.tempId !== tempId) {
+            return;
+          }
           viewer.log.error(err);
           viewer.preloader.attach(mover);
           viewer.preloader.setManual();

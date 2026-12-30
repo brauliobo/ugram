@@ -108,6 +108,33 @@ describe('ChatComposerControls async ownership', () => {
     mounted.host.remove();
   });
 
+  test('mounts replacement selected effect before disposing the previous effect', async() => {
+    const events = [];
+    let containerEl;
+    const renderSelectedEffect = async(effect, middleware) => {
+      const element = document.createElement('span');
+      element.textContent = effect;
+      middleware.onClean(() => {
+        events.push(`dispose:${effect}:dom=${containerEl?.textContent}`);
+      });
+      return element;
+    };
+    const mounted = await mountControls(renderSelectedEffect);
+    containerEl = mounted.host.querySelector('[data-testid="chat-composer-selected-effect"]');
+
+    mounted.instance.setSelectedEffect('effect-a');
+    await flushComposer();
+    expect(containerEl.textContent).toBe('effect-a');
+
+    mounted.instance.setSelectedEffect('effect-b');
+    await flushComposer();
+    expect(containerEl.textContent).toBe('effect-b');
+    expect(events).toEqual(['dispose:effect-a:dom=effect-b']);
+
+    mounted.app.unmount();
+    mounted.host.remove();
+  });
+
   test('disposes a deferred selected effect after unmount', async() => {
     const oldGate = createDeferred();
     const renderer = createEffectRenderer(new Map([['old-effect', oldGate]]));

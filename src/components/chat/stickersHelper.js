@@ -45,51 +45,53 @@ export default class StickersHelper extends AutocompleteHelper {
             includeOurStickers: true,
             includeServerStickers: this.chat.appSettings.stickers.suggest === 'all'
         }).then((stickers) => {
-            if (!middleware()) {
+            if(!middleware()) {
                 return;
             }
-            if (this.init) {
+            if(this.init) {
                 this.init();
                 this.init = null;
             }
+            if(!stickers.length) {
+                this.toggle(true);
+                return;
+            }
             const container = this.list.cloneNode();
-            let ready;
-            if (stickers.length) {
-                const lazyLoadQueue = new LazyLoadQueue();
-                const superStickerRenderer = new SuperStickerRenderer({
-                    regularLazyLoadQueue: lazyLoadQueue,
-                    group: this.chat.animationGroup,
-                    managers: this.managers
+            const lazyLoadQueue = new LazyLoadQueue();
+            const superStickerRenderer = new SuperStickerRenderer({
+                regularLazyLoadQueue: lazyLoadQueue,
+                group: this.chat.animationGroup,
+                managers: this.managers
+            });
+            const ready = new Promise((resolve) => {
+                const promises = [];
+                stickers.forEach((sticker) => {
+                    container.append(superStickerRenderer.renderSticker(sticker, undefined, promises));
                 });
-                ready = new Promise((resolve) => {
-                    const promises = [];
-                    stickers.forEach((sticker) => {
-                        container.append(superStickerRenderer.renderSticker(sticker, undefined, promises));
-                    });
-                    Promise.all(promises).finally(resolve);
-                });
-                middleware.onClean(() => {
-                    lazyLoadQueue.clear();
-                    setTimeout(() => superStickerRenderer.destroy(), 500); // * fix video flick
-                });
-            }
-            else {
-                ready = Promise.resolve();
-            }
+                Promise.all(promises).finally(resolve);
+            });
+            middleware.onClean(() => {
+                lazyLoadQueue.clear();
+                setTimeout(() => superStickerRenderer.destroy(), 500); // * fix video flick
+            });
             ready.then(() => {
+                if(!middleware()) {
+                    return;
+                }
                 this.list.replaceWith(container);
                 this.list = container;
-                if (!this.onChangeScreen) {
+                this.commitMiddleware();
+                if(!this.onChangeScreen) {
                     this.onChangeScreen = () => {
                         const width = (this.list.childElementCount * mediaSizes.active.esgSticker.width) + (this.list.childElementCount - 1 * 1);
                         this.list.style.width = width + 'px';
                     };
                     mediaSizes.addEventListener('changeScreen', this.onChangeScreen);
                     this.listenerSetter = new ListenerSetter();
-                    attachStickerViewerListeners({ listenTo: this.container, listenerSetter: this.listenerSetter });
+                    attachStickerViewerListeners({listenTo: this.container, listenerSetter: this.listenerSetter});
                 }
                 this.onChangeScreen();
-                this.toggle(!stickers.length);
+                this.toggle(false);
                 this.scrollable.scrollPosition = 0;
             });
         });

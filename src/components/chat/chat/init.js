@@ -146,6 +146,18 @@ export const initMethods = {
     const hasInChatQuery = () => this.type === ChatType.Logs;
     let searchState;
     let searchElement;
+    const closingSearchElements = new Set();
+    const destroySearchElement = (element) => {
+      if(!element) {
+        return;
+      }
+      closingSearchElements.delete(element);
+      if(typeof element.destroy === 'function') {
+        element.destroy();
+      } else {
+        element.remove();
+      }
+    };
     let renderSearch = () => {};
     this.searchSignal = (...args) => {
       if(!args.length) {
@@ -170,10 +182,11 @@ export const initMethods = {
         }
         const oldElement = searchElement;
         searchElement = undefined;
-        animateElements(oldElement, false).then(() => oldElement.remove());
+        closingSearchElements.add(oldElement);
+        animateElements(oldElement, false).finally(() => destroySearchElement(oldElement));
         return;
       }
-      searchElement?.remove();
+      destroySearchElement(searchElement);
       searchElement = TopbarSearch({
         chat: this,
         chatType: this.type,
@@ -212,9 +225,10 @@ export const initMethods = {
       void animateElements(searchElement, true);
     };
     this.middlewareHelper.get().onClean(() => {
-      searchElement?.remove();
+      destroySearchElement(searchElement);
       searchElement = undefined;
       searchState = undefined;
+      Array.from(closingSearchElements).forEach(destroySearchElement);
     });
   },
 

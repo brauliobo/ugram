@@ -13,13 +13,15 @@ export default class AutocompleteHelper extends EventListenerBase {
         this.hidden = true;
         // * helpers in this set are allowed to remain visible alongside this one
         this.siblings = new Set();
-        // * per-helper middleware so concurrent sibling helpers don't cancel each other
-        this.middlewareHelper = getMiddleware();
+        // * separate in-flight request cancellation from live DOM ownership
+        this.requestVersion = 0;
+        this.pendingMiddlewareHelper = undefined;
+        this.activeMiddlewareHelper = undefined;
         this.onVisible = () => {
             var _a, _b;
             (_a = this.detach) === null || _a === void 0 ? void 0 : _a.call(this); // it can be so because 'visible' calls before animation's end
             const list = this.list;
-            const { attach, detach, resetTarget } = attachListNavigation({
+            const {attach, detach, resetTarget} = attachListNavigation({
                 list: ((_b = this.getNavigationList) === null || _b === void 0 ? void 0 : _b.call(this)) || list,
                 type: this.listType,
                 onSelect: this.onSelect,
@@ -29,7 +31,7 @@ export default class AutocompleteHelper extends EventListenerBase {
             this.attach = attach;
             this.detach = detach;
             this.resetTarget = resetTarget;
-            if (!IS_MOBILE && !this.navigationItem) {
+            if(!IS_MOBILE && !this.navigationItem) {
                 this.navigationItem = {
                     type: 'autocomplete-helper',
                     onPop: () => {
@@ -40,17 +42,19 @@ export default class AutocompleteHelper extends EventListenerBase {
                 };
                 appNavigationController.pushItem(this.navigationItem);
             }
-            this.addEventListener('hidden', () => {
-                this.resetTarget = undefined;
-                this.attach = undefined;
-                this.detach = undefined;
-                list.replaceChildren();
-                detach();
-                if (this.navigationItem) {
-                    appNavigationController.removeItem(this.navigationItem);
-                    this.navigationItem = undefined;
-                }
-            }, { once: true });
+        };
+        this.onHidden = () => {
+            const detach = this.detach;
+            this.resetTarget = undefined;
+            this.attach = undefined;
+            this.detach = undefined;
+            detach?.();
+            this.list?.replaceChildren();
+            if(this.navigationItem) {
+                appNavigationController.removeItem(this.navigationItem);
+                this.navigationItem = undefined;
+            }
+            this.destroyActiveMiddleware();
         };
         safeAssign(this, options);
         this.container = document.createElement('div');
@@ -59,9 +63,33 @@ export default class AutocompleteHelper extends EventListenerBase {
         this.attachNavigation();
         (_a = this.controller) === null || _a === void 0 ? void 0 : _a.addHelper(this);
     }
+    cancelPendingRequest() {
+        ++this.requestVersion;
+        this.pendingMiddlewareHelper?.destroy();
+        this.pendingMiddlewareHelper = undefined;
+    }
+    destroyActiveMiddleware() {
+        this.activeMiddlewareHelper?.destroy();
+        this.activeMiddlewareHelper = undefined;
+    }
+    commitMiddleware(nextMiddlewareHelper = this.pendingMiddlewareHelper) {
+        if(!nextMiddlewareHelper) {
+            return;
+        }
+        if(this.pendingMiddlewareHelper === nextMiddlewareHelper) {
+            this.pendingMiddlewareHelper = undefined;
+        }
+        const previous = this.activeMiddlewareHelper;
+        this.activeMiddlewareHelper = nextMiddlewareHelper;
+        if(previous && previous !== nextMiddlewareHelper) {
+            previous.destroy();
+        }
+    }
     getMiddleware() {
-        this.middlewareHelper.clean();
-        return this.middlewareHelper.get();
+        this.cancelPendingRequest();
+        const version = this.requestVersion;
+        const helper = this.pendingMiddlewareHelper = getMiddleware();
+        return helper.get(() => this.requestVersion === version);
     }
     addSibling(other) {
         this.siblings.add(other);
@@ -69,7 +97,7 @@ export default class AutocompleteHelper extends EventListenerBase {
     }
     toggleListNavigation(enabled) {
         var _a, _b;
-        if (enabled) {
+        if(enabled) {
             (_a = this.attach) === null || _a === void 0 ? void 0 : _a.call(this);
         }
         else {
@@ -78,31 +106,38 @@ export default class AutocompleteHelper extends EventListenerBase {
     }
     attachNavigation() {
         this.addEventListener('visible', this.onVisible);
+        this.addEventListener('hidden', this.onHidden);
     }
     toggle(hide, fromController = false, skipAnimation) {
         var _a;
-        if (hide === undefined) {
+        if(hide === undefined) {
             hide = this.container.classList.contains('is-visible') && !this.container.classList.contains('backwards');
         }
         // * Cancel any in-flight suggestion load whenever we're hiding — including the
         // * early-return paths below (not yet initialized, or already hidden). Otherwise a
         // * slow request resolves later and shows the panel for input that was already
-        // * cleared, since both of those paths used to skip middlewareHelper.clean().
-        if (hide) {
-            this.middlewareHelper.clean();
+        // * cleared, since both of those paths used to skip request cancellation.
+        if(hide) {
+            this.cancelPendingRequest();
+            if(this.init || this.hidden) {
+                this.destroyActiveMiddleware();
+            }
         }
-        if (this.init) {
+        else if(this.pendingMiddlewareHelper) {
+            this.commitMiddleware();
+        }
+        if(this.init) {
             return;
         }
-        if (this.hidden === hide) {
-            if (!hide) {
+        if(this.hidden === hide) {
+            if(!hide) {
                 this.dispatchEvent('visible'); // reset target and listener
             }
             return;
         }
         this.hidden = hide;
-        if (!hide) {
-            if (this.controller) {
+        if(!hide) {
+            if(this.controller) {
                 // * preserve self + siblings so a sibling that's still loading isn't killed by us showing
                 const preserve = new Set([this]);
                 this.siblings.forEach((sibling) => preserve.add(sibling));
@@ -111,17 +146,17 @@ export default class AutocompleteHelper extends EventListenerBase {
             this.dispatchEvent('visible'); // fire it before so target will be set
         }
         else {
-            if (this.navigationItem) {
+            if(this.navigationItem) {
                 appNavigationController.removeItem(this.navigationItem);
                 this.navigationItem = undefined;
             }
-            if (!fromController && this.controller) {
+            if(!fromController && this.controller) {
                 this.controller.hideOtherHelpers();
             }
             (_a = this.detach) === null || _a === void 0 ? void 0 : _a.call(this); // force detach here
         }
         const useRafs = this.controller || hide ? 0 : 2;
-        if (hide) {
+        if(hide) {
             this.dispatchEvent('hiding');
         }
         SetTransition({

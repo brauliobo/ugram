@@ -14,8 +14,23 @@ const AVATAR_SIZE = 40;
 export default function createChatRequestsPlate(topbar, chat, managers) {
   let currentPeerId;
   let currentData;
+  let pendingAvatarsMiddleware;
+  let destroyed = false;
   let snapshot = {avatarsContainer: null, length: 0, hasData: false};
   const subscribers = new Set();
+
+  const clearPendingMiddleware = () => {
+    pendingAvatarsMiddleware?.destroy();
+    pendingAvatarsMiddleware = undefined;
+  };
+
+  const createAvatarsMiddleware = () => {
+    const parentMiddleware = chat.middlewareHelper?.get();
+    if(parentMiddleware && parentMiddleware()) {
+      return parentMiddleware.create();
+    }
+    return getMiddleware();
+  };
 
   const publish = () => {
     snapshot = {
@@ -69,6 +84,7 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
   });
 
   const unset = (peerId) => {
+    clearPendingMiddleware();
     currentPeerId = peerId;
     currentData?.avatarsMiddleware.destroy();
     currentData = undefined;
@@ -77,13 +93,30 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
   };
 
   const set = async(peerId, peerIds, length) => {
+    clearPendingMiddleware();
+    if(destroyed) return () => {};
     if(!peerIds.length) return () => unset(peerId);
-    const avatarsMiddleware = getMiddleware();
-    const avatars = new StackedAvatars({avatarSize: AVATAR_SIZE, middleware: avatarsMiddleware.get()});
+    const avatarsMiddleware = pendingAvatarsMiddleware = createAvatarsMiddleware();
+    const middleware = avatarsMiddleware.get();
+    const avatars = new StackedAvatars({avatarSize: AVATAR_SIZE, middleware});
     const loadPromises = [];
     avatars.render(peerIds, loadPromises);
     await Promise.all(loadPromises);
+    if(destroyed || !middleware()) {
+      if(pendingAvatarsMiddleware === avatarsMiddleware) {
+        pendingAvatarsMiddleware = undefined;
+      }
+      avatarsMiddleware.destroy();
+      return () => {};
+    }
     return () => {
+      if(destroyed || !middleware()) {
+        avatarsMiddleware.destroy();
+        return;
+      }
+      if(pendingAvatarsMiddleware === avatarsMiddleware) {
+        pendingAvatarsMiddleware = undefined;
+      }
       currentData?.avatarsMiddleware.destroy();
       currentPeerId = peerId;
       currentData = {peerId, avatars, avatarsMiddleware, length};
@@ -93,6 +126,7 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
   };
 
   const setPeerId = (peerId) => {
+    clearPendingMiddleware();
     const apply = (peerFull) => {
       const recentRequesters = peerFull?.recent_requesters;
       const hidden = chat.appState.hideChatJoinRequests[peerId];
@@ -111,9 +145,12 @@ export default function createChatRequestsPlate(topbar, chat, managers) {
     unset,
     setPeerId,
     destroy: () => {
+      destroyed = true;
+      clearPendingMiddleware();
       mountHandle.unmount();
       subscribers.clear();
       currentData?.avatarsMiddleware.destroy();
+      currentData = undefined;
       host.remove();
       plate.destroy();
     }

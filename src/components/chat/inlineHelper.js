@@ -44,25 +44,27 @@ export default class InlineHelper extends AutocompleteHelper {
         this.chat = chat;
         this.managers = managers;
         this._checkQuery = async(peerId, username, query, canSendInline, allowGuestChat) => {
-            const middleware = this.controller.getMiddleware();
+            const controllerMiddleware = this.controller.getMiddleware();
+            const middleware = this.getMiddleware();
+            const isCurrent = () => controllerMiddleware() && middleware();
             const peer = await this.managers.appUsersManager.resolveUsername(username);
-            if (!middleware()) {
+            if(!isCurrent()) {
                 throw 'PEER_CHANGED';
             }
-            if (peer._ !== 'user' || !peer.pFlags.bot) {
+            if(peer._ !== 'user' || !peer.pFlags.bot) {
                 throw 'NOT_A_BOT';
             }
             // * a guest bot (bot_guestchat) is not an inline bot — a leading @guestbot is a plain, sendable
             // * guest-chat message, so hide the inline panel and let the composer send the text as-is
-            if (allowGuestChat && peer.pFlags.bot_guestchat) {
+            if(allowGuestChat && peer.pFlags.bot_guestchat) {
                 this.toggle(false);
-                return { user: peer, renderPromise: Promise.resolve(), guestChat: true };
+                return {user: peer, renderPromise: Promise.resolve(), guestChat: true};
             }
-            if (!canSendInline) {
-                if (!middleware()) {
+            if(!canSendInline) {
+                if(!isCurrent()) {
                     throw 'PEER_CHANGED';
                 }
-                if (this.init) {
+                if(this.init) {
                     this.init();
                     this.init = null;
                 }
@@ -72,10 +74,10 @@ export default class InlineHelper extends AutocompleteHelper {
             }
             const botId = peer.id;
             const renderPromise = this.managers.appInlineBotsManager.getInlineResults(peerId, botId, query).then((botResults) => {
-                if (!middleware()) {
+                if(!isCurrent()) {
                     throw 'PEER_CHANGED';
                 }
-                if (this.init) {
+                if(this.init) {
                     this.init();
                     this.init = null;
                 }
@@ -83,23 +85,36 @@ export default class InlineHelper extends AutocompleteHelper {
                 list.dataset.peerId = '' + peerId;
                 list.dataset.botId = '' + botId;
                 list.dataset.queryId = '' + botResults.query_id;
+                const lazyLoadQueue = new LazyLoadQueue();
+                const superStickerRenderer = new SuperStickerRenderer({
+                    regularLazyLoadQueue: lazyLoadQueue,
+                    group: ANIMATION_GROUP,
+                    managers: this.managers
+                });
                 const gifsMasonry = new GifsMasonry(null, ANIMATION_GROUP, this.scrollable, false);
-                this.lazyLoadQueue.clear();
-                this.superStickerRenderer.clear();
+                middleware.onClean(() => {
+                    lazyLoadQueue.clear();
+                    superStickerRenderer.destroy();
+                    if(this.gifsMasonry === gifsMasonry) {
+                        gifsMasonry.detach();
+                        this.gifsMasonry = undefined;
+                    }
+                    gifsMasonry.clear();
+                });
                 const loadPromises = [];
                 const isGallery = !!botResults.pFlags.gallery;
                 // botResults.results.length = 3;
-                for (const item of botResults.results) {
+                for(const item of botResults.results) {
                     const container = document.createElement('div');
                     container.classList.add('inline-helper-result');
                     container.dataset.resultId = item.id;
                     const preview = isGallery ? undefined : document.createElement('div');
-                    if (preview) {
+                    if(preview) {
                         preview.classList.add('inline-helper-result-preview');
                         container.append(preview);
                     }
                     list.append(container);
-                    if (!isGallery) {
+                    if(!isGallery) {
                         preview.classList.add('empty');
                         setInnerHTML(preview, wrapEmojiText([...item.title.trim()][0]));
                         const title = document.createElement('div');
@@ -119,11 +134,11 @@ export default class InlineHelper extends AutocompleteHelper {
                     else {
                         container.classList.add('grid-item');
                     }
-                    if (item._ === 'botInlineResult') {
+                    if(item._ === 'botInlineResult') {
                         // (preview || container).style.backgroundColor = '#ff00ff';
-                        if (item.thumb && item.thumb.mime_type.indexOf('image/') === 0) {
+                        if(item.thumb && item.thumb.mime_type.indexOf('image/') === 0) {
                             let mediaContainer;
-                            if (preview) {
+                            if(preview) {
                                 mediaContainer = document.createElement('div');
                                 preview.append(mediaContainer);
                             }
@@ -132,9 +147,12 @@ export default class InlineHelper extends AutocompleteHelper {
                             }
                             mediaContainer.classList.add('media-container');
                             isGallery && mediaContainer.classList.add('no-border-radius');
-                            this.lazyLoadQueue.push({
+                            lazyLoadQueue.push({
                                 div: container,
                                 load: () => {
+                                    if(!middleware()) {
+                                        return Promise.resolve();
+                                    }
                                     return appDownloadManager.download({
                                         dcId: 4,
                                         location: {
@@ -145,9 +163,15 @@ export default class InlineHelper extends AutocompleteHelper {
                                         size: item.thumb.size,
                                         mimeType: item.thumb.mime_type
                                     }).then((blob) => {
+                                        if(!middleware()) {
+                                            return;
+                                        }
                                         const image = new Image();
                                         image.classList.add('media-photo');
-                                        readBlobAsDataURL(blob).then((dataURL) => {
+                                        return readBlobAsDataURL(blob).then((dataURL) => {
+                                            if(!middleware()) {
+                                                return;
+                                            }
                                             renderMediaWithFadeIn({
                                                 container: mediaContainer,
                                                 media: image,
@@ -162,20 +186,20 @@ export default class InlineHelper extends AutocompleteHelper {
                     }
                     else {
                         const media = item.document || item.photo;
-                        if (['sticker', 'gif'].includes(media === null || media === void 0 ? void 0 : media.type) && isGallery) {
+                        if(['sticker', 'gif'].includes(media === null || media === void 0 ? void 0 : media.type) && isGallery) {
                             assumeType(media);
-                            if (media.type === 'gif') {
+                            if(media.type === 'gif') {
                                 gifsMasonry.add(media, container);
                             }
-                            else if (media.type === 'sticker') {
+                            else if(media.type === 'sticker') {
                                 container.classList.add('super-sticker');
-                                this.superStickerRenderer.renderSticker(media, container, loadPromises);
-                                if (media.animated) {
-                                    this.superStickerRenderer.observeAnimated(container);
+                                superStickerRenderer.renderSticker(media, container, loadPromises);
+                                if(media.animated) {
+                                    superStickerRenderer.observeAnimated(container);
                                 }
                             }
                         }
-                        else if (media) {
+                        else if(media) {
                             const size = isGallery ? 48 : undefined;
                             isGallery && container.classList.add('no-border-radius');
                             wrapPhoto({
@@ -184,35 +208,29 @@ export default class InlineHelper extends AutocompleteHelper {
                                 boxWidth: size,
                                 boxHeight: size,
                                 middleware,
-                                lazyLoadQueue: this.lazyLoadQueue,
+                                lazyLoadQueue,
                                 loadPromises
                             });
                         }
                     }
                 }
                 return Promise.all(loadPromises).then(() => {
-                    var _a;
-                    if (!middleware()) {
+                    if(!isCurrent()) {
                         gifsMasonry.clear();
                         return;
                     }
                     list.classList.toggle('is-gallery', isGallery);
                     list.classList.toggle('super-stickers', isGallery);
                     this.container.classList.toggle('is-gallery', isGallery);
-                    /* if(isGallery) {
-                      list.style.gridTemplateColumns = `repeat(${Math.min(botResults.results.length, 4)}, 1fr)`;
-                    }
-            
-                    this.container.style.setProperty('width', isGallery ? `${Math.min(botResults.results.length, 4) * 25}%` : '', 'important'); */
                     const parent = this.list.parentElement;
-                    parent.textContent = '';
+                    const nextChildren = [];
                     const switchTo = botResults.switch_pm || botResults.switch_webview;
-                    if (switchTo) {
+                    if(switchTo) {
                         const btnSwitchTo = Button('btn-primary btn-secondary btn-primary-transparent primary');
                         setInnerHTML(btnSwitchTo, wrapEmojiText(switchTo.text));
                         attachClickEvent(btnSwitchTo, async(e) => {
-                            if (switchTo._ === 'inlineBotSwitchPM') {
-                                await this.chat.appImManager.setInnerPeer({ peerId });
+                            if(switchTo._ === 'inlineBotSwitchPM') {
+                                await this.chat.appImManager.setInnerPeer({peerId});
                                 this.managers.appInlineBotsManager.switchToPM(peerId, botId, switchTo.start_param);
                             }
                             else {
@@ -225,16 +243,19 @@ export default class InlineHelper extends AutocompleteHelper {
                                 });
                             }
                         });
-                        parent.append(btnSwitchTo);
+                        nextChildren.push(btnSwitchTo);
                     }
-                    parent.append(this.list = list);
+                    nextChildren.push(list);
+                    this.list = list;
+                    parent.replaceChildren(...nextChildren);
                     this.container.classList.remove('cant-send');
-                    (_a = this.gifsMasonry) === null || _a === void 0 ? void 0 : _a.detach();
+                    this.gifsMasonry?.detach();
                     this.gifsMasonry = gifsMasonry;
                     gifsMasonry.attach();
-                    if (!this.onChangeScreen) {
+                    this.commitMiddleware();
+                    if(!this.onChangeScreen) {
                         this.onChangeScreen = () => {
-                            if (this.list.classList.contains('is-gallery')) {
+                            if(this.list.classList.contains('is-gallery')) {
                                 const width = (this.list.childElementCount * mediaSizes.active.popupSticker.width) + (this.list.childElementCount - 1 * 1);
                                 this.list.style.width = width + 'px';
                             }
@@ -249,7 +270,7 @@ export default class InlineHelper extends AutocompleteHelper {
                     this.scrollable.scrollPosition = 0;
                 });
             });
-            return { user: peer, renderPromise, guestChat: false };
+            return {user: peer, renderPromise, guestChat: false};
         };
         this.container.classList.add('inline-helper');
         this.addEventListener('visible', () => {
@@ -270,12 +291,6 @@ export default class InlineHelper extends AutocompleteHelper {
         this.list.classList.add('inline-helper-results');
         this.container.append(this.list);
         this.scrollable = new Scrollable(this.container);
-        this.lazyLoadQueue = new LazyLoadQueue();
-        this.superStickerRenderer = new SuperStickerRenderer({
-            regularLazyLoadQueue: this.lazyLoadQueue,
-            group: ANIMATION_GROUP,
-            managers: this.managers
-        });
         const span = i18n(POSTING_NOT_ALLOWED_MAP['send_inline']);
         span.classList.add('inline-helper-cant-send');
         this.container.append(span);

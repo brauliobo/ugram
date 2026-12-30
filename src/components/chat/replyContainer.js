@@ -116,17 +116,21 @@ export async function wrapReplyDivAndCaption(options) {
     let { storyItem, quote } = options;
     let quoteIcon;
     let wrappedTitle = options.title;
-    if (wrappedTitle !== undefined) {
-        if (typeof (wrappedTitle) === 'string') {
-            wrappedTitle = limitSymbols(wrappedTitle, 140);
-            wrappedTitle = wrapEmojiText(wrappedTitle);
+    if(wrappedTitle !== undefined && typeof wrappedTitle === 'string') {
+        wrappedTitle = limitSymbols(wrappedTitle, 140);
+        wrappedTitle = wrapEmojiText(wrappedTitle);
+    }
+    const applyTitle = () => {
+        if(!titleEl) {
+            return;
         }
-        replaceContent(titleEl, wrappedTitle);
-    }
-    else if (options.isStoryExpired) {
-        const icon = Icon('bomb', 'expired-story-icon');
-        titleEl.append(icon, i18n('ExpiredStory'));
-    }
+        if(wrappedTitle !== undefined) {
+            replaceContent(titleEl, wrappedTitle);
+        } else if(options.isStoryExpired) {
+            const icon = Icon('bomb', 'expired-story-icon');
+            titleEl.replaceChildren(icon, i18n('ExpiredStory'));
+        }
+    };
     const isMessageReply = (replyHeader === null || replyHeader === void 0 ? void 0 : replyHeader._) === 'messageReplyHeader';
     if (isMessageReply && replyHeader.quote_text) {
         quote !== null && quote !== void 0 ? quote : (quote = {
@@ -145,7 +149,7 @@ export async function wrapReplyDivAndCaption(options) {
         }
     }
     const mediaChildren = mediaEl ? Array.from(mediaEl.children).slice() : [];
-    const { setMedia, isRound } = await wrapReplyMedia({
+    const {setMedia, isRound} = await wrapReplyMedia({
         message,
         storyItem,
         replyHeader,
@@ -156,28 +160,42 @@ export async function wrapReplyDivAndCaption(options) {
         loadPromises,
         animationGroup
     });
-    if (options.subtitle !== undefined) {
+    if(middleware && !middleware()) {
+        return false;
+    }
+    if(options.subtitle !== undefined) {
         let wrappedSubtitle = options.subtitle;
-        if (typeof (wrappedSubtitle) === 'string') {
+        if(typeof wrappedSubtitle === 'string') {
             wrappedSubtitle = limitSymbols(wrappedSubtitle, 140);
             wrappedSubtitle = wrapEmojiText(wrappedSubtitle);
         }
+        applyTitle();
         replaceContent(subtitleEl, wrappedSubtitle || '');
     }
-    else if (storyItem && options.storyItem) {
+    else if(storyItem && options.storyItem) {
+        applyTitle();
         subtitleEl.replaceChildren(i18n('Story'));
     }
-    else if (options.isStoryExpired) {
+    else if(options.isStoryExpired) {
         const icon = Icon('bomb', 'expired-story-icon');
+        applyTitle();
         subtitleEl.replaceChildren(icon, i18n('ExpiredStory'));
     }
-    else if (quote) {
-        const fragment = wrapRichText(limitSymbols(quote.text, 200), Object.assign(Object.assign({}, options), { noLinebreaks: true, entities: quote.entities, noLinks: true }));
+    else if(quote) {
+        const fragment = wrapRichText(limitSymbols(quote.text, 200), Object.assign(Object.assign({}, options), {noLinebreaks: true, entities: quote.entities, noLinks: true}));
+        applyTitle();
         subtitleEl.replaceChildren(...[quoteIcon, fragment].filter(Boolean));
     }
-    else if (message) {
+    else if(message) {
         const fragment = await wrapMessageForReply(options);
+        if(middleware && !middleware()) {
+            return false;
+        }
+        applyTitle();
         subtitleEl.replaceChildren(fragment);
+    }
+    else {
+        applyTitle();
     }
     // if(options.isStoryExpired) {
     //   setMedia = true;
@@ -211,16 +229,24 @@ export default class ReplyContainer {
         this.subtitle = elements.subtitle;
         this.mediaEl.remove();
         this.fill = async(options) => {
+            const middleware = options.middleware;
             const isMediaSet = await wrapReplyDivAndCaption(Object.assign(Object.assign({}, options), {
                 isSensitive: options.isChatSensitive || (options.message && isMessageSensitive(options.message)),
                 titleEl: this.title,
                 subtitleEl: this.subtitle,
                 mediaEl: this.mediaEl
             }));
-            if (options.isStoryExpired) {
+            if(middleware && !middleware()) {
+                return false;
+            }
+            if(!this.region) {
+                return false;
+            }
+            if(options.isStoryExpired) {
                 this.region.instance.setStoryExpired(true);
             }
             this.region.instance.setMediaVisible(isMediaSet);
+            return isMediaSet;
         };
     }
     destroy() {

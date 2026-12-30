@@ -1,11 +1,12 @@
 import setInnerHTML from '@helpers/dom/setInnerHTML';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import { avatarNew } from '@components/avatarNew';
+import {avatarNew} from '@components/avatarNew';
 import PeerTitle from '@components/peerTitle';
 import Scrollable from '@components/scrollable';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
 import Icon from '@components/icon';
 import I18n from '@lib/langPack';
+import {getMiddleware} from '@helpers/middleware';
 class AutocompletePeerHelper extends AutocompleteHelper {
     constructor(appendTo, controller, className, onSelect) {
         super({
@@ -15,42 +16,51 @@ class AutocompletePeerHelper extends AutocompleteHelper {
             onSelect
         });
         this.className = className;
+        this.lastRenderKey = undefined;
         this.container.classList.add(AutocompletePeerHelper.BASE_CLASS, className);
+        this.addEventListener('hidden', () => {
+            this.lastRenderKey = undefined;
+        });
     }
     init() {
         this.list = document.createElement('div');
         this.list.classList.add(AutocompletePeerHelper.BASE_CLASS + '-list', this.className + '-list');
         this.container.append(this.list);
         this.scrollable = new Scrollable(this.container);
-        this.addEventListener('visible', () => {
-            setTimeout(() => {
-                this.scrollable.scrollPosition = 0;
-            }, 0);
-        });
     }
-    render(data, middleware, doNotShow) {
-        if (this.init) {
-            if (!data.length) {
+    render(data, _middleware, doNotShow) {
+        if(this.init) {
+            if(!data.length) {
                 return;
             }
             this.init();
             this.init = null;
         }
-        if (data.length) {
-            this.list.replaceChildren();
-            data.forEach((d) => {
-                const div = AutocompletePeerHelper.listElement({
+        if(data.length) {
+            const nextRenderKey = data.map((d) => `${d.peerId}:${d.name || ''}:${d.description || ''}:${d.ephemeral ? 1 : 0}`).join('\n');
+            if(this.lastRenderKey !== nextRenderKey || this.list.childElementCount !== data.length) {
+                const nextMiddlewareHelper = getMiddleware();
+                const nextMiddleware = nextMiddlewareHelper.get();
+                const elements = data.map((d) => AutocompletePeerHelper.listElement({
                     className: this.className,
                     peerId: d.peerId,
                     name: d.name,
                     description: d.description,
                     ephemeral: d.ephemeral,
-                    middleware
-                });
-                this.list.append(div);
-            });
+                    middleware: nextMiddleware
+                }));
+                this.list.replaceChildren(...elements);
+                this.commitMiddleware(nextMiddlewareHelper);
+                this.lastRenderKey = nextRenderKey;
+                if(this.scrollable) {
+                    this.scrollable.scrollPosition = 0;
+                }
+            }
         }
-        if (!doNotShow) {
+        else {
+            this.lastRenderKey = undefined;
+        }
+        if(!doNotShow) {
             this.toggle(!data.length);
         }
     }
