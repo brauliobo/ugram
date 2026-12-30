@@ -53,12 +53,13 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
       .sort((a, b) => getArchivedDialogIndex(b) - getArchivedDialogIndex(a));
   };
   const getSnapshot = () => ({
+    collapsed: !appSettingsSource.get().showArchiveInChatList,
     dialogs: getVisibleDialogs(),
     ready,
     segments: storiesSegments,
     totalUnreadCount
   });
-  const hasArchiveDialog = () => Boolean(appSettingsSource.get().showArchiveInChatList && getVisibleDialogs().length > 0);
+  const hasArchiveDialog = () => Boolean(getVisibleDialogs().length > 0);
   const getProjectedSnapshotKey = (snapshot, visible) => {
     const peers = getPeers();
     const previewKey = snapshot.dialogs.slice(0, limit).map((dialog) => {
@@ -68,12 +69,12 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     const segmentsKey = (snapshot.segments || [])
       .map((item) => `${item.peerId}:${item.segment?.type || ''}:${item.segment?.length || 0}`)
       .join(',');
-    return `${snapshot.ready ? 1 : 0}|${visible ? 1 : 0}|${snapshot.totalUnreadCount}|${snapshot.dialogs.length}|${previewKey}|${segmentsKey}`;
+    return `${snapshot.ready ? 1 : 0}|${visible ? 1 : 0}|${snapshot.collapsed ? 1 : 0}|${snapshot.totalUnreadCount}|${snapshot.dialogs.length}|${previewKey}|${segmentsKey}`;
   };
   const emit = () => {
     if(disposed) return;
     const snapshot = getSnapshot();
-    const visible = Boolean(appSettingsSource.get().showArchiveInChatList && snapshot.dialogs.length > 0);
+    const visible = Boolean(snapshot.dialogs.length > 0);
     const projectedKey = getProjectedSnapshotKey(snapshot, visible);
     if(projectedKey === lastProjectedKey) return;
     lastProjectedKey = projectedKey;

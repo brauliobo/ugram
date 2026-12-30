@@ -186,25 +186,25 @@ describe('left chatlist archive & stories regressions', () => {
     model.dispose();
   });
 
-  it('respects showArchiveInChatList on hydration and reacts to Hide/Show toggles', async() => {
+  it('shows Archived Chats collapsed when showArchiveInChatList is false and toggles cleanly', async() => {
     appSettingsSource.setSilent({showArchiveInChatList: false});
     const onHasArchiveDialogChanged = vi.fn();
     const model = createArchiveDialogState({onHasArchiveDialogChanged});
 
     await model.state.ensureHydrated();
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(false);
-    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
+    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(true);
 
     setAppSettings('showArchiveInChatList', true);
     expect(mocks.setByKey).toHaveBeenCalledWith(joinDeepPath('settings', 'showArchiveInChatList'), true);
     expect(model.hasArchiveDialog()).toBe(true);
-    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(true);
+    expect(model.state.getSnapshot().collapsed).toBe(false);
 
     setAppSettings('showArchiveInChatList', false);
     expect(mocks.setByKey).toHaveBeenCalledWith(joinDeepPath('settings', 'showArchiveInChatList'), false);
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(false);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
 
     const callsBeforeDispose = onHasArchiveDialogChanged.mock.calls.length;
     model.dispose();
@@ -212,47 +212,47 @@ describe('left chatlist archive & stories regressions', () => {
     expect(onHasArchiveDialogChanged).toHaveBeenCalledTimes(callsBeforeDispose);
   });
 
-  it('keeps Archived Chats hidden across unread updates, dialog updates, folder re-hydration, and stale worker broadcasts', async() => {
+  it('keeps Archived Chats collapsed across unread updates, dialog updates, folder re-hydration, and stale worker broadcasts', async() => {
     const onHasArchiveDialogChanged = vi.fn();
     const model = createArchiveDialogState({onHasArchiveDialogChanged});
 
     await model.state.ensureHydrated();
     expect(model.hasArchiveDialog()).toBe(true);
-    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(true);
+    expect(model.state.getSnapshot().collapsed).toBe(false);
 
-    // Click Hide from Chat List
+    // Click Hide from Chat List -> collapses into compact single-line bar
     setAppSettings('showArchiveInChatList', false);
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).toHaveBeenLastCalledWith(false);
-    onHasArchiveDialogChanged.mockClear();
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
 
-    // Unread update on archive folder (FOLDER_ID_ARCHIVE) must NEVER make it reappear
+    // Unread update on archive folder (FOLDER_ID_ARCHIVE) must NEVER expand it
     mocks.getFolderUnreadCount.mockResolvedValueOnce({unreadCount: 12});
     mocks.rootListeners.get('folder_unread')?.forEach((fn) => fn({id: FOLDER_ID_ARCHIVE}));
     await flushMicrotasks();
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
+    expect(model.state.getSnapshot().totalUnreadCount).toBe(12);
 
-    // New/flushed archived dialog events must NEVER make it reappear
+    // New/flushed archived dialog events must NEVER expand it
     const updatedDialog = {_: 'dialog', peerId: 101, folder_id: FOLDER_ID_ARCHIVE, unread_count: 9, index_1: 50};
     mocks.rootListeners.get('dialog_flush')?.forEach((fn) => fn({dialog: updatedDialog}));
     mocks.rootListeners.get('dialog_unread')?.forEach((fn) => fn({dialog: updatedDialog}));
     mocks.rootListeners.get('dialogs_multiupdate')?.forEach((fn) => fn(new Map([[101, {dialog: updatedDialog}]])));
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
 
-    // Repeated hydration (e.g. switching folders back to All Chats) must keep it hidden
+    // Repeated hydration (e.g. switching folders back to All Chats) must keep it collapsed
     await model.state.ensureHydrated();
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
 
     // Stale IDB/loadAllStates hydration and stale worker settings_updated must NOT overwrite false -> true
     hydrateAppSettingsExternal({showArchiveInChatList: true});
     applyAppSettingsExternalUpdate(['showArchiveInChatList'], true);
     applyAppSettingsExternalUpdate([], {showArchiveInChatList: true});
     expect(appSettingsSource.get().showArchiveInChatList).toBe(false);
-    expect(model.hasArchiveDialog()).toBe(false);
-    expect(onHasArchiveDialogChanged).not.toHaveBeenCalledWith(true);
+    expect(model.hasArchiveDialog()).toBe(true);
+    expect(model.state.getSnapshot().collapsed).toBe(true);
 
     model.dispose();
   });

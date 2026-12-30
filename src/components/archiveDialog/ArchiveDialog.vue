@@ -38,9 +38,10 @@ const archiveTarget = ref();
 <template lang="pug">
 .archive-dialog-surface(
   data-testid="native-archive-dialog"
-  :class="{'archive-dialog-with-stories': hasStories}"
+  :class="{'archive-dialog-with-stories': hasStories && !snapshot.collapsed, 'is-collapsed': snapshot.collapsed}"
 )
   .archive-dialog-media.row-media.row-media-bigger.dialog-avatar(
+    v-if="!snapshot.collapsed"
     ref="archiveTarget"
     @click="props.controls.openStory"
   )
@@ -48,7 +49,9 @@ const archiveTarget = ref();
       span.tgico(aria-hidden="true") {{ archiveIcon }}
   .row-row.row-title-row.dialog-title
     .archive-dialog-title.row-title.no-wrap {{ I18n.format('ArchivedChats', true) }}
-  .row-row.row-subtitle-row.dialog-subtitle
+    span.archive-dialog-unread-badge.badge.identity-circle.badge-18(v-if="snapshot.collapsed && snapshot.totalUnreadCount > 0")
+      span.identity-glyph {{ formatNumber(snapshot.totalUnreadCount, 1) }}
+  .row-row.row-subtitle-row.dialog-subtitle(v-if="!snapshot.collapsed")
     .archive-dialog-subtitle.row-subtitle.no-wrap
       template(v-for="(dialog, index) in dialogs" :key="dialog.peerId")
         span(:class="{'is-unread': dialog.unread_count > 0}") {{ peerTitle(dialog.peerId) }}
@@ -98,6 +101,9 @@ const archiveTarget = ref();
 }
 .archive-dialog-subtitle .is-unread {
   color: var(--primary-text-color);
+}
+.archive-dialog-surface.is-collapsed .row-title-row {
+  align-items: center;
 }
 .archive-dialog-unread-badge {
   margin-inline-start: auto;
