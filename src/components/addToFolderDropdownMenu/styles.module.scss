@@ -39,7 +39,8 @@
 .Label {
   position: relative;
 
-  font-size: var(--ds-text-xs);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   font-weight: var(--ds-weight-medium);
 
   padding: var(--ds-space-1) var(--ds-space-4) var(--ds-space-1);
@@ -80,7 +81,8 @@
   transform: translateY(var(--ds-pct-neg-50));
 
   padding: 0 var(--ds-space-6);
-  font-size: var(--ds-text-xs);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   text-align: center;
   word-wrap: break-word;
 }

@@ -28,6 +28,8 @@
     
       &-name {
         margin-inline-start: var(--ds-space-3-5);
+        font-size: var(--type-row-title-size);
+        line-height: var(--type-row-title-leading);
         font-weight: var(--font-weight-bold);
         max-width: 100%;
         @include text-overflow();
@@ -35,6 +37,8 @@
     
       &-description {
         margin-inline-start: var(--ds-space-2);
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
         color: var(--secondary-text-color);
         @include text-overflow();
       }

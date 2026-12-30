@@ -406,7 +406,8 @@ template(v-else)
 
 .add-to-folder__label {
   position: relative;
-  font-size: var(--ds-text-xs);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
   font-weight: var(--ds-weight-medium);
   padding: var(--ds-space-1) var(--ds-space-4);
   color: var(--secondary-text-color);

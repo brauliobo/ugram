@@ -99,8 +99,8 @@
     .is-multiline,
     .is-secondary {
       min-width: auto;
-      font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-secondary-leading);
       max-width: var(--ds-size-240);
     }
 
@@ -202,8 +202,8 @@
     // text-overflow: ellipsis;
     align-items: center;
     text-align: start;
-    font-size: var(--type-caption-size);
-    line-height: var(--type-caption-leading);
+    font-size: var(--type-row-title-size);
+    line-height: var(--type-row-title-leading);
     border-radius: $border-radius;
     margin-inline: var(--btn-menu-padding);
     font-weight: var(--font-weight-bold);
@@ -323,7 +323,7 @@
       outline: none;
       padding: 0;
       background-color: transparent;
-      font-size: var(--type-caption-size);
+      font-size: var(--type-body-size);
       line-height: var(--type-body-leading);
 
       &::placeholder {
@@ -368,13 +368,16 @@
     }
 
     &-subtitle {
-      font-size: var(--ds-text-md);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-secondary-leading);
       color: var(--secondary-text-color);
     }
 
     &-header {
       color: var(--secondary-text-color);
       height: var(--ds-space-8);
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-leading);
       font-weight: var(--font-weight-bold);
       pointer-events: none !important;
     }
@@ -423,7 +426,8 @@
 
     &.is-secondary {
       // --icon-margin: .5rem;
-      font-size: var(--ds-text-xs);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-secondary-leading);
     }
     .submenu-label {
       display: flex;
@@ -547,10 +551,10 @@
     justify-content: center;
     border-bottom-left-radius: inherit;
     border-bottom-right-radius: inherit;
-    font-size: var(--ds-text-md);
     color: var(--input-placeholder-color);
     font-weight: var(--ds-weight-medium);
-    font-size: var(--ds-text-xs);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-leading);
     // cursor: default;
 
     /* &-text {

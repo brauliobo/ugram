@@ -175,10 +175,14 @@
     $parent: ".btn-menu";
     #{$parent} {
       &-item {
-        height: var(--ds-space-9);
+        min-height: var(--ds-space-11);
+        height: auto;
 
         &-header {
+          min-height: var(--ds-space-7-5);
           height: var(--ds-space-7-5);
+          font-size: var(--type-caption-size);
+          line-height: var(--type-caption-leading);
         }
 
         &-icon {
@@ -187,16 +191,16 @@
 
         &-text {
           @include text-overflow();
-          // font-size: .875rem !important;
-          line-height: var(--ds-leading-none) !important;
+          font-size: var(--type-row-title-size);
+          line-height: var(--type-row-title-leading);
           display: flex;
           flex-direction: column;
           justify-content: center;
         }
 
         &-subtitle {
-          font-size: var(--type-caption-size);
-          line-height: var(--type-caption-leading);
+          font-size: var(--type-secondary-size);
+          line-height: var(--type-secondary-leading);
           font-weight: var(--ds-weight-regular);
         }
       }

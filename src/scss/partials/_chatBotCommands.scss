@@ -72,11 +72,16 @@
         inset-inline-start: var(--ds-space-3);
       }
 
-      &-name,
+      &-name {
+        margin-inline-start: 0;
+        font-size: var(--type-row-title-size);
+        line-height: var(--type-row-title-leading);
+      }
+
       &-description {
         margin-inline-start: 0;
-        font-size: var(--ds-text-md);
-        line-height: var(--type-caption-leading);
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
       }
     }
   }
