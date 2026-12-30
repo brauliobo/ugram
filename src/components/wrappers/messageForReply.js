@@ -103,6 +103,7 @@ export default async function wrapMessageForReply(options) {
                     options.text = '';
                     entities = [];
                 }
+            let i = 1;
             const media = message.media;
             const mediaDoc = media?._ === 'messageMediaDocument' ? media.document : undefined;
             const docFileName = mediaDoc?.file_name ||
