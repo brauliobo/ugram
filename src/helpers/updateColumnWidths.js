@@ -61,6 +61,7 @@ import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
 import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
+import {INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
 // Default and resize range for the left & right columns.
 export const DEFAULT_COLUMN_WIDTH = SHELL_GEOMETRY.listDefaultWidth;
 export const MIN_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMinWidth;
@@ -341,7 +342,12 @@ export default function updateColumnWidths() {
     const rightColumnShown = !floats && document.body.classList.contains('is-right-column-shown');
     const detailChromeWidth = calculateDetailChromeWidth(chatAvailableWidth, rightWidth, rightColumnShown, isMobile, vw);
     const chatWidth = isMobile ? vw : Math.min(detailChromeWidth, CHAT_WIDTH_MAX);
-    const messageTextSize = parseFloat(rootStyle.getPropertyValue('--messages-text-size')) || 16;
+    const rawMessageTextSize = rootStyle.getPropertyValue('--messages-text-size').trim();
+    const rootFontSize = parseFloat(rootStyle.fontSize) || 16;
+    const parsedMessageTextSize = parseFloat(rawMessageTextSize);
+    const messageTextSize = Number.isFinite(parsedMessageTextSize) && parsedMessageTextSize > 0 ?
+        (rawMessageTextSize.endsWith('rem') ? parsedMessageTextSize * rootFontSize : parsedMessageTextSize) :
+        16;
     const messageGeometry = calculateMessageGeometry({
         paneWidth: detailChromeWidth,
         safeAreaInline: isMobile ? safeAreaPaddingX : 0,
@@ -449,6 +455,9 @@ export function installColumnWidthsUpdater() {
     mediaSizes.addEventListener('resize', updateColumnWidths);
     rootScope.addEventListener('resizing_left_sidebar', updateColumnWidths);
     rootScope.addEventListener('right_sidebar_toggle', updateColumnWidths);
+    if(typeof window !== 'undefined') {
+        window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, updateColumnWidths);
+    }
     updateColumnWidths();
 }
 // Initial paint — set CSS vars as early as the module is imported so the
