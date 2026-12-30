@@ -21,9 +21,9 @@
 }
 
 .btn-icon {
+  @include icon-center(flex);
   text-align: center;
   font-size: var(--ds-text-3xl);
-  line-height: var(--ds-leading-none);
   border-radius: var(--ds-radius-round) !important;
   color: var(--secondary-text-color);
   background-color: transparent;
@@ -32,11 +32,6 @@
   position: relative;
   // overflow: hidden;
   transition: color var(--motion-duration-fast) var(--motion-easing-standard), opacity var(--motion-duration-fast) var(--motion-easing-standard)/* , background-color var(--motion-duration-fast) var(--motion-easing-standard) */;
-
-  /* kostil */
-  display: flex;
-  align-items: center;
-  justify-content: center;
 
   &.rp {
     overflow: hidden;
@@ -66,9 +61,7 @@
   cursor: pointer;
   box-shadow: none !important;
 
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include icon-center(flex);
   padding: 0 !important;
 
   @include hover() {

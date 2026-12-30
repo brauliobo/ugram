@@ -115,9 +115,7 @@
 	.btn-send-container {
 		position: relative;
 		flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    @include icon-center(flex);
 
     .btn-menu-overlay {
 			z-index: 3;
@@ -174,7 +172,6 @@
 
     .btn-send-icon-send {
       margin-inline-start: calc(var(--ds-space-0-5) * -1);
-      margin-bottom: calc(var(--ds-space-px) * -1);
     }
 
 		&.send .btn-send-icon-send,
@@ -199,15 +196,16 @@
   }
 
   .reply-title-ephemeral-icon {
+    @include icon-center();
+    flex: 0 0 auto;
     margin-inline-end: var(--ds-space-1);
     font-size: var(--ds-text-xl);
-    vertical-align: calc(var(--ds-space-0-5) * -1);
   }
 
 	.btn-record-cancel,
   .btn-send {
 		font-size: var(--ds-text-3xl);
-		line-height: var(--ds-leading-heading);
+		line-height: var(--ds-leading-none);
 	}
 
 	&.is-locked {

@@ -80,6 +80,7 @@
 
   // * tgico
   .button-icon {
+    @include icon-center();
     color: var(--secondary-text-color);
     font-size: var(--ds-text-3xl);
     margin-inline-end: var(--ds-space-8);
@@ -125,6 +126,7 @@
   }
 
   .button-icon {
+    @include icon-center();
     font-size: var(--ds-text-3xl);
     margin-inline-end: var(--ds-space-1-5);
     margin-inline-start: calc(var(--ds-space-1-5) * -1);
@@ -197,11 +199,9 @@
 }
 
 .call-button {
+  @include icon-center(flex);
   width: var(--call-button-size);
   height: var(--call-button-size);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
   font-size: var(--ds-text-3xl);
   position: relative;

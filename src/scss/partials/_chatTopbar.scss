@@ -117,13 +117,18 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 		.emoji-native {
 			vertical-align: inherit;
 		}
+
+		.tgico {
+			@include icon-center();
+			flex: 0 0 auto;
+		}
 	}
 
 	.peer-title,
 	.info {
     @include text-overflow();
 		min-width: 0;
-		line-height: var(--line-height);
+		line-height: inherit;
     max-width: 100%;
 	}
 

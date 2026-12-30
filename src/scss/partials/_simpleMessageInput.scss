@@ -38,20 +38,17 @@
   }
 
   &-confirm {
+    @include icon-center();
     flex: 0 0 auto;
     align-self: flex-end;
     width: var(--ds-space-10);
     min-width: var(--ds-space-10);
     height: var(--ds-space-10);
     padding: 0;
-    line-height: var(--ds-leading-none);
     text-transform: uppercase;
     margin: 0;
     overflow: unset;
     border-radius: var(--ds-radius-pill);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 
     &.has-stars {
       width: auto;
@@ -64,19 +61,14 @@
       pointer-events: none;
 
       &-item {
+        @include icon-center();
         grid-area: 1 / 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
       }
     }
 
     &-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      @include icon-center();
       font-size: var(--ds-text-2xl);
-      line-height: var(--ds-leading-none);
       margin-inline-start: var(--ds-space-0-5);
     }
 

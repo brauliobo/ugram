@@ -161,6 +161,11 @@
         }
       }
 
+      &-title:has(.reply-title-ephemeral-icon) {
+        display: inline-flex;
+        align-items: center;
+      }
+
       .peer-title {
         font-weight: var(--font-weight);
       }
@@ -247,10 +252,8 @@
       }
 
       &-icon-scale {
+        @include icon-center(flex);
         transform: scale(1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
         margin-inline-start: calc(var(--ds-space-px) * -1);
       }
 
@@ -287,21 +290,20 @@
       }
 
       &-close {
+        @include icon-center(flex);
         width: inherit;
         height: inherit;
         background-color: var(--primary-color);
         font-size: var(--ds-text-2xl);
         color: var(--ds-color-white);
         border-radius: var(--ds-radius-round);
-        display: flex;
-        align-items: center;
-        justify-content: center;
         z-index: 1;
       }
 
       &-lock {
+        @include icon-center();
+        flex: 0 0 auto;
         opacity: var(--ds-opacity-low);
-        vertical-align: bottom;
         margin-inline-start: var(--ds-space-1);
 
         .is-premium & {

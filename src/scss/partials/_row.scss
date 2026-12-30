@@ -184,6 +184,11 @@ button.row {
 
     @include text-overflow(false);
 
+    &:has(> .row-title-badge) {
+      display: flex;
+      align-items: center;
+    }
+
     &-right {
       &-secondary {
         color: var(--secondary-text-color);
@@ -206,6 +211,8 @@ button.row {
     }
 
     &-badge {
+      @include icon-center();
+      flex: 0 0 auto;
       text-transform: uppercase;
       border-radius: var(--ds-radius-xs);
       background-color: var(--primary-color);
@@ -214,10 +221,6 @@ button.row {
       font-size: var(--type-caption-size);
       margin-inline-start: var(--ds-space-1-5);
       font-weight: var(--font-weight-bold);
-      display: inline-block;
-      line-height: var(--ds-leading-none);
-      position: relative;
-      top: calc(var(--ds-space-px) * -1);
     }
   }
 
@@ -232,6 +235,11 @@ button.row {
   &-midtitle {
     position: relative;
     pointer-events: none;
+
+    > .tgico {
+      @include icon-center();
+      vertical-align: middle;
+    }
   }
 
   &-midtitle {
@@ -251,6 +259,7 @@ button.row {
 
     /* .row-title */
     .row-icon {
+      @include icon-center();
       position: absolute;
       inset-inline-start: var(--ds-space-4);
       font-size: var(--ds-text-3xl);
@@ -306,9 +315,9 @@ button.row {
     }
 
     &-icon {
+      @include icon-center();
       font-size: var(--ds-text-3xl);
       height: var(--ds-space-6);
-      line-height: var(--ds-leading-none);
       color: var(--secondary-text-color);
       position: absolute;
       top: var(--ds-pct-50);

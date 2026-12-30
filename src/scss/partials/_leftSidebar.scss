@@ -595,20 +595,17 @@
   }
 
   .folder-category-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    @include icon-center();
     flex: 0 0 auto;
     width: var(--ds-control-xl);
     height: var(--ds-control-xl);
     color: var(--ds-text-secondary);
     font-size: var(--ds-text-xl);
-    line-height: var(--ds-leading-none);
   }
 
   .folder-category-emoji {
+    @include icon-center();
     font-size: var(--ds-text-xl);
-    line-height: var(--ds-leading-none);
   }
 
   .folder-category-copy {

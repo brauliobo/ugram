@@ -28,13 +28,11 @@
   // both the open and the close of the burger in the expanded sidebar,
   // but stays out of the way of the instant collapsed-mode swap.
   .left-sidebar-burger {
+    @include icon-center(flex);
     position: relative;
     width: var(--ds-space-10);
     height: var(--ds-space-10);
     flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 
     @include respond-to(no-floating-left-sidebar) {
       body.has-folders-sidebar & {
@@ -100,7 +98,6 @@
       right: calc(var(--ds-space-1) * -1);
       top: calc(var(--ds-space-0-5) * -1);
       font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
     }
 
     .btn-menu {
@@ -124,11 +121,9 @@
   .btn-menu-account-item {
     .badge {
       font-size: var(--type-caption-size);
-      line-height: var(--type-caption-leading);
       color: var(--badge-text-color) !important;
       background-color: var(--primary-color) !important;
       height: var(--ds-space-5);
-      display: inline-flex;
       margin-inline-start: var(--ds-space-4);
     }
   }
