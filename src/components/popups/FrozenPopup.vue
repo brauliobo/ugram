@@ -173,7 +173,7 @@ PopupLayout.frozen-popup(gap="md" data-testid="frozen-popup-content")
   display: block;
   margin-top: var(--ds-space-0-5);
   color: var(--secondary-text-color);
-  font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-snug);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
 }
 </style>

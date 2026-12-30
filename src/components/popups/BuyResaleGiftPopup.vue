@@ -177,7 +177,8 @@ PopupLayout.buy-resale-popup(
   padding: var(--ds-space-1-5) var(--ds-space-3-5);
   background: transparent;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-md));
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
   font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }

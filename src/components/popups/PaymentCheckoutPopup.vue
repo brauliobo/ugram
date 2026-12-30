@@ -67,9 +67,9 @@ button.payment-item-pay.btn-primary(type="button" :disabled="!canSubmit" data-te
 .payment-checkout-rows .row-media { display: grid; place-items: center; font-size: var(--ds-text-2xl); }
 .payment-checkout-rows .row-content { display: grid; gap: var(--ds-space-0-5); min-width: 0; }
 .payment-checkout-rows .row-title, .payment-checkout-rows .row-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.payment-checkout-rows .row-subtitle { color: var(--secondary-text-color); font-size: var(--type-caption-size); }
+.payment-checkout-rows .row-subtitle { color: var(--secondary-text-color); font-size: var(--type-secondary-size); line-height: var(--type-secondary-leading); }
 .payment-item-tips-input-row { align-items: center; }
 .payment-item-tips-input { min-width: var(--ds-space-16); max-width: var(--ds-size-112); text-align: end; }
-.payment-checkout-terms { display: flex; gap: var(--ds-space-2); align-items: flex-start; margin: var(--ds-space-3) var(--ds-space-2) 0; font-size: var(--type-caption-size); }
+.payment-checkout-terms { display: flex; gap: var(--ds-space-2); align-items: flex-start; margin: var(--ds-space-3) var(--ds-space-2) 0; font-size: var(--type-secondary-size); line-height: var(--type-secondary-leading); }
 .payment-checkout-terms input { flex: 0 0 auto; margin-top: var(--ds-space-0-5); }
 </style>

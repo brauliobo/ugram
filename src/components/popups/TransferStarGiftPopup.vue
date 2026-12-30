@@ -208,7 +208,8 @@ PopupLayout.transfer-gift-popup(
 }
 
 .transfer-gift-value {
-  font-size: var(--type-caption-size, var(--ds-text-md));
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
   font-weight: var(--ds-weight-medium);
 }
 

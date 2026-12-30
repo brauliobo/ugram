@@ -139,8 +139,8 @@ footer.popup-footer.abitlarger
 .make-paid-caption {
   margin: 0;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-md));
-  line-height: var(--type-caption-leading, 1.35);
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
 }
 </style>
 

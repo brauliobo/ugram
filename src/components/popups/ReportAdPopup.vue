@@ -242,8 +242,8 @@ onBeforeUnmount(() => {
     }
 
     &-subtitle {
-      font-size: var(--type-caption-size);
-      line-height: var(--ds-leading-snug);
+      font-size: var(--type-secondary-size);
+      line-height: var(--type-secondary-leading);
       color: var(--secondary-text-color);
       font-weight: var(--font-weight-normal);
     }

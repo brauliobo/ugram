@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
       align-items: center;
       justify-content: center;
       // font-weight: var(--font-weight-bold);
-      font-size: var(--type-caption-size);
+      font-size: var(--type-secondary-size);
       color: var(--primary-text-color);
     }
 
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
       align-items: center;
       justify-content: center;
       font-weight: var(--font-weight-bold);
-      font-size: var(--type-caption-size);
+      font-size: var(--type-body-size);
       color: var(--primary-text-color);
       background: none !important;
       border-radius: 0;

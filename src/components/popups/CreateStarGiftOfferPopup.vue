@@ -275,7 +275,8 @@ PopupLayout.offer-popup(
   padding: var(--ds-space-1-5) var(--ds-space-3-5);
   background: transparent;
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-md));
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
   font-weight: var(--ds-weight-medium);
   cursor: pointer;
 }
@@ -287,7 +288,8 @@ PopupLayout.offer-popup(
 
 .offer-approx {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   white-space: nowrap;
 }
 

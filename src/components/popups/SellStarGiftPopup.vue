@@ -216,7 +216,8 @@ PopupLayout.sell-popup(
 
 .sell-approx {
   color: var(--secondary-text-color);
-  font-size: var(--type-caption-size, var(--ds-text-base));
+  font-size: var(--type-secondary-size);
+  line-height: var(--type-secondary-leading);
   white-space: nowrap;
 }
 

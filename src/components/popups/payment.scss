@@ -148,8 +148,8 @@
       &-description,
       &-bot-name {
         // flex: 1 1 auto;
-        font-size: var(--type-caption-size);
-        line-height: var(--ds-leading-relaxed);
+        font-size: var(--type-secondary-size);
+        line-height: var(--type-secondary-leading);
         // color: var(--secondary-text-color);
 
         // @include text-overflow(false);
