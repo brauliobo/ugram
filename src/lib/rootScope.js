@@ -23,8 +23,12 @@ export class RootScope extends EventListenerBase {
         this.dispatchEvent = (e, ...args) => {
             super.dispatchEvent(e, ...args);
             (async () => {
+                const port = MTProtoMessagePort.getInstance();
+                if(!port) {
+                    return;
+                }
                 const accountNumber = this.managers ? await this.managers.apiManager.getAccountNumber() : undefined;
-                MTProtoMessagePort.getInstance().invokeVoid('event', {
+                port.invokeVoid('event', {
                     name: e,
                     args,
                     accountNumber

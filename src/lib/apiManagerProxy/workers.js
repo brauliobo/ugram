@@ -117,6 +117,9 @@ export const workerMethods = {
       ServiceWorkerURL,
       {type: 'module', scope: './'}
     ).then((registration) => {
+      if(!registration) {
+        return;
+      }
       if(TEST_NO_STREAMING) {
         throw 1;
       }
