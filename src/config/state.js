@@ -164,7 +164,7 @@ const makeDefaultAppTheme = (name) => {
         }) });
 };
 export const SETTINGS_INIT = {
-    messagesTextSize: 13,
+    messagesTextSize: 15,
     defaultInterfaceScale: true,
     interfaceScale: 100,
     fontFamily: 'default',

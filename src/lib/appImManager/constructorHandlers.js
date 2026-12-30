@@ -158,10 +158,10 @@ export function createConstructorHandlers(manager) {
   const setSettings = () => {
     const [appSettings, setAppSettings] = useAppSettings();
     let {messagesTextSize} = appSettings;
-    if(messagesTextSize === 16 && !appSettings.ugram?.ux?.messagesTextSizeCalibrated) {
-      messagesTextSize = 13;
-      void setAppSettings('ugram', 'ux', 'messagesTextSizeCalibrated', true);
-      void setAppSettings('messagesTextSize', 13);
+    if((messagesTextSize === 16 || messagesTextSize === 13) && !appSettings.ugram?.ux?.messagesTextSizeCalibratedV2) {
+      messagesTextSize = 15;
+      void setAppSettings('ugram', 'ux', 'messagesTextSizeCalibratedV2', true);
+      void setAppSettings('messagesTextSize', 15);
     }
     const firstTime = !manager.customEmojiSize;
     const textSizeChanged = lastMessagesTextSize !== undefined && lastMessagesTextSize !== messagesTextSize;

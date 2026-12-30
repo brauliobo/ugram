@@ -51,7 +51,7 @@ describe('tdesktop Settings parity & default typography', () => {
   });
 
   it('calibrates SETTINGS_INIT defaults to tdesktop typography and appearance settings', () => {
-    expect(SETTINGS_INIT.messagesTextSize).toBe(13);
+    expect(SETTINGS_INIT.messagesTextSize).toBe(15);
     expect(SETTINGS_INIT.defaultInterfaceScale).toBe(true);
     expect(SETTINGS_INIT.interfaceScale).toBe(100);
     expect(SETTINGS_INIT.fontFamily).toBe('default');

@@ -11,7 +11,7 @@
   // Base foundation primitives (proportional design-system quanta)
   --ds-scale: 1;
   --ds-unit: .25rem; // 4px base spatial quantum
-  --ds-type-base: .8125rem; // 13px base body/message typography (tdesktop st::fsize)
+  --ds-type-base: .9375rem; // 15px base body/message typography (scaled proportionally across all type tokens)
   --ds-radius-unit: .25rem; // 4px base corner radius quantum
   --ds-border-unit: 1px; // 1px hairline border quantum
   --ds-duration-unit: 50ms; // 50ms base motion quantum
