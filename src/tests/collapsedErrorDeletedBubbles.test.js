@@ -144,6 +144,9 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
     expect(errorIcon.textContent).toBe(getIconContent('sendingerror'));
     expect(bar.querySelector('.ugram-collapsed-bar__label')?.textContent).toBe('Failed to send');
     expect(bar.querySelector('.ugram-collapsed-bar__preview')?.textContent).toBe('Large upload that failed to send');
+    const clearErrorBtn = bar.querySelector('[data-ugram-clear-error="1"]');
+    expect(clearErrorBtn).not.toBeNull();
+    expect(clearErrorBtn.querySelector('.ugram-collapsed-bar__clear-text')?.textContent).toBe('Clear');
 
     for(const nextStatus of ['sending', 'sent', 'read']) {
       ChatBubbles.prototype.setBubbleSendingStatus(bubble, 'error');
@@ -230,8 +233,17 @@ describe('collapsed errored, deleted, and scheduled bubbles', () => {
     expect(bar.getAttribute('aria-expanded')).toBe('true');
     expect(bar.querySelector('.ugram-collapsed-bar__toggle-text')?.textContent).toBe('Hide');
 
-    // Re-running ensureCollapsedBubbleBar while expanded keeps it expanded
+    // Re-running ensureCollapsedBubbleBar while expanded keeps it expanded and patches in place without recreating buttons
+    const mainBtnBefore = bar.querySelector('.ugram-collapsed-bar__main');
+    const clearBtnBefore = bar.querySelector('.ugram-collapsed-bar__clear');
+    ensureCollapsedBubbleBar(bubble, 'error', 'Expandable errored message');
+    expect(bar.querySelector('.ugram-collapsed-bar__main')).toBe(mainBtnBefore);
+    expect(bar.querySelector('.ugram-collapsed-bar__clear')).toBe(clearBtnBefore);
+
     ensureCollapsedBubbleBar(bubble, 'error', 'Updated preview');
+    expect(bar.querySelector('.ugram-collapsed-bar__main')).toBe(mainBtnBefore);
+    expect(bar.querySelector('.ugram-collapsed-bar__clear')).toBe(clearBtnBefore);
+    expect(bar.querySelector('.ugram-collapsed-bar__preview')?.textContent).toBe('Updated preview');
     expect(bubble.classList.contains('is-ugram-collapsed-expanded')).toBe(true);
     expect(bar.getAttribute('aria-expanded')).toBe('true');
 

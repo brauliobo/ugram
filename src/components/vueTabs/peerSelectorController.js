@@ -47,6 +47,20 @@ export function createPeerSelectorController(options) {
   };
   const isCurrent = (requestRevision) => !disposed && requestRevision === revision;
 
+  async function canSendAllActions(peerId, actions, requestRevision) {
+    for(const action of actions) {
+      if(!isCurrent(requestRevision)) return false;
+      if(typeof options.managers?.appMessagesManager?.canSendToPeer === 'function') {
+        const allowed = await options.managers.appMessagesManager.canSendToPeer(peerId, undefined, action);
+        if(!allowed) return false;
+      } else if(peerId?.isAnyChat?.() && typeof options.managers?.appChatsManager?.hasRights === 'function') {
+        const allowed = await options.managers.appChatsManager.hasRights(peerId.toChatId(), action);
+        if(!allowed) return false;
+      }
+    }
+    return true;
+  }
+
   async function filterPeerIds(peerIds, requestRevision) {
     const filtered = [];
     for(const peerId of filterUnique(peerIds)) {
@@ -62,6 +76,10 @@ export function createPeerSelectorController(options) {
         }
         if(!matches) continue;
       }
+      if(options.chatRightsActions?.length) {
+        const allowed = await canSendAllActions(peerId, options.chatRightsActions, requestRevision);
+        if(!allowed) continue;
+      }
       filtered.push(peerId);
     }
     return filtered;
@@ -74,10 +92,11 @@ export function createPeerSelectorController(options) {
         query ? options.managers.appUsersManager.searchContacts(query) : undefined
       ]);
       if(!isCurrent(requestRevision)) return;
+      const includeGlobalResults = !options.contactsDialogFallback && !options.chatRightsActions?.length;
       targetState.contacts = filterUnique([
         ...local,
         ...(remote?.my_results || []),
-        ...(options.contactsDialogFallback ? [] : (remote?.results || []))
+        ...(includeGlobalResults ? (remote?.results || []) : [])
       ]);
     }
     const peerIds = targetState.contacts.slice(targetState.contactsOffset, targetState.contactsOffset + PAGE_SIZE);
@@ -89,8 +108,10 @@ export function createPeerSelectorController(options) {
   }
 
   async function loadDialogs(requestRevision, targetState = state) {
+    const includeArchived = options.includeArchived !== false && !options.folderId;
+    const currentFolder = targetState.dialogsFolder;
     const result = await options.managers.dialogsStorage.getDialogs({
-      filterId: targetState.dialogsFolder,
+      filterId: currentFolder,
       limit: PAGE_SIZE,
       offsetIndex: targetState.dialogsOffset,
       query,
@@ -100,15 +121,16 @@ export function createPeerSelectorController(options) {
     const dialogs = result.dialogs || [];
     targetState.dialogsOffset = dialogs.length ? (getDialogIndex(dialogs[dialogs.length - 1]) || targetState.dialogsOffset + dialogs.length) : targetState.dialogsOffset;
     const peerIds = await filterPeerIds(dialogs.map((dialog) => dialog.peerId), requestRevision);
-    const page = {
-      isEnd: (!!result.isEnd || !dialogs.length) && targetState.dialogsFolder === 1,
-      rows: peerIds.map((peerId) => ({peerId}))
-    };
-    if((result.isEnd || !dialogs.length) && targetState.dialogsFolder === 0 && options.includeArchived !== false) {
+    const folderExhausted = !!result.isEnd || !dialogs.length;
+    const willAdvanceToArchive = folderExhausted && currentFolder === 0 && includeArchived;
+    if(willAdvanceToArchive) {
       targetState.dialogsFolder = 1;
       targetState.dialogsOffset = 0;
     }
-    return page;
+    return {
+      isEnd: folderExhausted && !willAdvanceToArchive,
+      rows: peerIds.map((peerId) => ({peerId}))
+    };
   }
 
   async function loadParticipantsContacts(requestRevision, targetState = state) {
@@ -180,6 +202,7 @@ export function createPeerSelectorController(options) {
 
   async function fetchPage(targetState, targetRows, targetRowKeys, requestRevision) {
     let addedCount = 0;
+    let emptyGuard = 0;
     while(isCurrent(requestRevision) && targetState.sourceIndex < peerTypes.length) {
       const currentSource = peerTypes[targetState.sourceIndex];
       const page = await loadSource(currentSource, requestRevision, targetState);
@@ -190,8 +213,19 @@ export function createPeerSelectorController(options) {
         targetRows.push(row);
         addedCount++;
       }
-      if(!page.isEnd) break;
+      if(!page.isEnd) {
+        if(query && addedCount < PAGE_SIZE) {
+          continue;
+        }
+        if(addedCount === 0 && ++emptyGuard < 10) {
+          continue;
+        }
+        break;
+      }
       targetState.sourceIndex++;
+      if(query && addedCount < PAGE_SIZE) {
+        continue;
+      }
       if(currentSource === 'channelParticipantsContacts' && addedCount < PAGE_SIZE) {
         continue;
       }
@@ -295,8 +329,12 @@ export function createPeerSelectorController(options) {
     },
     setQuery(nextQuery) {
       clearTimeout(searchTimer);
-      reset(nextQuery);
-      searchTimer = setTimeout(loadMore, options.debounce ?? SEARCH_DEBOUNCE);
+      revision++;
+      query = nextQuery.trim();
+      error = undefined;
+      searchTimer = setTimeout(() => {
+        void refreshInBackground();
+      }, options.debounce ?? SEARCH_DEBOUNCE);
     },
     setSelected(values) {
       selected.clear();

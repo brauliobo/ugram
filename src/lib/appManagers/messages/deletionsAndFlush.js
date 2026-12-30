@@ -324,6 +324,24 @@ export class MessagesDeletionsAndFlushMixin {
           // filter outgoing messages
           return this.appMessagesIdsManager.generateMessageId(messageId, channelId) === mid && messageId;
       }).filter(Boolean);
+      if(!serverMessageIds.length) {
+          this.apiUpdatesManager.processLocalUpdate(channelId ? {
+              _: 'updateDeleteChannelMessages',
+              channel_id: channelId,
+              messages: mids,
+              pts: undefined,
+              pts_count: undefined
+          } : {
+              _: 'updateDeleteMessages',
+              messages: mids,
+              pts: undefined,
+              pts_count: undefined
+          });
+          if(overflowMids.length) {
+              return this.deleteMessagesInner(channelId, overflowMids, revoke, true, peerId);
+          }
+          return;
+      }
       if(DO_NOT_DELETE_MESSAGES) {
           this.apiUpdatesManager.processLocalUpdate({
               _: 'updateDeleteMessages',
@@ -436,6 +454,31 @@ export class MessagesDeletionsAndFlushMixin {
       }
   }
 
+  removeLocalPendingMessage(peerId, mid, randomId) {
+      if(randomId !== undefined && this.pendingByRandomId[randomId]) {
+          this.cancelPendingMessage(randomId);
+          return;
+      }
+      const historyStorage = this.getHistoryStorage(peerId);
+      historyStorage.history.delete(mid);
+      const storage = this.getHistoryMessagesStorage(peerId);
+      const channelId = this.appPeersManager.isChannel(peerId) ? peerId.toChatId() : undefined;
+      this.apiUpdatesManager.processLocalUpdate(channelId ? {
+          _: 'updateDeleteChannelMessages',
+          channel_id: channelId,
+          messages: [mid],
+          pts: undefined,
+          pts_count: undefined
+      } : {
+          _: 'updateDeleteMessages',
+          messages: [mid],
+          pts: undefined,
+          pts_count: undefined
+      });
+      this.deleteMessageFromStorage(storage, mid);
+      this.deletePendingTopMsg(peerId, mid);
+  },
+
   deleteMessages(peerId, mids, revoke) {
       const ephemeralMids = [];
       const pendingOfflinePromises = [];
@@ -450,28 +493,15 @@ export class MessagesDeletionsAndFlushMixin {
               const message = this.getMessageByPeer(peerId, mid);
               const randomId = message?.random_id ?? pendingOp.randomId;
               pendingOfflinePromises.push(this.getOfflineOutbox().cancelPendingSend(peerId, mid));
-              if(randomId !== undefined && this.pendingByRandomId[randomId]) {
-                  this.cancelPendingMessage(randomId);
-              }
-              else {
-                  const historyStorage = this.getHistoryStorage(peerId);
-                  historyStorage.history.delete(mid);
-                  const storage = this.getHistoryMessagesStorage(peerId);
-                  this.apiUpdatesManager.processLocalUpdate(this.appPeersManager.isChannel(peerId) ? {
-                      _: 'updateDeleteChannelMessages',
-                      channel_id: peerId.toChatId(),
-                      messages: [mid],
-                      pts: undefined,
-                      pts_count: undefined
-                  } : {
-                      _: 'updateDeleteMessages',
-                      messages: [mid],
-                      pts: undefined,
-                      pts_count: undefined
-                  });
-                  this.deleteMessageFromStorage(storage, mid);
-                  this.deletePendingTopMsg(peerId, mid);
-              }
+              this.removeLocalPendingMessage(peerId, mid, randomId);
+              return false;
+          }
+          const message = this.getMessageByPeer(peerId, mid);
+          const channelId = this.appPeersManager.isChannel(peerId) ? peerId.toChatId() : undefined;
+          const serverMid = getServerMessageId(mid);
+          const isUnsentLocalMid = this.appMessagesIdsManager.generateMessageId(serverMid, channelId) !== mid;
+          if(message && (message.error || isUnsentLocalMid)) {
+              this.removeLocalPendingMessage(peerId, mid, message.random_id);
               return false;
           }
           return true;

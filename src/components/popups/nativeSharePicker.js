@@ -11,6 +11,7 @@ export function showNativeSharingPickerPopup(options = {}) {
   let busy = false;
   const multiSelect = options.multiSelect !== false && options.multiSelect !== 'disabled';
   const picker = createForwardPickerController({
+    chatRightsActions: options.chatRightsActions,
     customLoader: options.getMoreCustom ?
       (query, middleware) => options.getMoreCustom(query, middleware) : undefined,
     exceptSelf: options.exceptSelf,

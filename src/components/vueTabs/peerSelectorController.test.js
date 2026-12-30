@@ -188,4 +188,53 @@ describe('peer selector controller', () => {
     expect(snapshots[0].loading).toBe(false);
     expect(snapshots[0].rows.map(({peerId}) => peerId)).toEqual([101, 202]);
   });
+
+  it('filters out channels/chats without chatRightsActions and searches archived chats + my_results on query', async() => {
+    vi.useFakeTimers();
+    const postableGroup = (-10).toPeerId(true);
+    const readOnlyChannel = (-20).toPeerId(true);
+    const archivedGroup = (-30).toPeerId(true);
+    const globalReadOnlyChannel = (-40).toPeerId(true);
+
+    const source = managers({
+      appMessagesManager: {
+        canSendToPeer: vi.fn(async(peerId) => peerId !== readOnlyChannel && peerId !== globalReadOnlyChannel)
+      }
+    });
+    source.dialogsStorage.getDialogs.mockImplementation(async({filterId, query}) => {
+      if(query === 'hoje') {
+        if(filterId === 0) {
+          return {dialogs: [{index: 10, peerId: readOnlyChannel}], isEnd: true};
+        }
+        if(filterId === 1) {
+          return {dialogs: [{index: 9, peerId: archivedGroup}], isEnd: true};
+        }
+      }
+      return {dialogs: [{index: 10, peerId: postableGroup}, {index: 8, peerId: readOnlyChannel}], isEnd: true};
+    });
+    source.appUsersManager.searchContacts.mockResolvedValue({
+      my_results: [archivedGroup, readOnlyChannel],
+      results: [globalReadOnlyChannel]
+    });
+
+    const controller = createPeerSelectorController({
+      chatRightsActions: ['send_videos'],
+      managers: source,
+      peerTypes: ['dialogs', 'contacts']
+    });
+    await controller.loadMore();
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([postableGroup]);
+
+    controller.setQuery('hoje');
+    await vi.advanceTimersByTimeAsync(200);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(source.dialogsStorage.getDialogs).toHaveBeenCalledWith(expect.objectContaining({filterId: 1, query: 'hoje'}));
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([archivedGroup]);
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).not.toContain(readOnlyChannel);
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).not.toContain(globalReadOnlyChannel);
+  });
 });

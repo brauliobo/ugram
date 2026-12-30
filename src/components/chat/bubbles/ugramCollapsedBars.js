@@ -198,6 +198,28 @@ function resolveClearTargetMetadata(bubble, targetBubbles) {
   return {peerId, mids, managers};
 }
 
+function removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup) {
+  for(const item of targetBubbles) {
+    deletedRunByLeader.delete(item);
+    deletedLeaderByBubble.delete(item);
+    item.remove();
+  }
+
+  for(const group of affectedGroups) {
+    if(group.isConnected && !group.querySelector('.bubble:not(.is-date)')) {
+      group.remove();
+    }
+  }
+
+  if(dateGroup) {
+    if(dateGroup.classList?.contains('bubbles-date-group') && !dateGroup.querySelector('.bubble:not(.is-date)')) {
+      dateGroup.remove();
+    } else {
+      syncGroupedDeletedBubbles(dateGroup);
+    }
+  }
+}
+
 async function handleClearDeletedBubble(bubble, clearBtn) {
   if(!bubble || clearBtn?.disabled) {
     return;
@@ -235,25 +257,40 @@ async function handleClearDeletedBubble(bubble, clearBtn) {
     invalidateSummaryCacheCallback(peerId);
   }
 
-  for(const item of targetBubbles) {
-    deletedRunByLeader.delete(item);
-    deletedLeaderByBubble.delete(item);
-    item.remove();
+  removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup);
+
+  if(peerId !== undefined && mids.length) {
+    rootScope.dispatchEventSingle?.('ugram_deletions_cleared', {peerId, mids});
+  }
+}
+
+async function handleClearErrorBubble(bubble, clearBtn) {
+  if(!bubble || clearBtn?.disabled) {
+    return;
+  }
+  const targetBubbles = [bubble];
+  const {peerId, mids, managers} = resolveClearTargetMetadata(bubble, targetBubbles);
+  const dateGroup = bubble.closest?.('.bubbles-date-group') || bubble.parentElement;
+  const affectedGroups = new Set();
+  const group = bubble.closest?.('.bubbles-group');
+  if(group) {
+    affectedGroups.add(group);
   }
 
-  for(const group of affectedGroups) {
-    if(group.isConnected && !group.querySelector('.bubble:not(.is-date)')) {
-      group.remove();
-    }
+  if(clearBtn) {
+    clearBtn.disabled = true;
   }
 
-  if(dateGroup) {
-    if(dateGroup.classList?.contains('bubbles-date-group') && !dateGroup.querySelector('.bubble:not(.is-date)')) {
-      dateGroup.remove();
-    } else {
-      syncGroupedDeletedBubbles(dateGroup);
+  try {
+    const appMessagesManager = managers?.appMessagesManager;
+    if(appMessagesManager?.deleteMessages && peerId !== undefined && mids.length) {
+      await appMessagesManager.deleteMessages(peerId, mids, false);
     }
+  } catch(_err) {
+    // Still dismiss local error bubble from the UI even if server/manager rejects.
   }
+
+  removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup);
 
   if(peerId !== undefined && mids.length) {
     rootScope.dispatchEventSingle?.('ugram_deletions_cleared', {peerId, mids});
@@ -277,7 +314,7 @@ export function setBubbleUgramSenderId(bubble, message) {
 }
 
 export function syncGroupedDeletedBubbles(container) {
-  if(!container) {
+  if(!container || (!container.classList?.contains('is-ugram-deleted') && !container.querySelector?.('.is-ugram-deleted'))) {
     return;
   }
   const dateGroups = container.classList?.contains('bubbles-date-group') ?
@@ -294,9 +331,13 @@ export function syncGroupedDeletedBubbles(container) {
       bubble.classList.remove('is-ugram-deleted-grouped-hidden');
       delete bubble.dataset.ugramDeletedRunCount;
       if(bubble.classList.contains('is-ugram-deleted')) {
-        const labelEl = bubble.querySelector?.('.ugram-collapsed-bar--deleted .ugram-collapsed-bar__label');
+        const deletedBar = bubble.querySelector?.('.ugram-collapsed-bar--deleted');
+        const labelEl = deletedBar?.querySelector?.('.ugram-collapsed-bar__label');
         if(labelEl) {
           labelEl.textContent = COLLAPSED_BAR_META.deleted.label;
+        }
+        if(deletedBar) {
+          deletedBar.dataset.ugramCollapsedLabel = COLLAPSED_BAR_META.deleted.label;
         }
       }
     }
@@ -334,9 +375,13 @@ export function syncGroupedDeletedBubbles(container) {
       if(!leaderBar) {
         leaderBar = ensureCollapsedBubbleBar(leader, 'deleted');
       }
+      const runLabel = `${run.length} deleted messages`;
       const labelEl = leaderBar?.querySelector?.('.ugram-collapsed-bar__label');
       if(labelEl) {
-        labelEl.textContent = `${run.length} deleted messages`;
+        labelEl.textContent = runLabel;
+      }
+      if(leaderBar) {
+        leaderBar.dataset.ugramCollapsedLabel = runLabel;
       }
 
       const isExpanded = leader.classList.contains('is-ugram-collapsed-expanded');
@@ -385,6 +430,8 @@ export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
   bubble.classList.add('is-ugram-collapsed');
 
   let bar = container.querySelector?.(':scope > .ugram-collapsed-bar') || bubble.querySelector?.('.ugram-collapsed-bar');
+  const existingMainBtn = bar?.querySelector?.(':scope > .ugram-collapsed-bar__main');
+  const sameKind = Boolean(bar && existingMainBtn && bar.dataset.ugramCollapsedKind === kind);
   if(!bar) {
     bar = doc.createElement('div');
     bar.className = 'ugram-collapsed-bar';
@@ -394,6 +441,41 @@ export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
     container.prepend(bar);
   }
 
+  const normalizedPreview = preview || '';
+  if(sameKind) {
+    if(
+      bar.dataset.ugramCollapsedLabel !== labelText ||
+      (bar.dataset.ugramCollapsedPreview || '') !== normalizedPreview
+    ) {
+      const labelEl = existingMainBtn.querySelector('.ugram-collapsed-bar__label');
+      if(labelEl && labelEl.textContent !== labelText) {
+        labelEl.textContent = labelText;
+      }
+      let previewEl = existingMainBtn.querySelector('.ugram-collapsed-bar__preview');
+      if(normalizedPreview) {
+        if(!previewEl) {
+          previewEl = doc.createElement('span');
+          previewEl.className = 'ugram-collapsed-bar__preview';
+          const toggleEl = existingMainBtn.querySelector('.ugram-collapsed-bar__toggle');
+          if(toggleEl) {
+            toggleEl.before(previewEl);
+          } else {
+            existingMainBtn.append(previewEl);
+          }
+        }
+        if(previewEl.textContent !== normalizedPreview) {
+          previewEl.textContent = normalizedPreview;
+        }
+      } else if(previewEl) {
+        previewEl.remove();
+      }
+      bar.dataset.ugramCollapsedLabel = labelText;
+      bar.dataset.ugramCollapsedPreview = normalizedPreview;
+    }
+    updateCollapsedBarToggleState(bar, bubble.classList.contains('is-ugram-collapsed-expanded'));
+    return bar;
+  }
+
   bar.classList.remove(
     'ugram-collapsed-bar--error',
     'ugram-collapsed-bar--deleted',
@@ -401,6 +483,8 @@ export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
   );
   bar.classList.add(`ugram-collapsed-bar--${kind}`);
   bar.dataset.ugramCollapsedKind = kind;
+  bar.dataset.ugramCollapsedLabel = labelText;
+  bar.dataset.ugramCollapsedPreview = normalizedPreview;
 
   const mainBtn = doc.createElement('button');
   mainBtn.type = 'button';
@@ -427,13 +511,19 @@ export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
   mainBtn.replaceChildren(...mainChildren);
 
   const barChildren = [mainBtn];
-  if(kind === 'deleted') {
+  if(kind === 'deleted' || kind === 'error') {
+    const isDeleted = kind === 'deleted';
     const clearBtn = doc.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'ugram-collapsed-bar__clear';
-    clearBtn.dataset.ugramClearDeleted = '1';
-    clearBtn.title = 'Permanently clear deleted message(s)';
-    clearBtn.setAttribute('aria-label', 'Permanently clear deleted message(s)');
+    if(isDeleted) {
+      clearBtn.dataset.ugramClearDeleted = '1';
+    } else {
+      clearBtn.dataset.ugramClearError = '1';
+    }
+    const clearTitle = isDeleted ? 'Permanently clear deleted message(s)' : 'Clear failed message';
+    clearBtn.title = clearTitle;
+    clearBtn.setAttribute('aria-label', clearTitle);
     const clearTextEl = doc.createElement('span');
     clearTextEl.className = 'ugram-collapsed-bar__clear-text';
     clearTextEl.textContent = 'Clear';
@@ -441,7 +531,11 @@ export function ensureCollapsedBubbleBar(bubble, kind, previewText, options) {
     clearBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       event.preventDefault();
-      handleClearDeletedBubble(bubble, clearBtn);
+      if(isDeleted) {
+        handleClearDeletedBubble(bubble, clearBtn);
+      } else {
+        handleClearErrorBubble(bubble, clearBtn);
+      }
     });
     barChildren.push(clearBtn);
   }

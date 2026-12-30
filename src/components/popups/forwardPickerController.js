@@ -74,6 +74,7 @@ export function createForwardPickerController(options) {
   let limit;
 
   const peerSelector = createPeerSelectorController({
+    chatRightsActions: options.chatRightsActions,
     contactsDialogFallback: false,
     customLoader: options.customLoader,
     debounce: options.debounce,
