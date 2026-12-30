@@ -168,7 +168,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
     this.topLine.append(this.topLineMain, this.topLineActions);
 
-    // Collapsible filters panel (Media type + Date range + Local DB mode)
+    // Collapsible filters panel (Media type + Date range)
     this.filterPanel = document.createElement('div');
     this.filterPanel.className = styles.filterPanel;
     this.filterPanel.hidden = true;
@@ -245,28 +245,8 @@ export default class AppChatSearchTab extends SliderSuperTab {
     dateRow.append(this.pickDateFilterBtn);
     dateGroup.append(dateLabel, dateRow);
 
-    // Source selector (Auto API+Local vs Local DB only) + Clear button
-    const sourceGroup = document.createElement('div');
-    sourceGroup.className = styles.filterGroup;
-    const sourceLabel = document.createElement('div');
-    sourceLabel.className = styles.filterGroupLabel;
-    sourceLabel.textContent = 'Source';
     const footerRow = document.createElement('div');
     footerRow.className = styles.filterFooter;
-    const sourcePills = document.createElement('div');
-    sourcePills.className = styles.pillRow;
-    this.sourceAutoBtn = document.createElement('button');
-    this.sourceAutoBtn.type = 'button';
-    this.sourceAutoBtn.className = styles.pillBtn;
-    this.sourceAutoBtn.textContent = 'API + Local DB';
-    this.sourceAutoBtn.addEventListener('click', () => this.controller.state.setLocalOnly(false));
-    this.sourceLocalBtn = document.createElement('button');
-    this.sourceLocalBtn.type = 'button';
-    this.sourceLocalBtn.className = styles.pillBtn;
-    this.sourceLocalBtn.textContent = 'Local DB only';
-    this.sourceLocalBtn.addEventListener('click', () => this.controller.state.setLocalOnly(true));
-    sourcePills.append(this.sourceAutoBtn, this.sourceLocalBtn);
-
     this.clearFiltersBtn = document.createElement('button');
     this.clearFiltersBtn.type = 'button';
     this.clearFiltersBtn.className = styles.clearFiltersBtn;
@@ -281,15 +261,13 @@ export default class AppChatSearchTab extends SliderSuperTab {
       this.controller.state.inputFilter = {_: 'inputMessagesFilterEmpty'};
       this.controller.state.minDate = undefined;
       this.controller.state.maxDate = undefined;
-      this.controller.state.localOnly = false;
       this.renderTopLine();
       this.updateFilterUI();
       void this.controller.reset();
     });
-    footerRow.append(sourcePills, this.clearFiltersBtn);
-    sourceGroup.append(sourceLabel, footerRow);
+    footerRow.append(this.clearFiltersBtn);
 
-    this.filterPanel.append(mediaGroup, dateGroup, sourceGroup);
+    this.filterPanel.append(mediaGroup, dateGroup, footerRow);
 
     // Hashtag scope bar
     this.typeBar = document.createElement('div');
@@ -400,7 +378,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
   hasActiveFilters() {
     const st = this.controller.state;
     const hasMedia = Boolean(st.inputFilter && st.inputFilter._ !== 'inputMessagesFilterEmpty');
-    return Boolean(st.filterPeerId || hasMedia || st.minDate || st.maxDate || st.localOnly);
+    return Boolean(st.filterPeerId || hasMedia || st.minDate || st.maxDate);
   }
 
   applyOptions(options) {
@@ -521,8 +499,6 @@ export default class AppChatSearchTab extends SliderSuperTab {
     }
     this.pickDateFilterBtn.classList.toggle(styles.isActive, this.datePreset === 'custom');
     this.pickDateFilterBtn.textContent = this.customDateLabel || 'Pick day…';
-    this.sourceAutoBtn.classList.toggle(styles.isActive, !st.localOnly);
-    this.sourceLocalBtn.classList.toggle(styles.isActive, !!st.localOnly);
 
     const active = this.hasActiveFilters();
     this.filterDot.hidden = !active;
@@ -572,11 +548,10 @@ export default class AppChatSearchTab extends SliderSuperTab {
     this.statusBar.hidden = false;
     this.navControls.hidden = false;
     const total = st.totalCount ?? st.count;
-    const localSuffix = st.localOnly ? ' · Local DB' : (st.localHitCount > 0 ? ` (+${st.localHitCount} local)` : '');
     if(st.selectedIndex >= 0) {
-      this.statusText.textContent = `${i18n('Of', [st.selectedIndex + 1, total]).textContent}${localSuffix}`;
+      replaceContent(this.statusText, i18n('Of', [st.selectedIndex + 1, total]));
     } else {
-      this.statusText.textContent = `${i18n('messages', [total]).textContent}${localSuffix}`;
+      replaceContent(this.statusText, i18n('messages', [total]));
     }
     this.prevBtn.disabled = st.selectedIndex >= st.count - 1;
     this.nextBtn.disabled = st.selectedIndex <= 0;

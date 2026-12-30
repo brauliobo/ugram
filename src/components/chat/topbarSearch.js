@@ -82,7 +82,6 @@ export function createSearchController(props, inputSearch, results) {
     inputFilter: {_: 'inputMessagesFilterEmpty'},
     minDate: undefined,
     maxDate: undefined,
-    localOnly: false,
     localHitCount: 0,
     filterPeerId: initialFilterPeerId,
     reaction: props.reaction?.(),
@@ -266,7 +265,8 @@ export function createSearchController(props, inputSearch, results) {
 
     let result;
     let localResult;
-    if(state.localOnly) {
+    const offline = isAppOffline();
+    if(offline) {
       result = await runLocalSearch();
       localResult = result;
     } else {
@@ -297,7 +297,7 @@ export function createSearchController(props, inputSearch, results) {
     messages = messages.filter(Boolean);
 
     let localAdded = 0;
-    if(!state.localOnly && isFirstPage && localResult?.messages?.length) {
+    if(!offline && isFirstPage && localResult?.messages?.length) {
       const seen = new Set(messages.map((m) => `${m.peerId ?? props.peerId}_${m.mid ?? m.id}`));
       const extra = [];
       for(const localMsg of localResult.messages) {
@@ -330,7 +330,7 @@ export function createSearchController(props, inputSearch, results) {
     if(isFirstPage) {
       state.senders = [];
       state.messages = messages.slice();
-      state.localHitCount = state.localOnly ? (localResult?.count || messages.length) : localAdded;
+      state.localHitCount = offline ? (localResult?.count || messages.length) : localAdded;
       offset = 0;
       commitFirstPage(requestMiddlewareHelper, elements);
     } else {
@@ -449,11 +449,6 @@ export function createSearchController(props, inputSearch, results) {
   state.setDateRange = (minDate, maxDate) => {
     state.minDate = minDate || undefined;
     state.maxDate = maxDate || undefined;
-    props.onStateChange?.(state);
-    void api.reset();
-  };
-  state.setLocalOnly = (localOnly) => {
-    state.localOnly = Boolean(localOnly);
     props.onStateChange?.(state);
     void api.reset();
   };
