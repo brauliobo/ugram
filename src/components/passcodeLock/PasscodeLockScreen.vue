@@ -14,7 +14,7 @@ import SimplePopup from '@components/passcodeLock/SimplePopup.vue';
 import {createPasscodeLockScreenActions} from '@components/passcodeLock/passcodeLockScreenActions';
 import {createPasscodeLockScreenController} from '@components/passcodeLock/passcodeLockScreenModel';
 import Button from '@/vue/common/buttons/Button.vue';
-import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
@@ -54,8 +54,8 @@ const t = (key, args) => {
   return i18nAdapter.t(key, args);
 };
 
-function updatePasscode(event) {
-  controller.setPasscode(event.currentTarget.value);
+function updatePasscode(value) {
+  controller.setPasscode(value);
 }
 
 function focusFromKeyboard(event) {
@@ -114,7 +114,7 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   getAppWindow().document.removeEventListener('keydown', focusFromKeyboard);
-  if(input.value) input.value.value = '';
+  if(input.value?.inputEl) input.value.inputEl.value = '';
   controller.dispose();
   lifecycle.dispose();
 });
@@ -129,31 +129,35 @@ onBeforeUnmount(() => {
     form(autocomplete="off" @submit.prevent="controller.submit")
       Stack(direction="column" gap="lg")
         .passcode-lock-field-wrap
-          .input-field.input-field-password.passcode-lock-input(:class="{'error': !!state.error}")
-            input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
-            input#passcode-lock-input.input-field-input(
-              ref="input"
-              :value="state.passcode"
-              :type="passwordVisible ? 'text' : 'password'"
-              name="notsearch_password"
-              autocomplete="off"
-              required
-              :maxlength="MAX_PASSCODE_LENGTH"
-              :aria-invalid="!!state.error"
-              :aria-describedby="state.error ? 'passcode-lock-error' : undefined"
-              data-testid="passcode-lock-input"
-              @input="updatePasscode"
-            )
-            label.input-field-label(for="passcode-lock-input") {{ t('PasscodeLock.EnterYourPasscode') }}
-            input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
-            button.toggle-visible(
-              type="button"
-              data-testid="passcode-lock-visibility"
-              :aria-label="t('PasscodeLock.EnterYourPasscode')"
-              :aria-pressed="passwordVisible"
-              @click="passwordVisible = !passwordVisible"
-            )
-              Icon(:name="passwordVisible ? 'eye2' : 'eye1'")
+          input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
+          TextField.passcode-lock-input(
+            ref="input"
+            variant="outlined"
+            input-id="passcode-lock-input"
+            input-test-id="passcode-lock-input"
+            name="notsearch_password"
+            autocomplete="off"
+            required
+            :label="t('PasscodeLock.EnterYourPasscode')"
+            :type="passwordVisible ? 'text' : 'password'"
+            :maxlength="MAX_PASSCODE_LENGTH"
+            :model-value="state.passcode"
+            :class="{'is-invalid': !!state.error}"
+            @update:model-value="updatePasscode"
+          )
+            template(#trailing="")
+              Button.passcode-lock-visibility(
+                variant="subtle"
+                size="sm"
+                icon-only
+                :icon="passwordVisible ? 'eye2' : 'eye1'"
+                icon-size="lg"
+                test-id="passcode-lock-visibility"
+                :aria-label="t('PasscodeLock.EnterYourPasscode')"
+                :aria-pressed="passwordVisible"
+                @click="passwordVisible = !passwordVisible"
+              )
+          input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
           StateBlock#passcode-lock-error.passcode-error(
             v-if="state.error"
             kind="error"
@@ -215,8 +219,8 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.passcode-lock-input {
-  --height: var(--ds-space-12);
+.passcode-lock-input :deep(.ds-text-field__control) {
+  min-height: var(--ds-space-12);
 }
 
 .passcode-lock-submit {

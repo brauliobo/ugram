@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import Icon from '@/vue/common/display/Icon.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
@@ -224,84 +224,108 @@ onBeforeUnmount(() => {
         span(v-if="snapshot.isPublicPhoto") {{ t('MediaViewer.ProfilePublicPhoto') }}
         span(v-else-if="snapshot.avatarPosition") {{ snapshot.avatarPosition }}
       .profile-detail-viewer-actions
-        button.profile-detail-viewer-action(
+        Button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar'"
-          type="button"
+          variant="subtle"
+          size="md"
+          icon="zoomout"
+          icon-size="xl"
+          icon-only
           :disabled="!snapshot.canZoomOut"
           :aria-label="t('MediaZoomOut')"
-          data-testid="profile-detail-viewer-zoom-out"
+          test-id="profile-detail-viewer-zoom-out"
           @click="zoomOut"
         )
-          Icon(name="zoomout")
-        button.profile-detail-viewer-action.profile-detail-viewer-action-label(
+        Button.profile-detail-viewer-action.profile-detail-viewer-action-label(
           v-if="snapshot.kind === 'avatar' && snapshot.isZoomed"
-          type="button"
+          variant="subtle"
+          size="sm"
           aria-label="Reset zoom"
-          data-testid="profile-detail-viewer-zoom-reset"
+          test-id="profile-detail-viewer-zoom-reset"
           @click="resetZoom"
-        )
-          span {{ Math.round(snapshot.zoom * 100) }}%
-        button.profile-detail-viewer-action(
+        ) {{ Math.round(snapshot.zoom * 100) }}%
+        Button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar'"
-          type="button"
+          variant="subtle"
+          size="md"
+          icon="zoomin"
+          icon-size="xl"
+          icon-only
           :disabled="!snapshot.canZoomIn"
           :aria-label="t('MediaZoomIn')"
-          data-testid="profile-detail-viewer-zoom-in"
+          test-id="profile-detail-viewer-zoom-in"
           @click="zoomIn"
         )
-          Icon(name="zoomin")
-        button.profile-detail-viewer-action(
+        Button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar'"
-          type="button"
+          variant="subtle"
+          size="md"
+          icon="rotate_right"
+          icon-size="xl"
+          icon-only
           aria-label="Rotate 90°"
-          data-testid="profile-detail-viewer-rotate"
+          test-id="profile-detail-viewer-rotate"
           @click="rotatePhoto"
         )
-          Icon(name="rotate_right")
-        button.profile-detail-viewer-action(
+        Button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canSetAsMain"
-          type="button"
+          variant="subtle"
+          size="md"
+          icon="checkround"
+          icon-size="xl"
+          icon-only
           :disabled="snapshot.settingMain"
           aria-label="Set as main photo"
           title="Set as main photo"
-          data-testid="profile-detail-viewer-set-main"
+          test-id="profile-detail-viewer-set-main"
           @click="setAsMainPhoto"
         )
-          Icon(name="checkround")
-        button.profile-detail-viewer-action(
+        Button.profile-detail-viewer-action(
           v-if="snapshot.kind === 'avatar' && snapshot.canDownload"
-          type="button"
+          variant="subtle"
+          size="md"
+          icon="download"
+          icon-size="xl"
+          icon-only
           :aria-label="t('MediaViewer.Context.Download')"
-          data-testid="profile-detail-viewer-download"
+          test-id="profile-detail-viewer-download"
           @click="downloadPhoto"
         )
-          Icon(name="download")
-        button.profile-detail-viewer-action.profile-detail-viewer-action-danger(
+        Button.profile-detail-viewer-action.profile-detail-viewer-action-danger(
           v-if="snapshot.kind === 'avatar' && snapshot.canDelete"
-          type="button"
+          variant="danger"
+          size="md"
+          icon="delete"
+          icon-size="xl"
+          icon-only
           :disabled="snapshot.deleting"
           :aria-label="t('Delete')"
-          data-testid="profile-detail-viewer-delete"
+          test-id="profile-detail-viewer-delete"
           @click="deletePhoto"
         )
-          Icon(name="delete")
-        button.profile-detail-viewer-close(
-          type="button"
+        Button.profile-detail-viewer-close(
+          variant="subtle"
+          size="md"
+          icon="close"
+          icon-size="xl"
+          icon-only
           :aria-label="t('Close')"
-          data-testid="profile-detail-viewer-close"
+          test-id="profile-detail-viewer-close"
           @click="close"
         )
-          Icon(name="close")
     main.profile-detail-viewer-stage
-      button.profile-detail-viewer-nav.profile-detail-viewer-nav-previous(
+      Button.profile-detail-viewer-nav.profile-detail-viewer-nav-previous(
         v-if="snapshot.kind === 'avatar'"
-        type="button"
+        variant="subtle"
+        size="md"
+        icon="previous"
+        icon-size="xl"
+        icon-only
         :aria-label="t('Previous')"
-        data-testid="profile-detail-viewer-previous"
+        test-id="profile-detail-viewer-previous"
         :disabled="!snapshot.hasPrevious"
         @click="previous"
       )
-        Icon(name="previous")
       article.profile-detail-viewer-card(v-if="snapshot.kind === 'avatar'" data-testid="profile-avatar-viewer")
         .profile-detail-viewer-media(
           :class="{'is-zoomed': snapshot.isZoomed}"
@@ -370,15 +394,18 @@ onBeforeUnmount(() => {
             v-if="snapshot.isGiftPinned"
             data-testid="profile-detail-viewer-gift-pinned"
           ) Pinned gift
-      button.profile-detail-viewer-nav.profile-detail-viewer-nav-next(
+      Button.profile-detail-viewer-nav.profile-detail-viewer-nav-next(
         v-if="snapshot.kind === 'avatar'"
-        type="button"
+        variant="subtle"
+        size="md"
+        icon="next"
+        icon-size="xl"
+        icon-only
         :aria-label="t('Next')"
-        data-testid="profile-detail-viewer-next"
+        test-id="profile-detail-viewer-next"
         :disabled="!snapshot.hasNext"
         @click="next"
       )
-        Icon(name="next")
     StateBlock.profile-detail-viewer-status(v-if="snapshot.error && snapshot.kind === 'gift'" kind="error" compact :message="t('Error.AnError')")
 </template>
 
@@ -437,12 +464,13 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-2);
 }
 
-.profile-detail-viewer-action,
-.profile-detail-viewer-close,
-.profile-detail-viewer-nav {
+.profile-detail-viewer .profile-detail-viewer-action.ds-button,
+.profile-detail-viewer .profile-detail-viewer-close.ds-button,
+.profile-detail-viewer .profile-detail-viewer-nav.ds-button {
   display: grid;
   width: var(--ds-space-11);
   height: var(--ds-space-11);
+  min-height: var(--ds-space-11);
   place-items: center;
   border: 0;
   border-radius: var(--ds-radius-round);
@@ -452,7 +480,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.profile-detail-viewer-action-label {
+.profile-detail-viewer .profile-detail-viewer-action-label.ds-button {
   width: auto;
   padding: 0 var(--ds-space-3);
   border-radius: var(--ds-radius-pill);
@@ -460,22 +488,23 @@ onBeforeUnmount(() => {
   font-weight: var(--ds-weight-semibold);
 }
 
-.profile-detail-viewer-action:not(:disabled):hover,
-.profile-detail-viewer-action:not(:disabled):focus-visible,
-.profile-detail-viewer-close:hover,
-.profile-detail-viewer-close:focus-visible,
-.profile-detail-viewer-nav:not(:disabled):hover,
-.profile-detail-viewer-nav:not(:disabled):focus-visible {
+.profile-detail-viewer .profile-detail-viewer-action.ds-button:not(:disabled):hover,
+.profile-detail-viewer .profile-detail-viewer-action.ds-button:not(:disabled):focus-visible,
+.profile-detail-viewer .profile-detail-viewer-close.ds-button:hover,
+.profile-detail-viewer .profile-detail-viewer-close.ds-button:focus-visible,
+.profile-detail-viewer .profile-detail-viewer-nav.ds-button:not(:disabled):hover,
+.profile-detail-viewer .profile-detail-viewer-nav.ds-button:not(:disabled):focus-visible {
+  color: var(--ds-color-white);
   background: var(--ds-viewer-surface-border);
 }
 
-.profile-detail-viewer-action-danger:not(:disabled):hover,
-.profile-detail-viewer-action-danger:not(:disabled):focus-visible {
+.profile-detail-viewer .profile-detail-viewer-action-danger.ds-button:not(:disabled):hover,
+.profile-detail-viewer .profile-detail-viewer-action-danger.ds-button:not(:disabled):focus-visible {
   color: var(--ds-color-red-light);
 }
 
-.profile-detail-viewer-action:disabled,
-.profile-detail-viewer-nav:disabled {
+.profile-detail-viewer .profile-detail-viewer-action.ds-button:disabled,
+.profile-detail-viewer .profile-detail-viewer-nav.ds-button:disabled {
   cursor: default;
   opacity: var(--ds-opacity-dim);
 }

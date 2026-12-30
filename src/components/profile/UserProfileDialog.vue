@@ -7,6 +7,7 @@ import {rgbIntToHex} from '@helpers/color';
 import getPreviewURLFromThumb from '@helpers/getPreviewURLFromThumb';
 import appDownloadManager from '@lib/appDownloadManager';
 import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -245,7 +246,7 @@ function toggleMenu() {
 function closeMenu({restoreFocus = false} = {}) {
   if(!menuOpen.value) return;
   menuOpen.value = false;
-  if(restoreFocus) nextTick(() => moreButton.value?.focus());
+  if(restoreFocus) nextTick(() => (moreButton.value?.$el || moreButton.value)?.focus?.());
 }
 
 function onMoreMenuSelect(item) {
@@ -304,52 +305,57 @@ onBeforeUnmount(() => {
         h1.profile-name {{ displayName }}
         ProfileBadges(:peer="snapshot.user" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
-      button.user-profile-dialog-rating(
+      Button.user-profile-dialog-rating(
         v-if="snapshot.starsRating"
-        type="button"
-        data-testid="user-profile-dialog-rating"
+        variant="subtle"
+        size="xs"
+        icon="star"
+        icon-size="sm"
+        test-id="user-profile-dialog-rating"
         @click="runAction('rating', {user: snapshot.user, userFull: snapshot.fullUser})"
-      )
-        Icon(name="star")
-        span {{ snapshot.starsRating.level }}
+      ) {{ snapshot.starsRating.level }}
 
   .user-profile-dialog-actions(v-if="!isUnavailable" data-testid="profile-primary-actions")
-    button.user-profile-dialog-action(
-      type="button"
+    Button.user-profile-dialog-action(
+      variant="subtle"
+      size="md"
+      icon="message"
+      icon-size="xl"
       :disabled="!snapshot.capabilities.message"
       :aria-label="t('Message')"
       @click="runAction('message')"
-    )
-      Icon(name="message")
-      span {{ t('Message') }}
-    button.user-profile-dialog-action(
-      type="button"
+    ) {{ t('Message') }}
+    Button.user-profile-dialog-action(
+      variant="subtle"
+      size="md"
+      :icon="snapshot.muted ? 'unmute' : 'mute'"
+      icon-size="xl"
       :disabled="!!snapshot.error"
       :aria-label="snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute')"
       @click="runAction('toggleMute', !snapshot.muted)"
-    )
-      Icon(:name="snapshot.muted ? 'unmute' : 'mute'")
-      span {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
-    button.user-profile-dialog-action(
-      type="button"
+    ) {{ snapshot.muted ? t('ChatList.Context.Unmute') : t('ChatList.Context.Mute') }}
+    Button.user-profile-dialog-action(
+      variant="subtle"
+      size="md"
+      icon="phone"
+      icon-size="xl"
       :disabled="!snapshot.capabilities.call"
       :aria-label="t('Call')"
       @click="runAction('call')"
-    )
-      Icon(name="phone")
-      span {{ t('Call') }}
+    ) {{ t('Call') }}
     .user-profile-dialog-more
-      button.user-profile-dialog-action(
+      Button.user-profile-dialog-action(
         ref="moreButton"
-        type="button"
+        variant="subtle"
+        size="md"
+        icon="more"
+        icon-size="xl"
         aria-haspopup="menu"
         :disabled="!moreActions.length"
         :aria-expanded="menuOpen"
         :aria-label="t('More')"
         @click.stop="toggleMenu"
-      )
-        Icon(name="more")
-        span {{ t('More') }}
+      ) {{ t('More') }}
       ActionMenu(
         :open="menuOpen"
         :items="moreMenuItems"
@@ -385,12 +391,7 @@ onBeforeUnmount(() => {
     )
   template(v-else-if="!snapshot.loading && !isUnavailable && !snapshot.error")
     section.user-profile-dialog-section(v-if="hasBasicInfo")
-      button.user-profile-dialog-row(
-        v-if="snapshot.phone"
-        type="button"
-        data-testid="user-profile-dialog-phone"
-        @click="runAction('copy', snapshot.phone)"
-      )
+      Button.user-profile-dialog-row(v-if="snapshot.phone" variant="subtle" size="md" full-width test-id="user-profile-dialog-phone" @click="runAction('copy', snapshot.phone)")
         Icon(name="phone")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.phone }}
@@ -407,19 +408,8 @@ onBeforeUnmount(() => {
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.username }}
           .user-profile-dialog-subtitle {{ t('Username') }}
-        button.user-profile-dialog-trailing-action(
-          type="button"
-          :aria-label="t('QRCode.Title')"
-          @click.stop="runAction('qr')"
-          @keydown="stopRowKeydown"
-        )
-          Icon(name="qr")
-      button.user-profile-dialog-row(
-        v-if="snapshot.location"
-        type="button"
-        data-testid="user-profile-dialog-location"
-        @click="runAction('copy', snapshot.location)"
-      )
+        Button.user-profile-dialog-trailing-action(variant="subtle" size="md" icon="qr" icon-size="lg" icon-only :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
+      Button.user-profile-dialog-row(v-if="snapshot.location" variant="subtle" size="md" full-width test-id="user-profile-dialog-location" @click="runAction('copy', snapshot.location)")
         Icon(name="location")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.location }}
@@ -433,24 +423,13 @@ onBeforeUnmount(() => {
         .user-profile-dialog-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.user" :middleware="middleware")
           .user-profile-dialog-subtitle {{ t('UserBio') }}
-      button.user-profile-dialog-row(
-        v-if="snapshot.birthday"
-        type="button"
-        data-profile-action="birthday"
-        :aria-label="snapshot.birthday.label"
-        @click="runAction('birthday', snapshot.birthday)"
-      )
+      Button.user-profile-dialog-row(v-if="snapshot.birthday" variant="subtle" size="md" full-width data-profile-action="birthday" :aria-label="snapshot.birthday.label" @click="runAction('birthday', snapshot.birthday)")
         Icon(name="gift")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.birthday.label }}
           .user-profile-dialog-subtitle {{ t('Birthday') }}
         Icon(name="calendar")
-      button.user-profile-dialog-row.user-profile-dialog-row-multiline(
-        v-if="snapshot.contactNote"
-        type="button"
-        data-testid="user-profile-dialog-contact-note"
-        @click="runAction('copy', snapshot.contactNote)"
-      )
+      Button.user-profile-dialog-row.user-profile-dialog-row-multiline(v-if="snapshot.contactNote" variant="subtle" size="md" full-width test-id="user-profile-dialog-contact-note" @click="runAction('copy', snapshot.contactNote)")
         Icon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.contactNote }}
@@ -470,19 +449,19 @@ onBeforeUnmount(() => {
           span.user-profile-dialog-hours-day-value {{ day.enabled ? day.hours : t('BusinessHoursProfileClose') }}
 
     section.user-profile-dialog-section(v-if="hasHighlightSection")
-      button.user-profile-dialog-row(v-if="snapshot.link" data-testid="user-profile-dialog-link" type="button" @click="runAction('copy', `https://${snapshot.link}`)")
+      Button.user-profile-dialog-row(v-if="snapshot.link" variant="subtle" size="md" full-width test-id="user-profile-dialog-link" @click="runAction('copy', `https://${snapshot.link}`)")
         Icon(name="link")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.link }}
           .user-profile-dialog-subtitle {{ t('SetUrlPlaceholder') }}
         Icon(name="next")
-      button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" data-testid="user-profile-dialog-open-saved-music" type="button" @click="runAction('openSavedMusic', snapshot.fullUser?.saved_music)")
+      Button.user-profile-dialog-row(v-if="snapshot.hasSavedMusic" variant="subtle" size="md" full-width test-id="user-profile-dialog-open-saved-music" @click="runAction('openSavedMusic', snapshot.fullUser?.saved_music)")
         Icon(name="note")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.music?.label || t('SavedMusic') }}
           .user-profile-dialog-subtitle {{ t('SavedMusic') }}
         Icon(name="next")
-      button.user-profile-dialog-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
+      Button.user-profile-dialog-row(v-if="snapshot.personalChannel" variant="subtle" size="md" full-width @click="runAction('openPersonalChannel', snapshot.personalChannel)")
         Icon(name="channel")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.personalChannel.title }}
@@ -509,22 +488,17 @@ onBeforeUnmount(() => {
           Icon(v-if="!giftThumbUrl(gift)" name="gift")
 
     section.user-profile-dialog-section(v-if="snapshot.botInfo || snapshot.bot")
-      button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
+      Button.user-profile-dialog-row(v-if="snapshot.botInfo?.privacy_policy_url" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
         Icon(name="privacypolicy")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('BotPrivacyPolicy') }}
-      button.user-profile-dialog-row(v-if="canLaunchBotApp" type="button" @click="runAction('openBotApp', snapshot.botInfo)")
+      Button.user-profile-dialog-row(v-if="canLaunchBotApp" variant="subtle" size="md" full-width @click="runAction('openBotApp', snapshot.botInfo)")
         Icon(name="bots")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.AppFooter') }}
 
     section.user-profile-dialog-section(v-if="snapshot.peerIdDisplay || snapshot.dataCenter")
-      button.user-profile-dialog-row(
-        v-if="snapshot.peerIdDisplay"
-        type="button"
-        data-testid="user-profile-dialog-peer-id"
-        @click="runAction('copy', snapshot.peerIdDisplay.id)"
-      )
+      Button.user-profile-dialog-row(v-if="snapshot.peerIdDisplay" variant="subtle" size="md" full-width test-id="user-profile-dialog-peer-id" @click="runAction('copy', snapshot.peerIdDisplay.id)")
         span.user-profile-dialog-icon-text(aria-hidden="true") ID
         .user-profile-dialog-copy
           .user-profile-dialog-title(dir="ltr") {{ snapshot.peerIdDisplay.id }}
@@ -536,22 +510,11 @@ onBeforeUnmount(() => {
           .user-profile-dialog-subtitle {{ t('Profile.DataCenter') }}
 
     section.user-profile-dialog-section(v-if="hasNavigationSection")
-      button.user-profile-dialog-row.user-profile-dialog-dedicated(
-        v-if="snapshot.capabilities.addContact"
-        type="button"
-        :aria-label="t('AddContact')"
-        @click="runAction('addContact')"
-      )
+      Button.user-profile-dialog-row.user-profile-dialog-dedicated(v-if="snapshot.capabilities.addContact" variant="subtle" size="md" full-width :aria-label="t('AddContact')" @click="runAction('addContact')")
         Icon(name="adduser")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('AddContact') }}
-      button.user-profile-dialog-row(
-        v-if="entry(ProfileDialogSection.posts)?.visible"
-        type="button"
-        data-testid="user-profile-dialog-open-stories"
-        :aria-label="t('ProfileStories')"
-        @click="runAction('openSection', ProfileDialogSection.posts)"
-      )
+      Button.user-profile-dialog-row(v-if="entry(ProfileDialogSection.posts)?.visible" variant="subtle" size="md" full-width test-id="user-profile-dialog-open-stories" :aria-label="t('ProfileStories')" @click="runAction('openSection', ProfileDialogSection.posts)")
         Icon(name="story")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('ProfileStories') }}
@@ -573,34 +536,20 @@ onBeforeUnmount(() => {
             decoding="async"
           )
           Icon(v-if="!storyThumbUrl(story)" name="story")
-      button.user-profile-dialog-row(
-        v-if="entry(ProfileDialogSection.sharedMedia)?.visible"
-        type="button"
-        :aria-label="t('PeerInfo.SharedMedia')"
-        @click="runAction('openSection', ProfileDialogSection.sharedMedia)"
-      )
+      Button.user-profile-dialog-row(v-if="entry(ProfileDialogSection.sharedMedia)?.visible" variant="subtle" size="md" full-width :aria-label="t('PeerInfo.SharedMedia')" @click="runAction('openSection', ProfileDialogSection.sharedMedia)")
         Icon(name="image")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('PeerInfo.SharedMedia') }}
           .user-profile-dialog-subtitle {{ t('Profile.ItemsCount', [entry(ProfileDialogSection.sharedMedia).count]) }}
         Icon(name="next")
-      button.user-profile-dialog-row(
-        v-if="entry(ProfileDialogSection.commonGroups)?.visible"
-        type="button"
-        :aria-label="t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])"
-        @click="runAction('openSection', ProfileDialogSection.commonGroups)"
-      )
+      Button.user-profile-dialog-row(v-if="entry(ProfileDialogSection.commonGroups)?.visible" variant="subtle" size="md" full-width :aria-label="t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count])" @click="runAction('openSection', ProfileDialogSection.commonGroups)")
         Icon(name="group")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ t('CommonGroups', [entry(ProfileDialogSection.commonGroups).count]) }}
         Icon(name="next")
 
     section.user-profile-dialog-section(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock")
-      button.user-profile-dialog-row.user-profile-dialog-danger(
-        type="button"
-        :aria-label="snapshot.capabilities.block ? t('BlockUser') : t('Unblock')"
-        @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')"
-      )
+      Button.user-profile-dialog-row.user-profile-dialog-danger(variant="danger" size="md" full-width :aria-label="snapshot.capabilities.block ? t('BlockUser') : t('Unblock')" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
         Icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         .user-profile-dialog-copy
           .user-profile-dialog-title {{ snapshot.capabilities.block ? t('BlockUser') : t('Unblock') }}
@@ -657,7 +606,7 @@ onBeforeUnmount(() => {
   background: var(--surface-color, var(--background-color));
 }
 
-.user-profile-dialog-action {
+.user-profile-dialog-action.ds-button {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -674,13 +623,13 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.user-profile-dialog-action:disabled {
+.user-profile-dialog-action.ds-button:disabled {
   cursor: default;
   opacity: var(--ds-opacity-disabled);
 }
 
-.user-profile-dialog-action:not(:disabled):hover,
-.user-profile-dialog-action:not(:disabled):focus-visible {
+.user-profile-dialog-action.ds-button:not(:disabled):hover,
+.user-profile-dialog-action.ds-button:not(:disabled):focus-visible {
   background: var(--light-secondary-text-color);
 }
 
@@ -688,9 +637,11 @@ onBeforeUnmount(() => {
   font-size: var(--ds-text-3xl);
 }
 
-.user-profile-dialog-action span:last-child {
+.user-profile-dialog-action :deep(.ds-button__label) {
+  display: block;
   overflow: hidden;
   width: 100%;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -706,17 +657,26 @@ onBeforeUnmount(() => {
   background: var(--surface-color, var(--background-color));
 }
 
-.user-profile-dialog-row {
+.user-profile-dialog-row,
+.user-profile-dialog-row.ds-button {
   display: grid;
   grid-template-columns: var(--ds-space-10) minmax(0, 1fr) auto;
   align-items: center;
+  justify-content: stretch;
   width: 100%;
   min-height: var(--ds-space-15);
   padding: var(--ds-space-2-5) var(--ds-space-6);
   border: 0;
+  border-radius: 0;
   color: inherit;
+  font-weight: inherit;
+  white-space: normal;
   text-align: start;
   background: transparent;
+}
+
+.user-profile-dialog-row :deep(.ds-button__label) {
+  display: contents;
 }
 
 button.user-profile-dialog-row,
@@ -808,11 +768,11 @@ button.user-profile-dialog-row:focus-visible,
   text-align: end;
 }
 
-.user-profile-dialog-dedicated {
+.user-profile-dialog-dedicated.ds-button {
   color: var(--primary-color);
 }
 
-.user-profile-dialog-danger {
+.user-profile-dialog-danger.ds-button {
   color: var(--danger-color);
 }
 

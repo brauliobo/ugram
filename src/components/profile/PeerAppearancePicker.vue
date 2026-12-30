@@ -1,6 +1,8 @@
 <script setup>
 import {computed, ref, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import {getProfileInitials} from './profilePresentation';
 
 const PEER_COLOR_INDICES = [0, 1, 2, 3, 4, 5, 6];
@@ -21,9 +23,6 @@ const emit = defineEmits(['update:channelColor', 'update:profileColor', 'pick-em
 
 const activeTab = ref('name');
 const emojiAnchor = shallowRef();
-const boostsIcon = getIconContent('boosts');
-const checkIcon = getIconContent('check');
-const emojiIcon = getIconContent('smile');
 
 function normalizeColorIndex(index) {
   return ((Number(index || 0) % 7) + 7) % 7;
@@ -77,7 +76,7 @@ function pickEmojiStatus() {
   if(props.disabled) {
     return;
   }
-  emit('pick-emoji-status', emojiAnchor.value);
+  emit('pick-emoji-status', emojiAnchor.value?.$el || emojiAnchor.value);
 }
 </script>
 
@@ -85,26 +84,30 @@ function pickEmojiStatus() {
 .peer-appearance-picker(data-testid="peer-appearance-picker")
   .peer-appearance-header
     .peer-appearance-tabs(role="tablist" :aria-label="t('ChatAppearance')")
-      button.peer-appearance-tab(
-        type="button"
+      TogglePill.peer-appearance-tab(
+        variant="subtle"
+        size="sm"
         role="tab"
+        :active="!isProfileTab"
         :aria-selected="!isProfileTab ? 'true' : 'false'"
-        :class="{'is-active': !isProfileTab}"
         :disabled="disabled"
-        data-testid="peer-appearance-tab-name"
+        :label="t('EditProfile.FirstNameLabel')"
+        test-id="peer-appearance-tab-name"
         @click="selectTab('name')"
-      ) {{ t('EditProfile.FirstNameLabel') }}
-      button.peer-appearance-tab(
-        type="button"
+      )
+      TogglePill.peer-appearance-tab(
+        variant="subtle"
+        size="sm"
         role="tab"
+        :active="isProfileTab"
         :aria-selected="isProfileTab ? 'true' : 'false'"
-        :class="{'is-active': isProfileTab}"
         :disabled="disabled"
-        data-testid="peer-appearance-tab-profile"
+        :label="t('Profile')"
+        test-id="peer-appearance-tab-profile"
         @click="selectTab('profile')"
-      ) {{ t('Profile') }}
+      )
     span.peer-appearance-boost-badge(v-if="showBoostsLevel" data-testid="peer-appearance-boost-level")
-      span.peer-appearance-boost-icon.tgico(aria-hidden="true") {{ boostsIcon }}
+      Icon.peer-appearance-boost-icon(name="boosts")
       span {{ t('BoostsLevel', [boostsLevel]) }}
 
   .peer-appearance-preview-card(
@@ -124,15 +127,17 @@ function pickEmojiStatus() {
         small.peer-appearance-profile-sub {{ t('Profile') }}
 
   .peer-appearance-swatches(role="radiogroup" :aria-label="t('ChatColor')")
-    button.peer-appearance-default(
-      type="button"
+    TogglePill.peer-appearance-default(
+      variant="surface"
+      size="sm"
       role="radio"
+      :active="activeColor === undefined"
       :aria-checked="activeColor === undefined ? 'true' : 'false'"
-      :class="{'is-active': activeColor === undefined}"
       :disabled="disabled"
-      data-testid="peer-color-default"
+      :label="t('ChatColorDefault')"
+      test-id="peer-color-default"
       @click="selectColor(undefined)"
-    ) {{ t('ChatColorDefault') }}
+    )
     button.peer-appearance-swatch(
       v-for="colorIndex in PEER_COLOR_INDICES"
       :key="colorIndex"
@@ -145,16 +150,18 @@ function pickEmojiStatus() {
       :data-testid="`peer-color-swatch-${colorIndex}`"
       @click="selectColor(colorIndex)"
     )
-      span.peer-appearance-swatch-check.tgico(v-if="activeColor === colorIndex" aria-hidden="true") {{ checkIcon }}
+      Icon.peer-appearance-swatch-check(v-if="activeColor === colorIndex" name="check")
 
-  button.peer-appearance-emoji-row(
+  Button.peer-appearance-emoji-row(
     ref="emojiAnchor"
-    type="button"
+    variant="subtle"
+    size="md"
+    full-width
     :disabled="disabled"
-    data-testid="edit-chat-emoji-status"
+    test-id="edit-chat-emoji-status"
     @click="pickEmojiStatus"
   )
-    span.peer-appearance-emoji-icon.tgico(aria-hidden="true") {{ emojiIcon }}
+    Icon.peer-appearance-emoji-icon(name="smile")
     span.peer-appearance-emoji-label {{ t('ChatEmojiStatus') }}
     span.peer-appearance-emoji-value(v-if="hasEmojiStatus") {{ t('PrivacyAndSecurity.Item.On') }}
 </template>
@@ -401,11 +408,13 @@ function pickEmojiStatus() {
   color: var(--ds-on-accent);
 }
 
-.peer-appearance-emoji-row {
+.peer-appearance-emoji-row.ds-button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--ds-space-3);
   width: 100%;
+  min-height: 0;
   padding: var(--ds-space-2) var(--ds-space-2-5);
   border: var(--ds-border-subtle-line);
   border-radius: var(--ds-radius-md);
@@ -413,15 +422,21 @@ function pickEmojiStatus() {
   color: var(--primary-text-color);
   font-family: inherit;
   font-size: var(--ds-text-md);
+  font-weight: inherit;
   text-align: start;
   cursor: pointer;
   box-sizing: border-box;
   transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
-.peer-appearance-emoji-row:hover:not(:disabled),
-.peer-appearance-emoji-row:focus-visible:not(:disabled) {
+.peer-appearance-emoji-row :deep(.ds-button__label) {
+  display: contents;
+}
+
+.peer-appearance-emoji-row.ds-button:hover:not(:disabled),
+.peer-appearance-emoji-row.ds-button:focus-visible:not(:disabled) {
   background: var(--ds-hover-surface);
+  color: var(--primary-text-color);
   outline: none;
 }
 

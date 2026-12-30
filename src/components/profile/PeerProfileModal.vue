@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
 import PeerProfile from './PeerProfile.vue';
 
 const props = defineProps({
@@ -92,21 +92,27 @@ onBeforeUnmount(() => {
     header.edit-modal-header.peer-profile-modal-header
       h2.edit-modal-title(data-testid="peer-profile-modal-title") {{ modalTitle }}
       .peer-profile-modal-header-actions
-        button.edit-modal-close(
+        Button.edit-modal-close(
           v-if="isEditable"
-          type="button"
+          variant="subtle"
+          size="sm"
+          icon="edit"
+          icon-size="lg"
+          icon-only
           :aria-label="t('Edit')"
-          data-testid="peer-profile-modal-edit"
+          test-id="peer-profile-modal-edit"
           @click="onEditClick()"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('edit') }}
-        button.edit-modal-close(
-          type="button"
+        Button.edit-modal-close(
+          variant="subtle"
+          size="sm"
+          icon="close"
+          icon-size="lg"
+          icon-only
           :aria-label="t('Close')"
-          data-testid="peer-profile-modal-close"
+          test-id="peer-profile-modal-close"
           @click="onClose()"
         )
-          span.tgico(aria-hidden="true") {{ getIconContent('close') }}
     .edit-modal-body.peer-profile-modal-body(data-testid="peer-profile-modal-body")
       PeerProfile(
         :avatar-controller-factory="avatarControllerFactory"

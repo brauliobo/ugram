@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -157,32 +158,32 @@ onBeforeUnmount(() => {
         h1.profile-name {{ displayName }}
         ProfileBadges(v-if="!isUnavailable" :peer="snapshot.peer" :t="t")
       p.profile-subtitle(v-if="displayStatus") {{ displayStatus }}
-      button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" type="button" @click="runAction('rating')")
-        Icon(name="star")
-        span {{ snapshot.fullPeer.stars_rating.level }}
+      Button.profile-rating(v-if="snapshot.fullPeer?.stars_rating" variant="subtle" size="xs" icon="star" icon-size="sm" @click="runAction('rating')") {{ snapshot.fullPeer.stars_rating.level }}
     .profile-header-actions(v-if="!isUnavailable" data-testid="peer-profile-actions")
-      button.profile-primary-action(
+      Button.profile-primary-action(
         v-for="item in primaryHeaderActions"
         :key="item.id"
-        type="button"
+        variant="secondary"
+        size="md"
+        :icon="item.icon"
+        icon-size="lg"
         :data-profile-action="item.id"
         :disabled="item.disabled"
         @click="runAction(item.action, item.value)"
-      )
-        Icon(:name="item.icon")
-        span {{ t(item.label) }}
+      ) {{ t(item.label) }}
       .profile-more(v-if="moreHeaderAction")
-        button.profile-primary-action(
+        Button.profile-primary-action(
           ref="moreButton"
-          type="button"
+          variant="secondary"
+          size="md"
+          :icon="moreHeaderAction.icon"
+          icon-size="lg"
           data-profile-action="more"
           aria-haspopup="menu"
           :disabled="moreHeaderAction.disabled"
           :aria-expanded="moreOpen"
           @click.stop="moreOpen = !moreOpen"
-        )
-          Icon(:name="moreHeaderAction.icon")
-          span {{ t(moreHeaderAction.label) }}
+        ) {{ t(moreHeaderAction.label) }}
         ActionMenu.profile-more-menu(
           :open="moreOpen"
           :items="moreMenuItems"
@@ -217,7 +218,7 @@ onBeforeUnmount(() => {
 
   .profile-sections(v-else-if="!snapshot.loading")
     section.profile-section.profile-section-overview(v-if="snapshot.phone || snapshot.username || snapshot.location || snapshot.about || snapshot.peerIdDisplay || snapshot.birthday || snapshot.contactNote")
-      button.profile-row(v-if="snapshot.phone" type="button" @click="runAction('openPhone')")
+      Button.profile-row(v-if="snapshot.phone" variant="subtle" size="md" full-width @click="runAction('openPhone')")
         Icon.profile-row-icon(name="phone")
         span.profile-row-copy
           strong {{ snapshot.phone }}
@@ -233,9 +234,8 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong {{ snapshot.username }}
           small {{ t('Username') }}
-        button.profile-row-action(type="button" :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
-          Icon(name="qr")
-      button.profile-row(v-if="snapshot.location" type="button" @click="runAction('location', snapshot.location)")
+        Button.profile-row-action(variant="ghost" size="xs" icon="qr" icon-size="lg" icon-only :aria-label="t('QRCode.Title')" @click.stop="runAction('qr')" @keydown="stopRowKeydown")
+      Button.profile-row(v-if="snapshot.location" variant="subtle" size="md" full-width @click="runAction('location', snapshot.location)")
         Icon.profile-row-icon(name="location")
         span.profile-row-copy
           strong {{ snapshot.location }}
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           ProfileAboutText(:text="snapshot.about" :peer="snapshot.peer" :middleware="middleware")
           small {{ t(aboutLabelKey) }}
-      button.profile-row(v-if="snapshot.peerIdDisplay" type="button" data-testid="peer-profile-id" @click="runAction('copyPeerId', peerIdText)")
+      Button.profile-row(v-if="snapshot.peerIdDisplay" variant="subtle" size="md" full-width test-id="peer-profile-id" @click="runAction('copyPeerId', peerIdText)")
         span.profile-row-icon.profile-row-icon-text(aria-hidden="true") ID
         span.profile-row-copy
           strong(dir="ltr") {{ peerIdText }}
@@ -259,13 +259,13 @@ onBeforeUnmount(() => {
         span.profile-row-copy
           strong(dir="ltr") {{ dcValueLabel }}
           small Telegram · {{ t('Profile.DataCenter') }}
-      button.profile-row(v-if="snapshot.birthday" type="button" data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
+      Button.profile-row(v-if="snapshot.birthday" variant="subtle" size="md" full-width data-profile-action="birthday" @click="runAction('birthday', snapshot.birthday)")
         Icon.profile-row-icon(name="gift")
         span.profile-row-copy
           strong {{ snapshot.birthday.label }}
           small {{ t('Birthday') }}
         Icon.profile-row-action(name="calendar")
-      button.profile-row.profile-row-multiline(v-if="snapshot.contactNote" type="button" @click="runAction('copy', snapshot.contactNote)")
+      Button.profile-row.profile-row-multiline(v-if="snapshot.contactNote" variant="subtle" size="md" full-width @click="runAction('copy', snapshot.contactNote)")
         Icon.profile-row-icon(name="note")
         span.profile-row-copy
           strong {{ snapshot.contactNote }}
@@ -275,9 +275,11 @@ onBeforeUnmount(() => {
       v-if="snapshot.businessWorkHours"
       data-testid="peer-profile-business-hours"
     )
-      button.profile-row(
-        type="button"
-        data-testid="peer-profile-business-hours-toggle"
+      Button.profile-row(
+        variant="subtle"
+        size="md"
+        full-width
+        test-id="peer-profile-business-hours-toggle"
         :aria-expanded="businessHoursExpanded ? 'true' : 'false'"
         @click="businessHoursExpanded = !businessHoursExpanded"
       )
@@ -312,10 +314,12 @@ onBeforeUnmount(() => {
       v-if="snapshot.sharedMediaRows.length"
       data-testid="peer-profile-shared-media"
     )
-      button.profile-row.profile-row-compact(
+      Button.profile-row.profile-row-compact(
         v-for="row in snapshot.sharedMediaRows"
         :key="row.id"
-        type="button"
+        variant="subtle"
+        size="md"
+        full-width
         :data-shared-media-row="row.id"
         @click="runAction('openSharedMedia', row)"
       )
@@ -339,20 +343,25 @@ onBeforeUnmount(() => {
         Icon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ snapshot.chatManagement.participantsCount > 0 ? t(snapshot.chatManagement.membersLangKey, [snapshot.chatManagement.participantsCount]) : t(snapshot.chatManagement.membersTitleLangKey) }}
-        button.profile-row-action(
+        Button.profile-row-action(
           v-if="snapshot.chatManagement.canInviteUsers"
-          type="button"
-          data-testid="peer-profile-add-members"
+          variant="ghost"
+          size="xs"
+          icon="adduser"
+          icon-size="lg"
+          icon-only
+          test-id="peer-profile-add-members"
           :aria-label="t('AddMembers')"
           @click.stop="runAction('addMembers')"
           @keydown="stopRowKeydown"
         )
-          Icon(name="adduser")
         Icon.profile-row-action(v-if="!snapshot.chatManagement.canInviteUsers" name="next")
-      button.profile-row.profile-row-compact(
+      Button.profile-row.profile-row-compact(
         v-if="snapshot.chatManagement.canViewAdmins"
-        type="button"
-        data-testid="peer-profile-admins"
+        variant="subtle"
+        size="md"
+        full-width
+        test-id="peer-profile-admins"
         @click="runAction('openAdmins')"
       )
         Icon.profile-row-icon(name="admin")
@@ -362,24 +371,24 @@ onBeforeUnmount(() => {
         Icon.profile-row-action(name="next")
 
     section.profile-section(v-if="snapshot.link || snapshot.personalChannel || snapshot.hasSavedMusic || snapshot.stories.length || snapshot.postsCount")
-      button.profile-row(v-if="snapshot.link" type="button" @click="runAction('openLink')")
+      Button.profile-row(v-if="snapshot.link" variant="subtle" size="md" full-width @click="runAction('openLink')")
         Icon.profile-row-icon(name="link")
         span.profile-row-copy
           strong {{ snapshot.link }}
           small {{ snapshot.usernames.length > 1 ? `${t('UsernameAlso')}: ${snapshot.usernames.slice(1).join(', ')}` : t('SetUrlPlaceholder') }}
-      button.profile-row(v-if="snapshot.hasSavedMusic" type="button" data-profile-action="saved-music" @click="runAction('openSavedMusic')")
+      Button.profile-row(v-if="snapshot.hasSavedMusic" variant="subtle" size="md" full-width data-profile-action="saved-music" @click="runAction('openSavedMusic')")
         Icon.profile-row-icon(name="music")
         span.profile-row-copy
           strong {{ snapshot.music?.label || t('SavedMusic') }}
           small {{ t('SavedMusic') }}
         Icon.profile-row-action(name="next")
-      button.profile-row(v-if="snapshot.personalChannel" type="button" @click="runAction('openPersonalChannel', snapshot.personalChannel)")
+      Button.profile-row(v-if="snapshot.personalChannel" variant="subtle" size="md" full-width @click="runAction('openPersonalChannel', snapshot.personalChannel)")
         Icon.profile-row-icon(name="channel")
         span.profile-row-copy
           strong {{ snapshot.personalChannel.title }}
           small {{ t('AccDescrChannel') }}
         Icon.profile-row-action(name="next")
-      button.profile-row(v-if="snapshot.stories.length || snapshot.postsCount" type="button" @click="runAction(snapshot.stories.length ? 'openStories' : 'openPosts')")
+      Button.profile-row(v-if="snapshot.stories.length || snapshot.postsCount" variant="subtle" size="md" full-width @click="runAction(snapshot.stories.length ? 'openStories' : 'openPosts')")
         Icon.profile-row-icon(name="story")
         span.profile-row-copy
           strong {{ t('ProfileStories') }}
@@ -390,7 +399,7 @@ onBeforeUnmount(() => {
           Icon(name="story")
 
     section.profile-section.profile-section-navigation(v-if="snapshot.commonGroupsCount")
-      button.profile-row(type="button" @click="runAction('openGroups')")
+      Button.profile-row(variant="subtle" size="md" full-width @click="runAction('openGroups')")
         Icon.profile-row-icon(name="group")
         span.profile-row-copy
           strong {{ t('CommonGroups', [snapshot.commonGroupsCount]) }}
@@ -404,22 +413,22 @@ onBeforeUnmount(() => {
           Icon(name="gift")
 
     section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
-      button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" type="button" @click="runAction('openBotPrivacy', snapshot.botInfo)")
+      Button.profile-row(v-if="snapshot.botInfo?.privacy_policy_url" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
         Icon.profile-row-icon(name="privacypolicy")
         span.profile-row-copy
           strong {{ t('BotPrivacyPolicy') }}
-      button.profile-row(v-if="snapshot.botInfo?.menu_button" type="button" @click="runAction('openBotApp')")
+      Button.profile-row(v-if="snapshot.botInfo?.menu_button" variant="subtle" size="md" full-width @click="runAction('openBotApp')")
         Icon.profile-row-icon(name="bots")
         span.profile-row-copy
           strong {{ t('PeerInfo.AppFooter') }}
-      button.profile-row(v-if="snapshot.bot" type="button" @click="runAction('report')")
+      Button.profile-row(v-if="snapshot.bot" variant="subtle" size="md" full-width @click="runAction('report')")
         Icon.profile-row-icon(name="flag")
         span.profile-row-copy
           strong {{ t('ReportChat') }}
 
     section.profile-section.profile-section-recommended-bots(v-if="snapshot.recommendedBots.length" data-testid="peer-profile-recommended-bots")
       SectionHeader(variant="muted" uppercase :title="t('FilterAllBots')")
-      button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" type="button" @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
+      Button.profile-community-row(v-for="bot in snapshot.recommendedBots" :key="bot.id" variant="subtle" size="md" full-width @click="runAction('openRecommendedBot', getRecommendedBotPeerId(bot))")
         PeerProfileAvatar(:middleware="middleware" :peer-id="getRecommendedBotPeerId(bot)" :size="48")
         span.profile-row-copy
           strong {{ getRecommendedBotName(bot, t('FilterAllBots')) }}
@@ -427,7 +436,7 @@ onBeforeUnmount(() => {
         Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-community(v-if="snapshot.linkedCommunity" data-testid="peer-profile-linked-community")
-      button.profile-community-row(type="button" @click="runAction('openCommunity', snapshot.linkedCommunity)")
+      Button.profile-community-row(variant="subtle" size="md" full-width @click="runAction('openCommunity', snapshot.linkedCommunity)")
         PeerProfileAvatar(:middleware="middleware" :peer-id="snapshot.linkedCommunity.peerId" :size="48")
         span.profile-row-copy
           strong {{ snapshot.linkedCommunity.title }}
@@ -435,10 +444,10 @@ onBeforeUnmount(() => {
         Icon.profile-row-action(name="next")
 
     section.profile-section.profile-section-danger(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock || snapshot.chatManagement?.canLeave")
-      button.profile-danger-row(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock" type="button" @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
+      Button.profile-danger-row(v-if="snapshot.capabilities.block || snapshot.capabilities.unblock" variant="danger" size="md" full-width @click="runAction(snapshot.capabilities.block ? 'block' : 'unblock')")
         Icon.profile-row-icon(:name="snapshot.capabilities.block ? 'lock' : 'lockoff'")
         span {{ t(snapshot.capabilities.block ? 'BlockUser' : 'Unblock') }}
-      button.profile-danger-row(v-if="snapshot.chatManagement?.canLeave" type="button" data-testid="peer-profile-leave" @click="runAction('leaveChat')")
+      Button.profile-danger-row(v-if="snapshot.chatManagement?.canLeave" variant="danger" size="md" full-width test-id="peer-profile-leave" @click="runAction('leaveChat')")
         Icon.profile-row-icon(name="logout")
         span {{ t(snapshot.chatManagement.leaveLangKey) }}
 
@@ -514,7 +523,7 @@ onBeforeUnmount(() => {
   margin-top: var(--ds-space-1);
 }
 
-.profile-primary-action {
+.profile-primary-action.ds-button {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -533,14 +542,15 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.profile-primary-action span:not(.tgico) {
+.profile-primary-action :deep(.ds-button__label) {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.profile-primary-action:disabled {
+.profile-primary-action.ds-button:disabled {
   opacity: var(--ds-opacity-disabled);
   cursor: default;
 }
@@ -580,21 +590,33 @@ onBeforeUnmount(() => {
 .profile-row,
 .profile-community-row,
 .profile-toggle-row,
-.profile-danger-row {
+.profile-danger-row,
+.profile-row.ds-button,
+.profile-community-row.ds-button,
+.profile-danger-row.ds-button {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--ds-space-3);
   width: 100%;
   min-height: var(--ds-space-15-5);
   padding: var(--ds-space-2-5) var(--ds-space-3-5);
   border: 0;
+  border-radius: 0;
   border-bottom: var(--ds-border-width-hairline) solid color-mix(in srgb, var(--secondary-text-color) var(--ds-pct-12), transparent);
   color: var(--primary-text-color);
   background: transparent;
   font: inherit;
+  white-space: normal;
   text-align: start;
   cursor: pointer;
+}
+
+.profile-row :deep(.ds-button__label),
+.profile-community-row :deep(.ds-button__label),
+.profile-danger-row :deep(.ds-button__label) {
+  display: contents;
 }
 
 .profile-row-compact {
@@ -782,7 +804,7 @@ onBeforeUnmount(() => {
   text-align: end;
 }
 
-.profile-danger-row {
+.profile-danger-row.ds-button {
   min-height: var(--ds-space-14-5);
   color: var(--danger-color, var(--ds-color-red-profile));
 }
