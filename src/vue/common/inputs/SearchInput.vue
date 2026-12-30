@@ -75,7 +75,7 @@ defineExpose({
 
 <template lang="pug">
 .standard-search-input(:class="{'is-disabled': props.disabled, 'has-value': hasValue}")
-  span.standard-search-input-icon.tgico(aria-hidden="true") {{ searchIcon }}
+  span.standard-search-input-icon.ds-inline-icon.tgico(aria-hidden="true") {{ searchIcon }}
   input.standard-search-input-field(
     ref="inputEl"
     type="search"
@@ -104,7 +104,7 @@ defineExpose({
     :data-testid="props.clearTestId"
     @click="onClear"
   )
-    span.tgico(aria-hidden="true") {{ closeIcon }}
+    span.ds-inline-icon.tgico(aria-hidden="true") {{ closeIcon }}
 </template>
 
 <style scoped>
@@ -138,9 +138,7 @@ defineExpose({
 }
 
 .standard-search-input-icon {
-  flex: 0 0 auto;
   font-size: var(--ds-text-xl);
-  line-height: var(--ds-leading-none);
   color: var(--ds-text-secondary);
   pointer-events: none;
 }

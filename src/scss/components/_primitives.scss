@@ -1,5 +1,12 @@
 // Canonical Design System UI Primitives for Ugram
 // 100% --ds-* tokenized, WCAG AA contrast, and opaque-hover-safe over media/avatars.
+@use "../mixins/iconCenter" as *;
+
+// Inline Icon Primitive
+.ds-inline-icon {
+  @include icon-center();
+  flex: 0 0 auto;
+}
 
 // Interactive Pill & Chip
 .ds-pill {
@@ -110,10 +117,8 @@
 }
 
 .ds-pill__icon {
-  display: inline-flex;
-  align-items: center;
+  @include icon-center();
   font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-none);
   flex: 0 0 auto;
 }
 
@@ -126,16 +131,13 @@
 
 .ds-pill__remove,
 .ds-chip__remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include icon-center();
   border: var(--ds-space-0);
   padding: var(--ds-space-0);
   background: transparent;
   color: var(--ds-text-secondary);
   cursor: pointer;
   font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-none);
 
   &:hover,
   &:focus-visible {
@@ -179,9 +181,7 @@
 
 // Badge (status, count, kind, tag)
 .ds-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include icon-center();
   gap: var(--ds-space-1);
   min-height: var(--ds-badge-sm);
   padding: var(--ds-space-0-5) var(--ds-space-1-5);
@@ -189,7 +189,6 @@
   font-size: var(--ds-text-2xs);
   font-weight: var(--ds-weight-semibold);
   font-variant-numeric: tabular-nums;
-  line-height: var(--ds-leading-none);
   flex: 0 0 auto;
   box-sizing: border-box;
   white-space: nowrap;

@@ -1,0 +1,6 @@
+@mixin icon-center($display: inline-flex) {
+  display: $display;
+  align-items: center;
+  justify-content: center;
+  line-height: var(--ds-leading-none);
+}

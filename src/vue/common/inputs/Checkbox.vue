@@ -89,7 +89,7 @@ label.standard-checkbox(
   span.standard-checkbox-toggle(v-if="isToggle" aria-hidden="true")
     span.standard-checkbox-toggle-thumb
   span.standard-checkbox-box(v-else="" aria-hidden="true")
-    span.standard-checkbox-check.tgico(v-if="isChecked && !indeterminate") {{ checkIcon }}
+    span.standard-checkbox-check.ds-inline-icon.tgico(v-if="isChecked && !indeterminate") {{ checkIcon }}
     span.standard-checkbox-dash(v-else-if="indeterminate")
   span.standard-checkbox-content(v-if="label || subtitle")
     span.standard-checkbox-label(v-if="label") {{ label }}
@@ -169,7 +169,6 @@ label.standard-checkbox(
 
 .standard-checkbox-check {
   font-size: var(--ds-text-sm);
-  line-height: var(--ds-leading-none);
   font-weight: var(--ds-weight-bold);
   color: var(--ds-on-accent);
 }

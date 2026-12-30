@@ -19,7 +19,7 @@ const ariaHidden = computed(() => (props.label ? undefined : (props.decorative ?
 </script>
 
 <template lang="pug">
-span.ds-icon(
+span.ds-icon.ds-inline-icon(
   :class="[TGICO_CLASS, size && `ds-icon--${size}`, {'is-interactive': interactive, 'is-muted': muted, 'is-danger': danger, 'is-accent': accent}]"
   :aria-hidden="ariaHidden"
   :aria-label="label"
@@ -29,11 +29,6 @@ span.ds-icon(
 
 <style scoped>
 .ds-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  line-height: var(--ds-leading-none);
   user-select: none;
 }
 

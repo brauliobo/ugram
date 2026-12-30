@@ -227,7 +227,7 @@ defineExpose({
     @keydown="onTriggerKeydown"
   )
     span.standard-select-value(:class="{'is-placeholder': !selectedOption}") {{ displayLabel }}
-    span.standard-select-chevron.tgico(aria-hidden="true") {{ chevronIcon }}
+    span.standard-select-chevron.ds-inline-icon.tgico(aria-hidden="true") {{ chevronIcon }}
   Teleport(to="body")
     .standard-select-menu(
       v-if="isOpen"
@@ -250,7 +250,7 @@ defineExpose({
         span.standard-select-option-copy
           span.standard-select-option-label {{ option.label }}
           span.standard-select-option-subtitle(v-if="option.subtitle") {{ option.subtitle }}
-        span.standard-select-option-check.tgico(
+        span.standard-select-option-check.ds-inline-icon.tgico(
           v-if="valuesMatch(option.value, modelValue)"
           aria-hidden="true"
         ) {{ checkIcon }}
@@ -337,9 +337,7 @@ defineExpose({
 }
 
 .standard-select-chevron {
-  flex: 0 0 auto;
   font-size: var(--ds-text-lg);
-  line-height: var(--ds-leading-none);
   color: var(--secondary-text-color);
   transition: transform var(--ds-duration-fast) var(--ds-ease-standard);
 }
@@ -424,7 +422,6 @@ defineExpose({
 }
 
 .standard-select-option-check {
-  flex: 0 0 auto;
   font-size: var(--ds-text-lg);
   color: var(--primary-color);
 }

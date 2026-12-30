@@ -72,7 +72,7 @@ defineExpose({
     :for="inputId"
   ) {{ label }}
   .standard-datetime(:class="{'is-disabled': disabled, 'has-value': hasValue}")
-    span.standard-datetime-icon.tgico(aria-hidden="true") {{ iconGlyph }}
+    span.standard-datetime-icon.ds-inline-icon.tgico(aria-hidden="true") {{ iconGlyph }}
     input.standard-datetime-field(
       ref="inputEl"
       :type="type"
@@ -99,7 +99,7 @@ defineExpose({
       :data-testid="clearTestId"
       @click="onClear"
     )
-      span.tgico(aria-hidden="true") {{ closeIcon }}
+      span.ds-inline-icon.tgico(aria-hidden="true") {{ closeIcon }}
 </template>
 
 <style scoped>
@@ -149,9 +149,7 @@ defineExpose({
 }
 
 .standard-datetime-icon {
-  flex: 0 0 auto;
   font-size: var(--ds-text-xl);
-  line-height: var(--ds-leading-none);
   color: var(--ds-text-secondary);
   pointer-events: none;
 }
