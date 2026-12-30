@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" class="is-ugram-ux-swift">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Anonymized App UI/UX E2E</title>
+  </head>
+  <body class="night animation-level-2">
+    <div id="e2e-root"></div>
+    <script type="module">
+      import '/src/materialize.scss';
+      import '/src/scss/style.scss';
+      import {createApp, h, vaporInteropPlugin} from 'vue';
+      window.__vue = {createApp, h, vaporInteropPlugin};
+    </script>
+  </body>
+</html>
