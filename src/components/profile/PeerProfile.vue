@@ -447,6 +447,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+@use './profileSurface' as profile;
 .profile-content-native {
   box-sizing: border-box;
   width: 100%;
@@ -460,44 +461,27 @@ onBeforeUnmount(() => {
 }
 
 .profile-header {
-  display: grid;
-  justify-items: center;
-  gap: var(--ds-space-2-5);
-  padding: var(--ds-space-6) var(--ds-space-3) var(--ds-space-4-5);
+  @include profile.profile-header-hero();
   border-radius: 0 0 var(--ds-radius-xl) var(--ds-radius-xl);
   --profile-avatar-center-y: var(--ds-size-92);
   background: linear-gradient(160deg, var(--surface-color, var(--ds-viewer-surface-card)), var(--background-color));
 }
 
 .profile-content-native.is-modal .profile-header {
-  padding-top: var(--ds-space-3-5);
-  --profile-avatar-center-y: var(--ds-size-80);
+  padding-top: var(--ds-space-5);
+  --profile-avatar-center-y: var(--ds-size-88);
 }
 
 .profile-avatar-button {
-  display: block;
-  width: var(--ds-size-136);
-  height: var(--ds-size-136);
-  padding: 0;
-  border: 0;
-  border-radius: var(--ds-radius-round);
-  background: transparent;
-  cursor: pointer;
+  @include profile.profile-avatar-trigger(var(--ds-size-136));
 }
 
 .profile-identity {
-  display: grid;
-  justify-items: center;
-  min-width: 0;
+  @include profile.profile-identity-stack(var(--ds-space-1));
 }
 
 .profile-name-row {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--ds-space-1-5);
-  max-width: 100%;
+  @include profile.profile-name-row();
 }
 
 .profile-name {
@@ -511,22 +495,14 @@ onBeforeUnmount(() => {
 }
 
 .profile-subtitle {
-  margin: var(--ds-space-0-5) 0 0;
+  margin: 0;
   color: var(--secondary-text-color);
   font-size: var(--ds-text-md);
   line-height: var(--ds-leading-ratio-snug);
 }
 
 .profile-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-0-5) var(--ds-space-2);
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
-  cursor: pointer;
+  @include profile.profile-rating-pill(var(--ds-space-2));
 }
 
 .profile-header-actions {
@@ -763,19 +739,15 @@ onBeforeUnmount(() => {
 }
 
 .profile-hours-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-2);
+  @include profile.profile-hours-summary();
 }
 
 .profile-hours-open {
-  color: var(--primary-color);
-  font-weight: var(--ds-weight-semibold);
+  @include profile.profile-hours-status(var(--primary-color));
 }
 
 .profile-hours-closed {
-  color: var(--danger-color, var(--ds-color-red-profile));
-  font-weight: var(--ds-weight-semibold);
+  @include profile.profile-hours-status(var(--danger-color, var(--ds-color-red-profile)));
 }
 
 .profile-hours-list {
@@ -817,10 +789,6 @@ onBeforeUnmount(() => {
 
 .profile-danger-row .profile-row-icon {
   color: inherit;
-}
-
-.profile-avatar-button:disabled {
-  cursor: default;
 }
 
 .profile-status-card,

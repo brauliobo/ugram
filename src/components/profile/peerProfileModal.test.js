@@ -541,6 +541,9 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
 
     // 5. Clicking Avatar opens openAvatarPhotoViewer without closing modal
     await mountChannelModal();
+    const avatarEl = state.overlayRoot.querySelector('.profile-avatar-button .profile-avatar');
+    expect(avatarEl?.style.getPropertyValue('--size')).toBe('136px');
+    expect(avatarEl?.style.getPropertyValue('--multiplier')).toBe(String(54 / 136));
     state.overlayRoot.querySelector('.profile-avatar-button').click();
     await nextTick();
     expect(mocks.openAvatarPhotoViewer).toHaveBeenCalledWith({peerId: channelPeerId});

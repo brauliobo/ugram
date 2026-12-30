@@ -608,54 +608,31 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 @use 'responsive-breakpoints' as bp;
+@use './profileSurface' as profile;
 .user-profile-dialog-content {
   width: 100%;
   min-width: 0;
 }
 
 .user-profile-dialog-header {
-  display: grid;
-  justify-items: center;
-  gap: var(--ds-space-3);
-  padding: var(--ds-space-8) var(--ds-space-6) var(--ds-space-4);
-  --profile-avatar-center-y: var(--ds-size-92);
+  @include profile.profile-header-hero(
+    var(--ds-space-3-5),
+    var(--ds-space-7) var(--ds-space-6) var(--ds-space-4)
+  );
+  --profile-avatar-center-y: var(--ds-size-88);
   background: var(--surface-color, var(--background-color));
 }
 
 .user-profile-dialog-avatar {
-  display: block;
-  width: var(--ds-size-120);
-  height: var(--ds-size-120);
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  border-radius: var(--ds-radius-round);
-  background: transparent;
-  cursor: pointer;
-}
-
-.user-profile-dialog-avatar :deep(.session-avatar),
-.user-profile-dialog-avatar :deep(.profile-avatar) {
-  width: 100%;
-  height: 100%;
+  @include profile.profile-avatar-trigger(var(--ds-size-120));
 }
 
 .user-profile-dialog-identity {
-  display: grid;
-  min-width: 0;
-  max-width: 100%;
-  justify-items: center;
-  gap: var(--ds-space-1);
-  text-align: center;
+  @include profile.profile-identity-stack(var(--ds-space-1));
 }
 
 .user-profile-dialog-name-row {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--ds-space-1-5);
-  max-width: 100%;
+  @include profile.profile-name-row();
 }
 
 .profile-name,
@@ -668,30 +645,15 @@ onBeforeUnmount(() => {
 }
 
 .user-profile-dialog-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-0-5) var(--ds-space-2-5);
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
-  font: inherit;
+  @include profile.profile-rating-pill(var(--ds-space-2-5));
   font-size: var(--ds-text-md);
-  font-weight: var(--ds-weight-semibold);
-  cursor: pointer;
-}
-
-.user-profile-dialog-rating:hover,
-.user-profile-dialog-rating:focus-visible {
-  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
 }
 
 .user-profile-dialog-actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ds-space-3);
-  padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-5);
+  padding: var(--ds-space-1) var(--ds-space-6) var(--ds-space-5);
   background: var(--surface-color, var(--background-color));
 }
 
@@ -810,19 +772,15 @@ button.user-profile-dialog-row:focus-visible,
 }
 
 .user-profile-dialog-hours-summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-2);
+  @include profile.profile-hours-summary();
 }
 
 .user-profile-dialog-hours-open {
-  color: var(--primary-color);
-  font-weight: var(--ds-weight-semibold);
+  @include profile.profile-hours-status(var(--primary-color));
 }
 
 .user-profile-dialog-hours-closed {
-  color: var(--danger-color);
-  font-weight: var(--ds-weight-semibold);
+  @include profile.profile-hours-status(var(--danger-color));
 }
 
 .user-profile-dialog-hours-list {
@@ -920,10 +878,6 @@ button.user-profile-dialog-row:focus-visible,
 .user-profile-dialog-gift:focus-visible {
   outline: var(--ds-border-width-medium) solid var(--primary-color);
   outline-offset: var(--ds-space-0-5);
-}
-
-.user-profile-dialog-avatar:disabled {
-  cursor: default;
 }
 
 .user-profile-dialog-loading {

@@ -1,0 +1,85 @@
+// Shared profile surface layout primitives (100% --ds-* / --type-* tokenized).
+// Consumed by PeerProfile.vue and UserProfileDialog.vue so both profile surfaces
+// share identical vertical rhythm, avatar trigger geometry, and action-bar styling.
+
+@mixin profile-header-hero(
+  $gap: var(--ds-space-3-5),
+  $padding: var(--ds-space-6) var(--ds-space-4) var(--ds-space-5)
+) {
+  display: grid;
+  justify-items: center;
+  gap: $gap;
+  padding: $padding;
+}
+
+@mixin profile-avatar-trigger($size: var(--ds-size-136)) {
+  display: block;
+  width: $size;
+  height: $size;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--ds-radius-round);
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  :deep(.session-avatar),
+  :deep(.profile-avatar) {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+}
+
+@mixin profile-identity-stack($gap: var(--ds-space-1)) {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  justify-items: center;
+  gap: $gap;
+  text-align: center;
+}
+
+@mixin profile-name-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+  max-width: 100%;
+}
+
+@mixin profile-rating-pill($padding-inline: var(--ds-space-2)) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-0-5) $padding-inline;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) var(--ds-pct-14), transparent);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-semibold);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--primary-color) var(--ds-pct-22), transparent);
+  }
+}
+
+@mixin profile-hours-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+@mixin profile-hours-status($color) {
+  color: $color;
+  font-weight: var(--ds-weight-semibold);
+}

@@ -74,15 +74,8 @@
   }
 
   &-avatar {
-    margin: var(--ds-space-2) auto var(--ds-space-2-5);
+    margin: 0;
     display: block;
-    //flex: 0 0 auto;
-
-    @include respond-to(handhelds) {
-      margin: 0 auto var(--ds-space-2-5);
-      --size: var(--ds-size-100);
-      --multiplier: .54;
-    }
   }
 
   &-name,

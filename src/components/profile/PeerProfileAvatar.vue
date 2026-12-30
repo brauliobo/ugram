@@ -23,7 +23,11 @@ const controller = (props.controllerFactory || createSessionAvatarController)({
   withVideo: true
 });
 const snapshot = ref(controller.getSnapshot());
-const style = computed(() => ({'--profile-avatar-size': `${props.size}px`}));
+const style = computed(() => ({
+  '--multiplier': String(54 / props.size),
+  '--profile-avatar-size': `${props.size}px`,
+  '--size': `${props.size}px`
+}));
 let unsubscribe;
 
 function startVideo() {
@@ -64,7 +68,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .profile-avatar.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
   :aria-label="snapshot.label"
-  :class="{'avatar-relative': snapshot.imageUrl || snapshot.videoUrl}"
+  :class="{'avatar-relative': snapshot.imageUrl || snapshot.videoUrl, 'has-avatar-media': snapshot.imageUrl || snapshot.videoUrl}"
   :data-color="snapshot.color"
   :data-peer-id="peerId"
   :style="style"
@@ -93,6 +97,7 @@ onBeforeUnmount(() => {
   width: var(--profile-avatar-size);
   height: var(--profile-avatar-size);
   flex: 0 0 var(--profile-avatar-size);
+  margin: 0;
   overflow: hidden;
 }
 
