@@ -1,0 +1,103 @@
+.filterToggleBtn {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--ds-space-9);
+  height: var(--ds-space-9);
+  font-size: var(--ds-text-xl-lg);
+  color: var(--secondary-text-color);
+
+  &.isActive {
+    color: var(--primary-color);
+  }
+}
+
+.filterDot {
+  position: absolute;
+  top: var(--ds-space-1-5);
+  inset-inline-end: var(--ds-space-1-5);
+  width: var(--ds-space-1-75);
+  height: var(--ds-space-1-75);
+  border-radius: var(--ds-radius-round);
+  background-color: var(--primary-color);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.filterPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2-5);
+  padding: var(--ds-space-2-5) var(--ds-space-3);
+  border-bottom: var(--ds-border-divider);
+  background-color: var(--surface-color);
+  flex: 0 0 auto;
+  width: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1-5);
+}
+
+.filterGroupLabel {
+  font-size: var(--ds-text-2xs);
+  font-weight: var(--ds-weight-semibold);
+  color: var(--secondary-text-color);
+  text-transform: uppercase;
+  letter-spacing: var(--ds-tracking-wide);
+}
+
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-1-5);
+}
+
+.filterFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.clearFiltersBtn {
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-medium);
+  cursor: pointer;
+  padding: var(--ds-space-0-5) var(--ds-space-1-5);
+  border-radius: var(--ds-radius-sm);
+
+  &:hover {
+    background-color: var(--ds-hover-primary);
+  }
+}
+
+.chipsStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-1-5);
+  padding: var(--ds-space-1-5) var(--ds-space-3);
+  border-bottom: var(--ds-border-divider);
+  background-color: var(--surface-color);
+  flex: 0 0 auto;
+  width: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+}

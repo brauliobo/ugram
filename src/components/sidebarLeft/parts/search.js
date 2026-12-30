@@ -32,6 +32,7 @@ import {
   formatDownloadStatusText,
   getNativeDownloadsApi
 } from '@components/vueTabs/downloadsModel';
+import {attachGlobalSearchFilters} from '@components/search/attachGlobalSearchFilters';
 
 const ARCHIVE_SEARCH_KEY = 'archive';
 let pickedTitleUid = 0;
@@ -415,6 +416,7 @@ export function initSidebarSearch(sidebar) {
     });
     searchSuper.selectTab(0);
     searchSuper.load(true);
+    globalFilters.sync();
   };
   resetSearch();
 
@@ -698,6 +700,7 @@ export function initSidebarSearch(sidebar) {
       maxDate: selectedMaxDate
     });
     searchSuper.load(true);
+    globalFilters.sync();
     if(!trimmed) {
       helperMiddlewareHelper.clean();
       helper.replaceChildren();
@@ -755,7 +758,54 @@ export function initSidebarSearch(sidebar) {
   let first = true;
   let hideNewBtnMenuTimeout;
 
+  const globalFilters = attachGlobalSearchFilters({
+    sidebar,
+    searchSuper,
+    searchContainer,
+    getState: () => ({
+      mediaTabType: searchSuper.mediaTab?.type || 'chats',
+      chatType: chatTypeMenu.props.selected,
+      selectedArchive,
+      minDate: selectedMinDate,
+      maxDate: selectedMaxDate
+    }),
+    onSelectMediaTab: (tabType) => {
+      const targetTab = searchSuper.mediaTabsMap.get(tabType);
+      if(targetTab) {
+        searchSuper.selectTab(searchSuper.mediaTabs.indexOf(targetTab), false);
+      }
+    },
+    onSelectScope: (scopeId) => {
+      if(scopeId === 'archive') {
+        selectedArchive = true;
+        chatTypeMenu.props.selected = 'all';
+      } else {
+        selectedArchive = false;
+        chatTypeMenu.props.selected = scopeId;
+      }
+      updateSearchQuery({search: sidebar.inputSearch.value, chatType: chatTypeMenu.props.selected});
+    },
+    onSelectDate: (minDate, maxDate) => {
+      selectedMinDate = minDate;
+      selectedMaxDate = maxDate;
+      updateSearchQuery({search: sidebar.inputSearch.value, chatType: chatTypeMenu.props.selected});
+    },
+    onReset: () => {
+      selectedArchive = false;
+      selectedMinDate = 0;
+      selectedMaxDate = 0;
+      chatTypeMenu.props.selected = 'all';
+      const chatsTab = searchSuper.mediaTabsMap.get('chats');
+      if(chatsTab && searchSuper.mediaTab?.type !== 'chats') {
+        searchSuper.selectTab(searchSuper.mediaTabs.indexOf(chatsTab), false);
+      }
+      updateSearchQuery({search: sidebar.inputSearch.value, chatType: 'all'});
+    },
+    onClose: close
+  });
+
   const cleanup = () => {
+    globalFilters.destroy();
     pickedElements.forEach((el) => {
       el.middlewareHelper.destroy();
       el.remove();

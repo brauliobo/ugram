@@ -11,6 +11,13 @@ import replaceContent from '@helpers/dom/replaceContent';
 import {i18n} from '@lib/langPack';
 import {createSearchController} from '@components/chat/topbarSearch';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
+import {
+  SEARCH_MEDIA_FILTERS,
+  createSearchFilterChip,
+  createSearchFilterToggleButton,
+  createSearchFiltersPanel,
+  formatShortDate
+} from '@components/search/searchFiltersPanel';
 import styles from './chatSearchTab.module.scss';
 
 const SEARCH_TYPES = [
@@ -18,32 +25,6 @@ const SEARCH_TYPES = [
   {id: 'my', langKey: 'Search.Types.MyMessages'},
   {id: 'public', langKey: 'Search.Types.PublicPosts'}
 ];
-
-const MEDIA_FILTERS = [
-  {id: 'inputMessagesFilterEmpty', label: 'All'},
-  {id: 'inputMessagesFilterPhotos', label: 'Photos'},
-  {id: 'inputMessagesFilterVideo', label: 'Videos'},
-  {id: 'inputMessagesFilterDocument', label: 'Files'},
-  {id: 'inputMessagesFilterUrl', label: 'Links'},
-  {id: 'inputMessagesFilterMusic', label: 'Music'},
-  {id: 'inputMessagesFilterRoundVoice', label: 'Voice'}
-];
-
-const DATE_PRESETS = [
-  {id: 'any', label: 'Any time', days: 0},
-  {id: 'today', label: 'Today', days: 1},
-  {id: 'week', label: '7 days', days: 7},
-  {id: 'month', label: '30 days', days: 30}
-];
-
-function formatShortDate(tsSeconds) {
-  if(!tsSeconds) return '';
-  return new Date(tsSeconds * 1000).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: new Date(tsSeconds * 1000).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
-  });
-}
 
 export default class AppChatSearchTab extends SliderSuperTab {
   init(options) {
@@ -108,22 +89,15 @@ export default class AppChatSearchTab extends SliderSuperTab {
     this.controller.inputSearch = this.inputSearch;
     this.inputSearch.container.classList.add(styles.searchInput);
 
-    // Right input button for filters panel
-    this.filterToggleBtn = ButtonIcon('filter', {noRipple: true});
-    this.filterToggleBtn.classList.add(styles.filterToggleBtn);
-    this.filterToggleBtn.title = 'Search filters';
-    this.filterDot = document.createElement('span');
-    this.filterDot.className = styles.filterDot;
-    this.filterDot.hidden = true;
-    this.filterToggleBtn.append(this.filterDot);
-    this.filterToggleBtn.addEventListener('click', (event) => {
-      cancelEvent(event);
-      this.filtersOpen = !this.filtersOpen;
-      this.filterPanel.hidden = !this.filtersOpen;
-      this.filterToggleBtn.classList.toggle(styles.isActive, this.filtersOpen || this.hasActiveFilters());
+    // Unified right-input Filters button + collapsible panel
+    this.filterToggle = createSearchFilterToggleButton({
+      onToggle: () => {
+        this.filtersOpen = !this.filtersOpen;
+        this.filtersPanel.setOpen(this.filtersOpen);
+        this.updateFilterUI();
+      }
     });
-
-    this.header.append(this.inputSearch.container, this.filterToggleBtn);
+    this.header.append(this.inputSearch.container, this.filterToggle.button);
 
     // Single-line top bar (tdesktop-style: chat/from/date chips + from: & calendar actions)
     this.topLine = document.createElement('div');
@@ -168,106 +142,30 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
     this.topLine.append(this.topLineMain, this.topLineActions);
 
-    // Collapsible filters panel (Media type + Date range)
-    this.filterPanel = document.createElement('div');
-    this.filterPanel.className = styles.filterPanel;
-    this.filterPanel.hidden = true;
-
-    // Media filter pills
-    const mediaGroup = document.createElement('div');
-    mediaGroup.className = styles.filterGroup;
-    const mediaLabel = document.createElement('div');
-    mediaLabel.className = styles.filterGroupLabel;
-    mediaLabel.textContent = 'Type';
-    const mediaRow = document.createElement('div');
-    mediaRow.className = styles.pillRow;
-    this.mediaButtons = new Map();
-    for(const item of MEDIA_FILTERS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
-      btn.textContent = item.label;
-      btn.addEventListener('click', () => {
-        this.controller.state.setInputFilter(item.id);
-      });
-      this.mediaButtons.set(item.id, btn);
-      mediaRow.append(btn);
-    }
-    mediaGroup.append(mediaLabel, mediaRow);
-
-    // Date filter pills
-    const dateGroup = document.createElement('div');
-    dateGroup.className = styles.filterGroup;
-    const dateLabel = document.createElement('div');
-    dateLabel.className = styles.filterGroupLabel;
-    dateLabel.textContent = 'Date';
-    const dateRow = document.createElement('div');
-    dateRow.className = styles.pillRow;
-    this.dateButtons = new Map();
-    for(const preset of DATE_PRESETS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
-      btn.textContent = preset.label;
-      btn.addEventListener('click', () => {
-        this.datePreset = preset.id;
+    this.filtersPanel = createSearchFiltersPanel({
+      showMediaFilters: true,
+      showChatScope: false,
+      showDateFilters: true,
+      onMediaChange: (item) => this.controller.state.setInputFilter(item.id),
+      onDateChange: ({preset, minDate, maxDate, customLabel}) => {
+        this.datePreset = preset;
+        this.customDateLabel = customLabel || '';
+        this.controller.state.setDateRange(minDate, maxDate);
+      },
+      onReset: () => {
+        this.datePreset = 'any';
         this.customDateLabel = '';
-        if(!preset.days) {
-          this.controller.state.setDateRange(undefined, undefined);
-        } else {
-          const now = Math.floor(Date.now() / 1000);
-          const minDate = preset.id === 'today' ?
-            Math.floor(new Date().setHours(0, 0, 0, 0) / 1000) :
-            now - preset.days * 86400;
-          this.controller.state.setDateRange(minDate, undefined);
-        }
-      });
-      this.dateButtons.set(preset.id, btn);
-      dateRow.append(btn);
-    }
-    this.pickDateFilterBtn = document.createElement('button');
-    this.pickDateFilterBtn.type = 'button';
-    this.pickDateFilterBtn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
-    this.pickDateFilterBtn.textContent = 'Pick day…';
-    this.pickDateFilterBtn.addEventListener('click', () => {
-      showDatePickerPopup({
-        initDate: new Date(),
-        onPick: (timestamp) => {
-          const d = new Date(timestamp * 1000);
-          const startOfDay = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0).getTime() / 1000);
-          const endOfDay = startOfDay + 86400 - 1;
-          this.datePreset = 'custom';
-          this.customDateLabel = formatShortDate(startOfDay);
-          this.controller.state.setDateRange(startOfDay, endOfDay);
-        }
-      });
+        this.controller.state.filterPeerId = undefined;
+        this.controller.state.selectingSender = false;
+        this.controller.state.filteringSender = false;
+        this.controller.state.inputFilter = {_: 'inputMessagesFilterEmpty'};
+        this.controller.state.minDate = undefined;
+        this.controller.state.maxDate = undefined;
+        this.renderTopLine();
+        this.updateFilterUI();
+        void this.controller.reset();
+      }
     });
-    dateRow.append(this.pickDateFilterBtn);
-    dateGroup.append(dateLabel, dateRow);
-
-    const footerRow = document.createElement('div');
-    footerRow.className = styles.filterFooter;
-    this.clearFiltersBtn = document.createElement('button');
-    this.clearFiltersBtn.type = 'button';
-    this.clearFiltersBtn.className = styles.clearFiltersBtn;
-    this.clearFiltersBtn.textContent = 'Reset';
-    this.clearFiltersBtn.hidden = true;
-    this.clearFiltersBtn.addEventListener('click', () => {
-      this.datePreset = 'any';
-      this.customDateLabel = '';
-      this.controller.state.filterPeerId = undefined;
-      this.controller.state.selectingSender = false;
-      this.controller.state.filteringSender = false;
-      this.controller.state.inputFilter = {_: 'inputMessagesFilterEmpty'};
-      this.controller.state.minDate = undefined;
-      this.controller.state.maxDate = undefined;
-      this.renderTopLine();
-      this.updateFilterUI();
-      void this.controller.reset();
-    });
-    footerRow.append(this.clearFiltersBtn);
-
-    this.filterPanel.append(mediaGroup, dateGroup, footerRow);
 
     // Hashtag scope bar
     this.typeBar = document.createElement('div');
@@ -326,9 +224,8 @@ export default class AppChatSearchTab extends SliderSuperTab {
     this.emptyState.className = styles.emptyState;
     this.emptyState.hidden = true;
 
-    // Insert stacked top bars directly inside container before .sidebar-content
     this.container.insertBefore(this.topLine, this.content);
-    this.container.insertBefore(this.filterPanel, this.content);
+    this.container.insertBefore(this.filtersPanel.element, this.content);
     this.container.insertBefore(this.typeBar, this.content);
     this.container.insertBefore(this.offlineBadge, this.content);
     this.container.insertBefore(this.statusBar, this.content);
@@ -404,27 +301,6 @@ export default class AppChatSearchTab extends SliderSuperTab {
     });
   }
 
-  createChip(labelNode, onRemove, leadingNode) {
-    const chip = document.createElement('div');
-    chip.className = leadingNode ? 'ds-pill ds-pill--subtle ds-pill--sm ds-pill--removable' : 'ds-pill ds-pill--subtle ds-pill--sm ds-pill--removable';
-    if(leadingNode) chip.append(leadingNode);
-    const text = document.createElement('span');
-    text.className = 'ds-pill__label';
-    if(typeof labelNode === 'string') {
-      text.textContent = labelNode;
-    } else {
-      text.append(labelNode);
-    }
-    const clearBtn = ButtonIcon('close', {noRipple: true});
-    clearBtn.classList.add('ds-pill__remove');
-    clearBtn.addEventListener('click', (event) => {
-      cancelEvent(event);
-      onRemove();
-    });
-    chip.append(text, clearBtn);
-    return chip;
-  }
-
   renderTopLine() {
     this.topLineMain.replaceChildren();
     const middleware = this.middlewareHelper.get();
@@ -445,31 +321,41 @@ export default class AppChatSearchTab extends SliderSuperTab {
           label.append(titleNode);
         }
       });
-      this.topLineMain.append(this.createChip(label, () => {
-        this.controller.state.setFilter(undefined);
-        this.renderTopLine();
-        this.updateFilterUI();
-        placeCaretAtEnd(this.inputSearch.input, true);
-      }, avatar.node));
+      this.topLineMain.append(createSearchFilterChip({
+        labelNode: label,
+        leadingNode: avatar.node,
+        onRemove: () => {
+          this.controller.state.setFilter(undefined);
+          this.renderTopLine();
+          this.updateFilterUI();
+          placeCaretAtEnd(this.inputSearch.input, true);
+        }
+      }));
     }
 
     if(st.minDate || st.maxDate) {
       hasChips = true;
       const dateText = this.customDateLabel ||
         (this.datePreset === 'today' ? 'Today' : this.datePreset === 'week' ? 'Last 7d' : this.datePreset === 'month' ? 'Last 30d' : formatShortDate(st.minDate || st.maxDate));
-      this.topLineMain.append(this.createChip(dateText, () => {
-        this.datePreset = 'any';
-        this.customDateLabel = '';
-        this.controller.state.setDateRange(undefined, undefined);
+      this.topLineMain.append(createSearchFilterChip({
+        labelNode: dateText,
+        onRemove: () => {
+          this.datePreset = 'any';
+          this.customDateLabel = '';
+          this.controller.state.setDateRange(undefined, undefined);
+        }
       }));
     }
 
     if(st.inputFilter && st.inputFilter._ !== 'inputMessagesFilterEmpty') {
       hasChips = true;
-      const media = MEDIA_FILTERS.find((m) => m.id === st.inputFilter._);
+      const media = SEARCH_MEDIA_FILTERS.find((m) => m.id === st.inputFilter._);
       if(media) {
-        this.topLineMain.append(this.createChip(media.label, () => {
-          this.controller.state.setInputFilter('inputMessagesFilterEmpty');
+        this.topLineMain.append(createSearchFilterChip({
+          labelNode: media.label,
+          onRemove: () => {
+            this.controller.state.setInputFilter('inputMessagesFilterEmpty');
+          }
         }));
       }
     }
@@ -490,20 +376,14 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
   updateFilterUI() {
     const st = this.controller.state;
-    const activeMedia = st.inputFilter?._ || 'inputMessagesFilterEmpty';
-    for(const [id, btn] of this.mediaButtons) {
-      btn.classList.toggle('is-active', activeMedia === id);
-    }
-    for(const [id, btn] of this.dateButtons) {
-      btn.classList.toggle('is-active', this.datePreset === id);
-    }
-    this.pickDateFilterBtn.classList.toggle('is-active', this.datePreset === 'custom');
-    this.pickDateFilterBtn.textContent = this.customDateLabel || 'Pick day…';
-
     const active = this.hasActiveFilters();
-    this.filterDot.hidden = !active;
-    this.clearFiltersBtn.hidden = !active;
-    this.filterToggleBtn.classList.toggle(styles.isActive, this.filtersOpen || active);
+    this.filtersPanel.sync({
+      activeMedia: st.inputFilter?._ || 'inputMessagesFilterEmpty',
+      datePreset: this.datePreset,
+      customDateLabel: this.customDateLabel,
+      hasActiveFilters: active
+    });
+    this.filterToggle.setState({open: this.filtersOpen, active});
   }
 
   updateTypeButtons() {
