@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.os.Build
 import android.os.Message
 import android.util.Log
 import android.view.View
@@ -144,11 +145,11 @@ class WorkspaceWebViewManager(
 
     fun onPause() {
         CookieManager.getInstance().flush()
-        activeWebView()?.onPause()
     }
 
     fun onResume() {
-        activeWebView()?.onResume()
+        // Keep WebView compositor & timers warm across background/foreground
+        // transitions so reopening the app never flashes or forces a rerender.
     }
 
     fun destroyAll() {
@@ -177,6 +178,9 @@ class WorkspaceWebViewManager(
             visibility = View.GONE
             setBackgroundColor(0xFF0F1115.toInt())
             overScrollMode = View.OVER_SCROLL_NEVER
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
         }
 
         configureSettings(workspace, webView)
