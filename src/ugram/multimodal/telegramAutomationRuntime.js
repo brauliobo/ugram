@@ -334,10 +334,7 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
     throw new Error('Telegram messages manager is not ready');
   }
 
-  const results = [];
-  let forwardedCount = 0;
-
-  for(const targetPeerId of targets) {
+  const results = await Promise.all(targets.map(async(targetPeerId) => {
     try {
       await forwardMessages.call(rootScope.managers.appMessagesManager, {
         peerId: targetPeerId,
@@ -345,16 +342,16 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
         mids: normalizedMids,
         dropAuthor: Boolean(dropAuthor)
       });
-      forwardedCount += 1;
-      results.push({peerId: targetPeerId, ok: true});
+      return {peerId: targetPeerId, ok: true};
     } catch(err) {
-      results.push({
+      return {
         peerId: targetPeerId,
         ok: false,
         error: extractTelegramError(err)
-      });
+      };
     }
-  }
+  }));
+  const forwardedCount = results.filter((entry) => entry.ok).length;
 
   return {
     forwarded: forwardedCount > 0,

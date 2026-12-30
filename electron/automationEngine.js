@@ -147,7 +147,11 @@ function createAutomationEngine({
     }
   }
 
-  async function requestTelegramRuntime(action, payload = {}, timeoutMs = telegramRpcTimeoutMs) {
+  const forwardRpcTimeoutMs = telegramRpcTimeoutMs === DEFAULT_TELEGRAM_RPC_TIMEOUT_MS ?
+    60000 :
+    telegramRpcTimeoutMs;
+
+  async function requestTelegramRuntime(action, payload = {}, timeoutMs = (action === 'forward' ? forwardRpcTimeoutMs : telegramRpcTimeoutMs)) {
     const tgWc = getTelegramWebContents();
     if(!tgWc || typeof tgWc.send !== 'function') {
       throw new Error('Telegram view is not ready');
