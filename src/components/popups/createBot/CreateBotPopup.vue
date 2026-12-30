@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, toRaw} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
-import Icon from '@/vue/common/display/Icon.vue';
+import Button from '@/vue/common/buttons/Button.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
@@ -34,8 +34,7 @@ onBeforeUnmount(() => { unsubscribe?.(); avatar?.dispose?.(); i18n.dispose?.(); 
 
 <template lang="pug">
 header.popup-header.create-bot-header
-  button.popup-close.btn-icon(type="button" :aria-label="t('Close')" :disabled="snapshot.pending" @click="model.requestClose()")
-    Icon(name="close" size="lg")
+  Button.popup-close.btn-icon(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" :disabled="snapshot.pending" @click="model.requestClose()")
 .popup-body.create-bot-body(data-testid="create-bot-popup-content")
   .create-bot-header-content
     .create-bot-avatar(ref="avatarHost")
@@ -77,8 +76,8 @@ header.popup-header.create-bot-header
       template(v-else) {{ t(getBotUsernameStatusKey(snapshot.usernameStatus)) }}
   StateBlock(v-if="snapshot.error" kind="error" compact :message="snapshot.error")
 footer.popup-buttons.create-bot-footer
-  button.popup-button.btn.primary.is-cancel(type="button" :disabled="snapshot.pending" @click="model.requestClose()") {{ t('Cancel') }}
-  button.popup-button.btn.primary(type="button" :disabled="!canSubmit" data-testid="create-bot-submit" @click="model.submit()") {{ t('CreateBot.Create') }}
+  Button.popup-button.is-cancel(variant="secondary" size="md" full-width :disabled="snapshot.pending" @click="model.requestClose()") {{ t('Cancel') }}
+  Button.popup-button(variant="primary" size="md" full-width :disabled="!canSubmit" test-id="create-bot-submit" @click="model.submit()") {{ t('CreateBot.Create') }}
 </template>
 
 <style scoped>

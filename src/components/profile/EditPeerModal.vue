@@ -1,9 +1,11 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
 import {createEditPeerModalController} from '@components/profile/editPeerModalController';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
 
@@ -51,7 +53,10 @@ async function focusTitle() {
 }
 
 function openTitleEmoji() {
-  void controller.openTitleEmoji(titleEmojiButton.value, titleInput.value);
+  void controller.openTitleEmoji(
+    titleEmojiButton.value?.$el || titleEmojiButton.value,
+    titleInput.value?.inputEl || titleInput.value
+  );
 }
 
 onMounted(() => {
@@ -74,8 +79,7 @@ onBeforeUnmount(() => {
   .edit-modal-card(:data-ready="snapshot.status === 'ready' ? 'true' : 'false'")
     header.edit-modal-header
       h2.edit-modal-title(data-testid="edit-peer-modal-title") {{ snapshot.modalTitle }}
-      button.edit-modal-close(type="button" :aria-label="t('Close')" data-testid="edit-peer-modal-close" @click="controller.close()")
-        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
+      Button.edit-modal-close(variant="subtle" size="sm" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" test-id="edit-peer-modal-close" @click="controller.close()")
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" data-testid="edit-peer-loading") {{ t('Loading') }}
@@ -84,80 +88,71 @@ onBeforeUnmount(() => {
         section.edit-modal-section.edit-modal-section--padded(v-if="snapshot.canChangeInfo")
           .edit-peer-identity
             .edit-peer-avatar-column
-              button.edit-peer-avatar-btn(type="button" :aria-label="t('EditPeer.ChangePhoto')" :disabled="!snapshot.canChangeInfo" data-testid="edit-peer-avatar-btn" @click="controller.pickPhoto()")
+              Button.edit-peer-avatar-btn(variant="subtle" size="sm" :aria-label="t('EditPeer.ChangePhoto')" :disabled="!snapshot.canChangeInfo" test-id="edit-peer-avatar-btn" @click="controller.pickPhoto()")
                 img.edit-peer-avatar-preview(v-if="snapshot.pendingPhotoPreviewUrl" :src="snapshot.pendingPhotoPreviewUrl" alt="")
                 PeerProfileAvatar(v-else="" :controller-factory="avatarControllerFactory" :deleted="snapshot.pendingPhotoDeleted" :middleware="middleware" :peer-id="snapshot.peerId" :size="72")
                 span.edit-peer-avatar-overlay(aria-hidden="true")
-                  span.tgico {{ getIconContent('cameraadd') }}
-              button.edit-peer-remove-photo(v-if="snapshot.hasPhoto" type="button" data-testid="edit-peer-remove-photo" @click="controller.removePhoto()") {{ t('EditPeer.RemovePhoto') }}
+                  Icon(name="cameraadd" size="xl")
+              Button.edit-peer-remove-photo(v-if="snapshot.hasPhoto" variant="danger" size="xs" test-id="edit-peer-remove-photo" @click="controller.removePhoto()") {{ t('EditPeer.RemovePhoto') }}
             .edit-peer-title-column
-              .edit-modal-field(:class="{'is-invalid': snapshot.titleInvalid}")
-                label.edit-modal-field-label(for="edit-peer-title") {{ snapshot.titleLabel }}
-                .edit-peer-title-input-row
-                  input#edit-peer-title.edit-modal-input(ref="titleInput" type="text" maxlength="255" autocomplete="off" data-testid="edit-peer-title" :value="snapshot.title" :disabled="!snapshot.canChangeInfo" @input="controller.setTitle($event.target.value)")
-                  button.edit-peer-emoji-btn(ref="titleEmojiButton" type="button" :aria-label="t('Emoji')" :disabled="!snapshot.canChangeInfo" data-testid="edit-peer-title-emoji" @click="openTitleEmoji")
-                    span.tgico(aria-hidden="true") {{ getIconContent('smile') }}
+              TextField(ref="titleInput" variant="underline" input-id="edit-peer-title" input-test-id="edit-peer-title" :label="snapshot.titleLabel" :maxlength="255" :model-value="snapshot.title" :disabled="!snapshot.canChangeInfo" :class="{'is-invalid': snapshot.titleInvalid}" @update:model-value="controller.setTitle($event)")
+                template(#trailing="")
+                  Button.edit-peer-emoji-btn(ref="titleEmojiButton" variant="subtle" size="xs" icon="smile" icon-size="lg" icon-only :aria-label="t('Emoji')" :disabled="!snapshot.canChangeInfo" test-id="edit-peer-title-emoji" @click="openTitleEmoji")
           .edit-peer-description
             Textarea(variant="underline" input-id="edit-peer-about" input-test-id="edit-peer-about" name="peer-description" :rows="1" :maxlength="255" :label="t('DescriptionPlaceholder')" :model-value="snapshot.about" :disabled="!snapshot.canChangeInfo" @update:model-value="controller.setAbout($event)")
 
         .edit-modal-divider(v-if="snapshot.canChangeInfo && snapshot.hasCoreSettings")
 
         section.edit-modal-section(v-if="snapshot.hasCoreSettings" data-testid="edit-peer-core-section")
-          button.edit-modal-row(v-for="row in snapshot.coreRows" :key="row.id" type="button" :data-testid="row.testId" @click="controller.runRowAction(row.action)")
-            span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(row.icon) }}
+          Button.edit-modal-row(v-for="row in snapshot.coreRows" :key="row.id" variant="subtle" size="md" full-width :test-id="row.testId" @click="controller.runRowAction(row.action)")
+            Icon.edit-modal-row-icon(:name="row.icon" size="lg")
             span.edit-modal-row-label {{ row.label }}
             span.edit-modal-row-value(v-if="row.value" :data-testid="row.valueTestId") {{ row.value }}
 
           .edit-modal-row.edit-modal-row--static(v-if="snapshot.showTopics" data-testid="edit-peer-topics-row")
-            span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('topics') }}
+            Icon.edit-modal-row-icon(name="topics" size="lg")
             span.edit-modal-row-label {{ t('Topics') }}
             Switch(:checked="snapshot.topics" :aria-label="t('Topics')" test-id="edit-peer-topics" @change="controller.toggleTopics($event)")
 
           template(v-if="snapshot.isChannel && snapshot.canChangeAppearance")
-            button.edit-modal-row(type="button" :aria-expanded="snapshot.appearanceOpen ? 'true' : 'false'" data-testid="edit-peer-appearance" @click="controller.toggleAppearance()")
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('colorize') }}
+            Button.edit-modal-row(variant="subtle" size="md" full-width :aria-expanded="snapshot.appearanceOpen ? 'true' : 'false'" test-id="edit-peer-appearance" @click="controller.toggleAppearance()")
+              Icon.edit-modal-row-icon(name="colorize" size="lg")
               span.edit-modal-row-label {{ t('ChatAppearance') }}
               span.peer-color-pill(:class="snapshot.appearancePillClass" data-testid="edit-peer-appearance-pill") {{ snapshot.appearancePillLabel }}
             PeerAppearancePicker(v-if="snapshot.appearanceOpen" :peer-name="snapshot.appearancePeerName" :channel-color="snapshot.channelColor" :profile-color="snapshot.profileColor" :default-color-index="snapshot.effectiveColorIndex" :default-profile-color-index="snapshot.effectiveProfileColorIndex" :boosts-level="snapshot.boostsLevel" :has-emoji-status="snapshot.hasEmojiStatus" :t="t" @update:channel-color="controller.updateChannelColor($event)" @update:profile-color="controller.updateProfileColor($event)" @pick-emoji-status="controller.pickEmojiStatus($event)")
 
           template(v-if="snapshot.broadcastToggles.length")
             .edit-modal-row.edit-modal-row--static(v-for="toggle in snapshot.broadcastToggles" :key="toggle.id" :data-testid="toggle.rowTestId")
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(toggle.icon) }}
+              Icon.edit-modal-row-icon(:name="toggle.icon" size="lg")
               span.edit-modal-row-label {{ toggle.label }}
               Switch(:checked="toggle.checked" :aria-label="toggle.label" :test-id="toggle.testId" @change="controller.runToggle(toggle.id, $event)")
             p.edit-modal-caption {{ t('ChannelSignMessagesInfo') }}
 
           .edit-peer-location(v-if="snapshot.canChangeLocation" data-testid="edit-peer-location")
             .edit-modal-row.edit-modal-row--static
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('location') }}
+              Icon.edit-modal-row-icon(name="location" size="lg")
               span.edit-modal-row-label {{ t('ChatLocation') }}
-              button.edit-peer-remove-photo(v-if="snapshot.hasLocation" type="button" data-testid="edit-peer-location-clear" @click="controller.clearLocation()") {{ t('ChatLocationClear') }}
+              Button.edit-peer-remove-photo(v-if="snapshot.hasLocation" variant="danger" size="xs" test-id="edit-peer-location-clear" @click="controller.clearLocation()") {{ t('ChatLocationClear') }}
             .edit-peer-location-fields
-              .edit-modal-field
-                label.edit-modal-field-label(for="edit-peer-location-address") {{ t('ChatLocationAddress') }}
-                input#edit-peer-location-address.edit-modal-input(type="text" maxlength="255" data-testid="edit-peer-location-address" :value="snapshot.locationAddress" @input="controller.setLocationAddress($event.target.value)")
+              TextField(variant="underline" input-id="edit-peer-location-address" input-test-id="edit-peer-location-address" :label="t('ChatLocationAddress')" :maxlength="255" :model-value="snapshot.locationAddress" @update:model-value="controller.setLocationAddress($event)")
               .edit-peer-location-coords
-                .edit-modal-field(:class="{'is-invalid': !snapshot.locationValid}")
-                  label.edit-modal-field-label(for="edit-peer-location-lat") {{ t('ChatLocationLatitude') }}
-                  input#edit-peer-location-lat.edit-modal-input(type="text" inputmode="decimal" data-testid="edit-peer-location-latitude" :value="snapshot.locationLatitude" @input="controller.setLocationLatitude($event.target.value)")
-                .edit-modal-field(:class="{'is-invalid': !snapshot.locationValid}")
-                  label.edit-modal-field-label(for="edit-peer-location-lng") {{ t('ChatLocationLongitude') }}
-                  input#edit-peer-location-lng.edit-modal-input(type="text" inputmode="decimal" data-testid="edit-peer-location-longitude" :value="snapshot.locationLongitude" @input="controller.setLocationLongitude($event.target.value)")
+                TextField(variant="underline" input-id="edit-peer-location-lat" input-test-id="edit-peer-location-latitude" inputmode="decimal" :label="t('ChatLocationLatitude')" :class="{'is-invalid': !snapshot.locationValid}" :model-value="snapshot.locationLatitude" @update:model-value="controller.setLocationLatitude($event)")
+                TextField(variant="underline" input-id="edit-peer-location-lng" input-test-id="edit-peer-location-longitude" inputmode="decimal" :label="t('ChatLocationLongitude')" :class="{'is-invalid': !snapshot.locationValid}" :model-value="snapshot.locationLongitude" @update:model-value="controller.setLocationLongitude($event)")
               p.edit-modal-caption(v-if="!snapshot.locationValid" data-testid="edit-peer-location-invalid") {{ t('ChatLocationInvalid') }}
 
         .edit-modal-divider(v-if="snapshot.hasManagementRows")
 
         section.edit-modal-section(v-if="snapshot.hasManagementRows" data-testid="edit-peer-manage-section")
-          button.edit-modal-row(v-for="row in snapshot.managementRows" :key="row.id" type="button" :data-testid="row.testId" @click="controller.runRowAction(row.action)")
-            span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(row.icon) }}
+          Button.edit-modal-row(v-for="row in snapshot.managementRows" :key="row.id" variant="subtle" size="md" full-width :test-id="row.testId" @click="controller.runRowAction(row.action)")
+            Icon.edit-modal-row-icon(:name="row.icon" size="lg")
             span.edit-modal-row-label {{ row.label }}
             span.edit-modal-row-value(v-if="row.value" :data-testid="row.valueTestId") {{ row.value }}
 
         template(v-if="snapshot.communityRow")
           .edit-modal-divider
           section.edit-modal-section(data-testid="edit-peer-community-section")
-            button.edit-modal-row(type="button" :data-testid="snapshot.communityRow.testId" @click="controller.runRowAction('community')")
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.communityRow.icon) }}
+            Button.edit-modal-row(variant="subtle" size="md" full-width :test-id="snapshot.communityRow.testId" @click="controller.runRowAction('community')")
+              Icon.edit-modal-row-icon(:name="snapshot.communityRow.icon" size="lg")
               span.edit-modal-row-label {{ snapshot.communityRow.label }}
               span.edit-modal-row-value(v-if="snapshot.communityRow.value" :data-testid="snapshot.communityRow.valueTestId") {{ snapshot.communityRow.value }}
             p.edit-modal-caption(v-if="snapshot.communityRow.caption" data-testid="edit-peer-community-caption") {{ snapshot.communityRow.caption }}
@@ -165,13 +160,13 @@ onBeforeUnmount(() => {
         .edit-modal-divider(v-if="snapshot.canDeleteChat")
 
         section.edit-modal-section(v-if="snapshot.canDeleteChat")
-          button.edit-modal-row.edit-modal-row--danger(type="button" data-testid="edit-peer-delete" @click="controller.deletePeer()")
-            span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+          Button.edit-modal-row.edit-modal-row--danger(variant="danger" size="md" full-width test-id="edit-peer-delete" @click="controller.deletePeer()")
+            Icon.edit-modal-row-icon(name="delete" size="lg")
             span.edit-modal-row-label {{ snapshot.deleteLabel }}
 
     footer.edit-modal-footer
-      button.edit-modal-btn.edit-modal-btn--secondary(type="button" data-testid="edit-peer-cancel" @click="controller.close()") {{ t('Cancel') }}
-      button.edit-modal-btn(type="button" :disabled="snapshot.saveDisabled" data-testid="edit-peer-save" @click="controller.save(focusTitle)") {{ t('Save') }}
+      Button.edit-modal-btn.edit-modal-btn--secondary(variant="subtle" size="sm" test-id="edit-peer-cancel" @click="controller.close()") {{ t('Cancel') }}
+      Button.edit-modal-btn(variant="ghost" size="sm" :disabled="snapshot.saveDisabled" test-id="edit-peer-save" @click="controller.save(focusTitle)") {{ t('Save') }}
 </template>
 
 <style scoped lang="scss">
@@ -196,12 +191,24 @@ onBeforeUnmount(() => {
   display: block;
   width: var(--ds-size-72);
   height: var(--ds-size-72);
+  min-height: var(--ds-size-72);
   padding: 0;
-  border: 0;
   border-radius: var(--ds-radius-round);
-  background: transparent;
   overflow: hidden;
-  cursor: pointer;
+}
+
+.edit-peer-avatar-btn :deep(.ds-button__label) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.edit-modal-row :deep(.ds-button__label) {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  width: 100%;
+  min-width: 0;
 }
 
 .edit-peer-avatar-btn:focus-visible {
@@ -235,21 +242,9 @@ onBeforeUnmount(() => {
 }
 
 .edit-peer-remove-photo {
+  min-height: auto;
   padding: var(--ds-space-0-5) var(--ds-space-1-5);
-  border: 0;
   border-radius: var(--ds-radius-sm);
-  background: transparent;
-  color: var(--danger-color);
-  font-family: inherit;
-  font-size: var(--ds-text-xs);
-  font-weight: var(--ds-weight-medium);
-  cursor: pointer;
-}
-
-.edit-peer-remove-photo:hover,
-.edit-peer-remove-photo:focus-visible {
-  background: var(--ds-hover-danger);
-  outline: none;
 }
 
 .edit-peer-title-column {
@@ -258,40 +253,11 @@ onBeforeUnmount(() => {
   padding-top: var(--ds-space-1);
 }
 
-.edit-peer-title-input-row {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-1-5);
-}
-
 .edit-peer-emoji-btn {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: var(--ds-space-7);
   height: var(--ds-space-7);
-  padding: 0;
-  border: 0;
-  border-radius: var(--ds-radius-round);
-  background: transparent;
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-2xl);
-  line-height: var(--ds-leading-none);
-  cursor: pointer;
-  transition: background-color var(--ds-duration-fast) var(--ds-ease-standard), color var(--ds-duration-fast) var(--ds-ease-standard);
-}
-
-.edit-peer-emoji-btn:hover:not(:disabled),
-.edit-peer-emoji-btn:focus-visible:not(:disabled) {
-  background: var(--ds-hover-surface);
-  color: var(--primary-color);
-  outline: none;
-}
-
-.edit-peer-emoji-btn:disabled {
-  opacity: var(--ds-opacity-disabled);
-  cursor: default;
+  min-height: var(--ds-space-7);
 }
 
 .edit-peer-description {

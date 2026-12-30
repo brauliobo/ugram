@@ -4,8 +4,8 @@ import {formatSystemTimestamp} from '@helpers/date';
 import getPollCountryName from '@helpers/getPollCountryName';
 import {oneDayInSeconds, oneHourInSeconds, oneWeekInSeconds} from '@lib/constants';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
 import CheckCircle from '@/vue/common/display/CheckCircle.vue';
-import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CreatePollMediaAttachment from './CreatePollMediaAttachment.vue';
@@ -116,7 +116,7 @@ function submit() {
   validationVisible.value = true;
   if(!poll.submit()) {
     if(model.isBroadcast && state.value.limitByCountry && !state.value.countriesIso2.length) {
-      countries.value?.scrollIntoView({behavior: 'smooth', block: 'center'});
+      (countries.value?.$el || countries.value)?.scrollIntoView({behavior: 'smooth', block: 'center'});
     }
     return;
   }
@@ -151,12 +151,12 @@ onBeforeUnmount(() => {
 <template lang="pug">
 .create-poll
   header.create-poll__header
-    button.create-poll__close.btn-icon(type="button" :aria-label="t('Close')" @click="controller.requestClose()")
-      Icon(name="close" size="lg")
+    Button.create-poll__close.btn-icon(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" @click="controller.requestClose()")
     h2.create-poll__title {{ t('NewPoll') }}
-    button.create-poll__submit.btn.btn-primary(
-      type="button"
-      data-testid="create-poll-submit"
+    Button.create-poll__submit(
+      variant="primary"
+      size="md"
+      test-id="create-poll-submit"
       :disabled="!canSubmit"
       @click="submit"
     ) {{ t('Create') }}
@@ -207,10 +207,11 @@ onBeforeUnmount(() => {
         :key="option.id"
         :class="{'is-placeholder': !option.text && !option.attachment}"
       )
-        button.create-poll__correct(
+        Button.create-poll__correct(
           v-if="state.hasCorrectAnswer"
-          type="button"
-          :data-testid="`poll-correct-${index}`"
+          variant="subtle"
+          size="xs"
+          :test-id="`poll-correct-${index}`"
           :role="state.allowMultipleAnswers ? 'checkbox' : 'radio'"
           :aria-checked="!!option.checked"
           :disabled="!option.text && !option.attachment"
@@ -219,8 +220,8 @@ onBeforeUnmount(() => {
         )
           CheckCircle(:checked="!!option.checked" :disabled="!option.text && !option.attachment" size="md")
         .create-poll__reorder(v-if="option.text || option.attachment")
-          button(type="button" :aria-label="t('MoveUp')" :disabled="index === 0" @click="model.moveOption(index, -1)") ↑
-          button(type="button" :aria-label="t('MoveDown')" :disabled="index >= state.pollOptions.length - 2" @click="model.moveOption(index, 1)") ↓
+          Button.create-poll__reorder-btn(variant="ghost" size="xs" :aria-label="t('MoveUp')" :disabled="index === 0" @click="model.moveOption(index, -1)") ↑
+          Button.create-poll__reorder-btn(variant="ghost" size="xs" :aria-label="t('MoveDown')" :disabled="index >= state.pollOptions.length - 2" @click="model.moveOption(index, 1)") ↓
         label.create-poll__field
           span.sr-only {{ option.text || t(index === state.pollOptions.length - 1 ? 'NewPoll.OptionsAddOption' : 'NewPoll.Option') }}
           PollRichInput(
@@ -324,7 +325,7 @@ onBeforeUnmount(() => {
           span
             strong {{ t('NewPoll.LimitByCountry') }}
             small {{ t('NewPoll.LimitByCountrySubtitle') }}
-        button.create-poll__subrow(v-if="state.limitByCountry" ref="countries" type="button" @click="poll.openCountries()")
+        Button.create-poll__subrow(v-if="state.limitByCountry" ref="countries" variant="subtle" size="md" full-width @click="poll.openCountries()")
           span {{ t('NewPoll.AllowedCountries') }}
           strong {{ countryLabel }}
       Checkbox.create-poll__setting(
@@ -464,13 +465,8 @@ onBeforeUnmount(() => {
 }
 
 .create-poll__correct {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  min-height: auto;
   padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
 }
 
 .create-poll__reorder {
@@ -478,14 +474,13 @@ onBeforeUnmount(() => {
   gap: var(--ds-space-0-5);
 }
 
-.create-poll__reorder button {
+.create-poll__reorder-btn {
   width: var(--ds-space-6);
   height: var(--ds-space-5);
+  min-height: var(--ds-space-5);
   padding: 0;
   border: var(--ds-border);
   border-radius: var(--ds-radius-xs);
-  color: var(--primary-color);
-  background: transparent;
   line-height: var(--ds-leading-none);
 }
 
@@ -510,10 +505,16 @@ onBeforeUnmount(() => {
 .create-poll__subrow {
   width: 100%;
   padding: var(--ds-space-2) 0;
-  border: 0;
   color: inherit;
-  background: transparent;
   text-align: start;
+}
+
+.create-poll__subrow :deep(.ds-button__label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: var(--ds-space-2);
 }
 
 .create-poll__duration,

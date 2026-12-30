@@ -18,6 +18,7 @@ import {
 import {getToneIdentity, isCreatedTone} from '@components/popups/aiEditorPopup/model';
 import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
 import Button from '@/vue/common/buttons/Button.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Section from '@/vue/common/layout/Section.vue';
@@ -200,7 +201,8 @@ onMounted(async() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   limits.value = await getAiEditorLimits(props.controller.managers);
   await nextTick();
-  if(options.onSend && !options.isScheduled && sendButton.value) {
+  const sendButtonEl = sendButton.value?.$el || sendButton.value;
+  if(options.onSend && !options.isScheduled && sendButtonEl) {
     const {default: SendContextMenu} = await import('@components/chat/sendContextMenu');
     sendMenu = new SendContextMenu({
       onSilentClick: () => send({silent: true}),
@@ -208,7 +210,7 @@ onMounted(async() => {
       onSendWhenOnlineClick: () => send({scheduleDate: SEND_WHEN_ONLINE_TIMESTAMP}),
       onOpen: () => !!resultText.value,
       openSide: 'top-left',
-      onContextElement: sendButton.value,
+      onContextElement: sendButtonEl,
       middleware: props.controller.middleware,
       canSendWhenOnline: options.canSendWhenOnline,
       onRef: (element) => sendWrapper.value?.append(element),
@@ -231,17 +233,17 @@ onBeforeUnmount(() => {
 PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-editor-popup-layout")
   template(#header="")
     header.ai-editor-popup-header
-      button.popup-close.btn-icon(type="button" :aria-label="t('Close')" @click="close")
-        Icon(name="close" size="lg")
+      Button.popup-close.btn-icon(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" @click="close")
       h2.popup-title(:id="titleId") {{ t('AiEditor.Title') }}
   main.ai-editor-body
     nav.ai-editor-tabs(:aria-label="t('AiEditor.Title')")
-      button.ai-editor-tab(
+      Button.ai-editor-tab(
         v-for="tab in tabs"
         :key="tab.key"
-        type="button"
+        variant="subtle"
+        size="sm"
         :class="{'is-active': snapshot.activeTab === tab.key}"
-        :data-testid="`ai-editor-tab-${tab.key}`"
+        :test-id="`ai-editor-tab-${tab.key}`"
         @click="model.selectTab(tab.key)"
       )
         Icon.ai-editor-tab-icon(:name="tab.icon" size="xl")
@@ -253,22 +255,26 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
           .ai-editor-tone-strip
             template(v-if="snapshot.tonesStatus === 'ready'")
               .ai-editor-tone-wrap(v-for="tone in snapshot.tones" :key="getToneIdentity(tone)")
-                button.ai-editor-tone(
-                  type="button"
+                Button.ai-editor-tone(
+                  variant="subtle"
+                  size="sm"
                   :class="{'is-active': snapshot.selectedTone === tone}"
                   :aria-pressed="snapshot.selectedTone === tone"
-                  :data-testid="`ai-editor-tone-${getToneIdentity(tone)}`"
+                  :test-id="`ai-editor-tone-${getToneIdentity(tone)}`"
                   @click="model.selectTone(tone)"
                 )
                   CustomEmoji.ai-editor-tone-icon(:controller="controller" :doc-id="tone.emoji_id")
                   span.ai-editor-tone-name {{ tone.title }}
-                button.ai-editor-tone-menu(
+                Button.ai-editor-tone-menu(
                   v-if="isCreatedTone(tone)"
-                  type="button"
+                  variant="subtle"
+                  size="xs"
+                  icon="more"
+                  icon-size="sm"
+                  icon-only
                   :aria-label="t('More')"
                   @click.stop="menuTone = menuTone === tone ? undefined : tone"
                 )
-                  Icon(name="more" size="sm")
                 ActionMenu(
                   :open="menuTone === tone"
                   :items="toneMenuItems(tone)"
@@ -277,10 +283,11 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
                   @select="onToneMenuSelect(tone, $event)"
                   @close="menuTone = undefined"
                 )
-              button.ai-editor-tone(
+              Button.ai-editor-tone(
                 v-if="savedTones < limits.saved"
-                type="button"
-                data-testid="ai-editor-create-tone"
+                variant="subtle"
+                size="sm"
+                test-id="ai-editor-create-tone"
                 @click="createTone"
               )
                 Icon.ai-editor-tone-icon(name="edit_stars_add")
@@ -291,12 +298,14 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
         Section.ai-editor-preview(variant="card")
           .ai-editor-original-header
             span {{ t('AiEditor.Original') }}
-            button.ai-editor-emojify(
+            TogglePill.ai-editor-emojify(
               v-if="!snapshot.selectedTone"
-              type="button"
-              :aria-pressed="snapshot.emojify"
+              variant="subtle"
+              size="sm"
+              :active="!!snapshot.emojify"
+              :label="t('AiEditor.Emojify')"
               @click="model.toggleEmojify()"
-            ) {{ t('AiEditor.Emojify') }}
+            )
           RichTextHost(:controller="controller" :text="options.text")
 
       Section.ai-editor-preview(v-else="" variant="card" :data-testid="`ai-editor-${snapshot.activeTab}-tab`")
@@ -307,20 +316,31 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
         .ai-editor-divider
         Section.ai-editor-result(variant="card" aria-live="polite")
           .ai-editor-result-header
-            button.ai-editor-result-title(
+            Button.ai-editor-result-title(
               v-if="snapshot.activeTab === 'translate'"
-              type="button"
+              variant="ghost"
+              size="xs"
               @click="chooseLanguage"
             ) {{ resultTitle() }}
             span.ai-editor-result-title(v-else="") {{ resultTitle() }}
-            button.ai-editor-copy(v-if="snapshot.composeStatus === 'ready'" type="button" :aria-label="t('Copy')" @click="copyResult")
-              Icon(name="copy" size="md")
-            button.ai-editor-emojify(
+            Button.ai-editor-copy(
+              v-if="snapshot.composeStatus === 'ready'"
+              variant="ghost"
+              size="sm"
+              icon="copy"
+              icon-size="md"
+              icon-only
+              :aria-label="t('Copy')"
+              @click="copyResult"
+            )
+            TogglePill.ai-editor-emojify(
               v-if="snapshot.activeTab !== 'fix'"
-              type="button"
-              :aria-pressed="snapshot.emojify"
+              variant="subtle"
+              size="sm"
+              :active="!!snapshot.emojify"
+              :label="t('AiEditor.Emojify')"
               @click="model.toggleEmojify()"
-            ) {{ t('AiEditor.Emojify') }}
+            )
           StateBlock(v-if="snapshot.composeStatus === 'loading'" kind="loading" compact :message="t('Loading')")
           RichTextHost(v-else-if="renderedResult" :controller="controller" :text="renderedResult")
           StateBlock(
@@ -347,14 +367,17 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
         @click="apply"
       ) {{ t('Apply') }}
       .ai-editor-send-wrapper(v-if="options.onSend" ref="sendWrapper")
-        button.btn.primary.ai-editor-send-button(
+        Button.ai-editor-send-button(
           ref="sendButton"
-          type="button"
-          data-testid="ai-editor-send"
+          variant="primary"
+          size="lg"
+          icon="logo"
+          icon-size="xl"
+          icon-only
+          test-id="ai-editor-send"
           :disabled="!resultText"
           @click="sendDefault"
         )
-          Icon(name="logo" size="xl")
         SelectedEffectHost(
           v-if="!options.isScheduled"
           :controller="controller"
@@ -414,18 +437,16 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
 .ai-editor-tab {
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ds-space-0-5);
   flex: 1;
   padding: var(--ds-space-2) var(--ds-space-1) var(--ds-space-1);
-  border: 0;
   border-radius: var(--ds-radius-pill);
-  background: transparent;
   color: inherit;
-  cursor: pointer;
   transition: background-color var(--ds-duration-md);
+}
+
+.ai-editor-tab .ds-button__label {
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
 }
 
 .ai-editor-tab:hover {
@@ -468,20 +489,18 @@ PopupLayout.ai-editor-popup-layout(:scrollable="false" gap="xs" data-testid="ai-
 .ai-editor-tone {
   position: relative;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: center;
   flex-shrink: 0;
   height: var(--tone-height);
   width: var(--tone-width);
-  border: 0;
+  padding: 0;
   border-radius: var(--tone-border-radius);
-  gap: var(--ds-space-1);
-  background: transparent;
   color: inherit;
-  cursor: pointer;
   transition: background-color var(--ds-duration-md);
+}
+
+.ai-editor-tone .ds-button__label {
+  flex-direction: column;
+  gap: var(--ds-space-1);
 }
 
 .ai-editor-tone:hover {

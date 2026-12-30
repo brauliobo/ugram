@@ -4,7 +4,6 @@ import {createI18nAdapter} from '@/vue/adapters';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {toastNew} from '@components/toast';
 import Button from '@/vue/common/buttons/Button.vue';
-import Icon from '@/vue/common/display/Icon.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
@@ -96,8 +95,7 @@ onBeforeUnmount(() => {
   )
     template(#header="")
       header.translate-header
-        button.btn-icon.popup-close(type="button" :aria-label="i18n.t('Close')" @click="close")
-          Icon(name="close" size="lg")
+        Button.btn-icon.popup-close(variant="subtle" size="md" icon="close" icon-size="lg" icon-only :aria-label="i18n.t('Close')" @click="close")
         h2.popup-title {{ title }}
     Section.translate-card(variant="card" :padded="false")
       .translate-section
@@ -107,19 +105,24 @@ onBeforeUnmount(() => {
       .translate-section
         SectionHeader.translate-section-title(variant="muted" :title="resultTitle")
           template(#trailing="")
-            button.btn-icon.translate-copy(
-              type="button"
+            Button.btn-icon.translate-copy(
+              variant="subtle"
+              size="sm"
+              icon="copy"
+              icon-size="md"
+              icon-only
               :disabled="!snapshot.translation || snapshot.loading"
               :aria-label="i18n.t('Copy')"
               @click="copyTranslation"
             )
-              Icon(name="copy" size="md")
-        button.translate-language-button(type="button" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
+        Button.translate-language-button(variant="ghost" size="xs" @click="languageOpen = !languageOpen") {{ model.getLanguageLabel(snapshot.language) }}
         .translate-language-menu(v-if="languageOpen" role="listbox")
-          button(
+          Button.translate-language-option(
             v-for="language in languages"
             :key="language.value"
-            type="button"
+            variant="subtle"
+            size="sm"
+            full-width
             role="option"
             :aria-selected="language.value === snapshot.language"
             @click="selectLanguage(language.value)"
@@ -181,12 +184,9 @@ onBeforeUnmount(() => {
 }
 
 .translate-language-button {
+  min-height: auto;
   margin: 0 0 var(--ds-space-2);
   padding: 0;
-  border: 0;
-  color: var(--primary-color);
-  background: transparent;
-  cursor: pointer;
 }
 
 .translate-language-menu {
@@ -198,17 +198,16 @@ onBeforeUnmount(() => {
   background: var(--background-color);
 }
 
-.translate-language-menu button {
+.translate-language-option {
+  justify-content: flex-start;
   padding: var(--ds-space-2) var(--ds-space-3);
-  border: 0;
+  border-radius: 0;
   color: var(--primary-text-color);
-  background: transparent;
   text-align: start;
-  cursor: pointer;
 }
 
-.translate-language-menu button:hover,
-.translate-language-menu button[aria-selected='true'] {
+.translate-language-option:hover,
+.translate-language-option[aria-selected='true'] {
   background: var(--light-secondary-text-color);
 }
 

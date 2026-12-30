@@ -1,8 +1,10 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, shallowRef} from 'vue';
-import {getIconContent} from '@components/icon';
 import PeerProfileAvatar from '@components/profile/PeerProfileAvatar.vue';
 import {createEditContactModalController} from '@components/profile/editContactModalController';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
 
@@ -79,19 +81,22 @@ onBeforeUnmount(() => {
   .edit-modal-card(:data-ready="snapshot.ready ? 'true' : 'false'" :aria-busy="snapshot.ariaBusy")
     header.edit-modal-header
       h2.edit-modal-title(data-testid="edit-contact-modal-title") {{ snapshot.modalTitle }}
-      button.edit-modal-close(
-        type="button"
+      Button.edit-modal-close(
+        variant="subtle"
+        size="sm"
+        icon="close"
+        icon-size="lg"
+        icon-only
         :aria-label="t('Close')"
-        data-testid="edit-contact-modal-close"
+        test-id="edit-contact-modal-close"
         @click="controller.close()"
       )
-        span.tgico(aria-hidden="true") {{ getIconContent('close') }}
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" role="status" data-testid="edit-contact-loading") {{ t('Loading') }}
       .edit-modal-status(v-else-if="snapshot.loadError" role="alert" data-testid="edit-contact-error")
         p {{ t('Error.AnError') }}
-        button.edit-modal-btn(type="button" data-testid="edit-contact-retry" @click="onRetry") {{ t('Retry') }}
+        Button.edit-modal-btn(variant="ghost" size="sm" test-id="edit-contact-retry" @click="onRetry") {{ t('Retry') }}
       template(v-else-if="snapshot.data")
         section.edit-modal-section.edit-modal-section--padded
           .edit-contact-cover(data-testid="edit-contact-cover")
@@ -106,29 +111,27 @@ onBeforeUnmount(() => {
               .edit-contact-cover-phone(data-testid="edit-contact-cover-phone") {{ snapshot.phoneTitle }}
 
           .edit-contact-fields
-            .edit-modal-field(:class="{'is-invalid': snapshot.firstNameInvalid}")
-              label.edit-modal-field-label(for="edit-contact-modal-first-name") {{ t('FirstName') }}
-              input#edit-contact-modal-first-name.edit-modal-input(
-                ref="firstNameInput"
-                type="text"
-                maxlength="70"
-                required
-                autocomplete="off"
-                data-testid="edit-contact-first-name"
-                :aria-invalid="!snapshot.validation.valid"
-                :value="snapshot.firstName"
-                @input="controller.setFirstName($event.target.value)"
-              )
-            .edit-modal-field
-              label.edit-modal-field-label(for="edit-contact-modal-last-name") {{ t('LastName') }}
-              input#edit-contact-modal-last-name.edit-modal-input(
-                type="text"
-                maxlength="70"
-                autocomplete="off"
-                data-testid="edit-contact-last-name"
-                :value="snapshot.lastName"
-                @input="controller.setLastName($event.target.value)"
-              )
+            TextField(
+              ref="firstNameInput"
+              variant="underline"
+              input-id="edit-contact-modal-first-name"
+              input-test-id="edit-contact-first-name"
+              :label="t('FirstName')"
+              :maxlength="70"
+              required
+              :class="{'is-invalid': snapshot.firstNameInvalid}"
+              :model-value="snapshot.firstName"
+              @update:model-value="controller.setFirstName($event)"
+            )
+            TextField(
+              variant="underline"
+              input-id="edit-contact-modal-last-name"
+              input-test-id="edit-contact-last-name"
+              :label="t('LastName')"
+              :maxlength="70"
+              :model-value="snapshot.lastName"
+              @update:model-value="controller.setLastName($event)"
+            )
 
         .edit-modal-divider
 
@@ -150,7 +153,7 @@ onBeforeUnmount(() => {
           .edit-modal-divider
           section.edit-modal-section
             .edit-modal-row.edit-modal-row--static(data-testid="edit-contact-notifications")
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent(snapshot.notificationsEnabled ? 'unmute' : 'mute') }}
+              Icon.edit-modal-row-icon(:name="snapshot.notificationsEnabled ? 'unmute' : 'mute'" size="lg")
               span.edit-modal-row-label {{ t('Notifications') }}
               Switch(
                 :checked="snapshot.notificationsEnabled"
@@ -158,57 +161,67 @@ onBeforeUnmount(() => {
                 test-id="edit-contact-notifications-switch"
                 @change="controller.toggleNotifications($event)"
               )
-            button.edit-modal-row(
+            Button.edit-modal-row(
               v-if="snapshot.showSuggestBirthday"
-              type="button"
-              data-testid="edit-contact-birthday"
+              variant="subtle"
+              size="md"
+              full-width
+              test-id="edit-contact-birthday"
               @click="controller.suggestBirthday()"
             )
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('gift') }}
+              Icon.edit-modal-row-icon(name="gift" size="lg")
               span.edit-modal-row-label {{ t('SuggestBirthdayRow') }}
-            button.edit-modal-row(
-              type="button"
-              data-testid="edit-contact-set-photo"
+            Button.edit-modal-row(
+              variant="subtle"
+              size="md"
+              full-width
+              test-id="edit-contact-set-photo"
               :disabled="snapshot.isPhotoBusy"
               @click="controller.pickPhoto(false)"
             )
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('cameraadd') }}
+              Icon.edit-modal-row-icon(name="cameraadd" size="lg")
               span.edit-modal-row-label {{ snapshot.setPhotoLabel }}
-            button.edit-modal-row(
-              type="button"
-              data-testid="edit-contact-suggest-photo"
+            Button.edit-modal-row(
+              variant="subtle"
+              size="md"
+              full-width
+              test-id="edit-contact-suggest-photo"
               :disabled="snapshot.isPhotoBusy"
               @click="controller.pickPhoto(true)"
             )
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('edit') }}
+              Icon.edit-modal-row-icon(name="edit" size="lg")
               span.edit-modal-row-label {{ snapshot.suggestPhotoLabel }}
-            button.edit-modal-row.edit-modal-row--danger(
+            Button.edit-modal-row.edit-modal-row--danger(
               v-if="snapshot.hasPersonalPhoto"
-              type="button"
-              data-testid="edit-contact-reset-photo"
+              variant="danger"
+              size="md"
+              full-width
+              test-id="edit-contact-reset-photo"
               :disabled="snapshot.isPhotoBusy"
               @click="controller.resetPhoto()"
             )
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+              Icon.edit-modal-row-icon(name="delete" size="lg")
               span.edit-modal-row-label {{ t('UserInfo.RemovePersonalPhoto') }}
             p.edit-modal-caption {{ t('UserInfo.CustomPhotoHelp') }}
 
           .edit-modal-divider
           section.edit-modal-section
-            button.edit-modal-row.edit-modal-row--danger(
-              type="button"
-              data-testid="edit-contact-delete"
+            Button.edit-modal-row.edit-modal-row--danger(
+              variant="danger"
+              size="md"
+              full-width
+              test-id="edit-contact-delete"
               :disabled="snapshot.isSaving"
               @click="controller.deleteContact()"
             )
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('delete') }}
+              Icon.edit-modal-row-icon(name="delete" size="lg")
               span.edit-modal-row-label {{ t('PeerInfo.DeleteContact') }}
 
         template(v-if="snapshot.showSharePhone")
           .edit-modal-divider
           section.edit-modal-section(data-testid="edit-contact-share-phone-section")
             .edit-modal-row.edit-modal-row--static(data-testid="edit-contact-share-phone")
-              span.edit-modal-row-icon.tgico(aria-hidden="true") {{ getIconContent('phone') }}
+              Icon.edit-modal-row-icon(name="phone" size="lg")
               span.edit-modal-row-label {{ t('NewContact.Exception.ShareMyPhoneNumber') }}
               Switch(
                 :checked="snapshot.sharePhone"
@@ -219,15 +232,17 @@ onBeforeUnmount(() => {
             p.edit-modal-caption {{ snapshot.sharePhoneCaption }}
 
     footer.edit-modal-footer
-      button.edit-modal-btn.edit-modal-btn--secondary(
-        type="button"
-        data-testid="edit-contact-cancel"
+      Button.edit-modal-btn.edit-modal-btn--secondary(
+        variant="subtle"
+        size="sm"
+        test-id="edit-contact-cancel"
         @click="controller.close()"
       ) {{ t('Cancel') }}
-      button.edit-modal-btn(
-        type="button"
+      Button.edit-modal-btn(
+        variant="ghost"
+        size="sm"
         :disabled="snapshot.saveDisabled"
-        data-testid="edit-contact-save"
+        test-id="edit-contact-save"
         @click="onSave"
       ) {{ snapshot.saveLabel }}
 </template>
@@ -277,5 +292,13 @@ onBeforeUnmount(() => {
   color: var(--secondary-text-color);
   font-size: var(--ds-text-xs);
   line-height: var(--ds-leading-snug);
+}
+
+.edit-modal-row :deep(.ds-button__label) {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4);
+  width: 100%;
+  min-width: 0;
 }
 </style>

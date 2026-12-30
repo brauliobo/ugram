@@ -1,6 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
-import {getIconContent} from '@components/icon';
+import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
 import {PollMediaController} from './mediaController';
 import {createI18nAdapter} from '@/vue/adapters';
 
@@ -61,20 +63,18 @@ onBeforeUnmount(() => controller.dispose());
   )
     img(v-if="attachment?.type === 'photo'" :src="attachment.objectUrl" alt="")
     video(v-else-if="attachment?.type === 'video'" :src="attachment.objectUrl" muted playsinline preload="metadata")
-    span.tgico(v-else-if="attachment?.type === 'sticker'" aria-hidden="true") {{ getIconContent('stickers_face') }}
-    span.tgico(v-else-if="attachment?.type === 'link'" aria-hidden="true") {{ getIconContent('link') }}
+    Icon(v-else-if="attachment?.type === 'sticker'" name="stickers_face")
+    Icon(v-else-if="attachment?.type === 'link'" name="link")
     span.poll-media__pending(v-else-if="attachment?.type === 'pending'" role="status") …
-    span.tgico(v-else="" aria-hidden="true") {{ getIconContent('attach') }}
+    Icon(v-else="" name="attach")
   .poll-media__menu(v-if="menuOpen" role="menu")
-    button(v-if="hasFiles" type="button" role="menuitem" data-testid="poll-media-file" @click="menuOpen = false; controller.selectFile()") {{ i18n.t('Chat.Input.Attach.PhotoOrVideo') }}
-    button(v-if="supportedMediaTypes.includes('sticker')" type="button" role="menuitem" @click="menuOpen = false; controller.chooseSticker($event.currentTarget)") {{ i18n.t('AttachSticker') }}
-    button(v-if="supportedMediaTypes.includes('link')" type="button" role="menuitem" @click="chooseLink") {{ i18n.t('Chat.Poll.AttachLink') }}
-    button(v-if="attachment" type="button" role="menuitem" @click="menuOpen = false; controller.remove()") {{ i18n.t('Remove') }}
+    Button.poll-media__menu-item(v-if="hasFiles" variant="subtle" size="md" full-width role="menuitem" test-id="poll-media-file" @click="menuOpen = false; controller.selectFile()") {{ i18n.t('Chat.Input.Attach.PhotoOrVideo') }}
+    Button.poll-media__menu-item(v-if="supportedMediaTypes.includes('sticker')" variant="subtle" size="md" full-width role="menuitem" @click="menuOpen = false; controller.chooseSticker($event.currentTarget)") {{ i18n.t('AttachSticker') }}
+    Button.poll-media__menu-item(v-if="supportedMediaTypes.includes('link')" variant="subtle" size="md" full-width role="menuitem" @click="chooseLink") {{ i18n.t('Chat.Poll.AttachLink') }}
+    Button.poll-media__menu-item(v-if="attachment" variant="subtle" size="md" full-width role="menuitem" @click="menuOpen = false; controller.remove()") {{ i18n.t('Remove') }}
   form.poll-media__link(v-if="linkEditing" @submit.prevent="submitLink")
-    label
-      span URL
-      input(v-model="link" type="url" autocomplete="off" autocapitalize="off" autofocus required)
-    button(type="submit") {{ i18n.t('Done') }}
+    TextField(v-model="link" label="URL" type="url" autocomplete="off" autocapitalize="off" autofocus required)
+    Button(type="submit" variant="primary" size="md" full-width) {{ i18n.t('Done') }}
 </template>
 
 <style scoped lang="scss">
@@ -119,27 +119,14 @@ onBeforeUnmount(() => controller.dispose());
   box-shadow: var(--menu-box-shadow);
 }
 
-.poll-media__menu button,
-.poll-media__link button,
-.poll-media__link input {
-  min-height: var(--ds-space-10);
-}
-
-.poll-media__menu button {
-  border: 0;
-  border-radius: var(--ds-radius-md);
-  text-align: start;
+.poll-media__menu-item {
+  justify-content: flex-start;
   color: inherit;
-  background: transparent;
+  text-align: start;
 }
 
 .poll-media__link {
   gap: var(--ds-space-2);
   min-width: var(--ds-size-280);
-}
-
-.poll-media__link label {
-  display: grid;
-  gap: var(--ds-space-1);
 }
 </style>
