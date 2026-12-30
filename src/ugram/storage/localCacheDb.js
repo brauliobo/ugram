@@ -7,6 +7,7 @@ import {
   extractSearchTokens,
   selectMessageKeysToPrune
 } from '@/ugram/storage/offlineSearch';
+import {createIdbLocalCacheDriver as createIdbDriverImpl} from '@/ugram/storage/localCacheIdbDriver';
 
 export const LOCAL_CACHE_SCHEMA_VERSION = 2;
 export const LOCAL_CACHE_DB_PREFIX = 'ugram-local-cache-v1';
@@ -299,348 +300,16 @@ export function applyQueryFilterAndSort(rows, options = {}) {
   return result;
 }
 
-function idbRequestToPromise(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('IndexedDB request failed'));
-  });
-}
-
-function idbIterateCursor(request, onCursor) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if(!cursor || onCursor(cursor) === false) {
-        resolve();
-        return;
-      }
-      cursor.continue();
-    };
-    request.onerror = () => reject(request.error || new Error('IndexedDB cursor failed'));
-  });
-}
-
-function idbTransactionComplete(tx) {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
-    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
-  });
-}
-
-/**
- * Default IndexedDB driver. Uses structured clone natively so Uint8Array and
- * other binary fields are preserved without JSON serialization overhead.
- */
 export function createIdbLocalCacheDriver(options = {}) {
-  const dbName = options.dbName || `${LOCAL_CACHE_DB_PREFIX}-account-${options.accountNumber ?? 1}`;
-  const idbVersion = options.idbVersion || options.schemaVersion || LOCAL_CACHE_SCHEMA_VERSION;
-  const indexedDBRef = options.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : undefined);
-
-  let dbPromise = null;
-  let dbInstance = null;
-  let closed = false;
-
-  const open = () => {
-    if(closed) {
-      return Promise.reject(new Error('[LocalCacheDb:idb] Driver is closed'));
-    }
-    if(dbInstance) {
-      return Promise.resolve(dbInstance);
-    }
-    if(dbPromise) {
-      return dbPromise;
-    }
-    if(!indexedDBRef) {
-      return Promise.reject(new Error('[LocalCacheDb:idb] indexedDB is unavailable'));
-    }
-
-    dbPromise = new Promise((resolve, reject) => {
-      let req;
-      try {
-        req = indexedDBRef.open(dbName, idbVersion);
-      } catch(err) {
-        dbPromise = null;
-        reject(err);
-        return;
-      }
-
-      req.onupgradeneeded = (event) => {
-        const db = event.target.result;
-        const tx = event.target.transaction;
-        for(const table of LOCAL_CACHE_TABLES) {
-          const schema = LOCAL_CACHE_TABLE_SCHEMAS[table];
-          let store;
-          if(!db.objectStoreNames.contains(table)) {
-            store = db.createObjectStore(table, {keyPath: schema.keyPath});
-          } else {
-            store = tx.objectStore(table);
-          }
-          for(const idx of schema.indexes) {
-            if(!store.indexNames.contains(idx.name)) {
-              store.createIndex(idx.name, idx.keyPath, idx.options);
-            }
-          }
-        }
-      };
-
-      req.onsuccess = () => {
-        const db = req.result;
-        db.onversionchange = () => {
-          db.close();
-          dbInstance = null;
-          dbPromise = null;
-        };
-        db.onclose = () => {
-          dbInstance = null;
-          dbPromise = null;
-        };
-        dbInstance = db;
-        resolve(db);
-      };
-
-      req.onerror = () => {
-        dbPromise = null;
-        reject(req.error || new Error('[LocalCacheDb:idb] Failed to open database'));
-      };
-
-      req.onblocked = () => {
-        dbPromise = null;
-        reject(new Error('[LocalCacheDb:idb] Database open blocked'));
-      };
-    });
-
-    return dbPromise;
-  };
-
-  const putWithCloneFallback = (store, record) => {
-    try {
-      store.put(record);
-    } catch(err) {
-      if(err && err.name === 'DataCloneError') {
-        store.put(sanitizeForStructuredClone(record));
-      } else {
-        throw err;
-      }
-    }
-  };
-
-  return {
-    name: 'idb',
-    dbName,
-
-    async put(table, record) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readwrite');
-      putWithCloneFallback(tx.objectStore(table), record);
-      await idbTransactionComplete(tx);
-    },
-
-    async putMany(table, records) {
-      assertValidTable(table);
-      if(!records || !records.length) {
-        return;
-      }
-      const db = await open();
-      const tx = db.transaction(table, 'readwrite');
-      const store = tx.objectStore(table);
-      for(let i = 0; i < records.length; ++i) {
-        putWithCloneFallback(store, records[i]);
-      }
-      await idbTransactionComplete(tx);
-    },
-
-    async get(table, key) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readonly');
-      return await idbRequestToPromise(tx.objectStore(table).get(String(key)));
-    },
-
-    async getAll(table) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readonly');
-      return (await idbRequestToPromise(tx.objectStore(table).getAll())) || [];
-    },
-
-    async count(table, indexName, key) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readonly');
-      const store = tx.objectStore(table);
-      const target = indexName ? store.index(indexName) : store;
-      return (await idbRequestToPromise(key !== undefined ? target.count(key) : target.count())) || 0;
-    },
-
-    async deleteOldestByIndex(table, indexName, excess, {tieBreakField} = {}) {
-      assertValidTable(table);
-      if(excess <= 0) {
-        return 0;
-      }
-      const db = await open();
-      if(!tieBreakField) {
-        const tx = db.transaction(table, 'readwrite');
-        const store = tx.objectStore(table);
-        let deleted = 0;
-        await idbIterateCursor(store.index(indexName).openKeyCursor(null, 'next'), (cursor) => {
-          if(deleted >= excess) return false;
-          store.delete(cursor.primaryKey);
-          ++deleted;
-        });
-        await idbTransactionComplete(tx);
-        return deleted;
-      }
-
-      const readTx = db.transaction(table, 'readonly');
-      const readIndex = readTx.objectStore(table).index(indexName);
-      const candidateKeys = [];
-      let boundaryKey;
-      let hasBoundaryTie = false;
-      await idbIterateCursor(readIndex.openKeyCursor(null, 'next'), (cursor) => {
-        if(candidateKeys.length < excess) {
-          candidateKeys.push(cursor.primaryKey);
-          boundaryKey = cursor.key;
-          return;
-        }
-        if(cursor.key === boundaryKey) {
-          hasBoundaryTie = true;
-        }
-        return false;
-      });
-
-      let keysToRemove = candidateKeys;
-      if(hasBoundaryTie) {
-        const meta = [];
-        const metaTx = db.transaction(table, 'readonly');
-        await idbIterateCursor(metaTx.objectStore(table).openCursor(), (cursor) => {
-          const val = cursor.value;
-          meta.push({
-            primaryKey: cursor.primaryKey,
-            updated_at: val.updated_at || 0,
-            tieBreak: val[tieBreakField] || 0
-          });
-        });
-        meta.sort((a, b) => (a.updated_at - b.updated_at) || (a.tieBreak - b.tieBreak));
-        keysToRemove = meta.slice(0, excess).map((row) => row.primaryKey);
-      }
-      if(!keysToRemove.length) {
-        return 0;
-      }
-      const delTx = db.transaction(table, 'readwrite');
-      const delStore = delTx.objectStore(table);
-      for(let i = 0; i < keysToRemove.length; ++i) {
-        delStore.delete(keysToRemove[i]);
-      }
-      await idbTransactionComplete(delTx);
-      return keysToRemove.length;
-    },
-
-    async scanMessageMeta() {
-      const db = await open();
-      const tx = db.transaction('messages', 'readonly');
-      const rows = [];
-      await idbIterateCursor(tx.objectStore('messages').openCursor(), (cursor) => {
-        const val = cursor.value;
-        rows.push({
-          key: val.key,
-          peer_id: val.peer_id,
-          mid: val.mid,
-          date: val.date,
-          updated_at: val.updated_at
-        });
-      });
-      return rows;
-    },
-
-    async delete(table, key) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readwrite');
-      tx.objectStore(table).delete(String(key));
-      await idbTransactionComplete(tx);
-    },
-
-    async deleteMany(table, keys) {
-      assertValidTable(table);
-      if(!keys || !keys.length) {
-        return;
-      }
-      const db = await open();
-      const tx = db.transaction(table, 'readwrite');
-      const store = tx.objectStore(table);
-      for(let i = 0; i < keys.length; ++i) {
-        store.delete(String(keys[i]));
-      }
-      await idbTransactionComplete(tx);
-    },
-
-    async clear(table) {
-      const db = await open();
-      const tables = table ? [table] : LOCAL_CACHE_TABLES;
-      for(const t of tables) {
-        assertValidTable(t);
-      }
-      const tx = db.transaction(tables, 'readwrite');
-      for(const t of tables) {
-        tx.objectStore(t).clear();
-      }
-      await idbTransactionComplete(tx);
-    },
-
-    async query(table, queryOptions = {}) {
-      assertValidTable(table);
-      const db = await open();
-      const tx = db.transaction(table, 'readonly');
-      const store = tx.objectStore(table);
-      let rows;
-
-      // Fast-path indexed lookups for common equality filters
-      const where = queryOptions?.where;
-      if(table === 'messages' && where && typeof where.peer_id === 'string' && Object.keys(where).length === 1) {
-        rows = await idbRequestToPromise(store.index('by_peer_id').getAll(where.peer_id));
-      } else if(table === 'forumTopics' && where && typeof where.peer_id === 'string' && Object.keys(where).length === 1) {
-        rows = await idbRequestToPromise(store.index('by_peer_id').getAll(where.peer_id));
-      } else if(table === 'dialogs' && where && typeof where.folder_id === 'number' && Object.keys(where).length === 1) {
-        rows = await idbRequestToPromise(store.index('by_folder').getAll(where.folder_id));
-      } else {
-        rows = await idbRequestToPromise(store.getAll());
-      }
-
-      return applyQueryFilterAndSort(rows || [], queryOptions);
-    },
-
-    async getMessagesByToken(token) {
-      const db = await open();
-      const tx = db.transaction('messages', 'readonly');
-      const store = tx.objectStore('messages');
-      if(!store.indexNames.contains('by_token')) {
-        return (await idbRequestToPromise(store.getAll())) || [];
-      }
-      return (await idbRequestToPromise(store.index('by_token').getAll(token))) || [];
-    },
-
-    async getMessagesByPeerMedia(peerId, mediaKind) {
-      const db = await open();
-      const tx = db.transaction('messages', 'readonly');
-      const store = tx.objectStore('messages');
-      if(store.indexNames.contains('by_peer_media') && typeof IDBKeyRange !== 'undefined') {
-        const range = IDBKeyRange.bound([String(peerId), mediaKind, -Infinity], [String(peerId), mediaKind, Infinity]);
-        return (await idbRequestToPromise(store.index('by_peer_media').getAll(range))) || [];
-      }
-      return (await idbRequestToPromise(store.index('by_peer_id').getAll(String(peerId)))) || [];
-    },
-
-    async close() {
-      closed = true;
-      if(dbInstance) {
-        dbInstance.close();
-        dbInstance = null;
-      }
-      dbPromise = null;
-    }
-  };
+  return createIdbDriverImpl(options, {
+    LOCAL_CACHE_DB_PREFIX,
+    LOCAL_CACHE_SCHEMA_VERSION,
+    LOCAL_CACHE_TABLES,
+    LOCAL_CACHE_TABLE_SCHEMAS,
+    assertValidTable,
+    applyQueryFilterAndSort,
+    sanitizeForStructuredClone
+  });
 }
 
 export function registerLocalCacheDriver(name, factory) {
@@ -778,6 +447,20 @@ export class LocalCacheDb {
     return this.driver.get(table, String(key));
   }
 
+  async getMany(table, keys) {
+    assertValidTable(table);
+    if(!keys || !keys.length) {
+      return [];
+    }
+    const stringKeys = keys.map((key) => String(key));
+    if(typeof this.driver.getMany === 'function') {
+      const rows = await this.driver.getMany(table, stringKeys);
+      return Array.isArray(rows) ? rows : [];
+    }
+    const rows = await Promise.all(stringKeys.map((key) => this.driver.get(table, key)));
+    return rows.filter(Boolean);
+  }
+
   async getAll(table) {
     assertValidTable(table);
     const rows = await this.driver.getAll(table);
@@ -824,6 +507,40 @@ export class LocalCacheDb {
     }
     const rows = await this.getAll(table);
     return applyQueryFilterAndSort(rows, options);
+  }
+
+  async queryCursor(table, options = {}) {
+    assertValidTable(table);
+    if(typeof this.driver.queryCursor === 'function') {
+      return this.driver.queryCursor(table, options);
+    }
+    const rows = await this.getAll(table);
+    return applyQueryFilterAndSort(rows, options);
+  }
+
+  async getPeerMessagesPage(options = {}) {
+    if(typeof this.driver.getPeerMessagesPage === 'function') {
+      await this.ensureSchemaVersion();
+      return this.driver.getPeerMessagesPage(options);
+    }
+    const {peerId, threadId, offsetId = 0, limit = 50} = options;
+    if(peerId === undefined || peerId === null || limit <= 0) {
+      return [];
+    }
+    await this.ensureSchemaVersion();
+    let rows = await this.query('messages', {
+      where: {peer_id: String(peerId)},
+      orderBy: ['date', 'mid'],
+      direction: 'desc'
+    });
+    if(threadId) {
+      rows = rows.filter((row) => String(row.thread_id) === String(threadId));
+    }
+    if(offsetId) {
+      const numericOffset = Number(offsetId);
+      rows = rows.filter((row) => Number(row.mid) < numericOffset);
+    }
+    return rows.slice(0, limit);
   }
 
   readCachedMessagesPage(options) {
@@ -896,7 +613,11 @@ export class LocalCacheDb {
   async clearPeerMessages(peerId) {
     if(peerId === undefined || peerId === null) return 0;
     await this.ensureSchemaVersion();
-    const rows = await this.query('messages', {where: {peer_id: String(peerId)}});
+    const peerKey = String(peerId);
+    if(typeof this.driver.clearPeerMessages === 'function') {
+      return (await this.driver.clearPeerMessages(peerKey)) || 0;
+    }
+    const rows = await this.query('messages', {where: {peer_id: peerKey}});
     if(!rows.length) return 0;
     await this.deleteMany('messages', rows.map((row) => row.key));
     return rows.length;
@@ -909,6 +630,9 @@ export class LocalCacheDb {
     const keys = [...new Set(list.filter((mid) => mid !== undefined && mid !== null).map((mid) => `${peerKey}:${mid}`))];
     if(!keys.length) return 0;
     await this.ensureSchemaVersion();
+    if(typeof this.driver.deleteManyExisting === 'function') {
+      return (await this.driver.deleteManyExisting('messages', keys)) || 0;
+    }
     const existing = (await Promise.all(keys.map(async(key) => ((await this.get('messages', key)) ? key : null)))).filter(Boolean);
     if(!existing.length) return 0;
     await this.deleteMany('messages', existing);
@@ -959,7 +683,7 @@ export class LocalCacheDb {
       }
       if(!skipMessages) {
         const messages = typeof this.driver.scanMessageMeta === 'function' ?
-          await this.driver.scanMessageMeta() :
+          await this.driver.scanMessageMeta(limits) :
           await this.getAll('messages');
         const keysToDelete = selectMessageKeysToPrune(messages, limits);
         if(keysToDelete.length) {

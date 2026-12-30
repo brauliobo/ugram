@@ -4,7 +4,7 @@ import matchUrl from '@lib/richTextProcessor/matchUrl';
 import {GENERAL_TOPIC_ID} from '@appManagers/constants';
 import {GLOBAL_HISTORY_PEER_ID} from '@appManagers/messages/shared';
 
-const DEFAULT_MAX_TOKENS = 64;
+const DEFAULT_MAX_TOKENS = 24;
 const DEFAULT_MIN_TOKEN_LEN = 3;
 const DEFAULT_MAX_TOKEN_LEN = 16;
 
@@ -195,20 +195,17 @@ export function extractSearchTokens(message, options = {}) {
     }
   }
 
-  // Second pass: add prefixes of length minLen..Math.min(word.length - 1, maxLen)
+  // Second pass: add only minLen-char (3-char) prefixes; longer prefixes are matched via IDBKeyRange.bound(token, token + '\uffff')
   for(const word of words) {
     if(word.length <= minLen) {
       continue;
     }
-    const end = Math.min(word.length - 1, maxLen);
-    for(let len = minLen; len <= end; ++len) {
-      const prefix = word.slice(0, len);
-      if(!seen.has(prefix)) {
-        seen.add(prefix);
-        tokens.push(prefix);
-        if(tokens.length >= maxTokens) {
-          return tokens;
-        }
+    const prefix = word.slice(0, minLen);
+    if(!seen.has(prefix)) {
+      seen.add(prefix);
+      tokens.push(prefix);
+      if(tokens.length >= maxTokens) {
+        return tokens;
       }
     }
   }
@@ -748,10 +745,14 @@ export async function runOfflineMessageSearch(manager, options, searchCachedMess
 }
 
 export async function executeLocalCacheMessagesPage(db, {peerId, threadId, offsetId = 0, limit = 50} = {}) {
-  if(peerId === undefined || peerId === null) {
+  if(peerId === undefined || peerId === null || limit <= 0) {
     return [];
   }
   await db.ensureSchemaVersion();
+  if(typeof db.driver?.getPeerMessagesPage === 'function') {
+    const rows = await db.driver.getPeerMessagesPage({peerId, threadId, offsetId, limit});
+    return rows.map((row) => row.payload).filter(Boolean);
+  }
   let rows = await db.query('messages', {
     where: {peer_id: String(peerId)},
     orderBy: ['date', 'mid'],

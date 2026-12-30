@@ -19,6 +19,13 @@ import {
   setDefaultLocalCacheDriver,
   unregisterLocalCacheDriver
 } from '@/ugram/storage';
+import {
+  persistForumTopics,
+  persistFullPeer,
+  readForumTopics,
+  readFullPeer
+} from '@/ugram/storage/localCacheHydrator';
+import {extractSearchTokens} from '@/ugram/storage/offlineSearch';
 
 let testDbCounter = 0;
 
@@ -455,5 +462,121 @@ describe('LocalCacheDb & LocalCacheHydrator', () => {
     });
     expect(failPersist.flushed).toBe(false);
     expect(failPersist.error).toBeInstanceOf(Error);
+  });
+
+  it('paginates messages via by_peer_date and by_peer_thread_date cursors with exact tie-breaking', async() => {
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('cursor-page')});
+    await db.ensureSchemaVersion();
+
+    // Include same-timestamp messages (mids 2, 10, 11 at date=1000) to verify numeric mid tie-breaking
+    const msgs = [
+      {peer_id: '501', mid: 1, date: 900, payload: {_: 'message', id: 1, mid: 1, peerId: 501, date: 900, message: 'm1'}},
+      {peer_id: '501', mid: 2, date: 1000, payload: {_: 'message', id: 2, mid: 2, peerId: 501, date: 1000, message: 'm2'}},
+      {peer_id: '501', mid: 10, date: 1000, payload: {_: 'message', id: 10, mid: 10, peerId: 501, date: 1000, message: 'm10'}},
+      {peer_id: '501', mid: 11, date: 1000, payload: {_: 'message', id: 11, mid: 11, peerId: 501, date: 1000, message: 'm11'}},
+      {peer_id: '501', mid: 20, date: 2000, thread_id: 77, payload: {_: 'message', id: 20, mid: 20, peerId: 501, date: 2000, message: 't1'}},
+      {peer_id: '501', mid: 21, date: 2100, thread_id: 77, payload: {_: 'message', id: 21, mid: 21, peerId: 501, date: 2100, message: 't2'}},
+      {peer_id: '501', mid: 22, date: 2200, thread_id: 88, payload: {_: 'message', id: 22, mid: 22, peerId: 501, date: 2200, message: 'other-thread'}}
+    ];
+    await db.putMany('messages', msgs);
+
+    const page1 = await db.readCachedMessagesPage({peerId: 501, offsetId: 20, limit: 2});
+    expect(page1.map((m) => m.mid)).toEqual([11, 10]);
+
+    const page2 = await db.readCachedMessagesPage({peerId: 501, offsetId: 10, limit: 2});
+    expect(page2.map((m) => m.mid)).toEqual([2, 1]);
+
+    const threadPage = await db.readCachedMessagesPage({peerId: 501, threadId: 77, limit: 5});
+    expect(threadPage.map((m) => m.mid)).toEqual([21, 20]);
+
+    // Single-transaction deletePeerMessagesByMids returns exact count of deleted keys
+    const deleted = await db.deletePeerMessagesByMids(501, [2, 10, 9999]);
+    expect(deleted).toBe(2);
+    expect(await db.countPeerMessages(501)).toBe(5);
+
+    await db.close();
+  });
+
+  it('caps search token write amplification while preserving arbitrary prefix recall via IDBKeyRange', async() => {
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('prefix-range')});
+    await db.ensureSchemaVersion();
+
+    const longMessage = {
+      _: 'message',
+      id: 1,
+      mid: 1,
+      peerId: 300,
+      date: 1700000000,
+      message: 'Supercalifragilistic architecture optimization benchmark database indexeddb'
+    };
+    const tokens = extractSearchTokens(longMessage);
+    expect(tokens.length).toBeLessThanOrEqual(24);
+    expect(tokens).toContain('supercalifragili');
+    expect(tokens).toContain('sup');
+    expect(tokens).not.toContain('supercalif');
+
+    await db.put('messages', {peer_id: '300', mid: 1, date: 1700000000, payload: longMessage});
+
+    // Mid-length prefix queries (not stored verbatim as tokens) still match via IDBKeyRange.bound
+    for(const q of ['superc', 'archit', 'optimiz', 'indexe']) {
+      const res = await db.searchCachedMessages({query: q, peerId: 300});
+      expect(res.messages.map((m) => m.mid)).toEqual([1]);
+    }
+
+    await db.close();
+  });
+
+  it('batches persistFullPeer/persistForumTopics and hydrates top dialogs first on cold start', async() => {
+    const db = new LocalCacheDb({accountNumber: 1, dbName: nextDbName('batch-cold')});
+    await db.ensureSchemaVersion();
+
+    // Batched fullPeer + forumTopics are readable immediately before flush and persist in one flush
+    await persistFullPeer(101, {_: 'userFull', id: 101, about: 'Batched bio'}, {db});
+    await persistForumTopics(-10050, [{_: 'forumTopic', id: 1, title: 'General', peerId: -10050}], {db});
+    await persistForumTopics(-10050, [{_: 'forumTopic', id: 2, title: 'Dev', peerId: -10050}], {db});
+
+    expect((await readFullPeer(101, {db})).about).toBe('Batched bio');
+    expect((await readForumTopics(-10050, {db})).map((t) => t.title).sort()).toEqual(['Dev', 'General']);
+
+    const flushRes = await flushPendingSnapshots(1, db);
+    expect(flushRes.flushed).toBe(true);
+    expect(flushRes.fullPeers).toBe(1);
+    expect(flushRes.forumTopics).toBe(2);
+
+    // Seed 60 dialogs + 60 peers and verify cold start hydrates top 50 immediately via by_index_key cursor
+    const dialogs = [];
+    const peers = [];
+    for(let i = 1; i <= 60; ++i) {
+      dialogs.push({
+        folder_id: 0,
+        peer_id: String(i),
+        index_key: i * 100,
+        updated_at: i * 1000,
+        payload: {_: 'dialog', peerId: i, folder_id: 0, index_0: i * 100}
+      });
+      peers.push({
+        peer_id: String(i),
+        updated_at: i * 1000,
+        payload: {_: 'user', id: i, first_name: `User ${i}`}
+      });
+    }
+    await db.putMany('dialogs', dialogs);
+    await db.putMany('peers', peers);
+
+    const peersStore = createPeersStore();
+    const dialogsStore = createDialogsStore();
+    const coldRes = await hydrateColdStart({accountNumber: 1, peersStore, dialogsStore, db, initialLimit: 50});
+    expect(coldRes).toEqual({hydrated: true, peersCount: 50, dialogsCount: 50});
+    // Top dialog (index_key 6000) is immediately present; dialog 1 (index_key 100) is deferred
+    expect(dialogsStore.getDialog(60)).toBeTruthy();
+    expect(peersStore.getPeer(60).first_name).toBe('User 60');
+    expect(dialogsStore.getDialog(1)).toBeUndefined();
+
+    // Deferred pass hydrates the remaining 10 dialogs + peers
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(dialogsStore.getDialog(1)).toBeTruthy();
+    expect(peersStore.getPeer(1).first_name).toBe('User 1');
+
+    await db.close();
   });
 });

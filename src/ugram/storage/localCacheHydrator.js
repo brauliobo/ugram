@@ -1,8 +1,15 @@
 import {
   DEFAULT_LOCAL_CACHE_LIMITS,
-  getLocalCacheDb,
-  sanitizeForStructuredClone
+  getLocalCacheDb
 } from '@/ugram/storage/localCacheDb';
+import {
+  postToWorker,
+  resetLocalCacheWorker,
+  runWorkerOrDirectRpc,
+  setLocalCacheWorkerFactory
+} from '@/ugram/storage/localCacheWorkerClient';
+
+export {resetLocalCacheWorker, setLocalCacheWorkerFactory};
 
 export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
   coalesceDebounceMs: 1500,
@@ -10,148 +17,12 @@ export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
   idleTimeoutMs: 1500,
   pruneMinIntervalMs: 30000,
   pruneWriteThreshold: 100,
-  workerRpcTimeoutMs: 15000
+  workerRpcTimeoutMs: 15000,
+  coldStartInitialDialogs: 50
 };
 
 const pendingQueues = new Map();
 const protectedPeersByAccount = new Map();
-
-let workerInstance = null;
-let workerFailed = false;
-let workerRequestId = 1;
-const workerPendingRequests = new Map();
-let customWorkerFactory = null;
-
-function rejectAllPendingWorkerRequests(reason) {
-  for(const [id, entry] of workerPendingRequests.entries()) {
-    clearTimeout(entry.timeoutId);
-    entry.reject(reason);
-    workerPendingRequests.delete(id);
-  }
-}
-
-function teardownWorker(reason) {
-  if(workerInstance) {
-    try {
-      workerInstance.terminate?.();
-    } catch(_error) {
-      // Ignore termination errors
-    }
-    workerInstance = null;
-  }
-  workerFailed = true;
-  if(reason) {
-    rejectAllPendingWorkerRequests(reason);
-  }
-}
-
-export function setLocalCacheWorkerFactory(factory) {
-  resetLocalCacheWorker();
-  customWorkerFactory = typeof factory === 'function' ? factory : null;
-}
-
-export function resetLocalCacheWorker() {
-  teardownWorker(new Error('[LocalCacheHydrator] Worker reset'));
-  workerFailed = false;
-}
-
-function getLocalCacheWorker() {
-  if(workerFailed) {
-    return null;
-  }
-  if(workerInstance) {
-    return workerInstance;
-  }
-  if(!customWorkerFactory && typeof Worker === 'undefined') {
-    workerFailed = true;
-    return null;
-  }
-  try {
-    const worker = customWorkerFactory ?
-      customWorkerFactory() :
-      new Worker(new URL('./localCache.worker.js', import.meta.url), {type: 'module'});
-    if(!worker || typeof worker.postMessage !== 'function') {
-      workerFailed = true;
-      return null;
-    }
-    const onMessage = (event) => {
-      const data = event?.data;
-      if(!data || data.id === undefined) {
-        return;
-      }
-      const entry = workerPendingRequests.get(data.id);
-      if(!entry) {
-        return;
-      }
-      clearTimeout(entry.timeoutId);
-      workerPendingRequests.delete(data.id);
-      if(data.ok) {
-        entry.resolve(data.result);
-      } else {
-        entry.reject(new Error(data.error || '[LocalCacheWorker] Operation failed'));
-      }
-    };
-    const onError = (err) => {
-      teardownWorker(err instanceof Error ? err : new Error('[LocalCacheWorker] Worker error'));
-    };
-    if(typeof worker.addEventListener === 'function') {
-      worker.addEventListener('message', onMessage);
-      worker.addEventListener('error', onError);
-    } else {
-      worker.onmessage = onMessage;
-      worker.onerror = onError;
-    }
-    workerInstance = worker;
-    return workerInstance;
-  } catch(_error) {
-    workerFailed = true;
-    return null;
-  }
-}
-
-function postToWorker(type, accountNumber, payload) {
-  const worker = getLocalCacheWorker();
-  if(!worker) {
-    return null;
-  }
-  const id = workerRequestId++;
-  return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      if(workerPendingRequests.delete(id)) {
-        teardownWorker(new Error(`[LocalCacheWorker] Timeout waiting for ${type}`));
-        reject(new Error(`[LocalCacheWorker] Timeout waiting for ${type}`));
-      }
-    }, LOCAL_CACHE_HYDRATOR_DEFAULTS.workerRpcTimeoutMs);
-
-    workerPendingRequests.set(id, {resolve, reject, timeoutId});
-
-    const message = {id, type, accountNumber, payload};
-    try {
-      worker.postMessage(message);
-    } catch(err) {
-      if(err && err.name === 'DataCloneError') {
-        try {
-          worker.postMessage({
-            id,
-            type,
-            accountNumber,
-            payload: sanitizeForStructuredClone(payload)
-          });
-          return;
-        } catch(retryErr) {
-          clearTimeout(timeoutId);
-          workerPendingRequests.delete(id);
-          reject(retryErr);
-          return;
-        }
-      }
-      clearTimeout(timeoutId);
-      workerPendingRequests.delete(id);
-      teardownWorker(err);
-      reject(err);
-    }
-  });
-}
 
 function scheduleAfterIdle(callback) {
   if(typeof requestIdleCallback === 'function') {
@@ -218,6 +89,8 @@ function getOrCreateQueue(accountNumber, customDb) {
       deletedDialogs: new Set(),
       peers: new Map(),
       messages: new Map(),
+      fullPeers: new Map(),
+      forumTopics: new Map(),
       lastDialogSignatures: new Map(),
       lastPeerSignatures: new Map(),
       lastMessageSignatures: new Map(),
@@ -231,6 +104,35 @@ function getOrCreateQueue(accountNumber, customDb) {
     pendingQueues.set(key, queue);
   }
   return queue;
+}
+
+function findPendingQueuesForRead(accountNumber, customDb) {
+  if(customDb) {
+    const queue = pendingQueues.get(customDb);
+    return queue ? [queue] : [];
+  }
+  const matched = [];
+  let defaultDb;
+  for(const queue of pendingQueues.values()) {
+    if(queue.accountNumber !== accountNumber) {
+      continue;
+    }
+    if(!queue.db) {
+      matched.push(queue);
+    } else {
+      if(defaultDb === undefined) {
+        try {
+          defaultDb = getLocalCacheDb(accountNumber);
+        } catch(_err) {
+          defaultDb = null;
+        }
+      }
+      if(defaultDb && queue.db === defaultDb) {
+        matched.push(queue);
+      }
+    }
+  }
+  return matched;
 }
 
 function clearQueueTimers(queue) {
@@ -261,7 +163,15 @@ function shouldRunPrune(queue, writeCount, now = Date.now()) {
   return true;
 }
 
-async function flushQueueDirect(queue, {dialogs, deletedDialogs, peers, messages, shouldPrune}) {
+async function flushQueueDirect(queue, {
+  dialogs,
+  deletedDialogs,
+  peers,
+  messages,
+  fullPeers = [],
+  forumTopics = [],
+  shouldPrune
+}) {
   const db = queue.db || getLocalCacheDb(queue.accountNumber);
   await db.ensureSchemaVersion();
 
@@ -274,6 +184,12 @@ async function flushQueueDirect(queue, {dialogs, deletedDialogs, peers, messages
   }
   if(messages.length) {
     ops.push(db.putMany('messages', messages));
+  }
+  if(fullPeers.length) {
+    ops.push(db.putMany('fullPeers', fullPeers));
+  }
+  if(forumTopics.length) {
+    ops.push(db.putMany('forumTopics', forumTopics));
   }
   if(deletedDialogs.length) {
     ops.push(db.deleteMany('dialogs', deletedDialogs));
@@ -289,6 +205,8 @@ async function flushQueueDirect(queue, {dialogs, deletedDialogs, peers, messages
     dialogs: dialogs.length,
     peers: peers.length,
     messages: messages.length,
+    fullPeers: fullPeers.length,
+    forumTopics: forumTopics.length,
     deletedDialogs: deletedDialogs.length,
     offloaded: false
   };
@@ -301,17 +219,36 @@ async function flushQueue(queue) {
   const deletedDialogs = Array.from(queue.deletedDialogs.values());
   const peers = Array.from(queue.peers.values());
   const messages = Array.from(queue.messages.values());
+  const fullPeers = Array.from(queue.fullPeers.values());
+  const forumTopics = Array.from(queue.forumTopics.values());
 
   queue.dialogs.clear();
   queue.deletedDialogs.clear();
   queue.peers.clear();
   queue.messages.clear();
+  queue.fullPeers.clear();
+  queue.forumTopics.clear();
 
-  if(!dialogs.length && !deletedDialogs.length && !peers.length && !messages.length) {
-    return {flushed: false, dialogs: 0, peers: 0, messages: 0, deletedDialogs: 0};
+  if(
+    !dialogs.length &&
+    !deletedDialogs.length &&
+    !peers.length &&
+    !messages.length &&
+    !fullPeers.length &&
+    !forumTopics.length
+  ) {
+    return {
+      flushed: false,
+      dialogs: 0,
+      peers: 0,
+      messages: 0,
+      fullPeers: 0,
+      forumTopics: 0,
+      deletedDialogs: 0
+    };
   }
 
-  const writeCount = dialogs.length + peers.length + messages.length;
+  const writeCount = dialogs.length + peers.length + messages.length + fullPeers.length + forumTopics.length;
   const shouldPrune = shouldRunPrune(queue, writeCount);
   const protectedSet = protectedPeersByAccount.get(queue.accountNumber);
   const batch = {
@@ -319,6 +256,8 @@ async function flushQueue(queue) {
     deletedDialogs,
     peers,
     messages,
+    fullPeers,
+    forumTopics,
     shouldPrune,
     protectedPeerIds: protectedSet ? Array.from(protectedSet) : undefined
   };
@@ -326,7 +265,12 @@ async function flushQueue(queue) {
   try {
     // Offload to dedicated background Worker whenever no customDb is injected
     if(!queue.db) {
-      const workerPromise = postToWorker('flush', queue.accountNumber, batch);
+      const workerPromise = postToWorker(
+        'flush',
+        queue.accountNumber,
+        batch,
+        LOCAL_CACHE_HYDRATOR_DEFAULTS.workerRpcTimeoutMs
+      );
       if(workerPromise) {
         try {
           const result = await workerPromise;
@@ -339,7 +283,16 @@ async function flushQueue(queue) {
 
     return await flushQueueDirect(queue, batch);
   } catch(error) {
-    return {flushed: false, dialogs: 0, peers: 0, messages: 0, deletedDialogs: 0, error};
+    return {
+      flushed: false,
+      dialogs: 0,
+      peers: 0,
+      messages: 0,
+      fullPeers: 0,
+      forumTopics: 0,
+      deletedDialogs: 0,
+      error
+    };
   }
 }
 
@@ -356,7 +309,14 @@ function triggerScheduledFlush(queue) {
       if(queue.flushing === promise) {
         queue.flushing = null;
       }
-      if(queue.dialogs.size || queue.peers.size || queue.messages.size || queue.deletedDialogs.size) {
+      if(
+        queue.dialogs.size ||
+        queue.peers.size ||
+        queue.messages.size ||
+        queue.fullPeers.size ||
+        queue.forumTopics.size ||
+        queue.deletedDialogs.size
+      ) {
         scheduleQueueFlush(queue);
       }
     });
@@ -381,9 +341,74 @@ function scheduleQueueFlush(queue) {
   }
 }
 
+function extractReferencedPeerIds(dialogRows) {
+  const ids = new Set();
+  for(const row of dialogRows) {
+    if(!row) continue;
+    if(row.peer_id !== undefined && row.peer_id !== null) {
+      ids.add(String(row.peer_id));
+    }
+    const topMsg = row.payload?.topMessage;
+    if(topMsg) {
+      if(topMsg.fromId !== undefined && topMsg.fromId !== null) {
+        ids.add(String(topMsg.fromId));
+      }
+      if(topMsg.peerId !== undefined && topMsg.peerId !== null) {
+        ids.add(String(topMsg.peerId));
+      }
+    }
+  }
+  return Array.from(ids);
+}
+
+function reconcileMissingPeers(peersStore, peerRows) {
+  if(!peersStore || typeof peersStore.reconcilePeers !== 'function' || !peerRows.length) {
+    return 0;
+  }
+  const nextPeers = {};
+  let count = 0;
+  for(const row of peerRows) {
+    if(!row || row.payload === undefined) {
+      continue;
+    }
+    const existing = typeof peersStore.getPeer === 'function' ? peersStore.getPeer(row.peer_id) : undefined;
+    if(existing === undefined) {
+      nextPeers[row.peer_id] = row.payload;
+      ++count;
+    }
+  }
+  if(count > 0) {
+    peersStore.reconcilePeers(nextPeers);
+  }
+  return count;
+}
+
+function reconcileMissingDialogs(dialogsStore, dialogRows) {
+  if(!dialogsStore || typeof dialogsStore.reconcileDialogs !== 'function' || !dialogRows.length) {
+    return 0;
+  }
+  const nextDialogs = {};
+  let count = 0;
+  for(const row of dialogRows) {
+    if(!row || row.payload === undefined) {
+      continue;
+    }
+    const existing = typeof dialogsStore.getDialog === 'function' ? dialogsStore.getDialog(row.peer_id) : undefined;
+    if(existing === undefined) {
+      nextDialogs[row.peer_id] = row.payload;
+      ++count;
+    }
+  }
+  if(count > 0) {
+    dialogsStore.reconcileDialogs(nextDialogs);
+  }
+  return count;
+}
+
 /**
- * Loads persisted peers + top dialogs from localCacheDb into peersStore and
- * dialogsStore immediately on cold start (before MTProto finishes connecting).
+ * Loads top persisted dialogs (via by_index_key cursor) and their referenced peers
+ * into peersStore and dialogsStore immediately on cold start, deferring remaining
+ * dialogs/peers to idle time so first paint is never blocked by full-table scans.
  * Live data already present in the stores is never overwritten by older cache.
  */
 export async function hydrateColdStart({
@@ -391,7 +416,8 @@ export async function hydrateColdStart({
   peersStore,
   dialogsStore,
   db: customDb,
-  limit = DEFAULT_LOCAL_CACHE_LIMITS.maxDialogs
+  limit = DEFAULT_LOCAL_CACHE_LIMITS.maxDialogs,
+  initialLimit = LOCAL_CACHE_HYDRATOR_DEFAULTS.coldStartInitialDialogs
 } = {}) {
   try {
     const db = customDb || getLocalCacheDb(accountNumber);
@@ -400,44 +426,53 @@ export async function hydrateColdStart({
       return {hydrated: false, peersCount: 0, dialogsCount: 0, reset: true};
     }
 
-    const [peerRows, dialogRows] = await Promise.all([
-      db.getAll('peers'),
-      db.query('dialogs', {orderBy: 'index_key', direction: 'desc', limit})
-    ]);
+    const firstLimit = Math.min(limit, Math.max(1, initialLimit));
+    const dialogRows = await db.query('dialogs', {
+      orderBy: 'index_key',
+      direction: 'desc',
+      limit: firstLimit
+    });
 
-    let peersCount = 0;
-    if(peersStore && typeof peersStore.reconcilePeers === 'function' && peerRows.length) {
-      const nextPeers = {};
-      for(const row of peerRows) {
-        if(!row || row.payload === undefined) {
-          continue;
-        }
-        const existing = typeof peersStore.getPeer === 'function' ? peersStore.getPeer(row.peer_id) : undefined;
-        if(existing === undefined) {
-          nextPeers[row.peer_id] = row.payload;
-          ++peersCount;
-        }
-      }
-      if(peersCount > 0) {
-        peersStore.reconcilePeers(nextPeers);
-      }
-    }
+    const referencedPeerIds = extractReferencedPeerIds(dialogRows);
+    const peerRows = referencedPeerIds.length ?
+      await db.getMany('peers', referencedPeerIds) :
+      [];
 
-    let dialogsCount = 0;
-    if(dialogsStore && typeof dialogsStore.reconcileDialogs === 'function' && dialogRows.length) {
-      const nextDialogs = {};
-      for(const row of dialogRows) {
-        if(!row || row.payload === undefined) {
-          continue;
+    const peersCount = reconcileMissingPeers(peersStore, peerRows);
+    const dialogsCount = reconcileMissingDialogs(dialogsStore, dialogRows);
+
+    const hasMoreDialogs = dialogRows.length >= firstLimit && limit > firstLimit;
+    if(hasMoreDialogs || typeof requestIdleCallback === 'function') {
+      const loadRemainder = async() => {
+        try {
+          const ops = [db.getAll('peers')];
+          if(hasMoreDialogs) {
+            ops.push(db.query('dialogs', {
+              orderBy: 'index_key',
+              direction: 'desc',
+              offset: firstLimit,
+              limit: limit - firstLimit
+            }));
+          }
+          const [allPeerRows, restDialogRows] = await Promise.all(ops);
+          if(allPeerRows?.length) {
+            reconcileMissingPeers(peersStore, allPeerRows);
+          }
+          if(restDialogRows?.length) {
+            reconcileMissingDialogs(dialogsStore, restDialogRows);
+          }
+        } catch(_err) {
+          // Ignore errors if DB was closed before idle hydration ran
         }
-        const existing = typeof dialogsStore.getDialog === 'function' ? dialogsStore.getDialog(row.peer_id) : undefined;
-        if(existing === undefined) {
-          nextDialogs[row.peer_id] = row.payload;
-          ++dialogsCount;
-        }
-      }
-      if(dialogsCount > 0) {
-        dialogsStore.reconcileDialogs(nextDialogs);
+      };
+      if(typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => {
+          void loadRemainder();
+        }, {timeout: LOCAL_CACHE_HYDRATOR_DEFAULTS.idleTimeoutMs});
+      } else {
+        setTimeout(() => {
+          void loadRemainder();
+        }, 0);
       }
     }
 
@@ -644,25 +679,6 @@ export async function readCachedMessages({
   return readCachedMessagesPage({accountNumber, peerId, limit, db: customDb});
 }
 
-async function runWorkerOrDirectRpc(type, accountNumber, payload, customDb, directFn, fallbackValue) {
-  try {
-    if(!customDb) {
-      const workerPromise = postToWorker(type, accountNumber, payload);
-      if(workerPromise) {
-        try {
-          return await workerPromise;
-        } catch(_workerErr) {
-          // Graceful fallback to direct LocalCacheDb
-        }
-      }
-    }
-    const db = customDb || getLocalCacheDb(accountNumber);
-    return await directFn(db);
-  } catch(_error) {
-    return fallbackValue;
-  }
-}
-
 export async function readCachedMessagesPage({
   accountNumber = 1,
   peerId,
@@ -728,77 +744,97 @@ export async function getCachedSearchCounters({
   );
 }
 
-export async function persistFullPeer(peerIdOrOptions, fullPeerArg, options = {}) {
+function resolvePeerOptions(peerIdOrOptions, valueKey, valueArg, options = {}) {
   const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
-  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
-  const fullPeer = isObj ? peerIdOrOptions.fullPeer : fullPeerArg;
-  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
-  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  const src = isObj ? peerIdOrOptions : options;
+  return {
+    peerId: isObj ? peerIdOrOptions.peerId : peerIdOrOptions,
+    value: valueKey ? (isObj ? peerIdOrOptions[valueKey] : valueArg) : undefined,
+    accountNumber: src.accountNumber ?? 1,
+    customDb: src.db,
+    immediate: !!src.immediate
+  };
+}
+
+export async function persistFullPeer(peerIdOrOptions, fullPeerArg, options = {}) {
+  const {peerId, value: fullPeer, accountNumber, customDb, immediate} =
+    resolvePeerOptions(peerIdOrOptions, 'fullPeer', fullPeerArg, options);
   if(peerId === undefined || peerId === null || !fullPeer) {
     return false;
   }
-  return runWorkerOrDirectRpc(
-    'persistFullPeer',
-    accountNumber,
-    {peerId, fullPeer},
-    customDb,
-    async(db) => {
-      await db.persistFullPeer(peerId, fullPeer);
-      return true;
-    },
-    false
-  );
+  const queue = getOrCreateQueue(accountNumber, customDb);
+  const peerKey = String(peerId);
+  queue.fullPeers.set(peerKey, {peer_id: peerKey, updated_at: Date.now(), payload: fullPeer});
+  if(immediate) {
+    return !(await flushQueue(queue)).error;
+  }
+  scheduleQueueFlush(queue);
+  return true;
 }
 
 export async function readFullPeer(peerIdOrOptions, options = {}) {
-  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
-  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
-  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
-  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  const {peerId, accountNumber, customDb} = resolvePeerOptions(peerIdOrOptions, null, null, options);
   if(peerId === undefined || peerId === null) {
     return undefined;
   }
-  return runWorkerOrDirectRpc(
-    'readFullPeer',
-    accountNumber,
-    {peerId},
-    customDb,
-    (db) => db.readFullPeer(peerId),
-    undefined
-  );
+  const peerKey = String(peerId);
+  for(const queue of findPendingQueuesForRead(accountNumber, customDb)) {
+    const pending = queue.fullPeers.get(peerKey);
+    if(pending) {
+      return pending.payload;
+    }
+  }
+  return runWorkerOrDirectRpc('readFullPeer', accountNumber, {peerId}, customDb, (db) => db.readFullPeer(peerId), undefined);
 }
 
 export async function persistForumTopics(peerIdOrOptions, topicsArg, options = {}) {
-  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
-  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
-  const topics = isObj ? peerIdOrOptions.topics : topicsArg;
-  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
-  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  const {peerId, value: topics, accountNumber, customDb, immediate} =
+    resolvePeerOptions(peerIdOrOptions, 'topics', topicsArg, options);
   if(peerId === undefined || peerId === null || !Array.isArray(topics) || !topics.length) {
     return false;
   }
-  return runWorkerOrDirectRpc(
-    'persistForumTopics',
-    accountNumber,
-    {peerId, topics},
-    customDb,
-    async(db) => {
-      await db.persistForumTopics(peerId, topics);
-      return true;
-    },
-    false
-  );
+  const queue = getOrCreateQueue(accountNumber, customDb);
+  const peerKey = String(peerId);
+  const now = Date.now();
+  let enqueuedAny = false;
+  for(const topic of topics) {
+    if(!topic || topic.id === undefined) continue;
+    const numericTopicId = Number(topic.id);
+    const key = `${peerKey}:${topic.id}`;
+    queue.forumTopics.set(key, {
+      key,
+      peer_id: peerKey,
+      topic_id: Number.isNaN(numericTopicId) ? topic.id : numericTopicId,
+      updated_at: now,
+      payload: topic
+    });
+    enqueuedAny = true;
+  }
+  if(!enqueuedAny) {
+    return false;
+  }
+  if(immediate) {
+    return !(await flushQueue(queue)).error;
+  }
+  scheduleQueueFlush(queue);
+  return true;
 }
 
 export async function readForumTopics(peerIdOrOptions, options = {}) {
-  const isObj = peerIdOrOptions && typeof peerIdOrOptions === 'object';
-  const peerId = isObj ? peerIdOrOptions.peerId : peerIdOrOptions;
-  const accountNumber = (isObj ? peerIdOrOptions.accountNumber : options.accountNumber) ?? 1;
-  const customDb = isObj ? peerIdOrOptions.db : options.db;
+  const {peerId, accountNumber, customDb} = resolvePeerOptions(peerIdOrOptions, null, null, options);
   if(peerId === undefined || peerId === null) {
     return [];
   }
-  return runWorkerOrDirectRpc(
+  const peerKey = String(peerId);
+  const pendingById = new Map();
+  for(const queue of findPendingQueuesForRead(accountNumber, customDb)) {
+    for(const entry of queue.forumTopics.values()) {
+      if(entry && entry.peer_id === peerKey && entry.payload) {
+        pendingById.set(String(entry.topic_id), entry.payload);
+      }
+    }
+  }
+  const persisted = await runWorkerOrDirectRpc(
     'readForumTopics',
     accountNumber,
     {peerId},
@@ -806,6 +842,19 @@ export async function readForumTopics(peerIdOrOptions, options = {}) {
     (db) => db.readForumTopics(peerId),
     []
   );
+  if(!pendingById.size) {
+    return persisted;
+  }
+  const merged = new Map();
+  for(const topic of persisted) {
+    if(topic && topic.id !== undefined) {
+      merged.set(String(topic.id), topic);
+    }
+  }
+  for(const [id, topic] of pendingById.entries()) {
+    merged.set(id, topic);
+  }
+  return Array.from(merged.values());
 }
 
 function purgePendingPeerMessages(queue, peerKey, mids) {
@@ -909,6 +958,8 @@ export async function clearAccountLocalCache(accountNumber = 1, customDb) {
     queue.deletedDialogs.clear();
     queue.peers.clear();
     queue.messages.clear();
+    queue.fullPeers.clear();
+    queue.forumTopics.clear();
     queue.lastDialogSignatures.clear();
     queue.lastPeerSignatures.clear();
     queue.lastMessageSignatures.clear();
