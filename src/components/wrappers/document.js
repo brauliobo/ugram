@@ -25,6 +25,7 @@ import wrapPhoto from '@components/wrappers/photo';
 import wrapSenderToPeer from '@components/wrappers/senderToPeer';
 import wrapSentTime from '@components/wrappers/sentTime';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
+import {canGenerateDocumentThumbnail, generateDocumentThumbnail} from '@helpers/documentThumbnails';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
 import {getPlatformShell} from '@/ugram/platform';
 rootScope.addEventListener('document_downloading', (docId) => {
@@ -328,6 +329,56 @@ export default async function wrapDocument({ message, middleware, withTime, font
                 preloader.attachPromise(uploadPromise);
                 preloader.attach(downloadDiv);
                 addByteProgress(uploadPromise);
+            }
+        }
+        if(!hasThumb && canGenerateDocumentThumbnail(doc)) {
+            let thumbRequested = false;
+            const loadGeneratedThumb = () => {
+                if(thumbRequested || (middleware && !middleware())) {
+                    return Promise.resolve();
+                }
+                thumbRequested = true;
+                return generateDocumentThumbnail({
+                    doc,
+                    managers,
+                    middleware,
+                    size: 108,
+                    queueId: lazyLoadQueue?.queueId,
+                    autoDownload: !noAutoDownload
+                }).then((dataUrl) => {
+                    if(!dataUrl || (middleware && !middleware())) {
+                        return;
+                    }
+                    const img = document.createElement('img');
+                    img.className = 'document-thumb';
+                    img.decoding = 'async';
+                    img.alt = '';
+                    img.src = dataUrl;
+                    icoTextEl?.remove();
+                    icoDiv.prepend(img);
+                    docDiv.classList.add('document-with-thumb');
+                }).catch(noop);
+            };
+
+            if(lazyLoadQueue && typeof lazyLoadQueue.push === 'function') {
+                lazyLoadQueue.push({
+                    div: icoDiv,
+                    load: loadGeneratedThumb
+                });
+            } else if(typeof IntersectionObserver !== 'undefined') {
+                const observer = new IntersectionObserver((entries) => {
+                    for(const entry of entries) {
+                        if(entry.isIntersecting) {
+                            observer.disconnect();
+                            void loadGeneratedThumb();
+                            break;
+                        }
+                    }
+                }, {rootMargin: '200px'});
+                observer.observe(icoDiv);
+                middleware?.onClean?.(() => observer.disconnect());
+            } else {
+                void loadGeneratedThumb();
             }
         }
         attachClickEvent(docDiv, (e) => {
