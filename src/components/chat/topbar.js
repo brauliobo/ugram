@@ -434,7 +434,12 @@ export default class ChatTopbar {
     const {middleware} = options;
     let newAvatar, newAvatarMiddlewareHelper;
     const isSaved = this.chat.type === ChatType.Saved;
-    const needArrowBack = this.chat.type === ChatType.Search;
+    const isStackedChat = (this.chat.appImManager?.chats?.indexOf?.(this.chat) ?? -1) > 0;
+    const needArrowBack = isStackedChat ||
+      this.chat.type === ChatType.Search ||
+      this.chat.type === ChatType.Discussion ||
+      this.chat.type === ChatType.Pinned ||
+      this.chat.type === ChatType.Scheduled;
     if([ChatType.Chat, ChatType.Static, ChatType.Logs].includes(this.chat.type) || isSaved) {
       const usePeerId = monoforumThreadId || (isSaved ? threadId : peerId);
       const useThreadId = isSaved ? undefined : threadId;

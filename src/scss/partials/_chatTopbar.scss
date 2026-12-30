@@ -64,25 +64,25 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
 		}
 	}
 
-	@include respond-to(no-floating-left-sidebar) {
-		.chat:first-child &:not(.show-back-button) {
-      --topbar-close-active-size: 0px;
-      --topbar-avatar-close-gap: 0px;
-
-			.sidebar-close-button {
-				display: none;
-			}
-
-			.chat-info {
-				margin-inline-start: 0;
-			}
-		}
-	}
-
   &.has-avatar {
     --topbar-close-active-size: var(--ds-space-10);
     --topbar-avatar-active-size: var(--ds-space-10-5);
     --topbar-avatar-close-gap: var(--ds-space-1-5);
+  }
+
+  @include respond-to(no-floating-left-sidebar) {
+    &:not(.show-back-button) {
+      --topbar-close-active-size: 0px;
+      --topbar-avatar-close-gap: 0px;
+
+      .sidebar-close-button {
+        display: none;
+      }
+
+      .chat-info {
+        margin-inline-start: 0;
+      }
+    }
   }
 
   &-floating-plates {
@@ -261,7 +261,7 @@ body.is-pinned-audio-shown, body.is-calling.forwards {
     inset-inline-end: calc(var(--ds-space-2) * -1);
 
     @include respond-to(not-handhelds) {
-      display: none;
+      display: none !important;
     }
   }
 }
