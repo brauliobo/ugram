@@ -3,86 +3,134 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import {ScreenSize} from '@helpers/mediaSizes';
 
 export const ConversationUserProfilePresentation = Object.freeze({
-    modal: 'modal',
-    navigation: 'navigation'
+  modal: 'modal',
+  navigation: 'navigation'
 });
 
 export function getConversationUserProfilePresentation(screenSize) {
-    return screenSize === ScreenSize.large ?
-        ConversationUserProfilePresentation.modal :
-        ConversationUserProfilePresentation.navigation;
+  return screenSize === ScreenSize.large ?
+    ConversationUserProfilePresentation.modal :
+    ConversationUserProfilePresentation.navigation;
 }
 
-export function openInConversationUserProfile(peerId) {
-    void import('@components/autonomousDialogList/userProfilePopup').then(({openDialogUserProfile}) => {
-        openDialogUserProfile(peerId);
-    });
+export function openPeerProfile(peerId) {
+  if(!peerId || peerId === NULL_PEER_ID) {
+    return;
+  }
+  void import('@components/profile/peerProfileModalMount').then(({openPeerProfileModal}) => {
+    openPeerProfileModal({peerId});
+  });
 }
 
-export function tryOpenInConversationUserProfile({peerId, presentation, isPeerIdentity, openProfile = openInConversationUserProfile}) {
-    if(presentation !== ConversationUserProfilePresentation.modal || !isPeerIdentity || !peerId.isUser()) {
-        return false;
+export const openInConversationUserProfile = openPeerProfile;
+
+export function isBarePeerMessageLink(link) {
+  if(!link || typeof link !== 'object' || !link.domain) {
+    return false;
+  }
+  return !link.post &&
+    !link.comment &&
+    !link.thread &&
+    link.start === undefined &&
+    link.startgroup === undefined &&
+    link.startchannel === undefined &&
+    link.option === undefined &&
+    !link.t &&
+    !link.text;
+}
+
+export async function openPeerProfileByUsername({
+  username,
+  resolveUsername,
+  openProfile = openPeerProfile,
+  onError
+}) {
+  if(!username || typeof resolveUsername !== 'function') {
+    return;
+  }
+  try {
+    const peer = await resolveUsername(username);
+    if(!peer?.id) {
+      return;
     }
+    const peerId = peer.id.toPeerId(peer._ !== 'user');
     openProfile(peerId);
-    return true;
+    return peerId;
+  } catch(err) {
+    onError?.(err);
+    return undefined;
+  }
+}
+
+export function tryOpenInConversationUserProfile({
+  peerId,
+  presentation,
+  isPeerIdentity,
+  openProfile = openPeerProfile
+}) {
+  if(presentation !== ConversationUserProfilePresentation.modal || !isPeerIdentity || !peerId || peerId === NULL_PEER_ID) {
+    return false;
+  }
+  openProfile(peerId);
+  return true;
 }
 
 export function routeInConversationSenderAvatar({
+  peerId,
+  presentation,
+  openConversation,
+  openProfile = openPeerProfile,
+  showHiddenAccount
+}) {
+  if(peerId === NULL_PEER_ID) {
+    showHiddenAccount();
+    return 'hidden';
+  }
+
+  if(tryOpenInConversationUserProfile({
     peerId,
     presentation,
-    openConversation,
-    openProfile = openInConversationUserProfile,
-    showHiddenAccount
-}) {
-    if(peerId === NULL_PEER_ID) {
-        showHiddenAccount();
-        return 'hidden';
-    }
+    isPeerIdentity: true,
+    openProfile
+  })) {
+    return 'profile';
+  }
 
-    if(tryOpenInConversationUserProfile({
-        peerId,
-        presentation,
-        isPeerIdentity: true,
-        openProfile
-    })) {
-        return 'profile';
-    }
-
-    openConversation(peerId);
-    return 'conversation';
+  openConversation(peerId);
+  return 'conversation';
 }
 
 export function configureConversationSenderAvatar(avatar, accessibleName) {
-    avatar.classList.add('bubbles-group-avatar', 'user-avatar');
-    avatar.setAttribute('role', 'button');
-    avatar.tabIndex = 0;
-    avatar.setAttribute('aria-label', accessibleName);
-    return avatar;
+  avatar.classList.add('bubbles-group-avatar', 'user-avatar');
+  avatar.setAttribute('role', 'button');
+  avatar.tabIndex = 0;
+  avatar.setAttribute('aria-label', accessibleName);
+  return avatar;
 }
 
 export function routeConversationSenderAvatarTarget({target, ...options}) {
-    const avatar = findUpClassName(target, 'bubbles-group-avatar');
-    if(!avatar) {
-        return;
-    }
+  const avatar = findUpClassName(target, 'bubbles-group-avatar');
+  if(!avatar) {
+    return;
+  }
 
-    return routeInConversationSenderAvatar({
-        ...options,
-        peerId: avatar.dataset.peerId.toPeerId()
-    });
+  return routeInConversationSenderAvatar({
+    ...options,
+    peerId: avatar.dataset.peerId.toPeerId()
+  });
 }
 
 export function activateConversationSenderAvatarFromKeyboard(event) {
-    if(event.key !== 'Enter' && event.key !== ' ') {
-        return false;
-    }
+  if(event.key !== 'Enter' && event.key !== ' ') {
+    return false;
+  }
 
-    const avatar = findUpClassName(event.target, 'bubbles-group-avatar');
-    if(!avatar) {
-        return false;
-    }
+  const avatar = findUpClassName(event.target, 'bubbles-group-avatar');
+  if(!avatar) {
+    return false;
+  }
 
-    event.preventDefault();
-    avatar.click();
-    return true;
+  event.preventDefault();
+  avatar.click();
+  return true;
 }

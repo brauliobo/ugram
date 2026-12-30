@@ -125,6 +125,7 @@ export function buildPeerProfileMoreItems(capabilities = {}) {
   const items = getUserProfileDialogMoreActions()
     .filter((item) => capabilities[item.capability])
     .map((item) => ({action: item.action, icon: item.icon, label: item.text}));
+  if(capabilities.openChannel) items.unshift({action: 'message', icon: 'message', label: 'Open'});
   if(capabilities.addContact) items.unshift({action: 'addContact', icon: 'adduser', label: 'AddContact'});
   if(capabilities.qr) items.push({action: 'qr', icon: 'qr', label: 'QRCode.Title'});
   if(capabilities.block || capabilities.unblock) items.push({
@@ -374,6 +375,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       editContact: user && !self && isContact && typeof actions.edit === 'function',
       manage: !user && !!chatManagement?.canManage && typeof actions.manage === 'function',
       message: !self && typeof actions.message === 'function',
+      openChannel: !user && !!chatManagement?.isBroadcast && typeof actions.message === 'function',
       qr: typeof actions.qr === 'function',
       report: !self && !peer?.pFlags?.support && typeof actions.report === 'function',
       shareContact: user && !self && isContact && !!peer?.phone && typeof actions.share === 'function',

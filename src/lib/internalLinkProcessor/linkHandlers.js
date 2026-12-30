@@ -30,6 +30,7 @@ import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import showAddBotToChat from '@components/popups/addBotToChat';
 import getBotAddToChatScope from '@appManagers/utils/bots/getBotAddToChatScope';
 import parseBotAdminRights from '@appManagers/utils/bots/parseBotAdminRights';
+import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
 
 export function createLinkHandlers(processor) {
   return {
@@ -47,9 +48,16 @@ export function createLinkHandlers(processor) {
             });
             return;
           }
-          await appImManager.openUsername({userName: link.domain});
+          openPeerProfile(peer.id.toPeerId(peer._ !== 'user'));
         }, (err) => {
           processor.showUsernameResolveError(err);
+        });
+      }
+      if(isBarePeerMessageLink(link)) {
+        return openPeerProfileByUsername({
+          username: link.domain,
+          resolveUsername: (username) => processor.managers.appUsersManager.resolveUsername(username),
+          onError: (err) => processor.showUsernameResolveError(err)
         });
       }
       const postId = link.post ? +link.post : undefined;
@@ -161,8 +169,13 @@ export function createLinkHandlers(processor) {
 
     processUserPhoneNumberLink: (link) => {
       return processor.managers.appUsersManager.resolvePhone(link.phone).then((user) => {
+        const peerId = user.id.toPeerId(false);
+        if(!link.text) {
+          openPeerProfile(peerId);
+          return;
+        }
         return appImManager.setInnerPeer({
-          peerId: user.id.toPeerId(false),
+          peerId,
           text: link.text
         });
       }).catch((err) => {

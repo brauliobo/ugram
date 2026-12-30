@@ -487,10 +487,13 @@ export const BubblesInteractionsMixin = {
                         const peerId = peerIdStr.toPeerId();
                         const {mid} = splitFullMid(getBubbleFullMid(bubble) || EMPTY_FULL_MID);
                         if(peerId !== NULL_PEER_ID) {
+                            const isPeerModalTarget = nameDiv === peerIdentity ||
+                                Boolean(target.dataset.follow) ||
+                                nameDiv.classList.contains('forwarded-header-source');
                             if(tryOpenInConversationUserProfile({
                                 peerId,
                                 presentation: getConversationUserProfilePresentation(mediaSizes.activeScreen),
-                                isPeerIdentity: nameDiv === peerIdentity,
+                                isPeerIdentity: isPeerModalTarget,
                                 openProfile: openInConversationUserProfile
                             })) {
                                 return;

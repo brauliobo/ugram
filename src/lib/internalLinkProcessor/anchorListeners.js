@@ -20,6 +20,7 @@ import showLogOutPopup from '@components/popups/logOut';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import parseChatSpecificTag from '@lib/richTextProcessor/parseChatSpecificTag';
 import searchByTag from '@lib/richTextProcessor/searchByTag';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 
 export function registerAnchorListeners(processor) {
   addAnchorListener({
@@ -491,6 +492,17 @@ export function registerAnchorListeners(processor) {
         case '':
           return appSidebarLeft.createTab(AppContactsTab).open();
       }
+    }
+  });
+  // tg://user?id=<userId>
+  addAnchorListener({
+    name: 'user',
+    protocol: 'tg',
+    callback: ({uriParams}) => {
+      if(!uriParams?.id) {
+        return;
+      }
+      openPeerProfile(uriParams.id.toPeerId(false));
     }
   });
   // t.me/addstyle/<slug>
