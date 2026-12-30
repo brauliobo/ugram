@@ -105,6 +105,25 @@ const archiveTarget = ref();
 .archive-dialog-surface.is-collapsed .row-title-row {
   align-items: center;
 }
+.archive-dialog-surface.is-collapsed .archive-dialog-title {
+  font-size: var(--ds-text-sm);
+  font-weight: var(--ds-weight-medium);
+  color: var(--secondary-text-color);
+  opacity: 0.85;
+  transition: opacity var(--ds-duration-fast) ease, color var(--ds-duration-fast) ease;
+}
+.archive-dialog-surface.is-collapsed:hover .archive-dialog-title {
+  opacity: 1;
+  color: var(--primary-text-color);
+}
+.archive-dialog-surface.is-collapsed .archive-dialog-unread-badge {
+  --size: var(--ds-space-4-5);
+  --padding: var(--ds-space-1-5);
+  font-size: var(--ds-text-xs);
+  font-weight: var(--ds-weight-medium);
+  color: var(--secondary-text-color);
+  background-color: var(--light-filled-secondary-text-color, var(--light-secondary-text-color));
+}
 .archive-dialog-unread-badge {
   margin-inline-start: auto;
   flex: 0 0 auto;

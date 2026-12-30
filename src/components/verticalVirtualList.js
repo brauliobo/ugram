@@ -20,7 +20,23 @@ export default function VerticalVirtualList(props = {}) {
   }
 
   const getItems = () => typeof props.list === 'function' ? props.list() : props.list || [];
-  const getHeight = () => props.forceHostHeight ? scrollableHost?.clientHeight || 0 : getItems().length * itemHeight + (getItems().length ? props.extraPaddingBottom || 0 : 0);
+  const getFirstHeight = (items) => {
+    if(!items.length || !props.getFirstItemHeight) {
+      return itemHeight;
+    }
+    const custom = props.getFirstItemHeight(items[0]);
+    return Number.isFinite(custom) && custom > 0 ? custom : itemHeight;
+  };
+  const getItemTop = (index, firstHeight) => index === 0 ? 0 : firstHeight + (index - 1) * itemHeight;
+  const getHeight = (items = getItems(), firstHeight = getFirstHeight(items)) => {
+    if(props.forceHostHeight) {
+      return scrollableHost?.clientHeight || 0;
+    }
+    if(!items.length) {
+      return 0;
+    }
+    return firstHeight + (items.length - 1) * itemHeight + (props.extraPaddingBottom || 0);
+  };
   const destroyRecord = (index, record, notify = true) => {
     record.element.destroy?.();
     record.element.remove();
@@ -39,11 +55,14 @@ export default function VerticalVirtualList(props = {}) {
     reconciling = true;
     try {
       const items = getItems();
+      const firstHeight = getFirstHeight(items);
+      const heightDelta = itemHeight - firstHeight;
       const scrollTop = scrollableHost?.scrollTop || 0;
       const hostHeight = scrollableHost?.clientHeight || 0;
       const padding = props.thresholdPadding ?? itemHeight * 4;
-      const start = Math.max(0, Math.floor(scrollTop / itemHeight) - Math.ceil(padding / itemHeight));
-      const end = Math.min(items.length, Math.ceil((scrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
+      const effectiveScrollTop = Math.max(0, scrollTop + heightDelta);
+      const start = scrollTop < firstHeight + padding ? 0 : Math.max(0, Math.floor(effectiveScrollTop / itemHeight) - Math.ceil(padding / itemHeight));
+      const end = Math.min(items.length, Math.ceil((effectiveScrollTop + hostHeight) / itemHeight) + Math.ceil(padding / itemHeight));
       const visible = new Set();
       const stale = [];
       const activeElements = new Set();
@@ -70,9 +89,10 @@ export default function VerticalVirtualList(props = {}) {
       for(let index = start; index < end; index++) {
         visible.add(index);
         const item = items[index];
+        const top = getItemTop(index, firstHeight);
         const existing = rendered.get(index);
         if(existing) {
-          existing.element.style.top = `${index * itemHeight}px`;
+          existing.element.style.top = `${top}px`;
           activeElements.add(existing.element);
           continue;
         }
@@ -80,13 +100,13 @@ export default function VerticalVirtualList(props = {}) {
         const element = props.ListItem({
           idx: index,
           item,
-          top: index * itemHeight,
+          top,
           animating: !!props.animate
         });
         if(!element) {
           continue;
         }
-        element.style.top = `${index * itemHeight}px`;
+        element.style.top = `${top}px`;
         rendered.set(index, {element, item, renderKey});
         activeElements.add(element);
         if(element.parentElement !== list) {
@@ -101,7 +121,7 @@ export default function VerticalVirtualList(props = {}) {
         }
       }
 
-      list.style.height = `${getHeight()}px`;
+      list.style.height = `${getHeight(items, firstHeight)}px`;
       if(props.onVisibleItemsChange) {
         props.onVisibleItemsChange(visible);
       }

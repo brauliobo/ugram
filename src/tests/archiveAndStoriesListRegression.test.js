@@ -256,4 +256,36 @@ describe('left chatlist archive & stories regressions', () => {
 
     model.dispose();
   });
+
+  it('positions dialogs directly beneath a shorter collapsed pinned first item in VerticalVirtualList', async() => {
+    const {default: VerticalVirtualList} = await import('@components/verticalVirtualList');
+    const scrollableHost = document.createElement('div');
+    Object.defineProperty(scrollableHost, 'clientHeight', {value: 500, configurable: true});
+
+    let collapsed = true;
+    const items = [{id: 'archive'}, {id: 'chat-1'}, {id: 'chat-2'}];
+    const list = VerticalVirtualList({
+      itemHeight: 62,
+      scrollableHost,
+      list: items,
+      extraPaddingBottom: 8,
+      getFirstItemHeight: (first) => first?.id === 'archive' && collapsed ? 32 : undefined,
+      ListItem: ({item}) => {
+        const el = document.createElement('li');
+        el.dataset.id = item.id;
+        return el;
+      }
+    });
+
+    const rows = () => Array.from(list.children);
+    expect(rows().map((el) => el.style.top)).toEqual(['0px', '32px', '94px']);
+    expect(list.style.height).toBe('164px');
+
+    collapsed = false;
+    list.refresh();
+    expect(rows().map((el) => el.style.top)).toEqual(['0px', '62px', '124px']);
+    expect(list.style.height).toBe('194px');
+
+    list.destroy();
+  });
 });

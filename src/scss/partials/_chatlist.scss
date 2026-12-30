@@ -76,10 +76,10 @@ archive-dialog .archive-dialog-vue-host {
 }
 
 archive-dialog:has(.archive-dialog-surface.is-collapsed) {
-  min-height: var(--ds-space-9) !important;
-  height: var(--ds-space-9) !important;
-  padding-block: var(--ds-space-1) !important;
-  padding-inline: var(--ds-space-3-5) var(--ds-space-3) !important;
+  min-height: var(--ds-space-8) !important;
+  height: var(--ds-space-8) !important;
+  padding-block: 0 !important;
+  padding-inline: var(--ds-space-3) !important;
 }
 
 ul.chatlist {

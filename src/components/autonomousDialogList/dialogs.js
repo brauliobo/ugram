@@ -71,6 +71,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         this.keptBuild = 0;
         this.filterId = filterId;
         if (filterId === FOLDER_ID_ALL) {
+            const COLLAPSED_ARCHIVE_HEIGHT = 32;
             this.customPinnedDialog = new CustomPinnedDialog({
                 render: () => {
                     const element = new ArchiveDialog;
@@ -78,7 +79,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                         state: this.archiveDialogState.state
                     });
                     return element;
-                }
+                },
+                getHeight: () => this.archiveDialogState?.state.getSnapshot().collapsed ? COLLAPSED_ARCHIVE_HEIGHT : undefined
             });
             this.archiveDialogState = createArchiveDialogState({
                 onHasArchiveDialogChanged: (hasDialogs) => {

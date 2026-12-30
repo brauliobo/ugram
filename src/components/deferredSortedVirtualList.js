@@ -19,6 +19,7 @@ export const createDeferredSortedVirtualList = (args) => {
   const {
     scrollable,
     getItemElement,
+    getItemHeight,
     onItemUnmount,
     onItemDiscard,
     onListShrinked,
@@ -110,6 +111,7 @@ export const createDeferredSortedVirtualList = (args) => {
     },
     class: 'chatlist virtual-chatlist',
     itemHeight,
+    getFirstItemHeight: getItemHeight ? (firstItem) => firstItem ? getItemHeight(firstItem.value) : undefined : undefined,
     list: [],
     forceHostHeight: !wasAtLeastOnceFetched,
     animate: true,

@@ -82,6 +82,7 @@ export default class SortedDialogList {
             },
             onListShrinked: options.onListShrinked,
             requestItemForIdx: options.requestItemForIdx,
+            getItemHeight: (item) => item?.type === 'custom-pinned-dialog' ? item.value.getHeight?.() : undefined,
             sortWith: (a, b) => b - a,
             itemSize: options.itemSize,
             noAvatar: options.noAvatar,
@@ -299,8 +300,9 @@ export default class SortedDialogList {
 }
 ;
 export class CustomPinnedDialog {
-    constructor({render}) {
+    constructor({render, getHeight}) {
         this.render = render;
+        this.getHeight = getHeight;
     }
 }
 ;
