@@ -7,7 +7,10 @@
   --icon-left-add-offset: var(--ds-space-0-75);
   --icon-left-offset: calc(var(--ds-space-3) + var(--icon-left-add-offset));
   --icon-size: var(--ds-space-6);
-  --padding-horizontal: calc(var(--height) + var(--ds-space-0-5) + var(--icon-left-add-offset) - var(--border-width));
+  --padding-horizontal: max(
+    calc(var(--height) + var(--ds-space-0-5) + var(--icon-left-add-offset) - var(--border-width)),
+    calc(var(--icon-left-offset) + var(--icon-size) + var(--ds-space-1-5))
+  );
   position: relative;
   width: 100%;
   min-height: var(--height);

@@ -9,6 +9,7 @@
 
 :root {
   // Base foundation primitives (proportional design-system quanta)
+  --ds-scale: 1;
   --ds-unit: .25rem; // 4px base spatial quantum
   --ds-type-base: .8125rem; // 13px base body/message typography (tdesktop st::fsize)
   --ds-radius-unit: .25rem; // 4px base corner radius quantum

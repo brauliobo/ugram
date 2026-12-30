@@ -107,17 +107,19 @@ ul.chatlist {
     --row-subtitle-size: var(--ds-text-base);
     --row-subtitle-leading: var(--ds-leading-snug);
     --background: transparent;
-    min-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+    --chatlist-row-height: calc(var(--ugram-ux-chat-list-row-height) * var(--ds-scale, 1));
+    --chatlist-avatar-size: calc(var(--ugram-ux-chat-list-avatar-size) * var(--ds-scale, 1));
+    min-height: var(--chatlist-row-height);
 
     &.chatlist-chat-bigger {
-      min-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+      min-height: var(--chatlist-row-height);
       padding-block: var(--ds-space-2);
       padding-inline: var(--ds-space-2-5);
 
       &.with-midtitle {
         padding-block: var(--ds-space-0-75);
-        height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
-        max-height: var(--ugram-ux-chat-list-row-height, var(--ds-space-15-5));
+        height: var(--chatlist-row-height);
+        max-height: var(--chatlist-row-height);
         box-sizing: border-box;
         overflow: hidden;
 
@@ -158,8 +160,8 @@ ul.chatlist {
       }
 
       .row-media-bigger {
-        width: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;
-        height: var(--ugram-ux-chat-list-avatar-size, var(--ds-space-11-5)) !important;
+        width: var(--chatlist-avatar-size) !important;
+        height: var(--chatlist-avatar-size) !important;
         inset-inline-start: var(--ds-space-2-5) !important;
       }
     }

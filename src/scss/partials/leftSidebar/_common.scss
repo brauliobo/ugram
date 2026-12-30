@@ -95,7 +95,7 @@
 
     &-notifications {
       position: absolute;
-      right: calc(var(--ds-space-1) * -1);
+      inset-inline-end: calc(var(--ds-space-1) * -1);
       top: calc(var(--ds-space-0-5) * -1);
       font-size: var(--type-caption-size);
     }
@@ -131,8 +131,8 @@
 
 #folders-sidebar {
   .sidebar-tools-button-notifications {
-    top: var(--ds-space-2);
-    right: var(--ds-space-3);
+    top: var(--ds-space-0-5);
+    inset-inline-end: var(--ds-space-0-5);
     pointer-events: none;
   }
 }
