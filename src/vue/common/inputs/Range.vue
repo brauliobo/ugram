@@ -108,8 +108,9 @@ defineExpose({
   align-items: center;
   width: 100%;
   min-width: 0;
-  height: var(--ds-space-6);
+  height: var(--ds-space-7);
   box-sizing: border-box;
+  touch-action: none;
 }
 
 .standard-range.is-disabled {
@@ -119,7 +120,7 @@ defineExpose({
 
 .standard-range-input {
   width: 100%;
-  height: var(--ds-space-1);
+  height: var(--ds-space-1-5);
   margin: 0;
   padding: 0;
   border: 0;
@@ -127,6 +128,7 @@ defineExpose({
   outline: none;
   appearance: none;
   -webkit-appearance: none;
+  touch-action: none;
   background: linear-gradient(
     to right,
     var(--ds-accent-telegram) 0%,

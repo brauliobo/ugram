@@ -1,13 +1,14 @@
 <script setup>
 import {computed} from 'vue';
-import {getIconContent} from '@components/icon';
+import Icon from '@/vue/common/display/Icon.vue';
+import Range from '@/vue/common/inputs/Range.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
 import {
   INTERFACE_SCALE_DEFAULT,
   INTERFACE_SCALE_MAX,
   INTERFACE_SCALE_MIN,
   INTERFACE_SCALE_STEP,
-  clampInterfaceScale,
-  getInterfaceScaleProgress
+  clampInterfaceScale
 } from '@helpers/interfaceAppearance';
 
 const props = defineProps({
@@ -22,18 +23,17 @@ const isDefaultScale = computed(() => props.settings?.defaultInterfaceScale !== 
 const currentScale = computed(() => isDefaultScale.value ?
   INTERFACE_SCALE_DEFAULT :
   clampInterfaceScale(props.settings?.interfaceScale));
-const scaleProgress = computed(() => getInterfaceScaleProgress(currentScale.value));
 
-function onToggleDefaultScale(event) {
-  const checked = !!event.currentTarget.checked;
-  props.setSetting(['defaultInterfaceScale'], checked);
-  if(checked) {
+function onToggleDefaultScale(checked) {
+  const next = !!checked;
+  props.setSetting(['defaultInterfaceScale'], next);
+  if(next) {
     props.setSetting(['interfaceScale'], INTERFACE_SCALE_DEFAULT);
   }
 }
 
-function onScaleInput(event) {
-  const nextScale = clampInterfaceScale(event.currentTarget.valueAsNumber);
+function onScaleChange(nextValue) {
+  const nextScale = clampInterfaceScale(nextValue);
   if(isDefaultScale.value) {
     props.setSetting(['defaultInterfaceScale'], false);
   }
@@ -47,33 +47,27 @@ function onScaleInput(event) {
     .row-title-row.row-row
       .row-title {{ t('Settings.DefaultInterfaceScale') }}
       .row-title.row-title-right
-        .checkbox-field.checkbox-field-toggle
-          input.checkbox-field-input(
-            type="checkbox"
-            :data-testid="toggleTestId"
-            :checked="isDefaultScale"
-            :aria-label="t('Settings.DefaultInterfaceScale')"
-            @change="onToggleDefaultScale"
-          )
-          .checkbox-toggle
-            .checkbox-toggle-circle
-    span.row-icon.tgico.eye {{ getIconContent('eye') }}
+        Switch(
+          :model-value="isDefaultScale"
+          :input-test-id="toggleTestId"
+          :aria-label="t('Settings.DefaultInterfaceScale')"
+          @update:model-value="onToggleDefaultScale"
+        )
+    Icon.row-icon(name="eye")
   .range-setting-selector.interface-scale-slider-wrap
     .range-setting-selector-details
       .range-setting-selector-name {{ t('Settings.InterfaceScale') }}
       .range-setting-selector-value {{ currentScale + '%' }}
-    .progress-line
-      .progress-line__filled(:style="{width: scaleProgress + '%'}")
-      input.progress-line__seek(
-        type="range"
-        :min="INTERFACE_SCALE_MIN"
-        :max="INTERFACE_SCALE_MAX"
-        :step="INTERFACE_SCALE_STEP"
-        :value="currentScale"
-        :data-testid="sliderTestId"
-        :aria-label="t('Settings.InterfaceScale')"
-        @input="onScaleInput"
-      )
+    Range(
+      :model-value="currentScale"
+      :min="INTERFACE_SCALE_MIN"
+      :max="INTERFACE_SCALE_MAX"
+      :step="INTERFACE_SCALE_STEP"
+      :input-test-id="sliderTestId"
+      :aria-label="t('Settings.InterfaceScale')"
+      :aria-valuetext="currentScale + '%'"
+      @update:model-value="onScaleChange"
+    )
 </template>
 
 <style scoped>
