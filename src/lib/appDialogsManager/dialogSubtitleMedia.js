@@ -3,8 +3,18 @@ import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import Icon from '@components/icon';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
+import apiManagerProxy from '@lib/apiManagerProxy';
 
 const VIDEO_TYPES = new Set(['video', 'gif', 'round']);
+const VIDEO_FRAME_THUMB_SIZE = 40;
+const VIDEO_FRAME_TIMEOUT_MS = 5000;
+const MAX_VIDEO_FRAME_CACHE = 200;
+const MAX_CONCURRENT_EXTRACTIONS = 2;
+
+const videoFrameThumbCache = new Map();
+const videoFrameInFlight = new Map();
+const extractionQueue = [];
+let activeExtractions = 0;
 
 const FALLBACK_ICON_BY_KIND = {
   photo: 'image',
@@ -16,6 +26,156 @@ const FALLBACK_ICON_BY_KIND = {
   sticker: 'smile',
   document: 'document'
 };
+
+function cacheVideoFrameThumb(docId, dataUrl) {
+  if(!docId || !dataUrl) {
+    return;
+  }
+  if(videoFrameThumbCache.size >= MAX_VIDEO_FRAME_CACHE) {
+    const oldestKey = videoFrameThumbCache.keys().next().value;
+    if(oldestKey !== undefined) {
+      videoFrameThumbCache.delete(oldestKey);
+    }
+  }
+  videoFrameThumbCache.set(docId, dataUrl);
+}
+
+function captureVideoFrameDataUrl(videoEl) {
+  if(!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+    return null;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = VIDEO_FRAME_THUMB_SIZE;
+    canvas.height = VIDEO_FRAME_THUMB_SIZE;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) {
+      return null;
+    }
+    const vw = videoEl.videoWidth;
+    const vh = videoEl.videoHeight;
+    const side = Math.min(vw, vh);
+    const sx = (vw - side) / 2;
+    const sy = (vh - side) / 2;
+    ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, VIDEO_FRAME_THUMB_SIZE, VIDEO_FRAME_THUMB_SIZE);
+    return canvas.toDataURL('image/jpeg', 0.72);
+  } catch(_err) {
+    return null;
+  }
+}
+
+function runNextExtraction() {
+  while(activeExtractions < MAX_CONCURRENT_EXTRACTIONS && extractionQueue.length) {
+    const job = extractionQueue.shift();
+    if(!job) {
+      continue;
+    }
+    activeExtractions++;
+    job().finally(() => {
+      activeExtractions = Math.max(0, activeExtractions - 1);
+      runNextExtraction();
+    });
+  }
+}
+
+export function extractVideoFirstFrameThumbnail(doc, {getCacheContextImpl} = {}) {
+  const docId = doc?.id ? String(doc.id) : '';
+  if(!docId || typeof document === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if(videoFrameThumbCache.has(docId)) {
+    return Promise.resolve(videoFrameThumbCache.get(docId));
+  }
+  if(videoFrameInFlight.has(docId)) {
+    return videoFrameInFlight.get(docId);
+  }
+
+  const cacheContext = typeof getCacheContextImpl === 'function'
+    ? getCacheContextImpl(doc)
+    : apiManagerProxy?.getCacheContext?.(doc);
+  const url = cacheContext?.url;
+  if(!url) {
+    return Promise.resolve(null);
+  }
+
+  const promise = new Promise((resolve) => {
+    extractionQueue.push(() => new Promise((done) => {
+      let settled = false;
+      let video;
+      let timer;
+
+      const finish = (dataUrl) => {
+        if(settled) {
+          return;
+        }
+        settled = true;
+        if(timer) {
+          clearTimeout(timer);
+        }
+        if(video) {
+          video.onloadeddata = null;
+          video.onseeked = null;
+          video.onerror = null;
+          try {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+          } catch(_err) {}
+        }
+        if(dataUrl) {
+          cacheVideoFrameThumb(docId, dataUrl);
+        }
+        videoFrameInFlight.delete(docId);
+        resolve(dataUrl || null);
+        done();
+      };
+
+      try {
+        video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.crossOrigin = 'anonymous';
+        timer = setTimeout(() => finish(null), VIDEO_FRAME_TIMEOUT_MS);
+        video.onerror = () => finish(null);
+        video.onloadeddata = () => {
+          const immediate = captureVideoFrameDataUrl(video);
+          if(immediate) {
+            finish(immediate);
+            return;
+          }
+          finish(null);
+        };
+        video.src = url;
+      } catch(_err) {
+        finish(null);
+      }
+    }));
+    runNextExtraction();
+  });
+
+  videoFrameInFlight.set(docId, promise);
+  return promise;
+}
+
+export function clearVideoFrameThumbCache() {
+  videoFrameThumbCache.clear();
+  videoFrameInFlight.clear();
+  extractionQueue.length = 0;
+  activeExtractions = 0;
+}
+
+function applyExtractedVideoThumb(mediaContainer, dataUrl, iconImpl) {
+  if(!mediaContainer || !dataUrl) {
+    return;
+  }
+  const img = document.createElement('img');
+  img.className = 'media-photo';
+  img.src = dataUrl;
+  img.decoding = 'async';
+  mediaContainer.classList.remove('is-fallback');
+  mediaContainer.replaceChildren(img, iconImpl('play', 'dialog-subtitle-media-play'));
+}
 
 export function classifyDialogSubtitleMediaKind(message, media) {
   if(!media || typeof media !== 'object') {
@@ -55,7 +215,8 @@ export function buildDialogSubtitleMedia({
   middleware,
   wrapPhotoImpl = wrapPhoto,
   wrapMediaSpoilerImpl = wrapMediaSpoiler,
-  iconImpl = Icon
+  iconImpl = Icon,
+  extractVideoFrameImpl = extractVideoFirstFrameThumbnail
 }) {
   if(!lastMessage || lastMessage.media?.ttl_seconds) {
     return {mediaContainer: null, mediaParts: [], withoutMediaType: false};
@@ -105,9 +266,23 @@ export function buildDialogSubtitleMedia({
       mediaContainer.append(iconImpl('play', 'dialog-subtitle-media-play'));
     }
   } else {
-    mediaContainer.classList.add('is-fallback', `is-${kind}`);
-    const fallbackIcon = FALLBACK_ICON_BY_KIND[kind] || 'document';
-    mediaContainer.append(iconImpl(fallbackIcon, 'dialog-subtitle-media-icon'));
+    const docId = media?.id ? String(media.id) : '';
+    const cachedFrame = VIDEO_TYPES.has(kind) && docId ? videoFrameThumbCache.get(docId) : null;
+    if(cachedFrame) {
+      applyExtractedVideoThumb(mediaContainer, cachedFrame, iconImpl);
+    } else {
+      mediaContainer.classList.add('is-fallback', `is-${kind}`);
+      const fallbackIcon = FALLBACK_ICON_BY_KIND[kind] || 'document';
+      mediaContainer.append(iconImpl(fallbackIcon, 'dialog-subtitle-media-icon'));
+      if(VIDEO_TYPES.has(kind) && media?._ === 'document' && !lastMessage.media?.pFlags?.spoiler && !isSensitive) {
+        void Promise.resolve(extractVideoFrameImpl(media)).then((dataUrl) => {
+          if(!dataUrl || (typeof middleware === 'function' && !middleware())) {
+            return;
+          }
+          applyExtractedVideoThumb(mediaContainer, dataUrl, iconImpl);
+        }).catch(() => {});
+      }
+    }
     mediaParts.push(mediaContainer);
   }
 

@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest';
 
 vi.mock('@components/wrappers/photo', () => ({default: vi.fn()}));
 vi.mock('@components/wrappers/mediaSpoiler', () => ({default: vi.fn()}));
+vi.mock('@lib/apiManagerProxy', () => ({default: {getCacheContext: vi.fn(() => ({url: ''}))}}));
 vi.mock('@components/icon', () => ({
   default: (name, cls) => {
     const el = document.createElement('span');
@@ -122,5 +123,28 @@ describe('dialogSubtitleMedia', () => {
     expect(res.withoutMediaType).toBe(true);
     expect(wrapPhotoImpl).toHaveBeenCalledOnce();
     expect(res.mediaContainer.classList.contains('is-fallback')).toBe(false);
+  });
+
+  it('upgrades a thumbless video badge to a real video frame thumbnail when frame extraction resolves', async() => {
+    const videoMsg = {
+      _: 'message',
+      message: 'Os 4 melhores suplementos',
+      media: {
+        _: 'messageMediaDocument',
+        document: {_: 'document', id: '5017213471851284987', type: 'video', mime_type: 'video/mp4'}
+      }
+    };
+    const res = buildDialogSubtitleMedia({
+      lastMessage: videoMsg,
+      iconImpl,
+      middleware: () => true,
+      extractVideoFrameImpl: async() => 'data:image/jpeg;base64,abc123'
+    });
+    expect(res.mediaContainer.classList.contains('is-fallback')).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(res.mediaContainer.classList.contains('is-fallback')).toBe(false);
+    expect(res.mediaContainer.querySelector('img.media-photo')?.src).toContain('data:image/jpeg;base64,abc123');
+    expect(res.mediaContainer.querySelector('[data-icon="play"]')).toBeTruthy();
   });
 });
