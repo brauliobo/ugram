@@ -123,6 +123,9 @@ section.settings-profile-card(
 }
 
 .settings-profile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-0-5);
   min-width: 0;
 }
 
