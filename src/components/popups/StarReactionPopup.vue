@@ -9,7 +9,7 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import findAndSplice from '@helpers/array/findAndSplice';
 import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
-import appImManager from '@lib/appImManager';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 import rootScope from '@lib/rootScope';
 import {useAppState} from '@stores/appState';
 import useStars from '@stores/stars';
@@ -111,14 +111,8 @@ function handleShowInTopChange(checked) {
 
 function openSender(sender) {
   if(sender.anonymous || !sender.peerId) return;
-  appImManager.setInnerPeer({
-    peerId: sender.peerId,
-    stack: {
-      peerId: props.popupProps.peerId,
-      mid: props.popupProps.mid
-    }
-  });
   props.controller.hide();
+  openPeerProfile(sender.peerId);
 }
 
 function handleSend() {

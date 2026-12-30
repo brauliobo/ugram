@@ -7,6 +7,7 @@ import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -36,8 +37,11 @@ const controller = createChatInviteLinkController({
 });
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
 function openPeer(peerId) {
-    var _a, _b;
-    void ((_b = (_a = props.navigation) === null || _a === void 0 ? void 0 : _a.openPeer) === null || _b === void 0 ? void 0 : _b.call(_a, peerId));
+    if(props.navigation?.openPeer) {
+        void props.navigation.openPeer(peerId);
+        return;
+    }
+    openPeerProfile(peerId);
 }
 function copyLink() {
     copyTextToClipboard(props.payload.chatInvite.link);

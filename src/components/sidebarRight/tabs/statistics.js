@@ -5,6 +5,7 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import themeController from '@helpers/themeController';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 import {avatarNew} from '@components/avatarNew';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {wrapReplyMedia} from '@components/chat/replyContainer';
@@ -320,7 +321,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         row.title.replaceChildren(titleEl);
       }).catch(() => undefined);
       row.container.onclick = () => {
-        appImManager.setInnerPeer({peerId: userPeerId});
+        openPeerProfile(userPeerId);
       };
     }
 

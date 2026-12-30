@@ -21,8 +21,8 @@ const nonUserPeerId = (42).toPeerId(true);
 
 describe('conversation user/group/channel profile routing', () => {
   it.each([
-    [ScreenSize.mobile, ConversationUserProfilePresentation.navigation],
-    [ScreenSize.medium, ConversationUserProfilePresentation.navigation],
+    [ScreenSize.mobile, ConversationUserProfilePresentation.modal],
+    [ScreenSize.medium, ConversationUserProfilePresentation.modal],
     [ScreenSize.large, ConversationUserProfilePresentation.modal]
   ])('maps screen class %s to %s presentation', (screenSize, expected) => {
     expect(getConversationUserProfilePresentation(screenSize)).toBe(expected);

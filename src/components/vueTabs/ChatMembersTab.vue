@@ -12,6 +12,7 @@ import {
   getChatMemberRoleBadge
 } from '@components/vueTabs/chatMembersModel';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 import {appImManager} from '@lib/appImManagerInstance';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -108,6 +109,11 @@ function openAddMembers() {
 
 async function openPeer(peerId) {
   if(props.navigation?.openPeer) return props.navigation.openPeer(peerId);
+  openPeerProfile(peerId);
+}
+
+async function openChat(peerId) {
+  if(props.navigation?.openPeer) return props.navigation.openPeer(peerId);
   return appImManager.setInnerPeer({peerId});
 }
 
@@ -117,7 +123,7 @@ async function openPermissions(row, isAdmin) {
 }
 
 async function onAction(action, row) {
-  if(action === 'message') return openPeer(row.peerId);
+  if(action === 'message') return openChat(row.peerId);
   if(action === 'promote') return openPermissions(row, true);
   if(action === 'restrict') return openPermissions(row, false);
   if(action === 'remove') {

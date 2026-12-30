@@ -9,7 +9,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
-import {appImManager} from '@lib/appImManagerInstance';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -53,7 +53,7 @@ function openPeer(peerId) {
     void props.navigation.openPeer(peerId);
     return;
   }
-  void appImManager.setInnerPeer({peerId});
+  openPeerProfile(peerId);
 }
 
 function toggleRequest(peerId, approved) {

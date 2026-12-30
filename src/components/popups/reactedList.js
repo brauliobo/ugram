@@ -16,7 +16,7 @@ import {formatFullSentTime} from '@helpers/date';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import positionMenu from '@helpers/positionMenu';
 import rootScope from '@lib/rootScope';
-import {appImManager} from '@lib/appImManagerInstance';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 
 const size = 24;
 
@@ -311,7 +311,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
       void this.appImManager.setInnerPeer({peerId});
       return;
     }
-    void appImManager.setInnerPeer({peerId});
+    openPeerProfile(peerId);
   }
 
   async deleteReaction(row) {

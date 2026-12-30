@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, subscribeToRootScopeEvent} from '@/vue/adapters';
-import {appImManager} from '@lib/appImManagerInstance';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -32,7 +32,7 @@ onMounted(() => {
 onBeforeUnmount(() => lifecycle.dispose());
 
 async function open() {
-  appImManager.setInnerPeer({peerId: props.peerId});
+  openPeerProfile(props.peerId);
   emit('open');
 }
 </script>

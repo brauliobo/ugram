@@ -13,6 +13,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import { attachContextMenuListener } from '@helpers/dom/attachContextMenuListener';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import contextMenuController from '@helpers/contextMenuController';
+import {openPeerProfile} from '@components/chat/userProfileRouting';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import replaceContent from '@helpers/dom/replaceContent';
@@ -171,10 +172,7 @@ export default async function createReactionContextMenu({ chat, managers, reacti
         const openPeer = (e) => {
             cancelEvent(e);
             contextMenuController.close();
-            chat.appImManager.setInnerPeer({
-                peerId,
-                stack: chat.appImManager.getStackFromElement(reactionElement)
-            });
+            openPeerProfile(peerId);
         };
         listenerSetter.add(button.element)('click', openPeer);
         button.element.tabIndex = 0;

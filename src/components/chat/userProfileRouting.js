@@ -7,10 +7,8 @@ export const ConversationUserProfilePresentation = Object.freeze({
   navigation: 'navigation'
 });
 
-export function getConversationUserProfilePresentation(screenSize) {
-  return screenSize === ScreenSize.large ?
-    ConversationUserProfilePresentation.modal :
-    ConversationUserProfilePresentation.navigation;
+export function getConversationUserProfilePresentation() {
+  return ConversationUserProfilePresentation.modal;
 }
 
 export function openPeerProfile(peerId) {
