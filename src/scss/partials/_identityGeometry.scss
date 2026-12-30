@@ -15,11 +15,19 @@
 }
 
 .identity-circle__content,
-.identity-glyph {
+.identity-glyph,
+.topic-icon-content,
+.badge:not(.badge-rectangle):not(.badge-icon),
+.badge__label,
+.popup-forward-send-count,
+.ugram-multimodal-tab__badge,
+.ugram-multimodal-bridge-btn__badge,
+.ugram-multimodal-account-btn__count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1 !important;
+  text-box: trim-both cap alphabetic;
 }
 
 .identity-circle__content {

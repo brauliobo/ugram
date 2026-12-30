@@ -125,8 +125,7 @@ ul.chatlist {
           line-height: var(--ds-leading-tight);
 
           .topic-icon {
-            width: var(--ds-space-4);
-            height: var(--ds-space-4);
+            --size: var(--ds-space-4);
           }
 
           .dialog-subtitle-badge {
@@ -240,30 +239,13 @@ ul.chatlist {
     // ! IT IS IMPORTANT, OVERFLOW DOESN'T WORK WITH display: inline-flex;
     .topic-name {
       .topic-icon {
-        display: inline;
+        display: inline-block;
+        vertical-align: middle;
         line-height: 1 !important;
 
-        // &:before {
-        //   content: " ";
-          // display: inline-block;
-          // width: inherit;
-          // height: inherit;
-          // min-width: inherit;
-          // min-height: inherit;
-        // }
-
         &-svg {
-          position: relative;
-          // top: 0;
-          // left: 0;
-        }
-
-        &-content {
-          left: 0;
-          margin-top: calc(var(--ds-space-1-5) * -1);
           position: absolute;
-          right: 0;
-          top: 0;
+          inset: 0;
         }
       }
     }
@@ -440,9 +422,8 @@ ul.chatlist {
         }
 
         .topic-icon {
+          --size: var(--ds-space-4-5);
           flex: 0 0 auto;
-          width: var(--ds-space-4-5);
-          height: var(--ds-space-4-5);
           margin-inline-end: var(--ds-space-1);
           overflow: hidden;
         }

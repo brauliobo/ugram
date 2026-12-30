@@ -141,14 +141,12 @@
   &-icon {
     --size: var(--ds-space-5);
     --custom-emoji-size: var(--size);
-    font-size: calc(var(--size) / 2);
-    line-height: 1.875 !important;
+    font-size: calc(var(--size) * 0.5);
+    line-height: 1 !important;
     display: inline-flex;
-    // width: var(--size);
-    // height: var(--size);
     position: relative;
+    align-items: center;
     justify-content: center;
-    // align-items: center;
     vertical-align: middle;
 
     &-general {
@@ -159,35 +157,21 @@
 
     &-svg {
       position: absolute;
-      // left: 0;
-      width: inherit;
-      height: inherit;
-      // fill: url(#topic-icon-gradient);
-      // stroke: #000;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
 
-    // &-gradient {
-    //   &-stop-1 {
-    //     stop-color: var(--color-top);
-    //   }
-
-    //   &-stop-2 {
-    //     stop-color: var(--color-bottom);
-    //   }
-    // }
-
     &-content {
-      // position: absolute;
-      // top: 50%;
-      // left: 50%;
-      // transform: translate(-50%, -50%);
-
-      position: relative;
-      // display: inline-block;
-      // width: inherit;
-      // height: inherit;
-      // min-width: inherit;
-      // min-height: inherit;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      // #topic-icon speech-bubble body spans Y=1..22.57 of 26 (center Y=45.3%);
+      // proportional bottom padding centers the glyph inside the bubble body above its tail.
+      padding-bottom: calc(var(--size) * 0.09);
     }
   }
 }

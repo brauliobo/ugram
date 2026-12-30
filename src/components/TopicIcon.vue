@@ -115,18 +115,18 @@ span.ugram-topic-icon-host(ref="hostRef" aria-hidden="true")
 
 <style lang="scss">
 .ugram-topic-icon-host {
+  --size: var(--ds-space-6);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: var(--ds-space-6);
-  height: var(--ds-space-6);
+  width: var(--size);
+  height: var(--size);
   overflow: hidden;
 
   .topic-icon,
   .avatar-like {
-    width: 100%;
-    height: 100%;
+    --size: inherit;
   }
 }
 </style>
