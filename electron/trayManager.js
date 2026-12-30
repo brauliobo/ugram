@@ -579,7 +579,6 @@ function createTrayManager({
 
   function syncAppAndTrayBadge() {
     const totalUnread = getTotalUnread(unreadCounts);
-    const badgeText = formatBadgeText(totalUnread);
 
     if(totalUnread !== lastBadgeCount) {
       lastBadgeCount = totalUnread;
@@ -588,38 +587,11 @@ function createTrayManager({
       } catch(_error) {}
     }
 
-    if(!tray || badgeText === lastBadgeText) {
-      return;
-    }
-
-    lastBadgeText = badgeText;
-
-    if(!badgeText) {
+    if(tray && lastBadgeText !== '') {
+      lastBadgeText = '';
       if(baseIcon) {
         tray.setImage?.(baseIcon);
       }
-      return;
-    }
-
-    let badgedIcon = badgeIconCache.get(badgeText);
-    if(!badgedIcon) {
-      badgedIcon = createBadgedTrayIcon({
-        nativeImage,
-        baseIcon,
-        rawIcon,
-        count: totalUnread,
-        platform
-      });
-      if(badgedIcon) {
-        if(badgeIconCache.size >= MAX_BADGE_CACHE_ENTRIES) {
-          badgeIconCache.clear();
-        }
-        badgeIconCache.set(badgeText, badgedIcon);
-      }
-    }
-
-    if(badgedIcon) {
-      tray.setImage?.(badgedIcon);
     }
   }
 
