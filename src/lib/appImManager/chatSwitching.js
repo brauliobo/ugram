@@ -260,7 +260,6 @@ export const chatSwitchingMethods = {
       this.destroyWarmChatInstance(chat);
       return false;
     }
-    this.saveChatPosition(chat);
     const scroller = chat.bubbles?.scrollable;
     if(scroller) {
       chat._warmScrollTop = scroller.scrollPosition;
@@ -269,12 +268,7 @@ export const chatSwitchingMethods = {
     chat.container?.classList.add('is-warm-parked');
     if(chat.animationGroup) {
       animationIntersector.toggleIntersectionGroup(chat.animationGroup, true);
-      const group = chat.animationGroup;
-      fastRaf(() => {
-        if(chat.container?.classList.contains('is-warm-parked')) {
-          animationIntersector.checkAnimations(true, group);
-        }
-      });
+      animationIntersector.checkAnimations(true, chat.animationGroup);
     }
     const existing = this.warmChats.peek(key);
     if(existing && existing !== chat) {
