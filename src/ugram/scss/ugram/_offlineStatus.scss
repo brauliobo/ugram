@@ -17,14 +17,7 @@
 }
 
 .ugram-offline-status-pill {
-  display: inline-flex;
-  align-items: center;
   gap: var(--ds-space-1-5);
-  max-width: 100%;
-  padding: var(--ds-space-0-5) var(--ds-space-2);
-  border: var(--ds-border-subtle-line);
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-chip);
   color: var(--ds-text-secondary);
   font-weight: var(--ds-weight-medium);
   white-space: nowrap;

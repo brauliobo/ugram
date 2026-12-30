@@ -280,11 +280,11 @@ function getProxyBadgeText(proxy) {
 
 function getProxyBadgeTone(proxy) {
   const probe = probeResults.value[proxy.id];
-  if(probe?.status === 'testing') return 'proxy-badge-pending';
-  if(probe?.status === 'ok') return 'proxy-badge-ok';
-  if(probe?.status === 'error') return 'proxy-badge-error';
-  if(enabled.value && activeId.value === proxy.id) return 'proxy-badge-active';
-  return 'proxy-badge-idle';
+  if(probe?.status === 'testing') return 'ds-badge--neutral';
+  if(probe?.status === 'ok') return 'ds-badge--success';
+  if(probe?.status === 'error') return 'ds-badge--danger';
+  if(enabled.value && activeId.value === proxy.id) return 'ds-badge--accent';
+  return 'ds-badge--neutral';
 }
 
 function handleTypeChange(value) {
@@ -399,7 +399,7 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
                     span.proxy-type-pill {{ proxy.type.toUpperCase() }}
                     span.proxy-endpoint {{ proxy.host }}:{{ proxy.port }}
                   .proxy-item-subline
-                    span.proxy-badge(
+                    span.ds-badge(
                       data-testid="proxy-status-badge"
                       :class="getProxyBadgeTone(proxy)"
                     ) {{ getProxyBadgeText(proxy) }}
@@ -625,37 +625,6 @@ div.proxy-settings-tab(data-testid="proxy-settings-tab")
   align-items: center;
   flex-wrap: wrap;
   gap: var(--ds-space-2);
-}
-
-.proxy-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--ds-space-0-5) var(--ds-space-2);
-  border-radius: var(--ds-radius-pill);
-  font-size: var(--ds-text-xs);
-  font-weight: var(--ds-weight-medium);
-  line-height: var(--ds-leading-tight);
-}
-
-.proxy-badge-ok {
-  background-color: var(--ds-surface-success-subtle);
-  color: var(--ds-accent-whatsapp);
-}
-
-.proxy-badge-error {
-  background-color: var(--ds-surface-danger-subtle);
-  color: var(--ds-danger);
-}
-
-.proxy-badge-active {
-  background-color: var(--ds-surface-accent-subtle);
-  color: var(--ds-accent-telegram);
-}
-
-.proxy-badge-pending,
-.proxy-badge-idle {
-  background-color: var(--ds-surface-chip);
-  color: var(--ds-text-secondary);
 }
 
 .proxy-auth-tag {

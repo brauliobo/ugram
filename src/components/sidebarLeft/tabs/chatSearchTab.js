@@ -185,7 +185,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
     for(const item of MEDIA_FILTERS) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = styles.pillBtn;
+      btn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
       btn.textContent = item.label;
       btn.addEventListener('click', () => {
         this.controller.state.setInputFilter(item.id);
@@ -207,7 +207,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
     for(const preset of DATE_PRESETS) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = styles.pillBtn;
+      btn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
       btn.textContent = preset.label;
       btn.addEventListener('click', () => {
         this.datePreset = preset.id;
@@ -227,7 +227,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
     }
     this.pickDateFilterBtn = document.createElement('button');
     this.pickDateFilterBtn.type = 'button';
-    this.pickDateFilterBtn.className = styles.pillBtn;
+    this.pickDateFilterBtn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
     this.pickDateFilterBtn.textContent = 'Pick day…';
     this.pickDateFilterBtn.addEventListener('click', () => {
       showDatePickerPopup({
@@ -277,7 +277,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
     for(const {id, langKey} of SEARCH_TYPES) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = styles.pillBtn;
+      btn.className = 'ds-pill ds-pill--subtle ds-pill--sm';
       btn.textContent = i18n(langKey).textContent;
       btn.addEventListener('click', () => {
         const next = this.controller.state.searchType === id ? undefined : id;
@@ -406,17 +406,17 @@ export default class AppChatSearchTab extends SliderSuperTab {
 
   createChip(labelNode, onRemove, leadingNode) {
     const chip = document.createElement('div');
-    chip.className = styles.chip;
+    chip.className = leadingNode ? 'ds-pill ds-pill--subtle ds-pill--sm ds-pill--removable' : 'ds-pill ds-pill--subtle ds-pill--sm ds-pill--removable';
     if(leadingNode) chip.append(leadingNode);
     const text = document.createElement('span');
-    text.className = styles.chipText;
+    text.className = 'ds-pill__label';
     if(typeof labelNode === 'string') {
       text.textContent = labelNode;
     } else {
       text.append(labelNode);
     }
     const clearBtn = ButtonIcon('close', {noRipple: true});
-    clearBtn.classList.add(styles.chipClear);
+    clearBtn.classList.add('ds-pill__remove');
     clearBtn.addEventListener('click', (event) => {
       cancelEvent(event);
       onRemove();
@@ -492,12 +492,12 @@ export default class AppChatSearchTab extends SliderSuperTab {
     const st = this.controller.state;
     const activeMedia = st.inputFilter?._ || 'inputMessagesFilterEmpty';
     for(const [id, btn] of this.mediaButtons) {
-      btn.classList.toggle(styles.isActive, activeMedia === id);
+      btn.classList.toggle('is-active', activeMedia === id);
     }
     for(const [id, btn] of this.dateButtons) {
-      btn.classList.toggle(styles.isActive, this.datePreset === id);
+      btn.classList.toggle('is-active', this.datePreset === id);
     }
-    this.pickDateFilterBtn.classList.toggle(styles.isActive, this.datePreset === 'custom');
+    this.pickDateFilterBtn.classList.toggle('is-active', this.datePreset === 'custom');
     this.pickDateFilterBtn.textContent = this.customDateLabel || 'Pick day…';
 
     const active = this.hasActiveFilters();
@@ -509,7 +509,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
   updateTypeButtons() {
     const active = this.controller.state.searchType;
     for(const [id, btn] of this.typeButtons) {
-      btn.classList.toggle(styles.isActive, active === id);
+      btn.classList.toggle('is-active', active === id);
     }
   }
 

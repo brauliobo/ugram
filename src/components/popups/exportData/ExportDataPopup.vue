@@ -10,6 +10,7 @@ import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 
 const props = defineProps({
   scope: {type: String, default: undefined},
@@ -133,46 +134,51 @@ onBeforeUnmount(() => {
     SectionHeader.export-data-section-header(title="Scope" variant="muted")
     .export-data-scope-summary(data-testid="export-data-scope-summary") {{ scopeSummary }}
     .export-data-segmented(v-if="hasSinglePeer")
-      button.export-data-chip(
+      TogglePill(
         v-if="hasTopic"
-        type="button"
-        data-testid="export-scope-topic"
-        :class="{'is-active': state.scope === 'topic'}"
+        variant="subtle"
+        test-id="export-scope-topic"
+        label="Topic"
+        :active="state.scope === 'topic'"
         :disabled="isRunning"
         @click="controller.setScope('topic')"
-      ) Topic
-      button.export-data-chip(
-        type="button"
-        data-testid="export-scope-chat"
-        :class="{'is-active': state.scope === 'chat'}"
+      )
+      TogglePill(
+        variant="subtle"
+        test-id="export-scope-chat"
+        label="Chat"
+        :active="state.scope === 'chat'"
         :disabled="isRunning"
         @click="controller.setScope('chat')"
-      ) Chat
-      button.export-data-chip(
-        type="button"
-        data-testid="export-scope-account"
-        :class="{'is-active': state.scope === 'account'}"
+      )
+      TogglePill(
+        variant="subtle"
+        test-id="export-scope-account"
+        label="Full Account"
+        :active="state.scope === 'account'"
         :disabled="isRunning"
         @click="controller.setScope('account')"
-      ) Full Account
+      )
 
   .export-data-section
     SectionHeader.export-data-section-header(title="Format" variant="muted")
     .export-data-segmented
-      button.export-data-chip(
-        type="button"
-        data-testid="export-format-json"
-        :class="{'is-active': state.format === 'json'}"
+      TogglePill(
+        variant="subtle"
+        test-id="export-format-json"
+        label="Machine-readable JSON"
+        :active="state.format === 'json'"
         :disabled="isRunning"
         @click="controller.setFormat('json')"
-      ) Machine-readable JSON
-      button.export-data-chip(
-        type="button"
-        data-testid="export-format-html"
-        :class="{'is-active': state.format === 'html'}"
+      )
+      TogglePill(
+        variant="subtle"
+        test-id="export-format-html"
+        label="Human-readable HTML"
+        :active="state.format === 'html'"
         :disabled="isRunning"
         @click="controller.setFormat('html')"
-      ) Human-readable HTML
+      )
 
   .export-data-section
     SectionHeader.export-data-section-header(title="Date Range" variant="muted")
@@ -221,15 +227,16 @@ onBeforeUnmount(() => {
     .export-data-size-limit(v-if="state.includeMediaFiles" data-testid="export-media-size-limit")
       .export-data-field-label Size limit per file
       .export-data-segmented
-        button.export-data-chip(
+        TogglePill(
           v-for="limitMb in MEDIA_MAX_SIZE_PRESETS_MB"
           :key="limitMb"
-          type="button"
-          :data-testid="'export-media-size-' + limitMb"
-          :class="{'is-active': state.mediaMaxSizeMb === limitMb}"
+          variant="subtle"
+          :test-id="'export-media-size-' + limitMb"
+          :label="limitMb + ' MB'"
+          :active="state.mediaMaxSizeMb === limitMb"
           :disabled="isRunning"
           @click="controller.setMediaMaxSizeMb(limitMb)"
-        ) {{ limitMb }} MB
+        )
     .export-data-checklist
       Checkbox.export-data-check(
         v-for="item in MEDIA_ITEMS"
@@ -301,27 +308,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ds-space-2);
-}
-
-.export-data-chip {
-  padding: var(--ds-space-1-5) var(--ds-space-3);
-  border: var(--ds-space-px) solid var(--ds-border-default);
-  border-radius: var(--ds-radius-pill);
-  background: transparent;
-  color: var(--ds-text-primary);
-  font-size: var(--ds-text-sm);
-  cursor: pointer;
-
-  &.is-active {
-    border-color: var(--ds-accent-telegram);
-    background: var(--ds-accent-telegram);
-    color: var(--ds-on-accent);
-  }
-
-  &:disabled {
-    opacity: var(--ds-opacity-disabled);
-    cursor: default;
-  }
 }
 
 .export-data-dates {

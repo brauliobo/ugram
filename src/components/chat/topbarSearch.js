@@ -169,30 +169,63 @@ export function createSearchController(props, inputSearch, results) {
     const requestOffset = isFirstPage ? 0 : offset;
     const middleware = requestMiddlewareHelper.get();
     const peerId = props.peerId;
-    const result = await rootScope.managers.appProfileManager.getParticipants({
-      id: peerId.toChatId(),
-      filter: {_: 'channelParticipantsSearch', q: state.query},
-      limit: 30,
-      offset: requestOffset,
-      forMessagesSearch: true
-    });
+    const q = state.query.trim();
+    let result;
+    try {
+      result = await rootScope.managers.appProfileManager.getParticipants({
+        id: peerId.toChatId(),
+        filter: q ? {_: 'channelParticipantsSearch', q} : {_: 'channelParticipantsRecent'},
+        limit: 30,
+        offset: requestOffset,
+        forMessagesSearch: true
+      });
+    } catch(_err) {
+      result = null;
+    }
     if(disposed || version !== requestVersion || !middleware()) {
       if(isFirstPage) requestMiddlewareHelper.destroy();
       return;
     }
-    const peerIds = result.participants.map(getParticipantPeerId);
-    const rendered = await Promise.all(peerIds.map(async(peerId) => {
-      const title = await wrapPeerTitle({peerId});
-      const peer = apiManagerProxy.getPeer(peerId);
+    let peerIds = (result?.participants || []).map(getParticipantPeerId).filter(Boolean);
+    if(!peerIds.length && isFirstPage) {
+      // Fallback for hidden-members groups or offline mode: derive recent senders from local DB
+      const localRes = await rootScope.managers.appMessagesManager.searchLocalMessages({
+        peerId,
+        threadId: props.threadId,
+        limit: 200
+      }).catch(() => null);
+      if(disposed || version !== requestVersion || !middleware()) {
+        requestMiddlewareHelper.destroy();
+        return;
+      }
+      const lowerQ = q.toLowerCase();
+      const seenPeers = new Set();
+      for(const msg of (localRes?.messages || [])) {
+        const senderId = msg.fromId;
+        if(!senderId || seenPeers.has(senderId)) continue;
+        const peer = apiManagerProxy.getPeer(senderId);
+        if(lowerQ && peer) {
+          const hay = [peer.first_name, peer.last_name, peer.title, ...getPeerActiveUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
+          if(!hay.includes(lowerQ)) continue;
+        }
+        seenPeers.add(senderId);
+        peerIds.push(senderId);
+        if(peerIds.length >= 30) break;
+      }
+    }
+    const rendered = await Promise.all(peerIds.map(async(senderPeerId) => {
+      const title = await wrapPeerTitle({peerId: senderPeerId});
+      const peer = apiManagerProxy.getPeer(senderPeerId);
       const username = getPeerActiveUsernames(peer)[0];
       const row = new Row({title: '', clickable: true});
-      row.title.append(document.createElement('b'), username ? document.createTextNode(` @${username}`) : '');
-      row.title.firstChild.textContent = title;
+      const bold = document.createElement('b');
+      bold.append(title);
+      row.title.append(bold, username ? document.createTextNode(` @${username}`) : '');
       row.container.classList.add('topbar-search-left-sender');
-      const avatar = avatarNew({peerId, size: 40, middleware});
+      const avatar = avatarNew({peerId: senderPeerId, size: 40, middleware});
       row.createMedia('40').append(avatar.node);
       await avatar.readyThumbPromise;
-      return {element: row.container, peerId};
+      return {element: row.container, peerId: senderPeerId};
     }));
     if(disposed || version !== requestVersion || !middleware()) {
       if(isFirstPage) requestMiddlewareHelper.destroy();
@@ -214,11 +247,11 @@ export function createSearchController(props, inputSearch, results) {
       results.append(...elements);
     }
     state.count = state.senders.length;
-    state.totalCount = result.count ?? state.count;
+    state.totalCount = result?.count ?? state.count;
     if(isFirstPage) {
       state.selectedIndex = -1;
     }
-    if(!rendered.length || offset >= state.totalCount) {
+    if(!result?.participants?.length || !rendered.length || offset >= state.totalCount) {
       state.loadMore = undefined;
     } else if(isFirstPage) {
       state.loadMore = () => loadParticipants(version, activeMiddlewareHelper, false);

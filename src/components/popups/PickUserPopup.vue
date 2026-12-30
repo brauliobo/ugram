@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
     )
       SectionHeader.popup-forward-recent-lists-label(variant="muted" :title="t('Ugram.Share.RecentLists')")
       .popup-forward-recent-lists-strip
-        .popup-forward-recent-list-chip(
+        .ds-pill.ds-pill--subtle.ds-pill--removable.popup-forward-recent-list-chip(
           v-for="list in snapshot.recentLists"
           :key="list.id"
           :class="{'is-selected': list.selected}"
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
                 :middleware="controller.middleware"
               )
             span.popup-forward-recent-list-count {{ list.count }}
-          button.popup-forward-recent-list-remove(
+          button.ds-pill__remove.popup-forward-recent-list-remove(
             type="button"
             :aria-label="t('Remove')"
             :data-testid="`forward-recent-list-remove-${list.id}`"
@@ -571,20 +571,10 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-recent-list-chip {
-    display: inline-flex;
     flex: 0 0 auto;
-    align-items: center;
+    gap: 0;
     max-width: var(--ds-size-240);
-    border: var(--ds-border-subtle-line);
-    border-radius: var(--ds-radius-pill);
-    background: var(--ds-surface-chip);
-    color: var(--primary-text-color);
-    transition: background var(--ds-duration-fast) var(--ds-ease-standard),
-      border-color var(--ds-duration-fast) var(--ds-ease-standard);
-
-    &:not(.is-selected):hover {
-      background: var(--ds-surface-chip-hover);
-    }
+    padding: 0;
 
     &.is-selected {
       border-color: var(--ds-border-accent-strong);
@@ -650,26 +640,11 @@ onBeforeUnmount(() => {
   }
 
   .popup-forward-recent-list-remove {
-    display: inline-grid;
-    flex: 0 0 auto;
     width: var(--ds-space-5-5);
     height: var(--ds-space-5-5);
     min-height: 0;
-    place-items: center;
     margin-inline-end: var(--ds-space-1);
-    border: 0;
-    border-radius: var(--ds-radius-round);
-    padding: 0;
-    background: transparent;
-    color: var(--secondary-text-color);
-    cursor: pointer;
     font-size: var(--ds-text-xs);
-
-    &:hover,
-    &:focus-visible {
-      background: var(--ds-surface-hover-strong);
-      color: var(--primary-text-color);
-    }
   }
 
   .popup-forward-recipients-scroll {

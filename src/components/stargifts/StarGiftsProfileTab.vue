@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, onUpdated, ref, shallowRef} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import createContextMenu from '@helpers/dom/createContextMenu';
@@ -127,32 +128,36 @@ Stack.stargifts-profile-tab(
   data-testid="stargifts-profile-tab"
 )
   .stargift-collection-tabs(v-if="snapshot.hasCollections" ref="collectionsRef" role="tablist")
-    button.stargift-collection-chip(
-      type="button"
-      :class="{active: snapshot.chosenCollection === -1}"
-      data-collection-id="-1"
+    TogglePill.stargift-collection-chip(
+      variant="subtle"
       role="tab"
-      :aria-selected="snapshot.chosenCollection === -1"
+      data-collection-id="-1"
+      :active="snapshot.chosenCollection === -1"
+      :class="{active: snapshot.chosenCollection === -1}"
+      :aria-selected="String(snapshot.chosenCollection === -1)"
+      :label="t('StarGiftCollectionsAll')"
       @click="setCollection(-1)"
-    ) {{ t('StarGiftCollectionsAll') }}
-    button.stargift-collection-chip(
+    )
+    TogglePill.stargift-collection-chip(
       v-for="collection in snapshot.collections"
       :key="collection.collection_id"
-      type="button"
-      :class="{active: snapshot.chosenCollection === collection.collection_id}"
-      :data-collection-id="collection.collection_id"
+      variant="subtle"
       role="tab"
-      :aria-selected="snapshot.chosenCollection === collection.collection_id"
+      :data-collection-id="collection.collection_id"
+      :active="snapshot.chosenCollection === collection.collection_id"
+      :class="{active: snapshot.chosenCollection === collection.collection_id}"
+      :aria-selected="String(snapshot.chosenCollection === collection.collection_id)"
       @click="setCollection(collection.collection_id)"
     )
       span.stargift-collection-icon(v-if="collection.icon" :data-collection-icon="collectionIcon(collection)" aria-hidden="true")
       span {{ collection.title }}
-    button.stargift-collection-chip.stargift-collection-add(
+    TogglePill.stargift-collection-chip.stargift-collection-add(
       v-if="snapshot.canManageGifts"
-      type="button"
+      variant="subtle"
       :aria-label="t('StarGiftCollectionsAdd')"
+      :label="'+ ' + t('StarGiftCollectionsAdd')"
       @click="props.onCreateCollection()"
-    ) + {{ t('StarGiftCollectionsAdd') }}
+    )
   .stargifts-profile-content
     .stargifts-profile-collection
       StateBlock.stargifts-profile-empty(v-if="snapshot.loading && !snapshot.items.length" kind="loading" :message="t('Loading')")
@@ -211,32 +216,6 @@ Stack.stargifts-profile-tab(
 
 .stargift-collection-tabs::-webkit-scrollbar {
   display: none;
-}
-
-.stargift-collection-chip {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-space-1);
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  padding: var(--ds-space-1) var(--ds-space-3);
-  color: var(--secondary-text-color);
-  background: transparent;
-  font: inherit;
-  font-size: var(--ds-text-md);
-  font-weight: var(--ds-weight-medium);
-  line-height: var(--ds-leading-normal);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.stargift-collection-chip.active {
-  color: var(--primary-text-color);
-  background: var(--surface-color);
-}
-
-.stargift-collection-chip:hover {
-  background: var(--light-filled-secondary-text-color);
 }
 
 .stargift-collection-icon {

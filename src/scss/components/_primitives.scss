@@ -74,9 +74,9 @@
 }
 
 .ds-pill--sm {
-  min-height: var(--ds-space-5-5);
-  gap: var(--ds-space-1);
-  padding: var(--ds-space-0-5) var(--ds-space-2);
+  min-height: var(--ds-space-6);
+  gap: var(--ds-space-1-5);
+  padding: var(--ds-space-0-5) var(--ds-space-2-5);
   font-size: var(--ds-text-xs);
 }
 
@@ -91,6 +91,8 @@
 }
 
 .ds-pill--removable {
+  gap: var(--ds-space-1-5);
+  padding-inline: var(--ds-space-2-5) var(--ds-space-1-5);
   cursor: default;
 }
 
@@ -143,11 +145,21 @@
 }
 
 .ds-pill__remove {
-  padding: var(--ds-space-0) var(--ds-space-0-5);
+  width: var(--ds-space-4-5);
+  height: var(--ds-space-4-5);
+  padding: var(--ds-space-0);
   border-radius: var(--ds-radius-pill);
   font-family: inherit;
+  font-size: var(--ds-text-sm);
   flex: 0 0 auto;
-  transition: color var(--ds-duration-fast) var(--ds-ease-standard);
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--ds-surface-danger-subtle);
+  }
 }
 
 .ds-chip {

@@ -227,8 +227,8 @@ class ConnectionStatusComponent {
   createPill(modifierClass, langKey, args) {
     const pill = document.createElement('span');
     pill.className = modifierClass
-      ? `ugram-offline-status-pill ${modifierClass}`
-      : 'ugram-offline-status-pill';
+      ? `ds-chip ugram-offline-status-pill ${modifierClass}`
+      : 'ds-chip ugram-offline-status-pill';
     const dot = document.createElement('span');
     dot.className = 'ugram-offline-status-dot';
     dot.setAttribute('aria-hidden', 'true');

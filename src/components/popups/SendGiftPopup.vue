@@ -210,7 +210,7 @@ PopupLayout.send-gift-popup(
           span.send-gift-premium-price {{ formatCurrencyPlain(option.price, option.currency) }}
           span.send-gift-premium-stars(v-if="option.priceStars")
             span {{ t('PremiumOr') }}
-            span.send-gift-star-pill
+            span.ds-chip.send-gift-star-pill
               Icon(name="star" size="xs")
               span {{ numberThousandSplitterForStars(option.priceStars) }}
     Section.send-gift-section(
@@ -260,7 +260,7 @@ PopupLayout.send-gift-popup(
         :fallback-icon="chosen.type === 'premium' ? 'gift_premium' : 'gift'"
       )
       strong.send-gift-preview-title {{ chosenTitle }}
-      span.send-gift-preview-price
+      span.ds-chip.send-gift-preview-price
         template(v-if="chosenIsStarsPayment")
           Icon(name="star" size="sm")
           span {{ numberThousandSplitterForStars(chosenTotalStars) }}
@@ -434,38 +434,13 @@ PopupLayout.send-gift-popup(
 }
 
 .send-gift-star-pill {
-  display: inline-flex;
-  align-items: center;
   gap: var(--ds-space-0-5);
   padding: var(--ds-space-0-5) var(--ds-space-1-5);
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-chip);
-  color: var(--primary-text-color);
   font-weight: var(--ds-weight-semibold);
 }
 
 .send-gift-tabs {
   padding: 0 var(--ds-space-4) var(--ds-space-3);
-}
-
-.send-gift-tab {
-  border: 0;
-  border-radius: var(--ds-radius-pill);
-  padding: var(--ds-space-1-5) var(--ds-space-3-5);
-  background: transparent;
-  color: var(--secondary-text-color);
-  font-size: var(--ds-text-md);
-  font-weight: var(--ds-weight-medium);
-  cursor: pointer;
-}
-
-.send-gift-tab:hover {
-  background: var(--ds-hover-surface, var(--light-secondary-text-color));
-}
-
-.send-gift-tab.is-active {
-  background: var(--surface-color);
-  color: var(--primary-text-color);
 }
 
 .send-gift-stars-grid {
@@ -497,13 +472,7 @@ PopupLayout.send-gift-popup(
 }
 
 .send-gift-preview-price {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ds-space-1);
   padding: var(--ds-space-1) var(--ds-space-3);
-  border-radius: var(--ds-radius-pill);
-  background: var(--ds-surface-chip);
-  color: var(--primary-text-color);
   font-size: var(--ds-text-md);
   font-weight: var(--ds-weight-semibold);
 }

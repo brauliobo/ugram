@@ -60,13 +60,13 @@ function apply(reject, event) {
       .community-request-title
         SessionPeerTitle(:peer-id="peerId")
         Stack.community-request-metadata(direction="row" gap="xs" align="center")
-          span.community-request-pill(
+          span.ds-chip.community-request-pill(
             v-if="membersCount !== undefined"
             :aria-label="i18n.t('Members', [membersCount])"
           )
             Icon.tgico-group_filled.community-request-pill-icon(name="group_filled" size="sm")
             span {{ formatNumber(membersCount, 1) }}
-          span.community-request-pill(
+          span.ds-chip.community-request-pill(
             v-if="!request.pFlags.visible"
             :aria-label="i18n.t('Community.Hidden')"
           )
@@ -152,15 +152,11 @@ function apply(reject, event) {
 }
 
 .community-request-pill {
-  display: inline-flex;
   min-width: var(--ds-space-6);
   height: var(--ds-space-6);
-  align-items: center;
   justify-content: center;
   gap: var(--ds-space-0-5);
   padding: 0 var(--ds-space-1-5);
-  border-radius: var(--ds-radius-lg);
-  background: var(--light-secondary-text-color);
   color: var(--secondary-text-color);
   font-size: var(--type-caption-size);
   line-height: var(--ds-leading-none);

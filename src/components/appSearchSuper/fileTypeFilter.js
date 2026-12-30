@@ -151,7 +151,7 @@ export function matchesFileTypeFilter(message, filterId) {
 export function createFilterPillElement({id, label, langKey, active}) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'search-super-filter-pill';
+  button.className = 'ds-pill ds-pill--subtle search-super-filter-pill';
   button.dataset.filterId = id;
   button.setAttribute('aria-pressed', active ? 'true' : 'false');
   if(active) {
