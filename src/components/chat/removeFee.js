@@ -76,9 +76,9 @@ export default function createChatRemoveFeePlate(topbar, chat) {
     if(chat.isMonoforum && chat.canManageDirectMessages && chat.monoforumThreadId) {
       const chatPeer = getPeer(peerId);
       const dialog = getMonoforumDialog(peerId, chat.monoforumThreadId);
-      const starsCharged = chatPeer?._ === 'channel' && +chatPeer.send_paid_messages_stars;
+      const starsCharged = backend.model.peer.isChannel(chatPeer) && !backend.model.peer.isForbidden(chatPeer) && +chatPeer.send_paid_messages_stars;
       const apply = () => {
-        if(!starsCharged || !dialog || dialog.pFlags?.nopaid_messages_exception) return hide;
+        if(!starsCharged || !dialog || backend.model.dialog.hasNoPaidMessagesException(dialog)) return hide;
         return () => show({peerId, starsCharged, monoforumThreadId: chat.monoforumThreadId});
       };
       return {cached: !!(chatPeer && dialog), result: Promise.resolve(apply())};

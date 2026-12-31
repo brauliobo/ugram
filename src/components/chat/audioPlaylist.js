@@ -1,6 +1,7 @@
 import {getIconContent} from '@components/icon';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import clamp from '@helpers/number/clamp';
+import backend from '@backend';
 
 export function getPlaylistItemKey(item) {
   return `${item.peerId}:${item.mid}`;
@@ -173,7 +174,7 @@ export function resolvePlaylistTracks({
     const details = media ? mediaDetails.get(media) : undefined;
     const message = details?.message || getMessageByPeer?.(item.peerId, item.mid);
     const doc = details?.doc || (message ? getMediaFromMessage(message, true) : undefined);
-    const audioAttr = doc?.attributes?.find?.((attr) => attr._ === 'documentAttributeAudio');
+    const audioAttr = backend.model.media.audioAttribute(doc);
     const isVoice = doc?.type === 'voice' || doc?.type === 'round';
     const active = activeMessage !== undefined && item.peerId === activeMessage.peerId && item.mid === activeMessage.mid;
     return {

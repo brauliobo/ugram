@@ -1,10 +1,10 @@
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import backend from '@backend';
 function getMessageId(message) {
-    return message._ === 'channelAdminLogEvent' ? +message.id : message.mid;
+    return backend.model.participant.isAdminLogEvent(message) ? +message.id : message.mid;
 }
 export default function compareBubbleTimelineMessages(message1, message2) {
-    const isEphemeral1 = isEphemeralMessage(message1);
-    const isEphemeral2 = isEphemeralMessage(message2);
+    const isEphemeral1 = backend.model.message.isEphemeral(message1);
+    const isEphemeral2 = backend.model.message.isEphemeral(message2);
     if (!isEphemeral1 && !isEphemeral2) {
         return getMessageId(message1) - getMessageId(message2);
     }

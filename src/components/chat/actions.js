@@ -111,7 +111,7 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
 
   const set = (peerId, settings) => {
     const peerSettingsCallback = peerSettingsConsumer?.set(peerId, settings);
-    const supportedActions = settings?.pFlags ? actions.filter((action) => settings.pFlags[action.key]) : [];
+    const supportedActions = settings ? actions.filter((action) => backend.model.peer.hasSettingFlag(settings, action.key)) : [];
     if(!supportedActions.length) {
       return () => {
         unsetOwn(peerId);

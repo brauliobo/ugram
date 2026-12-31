@@ -15,6 +15,7 @@ import Icon from '@components/icon';
 import classNames from '@helpers/string/classNames';
 import {setPeerColorToElement} from '@components/peerColors';
 import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 export function DelimiterWithText({langKey}) {
   const element = document.createElement('span');
@@ -48,12 +49,12 @@ export async function onGiveawayClick(message) {
   const description = document.createDocumentFragment();
   const duration = formatMonthsDuration(giveaway.months, true);
   const giveawayPeerId = message.fwdFromId || message.peerId;
-  const isMediaResults = giveaway._ === 'messageMediaGiveawayResults';
-  const isResults = giveawayInfo._ === 'payments.giveawayInfoResults';
-  const isRefunded = isResults && giveawayInfo.pFlags.refunded;
-  const isWinner = !isRefunded && isResults && giveawayInfo.pFlags.winner;
-  const isParticipating = !isResults && giveawayInfo.pFlags.participating;
-  const onlyNewSubscribers = giveaway.pFlags.only_new_subscribers;
+  const isMediaResults = backend.model.media.kind(giveaway) === MediaKind.GIVEAWAY_RESULTS;
+  const isResults = backend.model.gift.isGiveawayInfoResults(giveawayInfo);
+  const isRefunded = isResults && backend.model.media.isGiveawayRefunded(giveawayInfo);
+  const isWinner = !isRefunded && isResults && backend.model.media.isGiveawayWinner(giveawayInfo);
+  const isParticipating = !isResults && backend.model.media.isGiveawayParticipating(giveawayInfo);
+  const onlyNewSubscribers = backend.model.media.isGiveawayOnlyNewSubscribers(giveaway);
   const quantity = isMediaResults ? giveaway.winners_count + giveaway.unclaimed_count : giveaway.quantity;
   const additionalPeersLength = isMediaResults ? giveaway.additional_peers_count || 0 : giveaway.channels.length - 1;
   const formatDate = (timestamp) => formatFullSentTime(timestamp, undefined, true);
@@ -177,7 +178,7 @@ function createRow(titleContent, bodyContent) {
 }
 
 export function createGiveaway({giveaway, loadPromises, middleware}) {
-  const isResults = giveaway._ === 'messageMediaGiveawayResults';
+  const isResults = backend.model.media.kind(giveaway) === MediaKind.GIVEAWAY_RESULTS;
   const quantity = isResults ? giveaway.stars ?? giveaway.winners_count : giveaway.stars ?? giveaway.quantity;
   const element = document.createElement('div');
   const sticker = document.createElement('div');
@@ -238,7 +239,7 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
     channels.className = 'bubble-giveaway-channels';
     channels.append(...giveaway.channels.map((chatId) => createEntity(chatId.toPeerId(true), middleware)));
     middle.append(
-      i18n(giveaway.pFlags.only_new_subscribers ? 'BoostingGiveawayMsgNewSubsPlural' : 'BoostingGiveawayMsgAllSubsPlural', [giveaway.channels.length]),
+      i18n(backend.model.media.isGiveawayOnlyNewSubscribers(giveaway) ? 'BoostingGiveawayMsgNewSubsPlural' : 'BoostingGiveawayMsgAllSubsPlural', [giveaway.channels.length]),
       channels
     );
     if(giveaway.countries_iso2?.length) {

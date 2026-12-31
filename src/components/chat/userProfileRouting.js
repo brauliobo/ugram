@@ -1,6 +1,7 @@
 import {NULL_PEER_ID} from '@appManagers/constants';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import {ScreenSize} from '@helpers/mediaSizes';
+import backend from '@backend';
 
 export const ConversationUserProfilePresentation = Object.freeze({
   modal: 'modal',
@@ -52,7 +53,7 @@ export async function openPeerProfileByUsername({
     if(!peer?.id) {
       return;
     }
-    const peerId = peer.id.toPeerId(peer._ !== 'user');
+    const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
     openProfile(peerId);
     return peerId;
   } catch(err) {

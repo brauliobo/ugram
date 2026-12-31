@@ -1,5 +1,7 @@
 import { UNSAFE_ANCHOR_LINK_TYPES } from '@helpers/addAnchorListener';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
+import backend from '@backend';
+import {WebPageKind} from '@backend/model';
 /**
  * Reproduces the click behaviour the bubble web-page renderer attaches to a
  * preview box (see `bubbles.ts` → `messageMediaWebPage`): derive the internal
@@ -20,7 +22,7 @@ import wrapUrl from '@lib/richTextProcessor/wrapUrl';
  * type / has no registered internal handler.
  */
 export default function getWebPageActionOnClick(webPage, allowedTypes) {
-    if (webPage._ !== 'webPage' || !allowedTypes.includes(webPage.type)) {
+    if (backend.model.media.webPageKind(webPage) !== WebPageKind.LOADED || !allowedTypes.includes(webPage.type)) {
         return;
     }
     const wrapped = wrapUrl(webPage.url);

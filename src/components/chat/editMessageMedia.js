@@ -13,13 +13,14 @@ import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import deferredPromise from '@helpers/cancellablePromise';
 import {getFileNameByLocation} from '@helpers/fileName';
 import onMediaLoad from '@helpers/onMediaLoad';
-import getDocumentDownloadOptions from '@appManagers/utils/docs/getDocumentDownloadOptions';
-import getPhotoDownloadOptions from '@appManagers/utils/photos/getPhotoDownloadOptions';
+import backend from '@backend';
+import {MediaKind} from '@backend/model';
 
 export function getOpenMediaPayload(media) {
   if(!media) return;
-  if(media._ === 'messageMediaPhoto' && media.photo?._ === 'photo') return getOpenMediaPhotoPayload(media.photo);
-  if(media._ === 'messageMediaDocument' && media.document?._ === 'document') return getOpenMediaVideoPayload(media.document);
+  const mediaKind = backend.model.media.kind(media);
+  if(mediaKind === MediaKind.PHOTO && backend.model.media.isPhoto(media.photo)) return getOpenMediaPhotoPayload(media.photo);
+  if(mediaKind === MediaKind.DOCUMENT && backend.model.media.isDocument(media.document)) return getOpenMediaVideoPayload(media.document);
 }
 
 export function canEditMediaWithEditor(media) {
@@ -40,7 +41,7 @@ export function canEditMessageMediaWithEditor(message) {
 
 /** How every entry point into that flow labels itself. */
 export function getEditMediaLangKey(message) {
-  return message?.media?._ === 'messageMediaPhoto' ? 'EditThisPhoto' : 'EditThisVideo';
+  return backend.model.media.kind(message?.media) === MediaKind.PHOTO ? 'EditThisPhoto' : 'EditThisVideo';
 }
 
 function getOpenMediaPhotoPayload(photo) {
@@ -51,7 +52,7 @@ function getOpenMediaPhotoPayload(photo) {
   if(!fullPhotoSize?.w || !fullPhotoSize?.h) return;
 
   return {
-    fileName: tryGetFileName(() => getFileNameByLocation(getPhotoDownloadOptions(photo, fullPhotoSize).location)),
+    fileName: tryGetFileName(() => getFileNameByLocation(backend.model.media.photoDownloadOptions(photo, fullPhotoSize).location)),
     mediaType: 'image',
     createCanvasSource: createImageSource,
     downloadOptions: {
@@ -65,7 +66,7 @@ function getOpenMediaVideoPayload(document) {
   if(!document.size || document.size > MAX_EDITABLE_VIDEO_SIZE) return;
 
   return {
-    fileName: tryGetFileName(() => document.file_name || getFileNameByLocation(getDocumentDownloadOptions(document).location)),
+    fileName: tryGetFileName(() => document.file_name || getFileNameByLocation(backend.model.media.documentDownloadOptions(document).location)),
     mediaType: 'video',
     createCanvasSource: createVideoSource,
     downloadOptions: {

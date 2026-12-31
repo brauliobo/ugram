@@ -4,9 +4,9 @@ import clamp from '@helpers/number/clamp';
 import safePlay from '@helpers/dom/safePlay';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import toHHMMSS from '@helpers/string/toHHMMSS';
-import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import { i18n } from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
+import backend from '@backend';
 import {
     getAdjacentPlaybackSpeed,
     normalizePlaybackSpeed,
@@ -50,7 +50,7 @@ function serializeContent(content) {
     return container.innerHTML;
 }
 function getDocumentAudioAttribute(doc) {
-    return doc.attributes.find((attribute) => attribute._ === 'documentAttributeAudio');
+    return backend.model.media.audioAttribute(doc);
 }
 function getDuration(media, doc) {
     return Number.isFinite(media.duration) && media.duration > 0 ? media.duration : doc.duration || 0;
@@ -174,7 +174,7 @@ export function createChatAudioModel(options) {
         if (!isMusic) {
             const title = new PeerTitle({
                 peerId: message.fromId,
-                fromName: getFwdFromName(message.fwd_from)
+                fromName: backend.model.message.fwdFromName(message.fwd_from)
             });
             titleHtml = title.element.outerHTML;
             void title.update().then(() => {

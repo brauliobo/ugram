@@ -1,5 +1,5 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import backend from '@backend';
 
 export function createValueController(initialValue) {
   const source = createObservableSnapshot(initialValue);
@@ -21,7 +21,7 @@ export function createBooleanController(initialValue = false) {
 }
 
 export function computeMessageForwardability({message, getFullPeer, getPeer}) {
-  if(message?._ !== 'message' || message.pFlags.noforwards || isEphemeralMessage(message)) {
+  if(!backend.model.message.isRegular(message) || backend.model.message.isNoForwards(message) || backend.model.message.isEphemeral(message)) {
     return false;
   }
   if(message.media?.ttl_seconds) {
@@ -29,9 +29,9 @@ export function computeMessageForwardability({message, getFullPeer, getPeer}) {
   }
   if(message.peerId.isUser()) {
     const fullPeer = getFullPeer();
-    return !fullPeer?.pFlags?.noforwards_my_enabled && !fullPeer?.pFlags?.noforwards_peer_enabled;
+    return !backend.model.peer.hasNoForwards(fullPeer);
   }
-  return !getPeer(message.peerId)?.pFlags.noforwards;
+  return !backend.model.peer.hasNoForwards(getPeer(message.peerId));
 }
 
 export function bindMessageForwardability(options) {

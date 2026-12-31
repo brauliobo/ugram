@@ -42,8 +42,8 @@ export function createChatAutomationPlateController(options) {
         update({
           peerId,
           botId,
-          paused: !!settings.pFlags?.business_bot_paused,
-          canReply: !!settings.pFlags?.business_bot_can_reply,
+          paused: backend.model.peer.isBusinessBotPaused(settings),
+          canReply: backend.model.peer.isBusinessBotCanReply(settings),
           manageUrl: settings.business_bot_manage_url,
           hidden: false,
           busy: false

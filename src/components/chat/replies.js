@@ -4,7 +4,6 @@ import I18n from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
 import StackedAvatars from '@components/stackedAvatars';
 import formatNumber from '@helpers/number/formatNumber';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
 import backend from '@backend';
@@ -47,7 +46,7 @@ export default class RepliesElement extends HTMLElement {
                     this.stackedAvatars.container.classList.add('replies-footer-avatars');
                 }
                 leftPart = this.stackedAvatars.container;
-                this.stackedAvatars.render(replies.recent_repliers.map((peer) => getPeerId(peer)), this.loadPromises);
+                this.stackedAvatars.render(replies.recent_repliers.map((peer) => backend.model.peer.peerId(peer)), this.loadPromises);
             }
             else {
                 if (leftPart && !leftPart.classList.contains(_tgico('comments'))) {
@@ -112,7 +111,7 @@ export default class RepliesElement extends HTMLElement {
                 textEl.textContent = label;
             }
         }
-        if (replies && !this.updated && !this.message.pFlags.is_outgoing) {
+        if (replies && !this.updated && !backend.model.message.isOutgoing(this.message)) {
             backend.messages.subscribeRepliesThread(this.message.peerId, this.message.mid);
             backend.messages.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
             this.updated = true;

@@ -1,6 +1,6 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {placeMessageAttachment} from '@components/chat/messageAttachmentLayout';
 import {setAttachmentLayoutWidth, setStoryAttachmentSize} from '@helpers/setAttachmentSize';
+import backend from '@backend';
 
 export default async function renderMessageMediaStoryBranch({
   messageMedia,
@@ -16,7 +16,7 @@ export default async function renderMessageMediaStoryBranch({
   renderPreview
 }) {
   const storyId = messageMedia.id;
-  const storyPeerId = getPeerId(messageMedia.peer);
+  const storyPeerId = backend.model.peer.peerId(messageMedia.peer);
   const replyContainer = await getStoryReplyIfExpired(storyPeerId, storyId, false, true);
 
   if(replyContainer) {

@@ -1,4 +1,3 @@
-import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
 import { mountVueRegion, VueRegionMode } from '@/vue';
 import ReplyPreview from '@/vue/chat/ReplyPreview.vue';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
@@ -12,8 +11,9 @@ import replaceContent from '@helpers/dom/replaceContent';
 import limitSymbols from '@helpers/string/limitSymbols';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
-import { isMessageSensitive } from '@appManagers/utils/messages/isMessageRestricted';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
+import backend from '@backend';
+import {MediaKind, ReplyHeaderKind} from '@backend/model';
 const MEDIA_SIZE = 32;
 /**
  * Render a small thumbnail of the media attached to a message (or story item)
@@ -29,8 +29,8 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
     loadPromises !== null && loadPromises !== void 0 ? loadPromises : (loadPromises = []);
     let messageMedia = (storyItem === null || storyItem === void 0 ? void 0 : storyItem.media) ||
         (message === null || message === void 0 ? void 0 : message.media) ||
-        ((replyHeader === null || replyHeader === void 0 ? void 0 : replyHeader._) === 'messageReplyHeader' && replyHeader.reply_media);
-    if ((messageMedia === null || messageMedia === void 0 ? void 0 : messageMedia._) === 'messageMediaStory') {
+        (backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE && replyHeader.reply_media);
+    if (backend.model.media.kind(messageMedia) === MediaKind.STORY) {
         storyItem = messageMedia.story;
         messageMedia = storyItem === null || storyItem === void 0 ? void 0 : storyItem.media;
     }
@@ -41,7 +41,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
     messageMedia = messageMedia.webpage || messageMedia;
     const photo = messageMedia.photo;
     const document = messageMedia.document;
-    const spoiler = (_b = messageMedia === null || messageMedia === void 0 ? void 0 : messageMedia.pFlags) === null || _b === void 0 ? void 0 : _b.spoiler;
+    const spoiler = backend.model.media.isSpoiler(messageMedia);
     if (!photo && !(document && ((_c = document.thumbs) === null || _c === void 0 ? void 0 : _c.length))) {
         return { setMedia, isRound };
     }
@@ -84,7 +84,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
                 container: mediaEl,
                 boxWidth: size,
                 boxHeight: size,
-                size: choosePhotoSize(m, size, size),
+                size: backend.model.media.choosePhotoSize(m, size, size),
                 middleware,
                 lazyLoadQueue,
                 noBlur: true,
@@ -131,15 +131,15 @@ export async function wrapReplyDivAndCaption(options) {
             titleEl.replaceChildren(icon, i18n('ExpiredStory'));
         }
     };
-    const isMessageReply = (replyHeader === null || replyHeader === void 0 ? void 0 : replyHeader._) === 'messageReplyHeader';
+    const isMessageReply = backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE;
     if (isMessageReply && replyHeader.quote_text) {
         quote !== null && quote !== void 0 ? quote : (quote = {
             text: replyHeader.quote_text,
             entities: replyHeader.quote_entities
         });
     }
-    if (isMessageReply && replyHeader.poll_option && (message === null || message === void 0 ? void 0 : message._) === 'message' && ((_a = message.media) === null || _a === void 0 ? void 0 : _a._) === 'messageMediaPoll') {
-        const pollOption = message.media.poll.answers.find(answer => answer._ === 'pollAnswer' && compareUint8Arrays(replyHeader.poll_option, answer.option));
+    if (isMessageReply && replyHeader.poll_option && backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.POLL) {
+        const pollOption = message.media.poll.answers.find(answer => backend.model.poll.isPollAnswer(answer) && compareUint8Arrays(replyHeader.poll_option, answer.option));
         if (pollOption) {
             quoteIcon = Icon('checkround_filled', 'inline-icon', 'inline-icon-left');
             quote !== null && quote !== void 0 ? quote : (quote = {
@@ -231,7 +231,7 @@ export default class ReplyContainer {
         this.fill = async(options) => {
             const middleware = options.middleware;
             const isMediaSet = await wrapReplyDivAndCaption(Object.assign(Object.assign({}, options), {
-                isSensitive: options.isChatSensitive || (options.message && isMessageSensitive(options.message)),
+                isSensitive: options.isChatSensitive || (options.message && backend.model.message.isSensitive(options.message)),
                 titleEl: this.title,
                 subtitleEl: this.subtitle,
                 mediaEl: this.mediaEl

@@ -1,11 +1,12 @@
 import { VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { wrapSlowModeLeftDuration } from '@components/wrappers/wrapDuration';
 import { formatFullSentTimeRaw, formatTime } from '@helpers/date';
 import eachSecond from '@helpers/eachSecond';
+import backend from '@backend';
+import {MediaKind} from '@backend/model';
 export function isMessageForVerificationBot(message) {
-    const isCorrectPeer = message.fromId === VERIFICATION_CODES_BOT_ID || getPeerId(message.peer_id) === VERIFICATION_CODES_BOT_ID;
-    return isCorrectPeer && message._ === 'message';
+    const isCorrectPeer = message.fromId === VERIFICATION_CODES_BOT_ID || backend.model.peer.peerId(message.peer_id) === VERIFICATION_CODES_BOT_ID;
+    return isCorrectPeer && backend.model.message.isRegular(message);
 }
 export function isVerificationBot(peerId) {
     return peerId === VERIFICATION_CODES_BOT_ID;
@@ -13,18 +14,18 @@ export function isVerificationBot(peerId) {
 // * a guest-chat message (a guest bot's reply routed into this chat) carries guestchat_via_from —
 // * the visitor (the user who invoked the bot); message.fromId stays the bot itself
 export function isGuestChatMessage(message) {
-    return message._ === 'message' && !!message.guestchat_via_from;
+    return backend.model.message.isRegular(message) && !!message.guestchat_via_from;
 }
 export function getGuestChatViaFromId(message) {
-    return message._ === 'message' && message.guestchat_via_from ? getPeerId(message.guestchat_via_from) : undefined;
+    return backend.model.message.isRegular(message) && message.guestchat_via_from ? backend.model.peer.peerId(message.guestchat_via_from) : undefined;
 }
 export function getMid(message) {
-    if (message._ === 'channelAdminLogEvent')
+    if (backend.model.participant.isAdminLogEvent(message))
         return +message.id;
     return message.mid;
 }
 export function isMessage(message) {
-    return message._ === 'message' || message._ === 'messageService';
+    return backend.model.message.isRegular(message) || backend.model.message.isService(message);
 }
 export function makeTime(date, includeDate) {
     return includeDate ? formatFullSentTimeRaw(date.getTime() / 1000 | 0, { combined: true }).dateEl : formatTime(date);
@@ -70,11 +71,11 @@ export const canUploadAsWhenEditing = ({ asWhat, message }) => {
     return currentMediaType === asWhat;
 };
 export const getMediaTypeForMessage = (message) => {
-    var _a;
     if (!message || !message.media)
         return null;
-    if (message.media._ === 'messageMediaDocument') {
-        if (((_a = message.media.document) === null || _a === void 0 ? void 0 : _a._) !== 'document')
+    const mediaKind = backend.model.media.kind(message.media);
+    if (mediaKind === MediaKind.DOCUMENT) {
+        if (!backend.model.media.isDocument(message.media.document))
             return null;
         if (documentAsMediaTypes.includes(message.media.document.type))
             return 'media';
@@ -82,7 +83,7 @@ export const getMediaTypeForMessage = (message) => {
             return null;
         return 'document';
     }
-    if (message.media._ === 'messageMediaPhoto') {
+    if (mediaKind === MediaKind.PHOTO) {
         return 'media';
     }
     return null;

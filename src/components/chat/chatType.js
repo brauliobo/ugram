@@ -1,4 +1,5 @@
-import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import backend from '@backend';
+import {RichBlockKind, RichListItemKind} from '@backend/model';
 
 export var ChatType;
 (function(ChatType) {
@@ -23,20 +24,22 @@ function hasCheckboxBlocks(blocks) {
       return false;
     }
 
-    if(block._ === 'pageBlockList' || block._ === 'pageBlockOrderedList') {
+    const blockKind = backend.model.richDocument.blockKind(block);
+    if(blockKind === RichBlockKind.LIST || blockKind === RichBlockKind.ORDERED_LIST) {
       return (block.items || []).some((item) => {
-        return !!item?.pFlags?.checkbox || (
-          (item?._ === 'pageListItemBlocks' || item?._ === 'pageListOrderedItemBlocks') &&
+        const itemKind = backend.model.richDocument.listItemKind(item);
+        return backend.model.richDocument.isListItemCheckbox(item) || (
+          (itemKind === RichListItemKind.BLOCKS || itemKind === RichListItemKind.ORDERED_BLOCKS) &&
           hasCheckboxBlocks(item.blocks)
         );
       });
     }
 
-    if(block._ === 'pageBlockDetails' || block._ === 'pageBlockBlockquoteBlocks') {
+    if(blockKind === RichBlockKind.DETAILS || blockKind === RichBlockKind.BLOCKQUOTE_BLOCKS) {
       return hasCheckboxBlocks(block.blocks);
     }
 
-    if(block._ === 'pageBlockCover') {
+    if(blockKind === RichBlockKind.COVER) {
       return hasCheckboxBlocks([block.cover]);
     }
 
@@ -49,9 +52,9 @@ export function isNonHistoryChatType(type) {
 }
 
 export function getNonHistoryStore(type, message) {
-  if(type === ChatType.Scheduled || message?.pFlags?.is_scheduled) return ChatType.Scheduled;
+  if(type === ChatType.Scheduled || backend.model.message.isScheduled(message)) return ChatType.Scheduled;
   if(isNonHistoryChatType(type)) return type;
-  if(message && isEphemeralMessage(message)) return 'ephemeral';
+  if(message && backend.model.message.isEphemeral(message)) return 'ephemeral';
 }
 
 export function isHistoryMessage(type, message) {
@@ -72,5 +75,5 @@ export function translatesOwnMessage(type, message) {
 
 /** Whether a message a chat of this type quotes, pins or acts on is shown translated, as its bubble is */
 export function translatesMessage(type, message) {
-  return !message?.pFlags?.out || translatesOwnMessage(type, message);
+  return !backend.model.message.isOut(message) || translatesOwnMessage(type, message);
 }

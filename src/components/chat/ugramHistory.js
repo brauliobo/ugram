@@ -27,7 +27,10 @@ export {
 let activeHistoryTooltip = null;
 let activeHistoryTooltipOwner = null;
 let activeHistoryTooltipInterval = null;
-const managerSummaryCaches = new WeakMap();
+const historySummaryState = {
+    cache: new Map(),
+    inFlight: new Map()
+};
 const peerInvalidationVersions = new Map();
 let globalInvalidationVersion = 0;
 let summaryInvalidationListenersInited = false;
@@ -69,21 +72,9 @@ function ensureSummaryInvalidationListeners() {
     });
 }
 
-function getManagerSummaryState(appUgramManager) {
-    let state = managerSummaryCaches.get(appUgramManager);
-    if(!state) {
-        state = {
-            cache: new Map(),
-            inFlight: new Map()
-        };
-        managerSummaryCaches.set(appUgramManager, state);
-    }
-    return state;
-}
-
-function getPeerHistorySummaryMapCached(appUgramManager, peerId) {
+function getPeerHistorySummaryMapCached(peerId) {
     ensureSummaryInvalidationListeners();
-    const state = getManagerSummaryState(appUgramManager);
+    const state = historySummaryState;
     const peerKey = String(peerId);
     const currentGlobalVersion = globalInvalidationVersion;
     const currentPeerVersion = peerInvalidationVersions.get(peerKey) || 0;
@@ -103,7 +94,7 @@ function getPeerHistorySummaryMapCached(appUgramManager, peerId) {
     ) {
         return pending.promise;
     }
-    const promise = Promise.resolve(appUgramManager.getPeerHistorySummaryMap(peerId)).then((map) => {
+    const promise = Promise.resolve(backend.history.getPeerHistorySummaryMap(peerId)).then((map) => {
         const normalized = map || {};
         if(
             globalInvalidationVersion === currentGlobalVersion &&
@@ -164,10 +155,10 @@ function formatHistoryDetailsSummary(records, isDeleted) {
     return matching.slice(-5).reverse().map((record) => {
         const when = record.createdAt ? formatSystemDateAndTime(record.createdAt) : '';
         if(isDeleted) {
-            return {when, text: getMessageText(record.payload?.message || {_: 'messageEmpty'})};
+            return {when, text: getMessageText(record.payload?.message)};
         }
-        const before = getMessageText(record.payload?.before || {_: 'messageEmpty'});
-        const after = getMessageText(record.payload?.after || {_: 'messageEmpty'});
+        const before = getMessageText(record.payload?.before);
+        const after = getMessageText(record.payload?.after);
         return {when, text: `${before} → ${after}`};
     });
 }
@@ -423,7 +414,7 @@ function resolveExistingEditCount(bubble, message) {
     if(edits > 0) {
         return edits;
     }
-    const hasMessageEditDate = Boolean(message?.edit_date && !message?.pFlags?.edit_hide);
+    const hasMessageEditDate = Boolean(message?.edit_date && !backend.model.message.isEditHide(message));
     const hasNativeEditedUi = Boolean(
         bubble?.classList?.contains('is-edited') ||
         bubble?.classList?.contains('has-ugram-edit') ||
@@ -627,16 +618,12 @@ export function decorateUgramHistoryBadge(options) {
     if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
         return;
     }
-    const appUgramManager = backend.history;
-    if(!appUgramManager) {
-        return;
-    }
     const applyIfRelevant = (summary) => {
         if(!middleware() || !(summary?.edits || summary?.deletions)) {
             return;
         }
         const normalized = normalizeHistorySummary(summary);
-        if(normalized.deletions && !normalized.edits && message?.edit_date && !message?.pFlags?.edit_hide) {
+        if(normalized.deletions && !normalized.edits && message?.edit_date && !backend.model.message.isEditHide(message)) {
             normalized.edits = 1;
         }
         applyUgramHistoryBadge(bubble, timeSpan, normalized, {message});
@@ -647,37 +634,31 @@ export function decorateUgramHistoryBadge(options) {
         applyIfRelevant(bubble._ugramHistorySummary);
     } else if(
         message?.edit_date &&
-        !message?.pFlags?.edit_hide &&
+        !backend.model.message.isEditHide(message) &&
         (!historySettings || historySettings.keepEditHistory !== false)
     ) {
         applyIfRelevant({edits: 1, deletions: 0});
     }
-    if(typeof appUgramManager.getPeerHistorySummaryMap === 'function') {
-        const result = getPeerHistorySummaryMapCached(appUgramManager, message.peerId);
-        const midKey = String(message.mid);
-        if(result && typeof result.then === 'function') {
-            result.then((summaryMap) => {
-                applyIfRelevant(summaryMap?.[midKey]);
-            }).catch(() => {});
-        } else {
-            applyIfRelevant(result?.[midKey]);
-        }
-        return;
+    const result = getPeerHistorySummaryMapCached(message.peerId);
+    const midKey = String(message.mid);
+    if(result && typeof result.then === 'function') {
+        result.then((summaryMap) => {
+            applyIfRelevant(summaryMap?.[midKey]);
+        }).catch(() => {});
+    } else {
+        applyIfRelevant(result?.[midKey]);
     }
-    appUgramManager.getMessageHistorySummary(message.peerId, message.mid).then((summary) => {
-        applyIfRelevant(summary);
-    }).catch(() => {});
 }
 export function decorateUgramShadowHide(bubble, message) {
     var _a;
-    const text = message._ === 'message' ? message.message : '';
+    const text = backend.model.message.isRegular(message) ? message.message : '';
     bubble.classList.toggle('is-ugram-shadow-hidden', !!((_a = appSettings.ugram) === null || _a === void 0 ? void 0 : _a.filters.enabled) && matchesShadowHide(appSettings.ugram.filters.rules, text));
 }
 function getMessageText(message) {
-    if(!message || message._ === 'messageEmpty') {
+    if(!message || backend.model.message.isEmpty(message)) {
         return 'Empty message';
     }
-    if(message._ === 'message') {
+    if(backend.model.message.isRegular(message)) {
         return message.message || getMediaPreviewLabel(message.media, {
             emptyLabel: 'Empty message',
             documentFallbackLabel: 'Document',

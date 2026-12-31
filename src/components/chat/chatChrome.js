@@ -1,10 +1,10 @@
-import isMuted from '@appManagers/utils/notify/isMuted';
 import {canManageDirectMessagesFromPeer, canSendFromPeer, isPremiumRequiredFromPeer, readNoForwards, readPeerFlags, readStarsAmount} from '@stores/peerFlags';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getDialog, getDialogAccessor} from '@stores/dialogs';
 import {getPeer, getPeerAccessor} from '@stores/peers';
 import {getCachedGlobalPrivacy, getCachedPeerSettings, getCachedScheduledMessages, getGlobalPrivacyAccessor, getPeerSettingsAccessor, getScheduledMessagesAccessor} from '@stores/chatQueries';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function readAppConfig(getAppConfig) {
   const appConfig = getAppConfig();
@@ -41,10 +41,10 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
     fullPeer,
     globalPrivacy: getPrivacy(),
     isPremiumRequired: isPremiumRequiredFromPeer(peer, fullPeer, rootScope.premium),
-    isUserBlocked: !!(fullPeer?.pFlags?.blocked),
+    isUserBlocked: backend.model.peer.isBlocked(fullPeer),
     noForwards: readNoForwards(peer, fullPeer),
     peer,
-    peerMuted: isMuted(dialog?.notify_settings),
+    peerMuted: backend.model.notification.isMuted(dialog?.notify_settings),
     peerSettings,
     scheduledMids: getScheduled(peerId),
     starsAmount: readStarsAmount(peer, fullPeer)

@@ -8,8 +8,6 @@ import {getMessageSelectionGroup} from '@components/chat/isSameMessageSelectionG
 import {canSelectMessageBubble} from '@components/chat/selectionPolicy';
 import AppSelection from '@components/chat/selection/appSelection';
 import SearchSelection from '@components/chat/selection/searchSelection';
-import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
-import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
 import {canAndroidSystemShare, shareMessagesWithAndroidSystem} from '@/ugram/androidShare';
 import {
   buildForwardPeerMids,
@@ -26,8 +24,7 @@ export function isDownloadableSelectionMessage(message, noForwards = false) {
   if(!message) {
     return false;
   }
-  const normalizedMessage = message.pFlags ? message : {...message, pFlags: {}};
-  if(!canSaveMessageMedia(normalizedMessage, noForwards)) {
+  if(!backend.model.message.canSaveMedia(message, noForwards)) {
     return false;
   }
   return Boolean(message.media?.photo || message.media?.document);
@@ -315,7 +312,7 @@ export default class ChatSelection extends AppSelection {
       return;
     }
     const noForwards = this.isSelectionNoForwards(messages);
-    const hasCopyableText = !noForwards && messages.some((message) => Boolean(message?.message) && !message.pFlags?.noforwards);
+    const hasCopyableText = !noForwards && messages.some((message) => Boolean(message?.message) && !backend.model.message.isNoForwards(message));
     const downloadableCount = messages.reduce((count, message) => (
       count + (isDownloadableSelectionMessage(message, noForwards) ? 1 : 0)
     ), 0);
@@ -333,7 +330,7 @@ export default class ChatSelection extends AppSelection {
       return false;
     }
     const messages = rawMessages
-      .filter((message) => Boolean(message?.message) && !message.pFlags?.noforwards)
+      .filter((message) => Boolean(message?.message) && !backend.model.message.isNoForwards(message))
       .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
     if(!messages.length) {
       return false;
@@ -390,7 +387,7 @@ export default class ChatSelection extends AppSelection {
     const queueId = this.bubbles?.lazyLoadQueue?.queueId;
     let started = 0;
     for(const message of downloadable) {
-      const media = getMediaFromMessage(message, true);
+      const media = backend.model.message.media(message, true);
       if(!media) {
         continue;
       }

@@ -1,5 +1,6 @@
 import {ChatType} from '@components/chat/chatType';
 import {REPLIES_PEER_ID} from '@appManagers/constants';
+import backend from '@backend';
 
 export function shouldRenderGotoOriginalButton({savedFrom, chatType, peerId, myId, fwdFrom, isGroup = false} = {}) {
     if(!savedFrom || peerId === REPLIES_PEER_ID) {
@@ -16,15 +17,14 @@ export function shouldRenderGotoOriginalButton({savedFrom, chatType, peerId, myI
 }
 
 export function shouldRenderForwardButton(message, chatType, canForward, options = {}) {
-    const pFlags = message?.pFlags || {};
     const isGroup = Boolean(options.isGroup);
     const hasSavedOriginal = Boolean(message?.fwd_from?.saved_from_msg_id);
     const isSavedContext = options.isSavedMessages !== undefined ?
         Boolean(options.isSavedMessages) :
         (chatType === ChatType.Saved || !isGroup);
     const suppressForSavedOriginal = hasSavedOriginal && !isGroup && isSavedContext;
-    return message?._ === 'message' &&
-        !pFlags.sponsored &&
+    return backend.model.message.isRegular(message) &&
+        !backend.model.message.isSponsored(message) &&
         !suppressForSavedOriginal &&
         chatType !== ChatType.Pinned &&
         chatType !== ChatType.Scheduled &&

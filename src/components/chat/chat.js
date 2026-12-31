@@ -17,8 +17,6 @@ import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
-import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {getMiddleware} from '@helpers/middleware';
 import {getAppState} from '@stores/appStateSource';
 import {useAppConfig} from '@stores/appState';
@@ -35,7 +33,6 @@ import {appSettings, setAppSettings} from '@stores/appSettings';
 import getHistoryStorage from '@stores/historyStorages';
 import useAutoDownloadSettings from '@hooks/useAutoDownloadSettings';
 import getPeerTranslation from '@hooks/usePeerTranslation';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import {ChatType} from '@components/chat/chatType';
 import {animateSingle} from '@helpers/animation';
 import {getFullPeerAccessor} from '@stores/fullPeers';
@@ -83,7 +80,7 @@ export default class Chat extends EventListenerBase {
         chat: backend.chats.getChat(this.peerId.toChatId()),
         isMonoforum: backend.chats.isMonoforum(this.peerId.toChatId())
       });
-      return !isMonoforum && hasRights(chat, 'change_info');
+      return !isMonoforum && backend.model.peer.hasRights(chat, 'change_info');
     };
     this.log = logger('CHAT', LogTypes.Log | LogTypes.Warn | LogTypes.Debug | LogTypes.Error);
     this.log.warn('constructor');
@@ -242,7 +239,7 @@ export default class Chat extends EventListenerBase {
       this.sharedMediaTab = appSidebarRight.createSharedMediaTab();
       this.sharedMediaTabs.push(this.sharedMediaTab);
       const chat = this.peer;
-      const linkedMonoforumId = chat?._ === 'channel' && chat.pFlags?.monoforum && chat.linked_monoforum_id ?
+      const linkedMonoforumId = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
         chat.linked_monoforum_id.toPeerId(true) :
         undefined;
       this.sharedMediaTab.setPeer(this.monoforumThreadId || linkedMonoforumId || peerId, threadId);
@@ -263,7 +260,7 @@ export default class Chat extends EventListenerBase {
     this.isBot = snapshot.isBot;
     this.isForum = apiManagerProxy.isForum(peerId);
     this.isAllMessagesForum = this.isForum && !this.threadId;
-    this.isAnonymousSending = !!(peer?.admin_rights?.pFlags?.anonymous);
+    this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, 'anonymous');
     this.isUserBlocked = snapshot.isUserBlocked;
     this.isPremiumRequired = snapshot.isPremiumRequired;
     this.isMonoforum = snapshot.isMonoforum;
@@ -606,12 +603,12 @@ export default class Chat extends EventListenerBase {
 
   isOurMessage(message) {
     if(this.isMegagroup) {
-      return !!message.pFlags.out;
+      return backend.model.message.isOut(message);
     }
-    if(message.fromId === rootScope.myId && !message.pFlags.post) {
+    if(message.fromId === rootScope.myId && !backend.model.message.isPost(message)) {
       return true;
     }
-    if(message.fwd_from?.pFlags?.saved_out) {
+    if(backend.model.message.isSavedOutForward(message)) {
       return true;
     }
     return false;
@@ -628,11 +625,11 @@ export default class Chat extends EventListenerBase {
   }
 
   isForwardOfForward(message) {
-    let is = isForwardOfForward(message);
+    let is = backend.model.message.isForwardOfForward(message);
     const fwdFrom = message.fwd_from;
     if(is &&
       fwdFrom.saved_from_id &&
-      (this.type === ChatType.Saved ? getPeerId(fwdFrom.saved_from_id) === this.threadId : false)
+      (this.type === ChatType.Saved ? backend.model.peer.peerId(fwdFrom.saved_from_id) === this.threadId : false)
     ) {
       is = false;
     }
@@ -644,7 +641,7 @@ export default class Chat extends EventListenerBase {
       return;
     }
     const fwdFrom = message.fwd_from;
-    const isPost = !!(message.pFlags.post || (fwdFrom?.post_author && !this.isOutMessage(message)));
+    const isPost = !!(backend.model.message.isPost(message) || (fwdFrom?.post_author && !this.isOutMessage(message)));
     if(!isPost) {
       return;
     }

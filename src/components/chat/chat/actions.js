@@ -39,7 +39,7 @@ export const actionMethods = {
   },
 
   async sendReaction(options) {
-    const isPaidReaction = options.reaction._ === 'reactionPaid';
+    const isPaidReaction = backend.model.reaction.isPaid(options.reaction);
     const count = options.count ?? 1;
     if(isPaidReaction) {
       const key = getPendingPaidReactionKey(options.message);
