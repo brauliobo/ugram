@@ -86,7 +86,7 @@ async function submit() {
     }
     emit('navigate', {
       name: 'authCode',
-      payload: Object.assign(code, {phone_number: phoneNumber})
+      payload: {...code, phone_number: phoneNumber}
     });
   } catch(err) {
     if(disposed) return;
