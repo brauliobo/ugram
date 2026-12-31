@@ -62,14 +62,15 @@ import appChatBackground from '@components/chat/bubbles/chatBackground';
 import { applyUgramUx } from '@/ugram/ux';
 import { applyInterfaceAppearance, applyInterfaceAppearanceFromHint, installInterfaceScaleShortcuts } from '@helpers/interfaceAppearance';
 import { installUgramE2E } from '@/ugram/e2eApi';
-import {initMultiModalShell} from '@/ugram/multimodal';
 import {isAndroidHost} from '@/ugram/platform/adapters/androidAdapter';
 import {
   clearColdStartSnapshot,
   dismissColdStartSnapshot,
   installColdStartSnapshotPersistence,
+  notifyColdSplashReady,
   syncPasscodeThemeHint
 } from '@/ugram/coldStartSnapshot';
+import {mountColdStartVaporUpdater} from '@/ugram/coldStartVaporHost';
 import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
@@ -397,6 +398,23 @@ window['showIconLibrary'] = async () => {
 /* false &&  */ document.addEventListener('DOMContentLoaded', async () => {
     var _a;
     const perf = performance.now();
+    // If preloaded static cached HTML (`#ugram-cold-shell`) is active, yield one paint
+    // frame first so Frame 1 commits immediately, then hand off incrementally to Pure
+    // Vue Vapor so IndexedDB/MTProto updates patch rows live while `bootstrapIm` loads.
+    if(document.getElementById('ugram-cold-shell')) {
+        await new Promise((resolve) => {
+            const fallbackTimer = setTimeout(resolve, 32);
+            if(typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => {
+                    clearTimeout(fallbackTimer);
+                    resolve();
+                });
+            }
+        });
+        try {
+            mountColdStartVaporUpdater({accountNumber: getCurrentAccount()});
+        } catch(_err) {}
+    }
     void mountVueCoexistenceSmoke();
     randomlyChooseVersionFromSearch();
     setSidebarLeftWidth();
@@ -413,26 +431,32 @@ window['showIconLibrary'] = async () => {
     setUgramUxRoot();
     installElectronWindowShell();
     let multiModalInited = false;
+    let multiModalPromise;
     const ensureMultiModalShell = () => {
         if(multiModalInited) {
-            return;
+            return multiModalPromise;
         }
         multiModalInited = true;
-        initMultiModalShell();
+        multiModalPromise = import('@/ugram/multimodal/shellBar')
+            .then(({initMultiModalShell}) => initMultiModalShell())
+            .catch(() => {});
+        return multiModalPromise;
     };
     if(isAndroidHost()) {
         // On Android the workspace bar is native; defer Vue shell mount until after
         // Telegram paints, while keeping Automations button & Share intents instant.
         window.__ugramToggleBridgeDrawer = (force) => {
-            ensureMultiModalShell();
-            window.__ugramToggleBridgeDrawer?.(force);
+            void ensureMultiModalShell()?.then(() => {
+                window.__ugramToggleBridgeDrawer?.(force);
+            });
         };
         window.__ugramReceiveAndroidShare = (payload) => {
-            ensureMultiModalShell();
-            window.__ugramReceiveAndroidShare?.(payload);
+            void ensureMultiModalShell()?.then(() => {
+                window.__ugramReceiveAndroidShare?.(payload);
+            });
         };
     } else {
-        ensureMultiModalShell();
+        void ensureMultiModalShell();
     }
     if (import.meta.env.DEV) {
         installUgramE2E();
@@ -455,6 +479,7 @@ window['showIconLibrary'] = async () => {
     await preventCrossTabDynamicImportDeadlock();
     await PasscodeLockScreenController.waitForUnlock(async () => {
         dismissColdStartSnapshot({restoreAuthState: true});
+        notifyColdSplashReady();
         syncPasscodeThemeHint(true);
         const settings = await commonStateStorage.get('settings');
         settings && hydrateAppSettingsExternal(settings);
@@ -592,6 +617,7 @@ window['showIconLibrary'] = async () => {
         }
         const { mountAuthFlow } = await import('./pages/mountAuthFlow');
         mountAuthFlow(authState);
+        notifyColdSplashReady();
     }
     else {
         installColdStartSnapshotPersistence();
@@ -617,6 +643,7 @@ window['showIconLibrary'] = async () => {
         else {
             await bootstrapIm();
         }
+        notifyColdSplashReady();
         if(isAndroidHost() && !multiModalInited) {
             scheduleIdle(() => ensureMultiModalShell(), 1200);
         }

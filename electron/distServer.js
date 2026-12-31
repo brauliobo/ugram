@@ -95,7 +95,11 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
     }
     const body = await fs.readFile(resolvedPath);
     const ext = path.extname(resolvedPath).toLowerCase();
-    const isVolatile = ext === '.html' || path.basename(resolvedPath).startsWith('sw');
+    const baseName = path.basename(resolvedPath).toLowerCase();
+    const isVolatile = ext === '.html' ||
+      baseName.startsWith('sw') ||
+      baseName === 'theme-hint.js' ||
+      baseName === 'cold-snapshot.js';
     const entry = {
       resolvedPath,
       ext,

@@ -23,6 +23,7 @@ import org.json.JSONObject
 class UgramAndroidBridge(
     private val context: Context,
     private val store: AutomationStore,
+    private val distServer: LocalDistServer,
     initialCallbacks: Callbacks? = null
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -50,6 +51,7 @@ class UgramAndroidBridge(
         fun onVideoPlayingChanged(playing: Boolean)
         fun onSetContentProtection(enabled: Boolean)
         fun onUnreadBadgeUpdated(workspace: Workspace, count: Int)
+        fun onColdStaticPainted()
         fun runOnMain(block: () -> Unit)
     }
 
@@ -251,6 +253,21 @@ class UgramAndroidBridge(
     fun reportUnreadBadge(workspaceId: String?, count: Int) {
         val ws = Workspace.fromId(workspaceId)
         runOnMain { callbacks?.onUnreadBadgeUpdated(ws, count.coerceAtLeast(0)) }
+    }
+
+    @JavascriptInterface
+    fun saveColdStartHtml(accountNumber: Int, css: String?, shellHtml: String?) {
+        distServer.saveColdStartCache(accountNumber, css.orEmpty(), shellHtml.orEmpty())
+    }
+
+    @JavascriptInterface
+    fun clearColdStartHtml(accountNumber: Int) {
+        distServer.clearColdStartCache(accountNumber)
+    }
+
+    @JavascriptInterface
+    fun onColdStaticPainted() {
+        runOnMain { callbacks?.onColdStaticPainted() }
     }
 
     @JavascriptInterface

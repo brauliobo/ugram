@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity(),
     private lateinit var progressBar: ProgressBar
     private lateinit var workspaceContainer: FrameLayout
     private lateinit var fullscreenContainer: FrameLayout
+    private lateinit var coldSplashOverlay: FrameLayout
+    private var splashDismissed: Boolean = false
+    private val splashFailsafeRunnable = Runnable { dismissColdSplash() }
 
     private lateinit var tabViews: Map<Workspace, TextView>
     private lateinit var btnBack: ImageButton
@@ -144,6 +147,15 @@ class MainActivity : AppCompatActivity(),
         setupToolbarActions()
         setupBackNavigation()
 
+        if (webViewManager.hasInitialPaintCompleted) {
+            splashDismissed = true
+            coldSplashOverlay.visibility = View.GONE
+        } else {
+            coldSplashOverlay.visibility = View.VISIBLE
+            coldSplashOverlay.alpha = 1f
+            coldSplashOverlay.postDelayed(splashFailsafeRunnable, SPLASH_FAILSAFE_MS)
+        }
+
         webViewManager.switchTo(store.getLastWorkspace())
         handleIncomingIntent(intent)
     }
@@ -169,6 +181,10 @@ class MainActivity : AppCompatActivity(),
         pendingFileCallback = null
         pendingPermissionRequest?.deny()
         pendingPermissionRequest = null
+        if (::coldSplashOverlay.isInitialized) {
+            coldSplashOverlay.removeCallbacks(splashFailsafeRunnable)
+            coldSplashOverlay.animate().cancel()
+        }
         if (::bridge.isInitialized) {
             bridge.attachCallbacks(null)
         }
@@ -202,6 +218,7 @@ class MainActivity : AppCompatActivity(),
         progressBar = findViewById(R.id.progressBar)
         workspaceContainer = findViewById(R.id.workspaceContainer)
         fullscreenContainer = findViewById(R.id.fullscreenContainer)
+        coldSplashOverlay = findViewById(R.id.coldSplashOverlay)
 
         tabViews = mapOf(
             Workspace.TELEGRAM to findViewById(R.id.tabTelegram),
@@ -405,6 +422,33 @@ class MainActivity : AppCompatActivity(),
         updateTabStyles(workspace)
     }
 
+    override fun onWorkspaceStaticPainted(workspace: Workspace) {
+        if (workspace == webViewManager.activeWorkspace) {
+            dismissColdSplash()
+        }
+    }
+
+    override fun onColdStaticPainted() {
+        dismissColdSplash()
+    }
+
+    private fun dismissColdSplash() {
+        if (splashDismissed) return
+        splashDismissed = true
+        webViewManager.markInitialPaintCompleted()
+        if (!::coldSplashOverlay.isInitialized) return
+        coldSplashOverlay.removeCallbacks(splashFailsafeRunnable)
+        if (coldSplashOverlay.visibility != View.VISIBLE) return
+        coldSplashOverlay.animate()
+            .alpha(0f)
+            .setDuration(SPLASH_FADE_MS)
+            .withEndAction {
+                coldSplashOverlay.visibility = View.GONE
+                coldSplashOverlay.alpha = 1f
+            }
+            .start()
+    }
+
     // --- UgramAndroidBridge.Callbacks ---
 
     override fun onShareToSystem(title: String, text: String, url: String) {
@@ -469,5 +513,7 @@ class MainActivity : AppCompatActivity(),
 
     companion object {
         private const val TAG = "UgramMainActivity"
+        private const val SPLASH_FADE_MS = 140L
+        private const val SPLASH_FAILSAFE_MS = 2_500L
     }
 }

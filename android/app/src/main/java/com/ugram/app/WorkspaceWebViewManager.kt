@@ -52,6 +52,7 @@ class WorkspaceWebViewManager(
         fun onWebPermissionRequest(request: PermissionRequest)
         fun onFullscreenToggled(fullscreen: Boolean)
         fun onActiveWorkspaceChanged(workspace: Workspace)
+        fun onWorkspaceStaticPainted(workspace: Workspace)
     }
 
     private val webViews = EnumMap<Workspace, WebView>(Workspace::class.java)
@@ -67,6 +68,14 @@ class WorkspaceWebViewManager(
 
     var activeWorkspace: Workspace = store.getLastWorkspace()
         private set
+
+    @Volatile
+    var hasInitialPaintCompleted: Boolean = false
+        private set
+
+    fun markInitialPaintCompleted() {
+        hasInitialPaintCompleted = true
+    }
 
     init {
         val isDebuggable = (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -353,7 +362,7 @@ class WorkspaceWebViewManager(
                     !fileName.equals("cold-snapshot.js", ignoreCase = true) &&
                     !fileName.startsWith("sw", ignoreCase = true)
                 if (isImmutableScript) return null
-                return distServer.interceptForWebView(encodedPath)
+                return distServer.interceptForWebView(encodedPath, uri.encodedQuery)
             }
 
             override fun shouldOverrideUrlLoading(
@@ -398,6 +407,7 @@ class WorkspaceWebViewManager(
                         UgramAndroidBridge.buildServiceObserverJs(workspace.id),
                         null
                     )
+                    hostCallbacks?.onWorkspaceStaticPainted(workspace)
                 }
             }
 

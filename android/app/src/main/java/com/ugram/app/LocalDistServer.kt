@@ -4,10 +4,12 @@ import android.content.res.AssetManager
 import android.util.Log
 import android.util.LruCache
 import android.webkit.WebResourceResponse
+import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.BindException
@@ -18,6 +20,7 @@ import java.net.SocketTimeoutException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,8 +36,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 class LocalDistServer(
     private val assets: AssetManager,
     private val assetRoot: String = "www",
-    private val preferredPort: Int = DEFAULT_PORT
+    private val preferredPort: Int = DEFAULT_PORT,
+    private val cacheDir: File? = null
 ) {
+    private data class ColdStartCacheEntry(
+        val css: String,
+        val html: String,
+        val ts: Long
+    )
+
     private val running = AtomicBoolean(false)
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -42,6 +52,8 @@ class LocalDistServer(
     private val assetCache = object : LruCache<String, ByteArray>(ASSET_CACHE_MAX_BYTES) {
         override fun sizeOf(key: String, value: ByteArray): Int = value.size
     }
+    private val coldStartCache = ConcurrentHashMap<Int, ColdStartCacheEntry>()
+    private val composedIndexCache = ConcurrentHashMap<Int, ByteArray>()
 
     @Volatile
     var port: Int = -1
@@ -75,6 +87,7 @@ class LocalDistServer(
         }
         workerPool = pool
 
+        loadColdStartCachesFromDisk()
         pool.execute { prewarmEntryAssets() }
 
         acceptThread = Thread({
@@ -110,7 +123,132 @@ class LocalDistServer(
         Log.i(TAG, "LocalDistServer stopped")
     }
 
-    fun interceptForWebView(rawPath: String?): WebResourceResponse? {
+    fun saveColdStartCache(accountNumber: Int, css: String, shellHtml: String) {
+        val acc = accountNumber.coerceIn(1, 4)
+        if (css.isBlank() || shellHtml.isBlank() || css.length > MAX_COLD_CSS_BYTES || shellHtml.length > MAX_COLD_HTML_BYTES) {
+            return
+        }
+        val entry = ColdStartCacheEntry(css = css, html = shellHtml, ts = System.currentTimeMillis())
+        coldStartCache[acc] = entry
+        composedIndexCache.remove(acc)
+        val dir = cacheDir ?: return
+        val writeTask = Runnable {
+            try {
+                if (!dir.exists()) dir.mkdirs()
+                val tmp = File(dir, "ugram_cold_cache_acc$acc.json.tmp")
+                val dest = File(dir, "ugram_cold_cache_acc$acc.json")
+                val json = JSONObject().apply {
+                    put("v", 2)
+                    put("ts", entry.ts)
+                    put("css", entry.css)
+                    put("html", entry.html)
+                }
+                tmp.writeText(json.toString(), StandardCharsets.UTF_8)
+                if (!tmp.renameTo(dest)) {
+                    dest.writeText(json.toString(), StandardCharsets.UTF_8)
+                    tmp.delete()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to persist cold cache acc=$acc: ${e.message}")
+            }
+        }
+        workerPool?.execute(writeTask) ?: writeTask.run()
+    }
+
+    fun clearColdStartCache(accountNumber: Int) {
+        val acc = accountNumber.coerceIn(1, 4)
+        coldStartCache.remove(acc)
+        composedIndexCache.remove(acc)
+        val dir = cacheDir ?: return
+        try {
+            File(dir, "ugram_cold_cache_acc$acc.json").delete()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun loadColdStartCachesFromDisk() {
+        val dir = cacheDir ?: return
+        val now = System.currentTimeMillis()
+        for (acc in 1..4) {
+            val file = File(dir, "ugram_cold_cache_acc$acc.json")
+            if (!file.isFile) continue
+            try {
+                val json = JSONObject(file.readText(StandardCharsets.UTF_8))
+                val ts = json.optLong("ts", 0L)
+                val css = json.optString("css", "")
+                val html = json.optString("html", "")
+                if (css.isNotBlank() && html.isNotBlank() && (now - ts) <= COLD_CACHE_MAX_AGE_MS) {
+                    coldStartCache[acc] = ColdStartCacheEntry(css = css, html = html, ts = ts)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Ignoring unreadable cold cache acc=$acc: ${e.message}")
+            }
+        }
+    }
+
+    private fun parseAccountFromQuery(query: String?): Int {
+        if (query.isNullOrBlank()) return 1
+        val match = ACCOUNT_QUERY_REGEX.find(query) ?: return 1
+        return match.groupValues.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 4) ?: 1
+    }
+
+    private fun resolveIndexBytesWithColdCache(baseBytes: ByteArray, query: String?): ByteArray {
+        val acc = parseAccountFromQuery(query)
+        val entry = coldStartCache[acc] ?: return baseBytes
+        if ((System.currentTimeMillis() - entry.ts) > COLD_CACHE_MAX_AGE_MS) {
+            coldStartCache.remove(acc)
+            composedIndexCache.remove(acc)
+            return baseBytes
+        }
+        composedIndexCache[acc]?.let { return it }
+
+        val baseHtml = String(baseBytes, StandardCharsets.UTF_8)
+        val headCloseIdx = baseHtml.indexOf("</head>")
+        val bodyOpenMatch = BODY_OPEN_REGEX.find(baseHtml)
+        if (headCloseIdx < 0 || bodyOpenMatch == null) {
+            return baseBytes
+        }
+
+        // Convert render-blocking main stylesheets into non-blocking print->all loads
+        // while the self-contained cached cold shell paints on Frame 1.
+        var deferredStyleCount = 0
+        val headPart = ENTRY_STYLE_TAG_REGEX.replace(baseHtml.substring(0, headCloseIdx)) { m ->
+            deferredStyleCount++
+            val tag = m.value
+            if (tag.contains("media=")) tag else tag.replace(
+                "<link ",
+                "<link media=\"print\" data-ugram-deferred-css=\"1\" onload=\"this.media='all';window.__ugramOnStyleLoad&&window.__ugramOnStyleLoad(this)\" "
+            )
+        }
+        val styleTrackerScript = if (deferredStyleCount > 0) {
+            "<script>(function(){var pending=$deferredStyleCount,done=false,resolvers=[];window.__ugramMainStylesLoaded=false;" +
+                "function finish(){if(done)return;done=true;window.__ugramMainStylesLoaded=true;var links=document.querySelectorAll('link[data-ugram-deferred-css]');for(var i=0;i<links.length;i++)links[i].media='all';while(resolvers.length)resolvers.shift()();}" +
+                "window.__ugramOnStyleLoad=function(el){if(el&&el.__ugramCounted)return;if(el)el.__ugramCounted=true;if(--pending<=0)finish();};" +
+                "window.__ugramWaitForMainStyles=function(){return done?Promise.resolve():new Promise(function(r){resolvers.push(r);});};" +
+                "setTimeout(finish,2500);})();</script>"
+        } else {
+            ""
+        }
+
+        val coldStyleBlock = "<style id=\"ugram-cold-style\">${entry.css}</style>$styleTrackerScript"
+        val restAfterHead = baseHtml.substring(headCloseIdx)
+        val bodyMatchInRest = BODY_OPEN_REGEX.find(restAfterHead) ?: return baseBytes
+        val bodyInsertPos = bodyMatchInRest.range.last + 1
+        val coldShellBlock = "<div id=\"ugram-cold-shell\" data-testid=\"ugram-cold-shell\" data-ugram-ssr=\"1\">${entry.html}</div>"
+
+        val composed = buildString(baseHtml.length + coldStyleBlock.length + coldShellBlock.length + 64) {
+            append(headPart)
+            append(coldStyleBlock)
+            append(restAfterHead, 0, bodyInsertPos)
+            append(coldShellBlock)
+            append(restAfterHead, bodyInsertPos, restAfterHead.length)
+        }
+        val composedBytes = composed.toByteArray(StandardCharsets.UTF_8)
+        composedIndexCache[acc] = composedBytes
+        return composedBytes
+    }
+
+    fun interceptForWebView(rawPath: String?, query: String? = null): WebResourceResponse? {
         val decoded = try {
             URLDecoder.decode(rawPath.orEmpty().substringBefore('?').substringBefore('#'), StandardCharsets.UTF_8.name())
         } catch (_: Exception) {
@@ -118,7 +256,12 @@ class LocalDistServer(
         }
         val relativePath = sanitizePath(decoded) ?: return null
         val resolved = resolveAsset(relativePath) ?: return null
-        val (assetPath, bytes) = resolved
+        val (assetPath, rawBytes) = resolved
+        val bytes = if (relativePath.equals("index.html", ignoreCase = true)) {
+            resolveIndexBytesWithColdCache(rawBytes, query)
+        } else {
+            rawBytes
+        }
         val mimeType = getMimeType(assetPath)
         val (isHtml, cacheControl) = cacheControlFor(assetPath)
         val headers = LinkedHashMap<String, String>(4).apply {
@@ -145,7 +288,9 @@ class LocalDistServer(
         val fileName = assetPath.substringAfterLast('/')
         val isHtml = assetPath.endsWith(".html", ignoreCase = true)
         val isServiceWorker = fileName.startsWith("sw", ignoreCase = true)
-        val cacheControl = if (isHtml || isServiceWorker) {
+        val isUnhashedBootScript = fileName.equals("theme-hint.js", ignoreCase = true) ||
+            fileName.equals("cold-snapshot.js", ignoreCase = true)
+        val cacheControl = if (isHtml || isServiceWorker || isUnhashedBootScript) {
             "no-cache"
         } else {
             "public, max-age=31536000, immutable"
@@ -158,17 +303,32 @@ class LocalDistServer(
         resolveAsset("theme-hint.js")
         resolveAsset("cold-snapshot.js")
         if (htmlBytes != null) {
-            val html = String(htmlBytes, StandardCharsets.UTF_8)
-            for (scriptMatch in ENTRY_SCRIPT_REGEX.findAll(html)) {
-                val scriptPath = scriptMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
-                if (!scriptPath.isNullOrEmpty()) {
-                    resolveAsset(scriptPath)
-                }
+            if (coldStartCache.containsKey(1)) {
+                resolveIndexBytesWithColdCache(htmlBytes, null)
             }
+            val html = String(htmlBytes, StandardCharsets.UTF_8)
             for (styleMatch in ENTRY_STYLE_REGEX.findAll(html)) {
                 val stylePath = styleMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
                 if (!stylePath.isNullOrEmpty()) {
                     resolveAsset(stylePath)
+                }
+            }
+            for (scriptMatch in ENTRY_SCRIPT_REGEX.findAll(html)) {
+                val scriptPath = scriptMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
+                if (!scriptPath.isNullOrEmpty()) {
+                    val scriptBytes = resolveAsset(scriptPath)?.second
+                    if (scriptBytes != null) {
+                        val scriptText = String(scriptBytes, StandardCharsets.UTF_8)
+                        var warmed = 0
+                        for (depMatch in DIRECT_JS_IMPORT_REGEX.findAll(scriptText)) {
+                            if (warmed >= 16) break
+                            val depPath = depMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
+                            if (!depPath.isNullOrEmpty()) {
+                                resolveAsset(depPath)
+                                warmed++
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -252,7 +412,13 @@ class LocalDistServer(
                         continue
                     }
 
-                    val (assetPath, bytes) = resolved
+                    val (assetPath, rawBytes) = resolved
+                    val queryPart = rawTarget.substringAfter('?', "").substringBefore('#')
+                    val bytes = if (relativePath.equals("index.html", ignoreCase = true)) {
+                        resolveIndexBytesWithColdCache(rawBytes, queryPart)
+                    } else {
+                        rawBytes
+                    }
                     val mimeType = getMimeType(assetPath)
                     val (isHtml, cacheControl) = cacheControlFor(assetPath)
                     val isVolatile = cacheControl == "no-cache"
@@ -467,10 +633,17 @@ class LocalDistServer(
 
         private const val ASSET_CACHE_MAX_BYTES = 20 * 1024 * 1024
         private const val ASSET_CACHE_MAX_ENTRY_BYTES = 6 * 1024 * 1024
+        private const val MAX_COLD_CSS_BYTES = 32 * 1024
+        private const val MAX_COLD_HTML_BYTES = 256 * 1024
+        private const val COLD_CACHE_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L
         private const val KEEP_ALIVE_TIMEOUT_MS = 5_000
         private const val MAX_KEEP_ALIVE_REQUESTS = 64
+        private val ACCOUNT_QUERY_REGEX = Regex("""(?:^|&)account=([1-4])(?:&|$)""")
+        private val BODY_OPEN_REGEX = Regex("""<body\b[^>]*>""", RegexOption.IGNORE_CASE)
         private val ENTRY_SCRIPT_REGEX = Regex("""<script[^>]+src=["']([^"']+\.js)["']""")
         private val ENTRY_STYLE_REGEX = Regex("""<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']""")
+        private val ENTRY_STYLE_TAG_REGEX = Regex("""<link\b[^>]+rel=["']stylesheet["'][^>]+href=["'][^"']+\.css["'][^>]*>""")
+        private val DIRECT_JS_IMPORT_REGEX = Regex("""(?:from|import)\s*["']\.\/([^"']+\.js)["']""")
 
         fun getMimeType(path: String): String {
             val ext = path.substringAfterLast('.', "").lowercase(Locale.US)

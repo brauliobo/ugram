@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/rootContainer"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/activityFrame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ugram_shell_bg"
-    android:orientation="vertical">
+    android:background="@color/ugram_shell_bg">
+
+    <LinearLayout
+        android:id="@+id/rootContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/ugram_shell_bg"
+        android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/workspaceBar"
@@ -160,4 +166,23 @@
         android:background="#000000"
         android:visibility="gone" />
 
-</LinearLayout>
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/coldSplashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/ugram_shell_bg"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher" />
+
+    </FrameLayout>
+
+</FrameLayout>

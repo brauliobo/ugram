@@ -34,12 +34,12 @@ class UgramApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        distServer = LocalDistServer(assets)
+        distServer = LocalDistServer(assets, cacheDir = filesDir)
         val boundPort = distServer.start()
         Log.i(TAG, "UgramApplication started LocalDistServer on port $boundPort")
 
         store = AutomationStore(this)
-        bridge = UgramAndroidBridge(applicationContext, store, null)
+        bridge = UgramAndroidBridge(applicationContext, store, distServer, null)
         webViewManager = WorkspaceWebViewManager(
             appContext = applicationContext,
             distServer = distServer,
