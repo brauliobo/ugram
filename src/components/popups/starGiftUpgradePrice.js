@@ -9,7 +9,7 @@ export function createStarGiftUpgradePricePopup(props) {
     closable: true,
     layoutComponent: StarGiftUpgradePricePopup,
     layoutProps: props,
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

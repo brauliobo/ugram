@@ -13,6 +13,7 @@ import {
   removeRecentForwardList,
   toggleRecentForwardListSelection
 } from '@components/popups/recentForwardLists';
+import backend from '@backend';
 
 function topicTitle(topic, fallback) {
   if(typeof topic?.title === 'string') return topic.title;
@@ -297,12 +298,12 @@ export function createForwardPickerController(options) {
       const isMonoforum = peerId.isAnyChat?.() &&
         !apiManagerProxy.isForum(peerId) &&
         !apiManagerProxy.isBotforum(peerId) &&
-        await managers.appPeersManager.canManageDirectMessages(peerId) &&
-        await managers.appPeersManager.isMonoforum(peerId);
+        await backend.peers.canManageDirectMessages(peerId) &&
+        await backend.peers.isMonoforum(peerId);
       activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
-        await managers.monoforumDialogsStorage.getDialogs({parentPeerId: peerId, limit: 100}) :
-        await managers.dialogsStorage.getDialogs({filterId: peerId, limit: 100, skipMigrated: true});
+        await backend.dialogs.getMonoforumDialogs({parentPeerId: peerId, limit: 100}) :
+        await backend.dialogs.getDialogs({filterId: peerId, limit: 100, skipMigrated: true});
       if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
         return;
       }
@@ -337,7 +338,7 @@ export function createForwardPickerController(options) {
     searchedTopics = null;
     emit();
     const peerId = activeForumPeerId;
-    if(peerId === undefined || activeForumIsMonoforum || !managers?.dialogsStorage?.getDialogs) {
+    if(peerId === undefined || activeForumIsMonoforum || !backend.dialogs.getDialogs) {
       return;
     }
     topicSearchTimer = setTimeout(async() => {
@@ -346,7 +347,7 @@ export function createForwardPickerController(options) {
         return;
       }
       try {
-        const result = await managers.dialogsStorage.getDialogs({
+        const result = await backend.dialogs.getDialogs({
           filterId: peerId,
           limit: 50,
           query: trimmed,
@@ -369,8 +370,8 @@ export function createForwardPickerController(options) {
     const isMonoforum = peerId.isAnyChat?.() &&
       !apiManagerProxy.isForum(peerId) &&
       !apiManagerProxy.isBotforum(peerId) &&
-      await managers.appPeersManager.canManageDirectMessages(peerId) &&
-      await managers.appPeersManager.isMonoforum(peerId);
+      await backend.peers.canManageDirectMessages(peerId) &&
+      await backend.peers.isMonoforum(peerId);
     if(shouldOpenForumTopicSelector({
       isBotforum: apiManagerProxy.isBotforum(peerId),
       isForum: !!peer?.pFlags?.forum,

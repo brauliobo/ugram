@@ -29,10 +29,11 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import {SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesMediaAndLookupMixin = {
   openEmojiPackByTarget(stickerEmojiEl) {
-      this.managers.appEmojiManager.getCustomEmojiDocument(stickerEmojiEl.dataset.docId).then((doc) => {
+      backend.stickers.getCustomEmojiDocument(stickerEmojiEl.dataset.docId).then((doc) => {
           const attribute = doc.attributes.find((attribute) => attribute._ === 'documentAttributeCustomEmoji');
           if(!attribute) {
               return;
@@ -303,7 +304,7 @@ export const BubblesMediaAndLookupMixin = {
           });
       }
       const message1 = this.chat.getMessage(bubbleFullMid);
-      const message = await this.managers.appMessagesManager.getMessageWithReplies(message1);
+      const message = await backend.messages.getMessageWithReplies(message1);
       const replies = message?.replies;
       if(!replies) {
           return;
@@ -314,7 +315,7 @@ export const BubblesMediaAndLookupMixin = {
           return;
       }
       try {
-          const discussionMessage = await this.managers.appMessagesManager.getDiscussionMessage(this.peerId, message.mid);
+          const discussionMessage = await backend.messages.getDiscussionMessage(this.peerId, message.mid);
           const targetPeerId = discussionMessage?.peerId || discussionPeerId;
           if(!discussionMessage || !targetPeerId || this.chat.appImManager.isPeerForbidden?.(targetPeerId)) {
               toastNew({langPackKey: 'Community.GroupNotAccessible'});
@@ -389,7 +390,7 @@ export const BubblesMediaAndLookupMixin = {
       return item === null || item === void 0 ? void 0 : item.element;
   },
   async getGroupedBubble(peerId, groupId) {
-      const mids = await this.managers.appMessagesManager.getMidsByGroupedId(groupId);
+      const mids = await backend.messages.getMidsByGroupedId(groupId);
       for(const mid of mids) {
           const fullMid = makeFullMid(peerId, mid);
           const bubble = this.getBubble(fullMid);
@@ -759,7 +760,7 @@ export const BubblesMediaAndLookupMixin = {
       const realMiddleware = this.getMiddleware();
       if(this.chat.isBotforum && this.chat.threadId && (message === null || message === void 0 ? void 0 : message._) === 'messageService' && ((_b = message === null || message === void 0 ? void 0 : message.action) === null || _b === void 0 ? void 0 : _b._) === 'messageActionTopicEdit' && this.placeholderTopicIconContainer)
           (async() => {
-              const topic = await this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId);
+              const topic = await backend.dialogs.getForumTopic(this.peerId, this.chat.threadId);
               if(!realMiddleware())
                   return;
               const topicIcon = await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE});

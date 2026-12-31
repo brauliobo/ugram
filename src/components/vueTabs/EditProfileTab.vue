@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import EditProfileAvatar from '@components/vueTabs/EditProfileAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {
@@ -26,6 +26,7 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const FRAGMENT_USERNAME_URL = 'https://fragment.com/username/';
 const props = defineProps({
@@ -39,12 +40,12 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-  appUsersManager: managerAccess.get('appUsersManager'),
-  appProfileManager: managerAccess.get('appProfileManager'),
-  appBusinessManager: managerAccess.get('appBusinessManager'),
-  appUsernamesManager: managerAccess.get('appUsernamesManager')
+  appUsersManager: backend.users,
+  appProfileManager: backend.profile,
+  appBusinessManager: backend.business,
+  appUsernamesManager: backend.users
 };
 const data = shallowRef();
 const firstName = ref('');
@@ -133,7 +134,7 @@ async function addBirthday() {
 async function openPersonalChannelPicker() {
   let channelIds;
   try {
-    channelIds = await managers.appProfileManager.getAdminedPersonalChannels();
+    channelIds = await backend.profile.getAdminedPersonalChannels();
   } catch(error) {
     showError('getAdminedPersonalChannels error:', error);
     return;
@@ -165,7 +166,7 @@ async function openPersonalChannelPicker() {
 
 async function openChatAutomation() {
   if(connectedBotSnapshot.value.failed) {
-    await connectedBotController?.load(managers.appBusinessManager.getConnectedBot(true));
+    await connectedBotController?.load(backend.business.getConnectedBot(true));
     if(!connectedBotSnapshot.value.loaded) {
       toastNew({langPackKey: 'Error.AnError'});
       return;
@@ -296,15 +297,15 @@ function focusRequestedField() {
 function initializeUsernames(user) {
   usernameController = createEditProfileUsernameController({
     original: getPeerEditableUsername(user) || '',
-    checkUsername: (value) => managers.appUsersManager.checkUsername(value),
+    checkUsername: (value) => backend.users.checkUsername(value),
     isValid: isUsernameValid,
     delay: props.actions?.usernameCheckDelay
   });
   unsubscribeUsername = usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot);
   usernamesController = createEditProfileUsernamesController({
     usernames: user.usernames,
-    toggleUsername: ({username, active}) => managers.appUsernamesManager.toggleUsername({peerId: rootScope.myId, username, active}),
-    reorderUsernames: (order) => managers.appUsernamesManager.reorderUsernames({peerId: rootScope.myId, order}),
+    toggleUsername: ({username, active}) => backend.users.toggleUsername({peerId: rootScope.myId, username, active}),
+    reorderUsernames: (order) => backend.users.reorderUsernames({peerId: rootScope.myId, order}),
     onError: (error) => void showUsernamesError(error)
   });
   unsubscribeUsernames = usernamesController.subscribe((snapshot) => usernamesSnapshot.value = snapshot);
@@ -356,7 +357,7 @@ onMounted(() => {
   subscribeToRootScopeEvent('peer_title_edit', async({peerId}) => {
     if(peerId !== rootScope.myId || !usernamesController)
       return;
-    const user = await managers.appUsersManager.getSelf();
+    const user = await backend.users.getSelf();
     if(!lifecycle.disposed)
       usernamesController.replace(user.usernames);
   }, lifecycle, props.eventSource);

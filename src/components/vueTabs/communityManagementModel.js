@@ -2,6 +2,7 @@ import { getCommunityAddMode } from '@appManagers/utils/communities/communityAdd
 import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { canSaveCommunityEdit, hasCommunityEditChanges, saveCurrentCommunityAvatar } from '@components/communities/communityEditState';
+import backend from '@backend';
 export function getCommunityPeerKind(peer) {
     if ((peer === null || peer === void 0 ? void 0 : peer._) === 'user' && peer.pFlags.bot) {
         return 'bot';
@@ -174,12 +175,12 @@ export function createCommunityEditController(options) {
     let disposed = false;
     return {
         async load() {
-                let community = await options.managers.appChatsManager.getChat(options.communityId);
+                let community = await backend.chats.getChat(options.communityId);
                 if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden') {
-                    await options.managers.appCommunitiesManager.reloadCommunity(options.communityId, false);
-                    community = (await options.managers.appChatsManager.getChat(options.communityId));
+                    await backend.communities.reloadCommunity(options.communityId, false);
+                    community = (await backend.chats.getChat(options.communityId));
                 }
-                const full = await options.managers.appProfileManager.getChatFull(options.communityId);
+                const full = await backend.profile.getChatFull(options.communityId);
                 if ((community === null || community === void 0 ? void 0 : community._) !== 'community' && (community === null || community === void 0 ? void 0 : community._) !== 'communityForbidden' || (full === null || full === void 0 ? void 0 : full._) !== 'communityFull') {
                     throw new Error('Community data is unavailable');
                 }
@@ -210,21 +211,21 @@ export function createCommunityEditController(options) {
                 let avatarSaved = false;
                 try {
                     if (permissions.canEditInfo && saveOptions.title.trim() !== savedTitle) {
-                        await options.managers.appChatsManager.editTitle(options.communityId, saveOptions.title.trim());
+                        await backend.chats.editTitle(options.communityId, saveOptions.title.trim());
                         savedTitle = saveOptions.title.trim();
                     }
                     if (permissions.canEditInfo && saveOptions.about !== savedAbout) {
-                        await options.managers.appChatsManager.editAbout(options.communityId, saveOptions.about);
+                        await backend.chats.editAbout(options.communityId, saveOptions.about);
                         savedAbout = saveOptions.about;
                     }
                     if (permissions.canManageChats && saveOptions.mode !== savedMode) {
-                        await options.managers.appCommunitiesManager.editDefaultBannedRightsMode(options.communityId, saveOptions.mode);
+                        await backend.communities.editDefaultBannedRightsMode(options.communityId, saveOptions.mode);
                         savedMode = saveOptions.mode;
                     }
                     if (permissions.canEditInfo && saveOptions.hasAvatarPreview && saveOptions.uploadAvatar) {
                         await saveCurrentCommunityAvatar({
                             getPayload: () => saveOptions.uploadAvatar,
-                            save: (upload) => options.managers.appChatsManager.editPhoto(options.communityId, upload),
+                            save: (upload) => backend.chats.editPhoto(options.communityId, upload),
                             clear: () => {
                                 avatarSaved = true;
                                 saveOptions.uploadAvatar = undefined;
@@ -244,7 +245,7 @@ export function createCommunityEditController(options) {
                 if (disposed)
                     return;
                 try {
-                    await options.managers.appChatsManager.delete(communityId);
+                    await backend.chats.delete(communityId);
                     options.notify('Community.Deleted');
                     options.close();
                 }
@@ -404,7 +405,7 @@ export function createCommunityPendingRequestsController(options) {
         emit();
         try {
             const [nextCommunity, result] = await Promise.all([
-                community ? Promise.resolve(community) : options.managers.appChatsManager.getChat(options.communityId),
+                community ? Promise.resolve(community) : backend.chats.getChat(options.communityId),
                 options.managers.getPeerLinkRequests({ communityId: options.communityId })
             ]);
             if (disposed)

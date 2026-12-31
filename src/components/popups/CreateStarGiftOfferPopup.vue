@@ -26,6 +26,7 @@ import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import {useAppConfig} from '@stores/appState';
+import backend from '@backend';
 
 const DURATION_OPTIONS = [
   {value: 21600, hours: 6},
@@ -113,7 +114,7 @@ async function handleSubmit() {
   submitting.value = true;
   const starsAmount = buildStarsOrTonAmount(offerAmount.value, ton.value);
   try {
-    await rootScope.managers.appGiftsManager.createGiftOffer({
+    await backend.payments.createGiftOffer({
       peerId: getPeerId(rawGift.value.owner_id),
       slug: rawGift.value.slug,
       amount: starsAmount,

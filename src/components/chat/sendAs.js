@@ -18,6 +18,7 @@ import PeerTitle from '@components/peerTitle';
 import PopupPremium from '@components/popups/premium';
 import SetTransition from '@components/singleTransition';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
+import backend from '@backend';
 const SEND_AS_ANIMATION_DURATION = 300;
 export default class ChatSendAs {
     constructor(options) {
@@ -138,7 +139,7 @@ export default class ChatSendAs {
                         executeButtonsUpdate();
                     }
                     if(!this.forPaidReaction) {
-                        this.managers.appMessagesManager.saveDefaultSendAs(currentPeerId, sendAsPeerId);
+                        backend.messages.saveDefaultSendAs(currentPeerId, sendAsPeerId);
                     }
                 } : undefined,
                 textElement
@@ -272,7 +273,7 @@ export default class ChatSendAs {
             if (!middleware())
                 return;
             Promise.all([
-                this.managers.appChatsManager.getSendAs(chatId, this.forPaidReaction),
+                backend.chats.getSendAs(chatId, this.forPaidReaction),
                 apiManagerProxy.isPremiumFeaturesHidden()
             ]).then(([sendAsPeers, isPremiumFeaturesHidden]) => {
                 if (!middleware())

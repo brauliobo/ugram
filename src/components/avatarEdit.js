@@ -15,6 +15,7 @@ import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideo
 import rootScope from '@lib/rootScope';
 import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import { snapToViewport } from './mediaEditor/utils';
+import backend from '@backend';
 export {mediaEditorResultToAvatarPayload} from '@components/avatarPayload';
 // Shared tail of every "edited avatar → upload" flow: turn the editor result
 // into upload thunks, surface cancellable progress, then upload as the right
@@ -52,17 +53,17 @@ async function handleAvatarEditorResult(opts) {
             return; // cancelled or upload failed
         }
         if (mode === 'self') {
-            await managers.appProfileManager.uploadProfilePhoto({
+            await backend.profile.uploadProfilePhoto({
                 file, video, videoStartTs: payload.videoStartTs
             });
         }
         else if (mode === 'fallback') {
-            await managers.appProfileManager.uploadProfilePhoto({
+            await backend.profile.uploadProfilePhoto({
                 file, video, videoStartTs: payload.videoStartTs, fallback: true
             });
         }
         else {
-            await managers.appProfileManager.uploadContactProfilePhoto({
+            await backend.profile.uploadContactProfilePhoto({
                 userId: mode.userId,
                 file, video, videoStartTs: payload.videoStartTs,
                 // "Set photo for X" (personal photo, only the current user sees it) needs
@@ -142,7 +143,7 @@ export async function openAvatarEditorWithFile(file, { isForum, onFinish, dontCr
             canFinishWithoutChanges: true,
             canImageResultInGIF: false,
             getMediaBlob: async() => { return file; },
-            managers: rootScope.managers,
+            managers: undefined,
             mediaSrc,
             mediaType: isVideo ? 'video' : 'image',
             initialTab: isVideo ? 'adjustments' : 'crop',

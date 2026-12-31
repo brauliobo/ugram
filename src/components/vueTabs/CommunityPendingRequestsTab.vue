@@ -16,6 +16,7 @@ import showCommunityRequestError from '@components/communities/communityPendingR
 import {getCommunityPeerParticipantsCount} from '@components/communities/communityPeerStatus';
 import {isCommunityRequestPrivate} from '@components/communities/communityRequestNavigation';
 import showCommunityPrivateChat from '@components/popups/communityPrivateChat';
+import backend from '@backend';
 
 const BULK_ACTIONS_SCROLLABLE_CLASS = 'community-pending-bulk-actions-scrollable';
 
@@ -140,8 +141,8 @@ onMounted(async() => {
   const nextController = createCommunityPendingRequestsController({
     communityId: props.payload.communityId,
     managers: {
-      ...props.managers.appCommunitiesManager,
-      appChatsManager: props.managers.appChatsManager
+      ...backend.communities,
+      appChatsManager: backend.chats
     },
     initialCommunity: props.initialCommunity || communitySource.community.value,
     initialState: props.initialState || communitySource.requests.value,

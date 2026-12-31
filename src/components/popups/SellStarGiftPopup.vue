@@ -19,6 +19,7 @@ import {
 } from '@components/popups/floatingStarsBalance';
 import {toastNew} from '@components/toast';
 import {nanotonToJsNumber, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -118,7 +119,7 @@ async function handleConfirm() {
   loading.value = true;
   const amount = isUnlistAction.value ? null : buildStarsOrTonAmount(sellAmount.value, ton.value);
   try {
-    await props.controller.managers.appGiftsManager.updateResalePrice(toRaw(gift.value.input), amount);
+    await backend.payments.updateResalePrice(toRaw(gift.value.input), amount);
     props.popupProps.onFinish?.(amount === null ? 'unlist' : 'list');
     props.controller.hide();
   } catch(_error) {

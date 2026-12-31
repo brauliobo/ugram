@@ -9,12 +9,13 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import SuggestedPostAcceptWithTimePopup from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup';
 import {getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
 import SuggestedPostRejectPopup from '@components/chat/bubbleParts/suggestedPostRejectPopup';
+import backend from '@backend';
 
 export default function SuggestedPostReplyMarkupContent() {
   const element = document.createElement('div');
   let props = {};
   const onAcceptClick = async() => {
-    const canManageDirectMessages = await rootScope.managers.appPeersManager.canManageDirectMessages(props.message.peerId);
+    const canManageDirectMessages = await backend.peers.canManageDirectMessages(props.message.peerId);
     const stars = props.message.suggested_post?.price?._ === 'starsAmount' && +props.message.suggested_post.price.amount || undefined;
     let scheduleDate = props.message.suggested_post?.schedule_date || undefined;
     if(scheduleDate * 1000 < Date.now())
@@ -45,7 +46,7 @@ export default function SuggestedPostReplyMarkupContent() {
           'SuggestedPosts.AcceptOfferDescription.ForSubscriber',
         titleLangKey: 'SuggestedPosts.AcceptOffer'
       });
-      await rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({
+      await backend.dialogs.toggleSuggestedPostApproval({
         messageId: props.message.mid,
         parentPeerId: props.message.peerId
       });

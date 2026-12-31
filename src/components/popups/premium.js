@@ -15,6 +15,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import PopupGiftLink from '@components/popups/giftLink';
 import './premium.scss';
 import '@components/popups/giftPremium.scss';
+import backend from '@backend';
 export default class PopupPremium extends PopupElement {
     constructor(options = {}) {
         super('popup-premium', {
@@ -113,8 +114,8 @@ export default class PopupPremium extends PopupElement {
         
             var _a, _b;
             const [premiumPromo, appConfig] = await Promise.all([
-                this.managers.appPaymentsManager.getPremiumPromo(),
-                this.managers.apiManager.getAppConfig()
+                backend.payments.getPremiumPromo(),
+                backend.session.getAppConfig()
             ]);
             const order = this.filterOrder(premiumPromo, appConfig.premium_promo_order);
             const isPremiumActive = rootScope.premium;

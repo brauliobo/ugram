@@ -6,6 +6,7 @@ import themeController from '@helpers/themeController';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export const QR_SIZE = 220;
 export const AVATAR_SIZE = 100;
@@ -108,7 +109,7 @@ function resolveActiveTheme(themes, selectedThemeId, baseTheme) {
 
 export function createMyQrCodeModel(options, dependencies = {}) {
   const lifecycle = createAdapterLifecycle();
-  const managers = dependencies.managers || rootScope.managers;
+  const managers = dependencies.managers;
   const eventSource = dependencies.eventSource || rootScope;
   const settingsAdapter = dependencies.settingsAdapter || createAppSettingsContract();
   const theme = dependencies.themeController || themeController;
@@ -156,10 +157,10 @@ export function createMyQrCodeModel(options, dependencies = {}) {
     if(options.peerId !== myId || username)
       return;
     try {
-      const rules = await managers.appPrivacyManager.getPrivacy('inputPrivacyKeyAddedByPhone');
+      const rules = await backend.privacy.getPrivacy('inputPrivacyKeyAddedByPhone');
       if(rules.some((rule) => rule._ === 'privacyValueAllowAll'))
         return;
-      const token = await managers.appUsersManager.exportContactToken();
+      const token = await backend.users.exportContactToken();
       if(!disposed && token?.url) {
         contactTokenUrl = token.url;
         publish();
@@ -170,7 +171,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
   }
 
   async function load() {
-    const loadThemes = managers.appThemesManager.getThemes().then((loadedThemes) => {
+    const loadThemes = backend.settings.getThemes().then((loadedThemes) => {
       if(!disposed) {
         themes = loadedThemes || [];
         publish();

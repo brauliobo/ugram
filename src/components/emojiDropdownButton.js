@@ -31,7 +31,7 @@ const createEmojiDropdownButton = (_a) => {
 export const useEmojiDropdown = (_a) => {
     var { inputField, onClick = inputField ? getDefaultOnClick(inputField) : undefined, element, noPacks, noSearchGroups, noRegularEmoji, canUsePremiumEmojiAlways } = _a, rest = __rest(_a, ["inputField", "onClick", "element", "noPacks", "noSearchGroups", "noRegularEmoji", "canUsePremiumEmojiAlways"]);
     const emojiTab = new EmojiTab({
-        managers: rootScope.managers,
+        managers: undefined,
         additionalStickerViewerClass: styles.StickerViewer,
         noPacks: noPacks !== null && noPacks !== void 0 ? noPacks : !rootScope.premium,
         noSearchGroups: noSearchGroups !== null && noSearchGroups !== void 0 ? noSearchGroups : !rootScope.premium,

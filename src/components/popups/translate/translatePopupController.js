@@ -1,5 +1,6 @@
 import {createI18nAdapter} from '@/vue/adapters';
 import getPeerTranslation from '@hooks/usePeerTranslation';
+import backend from '@backend';
 
 function getSource(options) {
   if(options.message) {
@@ -54,7 +55,7 @@ export function createTranslatePopupModel(options, managers) {
     error = undefined;
     emit();
     try {
-      const nextTranslation = await managers.appTranslationsManager.translateText({...source, lang: language});
+      const nextTranslation = await backend.translations.translateText({...source, lang: language});
       if(disposed || version !== translateVersion) return;
       translation = nextTranslation;
     } catch(reason) {

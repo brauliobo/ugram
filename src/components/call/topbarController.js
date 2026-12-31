@@ -11,6 +11,7 @@ import callsController from '@lib/calls/callsController';
 import groupCallsController from '@lib/calls/groupCallsController';
 import rtmpCallsController, {RtmpCallInstance} from '@lib/calls/rtmpCallsController';
 import {callPlateState, privateCallStatus} from './topbarModel';
+import backend from '@backend';
 
 const emptySnapshot = () => ({
   avatarPeers: [],
@@ -29,8 +30,8 @@ const emptySnapshot = () => ({
 async function loadPeerTitle(managers, peerId) {
   const isUser = peerId.isUser();
   const peer = isUser ?
-    await managers.appUsersManager.getUser(peerId.toUserId()) :
-    await managers.appChatsManager.getChat(peerId.toChatId());
+    await backend.users.getUser(peerId.toUserId()) :
+    await backend.chats.getChat(peerId.toChatId());
   return getPeerDisplayName(peer, {includeUsername: isUser});
 }
 

@@ -12,6 +12,7 @@ import {createGroupCallController} from '@components/groupCall/controller';
 import {GROUP_CALL_MICROPHONE_BUTTON_STATE} from '@components/groupCall/model';
 import rootScope from '@lib/rootScope';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
+import backend from '@backend';
 
 const props = defineProps({
   avatarControllerFactory: {type: Function, required: false},
@@ -107,8 +108,8 @@ async function removeParticipant(participant, block = false) {
       descriptionLangArgs: [peerTitle],
       button: {langKey: block ? 'VoiceChat.BlockPeer' : 'VoiceChat.RemovePeer', isDanger: true}
     });
-    if(block) await props.managers.appUsersManager.toggleBlock(peerId, true);
-    await props.managers.appChatsManager.kickFromChat(props.instance.chatId, peerId);
+    if(block) await backend.users.toggleBlock(peerId, true);
+    await backend.chats.kickFromChat(props.instance.chatId, peerId);
   }
   catch(error) {
     if(error) toastNew({langPackKey: 'Error.AnError'});
@@ -129,7 +130,7 @@ onMounted(() => {
   i18n.subscribe(() => languageVersion.value++, lifecycle);
   controller.start();
   rootScope.addEventListener('group_call_update', onGroupCallUpdate);
-  const hasRights = props.managers.appChatsManager?.hasRights;
+  const hasRights = backend.chats.hasRights;
   if(hasRights && props.instance.chatId !== undefined) {
     void Promise.all([
       hasRights(props.instance.chatId, 'manage_call'),

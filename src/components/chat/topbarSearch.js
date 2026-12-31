@@ -23,6 +23,7 @@ import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/me
 import {NULL_PEER_ID} from '@appManagers/constants';
 import {ChatType} from './chatType';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const MAX_HEIGHT = 271;
@@ -172,7 +173,7 @@ export function createSearchController(props, inputSearch, results) {
     const q = state.query.trim();
     let result;
     try {
-      result = await rootScope.managers.appProfileManager.getParticipants({
+      result = await backend.profile.getParticipants({
         id: peerId.toChatId(),
         filter: q ? {_: 'channelParticipantsSearch', q} : {_: 'channelParticipantsRecent'},
         limit: 30,
@@ -189,7 +190,7 @@ export function createSearchController(props, inputSearch, results) {
     let peerIds = (result?.participants || []).map(getParticipantPeerId).filter(Boolean);
     if(!peerIds.length && isFirstPage) {
       // Fallback for hidden-members groups or offline mode: derive recent senders from local DB
-      const localRes = await rootScope.managers.appMessagesManager.searchLocalMessages({
+      const localRes = await backend.messages.searchLocalMessages({
         peerId,
         threadId: props.threadId,
         limit: 200
@@ -283,7 +284,7 @@ export function createSearchController(props, inputSearch, results) {
       hashtagType: state.searchType
     };
 
-    const runLocalSearch = () => rootScope.managers.appMessagesManager.searchLocalMessages({
+    const runLocalSearch = () => backend.messages.searchLocalMessages({
       peerId: requestHistoryOptions.peerId,
       threadId: requestHistoryOptions.threadId,
       fromPeerId: requestHistoryOptions.fromPeerId,
@@ -304,15 +305,15 @@ export function createSearchController(props, inputSearch, results) {
       localResult = result;
     } else {
       const key = getHistoryStorageKey({type: getHistoryStorageType(requestHistoryOptions), ...requestHistoryOptions});
-      rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+      backend.messages.toggleHistoryKeySubscription(key, true);
       const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
       const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);
       try {
-        result = await rootScope.managers.appMessagesManager.getHistory(requestHistoryOptions);
+        result = await backend.messages.getHistory(requestHistoryOptions);
       } catch(_err) {
         result = null;
       } finally {
-        rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+        backend.messages.toggleHistoryKeySubscription(key, false);
       }
       localResult = await localPromise;
       if(!result) {

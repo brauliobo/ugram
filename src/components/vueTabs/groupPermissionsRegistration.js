@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {createGroupPermissionsActions} from '@components/vueTabs/groupPermissionsActions';
+import backend from '@backend';
 
 export function createAppGroupPermissionsVueTab(options) {
   return scaffoldVueTab({
@@ -24,11 +25,11 @@ export function createAppGroupPermissionsVueTab(options) {
         },
         payload,
         managers: {
-          appChatsManager: this.managers.appChatsManager,
-          appProfileManager: this.managers.appProfileManager,
-          appUsersManager: this.managers.appUsersManager,
-          getConfig: () => this.managers.apiManager.getConfig(),
-          getAppConfig: () => this.managers.apiManager.getAppConfig()
+          appChatsManager: backend.chats,
+          appProfileManager: backend.profile,
+          appUsersManager: backend.users,
+          getConfig: () => backend.session.getConfig(),
+          getAppConfig: () => backend.session.getAppConfig()
         },
         actions: createGroupPermissionsActions({openPermissions}),
         events: {

@@ -5,13 +5,14 @@ import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import CreateBotPopup from './CreateBotPopup.vue';
 import {getBotNameError, getBotUsernameStatusKey, getFullBotUsername, MAX_BOT_NAME_LENGTH, MAX_USERNAME_LENGTH, validateBotUsername} from './createBotHelpers';
+import backend from '@backend';
 
 export {getBotNameError, getBotUsernameStatusKey, getFullBotUsername, MAX_BOT_NAME_LENGTH, MAX_USERNAME_LENGTH, MIN_USERNAME_LENGTH, USERNAME_SUFFIX, validateBotUsername} from './createBotHelpers';
 
 export class CreateBotController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers || rootScope.managers;
+    this.managers = options.managers;
     this.usernameTimer = undefined;
     this.subscribers = new Set();
     this.snapshot = {
@@ -83,7 +84,7 @@ export class CreateBotController {
       this.usernameTimer = undefined;
       if(this.snapshot.username !== value || this.popup.destroyed) return;
       try {
-        const result = await this.managers.appBotsManager.checkUsername(getFullBotUsername(value));
+        const result = await backend.bots.checkUsername(getFullBotUsername(value));
         if(this.snapshot.username !== value || this.popup.destroyed) return;
         this.update({usernameStatus: {state: result === 'invalid' ? 'invalid' : result}});
       } catch {

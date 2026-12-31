@@ -1,6 +1,7 @@
 import confirmationPopup from '@components/confirmationPopup';
 import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
+import backend from '@backend';
 /**
  * Unlinks a chat from a Community, asking first. Shared by every place that offers it —
  * the chat-list context menu and the Community settings list — so the wording, the toast
@@ -26,7 +27,7 @@ export default async function removeChatFromCommunityWithConfirmation(options) {
         return false;
     }
     try {
-        await managers.appCommunitiesManager.togglePeerLink({
+        await backend.communities.togglePeerLink({
             communityId,
             peerId,
             action: 'deleted'

@@ -8,6 +8,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import CustomEmojiElement from '@lib/customEmoji/element';
 import noop from '@helpers/noop';
 import {FLIGHT_SOURCE_SIZE, isDocCached} from '@components/chat/reaction/shared';
+import backend from '@backend';
 
 const REACTION_SOURCE_FILL = 0.9;
 const REACTION_SOURCE_ALPHA_THRESHOLD = 8;
@@ -38,7 +39,7 @@ function getReactionStickerDoc(reaction, managers) {
       return cached || candidates[0];
     });
   } else if(reaction._ === 'reactionCustomEmoji') {
-    return managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+    return backend.stickers.getCustomEmojiDocument(reaction.document_id);
   }
 }
 
@@ -222,7 +223,7 @@ function renderReactionFirstFrame(reaction, managers) {
 
 let stashedFlightSource;
 
-export function stashFlightSource(reaction, container, managers = rootScope.managers) {
+export function stashFlightSource(reaction, container, managers) {
   if(!liteMode.isAvailable('effects_reactions') ||
     !reaction ||
     reaction._ === 'reactionEmpty' ||

@@ -14,6 +14,7 @@ import PopupGiftLink from '@components/popups/giftLink';
 import Icon from '@components/icon';
 import classNames from '@helpers/string/classNames';
 import {setPeerColorToElement} from '@components/peerColors';
+import backend from '@backend';
 
 export function DelimiterWithText({langKey}) {
   const element = document.createElement('span');
@@ -43,7 +44,7 @@ function createDelimiter(langKey) {
 
 export async function onGiveawayClick(message) {
   const giveaway = message.media;
-  const giveawayInfo = await rootScope.managers.appPaymentsManager.getGiveawayInfo(message.peerId, message.mid);
+  const giveawayInfo = await backend.payments.getGiveawayInfo(message.peerId, message.mid);
   const description = document.createDocumentFragment();
   const duration = formatMonthsDuration(giveaway.months, true);
   const giveawayPeerId = message.fwdFromId || message.peerId;

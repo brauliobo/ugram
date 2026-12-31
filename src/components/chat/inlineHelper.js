@@ -19,6 +19,7 @@ import wrapPhoto from '@components/wrappers/photo';
 import { i18n } from '@lib/langPack';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import liteMode from '@helpers/liteMode';
+import backend from '@backend';
 const ANIMATION_GROUP = 'INLINE-HELPER';
 // const GRID_ITEMS = 5;
 export default class InlineHelper extends AutocompleteHelper {
@@ -36,7 +37,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 const { peerId, botId, queryId } = this.list.dataset;
                 return this.chat.input.getReadyToSend(() => {
                     const queryAndResultIds = generateQId(queryId, target.dataset.resultId);
-                    this.managers.appInlineBotsManager.sendInlineResult(peerId.toPeerId(), botId, queryAndResultIds, Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { clearDraft: true }));
+                    backend.bots.sendInlineResult(peerId.toPeerId(), botId, queryAndResultIds, Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { clearDraft: true }));
                     this.chat.input.onMessageSent(true, true);
                 });
             }
@@ -47,7 +48,7 @@ export default class InlineHelper extends AutocompleteHelper {
             const controllerMiddleware = this.controller.getMiddleware();
             const middleware = this.getMiddleware();
             const isCurrent = () => controllerMiddleware() && middleware();
-            const peer = await this.managers.appUsersManager.resolveUsername(username);
+            const peer = await backend.users.resolveUsername(username);
             if(!isCurrent()) {
                 throw 'PEER_CHANGED';
             }
@@ -73,7 +74,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 throw 'NO_INLINES';
             }
             const botId = peer.id;
-            const renderPromise = this.managers.appInlineBotsManager.getInlineResults(peerId, botId, query).then((botResults) => {
+            const renderPromise = backend.bots.getInlineResults(peerId, botId, query).then((botResults) => {
                 if(!isCurrent()) {
                     throw 'PEER_CHANGED';
                 }
@@ -231,7 +232,7 @@ export default class InlineHelper extends AutocompleteHelper {
                         attachClickEvent(btnSwitchTo, async(e) => {
                             if(switchTo._ === 'inlineBotSwitchPM') {
                                 await this.chat.appImManager.setInnerPeer({peerId});
-                                this.managers.appInlineBotsManager.switchToPM(peerId, botId, switchTo.start_param);
+                                backend.bots.switchToPM(peerId, botId, switchTo.start_param);
                             }
                             else {
                                 this.chat.openWebApp({

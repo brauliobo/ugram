@@ -2,14 +2,15 @@
 import {onMounted, onUnmounted, ref} from 'vue';
 import I18n from '@lib/langPack';
 import loadFonts from '@helpers/dom/loadFonts';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
+import backend from '@backend';
 const LANGUAGE_KEY = 'Login.ContinueOnLanguage';
 let appliedAlready = false;
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const langPackManager = managerAccess.get('appLangPackManager');
+
+const accountManager = backend.account;
+const langPackManager = backend.settings;
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const visible = ref(false);

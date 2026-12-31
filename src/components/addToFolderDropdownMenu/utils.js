@@ -3,11 +3,12 @@ import {logger, LogTypes} from '@lib/logger';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
+import backend from '@backend';
 
 export const log = logger('AddToFolderDropdownMenu', LogTypes.Debug);
 
 export async function fetchDialogFilters() {
-  const filters = await rootScope.managers.filtersStorage.getDialogFilters();
+  const filters = await backend.dialogs.getDialogFilters();
   return filters
     .filter((filter) => filter.id !== FOLDER_ID_ARCHIVE && filter.id !== FOLDER_ID_ALL)
     .sort((a, b) => {
@@ -30,10 +31,10 @@ export async function addToFilter(filter, peerId) {
   const hasPinned = filter.pinnedPeerIds.find((pinnedPeerId) => p(pinnedPeerId) === p(peerId));
   if(!hasPinned) {
     filter.includePeerIds = [...(filter.includePeerIds || []).filter((includedPeerId) => p(includedPeerId) !== p(peerId)), peerId];
-    filter.include_peers = [...(filter.include_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await rootScope.managers.appPeersManager.getInputPeerById(peerId)];
+    filter.include_peers = [...(filter.include_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('addToFilter after', filter);
-  await rootScope.managers.filtersStorage.updateDialogFilter(filter);
+  await backend.dialogs.updateDialogFilter(filter);
 }
 
 export async function removeFromFilter(filter, peerId) {
@@ -45,10 +46,10 @@ export async function removeFromFilter(filter, peerId) {
   filter.pinned_peers = filter.pinned_peers?.filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId));
   if(filter._ === 'dialogFilter') {
     filter.excludePeerIds = [...(filter.excludePeerIds || []).filter((excludedPeerId) => p(excludedPeerId) !== p(peerId)), peerId];
-    filter.exclude_peers = [...(filter.exclude_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await rootScope.managers.appPeersManager.getInputPeerById(peerId)];
+    filter.exclude_peers = [...(filter.exclude_peers || []).filter((inputPeer) => p(getPeerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('removeFromFilter after', filter);
-  await rootScope.managers.filtersStorage.updateDialogFilter(filter);
+  await backend.dialogs.updateDialogFilter(filter);
 }
 
 export function wrapFolderTitleInSpan(title, middleware) {

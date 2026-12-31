@@ -3,13 +3,14 @@ import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, toPlainText} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -19,10 +20,10 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess();
+
 const managers = props.managers || {
-  appChatInvitesManager: managerAccess.get('appChatInvitesManager'),
-  appChatsManager: managerAccess.get('appChatsManager')
+  appChatInvitesManager: backend.chats,
+  appChatsManager: backend.chats
 };
 const snapshot = ref({
   rows: [],
@@ -82,7 +83,7 @@ onMounted(() => {
   };
   props.tab.eventListener.addEventListener('close', onClose, {once: true});
   lifecycle.onDispose(() => props.tab.eventListener.removeEventListener('close', onClose));
-  void managers.appChatsManager.isBroadcast(props.chatId).then((value) => {
+  void backend.chats.isBroadcast(props.chatId).then((value) => {
     if(lifecycle.disposed) return;
     isBroadcast.value = value;
     props.tab.title.replaceChildren(document.createTextNode(t(value ? 'SubscribeRequests' : 'MemberRequests')));

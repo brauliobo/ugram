@@ -7,6 +7,7 @@ import formatNumber from '@helpers/number/formatNumber';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { _tgico } from '@helpers/tgico';
 import Icon from '@components/icon';
+import backend from '@backend';
 const TAG_NAME = 'replies-element';
 rootScope.addEventListener('replies_updated', (message) => {
     Array.from(document.querySelectorAll(TAG_NAME + `[data-post-key="${message.peerId}_${message.mid}"]`)).forEach((element) => {
@@ -18,7 +19,7 @@ export default class RepliesElement extends HTMLElement {
     constructor() {
         super();
         this.updated = false;
-        this.managers = rootScope.managers;
+        
     }
     init() {
         this.render();
@@ -112,8 +113,8 @@ export default class RepliesElement extends HTMLElement {
             }
         }
         if (replies && !this.updated && !this.message.pFlags.is_outgoing) {
-            this.managers.appMessagesManager.subscribeRepliesThread(this.message.peerId, this.message.mid);
-            this.managers.appMessagesManager.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
+            backend.messages.subscribeRepliesThread(this.message.peerId, this.message.mid);
+            backend.messages.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
             this.updated = true;
         }
         if (this.loadPromises) {

@@ -15,6 +15,7 @@ import {
   getBotTitleNode
 } from './helpers';
 import '@components/popups/confirmation.scss';
+import backend from '@backend';
 
 function isValidHttpUrl(url) {
   if(typeof url !== 'string' || !url.trim()) return false;
@@ -34,7 +35,7 @@ export function createSharingAndFilesHandlers(webApp) {
     const botId = getBotId(webApp);
     let message;
     try {
-      message = await webApp.managers.appBotsManager.getPreparedMessage(botId, id);
+      message = await backend.bots.getPreparedMessage(botId, id);
     } catch(err) {
       dispatchWebViewEvent(webApp, 'prepared_message_failed', {
         error: err?.type || err?.code || 'MESSAGE_EXPIRED'
@@ -67,7 +68,7 @@ export function createSharingAndFilesHandlers(webApp) {
     fileDownloadPending = true;
     const botId = getBotId(webApp);
     try {
-      const allowed = await webApp.managers.appBotsManager.checkBotDownloadFileParams(
+      const allowed = await backend.bots.checkBotDownloadFileParams(
         botId,
         file_name,
         url
@@ -162,7 +163,7 @@ export function createSharingAndFilesHandlers(webApp) {
   const switchInlineQuery = async(payload = {}) => {
     const {query = '', chat_types} = payload;
     const botId = getBotId(webApp);
-    const user = await webApp.managers.appUsersManager.getUser(botId);
+    const user = await backend.users.getUser(botId);
     if(!user || user.bot_inline_placeholder === undefined) {
       return;
     }
@@ -188,13 +189,13 @@ export function createSharingAndFilesHandlers(webApp) {
     }
 
     if(peerId !== undefined) {
-      webApp.managers.appInlineBotsManager.switchInlineQuery(peerId, threadId, botId, query);
+      backend.bots.switchInlineQuery(peerId, threadId, botId, query);
     }
   };
 
   const shareToStory = async(payload = {}) => {
     const {media_url, text} = payload;
-    if(!isValidHttpUrl(media_url) || !webApp.managers?.appStoriesManager?.sendStory) {
+    if(!isValidHttpUrl(media_url) || !backend.stories.sendStory) {
       toastNew({langPackKey: 'BotStorySharingNotSupported'});
       return;
     }

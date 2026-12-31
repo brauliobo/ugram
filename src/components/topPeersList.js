@@ -1,6 +1,7 @@
 import appDialogsManager from '@lib/appDialogsManager';
 import rootScope from '@lib/rootScope';
 import { createSearchGroup } from '@components/searchGroup';
+import backend from '@backend';
 export default function createTopPeersList({ middleware, onFound, group, modifyPeers, className }) {
     const autonomous = !group;
     group !== null && group !== void 0 ? group : (group = createSearchGroup({
@@ -13,7 +14,7 @@ export default function createTopPeersList({ middleware, onFound, group, modifyP
         scrollableX: true,
         clickable: !!onFound
     }));
-    const promise = rootScope.managers.appUsersManager.getTopPeers('correspondents').then((peers) => {
+    const promise = backend.users.getTopPeers('correspondents').then((peers) => {
         if (!middleware())
             return;
         if (modifyPeers) {

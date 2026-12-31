@@ -24,6 +24,7 @@ import wrapPhoto from '@components/wrappers/photo';
 import {createAutoDeleteIcon} from '@components/autoDeleteIcon';
 import {createSessionAvatarController} from '@components/vueTabs/sessionAvatarController';
 import {appendContent} from '@components/sharedMedia/dom';
+import backend from '@backend';
 
 const FADE_IN_DURATION = 200;
 
@@ -581,7 +582,7 @@ export function AvatarNew(inputProps = {}) {
     }
     if(props.threadId) {
       const peerId = apiManagerProxy.isMonoforum?.(props.peerId) ? props.threadId : props.peerId;
-      const topic = await rootScope.managers.dialogsStorage.getForumTopic(peerId, props.threadId);
+      const topic = await backend.dialogs.getForumTopic(peerId, props.threadId);
       if(disposed) return;
       const {wrapTopicIcon} = await import('@components/wrappers/messageActionTextNewUnsafe');
       topicIcon = await wrapTopicIcon({...props.wrapOptions, middleware, topic, lazyLoadQueue: false});
@@ -654,7 +655,7 @@ export function AvatarNew(inputProps = {}) {
     updateStoriesSegments: async() => {
       if(!props.withStories || (props.peerId === rootScope.myId && props.isDialog)) return;
       const result = props.storyId
-        ? {cached: true, result: Promise.resolve([{length: 1, type: await rootScope.managers.appStoriesManager.getUnreadType(props.peerId, props.storyId)}])}
+        ? {cached: true, result: Promise.resolve([{length: 1, type: await backend.stories.getUnreadType(props.peerId, props.storyId)}])}
         : readSwrThenFetch(peerStoriesSegmentsStore, props.peerId);
       const segments = await result.result;
       avatar.setStoriesSegments(segments);

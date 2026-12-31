@@ -12,6 +12,7 @@ import createFeatureDetailsIconSticker from './featureDetailsIconSticker';
 import showFeatureDetailsPopup from './popups/featureDetails';
 import appSidebarLeft from './sidebarLeft';
 import { AppArchiveSettingsTab } from './solidJsTabs/tabs';
+import backend from '@backend';
 const showConfirmationWhenAbove = 1000;
 export const createArchiveDialogContextMenu = ({ element }) => {
     let dialogElement;
@@ -99,7 +100,7 @@ function createMarkAllAsReadHandler() {
     const markAllAsRead = async () => {
         try {
             isLoading = true;
-            rootScope.managers.dialogsStorage.markFolderAsRead(FOLDER_ID_ARCHIVE, true);
+            backend.dialogs.markFolderAsRead(FOLDER_ID_ARCHIVE, true);
         }
         finally {
             isLoading = false;
@@ -111,8 +112,7 @@ function createMarkAllAsReadHandler() {
 ;
 async function getUnreadCount() {
 
-        const { unreadCount } = await rootScope.managers.dialogsStorage
-            .getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+        const { unreadCount } = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
         return unreadCount;
 
 }

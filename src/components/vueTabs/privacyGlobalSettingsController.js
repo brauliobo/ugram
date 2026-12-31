@@ -1,10 +1,11 @@
 import PrivacySectionController from '@components/privacySectionModel';
-import { createManagerAccess } from '@/vue/adapters';
+
 import { applyGiftsSettings, applyLastSeenSettings, canHideReadTime, createGiftsSettingsDraft, createLastSeenSettingsDraft, giftsSettingsEqual, lastSeenSettingsEqual } from '@components/vueTabs/privacyGlobalSettingsModel';
+import backend from '@backend';
 export function createPrivacyGlobalManager() {
-    const managerAccess = createManagerAccess();
-    const privacyManager = managerAccess.get('appPrivacyManager');
-    const usersManager = managerAccess.get('appUsersManager');
+    
+    const privacyManager = backend.privacy;
+    const usersManager = backend.users;
     return {
         getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
         setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),

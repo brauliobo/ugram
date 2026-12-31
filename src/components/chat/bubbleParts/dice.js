@@ -1,11 +1,12 @@
 import { makeMediaSize } from '@helpers/mediaSize';
 import wrapSticker from '@components/wrappers/sticker';
 import lottieLoader from '@lib/lottie/lottieLoader';
+import backend from '@backend';
 export default function wrapDice(context) {
     const { emoticon, value } = context.messageMedia;
     context.bubble.dataset.dice = emoticon;
     const isSlot = emoticon === '🎰';
-    const stickerSet = context.bubbles.managers.appStickersManager.getStickerSetByDice(emoticon);
+    const stickerSet = backend.stickers.getStickerSetByDice(emoticon);
     const getDocument = (index) => stickerSet.then(({ documents }) => documents[index]);
     const size = makeMediaSize(512, 512);
     const boxSize = makeMediaSize(180, 180);

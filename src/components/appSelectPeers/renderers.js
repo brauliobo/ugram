@@ -14,6 +14,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import formatNumber from '@helpers/number/formatNumber';
 import namedPromises from '@helpers/namedPromises';
 import {avatarNew} from '@components/avatarNew';
+import backend from '@backend';
 
 export function processEmptySearchPlaceholder(selector) {
   const length = selector.list.childElementCount;
@@ -72,9 +73,9 @@ export function decorateContactRequirements(selector, peerIds) {
   Promise.all(peerIds.map(async(peerId) => {
     const userId = peerId.toUserId();
     const {requirement, starsAmount, canManageDirectMessages} = await namedPromises({
-      requirement: selector.managers.appUsersManager.getRequirementToContact(userId),
-      starsAmount: selector.managers.appPeersManager.getStarsAmount(peerId),
-      canManageDirectMessages: peerId.isAnyChat() && selector.managers.appChatsManager.canManageDirectMessages(peerId.toChatId())
+      requirement: backend.users.getRequirementToContact(userId),
+      starsAmount: backend.peers.getStarsAmount(peerId),
+      canManageDirectMessages: peerId.isAnyChat() && backend.chats.canManageDirectMessages(peerId.toChatId())
     });
     return {peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages};
   })).then((result) => {
@@ -105,7 +106,7 @@ export function decorateContactRequirements(selector, peerIds) {
 export async function renderSelectPeersResults(selector, peerIds, append) {
   if(!selector.peerType.includes('dialogs') && selector.loadedWhat.contacts) {
     peerIds = await filterAsync(peerIds, (peerId) => {
-      return selector.managers.appUsersManager.isNonContactUser(peerId);
+      return backend.users.isNonContactUser(peerId);
     });
   }
   const promises = peerIds.map(async(key) => {
@@ -201,5 +202,5 @@ export async function wrapSelectPeerSubtitle(selector, peerId) {
   if(peerId === rootScope.myId) {
     return i18n(selector.selfPresence);
   }
-  return getUserStatusString(await selector.managers.appUsersManager.getUser(peerId.toUserId()));
+  return getUserStatusString(await backend.users.getUser(peerId.toUserId()));
 }

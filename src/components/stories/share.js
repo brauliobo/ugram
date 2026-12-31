@@ -2,6 +2,7 @@
 import rootScope from '../../lib/rootScope';
 import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '../chat/paidMessagesInterceptor';
 import { showSharingPickerPopup } from '../popups/pickUser';
+import backend from '@backend';
 export function handleShareStory(options) {
     showSharingPickerPopup({
         onSelect: async (chosen) => {
@@ -11,8 +12,8 @@ export function handleShareStory(options) {
             const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
             if (preparedPaymentResult === PAYMENT_REJECTED)
                 throw new Error();
-            const inputPeer = await rootScope.managers.appPeersManager.getInputPeerById(storyPeerId);
-            rootScope.managers.appMessagesManager.sendOther({
+            const inputPeer = await backend.peers.resolvePeerRef(storyPeerId);
+            backend.messages.sendOther({
                 peerId,
                 inputMedia: {
                     _: 'inputMediaStory',

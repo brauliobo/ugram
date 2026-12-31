@@ -6,6 +6,7 @@ import getPeerTitle from '@components/wrappers/getPeerTitle';
 import appDownloadManager from '@lib/appDownloadManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
+import backend from '@backend';
 
 export const SHOULD_USE_SAFARI_FIX = (() => {
   try {
@@ -62,7 +63,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
     }
   } else if(isVoice) {
     const peerId = message.fromId || message.peerId;
-    await controller.managers.appPeersManager.getPeerPhoto(peerId);
+    await backend.peers.getPeerPhoto(peerId);
     title = await getPeerTitle({peerId, plainText: true, onlyFirstName: false});
     artist = I18n.format(doc.type === 'voice' ? 'AttachAudio' : 'AttachRound', true);
   }

@@ -4,6 +4,7 @@ import showPickCountryPopup from '@components/popups/pickCountry';
 import {toastNew} from '@components/toast';
 import {oneDayInSeconds} from '@lib/constants';
 import {CreatePollModel} from './model';
+import backend from '@backend';
 
 const MIN_END_TIME_MINUTES = 5;
 
@@ -18,7 +19,7 @@ export class CreatePollController {
 
   async initialize() {
     const [appConfig, canEncodeVideo] = await Promise.all([
-      this.managers.apiManager.getAppConfig(),
+      backend.session.getAppConfig(),
       supportsVideoEncoding()
     ]);
     if(this.disposed) return;

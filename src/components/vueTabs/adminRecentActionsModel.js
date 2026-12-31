@@ -1,4 +1,5 @@
 import { getFilterGroupsConfig } from '@components/sidebarRight/tabs/adminRecentActions/filters/config';
+import backend from '@backend';
 const fetchLimit = 30;
 const adminsFetchLimit = 40;
 function peerIdKey(peerId) {
@@ -96,7 +97,7 @@ export function createAdminRecentActionsController(options) {
         };
     };
     const fetchLogs = async(offsetId) => {
-        const result = await options.managers.appChatsManager.getAdminLogs({
+        const result = await backend.chats.getAdminLogs({
             channelId: options.payload.channelId,
             search: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.search,
             admins: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.admins,
@@ -140,7 +141,7 @@ export function createAdminRecentActionsController(options) {
         isFiltersLoading = true;
         emit();
         try {
-            const result = await options.managers.appProfileManager.getChannelParticipants({
+            const result = await backend.profile.getChannelParticipants({
                 id: options.payload.channelId,
                 filter: { _: 'channelParticipantsAdmins' },
                 offset: 0,

@@ -3,6 +3,7 @@ import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommun
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {getPeerColorIndexById} from '@appManagers/utils/peers/getPeerColorById';
 import {createRestrictionPermissionFields} from '@components/vueTabs/userPermissionsModel';
+import backend from '@backend';
 
 const WELCOME_PREVIEW_MAX_LENGTH = 16;
 
@@ -402,9 +403,9 @@ export function createEditChatController(options) {
       }
       try {
         const [loadedChat, loadedFull, broadcast] = await Promise.all([
-          options.managers.appChatsManager.getChat(options.payload.chatId),
-          options.managers.appProfileManager.getChatFull(options.payload.chatId, true),
-          options.managers.appChatsManager.isBroadcast(options.payload.chatId)
+          backend.chats.getChat(options.payload.chatId),
+          backend.profile.getChatFull(options.payload.chatId, true),
+          backend.chats.isBroadcast(options.payload.chatId)
         ]);
         if(disposed) {
           return false;
@@ -432,9 +433,9 @@ export function createEditChatController(options) {
         updateFlags();
 
         const extraRequests = [];
-        if(chatFull?.linked_chat_id && typeof options.managers.appChatsManager?.getChat === 'function') {
+        if(chatFull?.linked_chat_id && typeof backend.chats.getChat === 'function') {
           extraRequests.push(
-            Promise.resolve(options.managers.appChatsManager.getChat(chatFull.linked_chat_id)).then((linkedChat) => {
+            Promise.resolve(backend.chats.getChat(chatFull.linked_chat_id)).then((linkedChat) => {
               if(!disposed && linkedChat?.title) {
                 linkedChatTitle = linkedChat.title;
               }
@@ -442,9 +443,9 @@ export function createEditChatController(options) {
           );
         }
         const monoforumId = chat?.linked_monoforum_id || chatFull?.linked_monoforum_id;
-        if(monoforumId && typeof options.managers.appChatsManager?.getChat === 'function') {
+        if(monoforumId && typeof backend.chats.getChat === 'function') {
           extraRequests.push(
-            Promise.resolve(options.managers.appChatsManager.getChat(monoforumId)).then((monoChat) => {
+            Promise.resolve(backend.chats.getChat(monoforumId)).then((monoChat) => {
               if(!disposed && monoChat) {
                 linkedMonoforumChat = monoChat;
               }
@@ -452,18 +453,18 @@ export function createEditChatController(options) {
           );
         }
         const linkedCommunityId = getLinkedCommunityId(chat);
-        if(linkedCommunityId && typeof options.managers.appChatsManager?.getChat === 'function') {
+        if(linkedCommunityId && typeof backend.chats.getChat === 'function') {
           extraRequests.push(
-            Promise.resolve(options.managers.appChatsManager.getChat(linkedCommunityId)).then((community) => {
+            Promise.resolve(backend.chats.getChat(linkedCommunityId)).then((community) => {
               if(!disposed && community?.title) {
                 linkedCommunityTitle = community.title;
               }
             })
           );
         }
-        if(chatFull?.guard_bot_id && typeof options.managers.appUsersManager?.getUser === 'function') {
+        if(chatFull?.guard_bot_id && typeof backend.users.getUser === 'function') {
           extraRequests.push(
-            Promise.resolve(options.managers.appUsersManager.getUser(chatFull.guard_bot_id)).then((guardBot) => {
+            Promise.resolve(backend.users.getUser(chatFull.guard_bot_id)).then((guardBot) => {
               if(!disposed && guardBot) {
                 guardBotTitle = guardBot.username ? `@${guardBot.username}` : (guardBot.first_name || undefined);
               }
@@ -471,9 +472,9 @@ export function createEditChatController(options) {
           );
         }
         const canInviteLinks = !!chat && hasRights(chat, 'invite_links');
-        if(canInviteLinks && typeof options.managers.appChatInvitesManager?.getExportedChatInvites === 'function') {
+        if(canInviteLinks && typeof backend.chats.getExportedChatInvites === 'function') {
           extraRequests.push(
-            Promise.resolve(options.managers.appChatInvitesManager.getExportedChatInvites({
+            Promise.resolve(backend.chats.getExportedChatInvites({
               chatId: options.payload.chatId,
               limit: 1
             })).then((invites) => {
@@ -544,12 +545,12 @@ export function createEditChatController(options) {
       emit();
     },
     async uploadPhoto(inputFile) {
-      if(disposed || !options.managers.appChatsManager?.editPhoto) {
+      if(disposed || !backend.chats.editPhoto) {
         return false;
       }
       try {
         const resolved = await resolveUploadPayload(inputFile);
-        await options.managers.appChatsManager.editPhoto(options.payload.chatId, resolved);
+        await backend.chats.editPhoto(options.payload.chatId, resolved);
         if(disposed) {
           return false;
         }
@@ -564,11 +565,11 @@ export function createEditChatController(options) {
       }
     },
     async deletePhoto() {
-      if(disposed || !options.managers.appChatsManager?.editPhoto) {
+      if(disposed || !backend.chats.editPhoto) {
         return false;
       }
       try {
-        await options.managers.appChatsManager.editPhoto(options.payload.chatId);
+        await backend.chats.editPhoto(options.payload.chatId);
         if(disposed) {
           return false;
         }
@@ -596,7 +597,7 @@ export function createEditChatController(options) {
       emit();
       const params = forProfile ? {color: nextColor, forProfile: true} : {color: nextColor};
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.updateColor(options.payload.chatId, params)),
+        () => Promise.resolve(backend.chats.updateColor(options.payload.chatId, params)),
         () => {
           if(forProfile) {
             profileColor = previous;
@@ -617,7 +618,7 @@ export function createEditChatController(options) {
       emojiStatus = value && value._ === 'emojiStatusEmpty' ? undefined : value;
       emit();
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.updateEmojiStatus(options.payload.chatId, value)),
+        () => Promise.resolve(backend.chats.updateEmojiStatus(options.payload.chatId, value)),
         () => emojiStatus = previous
       );
     },
@@ -631,21 +632,21 @@ export function createEditChatController(options) {
       try {
         const saves = [];
         if(title !== snapshot.chat.title) {
-          saves.push(Promise.resolve(options.managers.appChatsManager.editTitle(options.payload.chatId, title)));
+          saves.push(Promise.resolve(backend.chats.editTitle(options.payload.chatId, title)));
         }
         if(about !== (snapshot.chatFull.about || '')) {
-          saves.push(Promise.resolve(options.managers.appChatsManager.editAbout(options.payload.chatId, about)));
+          saves.push(Promise.resolve(backend.chats.editAbout(options.payload.chatId, about)));
         }
         const locationDraft = getLocationDraft(locationAddress, locationLatitude, locationLongitude);
         if(snapshot.locationChanged && snapshot.canChangeLocation) {
-          saves.push(Promise.resolve(options.managers.appChatsManager.editLocation(options.payload.chatId, locationDraft.value)));
+          saves.push(Promise.resolve(backend.chats.editLocation(options.payload.chatId, locationDraft.value)));
         }
-        if(pendingPhoto && options.managers.appChatsManager?.editPhoto) {
+        if(pendingPhoto && backend.chats.editPhoto) {
           if(pendingPhoto.deleted) {
-            saves.push(Promise.resolve(options.managers.appChatsManager.editPhoto(options.payload.chatId)));
+            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId)));
           } else {
             const resolved = await resolveUploadPayload(pendingPhoto.upload);
-            saves.push(Promise.resolve(options.managers.appChatsManager.editPhoto(options.payload.chatId, resolved)));
+            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId, resolved)));
           }
         }
         await Promise.all(saves);
@@ -675,7 +676,7 @@ export function createEditChatController(options) {
       topics = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.toggleForum(options.payload.chatId, enabled)),
+        () => Promise.resolve(backend.chats.toggleForum(options.payload.chatId, enabled)),
         () => topics = previous
       );
     },
@@ -684,7 +685,7 @@ export function createEditChatController(options) {
       autotranslation = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.toggleAutotranslation(options.payload.chatId, enabled)),
+        () => Promise.resolve(backend.chats.toggleAutotranslation(options.payload.chatId, enabled)),
         () => autotranslation = previous
       );
     },
@@ -694,7 +695,7 @@ export function createEditChatController(options) {
       signatureProfiles = profiles;
       emit();
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.toggleSignatures(options.payload.chatId, enabled, profiles)),
+        () => Promise.resolve(backend.chats.toggleSignatures(options.payload.chatId, enabled, profiles)),
         () => {
           signatures = previous[0];
           signatureProfiles = previous[1];
@@ -706,7 +707,7 @@ export function createEditChatController(options) {
       chatHistory = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(options.managers.appChatsManager.togglePreHistoryHidden(options.payload.chatId, !enabled)),
+        () => Promise.resolve(backend.chats.togglePreHistoryHidden(options.payload.chatId, !enabled)),
         () => chatHistory = previous
       );
     },

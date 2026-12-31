@@ -35,10 +35,11 @@ import {
   prepareStoryboard,
   VIDEO_MIN_WIDTH
 } from '@components/mediaViewer/base/constants';
+import backend from '@backend';
 
 export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = viewer.tempId) {
   viewer.removeQualityOptions();
-  const altDocs = await viewer.managers.appDocsManager.getAltDocsByDocument(doc.id);
+  const altDocs = await backend.files.getAltDocsByDocument(doc.id);
   if(!altDocs) {
     return;
   }
@@ -64,7 +65,7 @@ export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = vie
     return;
   }
   const options = await Promise.all(filteredEntries.map(async(entry) => {
-    const qualityDoc = await viewer.managers.appDocsManager.getDoc(entry.id);
+    const qualityDoc = await backend.files.getDoc(entry.id);
     const snappedHeight = snapQualityHeight(entry.h);
     return {
       regularText: ButtonMenuItemWithAuxiliaryText(`Hls.SaveIn${snappedHeight}`, formatBytes(qualityDoc.size, 1)),
@@ -211,7 +212,7 @@ export async function openMediaBase(viewer, {
   }
 
   if(useContainerAsTarget && !isLiveStream) {
-    const cacheContext = await viewer.managers.thumbsStorage.getCacheContext(media, size?.type);
+    const cacheContext = await backend.files.getCacheContext(media, size?.type);
     const isPicture = !isVideo || cacheContext.type !== THUMB_TYPE_FULL;
     let img;
     if(cacheContext.downloaded && isPicture) {
@@ -262,7 +263,7 @@ export async function openMediaBase(viewer, {
     if(isHlsStream && apiManagerProxy.isServiceWorkerOnline()) {
       return {url: getDocumentURL(media, {supportsHlsStreaming: true})};
     }
-    return viewer.managers.thumbsStorage.getCacheContext(media, type);
+    return backend.files.getCacheContext(media, type);
   };
 
   let setMoverPromise;
@@ -620,7 +621,7 @@ export async function openMediaBase(viewer, {
                 if(retried || viewer.tempId !== tempId) {
                   return;
                 }
-                viewer.managers.thumbsStorage.deleteCacheContext(media, thumb?.type)
+                backend.files.deleteCacheContext(media, thumb?.type)
                   .then(() => appDownloadManager.downloadMediaURL({media, thumb}))
                   .then((nextUrl) => {
                     if(viewer.tempId === tempId) {

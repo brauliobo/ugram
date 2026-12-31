@@ -11,6 +11,7 @@ import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftInfoPopup from './StarGiftInfoPopup.vue';
 import {createStarGiftAuctionPopup} from './starGiftAuction';
 import {createStarGiftCraftPopup} from './starGiftCraft';
+import backend from '@backend';
 
 export function AttributeValue({name}) {
   const element = document.createElement('span');
@@ -48,7 +49,7 @@ export default class PopupStarGiftInfo {
       closable: true,
       layoutComponent: StarGiftInfoPopup,
       layoutProps: this.layoutProps,
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -60,7 +61,7 @@ export default class PopupStarGiftInfo {
     const gift = this.options.gift;
     let value;
     if(gift.raw?._ === 'starGiftUnique') {
-      value = await this.popup.managers.appGiftsManager.getGiftValue(gift.raw.slug).catch(() => undefined);
+      value = await backend.payments.getGiftValue(gift.raw.slug).catch(() => undefined);
     }
     this.layoutProps = {
       value,
@@ -112,7 +113,7 @@ export default class PopupStarGiftInfo {
     if(raw._ !== 'starGiftUnique') return;
     const chosen = await showSharingPicker2Popup().catch(() => undefined);
     if(!chosen) return;
-    await this.popup.managers.appMessagesManager.sendText({
+    await backend.messages.sendText({
       peerId: chosen.peerId,
       threadId: chosen.threadId,
       replyToMonoforumPeerId: chosen.monoforumThreadId,
@@ -125,7 +126,7 @@ export default class PopupStarGiftInfo {
   async toggleHidden() {
     const gift = this.options.gift;
     if(!gift.input || !gift.saved) return;
-    await this.popup.managers.appGiftsManager.toggleGiftHidden(gift.input, !gift.saved.pFlags.unsaved);
+    await backend.payments.toggleGiftHidden(gift.input, !gift.saved.pFlags.unsaved);
     this.popup.hide();
   }
 

@@ -90,6 +90,7 @@ import {
   initReactionsMenu,
   openReactionContextMenu
 } from '@components/chat/contextMenu/reactionsAndSeen';
+import backend from '@backend';
 
 export {getSponsoredMessageButtons};
 
@@ -218,7 +219,7 @@ export default class ChatContextMenu {
         this.isDeletedPreserved = !avatar && (bubble.classList.contains('is-ugram-deleted') || !liveMessage);
         this.message = avatar ? undefined : (liveMessage || bubble._ugramContext?.message || bubble._ugramMessage);
         this.groupedMessages = this.message?.grouped_id ?
-          (await this.managers.appMessagesManager.getMessagesByGroupedId(this.message.grouped_id)) || bubble._ugramGroupedMessages :
+          (await backend.messages.getMessagesByGroupedId(this.message.grouped_id)) || bubble._ugramGroupedMessages :
           undefined;
         if(!groupedItem && this.groupedMessages?.length) {
           this.message = getMainGroupedMessage(this.groupedMessages);
@@ -229,7 +230,7 @@ export default class ChatContextMenu {
           undefined;
         this.noForwards = this.message && !isSponsored && (
           this.isDeletedPreserved || !(
-            await Promise.all((this.selectedMessages || [this.message]).map((message) => this.managers.appMessagesManager.canForward(message)))
+            await Promise.all((this.selectedMessages || [this.message]).map((message) => backend.messages.canForward(message)))
           ).every(Boolean)
         );
         this.viewerPeerId = undefined;

@@ -1,6 +1,7 @@
 import debounce from '@helpers/schedulers/debounce';
 import InputField, { InputState } from '@components/inputField';
 import { isUsernameValid } from '@lib/richTextProcessor/validators';
+import backend from '@backend';
 export class UsernameInputField extends InputField {
     constructor(options, managers) {
         super(options);
@@ -42,10 +43,10 @@ export class UsernameInputField extends InputField {
         this.error = undefined;
         let checkPromise;
         if (this.options.peerId) {
-            checkPromise = this.managers.appChatsManager.checkUsername(this.options.peerId.toChatId(), username);
+            checkPromise = backend.chats.checkUsername(this.options.peerId.toChatId(), username);
         }
         else {
-            checkPromise = this.managers.appUsersManager.checkUsername(username);
+            checkPromise = backend.users.checkUsername(username);
         }
         const promise = this.checkUsernamePromise = checkPromise.then((available) => {
             if (this.getValue() !== username)

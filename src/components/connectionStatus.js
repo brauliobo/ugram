@@ -8,6 +8,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import singleInstance from '@lib/singleInstance';
 import localHistorySyncer, {DEFAULT_BOOT_DELAY_MS} from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 
 const NO_STATUS = false;
 const TEST_DBLCLICK = false;
@@ -92,14 +93,9 @@ class ConnectionStatusComponent {
     };
 
     this.setConnectionStatus = (overrideStatus) => {
-      const apiManager = this.managers?.apiManager || rootScope.managers?.apiManager;
-      const rootScopeManager = this.managers?.rootScope || rootScope.managers?.rootScope;
-      if(!apiManager?.getBaseDcId || !rootScopeManager?.getConnectionStatus) {
-        return;
-      }
       Promise.all([
-        apiManager.getBaseDcId(),
-        rootScopeManager.getConnectionStatus()
+        backend.session.getPrimaryEndpointId(),
+        backend.session.getConnectionStatus()
       ]).then(([baseDcId, connectionStatus]) => {
         if(!baseDcId) {
           baseDcId = App.baseDcId;
@@ -114,7 +110,7 @@ class ConnectionStatusComponent {
           : status?.status;
         const online = !this.browserOffline && Boolean(status) && effectiveStatus === ConnectionStatus.Connected;
         if(this.connecting && online) {
-          this.managers?.apiUpdatesManager?.forceGetDifference?.();
+          backend.session.syncUpdates?.();
         }
         if(online && !this.hadConnect) {
           this.hadConnect = true;
@@ -163,7 +159,7 @@ class ConnectionStatusComponent {
             const interval = setInterval(setTime, 1e3);
             setTime();
             if(HAVE_RECONNECT_BUTTON) {
-              const a = this.getA('ConnectionStatus.Reconnect', () => this.managers.networkerFactory.forceReconnectTimeout());
+              const a = this.getA('ConnectionStatus.Reconnect', () => backend.session.forceReconnect());
               setText = this.wrapSetStatusText('ConnectionStatus.ReconnectIn', [timerSpan, a]);
             } else {
               setText = this.wrapSetStatusText('ConnectionStatus.ReconnectInPlain', [timerSpan]);

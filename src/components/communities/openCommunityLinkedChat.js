@@ -7,6 +7,7 @@ import { toast, toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import { getCommunityLinkedChatKind, getCommunityLinkedChatOpenAction } from '@components/forumTab/communityChatsModel';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
+import backend from '@backend';
 export default async function openCommunityLinkedChat(options) {
     const peer = apiManagerProxy.getPeer(options.peerId);
     const kind = 'kind' in options ?
@@ -55,7 +56,7 @@ export default async function openCommunityLinkedChat(options) {
             return;
         }
         const result = await handleChannelsTooMuch(() => {
-            return options.managers.appChatsManager.joinChannel(options.peerId.toChatId());
+            return backend.chats.joinChannel(options.peerId.toChatId());
         });
         if ((result === null || result === void 0 ? void 0 : result._) === 'chatInviteJoinWebView') {
             void appImManager.openJoinChatWebView(result);

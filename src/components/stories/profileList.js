@@ -22,7 +22,7 @@ export function StoriesProfileList(props) {
   });
   const selection = props.withSelection ? new StoriesSelection({
     container: props.scrollable.container,
-    managers: rootScope.managers,
+    managers: undefined,
     listenerSetter: props.listenerSetter,
     isArchive: props.archive,
     forPicker: props.forPicker

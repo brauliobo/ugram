@@ -12,6 +12,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -61,7 +62,7 @@ async function handleConfirm() {
         _: 'inputInvoiceStarGiftResale',
         pFlags: {ton: ton.value ? true : undefined},
         slug: rawGift.value.slug,
-        to_id: await rootScope.managers.appPeersManager.getInputPeerById(recipientId.value)
+        to_id: await backend.peers.resolvePeerRef(recipientId.value)
       },
       noShowIfStars: true,
       purpose: 'stargift'

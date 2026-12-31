@@ -1,6 +1,7 @@
 import {createStoryMediaController} from '@components/stories/storyMediaController';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function getCaption(story) {
   const caption = story?.caption;
@@ -64,7 +65,7 @@ export function createStoryViewerController(options) {
   let reactionsVisible = false;
   let reactionsStoryId;
   let reactionsLoaded = false;
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
 
   const getSnapshot = () => ({
     index,
@@ -94,8 +95,8 @@ export function createStoryViewerController(options) {
     hasNext: index < stories.length - 1
   });
 
-  if(options.peerId && managers?.appPeersManager?.getPeer) {
-    Promise.resolve(managers.appPeersManager.getPeer(options.peerId)).then((peer) => {
+  if(options.peerId && backend.peers.getPeer) {
+    Promise.resolve(backend.peers.getPeer(options.peerId)).then((peer) => {
       if(disposed || !peer) {
         return;
       }
@@ -153,7 +154,7 @@ export function createStoryViewerController(options) {
     viewersError = undefined;
     emit();
     try {
-      const result = await managers.appStoriesManager.getStoryViewsList(
+      const result = await backend.stories.getStoryViewsList(
         options.peerId,
         story.id,
         50,
@@ -168,7 +169,7 @@ export function createStoryViewerController(options) {
       const nextViewers = await Promise.all(result.views.map(async(view) => {
         const userId = view.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
+        const peer = peerId ? await backend.peers.getPeer(peerId) : undefined;
         return {
           date: view.date,
           peerId,
@@ -207,7 +208,7 @@ export function createStoryViewerController(options) {
     reactionsError = undefined;
     emit();
     try {
-      const result = await managers.appStoriesManager.getStoryReactionsList(
+      const result = await backend.stories.getStoryReactionsList(
         options.peerId,
         story.id,
         50,
@@ -220,7 +221,7 @@ export function createStoryViewerController(options) {
       const nextReactions = await Promise.all((result.reactions || []).map(async(reaction) => {
         const userId = reaction.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await managers.appPeersManager.getPeer(peerId) : undefined;
+        const peer = peerId ? await backend.peers.getPeer(peerId) : undefined;
         return {
           date: reaction.date,
           peerId,
@@ -267,8 +268,8 @@ export function createStoryViewerController(options) {
     let nextController;
     try {
       // Hydrate storyItemSkipped (or ID-only entries) via MTProto before rendering media.
-      if(needsStoryHydration(story) && options.peerId && typeof managers?.appStoriesManager?.getStoryById === 'function') {
-        const fetched = await managers.appStoriesManager.getStoryById(options.peerId, storyId);
+      if(needsStoryHydration(story) && options.peerId && typeof backend.stories.getStoryById === 'function') {
+        const fetched = await backend.stories.getStoryById(options.peerId, storyId);
         if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId || !mediaHost) {
           return;
         }
@@ -299,8 +300,8 @@ export function createStoryViewerController(options) {
       isVideo = Boolean(mediaController.isVideo || story.media?._ === 'messageMediaDocument');
       mediaHost.replaceChildren(mediaController.container);
       previousController?.dispose();
-      if(options.peerId && storyId && !story.pFlags?.out && typeof managers?.appStoriesManager?.readStories === 'function') {
-        Promise.resolve(managers.appStoriesManager.readStories(options.peerId, storyId)).catch(() => {});
+      if(options.peerId && storyId && !story.pFlags?.out && typeof backend.stories.readStories === 'function') {
+        Promise.resolve(backend.stories.readStories(options.peerId, storyId)).catch(() => {});
       }
     }
     catch(nextError) {

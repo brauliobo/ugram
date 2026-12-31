@@ -10,16 +10,17 @@ import {IS_MOBILE} from '@environment/userAgent';
 import {canFocus} from '@helpers/dom/canFocus';
 import windowSize from '@helpers/windowSize';
 import rootScope from '@lib/rootScope';
-import {createManagerAccess} from '@/vue/adapters';
+
 import {createContactsController} from '@components/sidebarLeft/tabs/contactsController';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
 const listHost = ref();
 const state = ref({isLoading: false, hasLoaded: false, isEmpty: false, error: undefined, query: undefined});
 const middlewareHelper = getMiddleware();
-const managerAccess = createManagerAccess(props.tab.managers);
-const usersManager = managerAccess.get('appUsersManager');
+
+const usersManager = backend.users;
 let inputSearch;
 let addButton;
 let sortedUserList;

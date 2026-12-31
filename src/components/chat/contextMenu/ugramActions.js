@@ -5,6 +5,7 @@ import filterAsync from '@helpers/array/filterAsync';
 import {showUgramMessageHistoryPopup} from '@components/chat/ugramHistory';
 import {buildMessageShotFilename, copyMessageShot, downloadMessageShot} from '@/ugram/features/messageShot';
 import {shareTelegramMessageTo} from '@/ugram/multimodal/telegramBridge';
+import backend from '@backend';
 
 const SHARE_BRIDGE_TARGETS = [
   {target: 'x', text: 'Ugram.Bridge.ShareToX'},
@@ -21,11 +22,11 @@ export function canShareToBridge(ctx) {
 }
 
 export async function hasUgramMessageHistory(ctx) {
-  if(!ctx.message || !ctx.managers.appUgramManager?.hasMessageHistory) {
+  if(!ctx.message || !backend.history.hasMessageHistory) {
     return false;
   }
   const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
-  return Boolean(await ctx.managers.appUgramManager.hasMessageHistory(ctx.messagePeerId, mid));
+  return Boolean(await backend.history.hasMessageHistory(ctx.messagePeerId, mid));
 }
 
 export function onUgramHistoryClick(ctx) {

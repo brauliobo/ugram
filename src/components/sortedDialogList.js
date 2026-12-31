@@ -6,6 +6,7 @@ import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtual
 import {attachCommunityChildBadge} from '@components/communities/communityDialog';
 import rootScope from '@lib/rootScope';
 import {getDialog} from '@stores/dialogs';
+import backend from '@backend';
 export default class SortedDialogList {
     constructor(options) {
         this.totalCount = 0;
@@ -107,7 +108,7 @@ export default class SortedDialogList {
             if(key === this.virtualFilterId && key !== rootScope.myId)
                 return 0;
             if(this.monoforumParentPeerId) {
-                const monoforumDialog = dialog || await this.managers.monoforumDialogsStorage.getDialogByParent(this.monoforumParentPeerId, key);
+                const monoforumDialog = dialog || await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, key);
                 return getDialogIndex(monoforumDialog);
             }
             if(dialog) {
@@ -120,7 +121,7 @@ export default class SortedDialogList {
                 const cachedDialog = getDialog(key);
                 if(cachedDialog) return getDialogIndex(cachedDialog, this.indexKey);
             }
-            return this.managers.dialogsStorage.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
+            return backend.dialogs.getDialogIndex((_a = this.virtualFilterId) !== null && _a !== void 0 ? _a : key, this.indexKey, this.virtualFilterId ? key : undefined);
     }
     async createItemForKey(key, dialog) {
             const {index, value} = await namedPromises({

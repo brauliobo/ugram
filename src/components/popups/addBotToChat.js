@@ -17,6 +17,7 @@ import getBotExistingAdminRights from '@appManagers/utils/bots/getBotExistingAdm
 import hasBotAdminRights from '@appManagers/utils/bots/hasBotAdminRights';
 import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
 import tsNow from '@helpers/tsNow';
+import backend from '@backend';
 function makeMissingParticipant(chat, botId) {
     const date = tsNow(true);
     if (chat._ === 'channel') {
@@ -37,7 +38,7 @@ async function getParticipantOrMissing(chat, botId) {
     
         try {
             return {
-                participant: await rootScope.managers.appProfileManager.getParticipant(chat.id, botId.toPeerId(false)),
+                participant: await backend.profile.getParticipant(chat.id, botId.toPeerId(false)),
                 missing: false
             };
         }
@@ -57,8 +58,8 @@ export default async function showAddBotToChat(options) {
         var _a;
         const scope = (_a = options.scope) !== null && _a !== void 0 ? _a : 'all';
         const [user, userFull] = await Promise.all([
-            rootScope.managers.appUsersManager.getUser(options.botId),
-            rootScope.managers.appProfileManager.getProfile(options.botId)
+            backend.users.getUser(options.botId),
+            backend.profile.getProfile(options.botId)
         ]);
         const action = getAddBotToChatAction(user, userFull);
         if (scope === 'all' && !action) {
@@ -129,7 +130,7 @@ export default async function showAddBotToChat(options) {
                         langKey: 'Add'
                     }
                 });
-                await rootScope.managers.appMessagesManager.addBotToChat(options.botId, chatId, options.startParam);
+                await backend.messages.addBotToChat(options.botId, chatId, options.startParam);
                 appImManager.setInnerPeer({ peerId });
             }
         });

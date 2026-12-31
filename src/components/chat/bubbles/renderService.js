@@ -48,6 +48,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {addRerenderLogBubblesCallback, IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, removeRerenderLogBubblesCallback, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesRenderServiceMixin = {
   async renderServiceMessageBranch(state) {
@@ -198,7 +199,7 @@ export const BubblesRenderServiceMixin = {
                 else if(action._ === 'messageActionStarGiftPurchaseOffer') {
                     const [title, gift] = await Promise.all([
                         wrapMessageActionTextNew({message, middleware}),
-                        this.managers.appGiftsManager.wrapGift(action.gift)
+                        backend.payments.wrapGift(action.gift)
                     ]);
                     const container = createStarGiftOfferBubble({
                         gift,
@@ -240,7 +241,7 @@ export const BubblesRenderServiceMixin = {
                     action.community_id !== 0 &&
                     action.community_id !== '0') {
                     const communityId = action.community_id.toChatId();
-                    const community = await this.managers.appChatsManager.getChat(communityId);
+                    const community = await backend.chats.getChat(communityId);
                     const text = await wrapMessageActionTextNew(Object.assign(Object.assign({message}, wrapOptions), {noLinks: !!(community === null || community === void 0 ? void 0 : community.title)}));
                     createCommunityChangedServiceBubble({
                         communityId,
@@ -337,7 +338,7 @@ export const BubblesRenderServiceMixin = {
                 else if(action._ === 'messageActionGiftTon') {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
-                    const stickers = await this.managers.appStickersManager.getLocalStickerSet('inputStickerSetTonGifts');
+                    const stickers = await backend.stickers.getLocalStickerSet('inputStickerSetTonGifts');
                     let idx;
                     const amountNum = nanotonToJsNumber(action.amount);
                     if(amountNum > 50)
@@ -444,7 +445,7 @@ export const BubblesRenderServiceMixin = {
                     const container = document.createElement('div');
                     container.classList.add('bubble-star-gift-container');
                     bubbleContainer.after(container);
-                    const gift = await this.managers.appGiftsManager.wrapGiftFromMessage(message);
+                    const gift = await backend.payments.wrapGiftFromMessage(message);
                     container.append(createStarGiftBubble({
                         gift,
                         fromId: getPeerId(gift.saved.from_id),
@@ -464,12 +465,12 @@ export const BubblesRenderServiceMixin = {
                         },
                         onViewClick: async() => {
                             if(action._ === 'messageActionStarGift' && action.upgrade_msg_id) {
-                                const upgradeMsg = await this.managers.appMessagesManager.getMessageById(action.upgrade_msg_id);
+                                const upgradeMsg = await backend.messages.getMessageById(action.upgrade_msg_id);
                                 if(!upgradeMsg) {
                                     toastNew({langPackKey: 'MessageNotFound'});
                                     return;
                                 }
-                                const upgradedGift = await this.managers.appGiftsManager.wrapGiftFromMessage(upgradeMsg);
+                                const upgradedGift = await backend.payments.wrapGiftFromMessage(upgradeMsg);
                                 PopupStarGiftInfo.open(upgradedGift);
                             }
                             else {
@@ -604,8 +605,8 @@ export const BubblesRenderServiceMixin = {
           const serviceContent = document.createElement('div');
           entry.renderServiceContent(serviceContent);
           const {message, originalMessage} = await namedPromises({
-              message: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.message),
-              originalMessage: rootScope.managers.appMessagesManager.saveLogsMessage(this.peerId, entry.originalMessage)
+              message: backend.messages.saveLogsMessage(this.peerId, entry.message),
+              originalMessage: backend.messages.saveLogsMessage(this.peerId, entry.originalMessage)
           });
           const existing = this.logsBubbleByMid.get(message.mid);
           if(existing && existing.priorityDate < log.date || !existing) {

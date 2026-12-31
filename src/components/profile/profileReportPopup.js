@@ -4,6 +4,7 @@ import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {appImManager} from '@lib/appImManagerInstance';
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 
 function isTerminal(result) {
   return result?._ === 'reportResultReported';
@@ -99,7 +100,7 @@ class ProfileReportPopup extends PopupElement {
 }
 
 export default function showPeerReport(peerId) {
-  const submit = (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, [], option, text);
+  const submit = (option, text) => backend.messages.reportMessages(peerId, [], option, text);
   return submit(new Uint8Array()).then((result) => {
     if(isTerminal(result)) {
       toastNew({langPackKey: 'Reported2'});

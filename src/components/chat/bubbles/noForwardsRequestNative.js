@@ -1,6 +1,7 @@
 import Icon from '@components/icon';
 import ripple from '@components/ripple';
 import {i18n} from '@lib/langPack';
+import backend from '@backend';
 
 export function createNoForwardsRequestContent(peerTitle) {
   const fragment = document.createDocumentFragment();
@@ -38,7 +39,7 @@ export function createNoForwardsRequestReplyMarkup(options) {
     text.append(Icon(icon), i18n(key));
     button.append(text);
     const onClick = () => {
-      options.chat.managers.appProfileManager.toggleNoForwards(
+      backend.profile.toggleNoForwards(
         options.message.peerId,
         !accept,
         options.message.mid

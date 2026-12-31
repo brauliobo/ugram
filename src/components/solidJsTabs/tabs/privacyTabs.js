@@ -13,6 +13,7 @@ import {toastNew} from '@components/toast';
 import {AgeVerificationPopup} from '@components/popups/ageVerification';
 import {clearSensitiveSpoilers} from '@components/wrappers/mediaSpoiler';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import backend from '@backend';
 
 const appSettingsContract = createAppSettingsContract();
 
@@ -146,8 +147,8 @@ export const AppPasskeysTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       payload,
-      managers: {accountManager: this.managers.appAccountManager},
-      maxPasskeys: this.managers.apiManager.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0),
+      managers: {accountManager: backend.account},
+      maxPasskeys: backend.session.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0),
       openPasskeyDetails: (options) => {
         void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
       }
@@ -189,7 +190,7 @@ export const AppChangeLoginEmailTab = scaffoldVueTab({
       },
       payload,
       managers: {
-        appAccountManager: this.managers.appAccountManager
+        appAccountManager: backend.account
       },
       navigation: {
         openCode: (codePayload) => {
@@ -209,7 +210,7 @@ export const AppMessagesAutoDeleteTab = scaffoldVueTab({
       tab: createTabBridge(this),
       payload,
       managers: {
-        appPrivacyManager: this.managers.appPrivacyManager
+        appPrivacyManager: backend.privacy
       }
     };
   }
@@ -257,7 +258,7 @@ export const AppPrivacyProfilePhotoTab = scaffoldVueTab({
     return {
       tab: createPrivacyTabProps(this, 'profilePhoto').tab,
       managers: {
-        appProfileManager: this.managers.appProfileManager
+        appProfileManager: backend.profile
       }
     };
   }
@@ -294,7 +295,7 @@ export const AppConnectedBotSessionTab = scaffoldVueTabEventable({
       connectedBot: payload.connectedBot,
       eventSource: rootScope,
       managers: {
-        appBusinessManager: this.managers.appBusinessManager
+        appBusinessManager: backend.business
       },
       navigation: {
         openAutomation: (connectedBot) => {
@@ -325,8 +326,8 @@ export const AppActiveSessionsTab = scaffoldVueTabEventable({
       connectedBot: payload.connectedBot,
       eventSource: rootScope,
       managers: {
-        accountManager: this.managers.appAccountManager,
-        businessManager: this.managers.appBusinessManager
+        accountManager: backend.account,
+        businessManager: backend.business
       }
     };
   }
@@ -344,16 +345,16 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
       }),
       authorizations,
       managers: {
-        seamlessLoginManager: this.managers.appSeamlessLoginManager
+        seamlessLoginManager: backend.account
       }
     };
   }
 });
 
 const getPrivacyAndSecurityInitArgs = (fromTab) => ({
-  appConfig: fromTab.managers.apiManager.getAppConfig(),
-  globalPrivacy: fromTab.managers.appPrivacyManager.getGlobalPrivacySettings(),
-  webAuthorizations: fromTab.managers.appSeamlessLoginManager.getWebAuthorizations()
+  appConfig: backend.session.getAppConfig(),
+  globalPrivacy: backend.privacy.getGlobalPrivacySettings(),
+  webAuthorizations: backend.account.getWebAuthorizations()
 });
 
 function createPrivacyAndSecurityNavigation(tab) {
@@ -397,14 +398,14 @@ export const AppPrivacyAndSecurityTab = scaffoldVueTabEventable({
       tab: createTabBridge(this, {container: this.container, slider: this.slider}),
       payload,
       managers: {
-        appUsersManager: this.managers.appUsersManager,
-        appSeamlessLoginManager: this.managers.appSeamlessLoginManager,
-        appAccountManager: this.managers.appAccountManager,
-        passwordManager: this.managers.passwordManager,
-        appStateManager: this.managers.appStateManager,
-        appPrivacyManager: this.managers.appPrivacyManager,
-        appPaymentsManager: this.managers.appPaymentsManager,
-        appDraftsManager: this.managers.appDraftsManager
+        appUsersManager: backend.users,
+        appSeamlessLoginManager: backend.account,
+        appAccountManager: backend.account,
+        passwordManager: backend.privacy,
+        appStateManager: backend.settings,
+        appPrivacyManager: backend.privacy,
+        appPaymentsManager: backend.payments,
+        appDraftsManager: backend.messages
       },
       actions: {
         openAgeVerification: () => AgeVerificationPopup.create(),

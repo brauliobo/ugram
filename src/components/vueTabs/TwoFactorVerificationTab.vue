@@ -5,6 +5,7 @@ import {createI18nAdapter} from '@/vue/adapters';
 import {toastNew} from '@components/toast';
 import TwoFactorIllustration from '@components/vueTabs/TwoFactorIllustration.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -41,7 +42,7 @@ async function disablePassword() {
     if(!confirmed)
         return;
     try {
-        await props.managers.passwordManager.updateSettings({currentPassword: props.payload.plainPassword});
+        await backend.privacy.updatePasswordSettings({currentPassword: props.payload.plainPassword});
         await props.navigation.sliceToSettings(props.tab);
         props.tab.close();
     }

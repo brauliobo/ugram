@@ -28,11 +28,12 @@ import noop from '@helpers/noop';
 import {pollOptionToLink} from '@components/chat/bubbleParts/pollMessageContent/pollToOptionLink';
 import {canViewPollStatistics as canViewPollStatisticsForMessage} from '@components/chat/bubbleParts/pollMessageContent/pollStatistics';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
+import backend from '@backend';
 
 export async function createChecklistItemSubmenu(ctx, {middleware}) {
   const {item, completion} = ctx.checklistItem;
   const message = ctx.message;
-  const canEdit = await ctx.managers.appMessagesManager.canEditMessage(message, 'text');
+  const canEdit = await backend.messages.canEditMessage(message, 'text');
   const buttons = [
     {
       icon: 'check',
@@ -44,9 +45,9 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
     {
       icon: completion ? 'checklist_undone' : 'checklist_done',
       text: completion ? 'ChecklistUncheck' : 'ChecklistCheck',
-      verify: () => message.media.todo.pFlags.others_can_complete || message.fromId === ctx.managers.rootScope.myId,
+      verify: () => message.media.todo.pFlags.others_can_complete || message.fromId === rootScope.myId,
       onClick: () => {
-        ctx.managers.appMessagesManager.updateTodo({
+        backend.messages.updateTodo({
           peerId: message.peerId,
           mid: message.mid,
           taskId: item.id,
@@ -78,7 +79,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
       separator: true,
       danger: true,
       onClick: async() => {
-        await ctx.managers.appMessagesManager.editMessage(message, message.message, {
+        await backend.messages.editMessage(message, message.message, {
           newMedia: {
             _: 'inputMediaTodo',
             todo: {
@@ -166,7 +167,7 @@ export async function createTranscriptionRatingSubmenu(ctx, {middleware}) {
 
 export function rateTranscription(ctx, good) {
   const message = ctx.message;
-  ctx.managers.appMessagesManager.rateTranscribedAudio(message, good).then((rated) => {
+  backend.messages.rateTranscribedAudio(message, good).then((rated) => {
     if(rated) {
       toastNew({langPackKey: 'Chat.AudioTranscription.FeedbackTip'});
     }
@@ -208,9 +209,9 @@ export function onFaveStickerClick(ctx, unfave) {
   const document = ctx.message.media.document;
   const docId = document.id;
   if(document.type === 'gif') {
-    ctx.managers.appGifsManager.saveGif(docId, unfave);
+    backend.stickers.saveGif(docId, unfave);
   } else {
-    ctx.managers.appStickersManager.faveSticker(docId, unfave);
+    backend.stickers.faveSticker(docId, unfave);
   }
 }
 
@@ -272,7 +273,7 @@ export async function onEditFactCheckClick(ctx) {
   if(factCheck && deepEqual(factCheck.text, newTextWithEntities)) {
     return;
   }
-  ctx.managers.appMessagesManager.updateFactCheck(message.peerId, message.mid, newTextWithEntities).then(() => {
+  backend.messages.updateFactCheck(message.peerId, message.mid, newTextWithEntities).then(() => {
     toastNew({
       langPackKey: text ? 'FactCheckEdited' : 'FactCheckDeleted'
     });
@@ -313,7 +314,7 @@ export async function onMessageAuthorClick(ctx) {
     return;
   }
   try {
-    const author = await ctx.managers.appMessagesManager.getMessageAuthor(message.peerId.toChatId(), message.mid);
+    const author = await backend.messages.getMessageAuthor(message.peerId.toChatId(), message.mid);
     if(author) {
       ctx.chat.appImManager.setInnerPeer({peerId: author.id.toPeerId(false)});
     }
@@ -331,11 +332,11 @@ export function onUnpinClick(ctx) {
 }
 
 export function onRetractVote(ctx) {
-  ctx.managers.appPollsManager.sendVote(ctx.message, []);
+  backend.polls.sendVote(ctx.message, []);
 }
 
 export function onStopPoll(ctx) {
-  ctx.managers.appPollsManager.stopPoll(ctx.message);
+  backend.polls.stopPoll(ctx.message);
 }
 
 export async function onAddTaskClick(ctx) {
@@ -389,7 +390,7 @@ export async function onQuoteClick(ctx) {
   const messageWithText = ctx.getMessageWithText();
   const {peerId} = messageWithText;
   let {text: value, entities = [], offset: startIndex} = ctx.getQuotedText();
-  const appConfig = await ctx.managers.apiManager.getAppConfig();
+  const appConfig = await backend.session.getAppConfig();
   let maxLength = appConfig.quote_length_max ?? 1024;
   const whitespaceLength = value.length - value.trimEnd().length;
   if(whitespaceLength) {
@@ -426,8 +427,8 @@ export function onStatisticsClick(ctx) {
 }
 
 export async function canViewMessageStatistics(ctx) {
-  return (await ctx.managers.appPeersManager.isBroadcast(ctx.messagePeerId)) &&
-    (await ctx.managers.appProfileManager.canViewStatistics(ctx.messagePeerId)) &&
+  return (await backend.peers.isBroadcast(ctx.messagePeerId)) &&
+    (await backend.profile.canViewStatistics(ctx.messagePeerId)) &&
     !ctx.message.pFlags.is_outgoing;
 }
 
@@ -448,5 +449,5 @@ export async function handleRepay(ctx) {
   if(preparedPaymentResult === PAYMENT_REJECTED) {
     return;
   }
-  ctx.managers.appMessagesManager.confirmRepayRequest(ctx.message.repayRequest.id, preparedPaymentResult);
+  backend.messages.confirmRepayRequest(ctx.message.repayRequest.id, preparedPaymentResult);
 }

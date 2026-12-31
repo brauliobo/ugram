@@ -1,3 +1,4 @@
+import backend from '@backend';
 export async function loadEditProfileData(payload) {
         const [bioMaxLength, user, userFull] = await Promise.all([
             Promise.resolve(payload.bioMaxLength),
@@ -207,14 +208,14 @@ export function createEditProfileController(options) {
                 }
                 saving = true;
                 try {
-                    const operations = [options.managers.appProfileManager.updateProfile(saveOptions.draft.firstName, saveOptions.draft.lastName, saveOptions.draft.bio)];
+                    const operations = [backend.profile.updateProfile(saveOptions.draft.firstName, saveOptions.draft.lastName, saveOptions.draft.bio)];
                     if (saveOptions.uploadAvatar) {
                         const { file: fileFn, video: videoFn, videoStartTs } = saveOptions.uploadAvatar;
                         const file = fileFn();
                         const video = videoFn === null || videoFn === void 0 ? void 0 : videoFn();
                         (_a = options.onAvatarUpload) === null || _a === void 0 ? void 0 : _a.call(options, { file, video });
                         operations.push(Promise.all([file, video]).then(([uploadedFile, uploadedVideo]) => {
-                            return options.managers.appProfileManager.uploadProfilePhoto({
+                            return backend.profile.uploadProfilePhoto({
                                 file: uploadedFile,
                                 video: uploadedVideo,
                                 videoStartTs
@@ -222,10 +223,10 @@ export function createEditProfileController(options) {
                         }));
                     }
                     if (saveOptions.usernameChanged) {
-                        operations.push(options.managers.appUsersManager.updateUsername(saveOptions.username));
+                        operations.push(backend.users.updateUsername(saveOptions.username));
                     }
                     if (personalChannelChanged) {
-                        operations.push(options.managers.appProfileManager.updatePersonalChannel(saveOptions.personalChannelId || undefined));
+                        operations.push(backend.profile.updatePersonalChannel(saveOptions.personalChannelId || undefined));
                     }
                     await Promise.all(operations);
                     if (!disposed)

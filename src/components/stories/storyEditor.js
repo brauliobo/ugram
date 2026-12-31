@@ -3,13 +3,14 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StoryEditorPopup from '@components/stories/StoryEditorPopup.vue';
 import {getStoryPrivacyRules, getStoryPrivacyType} from '@components/stories/storyPrivacy';
+import backend from '@backend';
 
 function getCaption(story) {
   return typeof story?.caption === 'string' ? story.caption : story?.caption?.text || '';
 }
 
 export function openStoryEditor(options = {}) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const story = options.story || {};
   let settled = false;
   let popup;
@@ -21,7 +22,7 @@ export function openStoryEditor(options = {}) {
     popup?.hide();
   };
   const save = async({caption, privacyType}) => {
-    const result = await managers.appStoriesManager.editStory({
+    const result = await backend.stories.editStory({
       peerId: options.peerId,
       id: story.id,
       caption,

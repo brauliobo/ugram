@@ -28,6 +28,7 @@ import readBlobAsText from '@helpers/blob/readBlobAsText';
 import {canGenerateDocumentThumbnail, generateDocumentThumbnail} from '@helpers/documentThumbnails';
 import { openMarkdownInstantView } from '@components/markdownInstantView';
 import {getPlatformDownloads, getPlatformHost, getPlatformShell, PLATFORM_IDS} from '@/ugram/platform';
+import backend from '@backend';
 rootScope.addEventListener('document_downloading', (docId) => {
     const elements = Array.from(document.querySelectorAll(`.document[data-doc-id="${docId}"]`));
     elements.forEach((element) => {
@@ -36,7 +37,7 @@ rootScope.addEventListener('document_downloading', (docId) => {
         }
     });
 });
-export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers = rootScope.managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
+export default async function wrapDocument({ message, middleware, withTime, fontWeight, voiceAsMusic, showSender, searchContext, loadPromises, autoDownloadSize, lazyLoadQueue, sizeType, managers, cacheContext, fontSize, getSize, canTranscribeVoice, isOut, uploadingFileName, shouldWrapAsVoice, customAudioToTextButton, globalMedia, doc: docOverride, slot, cover }) {
         var _b, _c;
         fontWeight !== null && fontWeight !== void 0 ? fontWeight : (fontWeight = 500);
         sizeType !== null && sizeType !== void 0 ? sizeType : (sizeType = '');
@@ -324,7 +325,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             }
         };
         const { fileName: downloadFileName } = getDownloadMediaDetails({ media: doc, downloadId: '1' });
-        if (await managers.apiFileManager.isDownloading(downloadFileName)) {
+        if (await backend.files.isDownloading(downloadFileName)) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             const promise = appDownloadManager.downloadToDisc({ media: doc }, true);
             preloader = new ProgressivePreloader();

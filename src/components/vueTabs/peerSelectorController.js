@@ -1,6 +1,7 @@
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import filterUnique from '@helpers/array/filterUnique';
+import backend from '@backend';
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE = 200;
@@ -50,11 +51,11 @@ export function createPeerSelectorController(options) {
   async function canSendAllActions(peerId, actions, requestRevision) {
     for(const action of actions) {
       if(!isCurrent(requestRevision)) return false;
-      if(typeof options.managers?.appMessagesManager?.canSendToPeer === 'function') {
-        const allowed = await options.managers.appMessagesManager.canSendToPeer(peerId, undefined, action);
+      if(typeof backend.messages.canSendToPeer === 'function') {
+        const allowed = await backend.messages.canSendToPeer(peerId, undefined, action);
         if(!allowed) return false;
-      } else if(peerId?.isAnyChat?.() && typeof options.managers?.appChatsManager?.hasRights === 'function') {
-        const allowed = await options.managers.appChatsManager.hasRights(peerId.toChatId(), action);
+      } else if(peerId?.isAnyChat?.() && typeof backend.chats.hasRights === 'function') {
+        const allowed = await backend.chats.hasRights(peerId.toChatId(), action);
         if(!allowed) return false;
       }
     }
@@ -69,7 +70,7 @@ export function createPeerSelectorController(options) {
       if(options.filterPeerTypeBy?.length) {
         let matches = false;
         for(const method of options.filterPeerTypeBy) {
-          if(await options.managers.appPeersManager[method](peerId)) {
+          if(await backend.peers[method](peerId)) {
             matches = true;
             break;
           }
@@ -88,8 +89,8 @@ export function createPeerSelectorController(options) {
   async function loadContacts(requestRevision, targetState = state) {
     if(!targetState.contacts.length && !targetState.contactsOffset) {
       const [local, remote] = await Promise.all([
-        options.managers.appUsersManager.getContactsPeerIds(query),
-        query ? options.managers.appUsersManager.searchContacts(query) : undefined
+        backend.users.getContactsPeerIds(query),
+        query ? backend.users.searchContacts(query) : undefined
       ]);
       if(!isCurrent(requestRevision)) return;
       const includeGlobalResults = !options.contactsDialogFallback && !options.chatRightsActions?.length;
@@ -110,7 +111,7 @@ export function createPeerSelectorController(options) {
   async function loadDialogs(requestRevision, targetState = state) {
     const includeArchived = options.includeArchived !== false && !options.folderId;
     const currentFolder = targetState.dialogsFolder;
-    const result = await options.managers.dialogsStorage.getDialogs({
+    const result = await backend.dialogs.getDialogs({
       filterId: currentFolder,
       limit: PAGE_SIZE,
       offsetIndex: targetState.dialogsOffset,
@@ -136,7 +137,7 @@ export function createPeerSelectorController(options) {
   async function loadParticipantsContacts(requestRevision, targetState = state) {
     if(!options.channelPeerId) return {isEnd: true, rows: []};
     try {
-      const result = await options.managers.appProfileManager.getParticipants({
+      const result = await backend.profile.getParticipants({
         filter: {_: 'channelParticipantsContacts', q: query},
         id: options.channelPeerId.toChatId(),
         limit: PAGE_SIZE,
@@ -163,7 +164,7 @@ export function createPeerSelectorController(options) {
     const defaultFilter = query ?
       {_: 'channelParticipantsSearch', q: query} :
       {_: 'channelParticipantsRecent'};
-    const result = await options.managers.appProfileManager.getParticipants({
+    const result = await backend.profile.getParticipants({
       filter: options.participantFilter?.(query) || defaultFilter,
       id: options.channelPeerId.toChatId(),
       limit: PAGE_SIZE,

@@ -3,6 +3,7 @@ import processPeerFullForCommands from '@components/chat/processPeerFullForComma
 import hideCommandAutocomplete from '@components/chat/hideCommandAutocomplete';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import backend from '@backend';
 export default class CommandsHelper extends AutocompletePeerHelper {
     constructor(appendTo, controller, chatInput, managers) {
         super(appendTo, controller, 'commands-helper', (target) => {
@@ -29,14 +30,14 @@ export default class CommandsHelper extends AutocompletePeerHelper {
     }
     async checkQuery(query, peerId) {
         const [isBot, isGroup] = await Promise.all([
-            this.managers.appUsersManager.isBot(peerId),
-            this.managers.appPeersManager.isAnyGroup(peerId)
+            backend.users.isBot(peerId),
+            backend.peers.isAnyGroup(peerId)
         ]);
         if (!isBot && !isGroup) {
             return false;
         }
         const middleware = this.controller.getMiddleware();
-        this.managers.appProfileManager.getProfileByPeerId(peerId).then((full) => {
+        backend.profile.getProfileByPeerId(peerId).then((full) => {
             if (!middleware()) {
                 return;
             }

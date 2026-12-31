@@ -9,7 +9,8 @@ import Switch from '@/vue/common/inputs/Switch.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import {createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues} from '@components/vueTabs/directMessagesModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -19,7 +20,7 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const manager = props.managers?.appChatsManager || createManagerAccess().get('appChatsManager');
+const manager = backend.chats || backend.chats;
 const appConfig = ref(props.appConfig || {});
 const languageVersion = ref(0);
 const isReady = ref(false);

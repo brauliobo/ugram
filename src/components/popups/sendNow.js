@@ -1,4 +1,5 @@
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
+import backend from '@backend';
 
 export default class PopupSendNow {
   constructor(peerId, mids, onConfirm, options = {}) {
@@ -10,7 +11,7 @@ export default class PopupSendNow {
         testId: 'send-now-confirm',
         callback: () => {
           onConfirm?.();
-          return this.popup.managers.appMessagesManager.sendScheduledMessages(peerId, mids);
+          return backend.messages.sendScheduledMessages(peerId, mids);
         }
       }]),
       className: 'popup-delete-chat popup-send-now',

@@ -5,6 +5,7 @@ import SidebarSuggestionBanner from '@/vue/sidebar/SidebarSuggestionBanner.vue';
 import showPasskeyPopup from '@components/popups/passkey';
 import rootScope from '@lib/rootScope';
 import {foldersSidebarSource as defaultFoldersSidebarSource} from '@stores/foldersSidebar';
+import backend from '@backend';
 
 const props = defineProps({
   collapsed: {type: Boolean, default: undefined},
@@ -36,8 +37,8 @@ const closeLabel = computed(() => {
 });
 
 function onDismissed() {
-  const managers = props.managers || rootScope.managers;
-  void managers.appPromoManager.dismissSuggestion(PASSKEY_SETUP_KEY);
+  const managers = props.managers;
+  void backend.account.dismissSuggestion(PASSKEY_SETUP_KEY);
 }
 
 function onClick() {

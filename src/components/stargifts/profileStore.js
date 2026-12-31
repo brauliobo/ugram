@@ -4,6 +4,7 @@ import { updateStarGift } from '@appManagers/utils/gifts/updateStarGift';
 import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
 import { getCanManagePeerGifts } from '@components/stargifts/canManageGifts';
+import backend from '@backend';
 export const ALL_COLLECTIONS_ID = -1;
 
 const FILTER_KEYS = ['sort', 'unlimited', 'limited', 'upgradable', 'unique', 'displayed', 'hidden', 'chosenCollection'];
@@ -114,7 +115,7 @@ export function createProfileGiftsStore(props) {
         const collectionId = state.chosenCollection === ALL_COLLECTIONS_ID ? undefined : state.chosenCollection;
         try {
             const [res, canManageGifts] = await Promise.all([
-                rootScope.managers.appGiftsManager.getProfileGifts({
+                backend.payments.getProfileGifts({
                     peerId: props.peerId,
                     offset: currentOffset,
                     sort: state.sort,
@@ -187,7 +188,7 @@ export function createProfileGiftsStore(props) {
             reload();
         },
         createCollection: async(title, peerId = props.peerId) => {
-            const collection = await rootScope.managers.appGiftsManager.createCollection({
+            const collection = await backend.payments.createCollection({
                 peerId,
                 title,
                 stargift: []
@@ -196,7 +197,7 @@ export function createProfileGiftsStore(props) {
             return collection;
         },
         renameCollection: async(collection, title, peerId = props.peerId) => {
-            const next = await rootScope.managers.appGiftsManager.updateCollection({
+            const next = await backend.payments.updateCollection({
                 peerId,
                 collectionId: collection.collection_id,
                 title
@@ -205,7 +206,7 @@ export function createProfileGiftsStore(props) {
             return next;
         },
         addGiftsToCollection: async(collectionId, peerId, add, remove) => {
-            const collection = await rootScope.managers.appGiftsManager.updateCollection({
+            const collection = await backend.payments.updateCollection({
                 peerId,
                 collectionId,
                 add,
@@ -215,7 +216,7 @@ export function createProfileGiftsStore(props) {
             return collection;
         },
         deleteCollection: async(collectionId, peerId = props.peerId) => {
-            await rootScope.managers.appGiftsManager.deleteCollection({
+            await backend.payments.deleteCollection({
                 peerId,
                 collectionId
             });
@@ -264,24 +265,24 @@ export function createProfileGiftsStore(props) {
             return true;
         },
         getCollectionLink: async(collectionId, peerId = props.peerId) => {
-            const username = await rootScope.managers.appPeersManager.getPeerUsername(peerId);
+            const username = await backend.peers.getPeerUsername(peerId);
             return username ? `https://t.me/${username}/c/${collectionId}` : undefined;
         },
         sendGiftLink: async(chosen, slug) => {
-            await rootScope.managers.appMessagesManager.sendText({
+            await backend.messages.sendText({
                 peerId: chosen.peerId,
                 threadId: chosen.threadId,
                 replyToMonoforumPeerId: chosen.monoforumThreadId,
                 text: `https://t.me/nft/${slug}`
             });
         },
-        togglePinnedGift: (input, peerId = props.peerId) => rootScope.managers.appGiftsManager.togglePinnedGift(input, peerId),
-        updateGiftCollection: (options) => rootScope.managers.appGiftsManager.updateCollection(options),
-        toggleGiftHidden: (input, hidden) => rootScope.managers.appGiftsManager.toggleGiftHidden(input, hidden),
+        togglePinnedGift: (input, peerId = props.peerId) => backend.payments.togglePinnedGift(input, peerId),
+        updateGiftCollection: (options) => backend.payments.updateCollection(options),
+        toggleGiftHidden: (input, hidden) => backend.payments.toggleGiftHidden(input, hidden),
         setEmojiStatus: async(peerId, emojiStatus) => {
             if(peerId === rootScope.myId)
-                return rootScope.managers.appUsersManager.updateEmojiStatus(emojiStatus);
-            return rootScope.managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus);
+                return backend.users.updateEmojiStatus(emojiStatus);
+            return backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
         }
     };
     listenerSetter.add(rootScope)('star_gift_update', (event) => {

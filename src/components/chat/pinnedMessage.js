@@ -24,6 +24,7 @@ import {FontFullBold} from '@config/font';
 import TopbarPlate, {createTopbarPlate} from '@components/chat/topbarPlate';
 import getWebPageActionOnClick from '@components/chat/getWebPageActionOnClick';
 import {translatesMessage} from '@components/chat/chatType';
+import backend from '@backend';
 function createPinnedMessagePlateBody({menu, border, mediaContainer, subtitleContainer, counterContainer, actionContainer, onFollow}) {
     const fragment = document.createDocumentFragment();
     fragment.append(menu);
@@ -106,14 +107,14 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 onClick: () => {
                     PopupElement.createPopup(PopupPinMessage, chat.peerId, pinnedMid, true);
                 },
-                verify: () => managers.appPeersManager.canPinMessage(chat.peerId)
+                verify: () => backend.peers.canPinMessage(chat.peerId)
             }, {
                 icon: 'eyecross_outline',
                 text: 'Popup.Unpin.HideTitle',
                 onClick: () => {
                     PopupElement.createPopup(PopupPinMessage, chat.peerId, 0, true);
                 },
-                verify: async() => { return !(await managers.appPeersManager.canPinMessage(chat.peerId)); }
+                verify: async() => { return !(await backend.peers.canPinMessage(chat.peerId)); }
             }],
         listenerSetter,
         icon: 'pin'
@@ -122,7 +123,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
     const btnUnpin = ButtonIcon('close pinned-message-unpin');
     attachClickEvent(btnUnpin, async(e) => {
         cancelEvent(e);
-        const canPin = await managers.appPeersManager.canPinMessage(chat.peerId);
+        const canPin = await backend.peers.canPinMessage(chat.peerId);
         PopupElement.createPopup(PopupPinMessage, chat.peerId, canPin ? pinnedMid : 0, true);
     }, {listenerSetter});
     const actionContainer = document.createElement('div');
@@ -271,7 +272,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
             bound && bound('start', mid, correctAfter);
             let gotRest = false;
             const promises = [
-                managers.appMessagesManager.getHistory({
+                backend.messages.getHistory({
                     peerId: chat.peerId,
                     inputFilter: {_: 'inputMessagesFilterPinned'},
                     offsetId: mid,
@@ -285,7 +286,7 @@ export default function createChatPinnedMessage(topbar, chat, managers) {
                 })
             ];
             if(!pinnedMaxMid) {
-                const promise = managers.appMessagesManager.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
+                const promise = backend.messages.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
                     if(destroyed || !p.maxId)
                         return;
                     pinnedMaxMid = p.maxId;

@@ -33,7 +33,7 @@ import setBlankToAnchor from '@lib/richTextProcessor/setBlankToAnchor';
 import AccountController from '@lib/accounts/accountController';
 import {MAX_ACCOUNTS, MAX_ACCOUNTS_FREE} from '@lib/accounts/constants';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
-import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
+import backend from '@backend';
 import limitSymbols from '@helpers/string/limitSymbols';
 import filterAsync from '@helpers/array/filterAsync';
 import pause from '@helpers/schedulers/pause';
@@ -288,9 +288,9 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
       sidebar.openArchiveTab();
     },
     verify: async() => {
-      const folder = await sidebar.managers.dialogsStorage.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
-      const hasArchiveStories = await sidebar.managers.appStoriesManager.hasArchive();
-      return !!folder.length || hasArchiveStories || !(await sidebar.managers.dialogsStorage.isDialogsLoaded(FOLDER_ID_ARCHIVE));
+      const folder = await backend.dialogs.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
+      const hasArchiveStories = await backend.stories.hasArchive();
+      return !!folder.length || hasArchiveStories || !(await backend.dialogs.isDialogsLoaded(FOLDER_ID_ARCHIVE));
     }
   };
   const onContactsClick = () => {
@@ -369,7 +369,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
       const emptyAttachMenuBots = [];
       const attachMenuBots = await Promise.race([
         pause(30).then(() => emptyAttachMenuBots),
-        sidebar.managers.appAttachMenuBotsManager.getAttachMenuBots().catch(() => emptyAttachMenuBots)
+        backend.bots.getAttachMenuBots().catch(() => emptyAttachMenuBots)
       ]);
       const buttons = filteredButtonsSliced.slice();
       const attachMenuBotsButtons = attachMenuBots
@@ -416,7 +416,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
       for(let i = 1; i <= totalAccounts; i++) {
         const accountNumber = i;
         if(accountNumber === getCurrentAccount()) {
-          const user = await sidebar.managers.appUsersManager.getSelf();
+          const user = await backend.users.getSelf();
           accountButtons.push({
             avatarInfo: {
               accountNumber: getCurrentAccount(),
@@ -431,10 +431,10 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
             }
           });
         } else {
-          const otherManagers = createProxiedManagersForAccount(accountNumber);
+          const otherBackend = backend.forAccount(accountNumber);
           const accountData = await AccountController.get(accountNumber);
           const peerId = accountData.userId?.toPeerId();
-          const user = await otherManagers.appUsersManager.getSelf();
+          const user = await otherBackend.users.getSelf();
           const content = document.createElement('span');
           content.append(wrapUserName(user || peerId));
           if(notificationsCount[accountNumber]) {

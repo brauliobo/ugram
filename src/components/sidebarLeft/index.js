@@ -68,6 +68,7 @@ import {
   watchChannelsTabVisibility
 } from '@components/sidebarLeft/parts/search';
 import {setupHeaderWidgets} from '@components/sidebarLeft/parts/headerWidgets';
+import backend from '@backend';
 
 export const LEFT_COLUMN_ACTIVE_CLASSNAME = 'is-left-column-shown';
 
@@ -208,8 +209,7 @@ export class AppSidebarLeft extends SidebarSlider {
     let archiveCountGeneration = 0;
     const updateArchivedCount = async() => {
       const generation = ++archiveCountGeneration;
-      const {unreadCount} = await rootScope.managers.dialogsStorage
-        .getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+      const {unreadCount} = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
       if(generation !== archiveCountGeneration) {
         return;
       }
@@ -227,7 +227,7 @@ export class AppSidebarLeft extends SidebarSlider {
 
     setupHeaderWidgets(this, sidebarHeader);
 
-    this.managers.appUsersManager.getTopPeers('correspondents');
+    backend.users.getTopPeers('correspondents');
     this.initNavigation();
 
     this.updateController = createUgramUpdateController({

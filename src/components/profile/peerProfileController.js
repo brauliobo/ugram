@@ -37,6 +37,7 @@ import {
   isAnonymousPhoneNumber,
   isProfileSelf
 } from './profilePresentation';
+import backend from '@backend';
 
 function isUser(peer, peerId) {
   return peer?._ === 'user' || peerId?.isUser?.();
@@ -205,7 +206,7 @@ function createEmptySnapshot(peerId) {
   };
 }
 
-export function createPeerProfileActions({actions = {}, managers = rootScope.managers, peerId, threadId} = {}) {
+export function createPeerProfileActions({actions = {}, managers, peerId, threadId} = {}) {
   const openCollectibleInfo = (profile, fallback, details) =>
     import('@components/popups/collectibleInfo').then(({default: showCollectibleInfoPopup}) =>
       showCollectibleInfoPopup({peerId: profile.peerId || peerId, ...details, onFail: fallback})
@@ -215,7 +216,7 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
     addContact: (_value, profile) => {
       const peer = profile?.peer;
       const userId = profile?.peerId?.toUserId?.() || profile?.peerId || peerId?.toUserId?.() || peerId;
-      return managers.appUsersManager.addContact(
+      return backend.users.addContact(
         userId,
         peer?.first_name || '',
         peer?.last_name || '',
@@ -227,7 +228,7 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
     copyPeerId: (id) => copyPeerId(id),
     leaveChat: () => {
       if(!peerId?.isAnyChat?.()) return;
-      return managers.appChatsManager?.leave?.(peerId.toChatId());
+      return backend.chats.leave?.(peerId.toChatId());
     },
     location: (value) => value ? copyTextToClipboard(value) : undefined,
     manage: (_value, profile) => {
@@ -278,9 +279,9 @@ export function createPeerProfileActions({actions = {}, managers = rootScope.man
       fallback();
     },
     qr: () => showMyQrCodePopup(peerId),
-    toggleMute: (mute) => managers.appMessagesManager.togglePeerMute({peerId, threadId, mute}),
-    block: () => managers.appUsersManager.toggleBlock(peerId, true),
-    unblock: () => managers.appUsersManager.toggleBlock(peerId, false)
+    toggleMute: (mute) => backend.messages.togglePeerMute({peerId, threadId, mute}),
+    block: () => backend.users.toggleBlock(peerId, true),
+    unblock: () => backend.users.toggleBlock(peerId, false)
   };
   return {...defaults, ...actions};
 }
@@ -289,7 +290,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   const peerId = options.peerId;
   const threadId = options.threadId;
   const myId = dependencies.myId || rootScope.myId;
-  const managers = dependencies.managers || rootScope.managers;
+  const managers = dependencies.managers;
   const eventSource = dependencies.eventSource || rootScope;
   const peerSource = dependencies.peerAccessor || getPeerAccessor(peerId);
   const fullPeerSource = dependencies.fullPeerAccessor || getFullPeerAccessor(peerId);
@@ -474,22 +475,22 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(disposed || unavailable || isDeletedOrEmptyPeer(peer)) return;
     const user = isUser(peer, peerId);
     const promises = [];
-    if(user && fullPeer?.stargifts_count && managers.appGiftsManager?.getPinnedGifts) {
-      promises.push(Promise.resolve().then(() => managers.appGiftsManager.getPinnedGifts(peerId)).then((gifts) => {
+    if(user && fullPeer?.stargifts_count && backend.payments.getPinnedGifts) {
+      promises.push(Promise.resolve().then(() => backend.payments.getPinnedGifts(peerId)).then((gifts) => {
         if(version !== requestVersion || disposed) return;
         const pinnedGifts = getProfilePinnedGifts(gifts);
         publish({pinnedGifts});
         options.onPinnedGiftsChange?.(gifts);
       }).catch(() => {}));
     }
-    if(user && !isProfileSelf(peerId, myId) && managers.appStoriesManager?.getPeerStories) {
-      promises.push(Promise.resolve().then(() => managers.appStoriesManager.getPeerStories(peerId)).then((peerStories) => {
+    if(user && !isProfileSelf(peerId, myId) && backend.stories.getPeerStories) {
+      promises.push(Promise.resolve().then(() => backend.stories.getPeerStories(peerId)).then((peerStories) => {
         if(version !== requestVersion || disposed) return;
         publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
       }).catch(() => {}));
     }
-    if(user && peer?.pFlags?.bot && managers.appBotsManager?.getBotRecommendations) {
-      promises.push(Promise.resolve().then(() => managers.appBotsManager.getBotRecommendations(peerId)).then((recommendations) => {
+    if(user && peer?.pFlags?.bot && backend.bots.getBotRecommendations) {
+      promises.push(Promise.resolve().then(() => backend.bots.getBotRecommendations(peerId)).then((recommendations) => {
         if(version !== requestVersion || disposed) return;
         publish({
           recommendedBots: recommendations?.users || [],
@@ -497,10 +498,10 @@ export function createPeerProfileController(options, dependencies = {}) {
         });
       }).catch(() => {}));
     }
-    if(!options.deferSharedMediaCounters && managers.appMessagesManager?.getSearchCounters) {
+    if(!options.deferSharedMediaCounters && backend.messages.getSearchCounters) {
       promises.push(
         Promise.resolve()
-          .then(() => managers.appMessagesManager.getSearchCounters(peerId, SHARED_MEDIA_COUNTER_FILTERS, true, threadId))
+          .then(() => backend.messages.getSearchCounters(peerId, SHARED_MEDIA_COUNTER_FILTERS, true, threadId))
           .then((counters) => {
             if(version !== requestVersion || disposed || !Array.isArray(counters)) return;
             setSharedMediaCounters(extractSharedMediaCounterMap(counters));
@@ -528,12 +529,12 @@ export function createPeerProfileController(options, dependencies = {}) {
     try {
       const profilePromise = initiallyDeleted ?
         Promise.resolve(undefined) :
-        (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => managers.appProfileManager?.getProfileByPeerId?.(peerId)));
+        (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => backend.profile.getProfileByPeerId?.(peerId)));
       const mutedPromise = initiallyDeleted ?
         Promise.resolve(false) :
-        Promise.resolve().then(() => managers.appNotificationsManager?.isPeerLocalMuted?.({peerId, threadId, respectType: false}));
+        Promise.resolve().then(() => backend.account.isPeerLocalMuted?.({peerId, threadId, respectType: false}));
       const contactPromise = !initiallyDeleted && isUser(peer, peerId) ?
-        Promise.resolve().then(() => managers.appPeersManager?.isContact?.(peerId)) :
+        Promise.resolve().then(() => backend.peers.isContact?.(peerId)) :
         Promise.resolve(undefined);
 
       const [profileResult, mutedResult, contactResult] = await Promise.allSettled([

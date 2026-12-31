@@ -9,10 +9,11 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import {appImManager} from '@lib/appImManagerInstance';
 import anchorCallback from '@helpers/dom/anchorCallback';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -27,11 +28,11 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-  appChatsManager: managerAccess.get('appChatsManager'),
-  appProfileManager: managerAccess.get('appProfileManager'),
-  appStickersManager: managerAccess.get('appStickersManager'),
+  appChatsManager: backend.chats,
+  appProfileManager: backend.profile,
+  appStickersManager: backend.stickers,
   getAppConfig: () => import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => apiManagerProxy.getAppConfig())
 };
 const state = shallowRef({

@@ -3,10 +3,11 @@ import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, isAutomaticMediaDownloadEnabled, setAutomaticMediaDownloadEnabled} from '@components/vueTabs/dataStorageModel';
 import {SETTINGS_INIT} from '@config/state';
 import localHistorySyncer from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 const RETENTION_OPTIONS = [
     {value: 7, langKey: 'Ugram.History.Retention.7', testId: 'ugram-history-retention-7'},
     {value: 30, langKey: 'Ugram.History.Retention.30', testId: 'ugram-history-retention-30'},
@@ -29,7 +30,7 @@ const props = defineProps({
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const syncController = props.offlineSyncController || localHistorySyncer;
-const managerAccess = createManagerAccess();
+
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const syncStatus = shallowRef(syncController.getStatus());
@@ -91,7 +92,7 @@ function triggerSyncNow() {
   }
 }
 function clearHistory() {
-  const manager = props.ugramManager || managerAccess.get('appUgramManager');
+  const manager = props.ugramManager || backend.history;
   void manager.clearRecords().then(() => {
     toastNew({langPackKey: 'Ugram.History.Cleared'});
   });

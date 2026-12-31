@@ -2,6 +2,7 @@ import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftCraftPopup from './StarGiftCraftPopup.vue';
+import backend from '@backend';
 
 export default class PopupStarGiftCraft {
   constructor(options = {}) {
@@ -12,7 +13,7 @@ export default class PopupStarGiftCraft {
       closable: true,
       layoutComponent: StarGiftCraftPopup,
       layoutProps: this.layoutProps(),
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -38,7 +39,7 @@ export default class PopupStarGiftCraft {
   async load() {
     this.update({error: undefined, loading: true});
     try {
-      const result = await this.popup.managers.appGiftsManager.getCraftStarGifts({giftId: this.options.giftId, limit: 50});
+      const result = await backend.payments.getCraftStarGifts({giftId: this.options.giftId, limit: 50});
       this.update({loading: false, gifts: result.gifts || []});
       return result;
     } catch(error) {
@@ -61,7 +62,7 @@ export default class PopupStarGiftCraft {
     const gifts = this.state.selected.map((index) => this.state.gifts[index]).filter(Boolean);
     if(!gifts.length)
       return;
-    await this.popup.managers.appGiftsManager.craftStarGift(gifts);
+    await backend.payments.craftStarGift(gifts);
     this.popup.hide();
   }
 

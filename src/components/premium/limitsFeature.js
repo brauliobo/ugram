@@ -1,13 +1,14 @@
 import LimitLine from '@components/limit';
 import { _i18n } from '@lib/langPack';
+import backend from '@backend';
 export default class LimitsFeature {
     async construct(options) {
             this.limits = document.createElement('div');
             this.limits.classList.add('limits-list');
             const promises = options.limits.map(async(limit, index) => {
                 const [free, premium] = limit.limitType ? await Promise.all([
-                    options.managers.apiManager.getLimit(limit.limitType, false),
-                    options.managers.apiManager.getLimit(limit.limitType, true)
+                    backend.session.getLimit(limit.limitType, false),
+                    backend.session.getLimit(limit.limitType, true)
                 ]) : [];
                 const limitTextContainer = document.createElement('div');
                 limitTextContainer.classList.add('limit-text-container');

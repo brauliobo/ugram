@@ -31,6 +31,7 @@ import {getUgramUxPresetId} from '@/ugram/ux';
 import classNames from '@helpers/string/classNames';
 import noop from '@helpers/noop';
 import styles from '@components/chat/bubbles/chatBackground.module.scss';
+import backend from '@backend';
 const FADE_TRANSITION_CLASSES = [
     styles.SlotFade,
     styles.SlotCrossfadeForwards,
@@ -40,7 +41,7 @@ const log = logger('CHAT-BG', LogTypes.Log | LogTypes.Warn | LogTypes.Error);
 async function resolveFromPeer(peerId, managers) {
     if(!peerId.isUser())
         return {};
-    const full = await managers.appProfileManager.getCachedFullUser(peerId.toUserId());
+    const full = await backend.profile.getCachedFullUser(peerId.toUserId());
     if(full?.wallpaper)
         return {wallPaper: full.wallpaper};
     if(full?.theme) {
@@ -318,7 +319,7 @@ export function createChatBackground(initialProps = {}) {
         const {theme: propTheme, wallPaper: propWallPaper, peerId: propPeerId} = renderProps;
         const myTempId = ++tempId;
         const ctl = renderProps.themeController ?? themeControllerSingleton;
-        const mgrs = renderProps.managers ?? rootScope.managers;
+        const mgrs = renderProps.managers;
         // Resolve theme/wallPaper from peer profile if caller passed only peerId.
         let theme = propTheme;
         let wallPaper = propWallPaper;

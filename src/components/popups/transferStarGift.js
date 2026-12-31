@@ -15,6 +15,7 @@ import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import formatDuration from '@helpers/formatDuration';
 import tsNow from '@helpers/tsNow';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function transferStarGiftConfirmationPopup(options) {
   let submitted = false;
@@ -36,7 +37,7 @@ export function transferStarGiftConfirmationPopup(options) {
         options.handleCancel?.();
       }
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,
@@ -89,7 +90,7 @@ export default function transferStarGift(gift, toPeerId) {
           button: {
             langKey: 'Confirm'
           },
-          callback: (password) => rootScope.managers.appPaymentsManager.getStarGiftWithdrawalUrl(input, password)
+          callback: (password) => backend.payments.getStarGiftWithdrawalUrl(input, password)
         });
         safeWindowOpen(url.url);
         deferred.resolve(true);
@@ -103,9 +104,9 @@ export default function transferStarGift(gift, toPeerId) {
       gift,
       recipient: peerId,
       handleSubmit: async() => {
-        const inputPeer = await rootScope.managers.appPeersManager.getInputPeerById(peerId);
+        const inputPeer = await backend.peers.resolvePeerRef(peerId);
         if(Number(saved?.transfer_stars ?? '0') === 0) {
-          await rootScope.managers.appGiftsManager.transferStarGift(gift.input, peerId, gift.ownerId);
+          await backend.payments.transferStarGift(gift.input, peerId, gift.ownerId);
           deferred.resolve(true);
         } else {
           const popup = await PopupPayment.create({

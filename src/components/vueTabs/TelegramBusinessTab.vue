@@ -2,12 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   formatBusinessOverview,
   normalizeBusinessChatLinksResult,
@@ -21,6 +16,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -28,9 +24,8 @@ const props = defineProps({
   navigation: {type: Object, required: false}
 });
 
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab?.managers);
-const businessManager = props.managers?.appBusinessManager || managerAccess.get('appBusinessManager');
-const profileManager = props.managers?.appProfileManager || managerAccess.get('appProfileManager');
+const businessManager = backend.business || backend.business;
+const profileManager = backend.profile || backend.profile;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

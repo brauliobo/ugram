@@ -34,6 +34,7 @@ import {
   renderSelectPeersResults,
   wrapSelectPeerSubtitle
 } from '@components/appSelectPeers/renderers';
+import backend from '@backend';
 
 class AppSelectPeers {
   constructor(options) {
@@ -175,11 +176,11 @@ class AppSelectPeers {
         peerIds = await filterAsync(peerIds, async(peerId) => {
           if(peerId.isPeerId()) {
             if(isFunction) {
-              const peer = await this.managers.appPeersManager.getPeer(peerId);
+              const peer = await backend.peers.getPeer(peerId);
               return this.filterPeerTypeBy(peer);
             }
             for(const method of this.filterPeerTypeBy) {
-              if(await this.managers.appPeersManager[method](peerId)) {
+              if(await backend.peers[method](peerId)) {
                 return true;
               }
             }
@@ -355,7 +356,7 @@ class AppSelectPeers {
           return;
         }
         const middleware = this.middlewareHelperLoader.get();
-        const chatFull = await this.managers.appProfileManager.getChatFull(this.peerId.toChatId());
+        const chatFull = await backend.profile.getChatFull(this.peerId.toChatId());
         if(!middleware()) {
           return;
         }
@@ -452,7 +453,7 @@ class AppSelectPeers {
       !this.offsetIndex &&
       this.folderId === FOLDER_ID_ALL &&
       this.peerType.includes('dialogs') &&
-      (!this.query || (await this.managers.appUsersManager.testSelfSearch(this.query)))) {
+      (!this.query || (await backend.users.testSelfSearch(this.query)))) {
       await this.renderResultsFunc([rootScope.myId]);
     }
   }

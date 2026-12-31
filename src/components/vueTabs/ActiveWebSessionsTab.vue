@@ -7,8 +7,9 @@ import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfi
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {createActiveWebSessionsController} from '@components/vueTabs/activeWebSessionsController';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import usePeers from '@/vue/composables/usePeers';
+import backend from '@backend';
 
 const props = defineProps({
   authorizations: {type: Array, required: true},
@@ -72,11 +73,10 @@ const dialogTitle = computed(() => t(dialog.value.mode === 'all' ? 'AreYouSureSe
 
 onMounted(() => {
   props.tab.container.classList.add('active-sessions-container');
-  const managerAccess = props.managers ? undefined : createManagerAccess();
   controller = createActiveWebSessionsController({
     authorizations: props.authorizations,
     managers: props.managers || {
-      seamlessLoginManager: managerAccess.get('appSeamlessLoginManager')
+      seamlessLoginManager: backend.account
     },
     onClose: props.tab.close,
     onError: showError

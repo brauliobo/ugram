@@ -4,6 +4,7 @@ import { getMiddleware } from '@helpers/middleware';
 import wrapStickerAnimation from '@components/wrappers/stickerAnimation';
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import { STICKER_EFFECT_MULTIPLIER } from '@components/wrappers/sticker';
+import backend from '@backend';
 export default class PremiumStickersCarousel {
     constructor(options) {
         this.initStickersCarousel(options);
@@ -85,7 +86,7 @@ export default class PremiumStickersCarousel {
     }
     async initStickersCarousel(options) {
             options.topSection.classList.add('no-padding');
-            const stickers = await options.managers.appStickersManager.getPromoPremiumStickers();
+            const stickers = await backend.stickers.getPromoPremiumStickers();
             this.stickersMiddlewareHelper = getMiddleware();
             this.lazyLoadQueue = new LazyLoadQueue();
             this.superStickerRenderer = new SuperStickerRenderer({

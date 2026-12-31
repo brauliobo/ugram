@@ -7,7 +7,7 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import {getUserFullName} from '@helpers/peerDisplayName';
@@ -20,6 +20,7 @@ import {
   shouldSharePhone,
   validateEditContactDraft
 } from '@components/vueTabs/editContactModel';
+import backend from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -29,13 +30,13 @@ const props = defineProps({
   payload: {type: Number, required: true},
   tab: {type: Object, required: true}
 });
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-  usersManager: managerAccess.get('appUsersManager'),
-  privacyManager: managerAccess.get('appPrivacyManager'),
-  profileManager: managerAccess.get('appProfileManager'),
-  notificationsManager: managerAccess.get('appNotificationsManager'),
-  messagesManager: managerAccess.get('appMessagesManager')
+  usersManager: backend.users,
+  privacyManager: backend.privacy,
+  profileManager: backend.profile,
+  notificationsManager: backend.account,
+  messagesManager: backend.messages
 };
 const actions = props.actions || createEditContactActions({managers});
 const lifecycle = createAdapterLifecycle();

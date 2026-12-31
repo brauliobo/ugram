@@ -10,6 +10,7 @@ import PopupStarGiftInfo from '@components/popups/starGiftInfo';
 import { openEmojiStatusPicker } from '@components/sidebarLeft/emojiStatusPicker';
 import { wrapAdaptiveCustomEmoji } from '@components/wrappers/customEmojiSimple';
 import wrapEmojiStatus from '@components/wrappers/emojiStatus';
+import backend from '@backend';
 export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBotVerifiedIcon, noFakeIcon, noPremiumIcon, noDirectMessagesBadge, peer, wrapOptions, clickableEmojiStatus = false }) {
 
         var _b;
@@ -37,7 +38,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                         e.stopPropagation();
                         if (peerId === rootScope.myId) {
                             openEmojiStatusPicker({
-                                managers: rootScope.managers,
+                                managers: undefined,
                                 anchorElement: container
                             });
                         }
@@ -45,7 +46,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                             if (busy)
                                 return;
                             busy = true;
-                            const gift = await rootScope.managers.appGiftsManager.getGiftBySlug(emojiStatus.slug);
+                            const gift = await backend.payments.getGiftBySlug(emojiStatus.slug);
                             PopupStarGiftInfo.open(gift);
                             busy = false;
                         }

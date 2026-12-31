@@ -22,6 +22,7 @@ import rootScope from '@lib/rootScope';
 import createReactionContextMenu from '@components/chat/reactionContextMenu';
 import PopupStarReaction from '@components/popups/starReaction';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import backend from '@backend';
 
 export function getReactionsMenuPadding(position) {
   const size = 36;
@@ -116,7 +117,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     viewsButton.textElement.append(loader);
     viewsButton.element.after(document.createElement('hr'));
     const delimiter = viewsButton.element.nextElementSibling;
-    ctx.managers.appMessagesManager.getOutboxReadDate(ctx.message.peerId, ctx.message.mid).then((outboxReadDate) => {
+    backend.messages.getOutboxReadDate(ctx.message.peerId, ctx.message.mid).then((outboxReadDate) => {
       if(!middleware()) {
         return;
       }
@@ -142,12 +143,12 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const reactions = ctx.message.reactions;
   const recentReactions = reactions?.recent_reactions;
   const isViewingReactions = !!recentReactions?.length;
-  const canViewReadParticipants = await ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message);
+  const canViewReadParticipants = await backend.messages.canViewMessageReadParticipants(ctx.message);
   if(!middleware()) {
     return;
   }
   const participantsCount = canViewReadParticipants ?
-    (await ctx.managers.appPeersManager.getPeer(ctx.peerId)).participants_count :
+    (await backend.peers.getPeer(ctx.peerId)).participants_count :
     undefined;
   if(!middleware()) {
     return;
@@ -176,7 +177,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const PADDING_PER_AVATAR = 1.125;
   i18nElem.element.style.visibility = 'hidden';
   i18nElem.element.style.paddingRight = isViewingReactions ? PADDING_PER_AVATAR * Math.min(MAX_AVATARS, recentReactions.length) + 'rem' : '1rem';
-  ctx.managers.appMessagesManager.getMessageReactionsListAndReadParticipants(ctx.message).then((result) => {
+  backend.messages.getMessageReactionsListAndReadParticipants(ctx.message).then((result) => {
     if(!middleware()) {
       return;
     }
@@ -236,7 +237,7 @@ export async function initReactionsMenu(ctx) {
   const reactions = ctx.message.reactions;
   const tags = ctx.message.peerId === rootScope.myId && (!reactions || reactions.pFlags.reactions_as_tags);
   const reactionsMessage = ctx.message._ === 'message' ?
-    await ctx.managers.appMessagesManager.getGroupsFirstMessage(ctx.message) :
+    await backend.messages.getGroupsFirstMessage(ctx.message) :
     ctx.message;
   const reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED || true) ? 'horizontal' : 'vertical';
   const reactionsMenu = ctx.reactionsMenu = new ChatReactionsMenu({
@@ -288,7 +289,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     [ctx.reactionElement.reactionCount.reaction.document_id] :
     ctx.getUniqueCustomEmojisFromMessage();
   const inputsPromise = ctx.emojiInputsPromise = deferredPromise();
-  await ctx.managers.appEmojiManager.getCachedCustomEmojiDocuments(docIds).then(async(docs) => {
+  await backend.stickers.getCachedCustomEmojiDocuments(docIds).then(async(docs) => {
     if(!middleware()) {
       return;
     }
@@ -306,7 +307,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
       const inputs = [...s.values()];
       inputsPromise.resolve(inputs);
       if(s.size === 1) {
-        return ctx.managers.appStickersManager.getStickerSet(inputs[0]).then((set) => {
+        return backend.stickers.getStickerSet(inputs[0]).then((set) => {
           if(!middleware()) {
             return;
           }
@@ -318,7 +319,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     };
     if(docs.some((doc) => !doc)) {
       setPadding();
-      ctx.managers.appEmojiManager.getCustomEmojiDocuments(docIds).then(renderPacks);
+      backend.stickers.getCustomEmojiDocuments(docIds).then(renderPacks);
     } else {
       return renderPacks(docs);
     }

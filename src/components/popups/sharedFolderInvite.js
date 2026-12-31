@@ -12,6 +12,7 @@ import wrapFolderTitle from '@components/wrappers/folderTitle';
 import showLimitPopup from '@components/popups/limit';
 import '@components/popups/chatlistInvite.scss';
 import '@components/popups/forward.scss';
+import backend from '@backend';
 const CLASS_NAME = 'popup-chatlist-invite';
 export default class PopupSharedFolderInvite extends PopupElement {
     constructor(options) {
@@ -36,11 +37,11 @@ export default class PopupSharedFolderInvite extends PopupElement {
             const { chatlistInvite, deleting, updating } = this;
             const isAlready = (chatlistInvite === null || chatlistInvite === void 0 ? void 0 : chatlistInvite._) === 'chatlists.chatlistInviteAlready';
             const isJoining = isAlready && !!chatlistInvite.missing_peers.length;
-            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await this.managers.filtersStorage.getFilter(chatlistInvite.filter_id) : undefined);
+            const filter = (_a = this.filter) !== null && _a !== void 0 ? _a : (this.filter = isAlready ? await backend.dialogs.getFilter(chatlistInvite.filter_id) : undefined);
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {
-                const peers = await this.managers.filtersStorage.getLeaveChatlistSuggestions(this.filter.id);
+                const peers = await backend.dialogs.getLeaveChatlistSuggestions(this.filter.id);
                 leaveSuggestionsPeerIds = peers.map((peer) => getPeerId(peer));
             }
             const makeItem = () => {
@@ -123,7 +124,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 peerType: [],
                 getSubtitleForElement: async (peerId) => {
                     if (alreadyPeerIds === null || alreadyPeerIds === void 0 ? void 0 : alreadyPeerIds.includes(peerId)) {
-                        const isBroadcast = await this.managers.appPeersManager.isBroadcast(peerId);
+                        const isBroadcast = await backend.peers.isBroadcast(peerId);
                         return i18n(isBroadcast ? 'SharedFolder.Link.ChannelAlready' : 'SharedFolder.Link.ChatAlready');
                     }
                 },
@@ -191,10 +192,10 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 const toggle = toggleDisability([this.btnConfirm], true);
                 const peerIds = [...this.selector.selected];
                 if (updating) {
-                    promise = this.managers.filtersStorage.joinChatlistUpdates(this.filter.id, peerIds);
+                    promise = backend.dialogs.joinChatlistUpdates(this.filter.id, peerIds);
                 }
                 else if (chatlistInvite) {
-                    promise = this.managers.filtersStorage.joinChatlistInvite(this.slug, peerIds).catch((error) => {
+                    promise = backend.dialogs.joinChatlistInvite(this.slug, peerIds).catch((error) => {
                         if (error.type === 'DIALOG_FILTERS_TOO_MUCH') {
                             showLimitPopup('folders');
                             this.hide();
@@ -205,7 +206,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                     });
                 }
                 else {
-                    promise = this.managers.filtersStorage.leaveChatlist(this.filter.id, peerIds);
+                    promise = backend.dialogs.leaveChatlist(this.filter.id, peerIds);
                 }
                 promise.then(() => {
                     this.hide();

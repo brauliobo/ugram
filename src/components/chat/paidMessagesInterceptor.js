@@ -11,6 +11,7 @@ import PopupElement from '@components/popups';
 import showUndoablePaidTooltip, {paidMessagesLangKeys} from '@components/chat/undoablePaidTooltip.js';
 import createPendingUndoableMessage from '@components/chat/pendingUndoableMessage';
 import { useAppState } from '@stores/appState';
+import backend from '@backend';
 var UserConfirmationResult;
 (function (UserConfirmationResult) {
     /**
@@ -77,7 +78,7 @@ class PaidMessagesInterceptor {
      */
     static async prepareStarsForPayment(args) {
         const { peerId, messageCount } = args;
-        const starsAmount = await rootScope.managers.appPeersManager.getStarsAmount(peerId);
+        const starsAmount = await backend.peers.getStarsAmount(peerId);
         if (!starsAmount)
             return;
         const totalStarsAmount = messageCount * starsAmount;
@@ -94,7 +95,7 @@ class PaidMessagesInterceptor {
         const totalStarsAmount = starsAmount * messageCount;
         let onNotShowAgain = noop;
         if (withDontShowAgain) {
-            const { dontShowPaidMessageWarningFor = [] } = await rootScope.managers.appStateManager.getState();
+            const { dontShowPaidMessageWarningFor = [] } = await backend.settings.getState();
             const shouldShowWarning = !dontShowPaidMessageWarningFor.includes(peerId);
             if (!shouldShowWarning)
                 return UserConfirmationResult.Skipped;
@@ -139,12 +140,12 @@ class PaidMessagesInterceptor {
         }
         this.pendingUndoableMessage.softReset();
         this.pendingUndoableMessage.signal.addEventListener('abort', () => {
-            this.managers.appMessagesManager.cancelQueuedPaidMessages(peerId);
+            backend.messages.cancelQueuedPaidMessages(peerId);
             this.pendingUndoableMessage.resetGlobalReserved();
             this.pendingUndoableMessage.reset();
         });
         this.pendingUndoableMessage.timeoutId = self.setTimeout(() => {
-            this.managers.appMessagesManager.sendQueuedPaidMessages(peerId);
+            backend.messages.sendQueuedPaidMessages(peerId);
             this.pendingUndoableMessage.reset();
         }, SEND_PAID_WITH_STARS_DELAY);
     }

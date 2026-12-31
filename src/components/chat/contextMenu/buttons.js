@@ -41,6 +41,7 @@ import {
   openMediaWithAndroidSystem,
   shareMessageWithAndroidSystem
 } from '@/ugram/androidShare';
+import backend from '@backend';
 
 export function buildLogButtons(ctx) {
   return [
@@ -95,7 +96,7 @@ export function buildTagButtons(ctx) {
           },
           inputField
         });
-        ctx.managers.appReactionsManager.updateSavedReactionTag(reactionCount.reaction, inputField.value);
+        backend.reactions.updateSavedReactionTag(reactionCount.reaction, inputField.value);
       },
       verify: () => true
     },
@@ -139,13 +140,13 @@ export function buildAvatarButtons(ctx) {
       icon: 'newgroup',
       text: 'OpenGroup2',
       onClick: openPeer,
-      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && ctx.managers.appPeersManager.isAnyGroup(ctx.avatarPeerId)
+      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && backend.peers.isAnyGroup(ctx.avatarPeerId)
     },
     {
       icon: 'newchannel',
       text: 'OpenChannel2',
       onClick: openPeer,
-      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && ctx.managers.appPeersManager.isBroadcast(ctx.avatarPeerId)
+      verify: () => ctx.chat.peerId !== ctx.avatarPeerId && backend.peers.isBroadcast(ctx.avatarPeerId)
     },
     {
       icon: 'mention',
@@ -214,7 +215,7 @@ export function buildMessageButtons(ctx) {
           PopupElement.createPopup(PopupToggleReadDate, ctx.peerId, 'readTime');
         }
       },
-      verify: () => ctx.peerId.isUser() && ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message),
+      verify: () => ctx.peerId.isUser() && backend.messages.canViewMessageReadParticipants(ctx.message),
       notDirect: () => true,
       localName: 'views',
       checkForClose: () => ctx.canViewReadTime !== undefined
@@ -267,7 +268,7 @@ export function buildMessageButtons(ctx) {
       onClick: () => {
         ctx.chat.input.scheduleSending(() => {
           assumeType(ctx.message);
-          ctx.managers.appMessagesManager.editMessage(ctx.message, ctx.message.message, {
+          backend.messages.editMessage(ctx.message, ctx.message.message, {
             scheduleDate: ctx.chat.input.scheduleDate,
             scheduleRepeatPeriod: ctx.chat.input.scheduleRepeatPeriod,
             entities: ctx.message.entities
@@ -352,7 +353,7 @@ export function buildMessageButtons(ctx) {
       text: 'Edit',
       onClick: ctx.onEditClick,
       verify: async() => {
-        return (await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'text')) &&
+        return (await backend.messages.canEditMessage(ctx.message, 'text')) &&
           !!ctx.chat.input.messageInput ||
           (ctx.message._ === 'message' && ctx.message.pFlags?.out && ctx.message.suggested_post && !ctx.message.suggested_post.pFlags?.accepted && !ctx.message.suggested_post.pFlags?.rejected);
       }
@@ -363,7 +364,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onEditMediaClick,
       verify: async() => canEditMessageMediaWithEditor(ctx.message) &&
         !!ctx.chat.input.messageInput &&
-        await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'text')
+        await backend.messages.canEditMessage(ctx.message, 'text')
     },
     {
       icon: 'plusround',
@@ -383,7 +384,7 @@ export function buildMessageButtons(ctx) {
       icon: 'factcheck',
       text: ctx.mainMessage?.factcheck ? 'EditFactCheck' : 'AddFactCheck',
       onClick: ctx.onEditFactCheckClick,
-      verify: () => ctx.mainMessage && ctx.managers.appMessagesManager.canUpdateFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
+      verify: () => ctx.mainMessage && backend.messages.canUpdateFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
     },
     {
       icon: 'pin',
@@ -396,7 +397,7 @@ export function buildMessageButtons(ctx) {
           !ctx.message.pFlags.is_outgoing &&
           ctx.message._ !== 'messageService' &&
           !ctx.message.pFlags.pinned &&
-          (await ctx.managers.appPeersManager.canPinMessage(ctx.message.peerId)) &&
+          (await backend.peers.canPinMessage(ctx.message.peerId)) &&
           ctx.chat.type !== ChatType.Scheduled &&
           !useIsFrozen();
       }
@@ -408,7 +409,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return !isEphemeralMessage(ctx.message) &&
           ctx.message.pFlags.pinned &&
-          (await ctx.managers.appPeersManager.canPinMessage(ctx.message.peerId)) &&
+          (await backend.peers.canPinMessage(ctx.message.peerId)) &&
           !useIsFrozen();
       }
     },
@@ -441,7 +442,7 @@ export function buildMessageButtons(ctx) {
         for(const [peerId, mids] of ctx.chat.selection.selectedMids) {
           const storageKey = `${peerId}_${ctx.chat.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
           for(const mid of mids) {
-            const message = await ctx.managers.appMessagesManager.getMessageFromStorage(storageKey, mid);
+            const message = await backend.messages.getMessageFromStorage(storageKey, mid);
             if(message?.message) {
               return true;
             }
@@ -533,7 +534,7 @@ export function buildMessageButtons(ctx) {
           if(!ctx.message || !isTranscribableAudioMessage(ctx.message)) {
             return false;
           }
-          const state = await ctx.managers.appMessagesManager.getTranscriptionState(ctx.message);
+          const state = await backend.messages.getTranscriptionState(ctx.message);
           return Boolean(state?.transcriptionId && !state.rated);
         }
       },
@@ -546,7 +547,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return !isEphemeralMessage(ctx.message) &&
           !ctx.isLegacy &&
-          (await ctx.managers.appPeersManager.isChannel(ctx.peerId)) &&
+          (await backend.peers.isChannel(ctx.peerId)) &&
           !ctx.chat.isMonoforum &&
           !ctx.message.pFlags.is_outgoing;
       }
@@ -582,7 +583,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onStopPoll,
       verify: async() => {
         const poll = ctx.message.media?.poll;
-        return (await ctx.managers.appMessagesManager.canEditMessage(ctx.message, 'poll')) &&
+        return (await backend.messages.canEditMessage(ctx.message, 'poll')) &&
           poll &&
           !poll.pFlags.closed &&
           !ctx.message.pFlags.is_outgoing;
@@ -610,7 +611,7 @@ export function buildMessageButtons(ctx) {
           !!ctx.chat.canManageDirectMessages &&
           message?._ === 'message' &&
           !!message.fromId?.isAnyChat() &&
-          await ctx.managers.appPeersManager.isChannel(message.fromId);
+          await backend.peers.isChannel(message.fromId);
       }
     },
     {
@@ -674,7 +675,7 @@ export function buildMessageButtons(ctx) {
       verify: () => !ctx.message.pFlags.out &&
         ctx.message._ === 'message' &&
         !ctx.message.pFlags.is_outgoing &&
-        (isEphemeralMessage(ctx.message) ? !ctx.chat.selection.isSelecting : ctx.managers.appPeersManager.isChannel(ctx.messagePeerId)),
+        (isEphemeralMessage(ctx.message) ? !ctx.chat.selection.isSelecting : backend.peers.isChannel(ctx.messagePeerId)),
       notDirect: () => true,
       withSelection: true
     },
@@ -682,7 +683,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onViewsClick,
       verify: () => !ctx.peerId.isUser() &&
         !isEphemeralMessage(ctx.message) &&
-        (!!ctx.message.reactions?.recent_reactions?.length || ctx.managers.appMessagesManager.canViewMessageReadParticipants(ctx.message)),
+        (!!ctx.message.reactions?.recent_reactions?.length || backend.messages.canViewMessageReadParticipants(ctx.message)),
       notDirect: () => true,
       localName: 'views'
     },
@@ -709,7 +710,7 @@ export function buildMessageButtons(ctx) {
         return content;
       },
       onClick: ctx.onDeleteClick,
-      verify: async() => ctx.managers.appMessagesManager.canDeleteMessage(ctx.message)
+      verify: async() => backend.messages.canDeleteMessage(ctx.message)
     },
     {
       regularText: i18n('Ephemeral.About'),

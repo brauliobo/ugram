@@ -6,6 +6,7 @@ import rootScope from '@lib/rootScope';
 import PeerProfileModal from './PeerProfileModal.vue';
 import {mountOverlayEditModal} from './editModalOverlay';
 import {createPeerProfileController} from './peerProfileController';
+import backend from '@backend';
 
 export async function openSharedMediaInSidebar({sidebar, peerId, threadId, mediaTab, mediaFilter} = {}) {
   const targetSidebar = sidebar || getAppSidebarRight();
@@ -91,7 +92,7 @@ export function createPeerProfileModalActions({
   threadId,
   close = () => {},
   sidebar,
-  managers = rootScope.managers,
+  managers,
   deps = {}
 } = {}) {
   const getSidebar = () => sidebar || getAppSidebarRight();
@@ -172,7 +173,7 @@ export function createPeerProfileModalActions({
     manage: async() => {
       closeImmediate();
       const targetSidebar = getSidebar();
-      if(threadId && (await managers?.appPeersManager?.isForum?.(peerId))) {
+      if(threadId && (await backend.peers.isForum?.(peerId))) {
         const {AppEditTopicTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditTopicTab)?.open?.({peerId, threadId});
         targetSidebar?.toggleSidebar?.(true);
@@ -181,7 +182,7 @@ export function createPeerProfileModalActions({
       if(peerId?.isAnyChat?.()) {
         return openEditPeer({chatId: peerId.toChatId(), slider: targetSidebar});
       }
-      if(await managers?.appUsersManager?.isBot?.(peerId)) {
+      if(await backend.users.isBot?.(peerId)) {
         const {AppEditBotTab} = await getSolidTabs();
         await targetSidebar?.createTab?.(AppEditBotTab)?.open?.(peerId);
         targetSidebar?.toggleSidebar?.(true);
@@ -289,7 +290,7 @@ export function openPeerProfileModal({
   peerId,
   threadId,
   sidebar,
-  managers = rootScope.managers,
+  managers,
   actions,
   avatarControllerFactory,
   canEdit,

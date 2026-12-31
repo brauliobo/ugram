@@ -1,5 +1,6 @@
 import '@helpers/peerIdPolyfill';
 import {getUserFullName} from '@helpers/peerDisplayName';
+import backend from '@backend';
 const PAGE_SIZE = 50;
 function getUserUsername(user) {
     return user && user._ !== 'userEmpty' ? user.username : undefined;
@@ -62,7 +63,7 @@ export function createChatRequestsController(options) {
         isLoading = true;
         emit();
         try {
-            const result = await options.managers.appChatInvitesManager.getChatInviteImporters({
+            const result = await backend.chats.getChatInviteImporters({
                 chatId: options.chatId,
                 limit: PAGE_SIZE,
                 offsetDate: lastRow?.date,
@@ -110,7 +111,7 @@ export function createChatRequestsController(options) {
                 actionPeerId = peerId;
                 emit();
                 try {
-                    await options.managers.appChatsManager.hideChatJoinRequest(options.chatId, peerId, approved);
+                    await backend.chats.hideChatJoinRequest(options.chatId, peerId, approved);
                     rows = rows.filter((row) => row.peerId !== peerId);
                     changedLength++;
                     return true;

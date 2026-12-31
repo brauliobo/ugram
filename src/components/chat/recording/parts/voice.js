@@ -15,6 +15,7 @@ import {
   getTrimBoundsSec,
   handleRecorderStartError
 } from '@components/chat/recording/parts/shared';
+import backend from '@backend';
 
 export const voiceRecordingMethods = {
   getVoicePreviewDurationSec() {
@@ -271,7 +272,7 @@ export const voiceRecordingMethods = {
     blurActiveElement();
     let restricted = false;
     if(!isAnyChat) {
-      const userFull = await this.input.managers.appProfileManager.getProfile(this.input.chat.peerId.toUserId());
+      const userFull = await backend.profile.getProfile(this.input.chat.peerId.toUserId());
       if(userFull?.pFlags.voice_messages_forbidden) {
         toastNew({
           langPackKey: 'Chat.SendVoice.PrivacyError',

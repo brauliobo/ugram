@@ -9,6 +9,7 @@ import {formatFullSentTime} from '@helpers/date';
 import {getMiddleware} from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
 import styles from '@components/popups/collectibleInfo.module.scss';
+import backend from '@backend';
 
 function wrapAmount(amount, currency) {
   try {
@@ -43,9 +44,7 @@ export default async function showCollectibleInfoPopup(options) {
       _: 'inputCollectiblePhone',
       phone: '+' + String(phone).replace(/^\+/, '')
     };
-    const getter = rootScope.managers.appUsernamesManager?.getCollectibleInfo ||
-      rootScope.managers.appProfileManager?.getCollectibleInfo;
-    info = await getter(collectible);
+    info = await backend.users.getCollectibleInfo(collectible);
   } catch(err) {
     options.onFail?.();
     return;

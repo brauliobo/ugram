@@ -19,6 +19,7 @@ import {getHeavyAnimationPromise} from '@hooks/useHeavyAnimationCheck';
 import {i18n} from '@lib/langPack';
 import {setAppSettings} from '@stores/appSettings';
 import {getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 const READ_METRICS_BATCH_THROTTLE = 200;
 
@@ -50,7 +51,7 @@ export const BubblesObserversMixin = {
                         const msg = this.sponsoredMessages.find((msg) => msg.mid === mid);
                         const sponsoredMessage = msg === null || msg === void 0 ? void 0 : msg.sponsoredMessage;
                         if(sponsoredMessage && !sponsoredMessage.viewed) {
-                            this.managers.appMessagesManager.viewSponsoredMessage(sponsoredMessage.random_id);
+                            backend.messages.viewSponsoredMessage(sponsoredMessage.random_id);
                         }
                         return;
                     }
@@ -186,7 +187,7 @@ export const BubblesObserversMixin = {
   },
   setupReadMetrics() {
       this.readMetricsTracker = new ReadMetricsTracker(({peerId, metric}) => {
-          this.managers.appMessagesManager.reportReadMetrics(peerId, metric);
+          backend.messages.reportReadMetrics(peerId, metric);
       });
       const updateScreenActive = () => {
           // Paused while another chat is pushed on top of this one, or a dark overlay (media viewer) covers it.
@@ -446,7 +447,7 @@ export const BubblesObserversMixin = {
               if(DEBUG) {
                   this.log('will readHistory by maxId:', maxId);
               }
-              callback = () => this.managers.appMessagesManager.readHistory({peerId, maxId, threadId, monoforumThreadId});
+              callback = () => backend.messages.readHistory({peerId, maxId, threadId, monoforumThreadId});
           }
           else {
               const readContents = [];
@@ -459,7 +460,7 @@ export const BubblesObserversMixin = {
               if(DEBUG) {
                   this.log('will readMessages', readContents);
               }
-              callback = () => this.managers.appMessagesManager.readMessages(peerId, readContents);
+              callback = () => backend.messages.readMessages(peerId, readContents);
           }
           this[unreadedSeenKey].clear();
           // const promise = Promise.resolve();

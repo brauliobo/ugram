@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import GiftPremiumPopup from './GiftPremiumPopup.vue';
 import '@components/popups/giftPremium.scss';
+import backend from '@backend';
 
 export default class PopupGiftPremium {
   constructor(peerId, giftOptions) {
@@ -18,7 +19,7 @@ export default class PopupGiftPremium {
         peerId,
         onGift: (option) => this.gift(option)
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -35,7 +36,7 @@ export default class PopupGiftPremium {
         _: 'inputStorePaymentPremiumGiftCode',
         amount: option.amount,
         currency: option.currency,
-        users: [await this.popup.managers.appUsersManager.getUserInput(this.peerId.toUserId())]
+        users: [await backend.users.resolveUserRef(this.peerId.toUserId())]
       }
     };
     await PopupPayment.create({inputInvoice});

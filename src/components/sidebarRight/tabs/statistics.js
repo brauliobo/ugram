@@ -25,6 +25,7 @@ import {
   isEmptyGraphError,
   mountStatisticsChart
 } from '@components/sidebarRight/tabs/statisticsCharts';
+import backend from '@backend';
 
 const STATS_TIMEOUT_MS = 45000;
 const INITIAL_EAGER_ASYNC_GRAPHS = 2;
@@ -174,17 +175,14 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   }
 
   async resolveRecentPostMessage(peerId, msgId) {
-    const appMessagesManager = this.managers.appMessagesManager;
     try {
-      const cached = await appMessagesManager.getMessageByPeer(peerId, msgId);
+      const cached = await backend.messages.getMessageByPeer(peerId, msgId);
       if(cached) return cached;
     } catch{}
-    if(typeof appMessagesManager.reloadMessage === 'function') {
-      try {
-        const loaded = await appMessagesManager.reloadMessage(peerId, msgId);
-        if(loaded) return loaded;
-      } catch{}
-    }
+    try {
+      const loaded = await backend.messages.reloadMessage(peerId, msgId);
+      if(loaded) return loaded;
+    } catch{}
     return null;
   }
 
@@ -227,8 +225,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             id: item.story_id
           });
         };
-        if(this.managers.appStoriesManager?.getStoryById) {
-          void this.managers.appStoriesManager.getStoryById(peerId, item.story_id).then((storyItem) => {
+        if(backend.stories.getStoryById) {
+          void backend.stories.getStoryById(peerId, item.story_id).then((storyItem) => {
             if(!middleware() || !storyItem?.date) return;
             row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
           }).catch(() => undefined);
@@ -407,7 +405,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
     let timeoutId;
     try {
-      const manager = this.managers.appStatisticsManager;
+      const manager = backend.statistics;
       const dark = themeController.isNight();
       let statsMode = isPoll ? 'poll' : (storyId ? 'story' : (mid ? 'message' : 'broadcast'));
 
@@ -421,7 +419,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         if(mid) {
           return manager.getMessageStats({peerId, mid, dark});
         }
-        const isBroadcast = await this.managers.appChatsManager.isBroadcast(chatId);
+        const isBroadcast = await backend.chats.isBroadcast(chatId);
         if(!middleware()) return;
         statsMode = isBroadcast ? 'broadcast' : 'megagroup';
         this.setTitle(isBroadcast ? 'Statistics' : 'GroupStats.Title');

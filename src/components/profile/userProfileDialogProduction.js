@@ -29,6 +29,7 @@ import {
   createUserProfileDialogViewController
 } from './userProfileDialogController';
 import {getUserProfileDialogSnapshot, ProfileDialogSection} from './userProfileDialogModel';
+import backend from '@backend';
 
 const MEDIA_COUNTER_FILTERS = [{_: 'inputMessagesFilterPhotoVideo'}, {
   _: 'inputMessagesFilterDocument'
@@ -65,12 +66,12 @@ function resolveCachedUser(peerId) {
 
 async function openSavedMusicPlayback(peerId, savedMusic) {
   const doc = savedMusic ||
-    (await rootScope.managers.appProfileManager?.getProfileByPeerId?.(peerId).catch(() => undefined))?.saved_music;
+    (await backend.profile.getProfileByPeerId?.(peerId).catch(() => undefined))?.saved_music;
   if(doc?._ === 'document' && doc?.id) {
     try {
       const [{default: appMediaPlaybackController}, peer] = await Promise.all([
         import('@components/appMediaPlaybackController'),
-        rootScope.managers.appPeersManager.getOutputPeer(peerId)
+        backend.peers.resolveOutputPeer(peerId)
       ]);
       const mid = -(Math.abs(Number(doc.id)) || 1);
       const message = {
@@ -157,7 +158,7 @@ function createProductionActionController(peerId, close) {
           descriptionLangArgs: [getProfileName(apiManagerProxy.getUser(peerId.toUserId()))],
           button: {langKey: 'BlockUser', isDanger: true}
         });
-        await rootScope.managers.appUsersManager.toggleBlock(peerId, true);
+        await backend.users.toggleBlock(peerId, true);
         toastNew({langPackKey: 'UserBlocked'});
       },
       call: () => appImManager.callUser(peerId.toUserId(), 'voice'),
@@ -197,15 +198,15 @@ function createProductionActionController(peerId, close) {
       report: () => showPeerReport(peerId),
       share: () => showShareContactPicker({
         contactPeerId: peerId,
-        managers: rootScope.managers,
+        managers: undefined,
         appImManager
       }),
-      toggleMute: (_peerId, mute) => rootScope.managers.appMessagesManager.togglePeerMute({
+      toggleMute: (_peerId, mute) => backend.messages.togglePeerMute({
         peerId,
         mute
       }),
       unblock: async() => {
-        await rootScope.managers.appUsersManager.toggleBlock(peerId, false);
+        await backend.users.toggleBlock(peerId, false);
         toastNew({langPackKey: 'UserUnblocked'});
       }
     }
@@ -213,7 +214,7 @@ function createProductionActionController(peerId, close) {
 }
 
 export async function loadProductionUserProfileSnapshot(peerId, {
-  managers = rootScope.managers,
+  managers,
   myId = rootScope.myId,
   settings = appSettings,
   getCachedUser = () => resolveCachedUser(peerId),
@@ -224,11 +225,11 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const initiallyDeleted = isDeletedOrEmptyPeer(initialUser);
 
   const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
-    initialUser ? Promise.resolve(initialUser) : Promise.resolve(managers.appPeersManager?.getPeer?.(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(managers.appProfileManager?.getProfileByPeerId?.(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(managers.appMessagesManager?.getSearchCounters?.(peerId, MEDIA_COUNTER_FILTERS)),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(managers.appPeersManager?.isContact?.(peerId)),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(managers.appNotificationsManager?.isPeerLocalMuted?.({
+    initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer?.(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId?.(peerId)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters?.(peerId, MEDIA_COUNTER_FILTERS)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact?.(peerId)),
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerLocalMuted?.({
       peerId,
       respectType: false
     }))
@@ -247,9 +248,9 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const unavailable = isDeleted;
 
   let pinnedGifts;
-  if(!unavailable && fullUser?.stargifts_count > 0 && typeof managers.appGiftsManager?.getPinnedGifts === 'function') {
+  if(!unavailable && fullUser?.stargifts_count > 0 && typeof backend.payments.getPinnedGifts === 'function') {
     try {
-      pinnedGifts = await managers.appGiftsManager.getPinnedGifts(peerId);
+      pinnedGifts = await backend.payments.getPinnedGifts(peerId);
     } catch{
       pinnedGifts = undefined;
     }

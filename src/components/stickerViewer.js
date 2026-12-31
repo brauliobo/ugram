@@ -24,6 +24,7 @@ import SetTransition from '@components/singleTransition';
 import wrapSticker from '@components/wrappers/sticker';
 import { STICKER_EFFECT_MULTIPLIER } from '@components/wrappers/sticker';
 import wrapVideo from '@components/wrappers/video';
+import backend from '@backend';
 let hasViewer = false;
 export default function attachStickerViewerListeners({ listenTo, listenerSetter, selector, findTarget: originalFindTarget, getTextColor, additionalClass }) {
     if (IS_TOUCH_SUPPORTED) {
@@ -39,7 +40,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
         }
         return el && (!checkForParent || findUpAsChild(el, listenTo)) ? el : undefined;
     };
-    const managers = rootScope.managers;
+    const managers = undefined;
     listenerSetter.add(listenTo)('mousedown', (e) => {
         if (hasViewer || e.buttons > 1 || e.button !== 0)
             return;
@@ -209,7 +210,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             container.classList.add(className, additionalClass);
             hasViewer = true;
             const middleware = _middleware.get();
-            const doc = await managers.appDocsManager.getDoc(docId);
+            const doc = await backend.files.getDoc(docId);
             if (!middleware())
                 return;
             let result;
@@ -257,7 +258,7 @@ export default function attachStickerViewerListeners({ listenTo, listenerSetter,
             mediaContainer = newMediaContainer;
             _middleware.clean();
             const middleware = _middleware.get();
-            const doc = await managers.appDocsManager.getDoc(docId);
+            const doc = await backend.files.getDoc(docId);
             if (!middleware())
                 return;
             let r;

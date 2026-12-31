@@ -1,6 +1,7 @@
 import isSameUserId from '@helpers/isSameUserId';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
+import backend from '@backend';
 
 export function getConnectedBotPeerId(connectedBot) {
   return connectedBot.bot_id.toPeerId(false);
@@ -46,7 +47,7 @@ export function createConnectedBotSessionController(options) {
     isTerminating = true;
     emit();
     try {
-      await options.managers.appBusinessManager.updateConnectedBot({previousBotId: connectedBot.bot_id});
+      await backend.business.updateConnectedBot({previousBotId: connectedBot.bot_id});
       return !lifecycle.disposed && !isClosed;
     } catch(error) {
       if(!lifecycle.disposed && !isClosed) onError(error);

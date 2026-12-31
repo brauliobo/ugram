@@ -2,15 +2,16 @@
 import {onMounted, onUnmounted, ref} from 'vue';
 import {STATE_INIT} from '@config/state';
 import {putPreloader} from '@components/putPreloader';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import authStyles from '@/pages/authFlow.module.scss';
+import backend from '@backend';
 const props = defineProps({
     spec: {type: Object, required: true}
 });
 const emit = defineEmits(['navigate', 'to-im']);
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const appStateManager = managerAccess.get('appStateManager');
+
+const accountManager = backend.account;
+const appStateManager = backend.settings;
 const preloaderHost = ref(null);
 const disposed = ref(false);
 function navigateToDefaultState() {

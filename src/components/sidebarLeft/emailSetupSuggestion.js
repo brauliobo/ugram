@@ -2,11 +2,12 @@ import {showEmailSetupPopup} from '@components/popups/emailSetup';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {usePendingSuggestions} from '@stores/promo';
+import backend from '@backend';
 const EMAIL_SETUP_KEY = 'SETUP_LOGIN_EMAIL';
 const EMAIL_SETUP_KEY_NOSKIP = 'SETUP_LOGIN_EMAIL_NOSKIP';
 export default function createEmailSetupSuggestion(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   let disposed = false;
   let request = 0;
 
@@ -14,8 +15,8 @@ export default function createEmailSetupSuggestion(options = {}) {
     if(disposed || (!nextSuggestions.has(EMAIL_SETUP_KEY) && !nextSuggestions.has(EMAIL_SETUP_KEY_NOSKIP))) return;
     const currentRequest = ++request;
     const [data, passwordState] = await Promise.all([
-      managers.appPromoManager.getPromoData(true),
-      managers.passwordManager.getState()
+      backend.account.getPromoData(true),
+      backend.privacy.getPasswordState()
     ]);
     if(disposed || currentRequest !== request) return;
     if(passwordState.login_email_pattern && !passwordState.email_unconfirmed_pattern) return;
@@ -25,7 +26,7 @@ export default function createEmailSetupSuggestion(options = {}) {
       noskip,
       purpose: {_: 'emailVerifyPurposeLoginChange'},
       onDismiss: () => {
-        if(!noskip) void managers.appPromoManager.dismissSuggestion(EMAIL_SETUP_KEY);
+        if(!noskip) void backend.account.dismissSuggestion(EMAIL_SETUP_KEY);
       },
       onSuccess: () => toastNew({langPackKey: 'EmailSetup.SetupToast'})
     });

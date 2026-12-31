@@ -1,12 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {toastNew} from '@components/toast';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   getQuickReplyPreviewText,
   normalizeQuickRepliesResult,
@@ -21,14 +16,14 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
   managers: {type: Object, required: false}
 });
 
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab?.managers);
-const businessManager = props.managers?.appBusinessManager || managerAccess.get('appBusinessManager');
+const businessManager = backend.business || backend.business;
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

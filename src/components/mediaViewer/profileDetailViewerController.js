@@ -7,6 +7,7 @@ import {rgbIntToHex} from '@helpers/color';
 import {formatSystemTimestamp} from '@helpers/date/systemDateTime';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPlatformShell} from '@/ugram/platform';
+import backend from '@backend';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
@@ -203,7 +204,7 @@ function initialSnapshot(options, avatarTitle) {
 }
 
 export function createProfileDetailViewerController(options = {}, dependencies = {}) {
-  const managers = dependencies.managers || rootScope.managers;
+  const managers = dependencies.managers;
   const downloadManager = dependencies.downloadManager || appDownloadManager;
   const getPeer = dependencies.getPeer || ((peerId) => apiManagerProxy.getPeer(peerId));
   const pinUrl = dependencies.pinObjectURL || pinObjectURL;
@@ -271,9 +272,9 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     if(isSelfPeer(options.peerId, myId)) {
       return true;
     }
-    if(!isUserPeerId(options.peerId) && managers?.appChatsManager?.hasRights) {
+    if(!isUserPeerId(options.peerId) && backend.chats.hasRights) {
       try {
-        return !!(await managers.appChatsManager.hasRights(toChatId(options.peerId), 'change_info'));
+        return !!(await backend.chats.hasRights(toChatId(options.peerId), 'change_info'));
       } catch{
         return false;
       }
@@ -283,11 +284,11 @@ export function createProfileDetailViewerController(options = {}, dependencies =
 
   async function resolvePhoto(item) {
     if(item?.photo?._ === 'photo') return item.photo;
-    if(item?.photoId && managers?.appPhotosManager?.getPhoto) {
-      const photo = await managers.appPhotosManager.getPhoto(item.photoId);
+    if(item?.photoId && backend.files.getPhoto) {
+      const photo = await backend.files.getPhoto(item.photoId);
       if(photo) return photo;
     }
-    return managers?.appProfileManager?.getFullPhoto?.(options.peerId);
+    return backend.profile.getFullPhoto?.(options.peerId);
   }
 
   async function loadAvatarItem(version) {
@@ -412,9 +413,9 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     }
     avatarIndex = Math.max(0, avatarItems.findIndex((item) => item.photoId === options.photoId));
     if(avatarIndex === -1) avatarIndex = 0;
-    if(avatarItems.length === 1 && isUserPeerId(options.peerId) && managers?.appPhotosManager?.getUserPhotos) {
+    if(avatarItems.length === 1 && isUserPeerId(options.peerId) && backend.files.getUserPhotos) {
       try {
-        const result = await managers.appPhotosManager.getUserPhotos(toUserId(options.peerId), '0', 20);
+        const result = await backend.files.getUserPhotos(toUserId(options.peerId), '0', 20);
         if(disposed || version !== requestVersion) return;
         const ids = result?.photos || [];
         const loaded = ids.map((photoId) => normalizeTarget({photoId})).filter(Boolean);
@@ -431,19 +432,19 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       options.peerId !== undefined &&
       options.peerId !== null &&
       !isUserPeerId(options.peerId) &&
-      managers?.appMessagesManager?.getHistory
+      backend.messages.getHistory
     ) {
       try {
-        const result = await managers.appMessagesManager.getHistory({
+        const result = await backend.messages.getHistory({
           peerId: options.peerId,
           inputFilter: {_: 'inputMessagesFilterChatPhotos'},
           limit: 20
         });
         if(disposed || version !== requestVersion) return;
         let messages = result?.messages;
-        if(!messages?.length && Array.isArray(result?.history) && result.history.length && managers.appMessagesManager.getMessageByPeer) {
+        if(!messages?.length && Array.isArray(result?.history) && result.history.length && backend.messages.getMessageByPeer) {
           messages = await Promise.all(
-            result.history.map((mid) => managers.appMessagesManager.getMessageByPeer(options.peerId, mid))
+            result.history.map((mid) => backend.messages.getMessageByPeer(options.peerId, mid))
           );
           if(disposed || version !== requestVersion) return;
         }
@@ -546,7 +547,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     }
     publish({settingMain: true});
     try {
-      await managers?.appProfileManager?.updateProfilePhoto?.(currentPhoto.id);
+      await backend.profile.updateProfilePhoto?.(currentPhoto.id);
       if(disposed) return true;
       const [moved] = avatarItems.splice(avatarIndex, 1);
       if(moved) {
@@ -617,9 +618,9 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     publish({deleting: true});
     try {
       if(isUserPeerId(options.peerId)) {
-        await managers?.appProfileManager?.deletePhotos?.([currentPhoto.id]);
+        await backend.profile.deletePhotos?.([currentPhoto.id]);
       } else {
-        await managers?.appChatsManager?.editPhoto?.(toChatId(options.peerId));
+        await backend.chats.editPhoto?.(toChatId(options.peerId));
       }
       if(disposed) return true;
       avatarItems.splice(avatarIndex, 1);

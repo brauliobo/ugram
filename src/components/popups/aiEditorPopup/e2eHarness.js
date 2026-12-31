@@ -2,6 +2,7 @@ import AiEditorPopup from '@components/popups/aiEditorPopup/AiEditorPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {createAiEditorModel} from '@components/popups/aiEditorPopup/model';
 import popupStyles from '@components/popups/aiEditorPopup/aiEditorPopup.module.scss';
+import backend from '@backend';
 
 const sourceText = {_: 'textWithEntities', text: 'Hello world', entities: []};
 
@@ -76,8 +77,8 @@ export function mountAiEditorE2E() {
       setLanguage: () => undefined
     };
     const model = createAiEditorModel(options, {
-      compose: managers.aiTonesManager.composeMessageWithAi,
-      getTones: managers.aiTonesManager.getTones,
+      compose: backend.ai.composeMessageWithAi,
+      getTones: backend.ai.getTones,
       language: 'en'
     });
     activeModel = model;
@@ -101,7 +102,7 @@ export function mountAiEditorE2E() {
       disableEmojiPicker: true,
       initialValues: {emojiId: 77},
       managers,
-      onSubmit: managers.aiTonesManager.createTone,
+      onSubmit: backend.ai.createTone,
       renderEmoji: (host) => host.append('★'),
       rtl,
       testId: 'fixture-create-tone'

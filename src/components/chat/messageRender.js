@@ -27,6 +27,7 @@ import numberThousandSplitter, { numberThousandSplitterForStars } from '@helpers
 import { makeTime } from '@components/chat/utils';
 import { useAppConfig } from '@stores/appState';
 import { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
+import backend from '@backend';
 const NBSP = '&nbsp;';
 const DAY = 86400;
 const SCHEDULE_REPEAT_MAP = [
@@ -87,7 +88,7 @@ const makeEffect = (props) => {
         }
         const loadPromises = [];
         wrapSticker({
-            doc: await rootScope.managers.appDocsManager.getDoc(availableEffect.static_icon_id),
+            doc: await backend.files.getDoc(availableEffect.static_icon_id),
             div: span,
             middleware: props.middleware,
             loadPromises,
@@ -111,7 +112,7 @@ const makeEffect = (props) => {
 };
 const getDocForEffect = async(availableEffect) => {
     const isPremiumEffect = !availableEffect.effect_animation_id;
-    const doc = await rootScope.managers.appDocsManager.getDoc(isPremiumEffect ? availableEffect.effect_sticker_id : availableEffect.effect_animation_id);
+    const doc = await backend.files.getDoc(isPremiumEffect ? availableEffect.effect_sticker_id : availableEffect.effect_animation_id);
     return { isPremiumEffect, doc, thumb: getStickerEffectThumb(doc) };
 };
 export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, effectId }) => {
@@ -120,7 +121,7 @@ export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, e
         return;
     }
     element.dataset.playing = '1';
-    rootScope.managers.appReactionsManager.getAvailableEffect(effectId).then(async(availableEffect) => {
+    backend.reactions.getAvailableEffect(effectId).then(async(availableEffect) => {
         const { doc, thumb: fullThumb } = await getDocForEffect(availableEffect);
         if (!middleware())
             return;
@@ -377,7 +378,7 @@ export var MessageRender;
         }
         if (isStoryReply) {
             if (!originalStory.cached) {
-                rootScope.managers.appMessagesManager.fetchMessageReplyTo(message);
+                backend.messages.fetchMessageReplyTo(message);
                 // needUpdate.push(forUpdate = {replyToPeerId, replyStoryId: replyTo.story_id, mid: message.mid, peerId: message.peerId});
                 originalPeerTitle = i18n('Loading');
             }
@@ -409,7 +410,7 @@ export var MessageRender;
             }
             else {
                 // needUpdate.push(forUpdate = {replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid, peerId: message.peerId});
-                rootScope.managers.appMessagesManager.fetchMessageReplyTo(message);
+                backend.messages.fetchMessageReplyTo(message);
                 originalPeerTitle = i18n('Loading');
             }
         }

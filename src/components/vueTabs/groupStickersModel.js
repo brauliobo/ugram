@@ -1,4 +1,5 @@
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
+import backend from '@backend';
 const SEARCH_DEBOUNCE = 300;
 export function extractStickerSetShortName(value) {
     const trimmed = value.trim();
@@ -42,14 +43,14 @@ export function createGroupStickersController(options) {
         emit();
     };
     const updateCurrentSet = async() => {
-        const chatFull = await options.managers.appProfileManager.getChatFull(options.payload.chatId);
+        const chatFull = await backend.profile.getChatFull(options.payload.chatId);
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: getGroupStickerSet(chatFull, isEmoji) });
         emit();
     };
     const updateChat = async() => {
-        const chat = await options.managers.appChatsManager.getChat(options.payload.chatId);
+        const chat = await backend.chats.getChat(options.payload.chatId);
         if (disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), { chat });
@@ -80,12 +81,12 @@ export function createGroupStickersController(options) {
         }
         try {
             const [chatFull, chat, appConfig, allStickers] = await Promise.all([
-                options.managers.appProfileManager.getChatFull(options.payload.chatId),
-                options.managers.appChatsManager.getChat(options.payload.chatId),
+                backend.profile.getChatFull(options.payload.chatId),
+                backend.chats.getChat(options.payload.chatId),
                 options.managers.getAppConfig(),
                 isEmoji ?
-                    options.managers.appStickersManager.getEmojiStickers() :
-                    options.managers.appStickersManager.getAllStickers()
+                    backend.stickers.getEmojiStickers() :
+                    backend.stickers.getAllStickers()
             ]);
             if (disposed)
                 return false;
@@ -127,7 +128,7 @@ export function createGroupStickersController(options) {
         emit();
         searchTimer = setTimeout(async() => {
             try {
-                const stickerSet = await options.managers.appStickersManager.getStickerSet(shortName);
+                const stickerSet = await backend.stickers.getStickerSet(shortName);
                 if(disposed || requestId !== searchRequestId)
                     return;
                 const set = stickerSet?.set;
@@ -161,7 +162,7 @@ export function createGroupStickersController(options) {
         if (set && isEmoji && chatLevel < requiredLevel)
             return 'level-required';
         try {
-            await options.managers.appChatsManager.setGroupStickerSet(options.payload.chatId, set, isEmoji);
+            await backend.chats.setGroupStickerSet(options.payload.chatId, set, isEmoji);
             if (disposed)
                 return 'disposed';
             const nextQuery = (set === null || set === void 0 ? void 0 : set.short_name) || '';

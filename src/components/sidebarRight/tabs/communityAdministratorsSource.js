@@ -4,16 +4,17 @@ import createCommunityParticipantsLoader, { COMMUNITY_PARTICIPANTS_PAGE_SIZE } f
 import showPickUserPopup from '@components/popups/pickUser';
 import { openCommunityUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import { createSelectorForTab } from './participantsSelector';
+import backend from '@backend';
 export default async function createCommunityAdministratorsSource(options) {
         const { tab, communityId } = options;
-        const canAddAdmins = await tab.managers.appCommunitiesManager.hasRights(communityId, 'add_admins');
+        const canAddAdmins = await backend.communities.hasRights(communityId, 'add_admins');
         let selector;
         return {
             canAddAdmins,
             createSelector: (selectorOptions) => {
                 const result = createSelectorForTab(Object.assign(Object.assign({}, selectorOptions), { peerType: ['custom'], getMoreCustom: createCommunityParticipantsLoader({
                         communityId,
-                        manager: tab.managers.appProfileManager,
+                        manager: backend.profile,
                         filter: (q) => ({ _: 'channelParticipantsAdmins', q }),
                         onParticipant: (participantId, participant) => {
                             selector.participants.set(participantId, participant);
@@ -31,7 +32,7 @@ export default async function createCommunityAdministratorsSource(options) {
                     filterPeerTypeBy: isCommunityAdminCandidate,
                     getMoreCustom: createCommunityParticipantCandidatesLoader({
                         communityId,
-                        manager: tab.managers.appCommunitiesManager,
+                        manager: backend.communities,
                         limit: COMMUNITY_PARTICIPANTS_PAGE_SIZE
                     }),
                     onSelect: (chosen) => {

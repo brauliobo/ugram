@@ -25,6 +25,7 @@ import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {showPeerReport} from '@components/popups/reportAd';
 import {attachWebAppEventBridge} from '@components/webAppHandlers';
 import '@/scss/partials/_webApp.scss';
+import backend from '@backend';
 
 const SANDBOX_ATTRIBUTES = [
   'allow-scripts',
@@ -40,7 +41,7 @@ export default class WebApp {
   constructor(options) {
     safeAssign(this, options);
     this.listenerSetter = new ListenerSetter();
-    this.managers = rootScope.managers;
+    
     this.header.classList.add('web-app-header');
     this.title.classList.add('web-app-title');
     this.body.classList.add('web-app-body');
@@ -214,20 +215,20 @@ export default class WebApp {
           this.forceHide();
           if(botPeerId) {
             void appImManager.setInnerPeer({peerId: botPeerId});
-            this.managers.appMessagesManager.sendText({peerId: botPeerId, text: '/privacy'});
+            backend.messages.sendText({peerId: botPeerId, text: '/privacy'});
           }
         });
       }, verify: async() => !!(await this.getBotInfo())},
       {icon: 'flag', text: 'ReportChat', onClick: async() => {
         if(botPeerId) showPeerReport(botPeerId);
-      }, verify: async() => !!botId && canReportBot(botPeerId, await this.managers.appUsersManager.getUser(botId))},
-      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await this.managers.appAttachMenuBotsManager.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !this.attachMenuBot.pFlags?.inactive, separator: true}
+      }, verify: async() => !!botId && canReportBot(botPeerId, await backend.users.getUser(botId))},
+      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await backend.bots.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !this.attachMenuBot.pFlags?.inactive, separator: true}
     ];
   }
 
   async getBotInfo() {
     if(!this.botInfo) {
-      const result = await this.managers.appProfileManager.getProfile(this.webViewOptions.botId);
+      const result = await backend.profile.getProfile(this.webViewOptions.botId);
       this.botInfo = result.bot_info;
     }
     return this.botInfo;
@@ -320,7 +321,7 @@ export default class WebApp {
     }
     this.iconElement = document.createElement('span');
     try {
-      const attachMenuBot = this.attachMenuBot || await this.managers.appAttachMenuBotsManager.getAttachMenuBot(this.webViewOptions.botId);
+      const attachMenuBot = this.attachMenuBot || await backend.bots.getAttachMenuBot(this.webViewOptions.botId);
       const icon = getAttachMenuBotIcon(attachMenuBot);
       if(icon) {
         await wrapAttachBotIcon({element: this.iconElement, doc: icon.icon, size: 80, textColor: () => 'secondary-text-color', strokeWidth: () => .5});
@@ -361,7 +362,7 @@ export default class WebApp {
   }
 
   prolongWebView() {
-    this.managers.appAttachMenuBotsManager.prolongWebView({queryId: this.webViewResultUrl.query_id, ...this.webViewOptions}).then(() => {
+    backend.bots.prolongWebView({queryId: this.webViewResultUrl.query_id, ...this.webViewOptions}).then(() => {
       if(!this.destroyed) this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }, (error) => {
       if(error?.type === 'QUERY_ID_INVALID') this.forceHide();

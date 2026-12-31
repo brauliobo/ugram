@@ -1,6 +1,7 @@
 import {GENERAL_TOPIC_ID, TOPIC_COLORS} from '@appManagers/constants';
 import {STICKERS_LOCAL_IDS} from '@appManagers/utils/stickers/constants';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
+import backend from '@backend';
 
 export function formatTopicColorHex(color) {
   const numeric = Number.isFinite(Number(color)) ? Number(color) : TOPIC_COLORS[0];
@@ -134,7 +135,7 @@ export function createEditTopicController(options) {
     if(inDefault) {
       return inDefault;
     }
-    const emojiManager = options.managers?.emojiManager || options.managers?.appEmojiManager;
+    const emojiManager = options.managers?.emojiManager || backend.stickers;
     if(!emojiManager?.getCustomEmojiDocument) {
       return undefined;
     }
@@ -150,7 +151,7 @@ export function createEditTopicController(options) {
       update({iconsLoading: false, defaultIcons: []});
       return [];
     }
-    const stickersManager = options.managers?.stickersManager || options.managers?.appStickersManager;
+    const stickersManager = options.managers?.stickersManager || backend.stickers;
     update({iconsLoading: true});
     const docs = await loadDefaultTopicIcons(stickersManager);
     if(disposed) {
@@ -177,7 +178,7 @@ export function createEditTopicController(options) {
       return undefined;
     }
     try {
-      const topic = await options.managers.dialogsStorage.getForumTopic(
+      const topic = await backend.dialogs.getForumTopic(
         options.payload.peerId,
         options.payload.threadId
       );

@@ -13,7 +13,7 @@ export default class PopupStarGiftValue {
       closable: true,
       layoutComponent: StarGiftValuePopup,
       layoutProps: options,
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

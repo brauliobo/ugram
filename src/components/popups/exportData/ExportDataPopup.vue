@@ -33,7 +33,7 @@ const state = reactive(createExportDataState({
 
 const controller = createExportDataController({
   state,
-  managers: props.managers || rootScope.managers
+  managers: props.managers
 });
 
 const MEDIA_ITEMS = [

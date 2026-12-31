@@ -2,6 +2,7 @@ import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessage
 import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 export default async function wrapSenderToPeer(message) {
         const senderTitle = document.createElement('span');
         senderTitle.classList.add('sender-title');
@@ -9,7 +10,7 @@ export default async function wrapSenderToPeer(message) {
         senderTitle.append(fromMe ?
             i18n('FromYou') :
             await wrapPeerTitle(Object.assign(Object.assign({}, getMessageSenderPeerIdOrName(message)), { dialog: message.peerId === rootScope.myId })));
-        if ((await rootScope.managers.appPeersManager.isAnyGroup(message.peerId)) || fromMe) {
+        if ((await backend.peers.isAnyGroup(message.peerId)) || fromMe) {
             const peerTitle = await wrapPeerTitle({ peerId: message.peerId });
             senderTitle.append(' ➝ ', peerTitle);
         }

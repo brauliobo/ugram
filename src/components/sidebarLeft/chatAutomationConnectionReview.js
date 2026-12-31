@@ -5,13 +5,14 @@ import {botConnectionReviewsSource} from '@stores/chatAutomation';
 import {useIsSidebarCollapsed} from '@stores/foldersSidebar';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 
 export function mountChatAutomationConnectionReview(target) {
   const [collapsed, setCollapsed] = useIsSidebarCollapsed();
   const controller = createChatAutomationConnectionReviewController({
     reviewsSource: botConnectionReviewsSource,
     managers: {
-      appBusinessManager: rootScope.managers.appBusinessManager
+      appBusinessManager: backend.business
     },
     onSuccess: (action) => toastNew({
       langPackKey: action === 'confirm' ?

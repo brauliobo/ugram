@@ -1,6 +1,6 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
@@ -12,6 +12,7 @@ import {
   getReactionArtworkDoc
 } from '@components/vueTabs/chatReactionsModel';
 import {createStagedStickerPool} from '@components/vueTabs/stagedStickerRenderer';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -19,11 +20,10 @@ const props = defineProps({
   managers: {type: Object, required: false}
 });
 
-const managerAccess = createManagerAccess();
 const managers = props.managers || {
-  reactionsManager: managerAccess.get('appReactionsManager'),
-  profileManager: managerAccess.get('appProfileManager'),
-  chatsManager: managerAccess.get('appChatsManager')
+  reactionsManager: backend.reactions,
+  profileManager: backend.profile,
+  chatsManager: backend.chats
 };
 
 const lifecycle = createAdapterLifecycle();

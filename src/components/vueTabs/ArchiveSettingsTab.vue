@@ -3,14 +3,15 @@ import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import rootScope from '@lib/rootScope';
 import {applyArchiveSettings, archiveSettingsEqual, createArchiveSettingsDraft, readArchiveSettings} from '@components/vueTabs/archiveSettingsModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const privacyManager = managerAccess.get('appPrivacyManager');
+
+const privacyManager = backend.privacy;
 const globalPrivacy = ref();
 const draft = reactive(createArchiveSettingsDraft());
 const initialValues = ref(createArchiveSettingsDraft());

@@ -12,17 +12,18 @@ import mediaSizes from '@helpers/mediaSizes';
 import replaceContent from '@helpers/dom/replaceContent';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
+import backend from '@backend';
 
 defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
-const managerAccess = createManagerAccess();
-const passwordManager = managerAccess.get('passwordManager');
-const accountManager = managerAccess.get('appAccountManager');
-const appStateManager = managerAccess.get('appStateManager');
+
+const passwordManager = backend.privacy;
+const accountManager = backend.account;
+const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);

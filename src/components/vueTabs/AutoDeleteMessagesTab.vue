@@ -5,7 +5,8 @@ import Row from '@/vue/common/layout/Row.vue';
 import radioStyles from '@components/staticRadio.module.scss';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import {createAutoDeleteMessagesController, getAutoDeleteOptionLabel} from '@components/vueTabs/autoDeleteMessagesModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -17,7 +18,7 @@ const languageVersion = ref(0);
 const period = ref(props.payload.period);
 const isSaving = ref(false);
 let saveButton;
-const privacyManager = props.managers?.appPrivacyManager || createManagerAccess().get('appPrivacyManager');
+const privacyManager = backend.privacy || backend.privacy;
 const controller = createAutoDeleteMessagesController({
     initialPeriod: props.payload.period,
     saveDefaultPeriod: (value) => privacyManager.setDefaultAutoDeletePeriod(value),

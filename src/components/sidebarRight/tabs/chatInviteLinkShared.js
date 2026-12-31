@@ -5,6 +5,7 @@ import hasRights from '@lib/appManagers/utils/chats/hasRights';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
 import { isActiveInvite } from '@components/vueTabs/inviteLinkSharedModel';
+import backend from '@backend';
 export { isActiveInvite };
 export class ChatInviteLink extends InviteLink {
     constructor(options) {
@@ -56,7 +57,7 @@ export function getImportersLoader({ chatId, managers, link, requested }) {
         }
         const limit = 50;
         const lastImporter = importers[importers.length - 1];
-        const result = await managers.appChatInvitesManager.getChatInviteImporters({
+        const result = await backend.chats.getChatInviteImporters({
             chatId,
             limit,
             link,
@@ -89,9 +90,9 @@ export function getImportersLoader({ chatId, managers, link, requested }) {
 export function getChatInviteLinksInitArgs(chatId, adminId) {
     return {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
-        invites: rootScope.managers.appChatInvitesManager.getExportedChatInvites({ chatId, adminId }),
-        invitesRevoked: rootScope.managers.appChatInvitesManager.getExportedChatInvites({ chatId, adminId, revoked: true }),
-        adminsInvites: !adminId && hasRights(apiManagerProxy.getChat(chatId), 'change_type') && rootScope.managers.appChatInvitesManager.getAdminsWithInvites(chatId),
-        chatFull: rootScope.managers.appProfileManager.getChatFull(chatId)
+        invites: backend.chats.getExportedChatInvites({ chatId, adminId }),
+        invitesRevoked: backend.chats.getExportedChatInvites({ chatId, adminId, revoked: true }),
+        adminsInvites: !adminId && hasRights(apiManagerProxy.getChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
+        chatFull: backend.profile.getChatFull(chatId)
     };
 }

@@ -9,6 +9,7 @@ import {
   AppRemovedUsersTab
 } from '@components/solidJsTabs/tabs/chatManagementTabs';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import backend from '@backend';
 
 function createCommunityManagementTabBridge(tab) {
   return createTabBridge(tab, {
@@ -24,9 +25,9 @@ function createCommunityManagementTabBridge(tab) {
 
 function createCommunityManagementManagers(tab) {
   return {
-    appCommunitiesManager: tab.managers.appCommunitiesManager,
-    appChatsManager: tab.managers.appChatsManager,
-    appProfileManager: tab.managers.appProfileManager
+    appCommunitiesManager: backend.communities,
+    appChatsManager: backend.chats,
+    appProfileManager: backend.profile
   };
 }
 

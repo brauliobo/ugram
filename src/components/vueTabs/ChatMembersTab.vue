@@ -18,6 +18,7 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import backend from '@backend';
 
 const props = defineProps({
   chatId: {type: [String, Number], required: true},
@@ -55,8 +56,8 @@ const selectorManagers = props.selectorManagers || props.tab.managers;
 const controller = createChatMembersController({
   chatId: props.chatId,
   managers: {
-    appChatsManager: managers.appChatsManager,
-    appProfileManager: managers.appProfileManager,
+    appChatsManager: backend.chats,
+    appProfileManager: backend.profile,
     getAppConfig: props.getAppConfig || (() => import('@lib/apiManagerProxy').then(({default: proxy}) => proxy.getAppConfig()))
   }
 });
@@ -127,7 +128,7 @@ async function onAction(action, row) {
   if(action === 'promote') return openPermissions(row, true);
   if(action === 'restrict') return openPermissions(row, false);
   if(action === 'remove') {
-    await managers.appChatsManager.kickFromChat(props.chatId, row.peerId);
+    await backend.chats.kickFromChat(props.chatId, row.peerId);
     selector.value?.controller.removeRow(row.peerId);
   }
 }

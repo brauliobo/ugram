@@ -34,6 +34,7 @@ import {
   getTextSizeProgress,
   resolveThemeForAutoNightMode
 } from '@components/vueTabs/generalSettingsModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -89,7 +90,7 @@ const fontFamilyOptions = computed(() => GENERAL_FONT_FAMILIES.map((option) => (
 async function selectNameColor(colorId) {
   selectedNameColorId.value = colorId;
   try {
-    await rootScope.managers?.appAccountManager?.updateColor?.({forProfile: false, color: colorId});
+    await backend.account.updateColor?.({forProfile: false, color: colorId});
   } catch(_error) {
     // Non-premium accounts may reject account.updateColor; keep UI responsive without throwing
   }
@@ -233,7 +234,7 @@ onMounted(() => {
   cancelTimeUpdates = eachMinute(() => {
     now.value = new Date();
   });
-  void ChatBackgroundStore.preloadWallPapers(rootScope.managers, appDownloadManager);
+  void ChatBackgroundStore.preloadWallPapers(undefined, appDownloadManager);
 });
 </script>
 

@@ -10,13 +10,14 @@ import { AutonomousBotforumTopicList } from '@components/autonomousDialogList/bo
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
+import backend from '@backend';
 export class BotforumTab extends ForumTab {
     constructor() {
         super(...arguments);
         this.updateDialogsCount = asyncThrottle(async() => {
             if (!this.dialogsCountI18nEl)
                 return;
-            const { count } = await this.managers.dialogsStorage.getDialogs({ filterId: this.peerId, limit: 1 });
+            const { count } = await backend.dialogs.getDialogs({ filterId: this.peerId, limit: 1 });
             this.dialogsCountI18nEl.replaceWith(this.dialogsCountI18nEl = this.getTopicsCountI18n(count));
         }, 0);
     }
@@ -33,7 +34,7 @@ export class BotforumTab extends ForumTab {
             noAvatar: true,
             appDialogsManager,
             scrollable: this.scrollable,
-            managers: rootScope.managers,
+            managers: undefined,
             requestItemForIdx: autonomousList.requestItemForIdx,
             onListShrinked: autonomousList.onListShrinked,
             indexKey: 'index_0',
@@ -109,7 +110,7 @@ export class BotforumTab extends ForumTab {
                     dialog: true,
                     wrapOptions: { middleware }
                 }),
-                dialogs: this.managers.dialogsStorage.getDialogs({
+                dialogs: backend.dialogs.getDialogs({
                     filterId: this.peerId,
                     limit: 1
                 })

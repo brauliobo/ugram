@@ -20,7 +20,7 @@ import {
     normalizeTimeFormat,
     setActiveTimeFormat
 } from '@helpers/date/systemDateTime';
-import backend from '@backend';
+import backend from '@backend/runtime';
 export const langPack = {
     'messageActionChatCreate': 'ActionCreateGroup',
     'messageActionChatCreateYou': 'ActionYouCreateGroup',

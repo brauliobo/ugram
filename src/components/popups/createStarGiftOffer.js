@@ -31,7 +31,7 @@ export async function showCreateStarGiftOfferPopup(options) {
         options.onFinish?.('created');
       }
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

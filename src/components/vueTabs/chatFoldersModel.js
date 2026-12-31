@@ -1,6 +1,7 @@
 import copy from '@helpers/object/copy';
 import { FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS } from '@appManagers/constants';
 import {mergeKeyedSuborder} from '@helpers/array/keyedOrder';
+import backend from '@backend';
 const CATEGORY_SUMMARIES = [
     ['contacts', 'FilterAllContacts'],
     ['non_contacts', 'FilterAllNonContacts'],
@@ -83,16 +84,16 @@ export function createChatFoldersController(options) {
         listeners.forEach((listener) => listener(snapshot));
     };
     const countFolderDialogs = async(filter) => {
-        const dialogs = await options.managers.dialogsStorage.getFolderDialogs(filter.id);
+        const dialogs = await backend.dialogs.getFolderDialogs(filter.id);
         let chats = 0;
         let channels = 0;
         let groups = 0;
         await Promise.all(dialogs.map(async({ peerId }) => {
             if (peerId === undefined)
                 return;
-            if (await options.managers.appPeersManager.isAnyGroup(peerId))
+            if (await backend.peers.isAnyGroup(peerId))
                 groups++;
-            else if (await options.managers.appPeersManager.isBroadcast(peerId))
+            else if (await backend.peers.isBroadcast(peerId))
                 channels++;
             else
                 chats++;
@@ -117,8 +118,8 @@ export function createChatFoldersController(options) {
     };
     const updateCanCreate = async() => {
         const [limit, filters] = await Promise.all([
-            options.managers.apiManager.getLimit('folders'),
-            options.managers.filtersStorage.getDialogFilters()
+            backend.session.getLimit('folders'),
+            backend.dialogs.getDialogFilters()
         ]);
         canCreateFolder = filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).length < limit;
         emit();
@@ -141,7 +142,7 @@ export function createChatFoldersController(options) {
                 await Promise.all([updateCanCreate(), this.refreshSuggested()]);
             },
         async refreshSuggested() {
-                const nextSuggested = await options.managers.filtersStorage.getSuggestedDialogsFilters();
+                const nextSuggested = await backend.dialogs.getSuggestedDialogsFilters();
                 if (disposed)
                     return;
                 suggested = await Promise.all(nextSuggested.map(createSuggestedItem));
@@ -160,7 +161,7 @@ export function createChatFoldersController(options) {
                 item.isAdding = true;
                 emit();
                 try {
-                    await options.managers.filtersStorage.createDialogFilter(clearSuggestedPeers(item.filter), true);
+                    await backend.dialogs.createDialogFilter(clearSuggestedPeers(item.filter), true);
                     suggested = suggested.filter((current) => current !== item);
                     await updateCanCreate();
                     emit();
@@ -196,7 +197,7 @@ export function createChatFoldersController(options) {
                 const currentOrder = folders.map(({filter}) => filter.id);
                 const order = mergeKeyedSuborder(currentOrder, filterIds, {excludedIds: [FOLDER_ID_ARCHIVE]});
                 this.applyOrder(order);
-                await options.managers.filtersStorage.updateDialogFiltersOrder(order);
+                await backend.dialogs.updateDialogFiltersOrder(order);
             },
         setTabsInSidebar(value) {
             tabsInSidebar = value;

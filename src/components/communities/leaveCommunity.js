@@ -1,6 +1,7 @@
 import confirmationPopup from '@components/confirmationPopup';
 import { toastNew } from '@components/toast';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
+import backend from '@backend';
 export function canLeaveCommunity(community) {
     return (community === null || community === void 0 ? void 0 : community._) === 'community' &&
         !community.pFlags.left &&
@@ -27,7 +28,7 @@ export default async function leaveCommunityWithConfirmation(options) {
         return false;
     }
     try {
-        await managers.appChatsManager.leave(communityId);
+        await backend.chats.leave(communityId);
         return true;
     }
     catch (error) {

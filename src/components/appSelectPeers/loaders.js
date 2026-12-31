@@ -7,7 +7,8 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {REAL_FOLDERS} from '@lib/appManagers/constants';
-import {isManagersOffline} from '@/ugram/storage/offlineSearch';
+import isBackendOffline from '@helpers/isBackendOffline';
+import backend from '@backend';
 
 export async function filterPeerByRights(selector, peerId) {
   const peer = apiManagerProxy.getPeer(peerId);
@@ -29,7 +30,7 @@ export async function getMoreDialogs(selector) {
   }
   const pageCount = windowSize.height / 56 * 1.25 | 0;
   const {middleware} = selector.getTempId('dialogs');
-  const promise = selector.managers.dialogsStorage.getDialogs({
+  const promise = backend.dialogs.getDialogs({
     query: selector.query,
     offsetIndex: selector.offsetIndex,
     limit: pageCount,
@@ -95,11 +96,11 @@ export async function getMoreContacts(selector) {
   const isGlobalSearch = selector.peerType.includes('contacts');
   if(!selector.cachedContacts) {
     const {middleware} = selector.getTempId('contacts');
-    const offline = await isManagersOffline(selector.managers);
+    const offline = await isBackendOffline();
     const promise = Promise.all([
-      isGlobalSearch ? selector.managers.appUsersManager.getContactsPeerIds(selector.query) : [],
+      isGlobalSearch ? backend.users.getContactsPeerIds(selector.query) : [],
       (selector.query && !offline) ?
-        selector.managers.appUsersManager.searchContacts(selector.query).catch(() => undefined) :
+        backend.users.searchContacts(selector.query).catch(() => undefined) :
         undefined
     ]);
     promise.catch(() => {
@@ -155,7 +156,7 @@ export async function getMoreChannelParticipants(selector) {
     };
   }
   const {middleware} = selector.getTempId('channelParticipants');
-  const promise = selector.managers.appProfileManager.getParticipants({
+  const promise = backend.profile.getParticipants({
     id: selector.peerId.toChatId(),
     filter,
     limit: pageCount,

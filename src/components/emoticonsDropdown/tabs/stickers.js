@@ -23,6 +23,7 @@ import GroupSetController, { GROUP_SET_CATEGORY_ID } from '@components/emoticons
 import { createGroupSetHeaderButton, getGroupSetTitle, isGroupSetHidden, openGroupSetTab, setGroupSetHidden } from '@components/emoticonsDropdown/groupSetSection';
 import Icon from '@components/icon';
 import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
+import backend from '@backend';
 class StickersTab extends EmoticonsTabC {
     constructor(managers) {
         super({
@@ -30,15 +31,15 @@ class StickersTab extends EmoticonsTabC {
             searchFetcher: async(value) => {
                 if (!value)
                     return [];
-                return this.managers.appStickersManager.searchStickers(value);
+                return backend.stickers.searchStickers(value);
             },
             groupFetcher: async(group) => {
                 if (!group)
                     return [];
                 if (group._ === 'emojiGroupPremium') {
-                    return this.managers.appStickersManager.getPremiumStickers();
+                    return backend.stickers.getPremiumStickers();
                 }
-                return this.managers.appStickersManager.getStickersByEmoticon({ emoticon: group.emoticons, includeServerStickers: true });
+                return backend.stickers.getStickersByEmoticon({ emoticon: group.emoticons, includeServerStickers: true });
             },
             processSearchResult: async({ data: stickers, searching, grouping }) => {
                 if (!stickers || (!searching && !grouping)) {
@@ -155,7 +156,7 @@ class StickersTab extends EmoticonsTabC {
         // hidden sections sink below the user's own sets, exactly like tdesktop's Hidden place
         this.positionCategory(category, !hidden);
         if (set) {
-            StickersTab.categoryAppendStickers(this, this.stickerRenderer, set.count, category, this.managers.appStickersManager.getStickerSet(getStickerSetInputById(set))
+            StickersTab.categoryAppendStickers(this, this.stickerRenderer, set.count, category, backend.stickers.getStickerSet(getStickerSetInputById(set))
                 .then((stickerSet) => stickerSet.documents));
             this.renderStickerSetThumb({
                 set,
@@ -262,21 +263,21 @@ class StickersTab extends EmoticonsTabC {
                     langKey: 'Clear'
                 }
             }).then(() => {
-                this.managers.appStickersManager.clearRecentStickers();
+                backend.stickers.clearRecentStickers();
             }, noop);
         });
         const promises = [
             Promise.all([
-                this.managers.apiManager.getLimit('favedStickers'),
-                this.managers.appStickersManager.getFavedStickersStickers()
+                backend.session.getLimit('favedStickers'),
+                backend.stickers.getFavedStickersStickers()
             ]).then(([limit, stickers]) => {
                 this.setFavedLimit(limit);
                 onCategoryStickers(favedCategory, stickers);
             }),
-            this.managers.appStickersManager.getRecentStickersStickers().then((stickers) => {
+            backend.stickers.getRecentStickersStickers().then((stickers) => {
                 onCategoryStickers(recentCategory, stickers);
             }),
-            this.managers.appStickersManager.getAllStickers().then((res) => {
+            backend.stickers.getAllStickers().then((res) => {
                 for (const set of res.sets) {
                     StickersTab.renderStickerSet(this, this.stickerRenderer, set, false);
                 }
@@ -369,7 +370,7 @@ class StickersTab extends EmoticonsTabC {
             (shrunk ? onStickersUpdated : onStickersUpdatedPostponed)(data);
         });
         rootScope.addEventListener('app_config', () => {
-            this.managers.apiManager.getLimit('favedStickers').then((limit) => {
+            backend.session.getLimit('favedStickers').then((limit) => {
                 this.setFavedLimit(limit);
             });
         });
@@ -424,10 +425,10 @@ class StickersTab extends EmoticonsTabC {
         }
     }
     unshiftRecentSticker(doc) {
-        this.managers.appStickersManager.saveRecentSticker(doc.id);
+        backend.stickers.saveRecentSticker(doc.id);
     }
     deleteRecentSticker(doc) {
-        this.managers.appStickersManager.saveRecentSticker(doc.id, true);
+        backend.stickers.saveRecentSticker(doc.id, true);
     }
     onClosed() {
         this.setTyping(true);
@@ -469,7 +470,7 @@ class StickersTab extends EmoticonsTabC {
             styles: EmoticonsTabStyles.Stickers
         });
         const { menuTabPadding } = category.elements;
-        const promise = tab.managers.appStickersManager.getStickerSet(getStickerSetInputById(set));
+        const promise = backend.stickers.getStickerSet(getStickerSetInputById(set));
         this.categoryAppendStickers(tab, stickerRenderer, set.count, category, promise.then((stickerSet) => stickerSet.documents));
         if (prepend !== undefined) {
             tab.positionCategory(category, prepend);

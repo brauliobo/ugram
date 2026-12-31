@@ -2,6 +2,7 @@ import {STARS_CURRENCY} from '@appManagers/constants';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
 import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import backend from '@backend';
 
 const EMPTY_STATE = Object.freeze({
   busy: false,
@@ -63,12 +64,12 @@ function presentTransaction(transaction, ton) {
 }
 
 export function createSettingsOverviewController(options) {
-  const giftsManager = options.managers.appGiftsManager;
-  const messagesManager = options.managers.appMessagesManager;
-  const paymentsManager = options.managers.appPaymentsManager;
-  const peersManager = options.managers.appPeersManager;
-  const profileManager = options.managers.appProfileManager;
-  const usersManager = options.managers.appUsersManager;
+  const giftsManager = backend.payments;
+  const messagesManager = backend.messages;
+  const paymentsManager = backend.payments;
+  const peersManager = backend.peers;
+  const profileManager = backend.profile;
+  const usersManager = backend.users;
   const listeners = new Set();
   let disposed = false;
   let requestVersion = 0;

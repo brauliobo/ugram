@@ -9,13 +9,14 @@ import {paintQrCode} from '@helpers/qrCode/paintQrCode';
 import {putPreloader} from '@components/putPreloader';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
+import backend from '@backend';
 const QR_SIZE = 240;
 const FETCH_INTERVAL = 3;
 const helpKeys = ['Login.QR.Help1', 'Login.QR.Help2', 'Login.QR.Help3'];
@@ -23,10 +24,10 @@ defineProps({
     spec: {type: Object, required: true}
 });
 const emit = defineEmits(['navigate', 'to-im']);
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const appStateManager = managerAccess.get('appStateManager');
-const timeManager = managerAccess.get('timeManager');
+
+const accountManager = backend.account;
+const appStateManager = backend.settings;
+const timeManager = backend.session;
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);

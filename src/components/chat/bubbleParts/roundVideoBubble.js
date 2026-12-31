@@ -12,6 +12,7 @@ import PopupPremium from '@components/popups/premium';
 import { hideToast, toastNew } from '@components/toast';
 import wrapDocument from '@components/wrappers/document';
 import { SpinnerElement } from '@components/spinner';
+import backend from '@backend';
 const ANIMATION_TIME = 180;
 export function wrapRoundVideoBubble({bubble, message, globalMediaDeferred, searchContext, middleware}) {
     const activeMiddleware = middleware || bubble.middlewareHelper?.get();
@@ -184,7 +185,7 @@ export function wrapRoundVideoBubble({bubble, message, globalMediaDeferred, sear
             const transcribedText = document.createElement('div');
             transcribedText.classList.add('video-transcribed-text');
             try {
-                const transcribeResult = await rootScope.managers.appMessagesManager.transcribeAudio(message, true);
+                const transcribeResult = await backend.messages.transcribeAudio(message, true);
                 if(!isAlive()) {
                     spinner.remove();
                     return;

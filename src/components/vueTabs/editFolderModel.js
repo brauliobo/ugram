@@ -3,6 +3,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import trimRichText from '@lib/richTextProcessor/trimRichText';
 import {createEmptyFolder} from '@components/vueTabs/chatFoldersModel';
 import {normalizeFolderEmoticon} from '@components/sidebarLeft/foldersSidebarContent/utils';
+import backend from '@backend';
 const INCLUDE_CATEGORIES = ['contacts', 'non_contacts', 'groups', 'broadcasts', 'bots'];
 const EXCLUDE_CATEGORIES = ['exclude_muted', 'exclude_archived', 'exclude_read'];
 function getDialogFilter(filter) {
@@ -51,8 +52,8 @@ export function createEditFolderController(options) {
         setBusy(true, false);
         try {
             const saved = await (isNew ?
-                options.managers.filtersStorage.createDialogFilter(filter) :
-                options.managers.filtersStorage.updateDialogFilter(filter));
+                backend.dialogs.createDialogFilter(filter) :
+                backend.dialogs.updateDialogFilter(filter));
             filter = copy(saved || filter);
             originalFilter = copy(filter);
             isNew = false;
@@ -113,18 +114,18 @@ export function createEditFolderController(options) {
         },
         async load() {
                 const reloads = isNew ? [] : [
-                    options.managers.filtersStorage.reloadMissingPeerIds(filter.id, 'pinned_peers'),
-                    options.managers.filtersStorage.reloadMissingPeerIds(filter.id, 'include_peers'),
-                    options.managers.filtersStorage.reloadMissingPeerIds(filter.id, 'exclude_peers')
+                    backend.dialogs.reloadMissingPeerIds(filter.id, 'pinned_peers'),
+                    backend.dialogs.reloadMissingPeerIds(filter.id, 'include_peers'),
+                    backend.dialogs.reloadMissingPeerIds(filter.id, 'exclude_peers')
                 ];
-                const invitesPromise = Promise.resolve(options.managers.filtersStorage.getExportedInvites(filter.id)).catch((error) => {
+                const invitesPromise = Promise.resolve(backend.dialogs.getExportedInvites(filter.id)).catch((error) => {
                     if (error.type === 'FILTER_NOT_SUPPORTED')
                         return [];
                     throw error;
                 });
                 const [limit, premiumLimit, loadedInvites] = await Promise.all([
-                    options.managers.apiManager.getLimit('chatlistInvites'),
-                    options.managers.apiManager.getLimit('chatlistInvites', true),
+                    backend.session.getLimit('chatlistInvites'),
+                    backend.session.getLimit('chatlistInvites', true),
                     invitesPromise,
                     ...reloads
                 ]);
@@ -211,7 +212,7 @@ export function createEditFolderController(options) {
                     return undefined;
                 setBusy(true, false);
                 try {
-                    const exported = await options.managers.filtersStorage.exportChatlistInvite(Object.assign(Object.assign({}, getDialogFilter(filter)), { _: 'dialogFilterChatlist', pFlags: filter._ === 'dialogFilter' ? { has_my_invites: true } : getDialogFilter(filter).pFlags }));
+                    const exported = await backend.dialogs.exportChatlistInvite(Object.assign(Object.assign({}, getDialogFilter(filter)), { _: 'dialogFilterChatlist', pFlags: filter._ === 'dialogFilter' ? { has_my_invites: true } : getDialogFilter(filter).pFlags }));
                     filter = copy(exported.filter);
                     originalFilter = copy(filter);
                     isNew = false;
@@ -225,7 +226,7 @@ export function createEditFolderController(options) {
                 }
             },
         async deleteInvite(invite) {
-                await options.managers.filtersStorage.deleteExportedInvite(filter.id, invite.url);
+                await backend.dialogs.deleteExportedInvite(filter.id, invite.url);
                 invites = invites.filter((current) => current.url !== invite.url);
                 emit();
             },

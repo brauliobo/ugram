@@ -8,6 +8,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import Radio from '@/vue/common/inputs/Radio.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {getCommunityPeerPresentation, saveCommunityChatSettings} from '@components/vueTabs/communityManagementModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -79,9 +80,9 @@ async function save() {
       mode: mode.value,
       visibility: visibility.value,
       onSave: props.payload.onSave,
-      canManageLinkedPeers: (communityId) => props.managers.appCommunitiesManager.canManageLinkedPeers(communityId),
-      togglePeerLink: (options) => props.managers.appCommunitiesManager.togglePeerLink(options),
-      getPeersLimit: (isBot) => props.managers.appCommunitiesManager.getPeersLimit(isBot),
+      canManageLinkedPeers: (communityId) => backend.communities.canManageLinkedPeers(communityId),
+      togglePeerLink: (options) => backend.communities.togglePeerLink(options),
+      getPeersLimit: (isBot) => backend.communities.getPeersLimit(isBot),
       confirmSuggestion,
       suggestionKey: presentation.value.suggestionKey,
       showPeersLimit,

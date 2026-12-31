@@ -8,6 +8,7 @@ import PopupPremium from '@components/popups/premium';
 import shareUrlToPeers from '@components/popups/shareUrl';
 import '@components/popups/boost.scss';
 import '@components/popups/boostsViaGifts.scss';
+import backend from '@backend';
 
 export default class PopupGiftLink {
   constructor(slug, stack, checkedGiftCode) {
@@ -20,7 +21,7 @@ export default class PopupGiftLink {
       closable: true,
       layoutComponent: GiftLinkPopup,
       layoutProps: this.getProps({loading: true}),
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -51,7 +52,7 @@ export default class PopupGiftLink {
 
   async construct() {
     try {
-      this.checkedGiftCode ||= await this.managers.appPaymentsManager.checkGiftCode(this.slug);
+      this.checkedGiftCode ||= await backend.payments.checkGiftCode(this.slug);
       if(shouldDisplayGiftCodeAsGift(this.checkedGiftCode)) {
         this.popup.destroy();
         PopupPremium.show({gift: this.checkedGiftCode, stack: this.stack});
@@ -64,7 +65,7 @@ export default class PopupGiftLink {
   }
 
   applyGiftCode() {
-    return this.managers.appPaymentsManager.applyGiftCode(this.slug).then(() => {
+    return backend.payments.applyGiftCode(this.slug).then(() => {
       toastNew({langPackKey: 'GiftLink.UseSuccess'});
       this.popup.hide();
     });
@@ -118,7 +119,7 @@ export default class PopupGiftLink {
   }
 
   static applyGiftCode(slug, button, popup) {
-    return popup.managers.appPaymentsManager.applyGiftCode(slug).then(() => {
+    return backend.payments.applyGiftCode(slug).then(() => {
       popup.hide();
       toastNew({langPackKey: 'GiftLink.UseSuccess'});
     });

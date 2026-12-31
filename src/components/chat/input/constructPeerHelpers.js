@@ -38,6 +38,7 @@ import {wrapFormattedDuration} from '@components/wrappers/wrapDuration';
 import formatDuration from '@helpers/formatDuration';
 import openComposerAiEditor from '@components/chat/composerAiEditor';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, REPLY_IN_TOPIC} from '@components/chat/input/shared';
+import backend from '@backend';
 
 function buildAttachMenuButtons(input) {
   return [{
@@ -77,7 +78,7 @@ function buildAttachMenuButtons(input) {
       }
       return input.chat && Promise.all([
         input.chat.canGiftPremium(),
-        input.managers.apiManager.getAppConfig()
+        backend.session.getAppConfig()
       ]).then(([canGift, {premium_gift_attach_menu_icon}]) => canGift && premium_gift_attach_menu_icon);
     }
   }, {
@@ -152,7 +153,7 @@ function buildAttachMenuButtons(input) {
             return;
           }
           sendingParams.confirmedPaymentResult = preparedPaymentResult;
-          await input.managers.appPollsManager.sendPollMessage(sendingParams, payload);
+          await backend.polls.sendPollMessage(sendingParams, payload);
         }
       });
     },
@@ -220,7 +221,7 @@ function initControlPlate(input) {
   }, {listenerSetter: input.listenerSetter});
   input.joinBtn && attachClickEvent(input.joinBtn, input.chat.topbar.onJoinClick.bind(input.chat.topbar, input.joinBtn), {listenerSetter: input.listenerSetter});
   attachClickEvent(input.channelMuteBtn, () => {
-    input.managers.appMessagesManager.togglePeerMute({peerId: input.chat.peerId});
+    backend.messages.togglePeerMute({peerId: input.chat.peerId});
   }, {listenerSetter: input.listenerSetter});
   input.pinnedControlBtn = Button('btn-primary btn-transparent text-bold chat-input-control-button chat-input-plate-button', {icon: 'unpin'});
   input.listenerSetter.add(input.pinnedControlBtn)('click', () => {
@@ -340,9 +341,9 @@ export function initPeerHelpersPostControls(input) {
     };
     try {
       if(live) {
-        await input.managers.appMessagesManager.sendLiveLocation(locationOptions);
+        await backend.messages.sendLiveLocation(locationOptions);
       } else {
-        await input.managers.appMessagesManager.sendLocation(locationOptions);
+        await backend.messages.sendLocation(locationOptions);
       }
     } catch(err) {
       void err;
@@ -358,7 +359,7 @@ export function initPeerHelpersPostControls(input) {
     direction: 'top-right',
     buttons: input.attachMenuButtons,
     onOpenBefore: input.excludeParts.attachMenu ? undefined : async() => {
-      const attachMenuBots = (input.chat.isMonoforum || input.editMsgId) ? [] : await input.managers.appAttachMenuBotsManager.getAttachMenuBots();
+      const attachMenuBots = (input.chat.isMonoforum || input.editMsgId) ? [] : await backend.bots.getAttachMenuBots();
       const buttons = attachMenuButtons.slice();
       const attachMenuBotsButtons = attachMenuBots.filter((attachMenuBot) => {
         return attachMenuBot.pFlags.show_in_attach_menu;
@@ -412,7 +413,7 @@ export function initPeerHelpersPostControls(input) {
       await input.chat.openAutoDeleteMessagesCustomTimePopup();
       return;
     }
-    const period = await input.managers.appMessagesManager.getAutoDeletePeriod(input.chat.peerId);
+    const period = (await input.chat.getAutoDeletePeriod())?.result;
     if(period) {
       toastNew({
         langPackKey: 'AutoDeleteAfter',

@@ -8,9 +8,10 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import rootScope from '@lib/rootScope';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {getPrivacyLeafTabDefinition} from '@components/vueTabs/privacyTabsModel';
 import PopupPremium from '@components/popups/premium';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     tabId: {type: String, required: true},
@@ -18,8 +19,8 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const usersManager = managerAccess.get('appUsersManager');
+
+const usersManager = backend.users;
 const sections = ref([]);
 const languageVersion = ref(0);
 const isReady = ref(false);
@@ -47,8 +48,8 @@ function t(key, args) {
 function createManagerBridge() {
     if(props.managers)
         return props.managers;
-    const privacyManager = managerAccess.get('appPrivacyManager');
-    const usersManager = managerAccess.get('appUsersManager');
+    const privacyManager = backend.privacy;
+    const usersManager = backend.users;
     return {
         getPrivacy: (inputKey) => privacyManager.getPrivacy(inputKey),
         setPrivacy: (inputKey, rules) => privacyManager.setPrivacy(inputKey, rules),

@@ -1,6 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, reactive, ref} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
@@ -12,6 +12,7 @@ import AdminRecentActionsLogEntry from '@components/vueTabs/AdminRecentActionsLo
 import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.vue';
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import {createAdminRecentActionsNavigation, createAdminRecentActionsPresentation} from '@components/vueTabs/adminRecentActionsPresentation';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -44,10 +45,10 @@ const snapshot = ref({
   expandedLogIds: []
 });
 const expandedFilterGroups = reactive({});
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-  appChatsManager: managerAccess.get('appChatsManager'),
-  appProfileManager: managerAccess.get('appProfileManager')
+  appChatsManager: backend.chats,
+  appProfileManager: backend.profile
 };
 const controller = createAdminRecentActionsController({
   payload: props.payload,
@@ -143,7 +144,7 @@ i18nAdapter.subscribe(() => {
 onMounted(() => {
   props.tab.container.classList.add('admin-recent-actions-container');
   props.tab.scrollable.container.addEventListener('scroll', onScroll, {passive: true});
-  void managers.appChatsManager.isForum(props.payload.channelId).then((value) => {
+  void backend.chats.isForum(props.payload.channelId).then((value) => {
     isForum.value = value;
   });
   unsubscribe = controller.subscribe((nextSnapshot) => {

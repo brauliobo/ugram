@@ -43,6 +43,7 @@ import {initTopbarBoundHandlers, topbarActionMethods} from '@components/chat/top
 import {buildTopbarMenuButtons} from '@components/chat/topbar/menuButtons';
 import {topbarPinnedAndFloatingMethods} from '@components/chat/topbar/pinnedAndFloating';
 import {openPeerProfileModal} from '@components/profile/peerProfileModalMount';
+import backend from '@backend';
 
 export default class ChatTopbar {
   constructor(chat, appSidebarRight, managers) {
@@ -115,7 +116,7 @@ export default class ChatTopbar {
         onOpen: async() => {
           const deleteButton = this.menuButtons[this.menuButtons.length - 1];
           if(deleteButton?.element) {
-            const deleteButtonText = await this.managers.appPeersManager.getDeleteButtonText(this.chat.monoforumThreadId || this.peerId);
+            const deleteButtonText = await backend.peers.getDeleteButtonText(this.chat.monoforumThreadId || this.peerId);
             deleteButton.element.lastChild.replaceWith(i18n(deleteButtonText));
           }
           this.autoDeleteBtnMenuOptions.onOpen?.();
@@ -639,7 +640,7 @@ export default class ChatTopbar {
     if(this.chat.type === ChatType.Pinned) {
       titleEl = count === undefined ? i18n('Loading') : i18n('PinnedMessagesCount', [count]);
       if(count === undefined) {
-        this.managers.appMessagesManager.getSearchCounters(peerId, [{_: 'inputMessagesFilterPinned'}], false).then((result) => {
+        backend.messages.getSearchCounters(peerId, [{_: 'inputMessagesFilterPinned'}], false).then((result) => {
           if(isStale()) {
             return;
           }
@@ -765,7 +766,7 @@ export default class ChatTopbar {
         if(local.length) {
           threadsEl.compareAndUpdate({key: 'ChannelDirectMessages.ThreadsCount', args: [local.length]});
         }
-        void this.managers.monoforumDialogsStorage.getDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => {
+        void backend.dialogs.getMonoforumDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => {
           if(!middleware()) {
             return;
           }
@@ -808,7 +809,7 @@ export default class ChatTopbar {
           if(!middleware()) {
             return;
           }
-          void this.managers.appMessagesManager.getHistory({
+          void backend.messages.getHistory({
             ...this.chat.requestHistoryOptionsPart,
             fetchIfWasNotFetched: true,
             limit: 1

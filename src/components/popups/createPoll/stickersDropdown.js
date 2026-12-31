@@ -7,7 +7,7 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import styles from '@components/emojiDropdownButton.module.scss';
 
 const createStickersDropdown = ({pivot, onStickerClick, onEmoticonsDropdown, ...rest}) => {
-  const stickersTab = new StickersTab(rootScope.managers);
+  const stickersTab = new StickersTab(undefined);
   const emoticonsDropdown = new EmoticonsDropdown({
     tabsToRender: [stickersTab],
     customParentElement: getOverlayRoot,

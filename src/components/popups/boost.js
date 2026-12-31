@@ -19,6 +19,7 @@ import PopupPremium from '@components/popups/premium';
 import PopupReassignBoost from '@components/popups/reassignBoost';
 import { toastNew } from '@components/toast';
 import '@components/popups/boost.scss';
+import backend from '@backend';
 const className = 'popup-boost';
 export default class PopupBoost extends PopupPeer {
     constructor(peerId, 
@@ -39,11 +40,11 @@ export default class PopupBoost extends PopupPeer {
     async construct() {
         
             let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, isBroadcast] = await Promise.all([
-                this.managers.appBoostsManager.getBoostsStatus(this.peerId).catch(() => undefined),
-                this.managers.appBoostsManager.getMyBoosts(),
-                this.managers.apiManager.getAppConfig(),
+                backend.payments.getBoostsStatus(this.peerId).catch(() => undefined),
+                backend.payments.getMyBoosts(),
+                backend.session.getAppConfig(),
                 apiManagerProxy.isPremiumPurchaseBlocked(),
-                this.managers.appPeersManager.isBroadcast(this.peerId)
+                backend.peers.isBroadcast(this.peerId)
             ]);
             if (!boostsStatus) {
                 toastNew({ langPackKey: 'CantBoostChat' });
@@ -246,10 +247,10 @@ export default class PopupBoost extends PopupPeer {
                         throw { type };
                     }
                     // const slots = [...givenBoosts, availableBoost].filter(Boolean).map((myBoost) => myBoost.slot);
-                    await this.managers.appBoostsManager.applyBoost(this.peerId, [availableBoost.slot]);
+                    await backend.payments.applyBoost(this.peerId, [availableBoost.slot]);
                     [myBoosts, boostsStatus] = await Promise.all([
-                        this.managers.appBoostsManager.getMyBoosts(),
-                        this.managers.appBoostsManager.getBoostsStatus(this.peerId)
+                        backend.payments.getMyBoosts(),
+                        backend.payments.getBoostsStatus(this.peerId)
                     ]);
                     updated = true;
                     setBoostsStatus(boostsStatus);

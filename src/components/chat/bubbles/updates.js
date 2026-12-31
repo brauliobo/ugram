@@ -30,6 +30,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {DO_NOT_SLICE_VIEWPORT_ON_SCROLL, DO_NOT_UPDATE_MESSAGE_REACTIONS, DO_NOT_UPDATE_MESSAGE_REPLY, GLOBAL_MIDS, getMainMidForGrouped, makeFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesUpdatesMixin = {
   initBubbleListeners() {
@@ -59,7 +60,7 @@ export const BubblesUpdatesMixin = {
                         return;
                     const [message, originalMessage] = await Promise.all([
                         this.chat.getMessage(fullMid),
-                        replyMid && this.managers.appMessagesManager.getMessageByPeer(replyToPeerId, replyMid)
+                        replyMid && backend.messages.getMessageByPeer(replyToPeerId, replyMid)
                     ]);
                     callbacks.push(async() => {
                         const promise = MessageRender.setReply({
@@ -114,7 +115,7 @@ export const BubblesUpdatesMixin = {
         };
         this.onDatePick = (timestamp) => {
             const peerId = this.peerId;
-            this.managers.appMessagesManager.requestHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {offsetId: 0, limit: 2, addOffset: -1, offsetDate: timestamp})).then((history) => {
+            backend.messages.requestHistory(Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {offsetId: 0, limit: 2, addOffset: -1, offsetDate: timestamp})).then((history) => {
                 var _a;
                 if(!((_a = history === null || history === void 0 ? void 0 : history.messages) === null || _a === void 0 ? void 0 : _a.length)) {
                     this.log.error('no history!');

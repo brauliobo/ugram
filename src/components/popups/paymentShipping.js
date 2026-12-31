@@ -3,6 +3,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentShippingPopup from './PaymentShippingPopup.vue';
 import './payment.scss';
+import backend from '@backend';
 
 export default class PopupPaymentShipping {
   constructor(paymentForm, inputInvoice, focus) {
@@ -17,7 +18,7 @@ export default class PopupPaymentShipping {
         paymentForm,
         onSubmit: (data) => this.submit(data)
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -27,7 +28,7 @@ export default class PopupPaymentShipping {
   }
 
   async submit(data) {
-    const requestedInfo = await this.popup.managers.appPaymentsManager.validateRequestedInfo(this.inputInvoice, data, data.save);
+    const requestedInfo = await backend.payments.validateRequestedInfo(this.inputInvoice, data, data.save);
     this.popup.dispatchEvent('finish', {shippingAddress: data, requestedInfo});
     this.popup.hide();
     return requestedInfo;

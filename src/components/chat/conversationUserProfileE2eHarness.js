@@ -125,12 +125,11 @@ export function mountConversationUserProfileE2E() {
         muted: false,
         muteToggles: 0
     };
-    const previousManagers = rootScope.managers;
     const previousPopupManagers = PopupElement.MANAGERS;
     const previousPeer = apiManagerProxy.mirrors.peers[peerId];
     const previousMyId = rootScope.myId;
     const managers = createDeterministicManagers(fullUser, state);
-    rootScope.managers = PopupElement.MANAGERS = managers;
+    PopupElement.MANAGERS = managers;
     rootScope.myId = (777777).toPeerId();
     apiManagerProxy.mirrors.peers[peerId] = user;
     reconcilePeer(peerId, user);
@@ -239,7 +238,6 @@ export function mountConversationUserProfileE2E() {
             else {
                 apiManagerProxy.mirrors.peers[peerId] = previousPeer;
             }
-            rootScope.managers = previousManagers;
             rootScope.myId = previousMyId;
             PopupElement.MANAGERS = previousPopupManagers;
             delete window.__conversationUserProfileE2E;

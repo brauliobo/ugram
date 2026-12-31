@@ -2,7 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {getIconContent} from '@components/icon';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PrivateSearchMessageRow from '@components/vueTabs/PrivateSearchMessageRow.vue';
 import {createPrivateSearchActions} from '@components/vueTabs/privateSearchActions';
@@ -13,6 +13,7 @@ import {
   getPrivateSearchThreadId
 } from '@components/vueTabs/privateSearchModel';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -25,8 +26,8 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
-const messagesManager = props.managers?.messagesManager || managerAccess.get('appMessagesManager');
+
+const messagesManager = props.managers?.messagesManager || backend.messages;
 const actions = props.actions || createPrivateSearchActions();
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
 const input = shallowRef();

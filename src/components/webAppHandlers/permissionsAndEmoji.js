@@ -11,6 +11,7 @@ import {
   getBotPeerId,
   getBotTitleText
 } from './helpers';
+import backend from '@backend';
 
 function waitPermissionPopup(popup) {
   return new Promise((resolve) => {
@@ -26,7 +27,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     const botPeerId = getBotPeerId(webApp);
     let status = 'allowed';
     try {
-      const canSendMessage = await webApp.managers.appBotsManager.canSendMessage(botId);
+      const canSendMessage = await backend.bots.canSendMessage(botId);
       if(!canSendMessage) {
         const botTitle = await getBotTitleText(webApp);
         const popup = new PopupWebAppWriteAccess({botId: botPeerId, botTitle});
@@ -34,7 +35,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
         if(!granted) {
           status = 'cancelled';
         } else {
-          await webApp.managers.appBotsManager.allowSendMessage(botId);
+          await backend.bots.allowSendMessage(botId);
         }
       }
     } catch{
@@ -54,8 +55,8 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       if(!granted) {
         status = 'cancelled';
       } else {
-        await webApp.managers.appMessagesManager.unblockBot(botId);
-        await webApp.managers.appMessagesManager.sendContact({
+        await backend.messages.unblockBot(botId);
+        await backend.messages.sendContact({
           peerId: botPeerId,
           contactPeerId: rootScope.myId
         });
@@ -70,17 +71,16 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     const botId = getBotId(webApp);
     const botPeerId = getBotPeerId(webApp);
     const {managers} = webApp;
-    let peer = await managers.appProfileManager.getCachedFullUser?.(botId);
-    if(!peer && managers.appProfileManager.getProfile) {
-      peer = await managers.appProfileManager.getProfile(botId).catch(() => undefined);
+    let peer = await backend.profile.getCachedFullUser?.(botId);
+    if(!peer && backend.profile.getProfile) {
+      peer = await backend.profile.getProfile(botId).catch(() => undefined);
     }
     if(peer?.pFlags?.bot_can_manage_emoji_status) {
       dispatchWebViewEvent(webApp, 'emoji_status_access_requested', {status: 'allowed'});
       return;
     }
 
-    const defaultEmojis = await managers.appStickersManager
-      ?.getLocalStickerSet?.('inputStickerSetEmojiDefaultStatuses')
+    const defaultEmojis = await backend.stickers.getLocalStickerSet?.('inputStickerSetEmojiDefaultStatuses')
       ?.catch(() => undefined);
     const popup = new PopupWebAppEmojiStatusAccess({
       botId: botPeerId,
@@ -92,14 +92,14 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       return;
     }
 
-    if(!(await managers.rootScope.getPremium())) {
+    if(!(await backend.session.getPremium())) {
       PopupPremium.show({feature: 'emoji_status'});
       dispatchWebViewEvent(webApp, 'emoji_status_access_requested', {status: 'cancelled'});
       return;
     }
 
     try {
-      await managers.appBotsManager.toggleEmojiStatusPermission(botId, true);
+      await backend.bots.toggleEmojiStatusPermission(botId, true);
       dispatchWebViewEvent(webApp, 'emoji_status_access_requested', {status: 'allowed'});
     } catch{
       toastNew({langPackKey: 'Error.AnError'});
@@ -118,7 +118,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     }
 
     const doc = custom_emoji_id ?
-      await managers.appEmojiManager.getCustomEmojiDocument(custom_emoji_id).catch(() => undefined) :
+      await backend.stickers.getCustomEmojiDocument(custom_emoji_id).catch(() => undefined) :
       undefined;
     if(!doc) {
       dispatchWebViewEvent(webApp, 'emoji_status_failed', {error: 'SUGGESTED_EMOJI_INVALID'});
@@ -137,14 +137,14 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       return;
     }
 
-    if(!(await managers.rootScope.getPremium())) {
+    if(!(await backend.session.getPremium())) {
       PopupPremium.show({feature: 'emoji_status'});
       dispatchWebViewEvent(webApp, 'emoji_status_failed', {error: 'SERVER_ERROR'});
       return;
     }
 
     try {
-      await managers.appUsersManager.updateEmojiStatus({
+      await backend.users.updateEmojiStatus({
         _: 'emojiStatus',
         document_id: custom_emoji_id,
         until: period ? tsNow(true) + period : undefined

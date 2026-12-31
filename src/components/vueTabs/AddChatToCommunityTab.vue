@@ -9,6 +9,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createCommunityCandidatesController} from '@components/vueTabs/communityManagementModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -61,7 +62,7 @@ function search(value) {
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(() => {
   controller = createCommunityCandidatesController({
-    managers: props.managers.appCommunitiesManager
+    managers: backend.communities
   });
   lifecycle.onDispose(controller.subscribe((next) => snapshot.value = next));
   void controller.load().catch((error) => console.error('load community candidates error', error));

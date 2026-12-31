@@ -9,7 +9,7 @@ export default function showStarsRatingPopup(props) {
     closable: true,
     layoutComponent: StarsRatingPopup,
     layoutProps: props,
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

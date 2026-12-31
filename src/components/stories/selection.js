@@ -1,11 +1,12 @@
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {toastNew} from '@components/toast';
 import confirmationPopup from '@components/confirmationPopup';
+import backend from '@backend';
 
 export function toastStoryPinnedToProfile(managers, peerId, pin) {
   if(peerId.isUser())
     return toastNew({langPackKey: pin ? 'StoryPinnedToProfile' : 'StoryArchivedFromProfile'});
-  return managers.appChatsManager.isBroadcast(peerId.toChatId()).then(isBroadcast => toastNew({
+  return backend.chats.isBroadcast(peerId.toChatId()).then(isBroadcast => toastNew({
     langPackKey: isBroadcast ? (pin ? 'StoryPinnedToChannel' : 'StoryArchivedFromChannel') : (pin ? 'StoryPinnedToGroup' : 'StoryArchivedFromGroup')
   }));
 }
@@ -74,7 +75,7 @@ export class StoriesSelection {
     const ids = this.getSelectedStoryIds(peerId);
     if(!peerId || (!ids.length && !forceSelection))
       return;
-    const result = await this.managers.appStoriesManager.cantPinDeleteStories(peerId, ids);
+    const result = await backend.stories.cantPinDeleteStories(peerId, ids);
     this.cantPin = result.cantPin;
     this.cantDelete = result.cantDelete;
   }
@@ -89,13 +90,13 @@ export class StoriesSelection {
       button: {langKey: 'Delete', isDanger: true}
     });
     this.cancelSelection();
-    return this.managers.appStoriesManager.deleteStories(peerId, ids);
+    return backend.stories.deleteStories(peerId, ids);
   }
 
   onPinStoriesClick(ids, pin, peerId) {
     peerId ||= this.getSelectedStoriesPeerId();
     ids ||= this.getSelectedStoryIds(peerId);
-    const result = this.managers.appStoriesManager.togglePinned(peerId, ids, pin);
+    const result = backend.stories.togglePinnedStory(peerId, ids, pin);
     this.cancelSelection();
     return result.then(() => ids.length === 1 ? toastStoryPinnedToProfile(this.managers, peerId, pin) : undefined);
   }
@@ -103,7 +104,7 @@ export class StoriesSelection {
   onPinStoriesToTopClick(ids, pin = true, peerId) {
     peerId ||= this.getSelectedStoriesPeerId();
     ids ||= this.getSelectedStoryIds(peerId);
-    const result = this.managers.appStoriesManager.togglePinnedToTop(peerId, ids, pin);
+    const result = backend.stories.toggleStoryPinnedToTop(peerId, ids, pin);
     this.cancelSelection();
     return result.catch(error => {
       if(error.type === 'STORY_ID_TOO_MANY')

@@ -12,6 +12,7 @@ import PopupMakePaid from '@components/popups/makePaid';
 import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {makeDateFromTimestamp} from '@helpers/date/makeDateFromTimestamp';
+import backend from '@backend';
 
 export function buildHeaderMenuButtons(popup, canSend) {
   const canSendPhotos = canSend.send_photos;
@@ -227,7 +228,7 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
   }
   popup.iterate((sendFileParams) => {
     if(caption && sendFileParams.length !== length) {
-      popup.managers.appMessagesManager.sendText(Object.assign(
+      backend.messages.sendText(Object.assign(
         Object.assign({}, sendingParams),
         {text: caption, entities, effect}
       ));
@@ -246,12 +247,12 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
       delete w.stars;
     }
     if(!popup.chat.input.editMessage) {
-      popup.managers.appMessagesManager.sendGrouped(Object.assign(
+      backend.messages.sendGrouped(Object.assign(
         Object.assign(Object.assign({}, sendingParams), {caption, entities, effect, isMedia}),
         w
       ));
     } else {
-      popup.managers.appMessagesManager.editMessageMedia({
+      backend.messages.editMessageMedia({
         message: popup.chat.input.editMessage,
         text: caption,
         options: {

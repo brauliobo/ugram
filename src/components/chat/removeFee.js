@@ -8,6 +8,7 @@ import {i18n} from '@lib/langPack';
 import confirmationPopup from '@components/confirmationPopup';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
+import backend from '@backend';
 
 const className = 'remove-fee';
 
@@ -109,7 +110,7 @@ export default function createChatRemoveFeePlate(topbar, chat, managers) {
 
 export async function openRemoveFeePopup({peerId, parentPeerId, managers, requirePayment}) {
   const userId = peerId.toUserId();
-  const revenue = !requirePayment ? await managers.appUsersManager.getPaidMessagesRevenue({userId, parentPeerId}) : undefined;
+  const revenue = !requirePayment ? await backend.users.getPaidMessagesRevenue({userId, parentPeerId}) : undefined;
   const shouldRefund = await confirmationPopup({
     titleLangKey: requirePayment ? 'PaidMessages.ChargeFee' : 'PaidMessages.RemoveFee',
     descriptionLangKey: requirePayment ? 'PaidMessages.ChargeFeeWarning' : 'PaidMessages.RemoveFeeWarning',
@@ -117,5 +118,5 @@ export async function openRemoveFeePopup({peerId, parentPeerId, managers, requir
     checkbox: revenue ? {text: 'PaidMessages.RemoveFeeRefund', textArgs: [i18n('Stars', [revenue])]} : undefined,
     button: {langKey: 'Confirm'}
   });
-  await managers.appUsersManager.toggleNoPaidMessagesException({userId, refundCharged: shouldRefund, parentPeerId, requirePayment});
+  await backend.users.toggleNoPaidMessagesException({userId, refundCharged: shouldRefund, parentPeerId, requirePayment});
 }

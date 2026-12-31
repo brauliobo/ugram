@@ -39,6 +39,7 @@ import {
   SHORT_VIEWPORT_RESERVED,
   resetWebPageState
 } from '@components/chat/input/shared';
+import backend from '@backend';
 
 export const composerAndAutocompleteMethods = {
   notifyChatInputHeight() {
@@ -178,7 +179,7 @@ export const composerAndAutocompleteMethods = {
       this.isFocused = true;
       if((this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
         this.chat.bubbles.scrollable.loadedAll.bottom) {
-        this.managers.appMessagesManager.readAllHistory(this.chat.peerId, this.chat.threadId);
+        backend.messages.readAllHistory(this.chat.peerId, this.chat.threadId);
       }
       this.onFocusChange?.(true);
     });
@@ -290,7 +291,7 @@ export const composerAndAutocompleteMethods = {
     }
     if(ephemeralComposer && this.lastTimeType) {
       this.lastTimeType = 0;
-      this.managers.appMessagesManager.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
+      backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
     }
     if(ephemeralComposer && this.inlineHelper) {
       this.inlineHelper.toggle(true, true);
@@ -345,7 +346,7 @@ export const composerAndAutocompleteMethods = {
     this.lastUrl = foundUrl;
     const oldWebPage = webPageUrl;
     const promise = this.getWebPagePromise = Promise.all([
-      this.managers.appWebPagesManager.getWebPage(foundUrl),
+      backend.messages.getWebPage(foundUrl),
       this.chat.canSend('embed_links')
     ]).then(([webPage, canEmbedLinks]) => {
       if(this.getWebPagePromise === promise) {

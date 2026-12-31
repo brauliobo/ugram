@@ -1,12 +1,13 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createChatInviteLinksController} from '@components/vueTabs/inviteLinksModel';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -14,11 +15,11 @@ const props = defineProps({
     navigation: {type: Object, required: false},
     actions: {type: Object, required: false}
 });
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-    appChatsManager: managerAccess.get('appChatsManager'),
-    appProfileManager: managerAccess.get('appProfileManager'),
-    appChatInvitesManager: managerAccess.get('appChatInvitesManager')
+    appChatsManager: backend.chats,
+    appProfileManager: backend.profile,
+    appChatInvitesManager: backend.chats
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

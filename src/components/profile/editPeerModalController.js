@@ -1,19 +1,20 @@
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {communitiesStore as defaultCommunitiesStore} from '@stores/communities';
+import backend from '@backend';
 
 const MAX_TITLE_LENGTH = 255;
 
 function createDefaultManagers() {
-  const access = createManagerAccess();
+  
   return {
-    appAccountManager: access.get('appAccountManager'),
-    appChatInvitesManager: access.get('appChatInvitesManager'),
-    appChatsManager: access.get('appChatsManager'),
-    appEmojiManager: access.get('appEmojiManager'),
-    appStickersManager: access.get('appStickersManager'),
-    appProfileManager: access.get('appProfileManager'),
-    appUsersManager: access.get('appUsersManager')
+    appAccountManager: backend.account,
+    appChatInvitesManager: backend.chats,
+    appChatsManager: backend.chats,
+    appEmojiManager: backend.stickers,
+    appStickersManager: backend.stickers,
+    appProfileManager: backend.profile,
+    appUsersManager: backend.users
   };
 }
 

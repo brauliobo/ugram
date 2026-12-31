@@ -1,4 +1,5 @@
 import isSameUserId from '@helpers/isSameUserId';
+import backend from '@backend';
 
 export function createChatAutomationPlateController(options) {
   const listeners = new Set();
@@ -58,7 +59,7 @@ export function createChatAutomationPlateController(options) {
       const paused = !previous.paused;
       update({...previous, paused, canReply: !paused, busy: true});
       try {
-        await options.managers.appBusinessManager.toggleConnectedBotPaused(
+        await backend.business.toggleConnectedBotPaused(
           previous.peerId,
           paused,
           previous.botId
@@ -82,7 +83,7 @@ export function createChatAutomationPlateController(options) {
       const requestGeneration = generation;
       update({hidden: true, busy: true});
       try {
-        await options.managers.appBusinessManager.disablePeerConnectedBot(
+        await backend.business.disablePeerConnectedBot(
           previous.peerId,
           previous.botId
         );
@@ -97,13 +98,13 @@ export function createChatAutomationPlateController(options) {
     handleConnectedBotUpdate(botId, openPeerId) {
       if(!state.botId) {
         if(!state.busy && botId && openPeerId?.isUser())
-          options.managers.appProfileManager.refreshPeerSettings(openPeerId).catch(() => {});
+          backend.profile.refreshPeerSettings(openPeerId).catch(() => {});
         return;
       }
       const peerId = state.peerId;
       if(!botId || !isSameUserId(state.botId, botId))
         unset();
-      options.managers.appProfileManager.refreshPeerSettingsIfNeeded(peerId).catch(() => {});
+      backend.profile.refreshPeerSettingsIfNeeded(peerId).catch(() => {});
     },
     dispose() {
       disposed = true;

@@ -1,6 +1,7 @@
 import callbackify from '@helpers/callbackify';
 import AutocompletePeerHelper from '@components/chat/autocompletePeerHelper';
 import processPeerFullForCommands from '@components/chat/processPeerFullForCommands';
+import backend from '@backend';
 const CLASS_NAME = 'bot-commands';
 export default class ChatBotCommands extends AutocompletePeerHelper {
     constructor(appendTo, chatInput, managers) {
@@ -21,7 +22,7 @@ export default class ChatBotCommands extends AutocompletePeerHelper {
             return;
         }
         this.userId = userId;
-        return callbackify(this.managers.appProfileManager.getProfile(userId), (full) => {
+        return callbackify(backend.profile.getProfile(userId), (full) => {
             if (!middleware())
                 return;
             const filtered = processPeerFullForCommands(userId.toPeerId(false), full);

@@ -26,6 +26,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import {STICKER_SET_EMOJI_TEXT_COLOR, STICKER_SET_PREVIEW_BOX_SIZE, getSponsoredPhoto, webPageTypes, webPageTypesSiteNames} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesRenderWebPageMixin = {
   async renderWebPageMediaBranch(state) {
@@ -365,7 +366,7 @@ export const BubblesRenderWebPageMixin = {
                     }
                     if(starGiftAttribute) {
                         bubble.classList.add('gift');
-                        const gift = await this.managers.appGiftsManager.wrapGiftFromWebPage(starGiftAttribute);
+                        const gift = await backend.payments.wrapGiftFromWebPage(starGiftAttribute);
                         preview.style.width = '240px';
                         preview.style.height = '240px';
                         preview.append(createUniqueStarGiftWebPageBox({

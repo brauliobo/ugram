@@ -18,6 +18,7 @@ import {getForumTopicOrderFromRows, mergeForumTopicOrder, moveForumTopicByOffset
 import InputSearch from '@components/inputSearch';
 import Sortable from '@helpers/dom/sortable';
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 export class GroupForumTab extends ForumTab {
     constructor() {
         super(...arguments);
@@ -61,7 +62,7 @@ export class GroupForumTab extends ForumTab {
             const chat = appImManager.chat;
             const peerId = this.peerId;
             this._close();
-            await this.managers.appChatsManager.toggleViewForumAsMessages(peerId.toChatId(), true);
+            await backend.chats.toggleViewForumAsMessages(peerId.toChatId(), true);
             appImManager[(chat === null || chat === void 0 ? void 0 : chat.peerId) === peerId ? 'setPeer' : 'setInnerPeer'](this.getOptionsForMessages());
         };
     }
@@ -140,7 +141,7 @@ export class GroupForumTab extends ForumTab {
                         appSidebarLeft.createTab(AppEditTopicTab).open({ peerId: this.peerId });
                     },
                     separatorDown: true,
-                    verify: () => this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'manage_topics')
+                    verify: () => backend.chats.hasRights(this.peerId.toChatId(), 'manage_topics')
                 }, {
                     icon: 'info',
                     text: 'ForumTopic.Context.Info',
@@ -159,7 +160,7 @@ export class GroupForumTab extends ForumTab {
                     icon: 'adduser',
                     text: 'ForumTopic.Context.AddMember',
                     onClick: () => { },
-                    verify: () => false && this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'invite_users')
+                    verify: () => false && backend.chats.hasRights(this.peerId.toChatId(), 'invite_users')
                 }, {
                     icon: 'logout',
                     danger: true,
@@ -170,7 +171,7 @@ export class GroupForumTab extends ForumTab {
                         });
                     },
                     separator: true,
-                    verify: async() => { return !!(await this.managers.appMessagesManager.getDialogOnly(this.peerId)); }
+                    verify: async() => { return !!(await backend.messages.getDialogOnly(this.peerId)); }
                 }]
         });
         this.listenerSetter.add(rootScope)('history_reload', (peerId) => {
@@ -215,7 +216,7 @@ export class GroupForumTab extends ForumTab {
     }
     async getPinnedTopicOrder() {
         try {
-            const order = await this.managers.dialogsStorage.getPinnedOrders(this.peerId);
+            const order = await backend.dialogs.getPinnedOrders(this.peerId);
             return mergeForumTopicOrder([], order);
         }
         catch(error) {
@@ -224,7 +225,7 @@ export class GroupForumTab extends ForumTab {
     }
     async canReorderTopics() {
         try {
-            return !!(await this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'manage_topics'));
+            return !!(await backend.chats.hasRights(this.peerId.toChatId(), 'manage_topics'));
         }
         catch(error) {
             return false;
@@ -364,7 +365,7 @@ export class GroupForumTab extends ForumTab {
         const rollbackOrder = this.topicCommittedOrder.slice();
         const request = (async() => {
             try {
-                await this.managers.appMessagesManager.reorderPinnedForumTopics(this.peerId, order, true);
+                await backend.messages.reorderPinnedForumTopics(this.peerId, order, true);
                 this.topicCommittedOrder = order.slice();
             }
             catch(error) {
@@ -390,9 +391,9 @@ export class GroupForumTab extends ForumTab {
         await _super.asyncInit.call(this);
         const middleware = this.middlewareHelper.get();
         const peerId = this.peerId;
-        this.managers.apiUpdatesManager.subscribeToChannelUpdates(this.peerId.toChatId());
+        backend.session.subscribeToChannelUpdates(this.peerId.toChatId());
         middleware.onDestroy(() => {
-            this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(this.peerId.toChatId());
+            backend.session.unsubscribeFromChannelUpdates(this.peerId.toChatId());
         });
         void this.loadTopicReorderState().catch((error) => console.error('load topic reorder state error', error));
         const peerTitlePromise = wrapPeerTitle({

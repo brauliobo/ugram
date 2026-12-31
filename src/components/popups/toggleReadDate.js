@@ -7,6 +7,7 @@ import wrapLocalSticker from '@components/wrappers/localSticker';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import liteMode from '@helpers/liteMode';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 
 export default class PopupToggleReadDate extends PopupElement {
   constructor(peerId, type) {
@@ -28,7 +29,7 @@ export default class PopupToggleReadDate extends PopupElement {
         lockedText: 'PremiumLastSeenText1Locked',
         buttonText1: 'PremiumLastSeenButton1',
         onClick: async() => {
-          await this.managers.appPrivacyManager.setPrivacy('inputPrivacyKeyStatusTimestamp', [{_: 'inputPrivacyValueAllowAll'}]);
+          await backend.privacy.setPrivacy('inputPrivacyKeyStatusTimestamp', [{_: 'inputPrivacyValueAllowAll'}]);
           this.hide();
           toastNew({langPackKey: 'PremiumLastSeenSet'});
         },
@@ -42,8 +43,8 @@ export default class PopupToggleReadDate extends PopupElement {
         lockedText: 'PremiumReadText1Locked',
         buttonText1: 'PremiumReadButton1',
         onClick: async() => {
-          const globalPrivacy = await this.managers.appPrivacyManager.getGlobalPrivacySettings();
-          await this.managers.appPrivacyManager.setGlobalPrivacySettings({
+          const globalPrivacy = await backend.privacy.getGlobalPrivacySettings();
+          await backend.privacy.setGlobalPrivacySettings({
             _: 'globalPrivacySettings',
             pFlags: {...globalPrivacy.pFlags, hide_read_marks: undefined}
           });

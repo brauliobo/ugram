@@ -1,3 +1,4 @@
+import backend from '@backend';
 export function createAdminStreamController({peerId, managers, onError}) {
   let snapshot = {
     url: '',
@@ -18,7 +19,7 @@ export function createAdminStreamController({peerId, managers, onError}) {
     snapshot = {...snapshot, isLoading: true, error: undefined};
     emit();
     try {
-      const data = await managers.appGroupCallsManager.fetchRtmpUrl(peerId);
+      const data = await backend.calls.fetchRtmpUrl(peerId);
       if(disposed) {
         return;
       }

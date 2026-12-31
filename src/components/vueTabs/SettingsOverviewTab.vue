@@ -8,7 +8,7 @@ import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createAppSettingsAdapter, createAppStateAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createAppStateAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   SETTINGS_DESKTOP_ROWS,
   SETTINGS_MAIN_ROWS,
@@ -26,6 +26,7 @@ import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverv
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true}
@@ -35,19 +36,19 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const appStateAdapter = createAppStateAdapter();
 const settingsAdapter = createAppSettingsAdapter();
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const businessManager = managerAccess.get('appBusinessManager');
-const paymentsManager = managerAccess.get('appPaymentsManager');
+
+const accountManager = backend.account;
+const businessManager = backend.business;
+const paymentsManager = backend.payments;
 
 const settingsOverviewController = createSettingsOverviewController({
   managers: {
-    appGiftsManager: managerAccess.get('appGiftsManager'),
-    appMessagesManager: managerAccess.get('appMessagesManager'),
+    appGiftsManager: backend.payments,
+    appMessagesManager: backend.messages,
     appPaymentsManager: paymentsManager,
-    appPeersManager: managerAccess.get('appPeersManager'),
-    appProfileManager: managerAccess.get('appProfileManager'),
-    appUsersManager: managerAccess.get('appUsersManager')
+    appPeersManager: backend.peers,
+    appProfileManager: backend.profile,
+    appUsersManager: backend.users
   },
   premium: rootScope.getPremium()
 });

@@ -33,6 +33,7 @@ import partition from '@helpers/array/partition';
 import { PAID_REACTION_EMOJI_DOCID } from '@lib/customEmoji/constants';
 import { StarsStar } from '@components/popups/stars';
 import { cleanEmoji } from '@lib/richTextProcessor/fixEmoji';
+import backend from '@backend';
 const REACTIONS_CLASS_NAME = 'btn-menu-reactions';
 const REACTION_CLASS_NAME = REACTIONS_CLASS_NAME + '-reaction';
 const REACTIONS_MAX_LENGTH = 7;
@@ -83,12 +84,12 @@ export class ChatReactionsMenu {
             return reactions.map(this.reactionToDocId);
         };
         this.loadTags = () => {
-            const reactionsPromise = this.managers.appReactionsManager.getTagReactions()
+            const reactionsPromise = backend.reactions.getTagReactions()
                 .then(this.reactionsToDocIds);
             return [reactionsPromise];
         };
         this.loadEffects = () => {
-            const reactionsPromise = this.managers.appReactionsManager.getAvailableEffects()
+            const reactionsPromise = backend.reactions.getAvailableEffects()
                 .then((availableEffects) => {
                 return availableEffects.filter((availableEffect) => {
                     return !!availableEffect.effect_animation_id;
@@ -100,7 +101,7 @@ export class ChatReactionsMenu {
             const topReactionsPromise = Promise.resolve(this.reactions)
                 // const topReactionsPromise = this.managers.appReactionsManager.getTopReactions()
                 .then(this.reactionsToDocIds);
-            const allRecentReactionsPromise = this.managers.appReactionsManager.getRecentReactions()
+            const allRecentReactionsPromise = backend.reactions.getRecentReactions()
                 .then(this.reactionsToDocIds);
             const topReactionsSlicedPromise = topReactionsPromise.then((docIds) => this.noPacks ? docIds : docIds.slice(0, 16));
             const recentReactionsPromise = this.noPacks ? undefined : Promise.all([
@@ -125,7 +126,7 @@ export class ChatReactionsMenu {
                 managers: this.managers,
                 mainSets: this.isTags ? this.loadTags : (this.isEffects ? this.loadEffects : this.loadReactions),
                 additionalLocalStickerSet: this.isEffects ? async() => {
-                    const availableEffects = await this.managers.appReactionsManager.getAvailableEffects();
+                    const availableEffects = await backend.reactions.getAvailableEffects();
                     return (await this.splitAvailableEffects(availableEffects)).localStickerSet;
                 } : undefined,
                 onClick: async(emoji) => {
@@ -171,10 +172,10 @@ export class ChatReactionsMenu {
                     }
                 },
                 searchFetcher: this.isEffects ? async(q) => {
-                    const availableEffects = await this.managers.appReactionsManager.searchAvailableEffects({ q });
+                    const availableEffects = await backend.reactions.searchAvailableEffects({ q });
                     return this.splitAvailableEffects(availableEffects);
                 } : async(q) => {
-                    const emojis = await this.managers.appEmojiManager.prepareAndSearchEmojis({ q, limit: Infinity, minChars: 1, addCustom: true });
+                    const emojis = await backend.stickers.prepareAndSearchEmojis({ q, limit: Infinity, minChars: 1, addCustom: true });
                     return {
                         emojis: emojis.filter((emoji) => {
                             if (!emoji.docId) {
@@ -188,7 +189,7 @@ export class ChatReactionsMenu {
                     };
                 },
                 groupFetcher: this.isEffects ? async(emojiGroup) => {
-                    const availableEffects = await this.managers.appReactionsManager.searchAvailableEffects({ emoticon: emojiGroup.emoticons });
+                    const availableEffects = await backend.reactions.searchAvailableEffects({ emoticon: emojiGroup.emoticons });
                     return this.splitAvailableEffects(availableEffects);
                 } : undefined,
                 showLocks: this.isEffects
@@ -459,7 +460,7 @@ export class ChatReactionsMenu {
     async splitAvailableEffects(availableEffects) {
         const [stickers, customEmojis] = partition(availableEffects, (availableEffect) => !availableEffect.effect_animation_id);
         const docIds = stickers.map((availableEffect) => availableEffect.effect_sticker_id);
-        const docs = await Promise.all(docIds.map((docId) => this.managers.appDocsManager.getDoc(docId)));
+        const docs = await Promise.all(docIds.map((docId) => backend.files.getDoc(docId)));
         return {
             emojis: customEmojis.map((availableEffect) => {
                 return {

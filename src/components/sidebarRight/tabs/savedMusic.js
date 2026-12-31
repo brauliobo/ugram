@@ -8,9 +8,10 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
 import styles from '@components/sidebarRight/tabs/savedMusic.module.scss';
+import backend from '@backend';
 
 function createFakeMessage(doc, peerId, mid) {
-  return rootScope.managers.appPeersManager.getOutputPeer(peerId).then(peer => ({
+  return backend.peers.resolveOutputPeer(peerId).then(peer => ({
     _: 'message',
     id: mid,
     mid,
@@ -38,7 +39,7 @@ class SavedMusicListLoader {
       return;
     this.loading = true;
     try {
-      const result = await rootScope.managers.appProfileManager.getSavedMusic(this.peerId.toUserId(), this.offset, 50);
+      const result = await backend.profile.getSavedMusic(this.peerId.toUserId(), this.offset, 50);
       if(!middleware())
         return;
       this.offset += result.documents.length;
@@ -93,7 +94,7 @@ function createContent(peerId, scrollable) {
         const message = list.querySelector('.context-menu-target')?.message;
         if(!message)
           return;
-        await rootScope.managers.appMessagesManager.saveMessages([message]);
+        await backend.messages.saveMessages([message]);
         showForwardPopup({[message.peerId]: [message.mid]});
       }
     }, {

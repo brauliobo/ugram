@@ -29,6 +29,7 @@ import {isSavedDialog} from '@appManagers/utils/dialogs/isDialog';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import assumeType from '@helpers/assumeType';
 import {PEER_EXCEPTIONS, REPLY_IN_TOPIC} from '@components/chat/input/shared';
+import backend from '@backend';
 
 function updateUnreadCornerButton(badge, btn, isChatType, count) {
   if(!badge || !isChatType) {
@@ -151,7 +152,7 @@ export const draftAndStateMethods = {
       return;
     }
     const peerId = this.chat.peerId;
-    this.managers.appNotificationsManager.isPeerLocalMuted({peerId, respectType: false}).then((muted) => {
+    backend.account.isPeerLocalMuted({peerId, respectType: false}).then((muted) => {
       if(this.chat.peerId !== peerId) {
         return;
       }
@@ -212,16 +213,16 @@ export const draftAndStateMethods = {
     }
     const threadId = this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId;
     const dialog = this.chat.monoforumThreadId ?
-      await this.managers.monoforumDialogsStorage.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
+      await backend.dialogs.getMonoforumDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
       (!threadId && getDialog(this.chat.peerId)) ||
-      await this.managers.dialogsStorage.getAnyDialog(this.chat.peerId, threadId);
+      await backend.dialogs.getAnyDialog(this.chat.peerId, threadId);
     if(isSavedDialog(dialog)) {
       return;
     }
     assumeType(dialog);
     const count = dialog?.unread_count;
     setBadgeContent(this.goDownUnreadBadge, '' + (count || ''));
-    const isPeerLocalMuted = await this.managers.appNotificationsManager.isPeerLocalMuted({
+    const isPeerLocalMuted = await backend.account.isPeerLocalMuted({
       peerId: this.chat.peerId,
       respectType: true,
       threadId: this.chat.threadId
@@ -303,7 +304,7 @@ export const draftAndStateMethods = {
       return;
     }
     const draft = this.getCurrentInputAsDraft();
-    this.managers.appDraftsManager.syncDraft({
+    backend.messages.syncDraft({
       peerId: this.chat.peerId,
       threadId: this.chat.threadId,
       monoforumThreadId: this.chat.monoforumThreadId,
@@ -312,7 +313,7 @@ export const draftAndStateMethods = {
   },
 
   mentionUser(peerId, isHelper) {
-    Promise.resolve(this.managers.appPeersManager.getPeer(peerId)).then((peer) => {
+    Promise.resolve(backend.peers.getPeer(peerId)).then((peer) => {
       let str = '', entity;
       const usernames = getPeerActiveUsernames(peer);
       if(usernames[0]) {
@@ -391,7 +392,7 @@ export const draftAndStateMethods = {
     if(!draft) {
       const isMonoforumParent = this.chat.isMonoforum && !this.chat.monoforumThreadId;
       draft = !isMonoforumParent ?
-        await this.managers.appDraftsManager.getDraft(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
+        await backend.messages.getDraft(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
         undefined;
       if(!draft) {
         if(force) {
@@ -534,9 +535,9 @@ export const draftAndStateMethods = {
       return;
     }
     const [isBot, userFull, globalPrivacy] = await Promise.all([
-      this.managers.appPeersManager.isBot(peerId),
-      this.managers.appProfileManager.getProfile(peerId.toUserId()),
-      this.managers.appPrivacyManager.getGlobalPrivacySettings()
+      backend.peers.isBot(peerId),
+      backend.profile.getProfile(peerId.toUserId()),
+      backend.privacy.getGlobalPrivacySettings()
     ]);
     if(this.chat?.peerId !== peerId) {
       return;
@@ -593,8 +594,8 @@ export const draftAndStateMethods = {
       key = 'Comment';
     } else if(apiManagerProxy.getPeer(peerId) ?
       (this.chat.isBroadcast || this.chat.isBroadcastGroup) :
-      ((await this.managers.appPeersManager.isBroadcast(peerId)) ||
-        (await this.managers.appPeersManager.isBroadcastGroup(peerId)))) {
+      ((await backend.peers.isBroadcast(peerId)) ||
+        (await backend.peers.isBroadcastGroup(peerId)))) {
       key = 'ChannelBroadcast';
     } else if(this.chat.isMonoforum && this.chat.canManageDirectMessages) {
       key = this.inputState.store.isSuggestingUneditablePostChange ?
@@ -607,7 +608,7 @@ export const draftAndStateMethods = {
     } else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== rootScope.myId) ||
       (apiManagerProxy.getPeer(peerId) ?
         this.chat.isAnonymousSending :
-        (await this.managers.appMessagesManager.isAnonymousSending(peerId)))) {
+        (await backend.messages.isAnonymousSending(peerId)))) {
       key = 'SendAnonymously';
     } else if(type === ChatType.Stories) {
       const stealthModeActiveUntilDate = this.chat.stealthMode?.active_until_date || 0;
@@ -620,7 +621,7 @@ export const draftAndStateMethods = {
         key = 'Story.ReplyPlaceholder';
       }
     } else if(isForum && type === ChatType.Chat && !threadId) {
-      const topic = await this.managers.dialogsStorage.getForumTopic(peerId, GENERAL_TOPIC_ID);
+      const topic = await backend.dialogs.getForumTopic(peerId, GENERAL_TOPIC_ID);
       if(topic) {
         key = 'TypeMessageIn';
         args = [wrapEmojiText(topic.title)];
@@ -690,7 +691,7 @@ export const draftAndStateMethods = {
       this.restoreInputLock = undefined;
       messageInput.contentEditable = 'true';
       if(text) {
-        this.managers.appDraftsManager.setDraft(this.chat.peerId, undefined, text, entities);
+        backend.messages.setDraft(this.chat.peerId, undefined, text, entities);
       }
       this.setDraft(undefined, false);
       if(!messageInput.innerHTML) {

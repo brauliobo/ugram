@@ -10,6 +10,7 @@ import {
   REACTION_GENERIC_DEFAULT_FPS,
   isDocCached
 } from '@components/chat/reaction/shared';
+import backend from '@backend';
 
 const defaultBezier = (val) => val;
 
@@ -182,7 +183,7 @@ let cachedGenericEffect;
 
 export function getGenericEffect(managers) {
   const cached = cachedGenericEffect;
-  const promise = Promise.resolve(managers.appReactionsManager.getRandomGenericAnimation()).then((doc) => {
+  const promise = Promise.resolve(backend.reactions.getRandomGenericAnimation()).then((doc) => {
     return cachedGenericEffect = doc || cached;
   }, () => cached);
   return cached || promise;
@@ -194,7 +195,7 @@ export function getGenericEffect(managers) {
 let preparedGenericEffect;
 let preparingGenericEffect = false;
 
-function prepareGenericEffect(managers = rootScope.managers) {
+function prepareGenericEffect(managers) {
   if(preparingGenericEffect || preparedGenericEffect || !liteMode.isAvailable('effects_reactions')) {
     return;
   }
@@ -262,7 +263,7 @@ export function takePreparedGenericEffect(sizes) {
   return prepared;
 }
 
-export function warmUpGenericEffectAssets(managers = rootScope.managers) {
+export function warmUpGenericEffectAssets(managers) {
   if(!liteMode.isAvailable('effects_reactions')) {
     return;
   }

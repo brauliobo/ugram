@@ -1,5 +1,6 @@
 import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
+import backend from '@backend';
 export default function showLogOutPopup() {
     confirmationPopup({
         titleLangKey: 'LogOut',
@@ -9,6 +10,6 @@ export default function showLogOutPopup() {
             isDanger: true
         }
     }).then(() => {
-        rootScope.managers.apiManager.logOut();
+        backend.session.logOut();
     });
 }

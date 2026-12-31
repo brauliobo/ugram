@@ -3,6 +3,7 @@ import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifec
 import tsNow from '@helpers/tsNow';
 import './peer.scss';
 import '@components/popups/mute.scss';
+import backend from '@backend';
 
 const ONE_HOUR = 3600;
 
@@ -25,9 +26,9 @@ export default class PopupMute {
         callback: (_, __, selectedRadio) => {
           const muteUntil = selectedRadio === -1 ? MUTE_UNTIL : tsNow(true) + selectedRadio;
           if(communityId) {
-            return this.popup.managers.appCommunitiesManager.muteCommunity(communityId, muteUntil);
+            return backend.communities.muteCommunity(communityId, muteUntil);
           }
-          return this.popup.managers.appMessagesManager.mutePeer({peerId, muteUntil, threadId});
+          return backend.messages.mutePeer({peerId, muteUntil, threadId});
         }
       }]),
       className: 'popup-peer popup-mute',

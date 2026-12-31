@@ -7,11 +7,12 @@ import liteMode from '@helpers/liteMode';
 import pause from '@helpers/schedulers/pause';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import {appImManager} from '@lib/appImManagerInstance';
+import backend from '@backend';
 
 const appSettingsContract = createAppSettingsContract();
 
 export function openParticipantPermissions(owner, channelId, peerId) {
-  return owner.managers.appProfileManager.getParticipant(channelId, peerId).then((participant) => {
+  return backend.profile.getParticipant(channelId, peerId).then((participant) => {
     if(!participant) throw new Error('Participant is no longer available');
     openUserPermissionsTab(owner.slider, channelId, participant, isParticipantAdmin(participant));
     return pause(200);
@@ -38,12 +39,12 @@ export const AppAdminRecentActionsTab = scaffoldVueTab({
       middleware: this.middlewareHelper.get()
     };
     const managers = {
-      appChatsManager: this.managers.appChatsManager,
-      appProfileManager: this.managers.appProfileManager
+      appChatsManager: backend.chats,
+      appProfileManager: backend.profile
     };
     const navigation = {
       openLogMessage(intent) {
-        return owner.managers.appMessagesManager.saveLogsMessage(
+        return backend.messages.saveLogsMessage(
           intent.channelId.toPeerId(true),
           intent.message
         ).then((message) => appImManager.setPeer({
@@ -87,11 +88,11 @@ export const AppEditContactTab = scaffoldVueTab({
       slider: this.slider
     };
     const managers = {
-      usersManager: this.managers.appUsersManager,
-      privacyManager: this.managers.appPrivacyManager,
-      profileManager: this.managers.appProfileManager,
-      notificationsManager: this.managers.appNotificationsManager,
-      messagesManager: this.managers.appMessagesManager
+      usersManager: backend.users,
+      privacyManager: backend.privacy,
+      profileManager: backend.profile,
+      notificationsManager: backend.account,
+      messagesManager: backend.messages
     };
     return {tab, payload: peerId, managers};
   }

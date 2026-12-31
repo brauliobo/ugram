@@ -3,6 +3,7 @@ import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import confirmationPopup from '@components/confirmationPopup';
 import { toastNew } from '@components/toast';
+import backend from '@backend';
 export default async function showConvertToGigagroupPopup(chatId) {
     
         const features = document.createElement('ul');
@@ -32,8 +33,8 @@ export default async function showConvertToGigagroupPopup(chatId) {
         catch (_) {
             return;
         }
-        const config = await rootScope.managers.apiManager.getConfig();
-        await rootScope.managers.appChatsManager.convertToGigagroup(chatId);
+        const config = await backend.session.getConfig();
+        await backend.chats.convertToGigagroup(chatId);
         toastNew({ langPackKey: 'BroadcastGroupConvertDone', langPackArguments: [config.megagroup_size_max] });
     
 }

@@ -2,6 +2,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {getFullPeerAccessor} from '@stores/fullPeers';
 import {getChatAccessor} from '@stores/peers';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
+import backend from '@backend';
 
 export function createChatLivePlateController({eventSource, managers}) {
   const listeners = new ListenerSetter();
@@ -41,7 +42,7 @@ export function createChatLivePlateController({eventSource, managers}) {
       publish({hidden: true, watching: undefined});
       return;
     }
-    const fullCall = await managers.appGroupCallsManager.getGroupCallFull(fullPeer.call.id);
+    const fullCall = await backend.calls.getGroupCallFull(fullPeer.call.id);
     if(version !== requestVersion || currentPeerId !== peerId) {
       return;
     }

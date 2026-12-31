@@ -5,6 +5,7 @@ import {
   createRestrictionPermissionFields,
   takeOutBannedRights
 } from '@components/vueTabs/userPermissionsModel';
+import backend from '@backend';
 
 const SLOW_MODE_VALUES = [0, 5, 10, 30, 60, 300, 900, 3600];
 const BOOSTER_VALUES = [1, 2, 3, 4, 5];
@@ -174,8 +175,8 @@ export function createGroupPermissionsController(options) {
     const userId = peerId.toUserId();
     const restrictedById = restrictedByPeerId?.toUserId();
     const [user, restrictedBy] = await Promise.all([
-      users.get(userId) || options.managers.appUsersManager.getUser(userId),
-      restrictedById ? users.get(restrictedById) || options.managers.appUsersManager.getUser(restrictedById) : undefined
+      users.get(userId) || backend.users.getUser(userId),
+      restrictedById ? users.get(restrictedById) || backend.users.getUser(restrictedById) : undefined
     ]);
     return {
       peerId,
@@ -189,7 +190,7 @@ export function createGroupPermissionsController(options) {
       return loadingPromise || Promise.resolve(false);
     }
     update({exceptionsLoading: true, exceptionsError: undefined});
-    loadingPromise = Promise.resolve(options.managers.appProfileManager.getChannelParticipants({
+    loadingPromise = Promise.resolve(backend.profile.getChannelParticipants({
       id: currentChatId,
       filter: {_: 'channelParticipantsBanned', q: ''},
       limit: EXCEPTIONS_PAGE_SIZE,
@@ -258,8 +259,8 @@ export function createGroupPermissionsController(options) {
     update({isLoading: !wasReady, error: undefined});
     try {
       const [chat, chatFull, config, appConfig] = await Promise.all([
-        options.managers.appChatsManager.getChat(currentChatId),
-        options.managers.appProfileManager.getChatFull(currentChatId),
+        backend.chats.getChat(currentChatId),
+        backend.profile.getChatFull(currentChatId),
         options.managers.getConfig(),
         options.managers.getAppConfig()
       ]);
@@ -336,7 +337,7 @@ export function createGroupPermissionsController(options) {
       let participant = participants.get(peerId);
       if(!participant) {
         try {
-          participant = await options.managers.appProfileManager.getParticipant(currentChatId, peerId);
+          participant = await backend.profile.getParticipant(currentChatId, peerId);
         } catch(_) {
           return false;
         }
@@ -351,19 +352,19 @@ export function createGroupPermissionsController(options) {
       try {
         const current = currentDraft();
         if(!deepEqual(current.rights, initial.rights)) {
-          await options.managers.appChatsManager.editChatDefaultBannedRights(currentChatId, current.rights);
+          await backend.chats.editChatDefaultBannedRights(currentChatId, current.rights);
         }
         if(current.paidMessageStars !== initial.paidMessageStars) {
-          await options.managers.appChatsManager.updateChannelPaidMessagesPrice(currentChatId, current.paidMessageStars);
+          await backend.chats.updateChannelPaidMessagesPrice(currentChatId, current.paidMessageStars);
         }
         if(current.slowModeSeconds !== initial.slowModeSeconds) {
-          await options.actions.limit(() => options.managers.appChatsManager.toggleSlowMode(
+          await options.actions.limit(() => backend.chats.toggleSlowMode(
             currentChatId,
             current.slowModeSeconds
           ));
         }
         if(current.boostersUnrestrict !== initial.boostersUnrestrict) {
-          await options.managers.appChatsManager.setBoostsToUnblockRestrictions(
+          await backend.chats.setBoostsToUnblockRestrictions(
             currentChatId,
             current.boostersUnrestrict
           );

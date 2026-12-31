@@ -6,7 +6,7 @@ import {VueRegionMode} from '@/vue';
 import '@components/popups/forward.scss';
 
 export function showNativeSharingPickerPopup(options = {}) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const {class: containerClass, ref: containerRef, ...containerAttrs} = options.containerProps || {};
   let popup;
   let busy = false;

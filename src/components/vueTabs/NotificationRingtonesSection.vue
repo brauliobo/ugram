@@ -4,12 +4,7 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import {
   getNotificationSound,
   NOTIFICATION_SECTIONS
@@ -23,6 +18,7 @@ import {
   keyToSound,
   soundToKey
 } from '@components/vueTabs/ringtonesModel';
+import backend from '@backend';
 
 const props = defineProps({
   notifySettings: {type: Object, default: () => ({})},
@@ -32,7 +28,7 @@ const props = defineProps({
 const emit = defineEmits(['select-sound']);
 
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
+
 const lifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 const activeScope = ref(NOTIFICATION_SECTIONS[0].inputKey);
@@ -166,7 +162,7 @@ function ringtoneMeta(doc) {
 onMounted(() => {
   controller = createRingtonesController({
     managers: {
-      appAccountManager: managerAccess.get('appAccountManager')
+      appAccountManager: backend.account
     },
     getAppConfig: () => import('@lib/apiManagerProxy').then(({default: proxy}) => proxy.getAppConfig())
   });

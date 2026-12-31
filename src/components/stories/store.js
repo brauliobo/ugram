@@ -1,4 +1,5 @@
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export const STORY_DURATION = 5000;
 
@@ -111,7 +112,7 @@ export function createStoriesStore(props = {}) {
   const load = async(reload = false) => {
     if(loadPromise && !reload)
       return loadPromise;
-    const manager = rootScope.managers.appStoriesManager;
+    const manager = backend.stories;
     const run = async() => {
       loading = true;
       emit();

@@ -10,6 +10,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import {createLanguageOptions, createLanguageOptionsFromCatalog, filterLanguageOptions, getDoNotTranslateLanguages, isLanguageCodeSelected} from '@components/vueTabs/languageSettingsModel';
+import backend from '@backend';
 
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
@@ -56,7 +57,7 @@ onMounted(() => {
     // Keep synchronous local spellcheck preferences when IPC is unavailable.
   });
 
-  const manager = rootScope.managers?.appLangPackManager;
+  const manager = backend.settings;
   if(!manager) {
     return;
   }

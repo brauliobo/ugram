@@ -1,11 +1,12 @@
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const DEFAULT_PRIVACY_RULES = [{_: 'inputPrivacyValueAllowAll'}];
 
 // The existing media editor owns crop/adjustments; this adapter only publishes its result as a story.
 export function openStoryAuthoring(options = {}) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const peerId = options.peerId || rootScope.myId;
   let publishing = false;
   return new Promise((resolve, reject) => {
@@ -22,7 +23,7 @@ export function openStoryAuthoring(options = {}) {
             type: blob.type || originalFile.type
           });
           const isVideo = !!editorResult.isVideo;
-          const sent = await managers.appStoriesManager.sendStory({
+          const sent = await backend.stories.sendStory({
             albums: options.albums,
             attachType: isVideo ? 'video' : 'photo',
             caption: options.caption,

@@ -27,22 +27,20 @@ import splitStringByLength from '@helpers/string/splitStringByLength';
 import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import {recordRecentHashtags} from '@components/chat/hashtagsStore';
 import {PEER_EXCEPTIONS, POSTING_NOT_ALLOWED_MAP, resetWebPageState} from '@components/chat/input/shared';
+import backend from '@backend';
 
 export async function showSlowModeTooltipIfNeededImpl({peerId, managers, element, container, sendingFew, textOverflow, emoticonsDropdown: _emoticonsDropdown}) {
   if(!peerId || peerId.isUser()) {
     return false;
   }
   const chatId = peerId.toChatId();
-  const chat = await managers.appChatsManager.getChat(chatId);
+  const chat = await backend.chats.getChat(chatId);
   if(!chat || !chat.pFlags || !chat.pFlags.slowmode_enabled) {
     return false;
   }
   // Keep chatFull warm so appMessagesManager.slowModeQueue has accurate slow-mode timing,
   // without blocking outbound sends (messages queue automatically in FIFO order).
-  const getChatFull = managers.appProfileManager && managers.appProfileManager.getChatFull;
-  if(typeof getChatFull === 'function') {
-    Promise.resolve(getChatFull.call(managers.appProfileManager, chatId)).catch(() => {});
-  }
+  Promise.resolve(backend.profile.getChatFull(chatId)).catch(() => {});
   void element;
   void container;
   void sendingFew;
@@ -79,7 +77,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
         messageCount += forwarding[fromPeerId].length;
       }
     }
-    const config = await rootScope.managers.apiManager.getConfig();
+    const config = await backend.session.getConfig();
     const MAX_LENGTH = config.message_length_max;
     const textOverflow = value.length > MAX_LENGTH;
     messageCount += trimmedValue ?
@@ -108,7 +106,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
     if(trimmedValue) {
       recordRecentHashtags(value);
     }
-    rootScope.managers.appMessagesManager.sendText({
+    backend.messages.sendText({
       ...sendTextParams,
       ...sendingParams,
       text: value,
@@ -119,18 +117,18 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
   for(const fromPeerId in forwarding) {
     const mids = forwarding[fromPeerId];
     if(mids.length === 1) {
-      const msg = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
+      const msg = await backend.messages.getMessageByPeer(fromPeerId.toPeerId(), mids[0]);
       if(msg?.pFlags?.fakeForSavedMusic) {
         const doc = msg.media.document;
-        rootScope.managers.appMessagesManager.sendOther({
+        backend.messages.sendOther({
           ...sendingParams,
           inputMedia: {_: 'inputMediaDocument', id: getDocumentInput(doc), pFlags: {}}
         });
-        rootScope.managers.appMessagesManager.deleteMessageFromHistoryStorage(fromPeerId.toPeerId(), mids[0]);
+        backend.messages.deleteMessageFromHistoryStorage(fromPeerId.toPeerId(), mids[0]);
         continue;
       }
     }
-    rootScope.managers.appMessagesManager.forwardMessages({
+    backend.messages.forwardMessages({
       ...forwardParams,
       ...sendingParams,
       fromPeerId: fromPeerId.toPeerId(),
@@ -312,7 +310,7 @@ export const sendingMethods = {
 
   onMessageSent(clearInput = true, clearReply, skipReadHistory = false) {
     if(!skipReadHistory && !PEER_EXCEPTIONS.has(this.chat.type)) {
-      this.managers.appMessagesManager.readAllHistory(this.chat.peerId, this.chat.threadId, true);
+      backend.messages.readAllHistory(this.chat.peerId, this.chat.threadId, true);
     }
     this.resetSendingFlags();
     const {totalEntities} = this.getValueAndEntities(this.messageInput);
@@ -326,7 +324,7 @@ export const sendingMethods = {
     });
     emojiEntities.forEach((entity) => {
       const emoji = entity._ === 'messageEntityEmoji' ? {emoji: emojiFromCodePoints(entity.unicode)} : {docId: entity.document_id, emoji: ''};
-      this.managers.appEmojiManager.pushRecentEmoji(emoji);
+      backend.stickers.pushRecentEmoji(emoji);
     });
     if(clearInput) {
       resetWebPageState(this);
@@ -411,7 +409,7 @@ export const sendingMethods = {
       if(trimmedValue) {
         recordRecentHashtags(value);
       }
-      this.managers.appMessagesManager.editMessage(message, value, {
+      backend.messages.editMessage(message, value, {
         entities,
         noWebPage,
         webPage: this.getWebPagePromise ? undefined : this.willSendWebPage,
@@ -429,7 +427,7 @@ export const sendingMethods = {
       return false;
     }
     const pinnedEphemeralSendingParams = this.getEphemeralSendingSnapshot();
-    document = await this.managers.appDocsManager.getDoc(document);
+    document = await backend.files.getDoc(document);
     if(!document) {
       return false;
     }
@@ -470,7 +468,7 @@ export const sendingMethods = {
       }
       sendingParams.confirmedPaymentResult = preparedPaymentResult;
     }
-    this.managers.appMessagesManager.sendFile({
+    backend.messages.sendFile({
       ...sendingParams,
       file: document,
       isMedia: true,
@@ -479,9 +477,9 @@ export const sendingMethods = {
     });
     this.onMessageSent(clearDraft, true, isEphemeral);
     if(document.type === 'sticker') {
-      this.managers.appStickersManager.saveRecentSticker(document.id);
+      backend.stickers.saveRecentSticker(document.id);
     } else if(document.type === 'gif') {
-      this.managers.appGifsManager.addRecentGif(document.id);
+      backend.stickers.addRecentGif(document.id);
     }
     return true;
   },

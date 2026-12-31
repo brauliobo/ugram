@@ -64,6 +64,7 @@ import {
   removeMediaSpoilerItem
 } from '@components/popups/newMedia/attachments';
 import '@components/popups/mediaAttacher.scss';
+import backend from '@backend';
 
 let currentPopup;
 
@@ -211,7 +212,7 @@ export default class PopupNewMedia extends PopupElement {
     ];
     const actionsPromises = actions.map((action) => {
       return peerId.isAnyChat() && !onlyVisible ?
-        rootScope.managers.appChatsManager.hasRights(peerId.toChatId(), action, undefined, threadId ? true : undefined) :
+        backend.chats.hasRights(peerId.toChatId(), action, undefined, threadId ? true : undefined) :
         true;
     });
     const out = {};
@@ -228,7 +229,7 @@ export default class PopupNewMedia extends PopupElement {
       sendFileDetails: [],
       group: true
     };
-    const captionMaxLength = await this.managers.apiManager.getLimit('caption');
+    const captionMaxLength = await backend.session.getLimit('caption');
     this.captionLengthMax = captionMaxLength;
     const canSend = await PopupNewMedia.canSend(Object.assign(
       Object.assign({}, this.chat.getMessageSendingParams()),
@@ -440,8 +441,8 @@ export default class PopupNewMedia extends PopupElement {
     if(this.ephemeralComposer || this.isEditing() || this.hasUnpayableMedia()) {
       return false;
     }
-    return (await this.managers.appPeersManager.isBroadcast(this.chat.peerId)) &&
-      !!(await this.managers.appProfileManager.getChannelFull(this.chat.peerId.toChatId())).pFlags.paid_media_allowed;
+    return (await backend.peers.isBroadcast(this.chat.peerId)) &&
+      !!(await backend.profile.getChannelFull(this.chat.peerId.toChatId())).pFlags.paid_media_allowed;
   }
 
   willSendPaidMedia() {

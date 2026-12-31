@@ -1,5 +1,6 @@
 import appDialogsManager from '@lib/appDialogsManager';
 import {FOLDER_ID_ARCHIVE} from '@appManagers/constants';
+import backend from '@backend';
 
 function createDialogList(filterId) {
   if(!appDialogsManager.xds[filterId]) {
@@ -42,7 +43,7 @@ export function createArchivedAdapter(options = {}) {
     getCurrentFilterId: () => appDialogsManager.filterId,
     createDialogList,
     setActiveFilter: (filterId) => appDialogsManager.setFilterIdAndChangeTab(filterId),
-    markAllAsRead: () => appDialogsManager.managers.dialogsStorage.markFolderAsRead(FOLDER_ID_ARCHIVE, true),
+    markAllAsRead: () => backend.dialogs.markFolderAsRead(FOLDER_ID_ARCHIVE, true),
     openSettings: () => options.openSettings?.()
   };
 }

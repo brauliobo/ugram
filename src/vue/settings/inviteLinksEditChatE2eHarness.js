@@ -181,11 +181,7 @@ export function mountInviteLinksFamilyE2E() {
         props: {
             tab,
             payload,
-            managers: {
-                appChatsManager: managers.appChatsManager,
-                appProfileManager: managers.appProfileManager,
-                appChatInvitesManager: managers.appChatInvitesManager
-            },
+            managers,
             navigation: {
                 openInvite: () => __awaiter(this, void 0, void 0, function* () { return state.detailCalls++; }),
                 openEditor: () => __awaiter(this, void 0, void 0, function* () { return state.editCalls++; }),
@@ -220,10 +216,7 @@ export function mountChatInviteLinkE2E() {
         props: {
             tab,
             payload,
-            managers: {
-                appChatsManager: managers.appChatsManager,
-                appChatInvitesManager: managers.appChatInvitesManager
-            },
+            managers,
             navigation: { openPeer: () => __awaiter(this, void 0, void 0, function* () { return state.peerCalls++; }) }
         }
     });
@@ -242,10 +235,7 @@ export function mountEditChatInviteLinkE2E() {
         props: {
             tab,
             payload,
-            managers: {
-                appChatsManager: managers.appChatsManager,
-                appChatInvitesManager: managers.appChatInvitesManager
-            },
+            managers,
             onFinish: (invite) => __awaiter(this, void 0, void 0, function* () {
                 state.exported = invite;
             })
@@ -266,10 +256,7 @@ export function mountEditChatE2E() {
         props: {
             tab,
             payload,
-            managers: {
-                appChatsManager: managers.appChatsManager,
-                appProfileManager: managers.appProfileManager
-            },
+            managers,
             navigation: {
                 openInviteLinks: () => __awaiter(this, void 0, void 0, function* () { return state.openInviteLinksCalls++; })
             }

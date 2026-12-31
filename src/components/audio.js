@@ -35,6 +35,7 @@ import makeError from '@helpers/makeError';
 import { hideToast, toastNew } from '@components/toast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import PopupPremium from '@components/popups/premium';
+import backend from '@backend';
 const UNMOUNT_PRELOADER = true;
 rootScope.addEventListener('messages_media_read', ({ mids, peerId }) => {
     mids.forEach((mid) => {
@@ -190,7 +191,7 @@ async function wrapVoiceMessage(audioEl) {
                                 speechRecognitionLoader.classList.add('active');
                             }
                         });
-                        audioEl.managers.appMessagesManager.transcribeAudio(message).catch(noop);
+                        backend.messages.transcribeAudio(message).catch(noop);
                     }
                 }
                 else if (audioEl.transcriptionState === 2) {
@@ -432,7 +433,7 @@ export default class AudioElement extends HTMLElement {
     async render() {
             var _a, _b, _c, _d, _e, _f;
             this.classList.add('audio');
-            this.managers = rootScope.managers;
+            
             this.dataset.mid = '' + this.message.mid;
             this.dataset.peerId = '' + this.message.peerId;
             const doc = (_a = this.doc) !== null && _a !== void 0 ? _a : getMediaFromMessage(this.message);

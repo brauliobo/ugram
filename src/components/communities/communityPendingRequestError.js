@@ -1,10 +1,11 @@
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 
 export default async function showCommunityRequestError(options) {
   if(options.error.type === 'COMMUNITY_PEERS_TOO_MUCH') {
     try {
       const isBot = !!options.peerId?.isUser();
-      const limit = await options.managers.appCommunitiesManager.getPeersLimit(isBot);
+      const limit = await backend.communities.getPeersLimit(isBot);
       toastNew({
         langPackKey: isBot ? 'Community.BotPeersLimit' : 'Community.PeersLimit',
         langPackArguments: [limit]

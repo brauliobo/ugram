@@ -5,6 +5,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import wrapEmojiPattern from '@components/wrappers/emojiPattern';
 import wrapSticker from '@components/wrappers/sticker';
+import backend from '@backend';
 export { pickPatternEmojiColor };
 // * Background-emoji pattern geometry, ported 1:1 from tdesktop's FillBackgroundEmoji
 // * (Telegram/SourceFiles/history/view/history_view_reply.cpp:267 — the non-quote variant,
@@ -62,7 +63,7 @@ export default function wrapPeerColorPattern(options) {
         div.classList.add('reply-collectible');
         container.classList.add('has-collectible');
         container.appendChild(div);
-        rootScope.managers.appEmojiManager.getCustomEmojiDocument(color.gift_emoji_id).then((doc) => {
+        backend.stickers.getCustomEmojiDocument(color.gift_emoji_id).then((doc) => {
             if (middleware && !middleware())
                 return;
             if (!doc)

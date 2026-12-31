@@ -4,6 +4,7 @@ import PopupPremium from '@components/popups/premium';
 import PopupBoost from './boost';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftWearPopup from './StarGiftWearPopup.vue';
+import backend from '@backend';
 
 export default class PopupStarGiftWear {
   constructor(options = {}) {
@@ -17,7 +18,7 @@ export default class PopupStarGiftWear {
         peerName: '',
         onSubmit: () => this.submit()
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -30,7 +31,7 @@ export default class PopupStarGiftWear {
       new PopupPremium().show();
       return false;
     }
-    const peer = await this.popup.managers.appPeersManager.getPeer(this.options.peerId || rootScope.myId);
+    const peer = await backend.peers.getPeer(this.options.peerId || rootScope.myId);
     this.popup.setLayoutProps({
       ...this.options,
       peerName: peer?.first_name || peer?.title || '',
@@ -48,9 +49,9 @@ export default class PopupStarGiftWear {
     };
     try {
       if(peerId === rootScope.myId) {
-        await this.popup.managers.appUsersManager.updateEmojiStatus(emojiStatus);
+        await backend.users.updateEmojiStatus(emojiStatus);
       } else {
-        await this.popup.managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus);
+        await backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus);
       }
       this.popup.hide();
     } catch(error) {

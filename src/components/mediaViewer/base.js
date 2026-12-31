@@ -236,7 +236,6 @@ class AppMediaViewerBase extends EventListenerBase {
       }
     };
 
-    this.managers = rootScope.managers;
     this.middlewareHelper = getMiddleware();
     this.log = logger('AMV');
     this.preloader = new ProgressivePreloader();

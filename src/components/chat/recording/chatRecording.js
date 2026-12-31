@@ -32,6 +32,7 @@ import {
 } from '@components/chat/recording/parts/shared';
 import {voiceRecordingMethods} from '@components/chat/recording/parts/voice';
 import {videoRecordingMethods} from '@components/chat/recording/parts/video';
+import backend from '@backend';
 
 export default class ChatRecording {
   constructor(input) {
@@ -283,7 +284,7 @@ export default class ChatRecording {
           console.error('[ChatRecording] voice trim error, sending untrimmed:', err);
         }
       }
-      this.input.managers.appMessagesManager.sendFile({
+      backend.messages.sendFile({
         ...sendingParams,
         file: sendAudio.file,
         isVoiceMessage: true,
@@ -335,7 +336,7 @@ export default class ChatRecording {
           thumb,
           clearDraft: true
         }, capturedTrim, totalDurationSec);
-        this.input.managers.appMessagesManager.sendFile(sendPayload);
+        backend.messages.sendFile(sendPayload);
         this.input.onMessageSent(false, true, isEphemeral);
       };
     }

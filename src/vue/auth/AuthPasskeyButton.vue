@@ -5,15 +5,16 @@ import AccountController from '@lib/accounts/accountController';
 import {changeAccount} from '@lib/accounts/changeAccount';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
 import {toastNew} from '@components/toast';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
+import backend from '@backend';
 const props = defineProps({
     disabled: {type: Boolean, required: false}
 });
 const emit = defineEmits(['navigate', 'to-im']);
 let passkeyOptionsPromise;
-const accountManager = createManagerAccess().get('appAccountManager');
+const accountManager = backend.account;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const visible = ref(false);

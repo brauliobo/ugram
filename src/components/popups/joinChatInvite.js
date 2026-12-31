@@ -12,6 +12,7 @@ import generateTitleIcons from '@components/generateTitleIcons';
 import { toastNew } from '@components/toast';
 import PopupPeer from '@components/popups/peer';
 import '@components/popups/joinChatInvite.scss';
+import backend from '@backend';
 // const FAKE_CHAT_ID = Number.MAX_SAFE_INTEGER - 0x1000;
 const getJoinLangKey = (chatInvite) => {
     if (chatInvite._ === 'chatInvitePeek') {
@@ -116,7 +117,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
         appImManager.open({ peerId });
     }
     static import(hash, chatTitle) {
-        rootScope.managers.appChatInvitesManager.importChatInvite(hash)
+        backend.chats.importChatInvite(hash)
             .then((result) => {
             if (typeof (result) === 'object') {
                 void appImManager.openJoinChatWebView(result, chatTitle);
@@ -135,7 +136,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
         
             if (chatInvite._ === 'chatInviteAlready') {
                 // load missing chat
-                await rootScope.managers.appChatInvitesManager.checkChatInvite(hash);
+                await backend.chats.checkChatInvite(hash);
                 this.openChat(chatInvite.chat.id);
             }
             else if (chatInvite._ === 'chatInvitePeek') {

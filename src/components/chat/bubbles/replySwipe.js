@@ -16,6 +16,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {fastRaf} from '@helpers/schedulers';
 import debounce from '@helpers/schedulers/debounce';
 import {TEST_BUBBLES_DELETION, getBubbleFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesReplySwipeMixin = {
   attachContainerListeners() {
@@ -399,7 +400,7 @@ export const BubblesReplySwipeMixin = {
       if(!message) {
           return;
       }
-      const targetMessage = (await this.managers.appMessagesManager.getGroupsFirstMessage(message)) || message;
+      const targetMessage = (await backend.messages.getGroupsFirstMessage(message)) || message;
       if(!targetMessage || targetMessage.peerId !== this.peerId) {
           return;
       }

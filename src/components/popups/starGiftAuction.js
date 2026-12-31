@@ -3,6 +3,7 @@ import PopupPayment from '@components/popups/payment';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftAuctionPopup from './StarGiftAuctionPopup.vue';
+import backend from '@backend';
 
 export default class PopupStarGiftAuction {
   constructor(options = {}) {
@@ -13,7 +14,7 @@ export default class PopupStarGiftAuction {
       closable: true,
       layoutComponent: StarGiftAuctionPopup,
       layoutProps: this.layoutProps(),
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -38,7 +39,7 @@ export default class PopupStarGiftAuction {
   async load() {
     this.update({error: undefined, loading: true});
     try {
-      const result = await this.popup.managers.appGiftsManager.getStarGiftAuctionState(this.options.auction, this.state.result?.state?.version || 0);
+      const result = await backend.payments.getStarGiftAuctionState(this.options.auction, this.state.result?.state?.version || 0);
       this.update({loading: false, result});
       return result;
     } catch(error) {

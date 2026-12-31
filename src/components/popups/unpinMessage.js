@@ -3,6 +3,7 @@ import PopupElement, { addCancelButton } from '.';
 import PopupPeer from '@components/popups/peer';
 import rootScope from '@lib/rootScope';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 export default class PopupPinMessage {
     constructor(peerId, mid, unpin, onConfirm) {
         this.peerId = peerId;
@@ -17,20 +18,20 @@ export default class PopupPinMessage {
             let title, description, descriptionArgs;
             const buttons = [], checkboxes = [];
             const managers = PopupElement.MANAGERS;
-            const canUnpin = await managers.appPeersManager.canPinMessage(peerId);
+            const canUnpin = await backend.peers.canPinMessage(peerId);
             const callback = (e, checked, oneSide, silent) => {
                 setTimeout(() => {
                     let promise;
                     if (unpin && !mid) {
                         if (canUnpin) {
-                            promise = managers.appMessagesManager.unpinAllMessages(peerId);
+                            promise = backend.messages.unpinAllMessages(peerId);
                         }
                         else {
-                            promise = managers.appMessagesManager.hidePinnedMessages(peerId);
+                            promise = backend.messages.hidePinnedMessages(peerId);
                         }
                     }
                     else {
-                        promise = managers.appMessagesManager.updatePinnedMessage(peerId, mid, unpin, silent, oneSide);
+                        promise = backend.messages.updatePinnedMessage(peerId, mid, unpin, silent, oneSide);
                     }
                     if (onConfirm) {
                         promise.then(onConfirm);
@@ -43,7 +44,7 @@ export default class PopupPinMessage {
                     if (canUnpin) {
                         title = 'Popup.Unpin.AllTitle';
                         description = 'Chat.UnpinAllMessagesConfirmation';
-                        descriptionArgs = ['' + ((await managers.appMessagesManager.getPinnedMessagesCount(peerId)) || 1)];
+                        descriptionArgs = ['' + ((await backend.messages.getPinnedMessagesCount(peerId)) || 1)];
                     }
                     else {
                         title = 'Popup.Unpin.HideTitle';
@@ -69,7 +70,7 @@ export default class PopupPinMessage {
                         langKey: pinButtonText,
                         callback: (e, checked) => callback(e, checked, false, !checked.size)
                     });
-                    if (await managers.appChatsManager.isBroadcast(peerId.toChatId())) {
+                    if (await backend.chats.isBroadcast(peerId.toChatId())) {
                         description = 'PinMessageAlertChannel';
                     }
                     else {

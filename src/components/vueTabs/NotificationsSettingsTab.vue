@@ -5,17 +5,18 @@ import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess, subscribeToRootScopeEvent} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import NotificationRingtonesSection from '@components/vueTabs/NotificationRingtonesSection.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {applyNotificationDraft, applyNotificationSound, applyReactionsDraft, applyStoriesDraft, createInputNotifyPeer, createNotificationDraft, createStoriesDraft, getNotificationSound, hasNotificationDraftChanged, isNotificationInputKey, isSameNotificationSound, NOTIFICATION_INPUT_KEYS, NOTIFICATION_SECTIONS, reactionNotificationsFromValue} from '@components/vueTabs/notificationsSettingsModel';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true}
 });
 const settingsAdapter = createAppSettingsAdapter();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const notificationsManager = managerAccess.get('appNotificationsManager');
+
+const notificationsManager = backend.account;
 const lifecycle = createAdapterLifecycle();
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);

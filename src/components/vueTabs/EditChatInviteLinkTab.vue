@@ -1,10 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createEditChatInviteLinkController} from '@components/vueTabs/editChatInviteLinkModel';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -12,10 +13,10 @@ const props = defineProps({
     config: {type: Object, required: false},
     onFinish: {type: Function, required: false}
 });
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
+
 const managers = props.managers || {
-    appChatsManager: managerAccess.get('appChatsManager'),
-    appChatInvitesManager: managerAccess.get('appChatInvitesManager')
+    appChatsManager: backend.chats,
+    appChatInvitesManager: backend.chats
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -72,7 +73,7 @@ async function load() {
     requestNeeded.value = initial.requestNeeded;
     paid.value = !!initial.stars;
     stars.value = initial.stars ? String(initial.stars) : '500';
-    isBroadcast.value = await managers.appChatsManager.isBroadcast(props.payload.chatId);
+    isBroadcast.value = await backend.chats.isBroadcast(props.payload.chatId);
     if(!lifecycle.disposed) {
         isLoading.value = false;
     }

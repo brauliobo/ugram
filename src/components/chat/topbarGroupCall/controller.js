@@ -3,6 +3,7 @@ import {getFullPeerAccessor} from '@stores/fullPeers';
 import {getChatAccessor} from '@stores/peers';
 import groupCallsController from '@lib/calls/groupCallsController';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
+import backend from '@backend';
 
 const PREVIEW_AVATARS_COUNT = 3;
 
@@ -49,7 +50,7 @@ export function createChatGroupCallPlateController(options) {
       return;
     }
 
-    const preview = await options.managers.appGroupCallsManager.getGroupCallPreview(callId, PREVIEW_AVATARS_COUNT);
+    const preview = await backend.calls.getGroupCallPreview(callId, PREVIEW_AVATARS_COUNT);
     if(version !== requestVersion || currentPeerId !== peerId) return;
     const call = preview.call;
     const current = groupCallsController.groupCall;

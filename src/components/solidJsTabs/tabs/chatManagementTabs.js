@@ -9,6 +9,7 @@ import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import PopupDeleteDialog from '@components/popups/deleteDialog';
 import {openUserPermissionsTab} from '@components/vueTabs/userPermissionsNavigation';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import backend from '@backend';
 
 function createParticipantListTabProps(tab, payload) {
   return {
@@ -38,7 +39,7 @@ export const AppDirectMessagesTab = scaffoldVueTab({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager
+        appChatsManager: backend.chats
       }
     };
   }
@@ -56,7 +57,7 @@ export const AppNewChannelTab = scaffoldVueTab({
         slider: this.slider
       }),
       payload,
-      managers: this.managers.appChatsManager
+      managers: backend.chats
     };
   }
 });
@@ -77,8 +78,8 @@ export const AppNewGroupTab = scaffoldVueTab({
       }),
       payload,
       managers: {
-        chats: this.managers.appChatsManager,
-        users: this.managers.appUsersManager
+        chats: backend.chats,
+        users: backend.users
       },
       navigation: {
         openChat: (chatId) => appImManager.setInnerPeer({peerId: chatId.toPeerId(true)})
@@ -111,8 +112,8 @@ export const AppChatRequestsTab = scaffoldVueTabEventable({
       }),
       chatId,
       managers: {
-        appChatInvitesManager: this.managers.appChatInvitesManager,
-        appChatsManager: this.managers.appChatsManager
+        appChatInvitesManager: backend.chats,
+        appChatsManager: backend.chats
       },
       navigation: {
         openPeer: async(peerId) => {
@@ -132,9 +133,9 @@ export const AppChatReactionsTab = scaffoldVueTabEventable({
       tab: createTabBridge(this, {container: this.container}),
       chatId: payload.chatId,
       managers: {
-        reactionsManager: this.managers.appReactionsManager,
-        profileManager: this.managers.appProfileManager,
-        chatsManager: this.managers.appChatsManager
+        reactionsManager: backend.reactions,
+        profileManager: backend.profile,
+        chatsManager: backend.chats
       }
     };
   }
@@ -179,8 +180,8 @@ export const AppEditTopicTab = scaffoldVueTab({
       tab: createTabBridge(this, {container: this.container}),
       payload,
       managers: {
-        messagesManager: this.managers.appMessagesManager,
-        dialogsStorage: this.managers.dialogsStorage
+        messagesManager: backend.messages,
+        dialogsStorage: backend.dialogs
       },
       navigation: {
         openTopic: (peerId, threadId) => appImManager.setInnerPeer({peerId, threadId})
@@ -202,8 +203,8 @@ export const AppChatDiscussionTab = scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager,
-        appProfileManager: this.managers.appProfileManager
+        appChatsManager: backend.chats,
+        appProfileManager: backend.profile
       },
       navigation: {
         openPeer: async(peerId) => {
@@ -243,9 +244,9 @@ export const AppChatTypeTab = scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager,
-        appProfileManager: this.managers.appProfileManager,
-        appUsersManager: this.managers.appUsersManager
+        appChatsManager: backend.chats,
+        appProfileManager: backend.profile,
+        appUsersManager: backend.users
       }
     };
   }
@@ -267,7 +268,7 @@ export const AppIncludedChatsTab = scaffoldVueTab({
       filter: payload.filter,
       type: payload.type,
       onSetFilter: payload.onSetFilter,
-      getAppConfig: () => this.managers.apiManager.getAppConfig()
+      getAppConfig: () => backend.session.getAppConfig()
     };
   }
 });
@@ -286,9 +287,9 @@ export const AppSharedFolderTab = scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appPeersManager: this.managers.appPeersManager,
-        appProfileManager: this.managers.appProfileManager,
-        filtersStorage: this.managers.filtersStorage
+        appPeersManager: backend.peers,
+        appProfileManager: backend.profile,
+        filtersStorage: backend.dialogs
       },
       onDelete: () => this.eventListener.dispatchEvent('delete'),
       onEdit: (chatlistInvite) => this.eventListener.dispatchEvent('edit', chatlistInvite)
@@ -304,7 +305,7 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
   title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
   getComponentModule: () => import('@components/vueTabs/EditChatInviteLinkTab.vue'),
   getComponentProps: async function(payload) {
-    const appConfig = await this.managers.apiManager.getAppConfig();
+    const appConfig = await backend.session.getAppConfig();
     return {
       tab: createTabBridge(this, {
         container: this.container,
@@ -313,8 +314,8 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager,
-        appChatInvitesManager: this.managers.appChatInvitesManager
+        appChatsManager: backend.chats,
+        appChatInvitesManager: backend.chats
       },
       config: {
         starsSubscriptionAmountMax: appConfig.stars_subscription_amount_max,
@@ -337,8 +338,8 @@ export const AppChatInviteLinkTab = scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager,
-        appChatInvitesManager: this.managers.appChatInvitesManager
+        appChatsManager: backend.chats,
+        appChatInvitesManager: backend.chats
       },
       navigation: {
         openEditor: (invite) => {
@@ -365,14 +366,14 @@ function openChatInviteDetail(slider, chatId, chatInvite) {
       void openChatInviteEditor(slider, chatId, chatInvite);
     },
     revokeLink: () => {
-      void rootScope.managers.appChatInvitesManager.editExportedChatInvite({
+      void backend.chats.editExportedChatInvite({
         chatId,
         link: chatInvite.link,
         revoked: true
       });
     },
     deleteLink: () => {
-      void rootScope.managers.appChatInvitesManager.deleteExportedChatInvite(chatId, chatInvite.link);
+      void backend.chats.deleteExportedChatInvite(chatId, chatInvite.link);
     }
   };
   return detail.open({
@@ -396,9 +397,9 @@ export const AppChatInviteLinksTab = Object.assign(scaffoldVueTabEventable({
       }),
       payload,
       managers: {
-        appChatsManager: this.managers.appChatsManager,
-        appProfileManager: this.managers.appProfileManager,
-        appChatInvitesManager: this.managers.appChatInvitesManager
+        appChatsManager: backend.chats,
+        appProfileManager: backend.profile,
+        appChatInvitesManager: backend.chats
       },
       navigation: {
         openInvite: (invite) => openChatInviteDetail(this.slider, payload.chatId, invite),
@@ -430,11 +431,11 @@ export const AppEditChatTab = scaffoldVueTab({
       }),
       payload,
       managers: {
-        appAccountManager: this.managers.appAccountManager,
-        appChatsManager: this.managers.appChatsManager,
-        appEmojiManager: this.managers.appEmojiManager,
-        appStickersManager: this.managers.appStickersManager,
-        appProfileManager: this.managers.appProfileManager
+        appAccountManager: backend.account,
+        appChatsManager: backend.chats,
+        appEmojiManager: backend.stickers,
+        appStickersManager: backend.stickers,
+        appProfileManager: backend.profile
       },
       navigation: {
         openInviteLinks: (chatId) => this.slider.createTab(AppChatInviteLinksTab).open({

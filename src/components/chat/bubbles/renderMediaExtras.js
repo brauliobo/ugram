@@ -27,6 +27,7 @@ import toHHMMSS from '@helpers/string/toHHMMSS';
 import {UNSUPPORTED_LANG_PACK_KEY, i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export const BubblesRenderMediaExtrasMixin = {
   async renderExtraMediaBranch(state) {
@@ -82,7 +83,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             loadPromises,
                             middleware,
                             controls: context.pollMessageContentControls = {},
-                            uploadingFileNames: await this.managers.appPollsManager.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
+                            uploadingFileNames: await backend.polls.getUploadingFileNamesForPoll(context.messageMedia.poll.id)
                         });
                         this.updateLocalOnEdit.set(bubble, msg => pollController.update(msg));
                         middleware.onDestroy(() => {
@@ -107,7 +108,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             isPremium: () => rootScope.premium,
                             showPremium: () => PopupPremium.show(),
                             toast: toastNew,
-                            updateTodo: options => this.managers.appMessagesManager.updateTodo(options),
+                            updateTodo: options => backend.messages.updateTodo(options),
                             wrapPeerTitle
                         },
                         messageController,

@@ -33,6 +33,7 @@ import { toastNew } from '@components/toast';
 import { POSTING_NOT_ALLOWED_MAP } from '@components/chat/input';
 import safeAssign from '@helpers/object/safeAssign';
 import {mountVueRegion, VueRegionMode} from '@/vue';
+import backend from '@backend';
 export const EMOTICONSSTICKERGROUP = 'emoticons-dropdown';
 const easing = BezierEasing(0.42, 0.0, 0.58, 1.0);
 const scrollOptions = {
@@ -62,11 +63,9 @@ export class EmoticonsDropdown extends DropdownHover {
         this.lazyLoadQueue = new LazyLoadQueue(1);
         this.tabsToRender = [];
         this.checkRights = async() => {
-            var _a;
-            (_a = this.managers) !== null && _a !== void 0 ? _a : (this.managers = rootScope.managers);
             const { peerId, threadId } = this.chatInput.chat;
             await this.shellController.refreshRights((action) => {
-                return this.managers.appMessagesManager.canSendToPeer(peerId, threadId, action);
+                return backend.messages.canSendToPeer(peerId, threadId, action);
             }, {reconcile: false});
             if (this.init) {
                 return;
@@ -263,7 +262,7 @@ export class EmoticonsDropdown extends DropdownHover {
     }
     init() {
         var _a, _b, _c, _d, _e, _f;
-        this.managers = rootScope.managers;
+        
         if (!this.tabsToRender.length) {
             this.tabsToRender = [
                 new EmojiTab({ managers: this.managers, preloaderDelay: 200 }),

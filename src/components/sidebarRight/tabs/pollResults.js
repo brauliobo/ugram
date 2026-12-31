@@ -8,6 +8,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import {formatFullSentTimeRaw} from '@helpers/date';
 import {getRoundedPercentsFromResults} from '@components/chat/bubbleParts/pollMessageContent/roundPercents';
+import backend from '@backend';
 
 function appendSection(parent, title, subtitle) {
   const section = document.createElement('section');
@@ -29,7 +30,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
     this.container.id = 'poll-results-container';
     this.container.classList.add('chatlist-container');
     const middleware = this.middlewareHelper.get();
-    const poll = await this.managers.appPollsManager.getPoll(message.media.poll.id);
+    const poll = await backend.polls.getPoll(message.media.poll.id);
     if(!middleware())
       return;
     this.setTitle(poll.poll.pFlags.quiz ? 'PollResults.Title.Quiz' : 'PollResults.Title.Poll');
@@ -71,7 +72,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
           moreButton.disabled = true;
         }
         try {
-          const votes = await this.managers.appPollsManager.getVotes(message, answer.option, offset, offset ? 20 : 4);
+          const votes = await backend.polls.getVotes(message, answer.option, offset, offset ? 20 : 4);
           if(!middleware())
             return;
           offset = votes.next_offset;

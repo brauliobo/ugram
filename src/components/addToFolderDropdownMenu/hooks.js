@@ -6,6 +6,7 @@ import rootScope from '@lib/rootScope';
 import showTooltip from '@components/tooltip';
 import styles from '@components/addToFolderDropdownMenu/styles.module.scss';
 import {addToFilter, removeFromFilter} from '@components/addToFolderDropdownMenu/utils';
+import backend from '@backend';
 
 export const MIN_FUZZY_SCORE = 0.25;
 
@@ -61,7 +62,7 @@ export function useToggleDialogInFilter({dialog, onNewDialog, isInFilter}) {
       await (isInFilter(filter) ?
         removeFromFilter(filter, currentDialog.peerId) :
         addToFilter(filter, currentDialog.peerId));
-      const newDialog = await rootScope.managers.dialogsStorage.getAnyDialog(currentDialog.peerId);
+      const newDialog = await backend.dialogs.getAnyDialog(currentDialog.peerId);
       if(!isDialog(newDialog)) {
         return;
       }

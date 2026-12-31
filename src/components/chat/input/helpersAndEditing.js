@@ -34,6 +34,7 @@ import pause from '@helpers/schedulers/pause';
 import compareUint8Arrays from '@helpers/bytes/compareUint8Arrays';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import {appSettingsContract, resetWebPageState} from '@components/chat/input/shared';
+import backend from '@backend';
 
 export const helperAndEditingMethods = {
   initMessageEditing(mid) {
@@ -134,7 +135,7 @@ export const helperAndEditingMethods = {
       const p = fromPeerIds.map(async(fromPeerId) => {
         const mids = fromPeerIdsMids[fromPeerId];
         const promises = mids.map(async(mid) => {
-          const message = await this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
+          const message = await backend.messages.getMessageByPeer(fromPeerId, mid);
           if(getFwdFromName(message.fwd_from) && !message.fromId && !message.fwdFromId) {
             smth.add('N' + getFwdFromName(message.fwd_from));
           } else {
@@ -192,10 +193,10 @@ export const helperAndEditingMethods = {
       if(fromPeerIds.length === 1) {
         const fromPeerId = fromPeerIds[0];
         const mids = fromPeerIdsMids[fromPeerId];
-        firstMessage = await this.managers.appMessagesManager.getMessageByPeer(fromPeerId, mids[0]);
+        firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mids[0]);
         usingFullGrouped = !!firstMessage.grouped_id;
         if(usingFullGrouped) {
-          const groupedMids = await this.managers.appMessagesManager.getMidsByMessage(firstMessage);
+          const groupedMids = await backend.messages.getMidsByMessage(firstMessage);
           if(groupedMids.length !== length || groupedMids.find((mid) => !mids.includes(mid))) {
             usingFullGrouped = false;
           }
@@ -250,7 +251,7 @@ export const helperAndEditingMethods = {
     let {replyToMsgId, replyToQuote, replyToPeerId, replyToPollOption} = replyTo;
     replyToPeerId ??= this.chat.peerId;
     let message = await (replyToPeerId ?
-      this.managers.appMessagesManager.getMessageByPeer(replyToPeerId, replyToMsgId) :
+      backend.messages.getMessageByPeer(replyToPeerId, replyToMsgId) :
       this.chat.getMessage(replyToMsgId));
     if(isEphemeralMessage(message) && message.pFlags.out) {
       return;
@@ -261,7 +262,7 @@ export const helperAndEditingMethods = {
       let title, subtitle;
       if(!message) {
         title = i18n('Loading');
-        this.managers.appMessagesManager.reloadMessage(replyToPeerId, replyToMsgId).then((_message) => {
+        backend.messages.reloadMessage(replyToPeerId, replyToMsgId).then((_message) => {
           if(!deepEqual(this.getReplyTo(), replyTo)) {
             return;
           }
@@ -575,7 +576,7 @@ export const helperAndEditingMethods = {
 
   async tryGetEditMediaElementFromChat() {
     const groupedId = this.editMessage?.grouped_id;
-    const groupedMessages = groupedId ? await this.managers.appMessagesManager.getMessagesByGroupedId(groupedId) : undefined;
+    const groupedMessages = groupedId ? await backend.messages.getMessagesByGroupedId(groupedId) : undefined;
     const mainMessage = groupedId ? getMainGroupedMessage(groupedMessages) : this.editMessage;
     const mainMessageMid = mainMessage?.mid;
     if(!mainMessage) {

@@ -5,6 +5,7 @@ import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 import './stars.scss';
+import backend from '@backend';
 
 export default class PopupStarReaction {
   constructor(peerId, mid, chat) {
@@ -22,7 +23,7 @@ export default class PopupStarReaction {
         mid,
         chat
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -34,8 +35,8 @@ export default class PopupStarReaction {
   async construct() {
     const [peerTitleNode, message, privacy] = await Promise.all([
       wrapPeerTitle({peerId: this.peerId, plainText: true}),
-      rootScope.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid),
-      rootScope.managers.appReactionsManager.getPaidReactionPrivacy()
+      backend.messages.getMessageByPeer(this.peerId, this.mid),
+      backend.reactions.getPaidReactionPrivacy()
     ]);
     if(this.destroyed || this.popup.destroyed) return;
     const peerTitle = typeof peerTitleNode === 'string' ?

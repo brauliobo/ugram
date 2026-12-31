@@ -1,6 +1,7 @@
 import AutocompletePeerHelper from '@components/chat/autocompletePeerHelper';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 export default class MentionsHelper extends AutocompletePeerHelper {
     constructor(appendTo, controller, chatInput, managers) {
         super(appendTo, controller, 'mentions-helper', (target) => {
@@ -14,13 +15,13 @@ export default class MentionsHelper extends AutocompletePeerHelper {
         if (query.length !== trimmed.length)
             return false;
         const middleware = this.controller.getMiddleware();
-        this.managers.appProfileManager.getMentions(peerId && peerId.toChatId(), trimmed, topMsgId, global, includeGuestBots).then(async(peerIds) => {
+        backend.profile.getMentions(peerId && peerId.toChatId(), trimmed, topMsgId, global, includeGuestBots).then(async(peerIds) => {
             if (!middleware())
                 return;
             peerIds = peerIds.filter((peerId) => peerId !== rootScope.myId);
             // const username = trimmed.slice(1).toLowerCase();
             const p = peerIds.map(async(peerId) => {
-                const user = await this.managers.appUsersManager.getUser(peerId);
+                const user = await backend.users.getUser(peerId);
                 const usernames = getPeerActiveUsernames(user);
                 // if(usernames.length && usernames.some((_username) => _username.toLowerCase() === username)) { // hide full matched suggestion
                 //   return;

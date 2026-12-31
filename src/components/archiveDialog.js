@@ -12,6 +12,7 @@ import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
 import ArchiveDialogSurface from '@components/archiveDialog/ArchiveDialog.vue';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
+import backend from '@backend';
 
 const limit = 10;
 
@@ -157,7 +158,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
 
   async function refreshUnreadCount() {
     if(disposed) return;
-    const {unreadCount} = await rootScope.managers.dialogsStorage.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+    const {unreadCount} = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
     if(disposed) return;
     totalUnreadCount = unreadCount;
     emit();
@@ -166,7 +167,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   async function refreshStoriesSegments() {
     if(disposed) return;
     const peerIds = getVisibleDialogs().map(({peerId}) => peerId);
-    const result = await rootScope.managers.appStoriesManager.getPeersStoriesSegments(peerIds);
+    const result = await backend.stories.getPeersStoriesSegments(peerIds);
     if(disposed) return;
     storiesSegments = result
       .flatMap(({peerId, segments}) => segments?.length ? [{peerId, segment: segments.find(({type}) => type === 'close') || segments.find(({type}) => type === 'unread') || segments[0]}] : []);
@@ -181,7 +182,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
       emit();
     }
     if(fetching) return fetching;
-    fetching = rootScope.managers.dialogsStorage.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
+    fetching = backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
       .then(async(result) => {
         if(disposed) return result;
         dialogs = result.dialogs.filter(isDialog);
@@ -213,7 +214,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     openArchiveStories(target) {
       if(!target) return;
       void Promise.all(getVisibleDialogs().slice(0, limit).map(async({peerId}) => {
-        const result = await rootScope.managers.appStoriesManager.getStoriesArchive(peerId, 100);
+        const result = await backend.stories.getStoriesArchive(peerId, 100);
         return {peerId, stories: result.stories || []};
       })).then(async(peerStories) => {
         const stories = peerStories.flatMap(({peerId, stories}) => stories.map((story) => ({...story, peerId})));

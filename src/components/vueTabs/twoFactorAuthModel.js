@@ -1,4 +1,5 @@
 import matchEmail from '@lib/richTextProcessor/matchEmail';
+import backend from '@backend';
 export function isTwoFactorPasswordNew(state, plainPassword) {
     return !state.pFlags.has_password || !!plainPassword;
 }
@@ -37,7 +38,7 @@ export function createTwoFactorPasswordController(options) {
                 var _a, _b;
                 if (!validateTwoFactorPassword(value))
                     return { status: 'invalid' };
-                const auth = await options.managers.passwordManager.check(value, state);
+                const auth = await backend.privacy.checkPassword(value, state);
                 if ((auth === null || auth === void 0 ? void 0 : auth._) === 'auth.authorization') {
                     await options.navigation.openMain({ state, plainPassword: value });
                     await ((_b = (_a = options.navigation).removeFromHistory) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
@@ -63,7 +64,7 @@ export function createTwoFactorEmailController(options) {
         if (!validateTwoFactorEmail(email))
             return { status: 'invalid' };
         try {
-            await options.managers.passwordManager.updateSettings({
+            await backend.privacy.updatePasswordSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
@@ -88,7 +89,7 @@ export function createTwoFactorEmailController(options) {
     };
     const skip = async() => {
         try {
-            await options.managers.passwordManager.updateSettings({
+            await backend.privacy.updatePasswordSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
@@ -110,12 +111,12 @@ export function createTwoFactorEmailConfirmationController(options) {
             return { status: 'invalid-input' };
         try {
             if (payload.forPasswordReset) {
-                await options.managers.passwordManager.confirmPasswordResetEmail(code);
+                await backend.privacy.confirmPasswordResetEmail(code);
                 await options.navigation.sliceToSettings(options.tab);
                 options.tab.close();
             }
             else {
-                await options.managers.passwordManager.confirmPasswordEmail(code);
+                await backend.privacy.confirmPasswordEmail(code);
                 await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
             }
             return { status: 'confirmed' };
@@ -130,10 +131,10 @@ export function createTwoFactorEmailConfirmationController(options) {
         }
     };
     const resend = () => payload.forPasswordReset ?
-        options.managers.passwordManager.requestRecovery() :
-        options.managers.passwordManager.resendPasswordEmail();
+        backend.privacy.requestPasswordRecovery() :
+        backend.privacy.resendPasswordEmail();
     const changeEmail = async() => {
-        await options.managers.passwordManager.cancelPasswordEmail();
+        await backend.privacy.cancelPasswordEmail();
         await options.navigation.sliceToEmail(options.tab);
         options.tab.close();
     };
@@ -167,7 +168,7 @@ export function createForgotPasswordController(options) {
             return false;
         pending = true;
         try {
-            await options.managers.passwordManager.declinePasswordReset();
+            await backend.privacy.declinePasswordReset();
             options.state.pending_reset_date = undefined;
             notify();
             return true;
@@ -188,7 +189,7 @@ export function createForgotPasswordController(options) {
         if (options.state.pFlags.has_recovery && !options.forEmail && view.mode !== 'ready') {
             pending = true;
             try {
-                const result = await options.managers.passwordManager.requestRecovery();
+                const result = await backend.privacy.requestPasswordRecovery();
                 await options.navigation.openEmailConfirmation({
                     state: options.state,
                     email: result.email_pattern,
@@ -209,7 +210,7 @@ export function createForgotPasswordController(options) {
             return false;
         pending = true;
         try {
-            const result = await options.managers.passwordManager.resetPassword();
+            const result = await backend.privacy.resetPassword();
             switch (result._) {
                 case 'account.resetPasswordFailedWait':
                     options.onToast('ResetPassword.Wait');

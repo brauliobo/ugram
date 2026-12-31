@@ -40,6 +40,7 @@ import {
   openMediaWithAndroidSystem,
   shareMediaWithAndroidSystem
 } from '@/ugram/androidShare';
+import backend from '@backend';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
 export const onMediaCaptionClick = (caption, e) => {
@@ -132,7 +133,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 catch (_a) {
                     return;
                 }
-                await this.managers.appChatsManager.editPhoto(target.peerId.toChatId());
+                await backend.chats.editPhoto(target.peerId.toChatId());
                 this.target = { element: this.content.media };
                 this.close();
                 return;
@@ -206,7 +207,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         };
         this.onDownloadClick = async(_, docId) => {
             if (docId) {
-                const doc = await this.managers.appDocsManager.getDoc(docId);
+                const doc = await backend.files.getDoc(docId);
                 appDownloadManager.downloadToDisc({ media: doc, queueId: appImManager.chat.bubbles.lazyLoadQueue.queueId });
                 return;
             }
@@ -366,7 +367,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
       return promise;
     } */
     getMessageByPeer(peerId, mid) {
-        return this.searchContext.isScheduled ? this.managers.appMessagesManager.getScheduledMessageByPeer(peerId, mid) : this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
+        return this.searchContext.isScheduled ? backend.messages.getScheduledMessageByPeer(peerId, mid) : backend.messages.getMessageByPeer(peerId, mid);
     }
     setCaption(message) {
         const isSponsored = !!message.pFlags.sponsored;
@@ -575,12 +576,12 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         this.deleteAsChatPhoto = false;
         this.setMessageActionVisibility({ cantForward: true, cantCopy: true, cantDownload: true, cantDelete: true, cantEdit: true });
         const permissionsPromise = Promise.all([
-            this.managers.appPeersManager.noForwards(message.peerId),
-            isServiceMessage || noAuthor ? Promise.resolve(false) : this.managers.appMessagesManager.canForward(message),
+            backend.peers.noForwards(message.peerId),
+            isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
             isChatPhotoEdit ?
-                this.managers.appChatsManager.hasRights(message.peerId.toChatId(), 'change_info') :
-                this.managers.appMessagesManager.canDeleteMessage(message),
-            canOpenEditor ? this.managers.appMessagesManager.canEditMessage(message, 'text') : Promise.resolve(false)
+                backend.chats.hasRights(message.peerId.toChatId(), 'change_info') :
+                backend.messages.canDeleteMessage(message),
+            canOpenEditor ? backend.messages.canEditMessage(message, 'text') : Promise.resolve(false)
         ]);
         this.removeTimestamps();
         this.setCaption(message);

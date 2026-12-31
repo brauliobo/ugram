@@ -11,12 +11,13 @@ import { AppAddMembersTab } from '@components/solidJsTabs';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import '@components/popups/giftPremium.scss';
+import backend from '@backend';
 export async function handleMissingInvitees(chatId, missingInvitees) {
 
         if (!missingInvitees.length) {
             return;
         }
-        const inviteLink = await rootScope.managers.appProfileManager.getChatInviteLink(chatId);
+        const inviteLink = await backend.profile.getChatInviteLink(chatId);
         const premiumRequireIds = new Set();
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {
@@ -57,7 +58,7 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
                     return;
                 }
                 peerIds.forEach((peerId) => {
-                    rootScope.managers.appMessagesManager.sendText({
+                    backend.messages.sendText({
                         peerId,
                         text: inviteLink
                     });
@@ -109,8 +110,8 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
 export default async function addChatUsers({ peerId, slider, skippable = false }) {
 
         const id = peerId.toChatId();
-        const isChannel = await rootScope.managers.appChatsManager.isChannel(id);
-        const isBroadcast = await rootScope.managers.appChatsManager.isBroadcast(id);
+        const isChannel = await backend.chats.isChannel(id);
+        const isBroadcast = await backend.chats.isBroadcast(id);
         const showConfirmation = async (peerIds, callback) => {
             let titleLangKey, titleLangArgs, descriptionLangKey, descriptionLangArgs, checkboxes;
             if (peerIds.length > 1) {
@@ -177,8 +178,8 @@ export default async function addChatUsers({ peerId, slider, skippable = false }
             takeOut: (peerIds) => {
                 showConfirmation(peerIds, (e, checked) => {
                     const promise = isChannel ?
-                        rootScope.managers.appChatsManager.inviteToChannel(id, peerIds) :
-                        rootScope.managers.appChatsManager.addChatUser(id, peerIds, checked.size ? undefined : 0);
+                        backend.chats.inviteToChannel(id, peerIds) :
+                        backend.chats.addChatUser(id, peerIds, checked.size ? undefined : 0);
                     promise.then((missingInvitees) => handleMissingInvitees(id, missingInvitees), onError);
                     tab.payload.attachToPromise(promise);
                 });

@@ -4,8 +4,9 @@ import rootScope from '@lib/rootScope';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import StickerSetPreview from '@components/vueTabs/StickerSetPreview.vue';
 import {createStickersController} from '@components/vueTabs/stickersController';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -23,7 +24,7 @@ const languageVersion = ref(0);
 const query = ref('');
 const searchInput = shallowRef();
 const previewSet = shallowRef();
-const manager = props.managers || createManagerAccess().get('appStickersManager');
+const manager = props.managers || backend.stickers;
 const controller = (props.controllerFactory || createStickersController)({
   manager,
   eventSource: props.eventSource || rootScope,

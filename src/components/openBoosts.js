@@ -1,6 +1,7 @@
 import PopupElement from '@components/popups';
 import PopupBoost from '@components/popups/boost';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 /**
  * Sends an admin to the Boosts tab — level progress plus the levers to raise it (boost link,
  * boosts via gifts) — and everyone else to the member-facing "give your boost" popup.
@@ -9,7 +10,7 @@ import rootScope from '@lib/rootScope';
  */
 export default async function openBoosts(_a) {
         var _b, _c;
-        if (await rootScope.managers.appProfileManager.canViewStatistics(peerId)) {
+        if (await backend.profile.canViewStatistics(peerId)) {
             const { default: AppBoostsTab } = await import('@components/sidebarRight/tabs/boosts');
             // whatever sent the user here stays reachable with the tab open, so repeated taps must
             // not stack copies of it

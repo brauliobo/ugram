@@ -52,6 +52,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import rootScope from '@lib/rootScope';
 import {BIG_EMOJI_SIZES, BIG_EMOJI_SIZES_LENGTH, SERVICE_AS_REGULAR, appendBubbleTime, makeFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesRenderMessageMixin = {
   async renderMessage({message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false}) {
@@ -406,7 +407,7 @@ export const BubblesRenderMessageMixin = {
           if(this.chat.appSettings.emoji.big) {
               const sticker = bigEmojis === 1 &&
                   !totalEntities.find((entity) => entity._ === 'messageEntityCustomEmoji') &&
-                  (await this.managers.appStickersManager.getAnimatedEmojiSticker(context.messageMessage));
+                  (await backend.stickers.getAnimatedEmojiSticker(context.messageMessage));
               if(bigEmojis === 1 && !context.messageMedia && sticker) {
                   context.messageMedia = {
                       _: 'messageMediaDocument',
@@ -652,7 +653,7 @@ export const BubblesRenderMessageMixin = {
       const canHaveCommentReplies = isMessage && (message.peerId === REPLIES_PEER_ID ||
           !!message.replies ||
           !!message.grouped_id);
-      const messageWithReplies = canHaveCommentReplies && (await this.managers.appMessagesManager.getMessageWithCommentReplies(message));
+      const messageWithReplies = canHaveCommentReplies && (await backend.messages.getMessageWithCommentReplies(message));
       const withReplies = !!messageWithReplies && message.mid > 0;
       if(withReplies) {
           bubble.classList.add('with-replies');
@@ -679,7 +680,7 @@ export const BubblesRenderMessageMixin = {
           const countryName = country.name || country.default_name;
           const textController = createValueController(factCheck.text);
           if(!factCheck.text) {
-              this.managers.appMessagesManager.getFactCheck(message.peerId, message.mid)
+              backend.messages.getFactCheck(message.peerId, message.mid)
                   .then(result => {
                       this.modifyBubble(() => textController.set(result.text));
                   });

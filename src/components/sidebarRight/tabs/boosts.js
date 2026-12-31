@@ -5,6 +5,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import {formatSystemDateTimestamp} from '@helpers/date';
 import {toastNew} from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 
 function createSection(titleText) {
   const container = document.createElement('div');
@@ -95,8 +96,8 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
 
     try {
       const [status, result] = await Promise.all([
-        this.managers.appBoostsManager.getBoostsStatus(peerId),
-        this.managers.appBoostsManager.getBoostsList({peerId, offset: '', limit: 20, gifts: false})
+        backend.payments.getBoostsStatus(peerId),
+        backend.payments.getBoostsList({peerId, offset: '', limit: 20, gifts: false})
       ]);
       clearTimeout(loadingTimer);
       if(!middleware()) return;
@@ -157,7 +158,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
           if(more.disabled || !nextOffset) return;
           more.disabled = true;
           try {
-            const next = await this.managers.appBoostsManager.getBoostsList({peerId, offset: nextOffset, limit: 100, gifts: false});
+            const next = await backend.payments.getBoostsList({peerId, offset: nextOffset, limit: 100, gifts: false});
             if(!middleware()) return;
             const nextFragment = document.createDocumentFragment();
             (next.boosts || []).forEach((boost) => appendRow(nextFragment, boost, middleware));

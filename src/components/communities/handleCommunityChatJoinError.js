@@ -1,4 +1,5 @@
 import { toastNew } from '@components/toast';
+import backend from '@backend';
 export default function handleCommunityChatJoinError(options) {
     switch (options.error.type) {
         case 'INVITE_REQUEST_SENT': {
@@ -24,7 +25,7 @@ export default function handleCommunityChatJoinError(options) {
                     'Community.GroupNotAccessible'
             });
             if (options.communityId) {
-                void Promise.resolve(options.managers.appProfileManager.getChatFull(options.communityId, true)).catch(() => { });
+                void Promise.resolve(backend.profile.getChatFull(options.communityId, true)).catch(() => { });
             }
             return true;
         }

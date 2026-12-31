@@ -40,6 +40,7 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import {toastNew} from '@components/toast';
 import {canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType} from '@components/sharedMediaProfileTab';
 import appSidebarRight from '@components/sidebarRight';
+import backend from '@backend';
 
 const historiesStorage = {};
 
@@ -79,7 +80,7 @@ export default function initSharedMedia(tab) {
     const isAnyChat = tab.peerId.isAnyChat();
     const [canViewMembers, hasInviteRights] = await Promise.all([
       isAnyChat ? tab.searchSuper.canViewMembers() : false,
-      isAnyChat ? tab.managers.appChatsManager.hasRights(tab.peerId.toChatId(), 'invite_users') : false
+      isAnyChat ? backend.chats.hasRights(tab.peerId.toChatId(), 'invite_users') : false
     ]);
     return () => {
       editBtn.classList.add('hide');
@@ -93,10 +94,10 @@ export default function initSharedMedia(tab) {
     const isSavedDialog = !!(peerId === rootScope.myId && threadId);
     const usePeerId = isSavedDialog ? threadId : peerId;
     const {isForum, isBotforum, isBroadcast, isBot, peerTitle} = await namedPromises({
-      isForum: tab.managers.appPeersManager.isForum(usePeerId),
-      isBotforum: tab.managers.appPeersManager.isBotforum(usePeerId),
-      isBroadcast: tab.managers.appPeersManager.isBroadcast(usePeerId),
-      isBot: tab.managers.appPeersManager.isBot(usePeerId),
+      isForum: backend.peers.isForum(usePeerId),
+      isBotforum: backend.peers.isBotforum(usePeerId),
+      isBroadcast: backend.peers.isBroadcast(usePeerId),
+      isBot: backend.peers.isBot(usePeerId),
       peerTitle: wrapPeerTitle({
         peerId,
         threadId: isSavedDialog ? undefined : threadId,
@@ -133,12 +134,12 @@ export default function initSharedMedia(tab) {
     if(useIsFrozen()) {
       show = false;
     } else if(peerId.isUser()) {
-      show = peerId !== rootScope.myId && (await tab.managers.appUsersManager.canEdit(peerId.toUserId()));
+      show = peerId !== rootScope.myId && (await backend.users.canEdit(peerId.toUserId()));
     } else {
       const chatId = peerId.toChatId();
       const isTopic = tab.threadId && apiManagerProxy.isForum(peerId);
       if(isTopic) {
-        show = await tab.managers.dialogsStorage.canManageTopic(await tab.managers.dialogsStorage.getForumTopic(peerId, tab.threadId));
+        show = await backend.dialogs.canManageTopic(await backend.dialogs.getForumTopic(peerId, tab.threadId));
       } else {
         const chat = apiManagerProxy.getChat(chatId);
         // Mirror tdesktop's EditPeerInfoBox::Available — the Edit button is shown to any
@@ -356,7 +357,7 @@ export default function initSharedMedia(tab) {
     if(tab.peerId !== peerId && !historiesStorage[peerId]) {
       return;
     }
-    const isForum = await tab.managers.appPeersManager.isForum(peerId);
+    const isForum = await backend.peers.isForum(peerId);
     const threadId = getMessageThreadId(message, {isForum});
     if(tab.peerId === peerId && tab.threadId === threadId) {
       tab.searchSuper.updateMediaCountersByMessage(message, 1);
@@ -569,7 +570,7 @@ export default function initSharedMedia(tab) {
       canEdit: () => {
         if(tab.peerId === rootScope.myId) return true;
         if(tab.peerId.isAnyChat()) {
-          return tab.managers.appChatsManager.hasRights(tab.peerId.toChatId(), 'edit_stories');
+          return backend.chats.hasRights(tab.peerId.toChatId(), 'edit_stories');
         }
         return false;
       }
@@ -709,11 +710,11 @@ export default function initSharedMedia(tab) {
 
   attachClickEvent(editBtn, async() => {
     const {peerId, threadId} = tab;
-    if(threadId && (await tab.managers.appPeersManager.isForum(peerId))) {
+    if(threadId && (await backend.peers.isForum(peerId))) {
       tab.slider.createTab(AppEditTopicTab).open({peerId, threadId: tab.threadId});
     } else if(peerId.isAnyChat()) {
       openEditPeerModal({chatId: peerId.toChatId(), slider: tab.slider});
-    } else if(await tab.managers.appUsersManager.isBot(peerId)) {
+    } else if(await backend.users.isBot(peerId)) {
       tab.slider.createTab(AppEditBotTab).open(peerId);
     } else {
       openEditContactModal({peerId});
@@ -872,7 +873,7 @@ export default function initSharedMedia(tab) {
     mainProfileTabChanging = true;
     tab.searchSuper.setMainMediaTab(mediaType);
     try {
-      const result = await tab.managers.appProfileManager.setMainProfileTab(peerId, profileTab);
+      const result = await backend.profile.setMainProfileTab(peerId, profileTab);
       if(!middleware()) {
         return;
       }

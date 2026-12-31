@@ -2,6 +2,7 @@ import {VueRegionMode} from '@/vue';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import ChooseGiftPopup from './ChooseGiftPopup.vue';
+import backend from '@backend';
 
 export default class PopupChooseGift {
   constructor(options = {}) {
@@ -22,7 +23,7 @@ export default class PopupChooseGift {
         onConfirm: () => this.finish(),
         onCancel: () => this.cancel()
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -36,7 +37,7 @@ export default class PopupChooseGift {
 
   async load() {
     try {
-      const result = await this.popup.managers.appGiftsManager.getProfileGifts({
+      const result = await backend.payments.getProfileGifts({
         peerId: this.options.peerId,
         offset: '',
         sort: 'date',

@@ -33,6 +33,7 @@ import {getRoundedPercentsFromResults} from './roundPercents';
 import {hasSelectedCorrectAnswers} from './utilsNative';
 import {shouldShufflePollOptions, shufflePollOptions} from './shuffle';
 import styles from './styles.module.scss';
+import backend from '@backend';
 
 function element(tag, ...classes) {
   const node = document.createElement(tag);
@@ -555,7 +556,7 @@ async function sendVote(state, shuffledIndexes) {
   state.render();
   const indexes = shuffledIndexes.map((index) => initialIndex(state, state.options[index])).filter((index) => index !== -1);
   try {
-    await rootScope.managers.appPollsManager.sendVote(makeMessage(state), indexes);
+    await backend.polls.sendVote(makeMessage(state), indexes);
     setRestriction(state);
     state.chosen.clear();
   } catch(error) {
@@ -563,7 +564,7 @@ async function sendVote(state, shuffledIndexes) {
     if(!restriction) throw error;
     const value = {restriction, updatedAt: Date.now()};
     setRestriction(state, value);
-    rootScope.managers.appPollsManager.setPollVoteRestriction(state.poll.id, restriction);
+    backend.polls.setPollVoteRestriction(state.poll.id, restriction);
     showRestriction(state, restriction);
   } finally {
     state.pending = false;
@@ -616,7 +617,7 @@ async function addOption(state) {
   state.pending = true;
   state.render();
   try {
-    await rootScope.managers.appPollsManager.addPollAnswer(makeMessage(state), {_: 'textWithEntities', text, entities: []});
+    await backend.polls.addPollAnswer(makeMessage(state), {_: 'textWithEntities', text, entities: []});
     state.newOption = '';
   } catch(error) {
     const restriction = parsePollVoteRestrictionError(error?.type);
@@ -851,13 +852,13 @@ export function createPollMessageContent(options) {
       render();
     }
   });
-  rootScope.managers.appPollsManager.getPollVoteRestriction(state.poll.id).then((restriction) => {
+  backend.polls.getPollVoteRestriction(state.poll.id).then((restriction) => {
     if(!options.middleware()) return;
     if(setRestriction(state, restriction)) {
       render();
     }
   });
-  rootScope.managers.timeManager.getServerTimeOffset().then((offset) => {
+  backend.session.getServerTimeOffset().then((offset) => {
     if(!options.middleware()) return;
     if(state.serverTimeOffset === offset) return;
     state.serverTimeOffset = offset;

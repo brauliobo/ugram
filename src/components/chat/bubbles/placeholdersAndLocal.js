@@ -29,6 +29,7 @@ import {fullPeersStore, getCachedFullPeer} from '@stores/fullPeers';
 import {readStarsAmount} from '@stores/peerFlags';
 import {getPeer} from '@stores/peers';
 import {SPONSORED_MESSAGE_ID_OFFSET, TOPIC_ICON_SIZE, makeFullMid, shouldShowUnknownUserPlaceholder} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesPlaceholdersAndLocalMixin = {
   createDateBubble(timestamp, date = new Date(timestamp * 1000)) {
@@ -142,7 +143,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           stickerDiv.classList.add(BASE_CLASS + '-sticker');
           const middleware = this.getMiddleware();
           const promises = Promise.all([
-              this.managers.appStickersManager.getGreetingSticker(),
+              backend.stickers.getGreetingSticker(),
               getCachedFullPeer(message.peerId) || fullPeersStore.request(message.peerId)
           ]);
           await promises.then(async([doc, userFull]) => {
@@ -262,7 +263,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           }
           elements.push(...[stickerDiv, subtitle, button].filter(Boolean));
       }
-      else if(type === 'topic' && (topic = await this.managers.dialogsStorage.getForumTopic(this.peerId, this.chat.threadId))) {
+      else if(type === 'topic' && (topic = await backend.dialogs.getForumTopic(this.peerId, this.chat.threadId))) {
           const stickerDiv = document.createElement('div');
           stickerDiv.classList.add(BASE_CLASS + '-sticker');
           stickerDiv.append(await wrapTopicIcon({topic, middleware: this.getMiddleware(), customEmojiSize: TOPIC_ICON_SIZE}));
@@ -397,12 +398,12 @@ export const BubblesPlaceholdersAndLocalMixin = {
               renderPromise = this.renderEmptyPlaceholder('saved', bubble, message, elements);
           }
           else if(this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
-              const requirement = await this.managers.appUsersManager.getRequirementToContact(this.peerId.toUserId());
+              const requirement = await backend.users.getRequirementToContact(this.peerId.toUserId());
               if(requirement._ === 'requirementToContactPremium') {
                   renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
               }
               else if(requirement._ === 'requirementToContactPaidMessages' &&
-                  !((await this.managers.appProfileManager.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
+                  !((await backend.profile.hasBussinesIntro(this.peerId.toUserId())) && this.chat.starsAmount <= +this.chat.stars())) {
                   renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
               }
               else {
@@ -484,7 +485,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           date: 0,
           id,
           mid,
-          peer_id: await this.managers.appPeersManager.getOutputPeer(this.peerId),
+          peer_id: await backend.peers.resolveOutputPeer(this.peerId),
           pFlags: {
               local: true
           }
@@ -496,7 +497,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       } */
       assumeType(message);
       fill === null || fill === void 0 ? void 0 : fill(message);
-      const savedMessages = await this.managers.appMessagesManager.saveMessages([message], {storage: new Map()});
+      const savedMessages = await backend.messages.saveMessages([message], {storage: new Map()});
       message = savedMessages[0];
       message.mid = mid;
       return message;
@@ -540,7 +541,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           return;
       const log = this.log.bindPrefix('sponsored-' + (Math.random() * 1000 | 0));
       const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
-      const promise = this.getSponsoredMessagePromise = this.managers.appMessagesManager.getSponsoredMessage(this.peerId)
+      const promise = this.getSponsoredMessagePromise = backend.messages.getSponsoredMessage(this.peerId)
           .then((sponsoredMessages) => {
           if(!middleware() || sponsoredMessages._ === 'messages.sponsoredMessagesEmpty') {
               return;
@@ -636,8 +637,8 @@ export const BubblesPlaceholdersAndLocalMixin = {
   async renderUnknownUserPlaceholder() {
       const middleware = this.getMiddleware();
       const [user, userFull] = await Promise.all([
-          this.managers.appUsersManager.getUser(this.peerId.toUserId()),
-          this.managers.appProfileManager.getProfile(this.peerId.toUserId())
+          backend.users.getUser(this.peerId.toUserId()),
+          backend.profile.getProfile(this.peerId.toUserId())
       ]);
       if(!middleware())
           return;

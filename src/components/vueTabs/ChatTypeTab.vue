@@ -1,13 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import rootScope from '@lib/rootScope';
 import {createChatTypeController} from '@components/vueTabs/chatTypeModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -15,22 +16,11 @@ const props = defineProps({
   managers: {type: Object, required: false}
 });
 
-const managerAccess = createManagerAccess();
-function tryGetManager(name) {
-  try {
-    return managerAccess.get(name);
-  } catch{
-    return undefined;
-  }
-}
-
 const managers = {
-  appChatsManager: props.managers?.appChatsManager || tryGetManager('appChatsManager'),
-  appProfileManager: props.managers?.appProfileManager || tryGetManager('appProfileManager'),
-  appUsersManager: props.managers?.appUsersManager || tryGetManager('appUsersManager'),
-  appUsernamesManager: props.managers?.appUsernamesManager ||
-    props.tab?.managers?.appUsernamesManager ||
-    tryGetManager('appUsernamesManager')
+  appChatsManager: backend.chats,
+  appProfileManager: backend.profile,
+  appUsersManager: backend.users,
+  appUsernamesManager: backend.users
 };
 
 const lifecycle = createAdapterLifecycle();

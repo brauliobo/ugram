@@ -13,6 +13,7 @@ import { readLocalDialogsPage } from '@components/autonomousDialogList/localDial
 import { getMonoforumDialogs } from '@stores/dialogs';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
+import backend from '@backend';
 export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
@@ -47,9 +48,9 @@ export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
     dialogsFetcher(offsetIndex, limit) {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
         if(local?.dialogs.length) {
-            void this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
+            void backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
             return local;
         }
-        return this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
+        return backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
     }
 }

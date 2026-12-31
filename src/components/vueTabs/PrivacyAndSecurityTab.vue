@@ -16,6 +16,7 @@ import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeatures
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import {createPrivacyAndSecurityNavigationController} from '@components/vueTabs/privacyAndSecurityNavigation';
 import usePasskeys from '@/vue/composables/usePasskeys';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -40,13 +41,13 @@ const controller = createPrivacyAndSecurityController({
     premium: isPremium.value
 });
 const passkeysController = createPasskeysController({
-    accountManager: props.managers.appAccountManager,
+    accountManager: backend.account,
     getMaxPasskeys: () => Promise.resolve(props.payload.appConfig).then((config) => config.passkeys_account_passkeys_max || 0)
 });
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
 const navigationController = createPrivacyAndSecurityNavigationController({
     navigation: props.navigation,
-    passwordManager: props.managers.passwordManager,
+    passwordManager: backend.privacy,
     formatEmailPattern: wrapEmailPattern
 });
 const snapshot = shallowRef(controller.getSnapshot());
@@ -256,7 +257,7 @@ async function clearPayments() {
     const [info, payment] = options.checkboxes.map((checkbox) => checkbox.checkboxField.checked);
     isClearing.value = true;
     try {
-        await props.managers.appPaymentsManager.clearSavedInfo(info, payment);
+        await backend.payments.clearSavedInfo(info, payment);
         if(info || payment) {
             toastNew({
                 langPackKey: info && payment ? 'PrivacyPaymentsPaymentShippingCleared' : (info ? 'PrivacyPaymentsShippingInfoCleared' : 'PrivacyPaymentsPaymentInfoCleared')
@@ -280,7 +281,7 @@ async function deleteDrafts() {
                 isDanger: true,
                 callback: () => {
                     isDeleting.value = true;
-                    void props.managers.appDraftsManager.clearAllDrafts().finally(() => {
+                    void backend.messages.clearAllDrafts().finally(() => {
                         isDeleting.value = false;
                     });
                 }

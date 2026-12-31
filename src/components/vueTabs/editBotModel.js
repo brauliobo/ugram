@@ -1,12 +1,13 @@
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
+import backend from '@backend';
 
 export async function loadEditBotData(payload, managers) {
   const botId = payload.peerId.toUserId();
   const [bioMaxLength, user, botInfo, joinedCommunities] = await Promise.all([
     Promise.resolve(payload.bioMaxLength),
-    managers.appUsersManager.getUser(botId),
-    managers.appProfileManager.getBotInfo(botId),
-    managers.appCommunitiesManager.getJoinedCommunities().catch(() => [])
+    backend.users.getUser(botId),
+    backend.profile.getBotInfo(botId),
+    backend.communities.getJoinedCommunities().catch(() => [])
   ]);
 
   return {botId, peerId: payload.peerId, bioMaxLength, user, botInfo, joinedCommunities};
@@ -108,7 +109,7 @@ export function createEditBotUsernamesController(options) {
         return false;
       }
       try {
-        await options.managers.appUsernamesManager.toggleUsername({
+        await backend.users.toggleUsername({
           peerId: options.peerId,
           username: username.username,
           active
@@ -122,7 +123,7 @@ export function createEditBotUsernamesController(options) {
     async reorder(usernames) {
       if(disposed) return false;
       try {
-        await options.managers.appUsernamesManager.reorderUsernames({
+        await backend.users.reorderUsernames({
           peerId: options.peerId,
           order: usernames.filter((username) => username.active).map((username) => username.username)
         });
@@ -163,10 +164,10 @@ export function createEditBotCommunityController(options) {
       const hasCommunity = snapshot.communities.some((community) => community.id.toChatId() === communityId);
       try {
         const communities = hasCommunity ? snapshot.communities :
-          await options.managers.appCommunitiesManager.getJoinedCommunities(true);
+          await backend.communities.getJoinedCommunities(true);
         if(disposed) return;
         update({communities, loading: false});
-        void Promise.resolve(options.managers.appProfileManager.getChatFull(communityId)).catch(() => undefined);
+        void Promise.resolve(backend.profile.getChatFull(communityId)).catch(() => undefined);
       } catch(error) {
         if(!disposed) update({loading: false, error});
       }
@@ -186,7 +187,7 @@ export function createEditBotCommunityController(options) {
       }
       update({removing: true});
       try {
-        await options.managers.appCommunitiesManager.togglePeerLink({
+        await backend.communities.togglePeerLink({
           communityId,
           peerId: options.data.peerId,
           action: 'deleted'
@@ -229,7 +230,7 @@ export function createEditBotController(options) {
         !!saveOptions.uploadAvatar
       )) return false;
       saving = true;
-      const operations = [options.managers.appProfileManager.setBotInfo(
+      const operations = [backend.profile.setBotInfo(
         options.data.botId,
         saveOptions.draft.firstName,
         saveOptions.draft.about
@@ -237,7 +238,7 @@ export function createEditBotController(options) {
       if(saveOptions.uploadAvatar) {
         const {file: fileFn, video: videoFn, videoStartTs} = saveOptions.uploadAvatar;
         operations.push(Promise.all([fileFn(), videoFn?.()]).then(([file, video]) => {
-          return options.managers.appProfileManager.uploadProfilePhoto({
+          return backend.profile.uploadProfilePhoto({
             file,
             video,
             videoStartTs,
@@ -246,7 +247,7 @@ export function createEditBotController(options) {
         }));
       }
       if(saveOptions.usernameChanged) {
-        operations.push(options.managers.appUsersManager.updateUsername(saveOptions.username));
+        operations.push(backend.users.updateUsername(saveOptions.username));
       }
       try {
         await Promise.all(operations);

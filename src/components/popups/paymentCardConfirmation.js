@@ -3,6 +3,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import PaymentCardConfirmationPopup from './PaymentCardConfirmationPopup.vue';
 import './payment.scss';
+import backend from '@backend';
 
 export default class PopupPaymentCardConfirmation {
   constructor(card, passwordState) {
@@ -15,7 +16,7 @@ export default class PopupPaymentCardConfirmation {
         passwordState,
         onSubmit: (password) => this.submit(password)
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -26,8 +27,8 @@ export default class PopupPaymentCardConfirmation {
 
   async submit(password) {
     const {passwordState} = this.popup.getSnapshot().layoutProps;
-    const inputCheckPassword = await this.popup.managers.passwordManager.getInputCheckPassword(password, passwordState);
-    const tmpPassword = await this.popup.managers.passwordManager.getTmpPassword(inputCheckPassword, 60);
+    const inputCheckPassword = await backend.privacy.buildPasswordCheck(password, passwordState);
+    const tmpPassword = await backend.privacy.getTmpPassword(inputCheckPassword, 60);
     this.popup.dispatchEvent('finish', tmpPassword);
     this.popup.hide();
     return tmpPassword;

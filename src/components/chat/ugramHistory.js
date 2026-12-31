@@ -14,6 +14,7 @@ import {
   setInvalidateSummaryCacheCallback,
   syncGroupedDeletedBubbles
 } from '@components/chat/bubbles/ugramCollapsedBars';
+import backend from '@backend';
 
 export {
   applyScheduledBubbleCollapse,
@@ -245,9 +246,9 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         const currentContext = badge._ugramHistoryContext;
         const isDeletedMode = Boolean(badge._ugramHistoryIsDeleted);
         let details = [];
-        if(currentContext?.managers?.appUgramManager?.getMessageHistory && currentContext?.message) {
+        if(backend.history.getMessageHistory && currentContext?.message) {
             try {
-                const records = await currentContext.managers.appUgramManager.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
+                const records = await backend.history.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
                 details = formatHistoryDetailsSummary(records, isDeletedMode);
             } catch(_error) {
                 details = [];
@@ -265,7 +266,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
 
     badge.addEventListener('click', (event) => {
         const currentContext = badge._ugramHistoryContext;
-        if(!currentContext?.managers?.appUgramManager || !currentContext?.message) {
+        if(!backend.history || !currentContext?.message) {
             return;
         }
         event.stopPropagation();
@@ -628,7 +629,7 @@ export function decorateUgramHistoryBadge(options) {
     if(historySettings && !historySettings.keepDeletedMessages && !historySettings.keepEditHistory) {
         return;
     }
-    const appUgramManager = managers?.appUgramManager;
+    const appUgramManager = backend.history;
     if(!appUgramManager) {
         return;
     }
@@ -705,7 +706,7 @@ class PopupUgramMessageHistory extends PopupElement {
         this.render();
     }
     async render() {
-        const records = await this.ugramManagers.appUgramManager.getMessageHistory(this.peerId, this.mid);
+        const records = await backend.history.getMessageHistory(this.peerId, this.mid);
         if(!records.length) {
             const empty = document.createElement('div');
             empty.classList.add('row', 'no-subtitle');

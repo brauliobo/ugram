@@ -1,3 +1,4 @@
+import backend from '@backend';
 export function createChatAutomationConnectionReviewController(options) {
   const listeners = new Set();
   let reviews = options.reviewsSource.getSnapshot();
@@ -37,8 +38,8 @@ export function createChatAutomationConnectionReviewController(options) {
       emit();
       try {
         const result = await (action === 'confirm' ?
-          options.managers.appBusinessManager.confirmBotConnection(review.botId) :
-          options.managers.appBusinessManager.rejectBotConnection(review.botId));
+          backend.business.confirmBotConnection(review.botId) :
+          backend.business.rejectBotConnection(review.botId));
         if(result)
           options.onSuccess?.(action);
         return result;

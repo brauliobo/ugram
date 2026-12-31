@@ -34,6 +34,7 @@ import toArray from '@helpers/array/toArray';
 import {getMiddleware} from '@helpers/middleware';
 import StickerType from '@config/stickerType';
 import resolveValue from '@helpers/resolveValue';
+import backend from '@backend';
 // https://github.com/telegramdesktop/tdesktop/blob/master/Telegram/SourceFiles/history/view/media/history_view_sticker.cpp#L40
 export const STICKER_EFFECT_MULTIPLIER = 1 + 0.245 * 2;
 const EMOJI_EFFECT_MULTIPLIER = 3;
@@ -47,7 +48,7 @@ const getThumbFromContainer = (container) => {
     }
     return element;
 };
-export default async function wrapSticker({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, managers = rootScope.managers, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
+export default async function wrapSticker({ doc, div, middleware, loadStickerMiddleware, lazyLoadQueue, exportLoad, group, play, onlyThumb, emoji, width, height, withThumb, loop, loadPromises, needFadeIn, needUpscale, skipRatio, static: asStatic, managers, fullThumb, isOut, noPremium, withLock, relativeEffect, loopEffect, isCustomEmoji, syncedVideo, liteModeKey, isEffect, textColor, scrollable, showPremiumInfo, useCache, initFrame, keepThumb, noOffscreen, compositorDelivery }) {
         var _b, _c, _d, _e;
         const options = arguments[0];
         div = toArray(div);
@@ -253,7 +254,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                     else {
                         haveThumbCached = true;
                         webpWorkerController.convert('main-' + doc.id, thumb.bytes).then((bytes) => {
-                            managers.appDocsManager.saveWebPConvertedStrippedThumb(doc.id, bytes);
+                            backend.files.saveWebPConvertedStrippedThumb(doc.id, bytes);
                             thumb.bytes = bytes;
                             doc.pFlags.stickerThumbConverted = true;
                             if ((middleware && !middleware()) || !appearances[0].canBuildImage()) {
@@ -389,7 +390,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                     }
                 }, { once: true });
                 if (emoji) {
-                    managers.appStickersManager.preloadAnimatedEmojiStickerAnimation(emoji);
+                    backend.stickers.preloadAnimatedEmojiStickerAnimation(emoji);
                 }
                 return animation;
                 // return deferred;
@@ -651,7 +652,7 @@ export async function fireStickerEffect({ e, container, doc, managers, middlewar
         });
     }
 function attachStickerEffectHandler(options) {
-    options.managers.appStickersManager.preloadSticker(options.doc.id, true);
+    backend.stickers.preloadSticker(options.doc.id, true);
     const detach = attachClickEvent(options.container, (e) => {
         fireStickerEffect(Object.assign(Object.assign({}, options), { e }));
     });

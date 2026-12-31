@@ -17,6 +17,7 @@ import anchorCallback from '@helpers/dom/anchorCallback';
 import tsNow from '@helpers/tsNow';
 import appImManager from '@lib/appImManager';
 import {i18n as createI18nNode} from '@lib/langPack';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -113,7 +114,7 @@ async function handleConfirm() {
   try {
     const slots = selectedEntries.value.map((entry) => entry.slot);
     const uniquePeers = filterUnique(selectedEntries.value.map((entry) => entry.peerId));
-    await props.controller.managers.appBoostsManager.applyBoost(props.popupProps.peerId, slots);
+    await backend.payments.applyBoost(props.popupProps.peerId, slots);
     props.controller.hide();
     toastNew({
       langPackKey: 'BoostingReassignedFromPlural',

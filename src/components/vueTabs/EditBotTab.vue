@@ -18,6 +18,7 @@ import Fab from '@/vue/common/buttons/Fab.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: false},
@@ -30,9 +31,9 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const objectURLs = new ObjectURLScope();
 const actions = props.actions || createEditBotActions(props.navigation);
-const managers = props.managers.appUsernamesManager ? props.managers : {
+const managers = backend.users ? props.managers : {
   ...props.managers,
-  appUsernamesManager: props.tab.managers.appUsernamesManager
+  appUsernamesManager: backend.users
 };
 const middleware = props.tab.middleware || props.tab.middlewareHelper.get();
 const data = shallowRef();
@@ -128,7 +129,7 @@ async function load() {
     username.value = getPeerEditableUsername(loaded.user) || '';
     usernameController = createEditBotUsernameController({
       originalValue: username.value,
-      checkUsername: (value) => managers.appUsersManager.checkUsername(value),
+      checkUsername: (value) => backend.users.checkUsername(value),
       debounceMs: props.payload.usernameDebounceMs
     });
     lifecycle.onDispose(usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot));

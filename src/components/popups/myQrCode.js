@@ -7,6 +7,7 @@ import themeController from '@helpers/themeController';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {markRaw} from 'vue';
+import backend from '@backend';
 
 async function copyQrCode(blob, profileUrl) {
   if(blob) {
@@ -28,7 +29,7 @@ async function copyQrCode(blob, profileUrl) {
 }
 
 export function createMyQrCodePopup(options, dependencies = {}) {
-  const managers = dependencies.managers || rootScope.managers;
+  const managers = dependencies.managers;
   const theme = dependencies.themeController || themeController;
   const testId = dependencies.testId || 'my-qr-popup';
   const model = createMyQrCodeModel(options, {
@@ -72,10 +73,10 @@ export function createMyQrCodePopup(options, dependencies = {}) {
 }
 
 export default async function showMyQrCodePopup(peerId = rootScope.myId, options) {
-  const managers = rootScope.managers;
+  const managers = undefined;
   const peer = peerId === rootScope.myId ?
-    await managers.appUsersManager.getSelf() :
-    await managers.appPeersManager.getPeer(peerId);
+    await backend.users.getSelf() :
+    await backend.peers.getPeer(peerId);
   if(!peer)
     return;
   createMyQrCodePopup({peer, peerId, url: options?.url});

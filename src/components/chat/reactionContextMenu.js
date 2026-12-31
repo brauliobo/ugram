@@ -18,18 +18,19 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import deleteParticipantReaction from '@components/chat/deleteParticipantReaction';
 import replaceContent from '@helpers/dom/replaceContent';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 const MAX_VISIBLE_REACTORS = 6;
 async function getReactionPack(managers, reaction) {
     if (reaction._ !== 'reactionCustomEmoji') {
         return;
     }
-    const [cachedDocument] = await managers.appEmojiManager.getCachedCustomEmojiDocuments([reaction.document_id]);
-    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await managers.appEmojiManager.getCustomEmojiDocuments([reaction.document_id]))[0];
+    const [cachedDocument] = await backend.stickers.getCachedCustomEmojiDocuments([reaction.document_id]);
+    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojiDocuments([reaction.document_id]))[0];
     const input = document === null || document === void 0 ? void 0 : document.stickerSetInput;
     if (!input || input._ !== 'inputStickerSetID') {
         return;
     }
-    const stickerSet = await managers.appStickersManager.getStickerSet(input);
+    const stickerSet = await backend.stickers.getStickerSet(input);
     return {
         input,
         title: stickerSet.set.title
@@ -53,15 +54,15 @@ export default async function createReactionContextMenu({ chat, managers, reacti
     var _b, _c, _d;
     const context = reactionsElement.getContext();
     const reaction = reactionElement.reactionCount.reaction;
-    const message = await managers.appMessagesManager.getMessageByPeer(context.peerId, context.mid);
+    const message = await backend.messages.getMessageByPeer(context.peerId, context.mid);
     if (!middleware() || !message) {
         return;
     }
     const canViewList = !!((_b = message.reactions) === null || _b === void 0 ? void 0 : _b.pFlags.can_see_list) || message.peerId.isUser();
     const reactionPackPromise = getReactionPack(managers, reaction).catch(() => undefined);
     const [reactionsList, canDelete] = await Promise.all([
-        canViewList ? managers.appReactionsManager.getMessageReactionsList(message.peerId, message.mid, 50, reaction).catch(() => undefined) : undefined,
-        canViewList ? managers.appReactionsManager.canDeleteParticipantReactions(message.peerId) : false
+        canViewList ? backend.reactions.getMessageReactionsList(message.peerId, message.mid, 50, reaction).catch(() => undefined) : undefined,
+        canViewList ? backend.reactions.canDeleteParticipantReactions(message.peerId) : false
     ]);
     if (!middleware() || !reactionElement.isConnected) {
         return;

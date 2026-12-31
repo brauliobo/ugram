@@ -1,7 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {IS_MOBILE} from '@environment/userAgent';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {createPasscodeLockController, PasscodeMismatchError} from '@components/vueTabs/passcodeLockModel';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
@@ -10,6 +10,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
+import backend from '@backend';
 
 const props = defineProps({
   actions: {type: Object, required: true},
@@ -18,10 +19,10 @@ const props = defineProps({
   settingsAdapter: {type: null, required: false},
   tab: {type: Object, required: true}
 });
-const managerAccess = props.managers ? undefined : createManagerAccess();
+
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const controller = createPasscodeLockController({
-  managers: props.managers || {appStateManager: managerAccess.get('appStateManager')},
+  managers: props.managers || {appStateManager: backend.settings},
   settingsAdapter
 });
 const lifecycle = createAdapterLifecycle();

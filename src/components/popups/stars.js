@@ -10,6 +10,7 @@ import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
 import './stars.scss';
+import backend from '@backend';
 
 function createStarElement() {
   return Icon('star', 'stars-star-icon');
@@ -83,7 +84,7 @@ export function getExamplesAnchor(hide) {
   anchor.textContent = i18n('GiftStarsSubtitleLinkName').textContent;
   anchor.addEventListener('click', (event) => {
     event.preventDefault();
-    void rootScope.managers.appAttachMenuBotsManager.getPopularAppBots().then(({userIds}) => showPickUserPopup({
+    void backend.bots.getPopularAppBots().then(({userIds}) => showPickUserPopup({
       onSelect: ([obj]) => hide?.(() => appImManager.setInnerPeer(obj)),
       peerType: ['custom'],
       getMoreCustom: () => ({
@@ -128,7 +129,7 @@ export default class PopupStars {
         loading: true,
         onTopUp: (option) => this.topUp(option)
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -141,9 +142,9 @@ export default class PopupStars {
   async load() {
     try {
       const options = this.giftPeerId ?
-        await this.popup.managers.appPaymentsManager.getStarsGiftOptions(this.giftPeerId.toUserId()) :
-        await this.popup.managers.appPaymentsManager.getStarsTopupOptions();
-      const status = await this.popup.managers.appPaymentsManager.getStarsStatus();
+        await backend.payments.getStarsGiftOptions(this.giftPeerId.toUserId()) :
+        await backend.payments.getStarsTopupOptions();
+      const status = await backend.payments.getStarsStatus();
       this.popup.setLayoutProps({
         ...this.options,
         balance: status.balance?.amount || status.balance || 0,
@@ -163,7 +164,7 @@ export default class PopupStars {
       amount: option.amount,
       currency: option.currency,
       stars: option.stars,
-      user_id: await this.popup.managers.appUsersManager.getUserInput(userId)
+      user_id: await backend.users.resolveUserRef(userId)
     } : {
       _: 'inputStorePaymentStarsTopup',
       amount: option.amount,
@@ -171,7 +172,7 @@ export default class PopupStars {
       stars: option.stars
     };
     const inputInvoice = {_: 'inputInvoiceStars', purpose};
-    const paymentForm = await this.popup.managers.appPaymentsManager.getPaymentForm(inputInvoice);
+    const paymentForm = await backend.payments.getPaymentForm(inputInvoice);
     const popup = await PopupPayment.create({inputInvoice, paymentForm});
     popup.addEventListener('finish', (result) => {
       if(result === 'paid') {

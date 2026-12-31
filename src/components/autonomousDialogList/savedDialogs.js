@@ -3,6 +3,7 @@ import appDialogsManager from '@lib/appDialogsManager';
 import { isSavedDialog } from '@appManagers/utils/dialogs/isDialog';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
+import backend from '@backend';
 export class AutonomousSavedDialogList extends AutonomousDialogListBase {
     constructor({ appDialogsManager }) {
         super({ appDialogsManager });
@@ -50,6 +51,6 @@ export class AutonomousSavedDialogList extends AutonomousDialogListBase {
         return +element.dataset.peerId;
     }
     getDialogFromElement(element) {
-        return rootScope.managers.dialogsStorage.getAnyDialog(element.dataset.peerId.toPeerId(), element.dataset.threadId.toPeerId());
+        return backend.dialogs.getAnyDialog(element.dataset.peerId.toPeerId(), element.dataset.threadId.toPeerId());
     }
 }

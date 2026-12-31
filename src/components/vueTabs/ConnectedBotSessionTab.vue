@@ -10,7 +10,8 @@ import ActiveSessionsConfirmDialog from '@components/vueTabs/ActiveSessionsConfi
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createConnectedBotSessionController, getConnectedBotPeerId} from '@components/vueTabs/connectedBotSessionModel';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess, toPlainText} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   botTitle: {type: String, required: false},
@@ -27,9 +28,9 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const dialogOpen = ref(false);
 const snapshot = ref({connectedBot: props.connectedBot, isTerminating: false});
-const managerAccess = props.managers ? undefined : createManagerAccess();
+
 const managers = props.managers || {
-  appBusinessManager: managerAccess.get('appBusinessManager')
+  appBusinessManager: backend.business
 };
 
 i18n.subscribe(() => languageVersion.value++, lifecycle);

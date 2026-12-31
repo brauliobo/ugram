@@ -21,6 +21,7 @@ import wrapMessageActionTextNew from '@components/wrappers/messageActionTextNew'
 import { wrapMessageGiveawayResults } from '@components/wrappers/messageActionTextNewUnsafe';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { flattenRichMessageSummary } from '@lib/richMessage';
+import backend from '@backend';
 export default async function wrapMessageForReply(options) {
         var _a, _b, _c, _d;
         let textMessage = options.text === undefined ? options.message : undefined;
@@ -44,9 +45,7 @@ export default async function wrapMessageForReply(options) {
                 parts.push(el);
             }
         };
-        const managers = options.managers || rootScope.managers;
-        const appMessagesManager = managers.appMessagesManager;
-        const getMyId = () => options.managers ? options.managers.rootScope.getMyId() : rootScope.myId;
+        const getMyId = () => options.managers ? backend.session.getMyId() : rootScope.myId;
         const isRestricted = isMessageRestricted(message);
         const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
         const someRichTextOptions = Object.assign(Object.assign({}, options), {
@@ -70,7 +69,7 @@ export default async function wrapMessageForReply(options) {
             let usingFullGrouped = true;
             if (message.grouped_id) {
                 if (usingMids) {
-                    const mids = await appMessagesManager.getMidsByMessage(message);
+                    const mids = await backend.messages.getMidsByMessage(message);
                     if (usingMids.length === mids.length) {
                         for (const mid of mids) {
                             if (!usingMids.includes(mid)) {
@@ -84,7 +83,7 @@ export default async function wrapMessageForReply(options) {
                     }
                 }
                 if (usingFullGrouped) {
-                    const groupedText = await appMessagesManager.getGroupedText(message.grouped_id);
+                    const groupedText = await backend.messages.getGroupedText(message.grouped_id);
                     textMessage = groupedText;
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];

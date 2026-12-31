@@ -14,6 +14,7 @@ import showDatePickerPopup from '@components/popups/datePicker';
 import PopupPayment from '@components/popups/payment';
 import '@components/popups/boost.scss';
 import '@components/popups/boostsViaGifts.scss';
+import backend from '@backend';
 
 export function createBoostsBadge(boosts) {
   const badge = document.createElement('span');
@@ -39,7 +40,7 @@ export function BoostsConfirmButton({button, langKey, langArgs, boosts}) {
 }
 
 export class BoostsViaGiftsController {
-  constructor(peerId, prepaidGiveaway, onCreated, managers = rootScope.managers) {
+  constructor(peerId, prepaidGiveaway, onCreated, managers) {
     this.peerId = peerId;
     this.prepaidGiveaway = prepaidGiveaway;
     this.onCreated = onCreated;
@@ -89,9 +90,9 @@ export class BoostsViaGiftsController {
 
   async construct() {
     const [premiumOptions, appConfig, starsOptions] = await Promise.all([
-      this.managers.appPaymentsManager.getPremiumGiftCodeOptions(this.peerId),
-      this.managers.apiManager.getAppConfig(),
-      this.managers.appPaymentsManager.getStarsGiveawayOptions()
+      backend.payments.getPremiumGiftCodeOptions(this.peerId),
+      backend.session.getAppConfig(),
+      backend.payments.getStarsGiveawayOptions()
     ]);
     this.premiumGiftCodeOptions = premiumOptions;
     this.appConfig = appConfig;
@@ -206,7 +207,7 @@ export class BoostsViaGiftsController {
   async addChannel() {
     let eligiblePeerIds;
     try {
-      eligiblePeerIds = new Set((await this.managers.appStoriesManager.getChatsToSend()).map((peerId) => String(peerId)));
+      eligiblePeerIds = new Set((await backend.stories.getChatsToSend()).map((peerId) => String(peerId)));
     } catch(error) {
       this.update({error: error.message || this.t('Error.AnError')});
       return;
@@ -227,7 +228,7 @@ export class BoostsViaGiftsController {
   countryLabel() { return this.snapshot.countries?.length ? this.t('BoostingFromCountriesCount', [this.snapshot.countries.length]) : this.t('BoostingFromAllCountries'); }
 
   async createGiveawayStoreInput() {
-    const peers = await Promise.all(this.snapshot.peerIds.map((peerId) => this.managers.appPeersManager.getInputPeerById(peerId)));
+    const peers = await Promise.all(this.snapshot.peerIds.map((peerId) => backend.peers.resolvePeerRef(peerId)));
     const common = {
       pFlags: {only_new_subscribers: this.snapshot.onlyNewSubscribers || undefined, winners_are_visible: this.snapshot.showPrizes || undefined},
       boost_peer: peers[0],
@@ -243,8 +244,8 @@ export class BoostsViaGiftsController {
 
   async createSpecificStoreInput() {
     const {amount, currency} = this.snapshot.durationOption;
-    const users = await Promise.all(this.snapshot.specificPeerIds.map((peerId) => this.managers.appUsersManager.getUserInput(peerId.toUserId())));
-    return {_: 'inputStorePaymentPremiumGiftCode', amount, currency, boost_peer: await this.managers.appPeersManager.getInputPeerById(this.peerId), users};
+    const users = await Promise.all(this.snapshot.specificPeerIds.map((peerId) => backend.users.resolveUserRef(peerId.toUserId())));
+    return {_: 'inputStorePaymentPremiumGiftCode', amount, currency, boost_peer: await backend.peers.resolvePeerRef(this.peerId), users};
   }
 
   async submit() {
@@ -260,7 +261,7 @@ export class BoostsViaGiftsController {
       if(this.prepaidGiveaway) {
         const {default: confirmationPopup} = await import('@components/confirmationPopup');
         await confirmationPopup({titleLangKey: 'BoostingStartGiveawayConfirmTitle', descriptionLangKey: 'BoostingStartGiveawayConfirmText', button: {langKey: 'Start'}});
-        await this.managers.appPaymentsManager.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
+        await backend.payments.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
       } else {
         const inputInvoice = purpose._ === 'inputStorePaymentStarsGiveaway' ? {_: 'inputInvoiceStars', purpose} : {_: 'inputInvoicePremiumGiftCode', purpose, option: this.snapshot.durationOption};
         const popup = await PopupPayment.create({inputInvoice});

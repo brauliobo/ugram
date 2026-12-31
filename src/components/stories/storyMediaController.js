@@ -6,6 +6,7 @@ import wrapVideo from '@components/wrappers/video';
 import {IS_SAFARI} from '@environment/userAgent';
 import {getMiddleware} from '@helpers/middleware';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
+import backend from '@backend';
 
 let processing = false;
 const wrappedStories = new Map();
@@ -16,7 +17,7 @@ function pollStories() {
     const promises = [];
     wrappedStories.forEach((map, peerId) => {
         const ids = [...map.keys()];
-        promises.push(rootScope.managers.appStoriesManager.getStoriesById(peerId, ids, true).then(() => {
+        promises.push(backend.stories.getStoriesById(peerId, ids, true).then(() => {
             ids.forEach(id => {
                 if(!map.get(id).mounted) {
                     map.delete(id);

@@ -3,6 +3,7 @@ import {transferChatOwnershipAndLeave} from '@components/popups/chatOwnership';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rootScope from '@lib/rootScope';
 import './peer.scss';
+import backend from '@backend';
 
 export default class PopupDeleteDialog {
   constructor(
@@ -24,8 +25,8 @@ export default class PopupDeleteDialog {
   async construct() {
     const {peerId, onSelect, threadId, monoforumParentPeerId} = this;
     let {peerType} = this;
-    const managers = rootScope.managers;
-    const isSavedDialog = await managers.appPeersManager.isSavedDialog(peerId, threadId);
+    const managers = undefined;
+    const isSavedDialog = await backend.peers.isSavedDialog(peerId, threadId);
     const peerTitleElement = await wrapPeerTitle({
       peerId: isSavedDialog ? threadId : peerId,
       threadId: isSavedDialog ? undefined : threadId,
@@ -33,7 +34,7 @@ export default class PopupDeleteDialog {
     });
 
     if(peerType === undefined) {
-      peerType = await managers.appPeersManager.getDialogType(
+      peerType = await backend.peers.getDialogType(
         monoforumParentPeerId || peerId,
         monoforumParentPeerId ? peerId : threadId
       );
@@ -49,40 +50,40 @@ export default class PopupDeleteDialog {
     const callbackLeave = (event, checked, flush = checkboxes && !!checked.size) => {
       const promise = (async() => {
         const chatId = peerId.toChatId();
-        const isCreator = await managers.appChatsManager.canTransferOwnership(chatId);
+        const isCreator = await backend.chats.canTransferOwnership(chatId);
         if(isCreator) {
           await transferChatOwnershipAndLeave({chatId, managers});
         } else {
-          await managers.appChatsManager.leave(chatId);
+          await backend.chats.leave(chatId);
         }
-        if(flush) await managers.appMessagesManager.flushHistory({peerId});
+        if(flush) await backend.messages.flushHistory({peerId});
       })();
       onSelect?.(promise);
     };
     const callbackDelete = (event, checked) => {
       let promise;
       if(monoforumParentPeerId) {
-        promise = managers.appMessagesManager.flushHistory({
+        promise = backend.messages.flushHistory({
           peerId: monoforumParentPeerId,
           justClear: false,
           revoke: true,
           monoforumThreadId: peerId
         });
       } else if(isSavedDialog || threadId) {
-        promise = managers.appMessagesManager.flushHistory({
+        promise = backend.messages.flushHistory({
           peerId,
           justClear: false,
           revoke: true,
           threadOrSavedId: threadId
         });
       } else if(peerId.isUser()) {
-        promise = managers.appMessagesManager.flushHistory({
+        promise = backend.messages.flushHistory({
           peerId,
           justClear: false,
           revoke: checkboxes ? !!checked.size : undefined
         });
       } else if(checked.size) {
-        promise = managers.appChatsManager.delete(peerId.toChatId());
+        promise = backend.chats.delete(peerId.toChatId());
       } else {
         return callbackLeave(event, checked);
       }
@@ -91,7 +92,7 @@ export default class PopupDeleteDialog {
 
     switch(peerType) {
       case 'channel': {
-        if(await managers.appChatsManager.hasRights(peerId.toChatId(), 'delete_chat')) {
+        if(await backend.chats.hasRights(peerId.toChatId(), 'delete_chat')) {
           title = 'ChannelDeleteMenu';
           description = 'AreYouSureDeleteAndExitChannel';
           buttons = [{
@@ -183,7 +184,7 @@ export default class PopupDeleteDialog {
             isDanger: true,
             callback: callbackDelete
           }];
-        } else if(await managers.appChatsManager.hasRights(peerId.toChatId(), 'delete_chat')) {
+        } else if(await backend.chats.hasRights(peerId.toChatId(), 'delete_chat')) {
           title = 'DeleteMegaMenu';
           description = 'AreYouSureDeleteAndExit';
           buttons = [{

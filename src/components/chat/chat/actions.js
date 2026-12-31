@@ -17,6 +17,7 @@ import {readChatChromeSnapshot} from '@components/chat/chatChrome';
 import appNavigationController from '@components/appNavigationController';
 import {LEFT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarLeft';
 import {createValueSignal} from '@components/chat/chat/shared';
+import backend from '@backend';
 
 export const actionMethods = {
   async canGiftPremium() {
@@ -25,7 +26,7 @@ export const actionMethods = {
       return false;
     }
     const [canGiftPremium, isPremiumPurchaseBlocked] = await Promise.all([
-      this.managers.appProfileManager.canGiftPremium(this.peerId.toUserId()),
+      backend.profile.canGiftPremium(this.peerId.toUserId()),
       apiManagerProxy.isPremiumPurchaseBlocked()
     ]);
     return peerId.isUser() && canGiftPremium && !isPremiumPurchaseBlocked;
@@ -93,7 +94,7 @@ export const actionMethods = {
       pending.sendTimeout = window.setTimeout(() => {
         const pendingCount = pending.count();
         pending.abortController.abort(PENDING_PAID_REACTION_SENT_ABORT_REASON);
-        this.managers.appReactionsManager.sendReaction({...options, count: pendingCount});
+        backend.reactions.sendReaction({...options, count: pendingCount});
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
       if(!hadPending) {
@@ -106,7 +107,7 @@ export const actionMethods = {
         });
       }
     }
-    const messageReactions = await this.managers.appReactionsManager.sendReaction({
+    const messageReactions = await backend.reactions.sendReaction({
       ...options,
       count: isPaidReaction ? 0 : count,
       onlyReturn: isPaidReaction
@@ -145,7 +146,7 @@ export const actionMethods = {
       descriptionLangKey: this.isBroadcast ? 'AutoDeleteMessages.InfoChannel' : 'AutoDeleteMessages.InfoChat',
       period: autoDeletePeriod,
       onFinish: (period) => {
-        this.managers.appPrivacyManager.setAutoDeletePeriodFor(this.peerId, period);
+        backend.privacy.setAutoDeletePeriodFor(this.peerId, period);
       }
     }).show();
   },

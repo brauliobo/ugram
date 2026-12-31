@@ -16,6 +16,7 @@ import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialog
 import {getColdStartHydrationPromise} from '@appManagers/utils/state/loadState';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 import {dismissColdStartSnapshot, scheduleColdStartSnapshotSave} from '@/ugram/coldStartSnapshot';
+import backend from '@backend';
 export const DIALOG_LOAD_COUNT = 20;
 const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
@@ -64,7 +65,7 @@ export class AutonomousDialogListBase {
             (_a = this.loadDialogsDeferred) === null || _a === void 0 ? void 0 : _a.reject();
         };
         this.log = logger('CL');
-        this.managers = rootScope.managers;
+        
         this.listenerSetter = new ListenerSetter();
         this.appDialogsManager = appDialogsManager;
     }
@@ -379,7 +380,7 @@ export class AutonomousDialogListBase {
                 await this.validateListForFilter();
             }
             const limit = Math.max(this.guessLoadCount(), this.sortedList.itemsLength());
-            const result = await this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(undefined, limit));
+            const result = await backend.dialogs.getDialogs(this.getDialogsOptions(undefined, limit));
             if(!result?.dialogs) {
                 return;
             }
@@ -417,7 +418,7 @@ export class AutonomousDialogListBase {
         // missing newer chats in between — returning them as a pagination page skips
         // every newer chat and advances cursorFetcher past the gap.
         if(folderLoaded && local?.dialogs.length) {
-            void this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit))
+            void backend.dialogs.getDialogs(this.getDialogsOptions(offsetIndex, limit))
                 .then((fresh) => {
                     if(fresh?.dialogs?.length && this.isActive !== false) {
                         this.reconcileFetchedDialogs(fresh.dialogs, fresh.count);
@@ -438,7 +439,7 @@ export class AutonomousDialogListBase {
                 void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
             }
         }
-        return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(offsetIndex, limit));
+        return backend.dialogs.getDialogs(this.getDialogsOptions(offsetIndex, limit));
     }
     async loadDialogsInner({offsetIndex, removePlaceholder = true, canFinish}) {
         this.checkForDialogsPlaceholder();

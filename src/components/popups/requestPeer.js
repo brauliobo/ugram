@@ -7,6 +7,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import { showPickUser2Popup } from '@components/popups/pickUser';
 import { toastNew } from '@components/toast';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 // Shows the peer picker described by a `keyboardButtonRequestPeer`, applies the
 // button's peer-type constraints and (for chats/channels) a confirmation step.
 // Resolves with the chosen peer ids; rejects if the user cancels the picker or
@@ -41,7 +42,7 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
         else {
             let commonChatIds;
             if (isRequestingGroup) {
-                const messagesChats = await rootScope.managers.appUsersManager.getCommonChats(requestingPeerId, 100);
+                const messagesChats = await backend.users.getCommonChats(requestingPeerId, 100);
                 commonChatIds = messagesChats.chats.map((chat) => chat.id);
             }
             filterPeerTypeBy = (peer) => {

@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 
 export const STORY_DURATION = 5000;
 
@@ -66,13 +67,11 @@ export const createStoriesViewerWithStory = (props) => createStoriesViewer({
 });
 
 export async function createStoriesViewerWithPeer(props) {
-  const managers = props.managers || rootScope.managers;
-  const appStoriesManager = managers.appStoriesManager;
-  const peerStories = await Promise.resolve(appStoriesManager.getPeerStories(props.peerId)).catch(() => undefined);
+  const peerStories = await Promise.resolve(backend.stories.getPeerStories(props.peerId)).catch(() => undefined);
   const ringStories = (peerStories?.stories || []).filter(isUsableStoryEntry);
 
   if(props.id) {
-    const storyItem = await Promise.resolve(appStoriesManager.getStoryById(props.peerId, props.id)).catch(() => undefined);
+    const storyItem = await Promise.resolve(backend.stories.getStoryById(props.peerId, props.id)).catch(() => undefined);
     if(!storyItem || storyItem._ === 'storyItemDeleted') {
       toastNew({langPackKey: 'Story.ExpiredToast'});
       return;

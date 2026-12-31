@@ -7,6 +7,7 @@ import styles from '@components/sidebarLeft/newAuthorization.module.scss';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import backend from '@backend';
 
 function getFirstAuthorization(authorizations) {
   return authorizations[0];
@@ -48,7 +49,7 @@ function areAuthorizationSnapshotsEqual(prev, next) {
 export function createNewAuthorizationController(options = {}) {
   const authorizationsSource = options.authorizationsSource || unconfirmedAuthorizationsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const actions = options.actions || {};
   const popups = new Set();
   let disposed = false;
@@ -80,7 +81,7 @@ export function createNewAuthorizationController(options = {}) {
   async function openActiveSessions() {
     if(actions.openActiveSessions) return actions.openActiveSessions();
     const appSidebarLeft = await getAppSidebarLeft();
-    const authorizations = await managers.appAccountManager.getAuthorizations();
+    const authorizations = await backend.account.getAuthorizations();
     appSidebarLeft.openActiveSessions(authorizations.authorizations);
   }
 
@@ -126,8 +127,8 @@ export function createNewAuthorizationController(options = {}) {
     observable.setSnapshot({...snapshot, processing: true});
     try {
       const result = action === 'confirm' ?
-        await managers.appAccountManager.confirmUnconfirmedAuthorization(authorization.hash) :
-        await managers.appAccountManager.resetAuthorization(authorization.hash);
+        await backend.account.confirmUnconfirmedAuthorization(authorization.hash) :
+        await backend.account.resetAuthorization(authorization.hash);
       if(!result) throw new Error('Authorization action failed');
       if(action === 'confirm') showAuthorizationConfirmed();
       else setTimeout(() => {

@@ -7,6 +7,7 @@ import tsNow from '@helpers/tsNow';
 import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
 import rootScope from '@lib/rootScope';
 import usePremium from '@stores/premium';
+import backend from '@backend';
 
 const PAGE_SIZE = 30;
 const QUERY_DEBOUNCE_MS = 300;
@@ -27,7 +28,7 @@ function createInitialState(query, isPremium) {
 }
 
 export function createGlobalPostsSearchController(options = {}) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const premium = options.premium || usePremium();
   const renderResults = options.renderResults;
   const bindResultList = options.bindResultList;
@@ -119,7 +120,7 @@ export function createGlobalPostsSearchController(options = {}) {
     const previousOffset = !refetch && lastMessage ? `${lastMessage.peerId}:${lastMessage.mid}:${nextRate}` : '';
     update({error: false, hasMore: refetch ? true : state.hasMore, loading: true});
     try {
-      const response = await managers.appMessagesManager.getHistory({
+      const response = await backend.messages.getHistory({
         peerId: NULL_PEER_ID,
         inputFilter: {_: 'inputMessagesFilterEmpty'},
         offsetId,
@@ -233,7 +234,7 @@ export function createGlobalPostsSearchController(options = {}) {
     const version = requestVersion;
     update({loading: true});
     try {
-      const flood = await managers.appMessagesManager.checkSearchPostsFlood(query);
+      const flood = await backend.messages.checkSearchPostsFlood(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
       if(flood.pFlags.query_is_free) {
         update({canShowButtonAfterEmpty: true, flood});

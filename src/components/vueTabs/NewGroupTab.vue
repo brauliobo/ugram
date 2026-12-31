@@ -1,7 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {i18n} from '@lib/langPack';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
@@ -11,6 +11,7 @@ import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createNewGroupController, validateNewGroupFields} from '@components/vueTabs/newGroupModel';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import {appImManager} from '@lib/appImManagerInstance';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -26,10 +27,10 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
+
 const managers = props.managers || {
-  chats: managerAccess.get('appChatsManager'),
-  users: managerAccess.get('appUsersManager')
+  chats: backend.chats,
+  users: backend.users
 };
 const peerIds = props.payload.peerIds || [];
 const isGeoChat = !!props.payload.isGeoChat;

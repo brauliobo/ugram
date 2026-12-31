@@ -4,6 +4,7 @@ import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import ChecklistPopup from './ChecklistPopup.vue';
+import backend from '@backend';
 
 function textValue(value) {
   return value?.text || value || '';
@@ -29,13 +30,13 @@ export default function showChecklistPopup(options) {
       onSubmit: (payload) => submit({popup, chat, editMessage, appending, payload}),
       onCancel: () => popup.hide()
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,
     testId: 'checklist-popup'
   });
-  rootScope.managers.apiManager.getAppConfig().then((config) => {
+  backend.session.getAppConfig().then((config) => {
     popup.setLayoutProps({
       maxItems: config.todo_items_max ?? 10,
       itemLengthMax: config.todo_item_length_max ?? 255
@@ -55,7 +56,7 @@ async function submit({popup, chat, editMessage, appending, payload}) {
   try {
     if(appending) {
       const maxId = editMessage.media.todo.list.reduce((max, item) => Math.max(max, item.id), 0);
-      await popup.managers.appMessagesManager.appendTodo({
+      await backend.messages.appendTodo({
         peerId: chat.peerId,
         mid: editMessage.mid,
         tasks: tasks.map((task, index) => ({
@@ -82,14 +83,14 @@ async function submit({popup, chat, editMessage, appending, payload}) {
         }
       };
       if(editMessage) {
-        await popup.managers.appMessagesManager.editMessage(editMessage, editMessage.message, {newMedia: inputMedia});
+        await backend.messages.editMessage(editMessage, editMessage.message, {newMedia: inputMedia});
       } else {
         const sendingParams = chat.getMessageSendingParams();
         const confirmedPaymentResult = await chat.input.paidMessageInterceptor.prepareStarsForPayment(1);
         if(confirmedPaymentResult === PAYMENT_REJECTED) return;
         sendingParams.confirmedPaymentResult = confirmedPaymentResult;
         popup.hide();
-        popup.managers.appMessagesManager.sendOther({...sendingParams, inputMedia});
+        backend.messages.sendOther({...sendingParams, inputMedia});
         if(chat.input.helperType === 'reply') chat.input.clearHelper();
         chat.input.onMessageSent(false, false);
         return;

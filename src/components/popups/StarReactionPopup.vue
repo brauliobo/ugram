@@ -17,6 +17,7 @@ import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Range from '@/vue/common/inputs/Range.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -139,7 +140,7 @@ async function resolveSenderTitles(items) {
 
 watch(sendAsPeerId, (nextPeerId) => {
   if(myReactor.value && message.value?.peerId) {
-    props.controller.managers.appReactionsManager.togglePaidReactionPrivacy(
+    backend.reactions.togglePaidReactionPrivacy(
       message.value.peerId,
       message.value.mid,
       nextPeerId

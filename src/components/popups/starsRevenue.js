@@ -4,16 +4,17 @@ import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import StarsRevenuePopup from '@components/popups/StarsRevenuePopup.vue';
+import backend from '@backend';
 
 function titleForPeer(managers, peerId, botId) {
   const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
-  return id ? Promise.resolve(managers.appPeersManager.getPeer(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
+  return id ? Promise.resolve(backend.peers.getPeer(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
 
 export class StarsRevenueController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers || rootScope.managers;
+    this.managers = options.managers;
     this.peerId = options.peerId || rootScope.myId;
     this.state = {
       connected: [],
@@ -73,7 +74,7 @@ export class StarsRevenueController {
       loadingStats: true
     });
     try {
-      const stats = await this.managers.appPaymentsManager.getStarsRevenueStats({peerId: this.peerId, ton, overwrite: true});
+      const stats = await backend.payments.getStarsRevenueStats({peerId: this.peerId, ton, overwrite: true});
       if(version !== this.statsVersion) return undefined;
       this.transactionOffset = '';
       ++this.transactionsVersion;
@@ -106,7 +107,7 @@ export class StarsRevenueController {
     const ton = this.state.ton;
     this.update({error: undefined, loadingMore: true});
     try {
-      const result = await this.managers.appPaymentsManager.getStarsTransactions(offset, true, ton);
+      const result = await backend.payments.getStarsTransactions(offset, true, ton);
       if(version !== this.transactionsVersion) return;
       const history = result?.history || [];
       this.transactionOffset = result?.next_offset || '';
@@ -124,8 +125,8 @@ export class StarsRevenueController {
     this.update({error: undefined, loadingAffiliates: true});
     try {
       const [connectedResult, suggestedResult] = await Promise.all([
-        this.managers.appPaymentsManager.getConnectedStarRefBots({peerId: this.peerId}),
-        this.managers.appPaymentsManager.getSuggestedStarRefBots({peerId: this.peerId})
+        backend.payments.getConnectedStarRefBots({peerId: this.peerId}),
+        backend.payments.getSuggestedStarRefBots({peerId: this.peerId})
       ]);
       if(version !== this.affiliatesVersion) return;
       const connected = await Promise.all((connectedResult?.connected_bots || []).map(async(item) => ({
@@ -154,26 +155,26 @@ export class StarsRevenueController {
   }
 
   async openAds() {
-    const url = await this.managers.appPaymentsManager.getStarsRevenueAdsAccountUrl(this.peerId);
+    const url = await backend.payments.getStarsRevenueAdsAccountUrl(this.peerId);
     this.options.openUrl?.(url);
     if(!this.options.openUrl && url)
       safeWindowOpen(url);
   }
 
   async withdraw(options) {
-    const url = await this.managers.appPaymentsManager.getStarsRevenueWithdrawalUrl({peerId: this.peerId, ...options});
+    const url = await backend.payments.getStarsRevenueWithdrawalUrl({peerId: this.peerId, ...options});
     this.options.openUrl?.(url);
     if(!this.options.openUrl && url)
       safeWindowOpen(url);
   }
 
   async connect(item) {
-    await this.managers.appPaymentsManager.connectStarRefBot(this.peerId, item.bot_id);
+    await backend.payments.connectStarRefBot(this.peerId, item.bot_id);
     await this.loadAffiliates();
   }
 
   async revoke(item) {
-    await this.managers.appPaymentsManager.editConnectedStarRefBot({peerId: this.peerId, link: item.url, revoked: true});
+    await backend.payments.editConnectedStarRefBot({peerId: this.peerId, link: item.url, revoked: true});
     await this.loadAffiliates();
   }
 

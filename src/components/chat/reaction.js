@@ -60,6 +60,7 @@ import {
   peekStashedFlightSource,
   stashFlightSource
 } from '@components/chat/reaction/flightSource';
+import backend from '@backend';
 
 export {
   ReactionLayoutType,
@@ -87,7 +88,7 @@ export default class ReactionElement extends HTMLElement {
   constructor() {
     super();
     this.classList.add(CLASS_NAME);
-    this.managers = rootScope.managers;
+    
   }
 
   get reactionCount() {
@@ -420,7 +421,7 @@ export default class ReactionElement extends HTMLElement {
     if(options.cache.hasAroundAnimation || !liteMode.isAvailable('effects_reactions')) {
       return;
     }
-    options.managers ??= rootScope.managers;
+    
     const reaction = options.reaction;
     if(reaction._ === 'reactionEmpty') {
       return;
@@ -753,7 +754,7 @@ export default class ReactionElement extends HTMLElement {
         assetName: `StarReactionEffect${getUnsafeRandomInt(1, 3)}`
       });
     } else {
-      promise = callbackify(options.managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id), (doc) => {
+      promise = callbackify(backend.stickers.getCustomEmojiDocument(reaction.document_id), (doc) => {
         return onEmoticon(doc);
       });
     }

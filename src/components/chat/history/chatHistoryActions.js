@@ -5,6 +5,7 @@ import {invalidateUgramHistorySummaryCache} from '@components/chat/ugramHistory'
 import filterAsync from '@helpers/array/filterAsync';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const EMPTY_STATS = Object.freeze({
   savedMessages: 0,
@@ -79,8 +80,8 @@ export async function loadChatHistoryDownloader(injectedDownloader) {
   }
 }
 
-export async function getPeerHistoryStatsSafe(managers = rootScope.managers, peerId) {
-  const appUgramManager = managers?.appUgramManager;
+export async function getPeerHistoryStatsSafe(managers, peerId) {
+  const appUgramManager = backend.history;
   if(!appUgramManager || peerId === undefined || peerId === null) {
     return {...EMPTY_STATS};
   }
@@ -209,7 +210,7 @@ export function purgeDeletedBubblesFromOpenChats(peerId, chat) {
 
 export async function toggleDownloadFullHistory({
   peerId,
-  managers = rootScope.managers,
+  managers,
   downloader,
   notify = toastNew
 } = {}) {
@@ -268,10 +269,10 @@ export async function toggleDownloadFullHistory({
 export async function toggleKeepFullHistory({
   peerId,
   enabled,
-  managers = rootScope.managers,
+  managers,
   notify = toastNew
 } = {}) {
-  const appUgramManager = managers?.appUgramManager;
+  const appUgramManager = backend.history;
   let nextValue = enabled;
   if(typeof nextValue !== 'boolean') {
     const current = typeof appUgramManager?.isKeepFullChatHistory === 'function' ?
@@ -296,7 +297,7 @@ export async function toggleKeepFullHistory({
 export async function openExportChatHistory({
   peerId,
   threadId,
-  managers = rootScope.managers,
+  managers,
   openExport
 } = {}) {
   const payload = {
@@ -316,7 +317,7 @@ export async function removeDeletedMessagesWithConfirmation({
   peerId,
   count,
   chat,
-  managers = rootScope.managers,
+  managers,
   confirm = confirmationPopup,
   notify = toastNew
 } = {}) {
@@ -339,7 +340,7 @@ export async function removeDeletedMessagesWithConfirmation({
     return {confirmed: false, removed: 0};
   }
 
-  const removedRaw = await managers?.appUgramManager?.clearMessageDeletions?.(peerId);
+  const removedRaw = await backend.history.clearMessageDeletions?.(peerId);
   const removed = typeof removedRaw === 'number' ? toNonNegativeCount(removedRaw) : resolvedCount;
   purgeDeletedBubblesFromOpenChats(peerId, chat);
   notify({
@@ -351,7 +352,7 @@ export async function removeDeletedMessagesWithConfirmation({
 
 export async function clearEditHistoryWithConfirmation({
   peerId,
-  managers = rootScope.managers,
+  managers,
   confirm = confirmationPopup,
   notify = toastNew
 } = {}) {
@@ -369,7 +370,7 @@ export async function clearEditHistoryWithConfirmation({
     return {confirmed: false, cleared: 0};
   }
 
-  const clearedRaw = await managers?.appUgramManager?.clearMessageEdits?.(peerId);
+  const clearedRaw = await backend.history.clearMessageEdits?.(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : 0;
   invalidateUgramHistorySummaryCache(peerId);
   rootScope.dispatchEvent?.('ugram_history_updated', {peerId});
@@ -380,7 +381,7 @@ export async function clearEditHistoryWithConfirmation({
 export async function clearOfflineCopyWithConfirmation({
   peerId,
   count,
-  managers = rootScope.managers,
+  managers,
   confirm = confirmationPopup,
   notify = toastNew
 } = {}) {
@@ -403,7 +404,7 @@ export async function clearOfflineCopyWithConfirmation({
     return {confirmed: false, cleared: 0};
   }
 
-  const clearedRaw = await managers?.appUgramManager?.clearPeerCachedMessages?.(peerId);
+  const clearedRaw = await backend.history.clearPeerCachedMessages?.(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : resolvedCount;
   rootScope.dispatchEvent?.('ugram_history_updated', {peerId});
   notify({langPackKey: 'ChatHistory.ClearOfflineCopyDone'});
@@ -413,7 +414,7 @@ export async function clearOfflineCopyWithConfirmation({
 export async function clearAllSavedHistoryWithConfirmation({
   peerId,
   chat,
-  managers = rootScope.managers,
+  managers,
   confirm = confirmationPopup,
   notify = toastNew
 } = {}) {
@@ -431,7 +432,7 @@ export async function clearAllSavedHistoryWithConfirmation({
     return {confirmed: false, result: undefined};
   }
 
-  const result = await managers?.appUgramManager?.clearAllPeerSavedHistory?.(peerId);
+  const result = await backend.history.clearAllPeerSavedHistory?.(peerId);
   purgeDeletedBubblesFromOpenChats(peerId, chat);
   notify({langPackKey: 'ChatHistory.ClearAllSavedDone'});
   return {confirmed: true, result};
@@ -446,7 +447,7 @@ export async function buildChatHistorySubmenuButtons({
   peerId,
   threadId,
   chat,
-  managers = rootScope.managers,
+  managers,
   downloader,
   confirm = confirmationPopup,
   notify = toastNew,

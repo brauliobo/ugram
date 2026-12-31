@@ -73,6 +73,7 @@ import {
 } from '@components/appSearchSuper/mediaFilter';
 import {attachFilesFilterBar, resetFilesTypeFilter} from '@components/appSearchSuper/fileTypeFilter';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
+import backend from '@backend';
 
 export default class AppSearchSuper {
   constructor(options) {
@@ -343,7 +344,7 @@ export default class AppSearchSuper {
         return;
       }
       const peerId = target.dataset.peerId.toPeerId();
-      const message = await this.managers.appMessagesManager.getMessageByPeer(peerId, mid);
+      const message = await backend.messages.getMessageByPeer(peerId, mid);
       if(!target.isConnected) {
         return;
       }
@@ -683,7 +684,7 @@ export default class AppSearchSuper {
         ),
         type === 'saved' ? {inputFilter: undefined, peerId: rootScope.myId, threadId: this.searchContext.peerId} : {}
       );
-      const value = await this.managers.appMessagesManager.getHistory(reqOptions);
+      const value = await backend.messages.getHistory(reqOptions);
       let messages = value.messages;
       if(!messages && value.history) {
         messages = value.history.map((mid) => apiManagerProxy.getMessageByPeer(reqOptions.peerId, mid));
@@ -753,7 +754,7 @@ export default class AppSearchSuper {
 
   getSearchCounters(filters, canCache = true) {
     const {peerId, threadId} = this.searchContext;
-    return this.managers.appMessagesManager.getSearchCounters(peerId, filters, canCache, threadId);
+    return backend.messages.getSearchCounters(peerId, filters, canCache, threadId);
   }
 
   loadFirstTime() {

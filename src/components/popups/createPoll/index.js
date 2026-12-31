@@ -10,7 +10,7 @@ export function openCreatePollPopup(props) {
   const pollController = new CreatePollController({
     ...props,
     isPremium: rootScope.premium,
-    managers: props.managers || rootScope.managers
+    managers: props.managers
   });
   const popup = createVuePopup({
     animateApp: props.animateApp,

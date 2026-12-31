@@ -19,6 +19,7 @@ import {
   wrapTopicIcon
 } from '@components/wrappers/messageActionText/helpers';
 import {resolveModernMessageAction} from '@components/wrappers/messageActionText/resolveModernActions';
+import backend from '@backend';
 
 export {wrapTopicIcon, wrapMessageGiveawayResults};
 
@@ -40,7 +41,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
   let langPackKey;
   let icon;
   let args;
-  const managers = rootScope.managers;
+  const managers = undefined;
 
   switch(action._) {
     case 'messageActionPhoneCall': {
@@ -103,7 +104,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       const daysToStart = (date.getTime() - today.getTime()) / 86400e3;
       const tomorrowDate = new Date(today);
       tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-      const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
+      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
       langPackKey = isBroadcast ? 'ChatList.Service.VoiceChatScheduled.Channel' : 'ChatList.Service.VoiceChatScheduled';
       args = [];
       const myId = rootScope.myId;
@@ -152,12 +153,12 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       args.push('' + action.score);
       let gameTitle;
       if(message.reply_to_mid) {
-        const gameMessage = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+        const gameMessage = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
         const media = gameMessage?.media;
         if(media?._ === 'messageMediaGame' && media.game?._ === 'game') {
           gameTitle = media.game.title;
         } else if(!gameMessage) {
-          managers.appMessagesManager.fetchMessageReplyTo(message);
+          backend.messages.fetchMessageReplyTo(message);
         }
       }
       if(gameTitle) {
@@ -179,12 +180,12 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case 'messageActionPinMessage': {
       const peerId = message.peerId;
-      const pinnedMessage = await managers.appMessagesManager.getMessageByPeer(peerId, message.reply_to_mid);
+      const pinnedMessage = await backend.messages.getMessageByPeer(peerId, message.reply_to_mid);
       args = [getNameDivHTML(message.fromId, plain)];
       if(!pinnedMessage) {
         langPackKey = 'ActionPinnedNoText';
         if(message.reply_to_mid) {
-          managers.appMessagesManager.fetchMessageReplyTo(message);
+          backend.messages.fetchMessageReplyTo(message);
         }
       } else {
         args.push(wrapLinkToMessage(Object.assign(Object.assign({}, options), {message: pinnedMessage})));
@@ -192,7 +193,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       break;
     }
     case 'messageActionChatJoinedByRequest': {
-      const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
+      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
       if(message.pFlags.out) {
         langPackKey = isBroadcast ? 'RequestToJoinChannelApproved' : 'RequestToJoinGroupApproved';
       } else {
@@ -280,12 +281,12 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       args = [price, getNameDivHTML(message.peerId, plain)];
       if(message.reply_to_mid) {
         const replyTo = message.reply_to;
-        const invoiceMessage = await managers.appMessagesManager.getMessageByPeer(
+        const invoiceMessage = await backend.messages.getMessageByPeer(
           replyTo?.reply_to_peer_id ? getPeerId(replyTo.reply_to_peer_id) : message.peerId,
           message.reply_to_mid
         );
         if(!invoiceMessage) {
-          managers.appMessagesManager.fetchMessageReplyTo(message);
+          backend.messages.fetchMessageReplyTo(message);
         } else {
           langPackKey = isRecurringUsed ?
             'Chat.Service.PaymentSentRecurringUsed' :
@@ -308,7 +309,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
     }
     case 'messageActionSetMessagesTTL': {
       args = [];
-      const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
+      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
       if(action.period) {
         if(isBroadcast) {
           langPackKey = 'ActionTTLChannelChanged';

@@ -10,6 +10,7 @@ import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const props = defineProps({
   instance: {type: Object, required: true},
@@ -109,14 +110,14 @@ function onDeleted(event) {
 }
 
 async function load() {
-  const manager = props.managers.appGroupCallsManager;
+  const manager = backend.calls;
   if(!manager?.getCachedGroupCallMessages) return;
   messages.value = await manager.getCachedGroupCallMessages(props.instance.id);
   messages.value.forEach(loadMessagePeerTitle);
 }
 
 async function loadPermissions() {
-  const manager = props.managers.appChatsManager;
+  const manager = backend.chats;
   if(!manager?.hasRights || props.instance.chatId === undefined) return;
   try {
     canManage.value = !!await manager.hasRights(props.instance.chatId, 'manage_call');
@@ -129,7 +130,7 @@ async function loadPermissions() {
 async function loadStars() {
   if(isEncrypted.value) return;
   try {
-    stars.value = await props.managers.appGroupCallsManager.getGroupCallStars(props.instance.id);
+    stars.value = await backend.calls.getGroupCallStars(props.instance.id);
     donorEntries().forEach((donor) => {
       if(donor.peerId) void loadPeerTitle(donor.peerId);
     });
@@ -162,7 +163,7 @@ async function send() {
     const amount = canSendStars.value ? Math.max(0, Number(starsAmount.value) || 0) : 0;
     const textWithEntities = {_: 'textWithEntities', text: message, entities};
     if(isEncrypted.value) await props.instance.sendGroupCallMessage(textWithEntities);
-    else await props.managers.appGroupCallsManager.sendGroupCallMessage(props.instance.id, {
+    else await backend.calls.sendGroupCallMessage(props.instance.id, {
       allowPaidStars: amount || undefined,
       message: textWithEntities
     });
@@ -179,11 +180,11 @@ async function send() {
 
 async function deleteMessage(message) {
   const fromId = message.from_id && getPeerId(message.from_id);
-  const selfId = props.managers.appPeersManager?.peerId;
+  const selfId = backend.peers?.peerId;
   if(!canManage.value && String(fromId) !== String(selfId)) return;
   error.value = '';
   try {
-    await props.managers.appGroupCallsManager.deleteGroupCallMessages(props.instance.id, [message.id]);
+    await backend.calls.deleteGroupCallMessages(props.instance.id, [message.id]);
   }
   catch(err) {
     error.value = err?.message || 'Unable to delete message';
@@ -200,7 +201,7 @@ async function deleteParticipantMessages(message) {
       descriptionLangKey: 'VoiceChat.Chat.DeleteAllConfirm',
       button: {langKey: 'Delete', isDanger: true}
     });
-    await props.managers.appGroupCallsManager.deleteGroupCallParticipantMessages(props.instance.id, getPeerId(message.from_id));
+    await backend.calls.deleteGroupCallParticipantMessages(props.instance.id, getPeerId(message.from_id));
   }
   catch(err) {
     if(!err) return;

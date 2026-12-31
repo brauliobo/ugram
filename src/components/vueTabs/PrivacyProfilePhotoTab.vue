@@ -5,9 +5,10 @@ import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PrivacyTab from '@components/vueTabs/PrivacyTab.vue';
 import {toastNew} from '@components/toast';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createPrivacyProfilePhotoController} from '@components/vueTabs/privacyProfilePhotoController';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const props = defineProps({
   confirmation: {type: Function, required: false},
@@ -23,8 +24,8 @@ const props = defineProps({
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const profileManager = props.managers?.appProfileManager || managerAccess.get('appProfileManager');
+
+const profileManager = backend.profile || backend.profile;
 const languageVersion = ref(0);
 const avatarHost = ref();
 const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
@@ -142,7 +143,7 @@ async function setFallback() {
     if(lifecycle.disposed)
       return;
     pickAvatarAndUpload({
-      managers: rootScope.managers,
+      managers: undefined,
       mode: 'fallback',
       ...uploadOptions
     });

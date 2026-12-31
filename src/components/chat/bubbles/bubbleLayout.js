@@ -5,6 +5,7 @@ import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarku
 import {i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function applyStyle(element, style) {
   for(const [property, value] of Object.entries(style || {}))
@@ -17,7 +18,7 @@ function createVia(via, isActive) {
   element.className = 'is-via';
   title.className = 'peer-title';
   element.append(i18n('ViaBot'), ' ', title);
-  rootScope.managers.appPeersManager.getPeerUsername(via.toPeerId()).then((username) => {
+  backend.peers.getPeerUsername(via.toPeerId()).then((username) => {
     if(isActive())
       title.textContent = '@' + username;
   });

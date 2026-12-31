@@ -15,6 +15,7 @@ import { CAN_HIDE_TOPIC } from '@appManagers/constants';
 import rootScope from '@lib/rootScope';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { getForumTopicDialogsOptions, normalizeForumTopicSearchQuery } from '@components/autonomousDialogList/forumTopicSearch';
+import backend from '@backend';
 export class AutonomousForumTopicList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
@@ -31,7 +32,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             if (!threadId || this.peerId !== peerId) {
                 return;
             }
-            const dialog = await this.managers.dialogsStorage.getForumTopic(peerId, threadId);
+            const dialog = await backend.dialogs.getForumTopic(peerId, threadId);
             if (!dialog)
                 return;
             if (typings.length) {
@@ -64,7 +65,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
             if (isDialog(dialog)) {
                 const all = this.sortedList.getAllDialogElementsMap();
                 const entries = [...all.entries()];
-                const promises = entries.map(([id]) => this.managers.dialogsStorage.getForumTopic(this.peerId, id));
+                const promises = entries.map(([id]) => backend.dialogs.getForumTopic(this.peerId, id));
                 const topics = await Promise.all(promises);
                 entries.forEach(([id, element], idx) => {
                     this.appDialogsManager.setUnreadMessagesN({ dialog: topics[idx], dialogElement: element }); // возможно это не нужно, но нужно менять is-muted
@@ -98,7 +99,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
         return +element.dataset.threadId;
     }
     getDialogFromElement(element) {
-        return this.managers.dialogsStorage.getForumTopic(+element.dataset.peerId, +element.dataset.threadId);
+        return backend.dialogs.getForumTopic(+element.dataset.peerId, +element.dataset.threadId);
     }
     getFilterId() {
         return this.peerId;
@@ -118,7 +119,7 @@ export class AutonomousForumTopicList extends AutonomousDialogListBase {
         const generation = ++this.queryGeneration;
         this.reset();
         const limit = this.guessLoadCount();
-        return this.managers.dialogsStorage.getDialogs(this.getDialogsOptions(undefined, limit))
+        return backend.dialogs.getDialogs(this.getDialogsOptions(undefined, limit))
             .then(async(result) => {
                 if(generation !== this.queryGeneration || !this.sortedList) {
                     return;

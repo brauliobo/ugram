@@ -5,9 +5,10 @@ import PeerAppearancePicker from '@components/profile/PeerAppearancePicker.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {canSaveEditChat, createEditChatController} from '@components/vueTabs/editChatModel';
 import {openEmojiStatusPicker} from '@components/sidebarLeft/emojiStatusPicker';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -17,14 +18,13 @@ const props = defineProps({
   onDelete: {type: Function, required: false}
 });
 
-const managerAccess = props.managers ? undefined : createManagerAccess(props.tab.managers);
 const managers = props.managers || {
-  appAccountManager: managerAccess.get('appAccountManager'),
-  appChatInvitesManager: managerAccess.get('appChatInvitesManager'),
-  appChatsManager: managerAccess.get('appChatsManager'),
-  appEmojiManager: managerAccess.get('appEmojiManager'),
-  appStickersManager: managerAccess.get('appStickersManager'),
-  appProfileManager: managerAccess.get('appProfileManager')
+  appAccountManager: backend.account,
+  appChatInvitesManager: backend.chats,
+  appChatsManager: backend.chats,
+  appEmojiManager: backend.stickers,
+  appStickersManager: backend.stickers,
+  appProfileManager: backend.profile
 };
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();

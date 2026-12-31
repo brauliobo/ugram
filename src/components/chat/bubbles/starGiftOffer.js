@@ -11,6 +11,7 @@ import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import styles from '@components/chat/bubbles/starGiftOffer.module.scss';
+import backend from '@backend';
 
 function wrapExpiresIn(duration) {
   const formatted = formatDuration(duration, 2);
@@ -114,13 +115,13 @@ export function createStarGiftOfferReplyMarkup({gift, message, middleware}) {
       descriptionLangKey: 'StarGiftOffer.RejectOfferText',
       titleLangKey: 'StarGiftOffer.RejectOfferTitle'
     });
-    await rootScope.managers.appGiftsManager.resolveGiftOffer(message.id, 'reject');
+    await backend.payments.resolveGiftOffer(message.id, 'reject');
   };
   const onAccept = () => transferStarGiftConfirmationPopup({
     fromOffer: message.action,
     gift,
     handleSubmit: async() => {
-      await rootScope.managers.appGiftsManager.resolveGiftOffer(message.id, 'accept');
+      await backend.payments.resolveGiftOffer(message.id, 'accept');
     },
     recipient: message.peerId
   });

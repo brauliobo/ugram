@@ -57,6 +57,7 @@ import {
   repositionEmojiGroupSet,
   scrollToEmojiGroupSet
 } from '@components/emoticonsDropdown/tabs/emoji/groupSet';
+import backend from '@backend';
 
 export {appendEmoji, getEmojiFromElement, EMOJI_ELEMENT_SIZE};
 
@@ -75,7 +76,7 @@ export default class EmojiTab extends EmoticonsTabC {
           return options.searchFetcher(value);
         }
         return {
-          emojis: await instance.managers.appEmojiManager.prepareAndSearchEmojis({
+          emojis: await backend.stickers.prepareAndSearchEmojis({
             q: value,
             limit: Infinity,
             minChars: 1,
@@ -90,7 +91,7 @@ export default class EmojiTab extends EmoticonsTabC {
         if(options.groupFetcher) {
           return options.groupFetcher(group);
         }
-        const emojiList = await instance.managers.appEmojiManager.searchCustomEmoji(group.emoticons.join(''));
+        const emojiList = await backend.stickers.searchCustomEmoji(group.emoticons.join(''));
         const emojis = [
           ...emojiList.document_id.map((docId) => ({docId, emoji: ''})),
           ...group.emoticons.map((emoji) => ({emoji}))
@@ -168,7 +169,7 @@ export default class EmojiTab extends EmoticonsTabC {
         renderEmoji: (itemEmoji) => appendEmoji({emoji: itemEmoji}),
         onSelect: (tone) => {
           this.applyEmojiVariant(baseEmoji, tone);
-          this.managers.appEmojiManager.saveEmojiVariant(baseEmoji, tone);
+          backend.stickers.saveEmojiVariant(baseEmoji, tone);
         }
       });
       this.emoticonsDropdown?.setIgnoreMouseOut('tooltip', true);
@@ -381,15 +382,15 @@ export default class EmojiTab extends EmoticonsTabC {
     const mainSetsResult = this.mainSets?.();
     const promise = Promise.all([
       !this.preloaderDelay ? undefined : pause(this.preloaderDelay),
-      !this.noRegularEmoji && this.managers.appEmojiManager.getRecentEmojis('native'),
-      !this.isStandalone && this.managers.appEmojiManager.getRecentEmojis('custom'),
+      !this.noRegularEmoji && backend.stickers.getRecentEmojis('native'),
+      !this.isStandalone && backend.stickers.getRecentEmojis('custom'),
       !this.noPacks && Promise.resolve(apiManagerProxy.isPremiumFeaturesHidden()).then((isPremiumPurchaseHidden) => {
-        return isPremiumPurchaseHidden ? undefined : this.managers.appEmojiManager.getCustomEmojis();
+        return isPremiumPurchaseHidden ? undefined : backend.stickers.getCustomEmojis();
       }),
       mainSetsResult && Promise.all(Array.isArray(mainSetsResult) ? mainSetsResult : [mainSetsResult]),
       this.additionalSets?.(),
       this.additionalLocalStickerSet?.(),
-      !this.noRegularEmoji && this.managers.appEmojiManager.getEmojiVariants()
+      !this.noRegularEmoji && backend.stickers.getEmojiVariants()
     ]).then(([_, recent, recentCustom, sets, mainSets, additionalSets, additionalLocalStickerSet, emojiVariants]) => {
       this.emojiVariants = emojiVariants || {};
       this.applySavedEmojiVariants();
@@ -689,7 +690,7 @@ export default class EmojiTab extends EmoticonsTabC {
     this.createEmojiRendererForCategory(category);
     category.setCategoryItemsHeight(set.count);
     container.classList.remove('hide');
-    const promise = this.managers.appStickersManager.getStickerSet(getStickerSetInputById(set));
+    const promise = backend.stickers.getStickerSet(getStickerSetInputById(set));
     promise.then(({documents}) => {
       if(isGroupSet) {
         documents.forEach((doc) => this.freeCustomEmoji.add(doc.id));

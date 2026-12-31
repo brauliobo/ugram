@@ -25,6 +25,7 @@ import ChatBackgroundStore from '@lib/chatBackgroundStore';
 import throttle from '@helpers/schedulers/throttle';
 import ColorPicker from '@components/colorPicker';
 import { createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur, subscribeToChatBackgroundSettings } from '@components/vueTabs/chatBackgroundStateModel';
+import backend from '@backend';
 export { BACKGROUND_COLORS, createColorWallPaper, getWallPaperColorHex, isColorWallPaper, needBlur } from '@components/vueTabs/chatBackgroundStateModel';
 export const getWallPaperKey = (wallPaper) => '' + wallPaper.id;
 // The thumbnail renderer is intentionally kept behind this static surface. It is shared by both
@@ -53,7 +54,7 @@ export class AppBackgroundTab {
                 return deferred;
             if (hasFile && wallPaper.document) {
                 try {
-                    const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(wallPaper.document);
+                    const cacheContext = await backend.files.getCacheContext(wallPaper.document);
                     const url = cacheContext.url || await (download = appDownloadManager.downloadMediaURL({
                         media: wallPaper.document,
                         queueId: 0
@@ -161,7 +162,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
             onReady();
             return;
         }
-        const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
+        const cacheContext = await backend.files.getCacheContext(doc);
         if (needBlur(wallPaper)) {
             setTimeout(async() => {
                 try {
@@ -169,7 +170,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
                         deferred.resolve();
                         return;
                     }
-                    const currentCacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
+                    const currentCacheContext = await backend.files.getCacheContext(doc);
                     const sourceUrl = currentCacheContext.url || (await downloadWallPaper());
                     if (!middleware()) {
                         deferred.resolve();
@@ -302,7 +303,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         const preloader = new ProgressivePreloader({ cancelable: true, tryAgainOnFail: false });
         const load = async() => {
             const promise = setBackgroundDocument(wallPaper);
-            const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(doc);
+            const cacheContext = await backend.files.getCacheContext(doc);
             if (!cacheContext.url || needBlur(wallPaper))
                 preloader.attach(target, true, promise);
         };
@@ -337,16 +338,16 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 URL.revokeObjectURL(url);
             }
         }
-        const wallPaper = await rootScope.managers.appDocsManager.prepareWallPaperUpload(uploadFile);
+        const wallPaper = await backend.files.prepareWallPaperUpload(uploadFile);
         const uploadDoc = wallPaper.document;
         if (uploadDoc) {
-            const cacheContext = await rootScope.managers.thumbsStorage.getCacheContext(uploadDoc);
+            const cacheContext = await backend.files.getCacheContext(uploadDoc);
             ChatBackgroundStore.setBackgroundUrlToCache({
                 slug: wallPaper.slug,
                 url: cacheContext.url
             });
         }
-        const uploadPromise = rootScope.managers.appDocsManager.uploadWallPaper(wallPaper.id);
+        const uploadPromise = backend.files.uploadWallPaper(wallPaper.id);
         const uploadDeferred = appDownloadManager.getNewDeferredForUpload(uploadFile.name, uploadPromise);
         const deferred = deferredPromise();
         deferred.addNotifyListener = uploadDeferred.addNotifyListener.bind(uploadDeferred);
@@ -404,7 +405,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         emitState();
         if (ChatBackgroundStore.cachedWallPapers)
             buildGrid(ChatBackgroundStore.cachedWallPapers);
-        void rootScope.managers.appThemesManager.getWallPapers().then((wallPapers) => {
+        void backend.settings.getWallPapers().then((wallPapers) => {
             if (disposed)
                 return;
             ChatBackgroundStore.cachedWallPapers = wallPapers;

@@ -11,6 +11,7 @@ import {wrapCustomEmojiAwaited} from '@components/wrappers/customEmoji';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapMessageForReply from '@components/wrappers/messageForReply';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 
 export const MAX_ANSWER_TEXT_LENGTH = 20;
 
@@ -110,7 +111,7 @@ export async function wrapTopicIcon(options) {
     );
   }
   return options.plain ?
-    rootScope.managers.appEmojiManager.getCustomEmojiDocument(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
+    backend.stickers.getCustomEmojiDocument(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
     wrapCustomEmojiAwaited(Object.assign(Object.assign({}, options), {docIds: [iconEmojiId]})).then((fragment) => {
       fragment.lastElementChild.classList.add('topic-icon');
       return fragment;

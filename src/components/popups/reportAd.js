@@ -6,6 +6,7 @@ import {toastNew} from '@components/toast';
 import preloadAnimatedEmojiSticker from '@helpers/preloadAnimatedEmojiSticker';
 import {appImManager} from '@lib/appImManagerInstance';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const STICKER_EMOJI = '👮‍♀️';
 
@@ -81,7 +82,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
 export function showAdReport(sponsoredMessage, onAdHide) {
   showReportAdPopup(
     'ad',
-    (option) => rootScope.managers.appMessagesManager.reportSponsoredMessage(sponsoredMessage.random_id, option),
+    (option) => backend.messages.reportSponsoredMessage(sponsoredMessage.random_id, option),
     onAdHide
   );
 }
@@ -89,7 +90,7 @@ export function showAdReport(sponsoredMessage, onAdHide) {
 export function showMessageReport(peerId, mids, onFinish) {
   showReportAdPopup(
     'message',
-    (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, option, text),
+    (option, text) => backend.messages.reportMessages(peerId, mids, option, text),
     onFinish
   );
 }
@@ -98,7 +99,7 @@ export function showPeerReport(peerId) {
   let selecting = false;
   showReportAdPopup(
     'peer',
-    (option, text) => rootScope.managers.appMessagesManager.reportMessages(peerId, [], option, text),
+    (option, text) => backend.messages.reportMessages(peerId, [], option, text),
     undefined,
     (err, option, text) => {
       if(err?.type !== 'MESSAGE_ID_REQUIRED') {
@@ -121,7 +122,7 @@ export function showPeerReport(peerId) {
 export function showSelectedMessagesReport(peerId, mids, option, text, onFinish) {
   showReportAdPopup(
     'peer',
-    (opt, txt) => rootScope.managers.appMessagesManager.reportMessages(peerId, mids, opt, txt),
+    (opt, txt) => backend.messages.reportMessages(peerId, mids, opt, txt),
     onFinish,
     undefined,
     {option, text}
@@ -140,7 +141,7 @@ async function selectMessagesToReport(peerId, option, text) {
 export function showStoryReport(peerId, ids, onFinish) {
   showReportAdPopup(
     'story',
-    (option, text) => rootScope.managers.appStoriesManager.report(peerId, ids, option, text),
+    (option, text) => backend.stories.reportStory(peerId, ids, option, text),
     onFinish
   );
 }

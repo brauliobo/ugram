@@ -29,6 +29,7 @@ import {
   updateForwardSelection
 } from '@components/popups/forwardShareSelection';
 import '@components/popups/forward.scss';
+import backend from '@backend';
 
 async function wrapTopicRow({peerId, threadId, middleware}) {
   const size = makeMediaSize(32, 32);
@@ -75,7 +76,7 @@ export default function showPickUserPopup(options) {
   tabsContainer.classList.add('tabs-container');
   const selectorMiddlewareHelper = getMiddleware();
   const middleware = selectorMiddlewareHelper.get();
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const night = overlayCounter.isDarkOverlayActive;
   let selector;
   let forumSelector;
@@ -238,12 +239,12 @@ export default function showPickUserPopup(options) {
         }
         const limit = 20;
         const result = nextIsMonoforum ?
-          await managers.monoforumDialogsStorage.getDialogs({
+          await backend.dialogs.getMonoforumDialogs({
             parentPeerId: peerId,
             limit,
             offsetIndex
           }) :
-          await managers.dialogsStorage.getDialogs({
+          await backend.dialogs.getDialogs({
             query: q,
             filterId: peerId,
             limit,
@@ -330,7 +331,7 @@ export default function showPickUserPopup(options) {
       controller: {
         async select(filterId) {
           const available = REAL_FOLDERS.has(filterId) ||
-            ((await rootScope.managers.filtersStorage.isFilterIdAvailable(filterId)) ?? true);
+            ((await backend.dialogs.isFilterIdAvailable(filterId)) ?? true);
           if(!available) {
             showLimitPopup('folders');
             return false;
@@ -363,8 +364,8 @@ export default function showPickUserPopup(options) {
       const isForum = apiManagerProxy.isForum(peerId);
       const isBotforum = apiManagerProxy.isBotforum(peerId);
       const nextIsMonoforum = peerId.isAnyChat() && !isForum && !isBotforum &&
-        await managers.appPeersManager.canManageDirectMessages(peerId) &&
-        await managers.appPeersManager.isMonoforum(peerId);
+        await backend.peers.canManageDirectMessages(peerId) &&
+        await backend.peers.isMonoforum(peerId);
       if(!adding && (isForum || isBotforum || nextIsMonoforum)) {
         const nextSelection = selected.filter((item) => item.peerId !== peerId);
         selected.splice(0, selected.length, ...nextSelection);

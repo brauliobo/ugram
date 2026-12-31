@@ -5,15 +5,16 @@ import { openUserPermissionsTab } from '@components/solidJsTabs/tabs';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import { isParticipantAdmin } from '@appManagers/utils/chats/isParticipantAdmin';
 import { createSelectorForParticipants } from './participantsSelector';
+import backend from '@backend';
 export default async function createChatAdministratorsSource(options) {
         var _a;
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
         const [chat, isBroadcast, chatFull, appConfig] = await Promise.all([
-            tab.managers.appChatsManager.getChat(chatId),
-            tab.managers.appChatsManager.isBroadcast(chatId),
-            tab.managers.appProfileManager.getChatFull(chatId),
-            tab.managers.apiManager.getAppConfig()
+            backend.chats.getChat(chatId),
+            backend.chats.isBroadcast(chatId),
+            backend.profile.getChatFull(chatId),
+            backend.session.getAppConfig()
         ]);
         const canSeeAntiSpam = !isBroadcast &&
             chat.participants_count >= appConfig.telegram_antispam_group_size_min;
@@ -23,7 +24,7 @@ export default async function createChatAdministratorsSource(options) {
                 checked: !!((_a = chatFull === null || chatFull === void 0 ? void 0 : chatFull.pFlags) === null || _a === void 0 ? void 0 : _a.antispam),
                 disabled: !hasRights(chat, 'delete_messages'),
                 toggle: (checked) => handleChannelsTooMuch(() => {
-                    return tab.managers.appChatsManager.toggleAntiSpam(chatId, checked);
+                    return backend.chats.toggleAntiSpam(chatId, checked);
                 })
             } : undefined,
             createSelector: (selectorOptions) => {

@@ -1,5 +1,6 @@
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {getProfilePeerName} from '@components/profile/profilePresentation';
+import backend from '@backend';
 
 export const QUICK_SWITCHER_KINDS = Object.freeze({
   SAVED: 'saved',
@@ -282,14 +283,14 @@ export function createQuickSwitcherController({
     if(foldersSource?.getSnapshot) {
       folderItems = buildFolderItems(foldersSource.getSnapshot().folderItems || []);
     }
-    if(!managers?.dialogsStorage?.getDialogs) {
+    if(!backend.dialogs.getDialogs) {
       emit();
       return;
     }
     loading = true;
     emit();
     try {
-      const result = await managers.dialogsStorage.getDialogs({
+      const result = await backend.dialogs.getDialogs({
         filterId: 0,
         limit: 80,
         forceLocal: true
@@ -304,12 +305,12 @@ export function createQuickSwitcherController({
         let username = '';
         try {
           let peer = getPeer?.(peerId);
-          if(!peer && managers.appPeersManager?.getPeer) {
-            peer = await managers.appPeersManager.getPeer(peerId);
+          if(!peer && backend.peers.getPeer) {
+            peer = await backend.peers.getPeer(peerId);
           }
           title = getProfilePeerName(peer);
-          if(managers.appPeersManager?.getPeerUsername) {
-            username = await managers.appPeersManager.getPeerUsername(peerId);
+          if(backend.peers.getPeerUsername) {
+            username = await backend.peers.getPeerUsername(peerId);
           } else if(peer?.username) {
             username = peer.username;
           }

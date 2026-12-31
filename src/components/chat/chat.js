@@ -43,6 +43,7 @@ import {CHAT_SEARCH_KEYS, createValueSignal} from '@components/chat/chat/shared'
 import {backgroundMethods} from '@components/chat/chat/backgrounds';
 import {initMethods} from '@components/chat/chat/init';
 import {actionMethods} from '@components/chat/chat/actions';
+import backend from '@backend';
 
 export {CHAT_SEARCH_KEYS};
 
@@ -80,8 +81,8 @@ export default class Chat extends EventListenerBase {
         return true;
       }
       const {chat, isMonoforum} = await namedPromises({
-        chat: this.managers.appChatsManager.getChat(this.peerId.toChatId()),
-        isMonoforum: this.managers.appChatsManager.isMonoforum(this.peerId.toChatId())
+        chat: backend.chats.getChat(this.peerId.toChatId()),
+        isMonoforum: backend.chats.isMonoforum(this.peerId.toChatId())
       });
       return !isMonoforum && hasRights(chat, 'change_info');
     };
@@ -232,7 +233,7 @@ export default class Chat extends EventListenerBase {
       }, {withScheduled: false, withPeerSettings: false});
     }, 80);
     if(isForum && threadId) {
-      void this.managers.dialogsStorage.getForumTopicOrReload(peerId, threadId);
+      void backend.dialogs.getForumTopicOrReload(peerId, threadId);
     }
     if(this.selection) {
       this.selection.isScheduled = type === ChatType.Scheduled;
@@ -275,7 +276,7 @@ export default class Chat extends EventListenerBase {
       this.starsAmount = snapshot.starsAmount;
     } else if(this.starsAmountPeerId !== peerId) {
       this.starsAmountPeerId = peerId;
-      void this.managers.appPeersManager.getStarsAmount(peerId).then((starsAmount) => {
+      void backend.peers.getStarsAmount(peerId).then((starsAmount) => {
         if(this.peerId !== peerId) {
           return;
         }
@@ -392,9 +393,9 @@ export default class Chat extends EventListenerBase {
     }
     this.historyStorage = getHistoryStorage(key);
     this.historyStorageNoThreadId = getHistoryStorage(keyNoThreadId);
-    this.managers.appMessagesManager.toggleHistoryKeySubscription(key, true);
+    backend.messages.toggleHistoryKeySubscription(key, true);
     this.disposeHistoryStorage = () => {
-      this.managers.appMessagesManager.toggleHistoryKeySubscription(key, false);
+      backend.messages.toggleHistoryKeySubscription(key, false);
     };
   }
 
@@ -504,7 +505,7 @@ export default class Chat extends EventListenerBase {
   }
 
   async getMidsByMid(peerId, mid) {
-    return this.managers.appMessagesManager.getMidsByMessage(this.getMessageByPeer(peerId, mid));
+    return backend.messages.getMidsByMessage(this.getMessageByPeer(peerId, mid));
   }
 
   getHistoryStorage(ignoreThreadId) {
@@ -517,7 +518,7 @@ export default class Chat extends EventListenerBase {
   }
 
   getDialogOrTopic() {
-    return this.managers.dialogsStorage.getAnyDialog(this.peerId, (this.isForum || this.type === ChatType.Saved) && this.threadId);
+    return backend.dialogs.getAnyDialog(this.peerId, (this.isForum || this.type === ChatType.Saved) && this.threadId);
   }
 
   getHistoryMaxId() {

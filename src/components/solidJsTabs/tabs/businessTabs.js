@@ -2,11 +2,12 @@ import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
 import {tabRegistry} from '@components/solidJsTabs/tabRegistry';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
 import {AppChatAutomationTab} from '@components/solidJsTabs/tabs/settingsLeafTabs';
+import backend from '@backend';
 
 function createBusinessManagers(tab) {
   return {
-    appBusinessManager: tab.managers.appBusinessManager,
-    appProfileManager: tab.managers.appProfileManager
+    appBusinessManager: backend.business,
+    appProfileManager: backend.profile
   };
 }
 

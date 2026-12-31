@@ -3,6 +3,7 @@ import PopupPayment from '@components/popups/payment';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftUpgradePopup from './StarGiftUpgradePopup.vue';
+import backend from '@backend';
 
 export default class PopupStarGiftUpgrade {
   constructor(options = {}) {
@@ -18,7 +19,7 @@ export default class PopupStarGiftUpgrade {
         onSubmit: () => this.upgrade(),
         onPriceDetails: () => this.openPriceDetails()
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -29,8 +30,8 @@ export default class PopupStarGiftUpgrade {
   async show() {
     try {
       const [preview, peer] = await Promise.all([
-        this.popup.managers.appGiftsManager.getUpgradePreview(this.options.gift.raw.id),
-        this.options.descriptionForPeerId ? this.popup.managers.appPeersManager.getPeer(this.options.descriptionForPeerId) : undefined
+        backend.payments.getUpgradePreview(this.options.gift.raw.id),
+        this.options.descriptionForPeerId ? backend.peers.getPeer(this.options.descriptionForPeerId) : undefined
       ]);
       this.preview = preview;
       this.freeUpgrade = !!this.options.gift.isUpgradedBySender;
@@ -63,14 +64,14 @@ export default class PopupStarGiftUpgrade {
       return;
     }
     if(this.freeUpgrade) {
-      await this.popup.managers.appGiftsManager.upgradeStarGift(gift.input, keepInfo);
+      await backend.payments.upgradeStarGift(gift.input, keepInfo);
       this.popup.hide();
       return;
     }
     const inputInvoice = this.options.descriptionForPeerId ? {
       _: 'inputInvoiceStarGiftPrepaidUpgrade',
       hash: gift.saved?.prepaid_upgrade_hash,
-      peer: await this.popup.managers.appPeersManager.getInputPeerById(this.options.descriptionForPeerId)
+      peer: await backend.peers.resolvePeerRef(this.options.descriptionForPeerId)
     } : {
       _: 'inputInvoiceStarGiftUpgrade',
       stargift: gift.input,

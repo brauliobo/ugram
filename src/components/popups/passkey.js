@@ -5,10 +5,11 @@ import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import {createVuePopup} from './vuePopupLifecycle';
+import backend from '@backend';
 
 function createDefaultController() {
   return createPasskeysController({
-    accountManager: rootScope.managers.appAccountManager
+    accountManager: backend.account
   });
 }
 
@@ -25,7 +26,7 @@ class PasskeyPopup {
         onCreation: options.onCreation,
         onError: options.onError
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

@@ -1,13 +1,14 @@
-import { createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess } from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import { pickLanguage } from '@components/chat/translationPicker';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import usePremium from '@stores/premium';
 import PopupPremium from '@components/popups/premium';
 import { toastNew } from '@components/toast';
+import backend from '@backend';
 export function createChatTranslationAdapter(chat, managers) {
     const settingsAdapter = createAppSettingsAdapter();
     const i18nAdapter = createI18nAdapter();
-    const translationManager = createManagerAccess(managers).get('appTranslationsManager');
+    const translationManager = backend.translations;
     return {
         getDefaultLanguage: () => i18nAdapter.getSnapshot().normalizedLanguageCode,
         createPeerTranslation(peerId, onChange) {

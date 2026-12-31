@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {appImManager} from '@lib/appImManagerInstance';
 import {scaffoldVueTab} from '@components/vueTabs/scaffoldVueTab';
+import backend from '@backend';
 
 export const EMOTICONS_SEARCH_ROUTE = {
   gifs:     'gifs',
@@ -62,8 +63,8 @@ export const AppGifsSearchTab = addFocusContract(scaffoldVueTab({
     return {
       ...getTabProps(this),
       managers: {
-        appInlineBotsManager: this.managers.appInlineBotsManager,
-        appUsersManager:      this.managers.appUsersManager
+        appInlineBotsManager: backend.bots,
+        appUsersManager:      backend.users
       }
     };
   }
@@ -75,7 +76,7 @@ export const AppStickersSearchTab = addFocusContract(scaffoldVueTab({
   getComponentProps: function() {
     return {
       ...getTabProps(this),
-      managers:    this.managers.appStickersManager,
+      managers:    backend.stickers,
       eventSource: rootScope
     };
   }

@@ -39,7 +39,7 @@ export class VuePopupLifecycle extends EventListenerBase {
     this.options = options;
     this.animateApp = options.animateApp !== false;
     this.useNavigation = options.navigation !== false;
-    this.managers = options.managers || rootScope.managers;
+    this.managers = options.managers;
     this.middlewareHelper = getMiddleware();
     this.listenerSetter = new ListenerSetter();
     this.subscribers = new Set();

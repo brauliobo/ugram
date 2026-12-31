@@ -1,11 +1,12 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {createManagerAccess} from '@/vue/adapters';
+
 import RecentCallsList from '@components/sidebarLeft/tabs/RecentCallsList.vue';
 import CreateCallEntry from '@components/sidebarLeft/tabs/CreateCallEntry.vue';
 import {createCallsController} from '@components/sidebarLeft/tabs/callsController';
 import {showContactPickerPopup} from '@components/popups/pickUser';
 import appImManager from '@lib/appImManager';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     controller: {type: Object, default: undefined},
@@ -19,7 +20,7 @@ const state = ref({
     error: undefined,
     isCreatingCall: false
 });
-const manager = createManagerAccess(props.tab.managers).get('appCallsManager');
+const manager = backend.calls;
 const controller = props.controller || createCallsController({
     getCallHistory: (offsetId) => manager.getCallHistory(offsetId),
     pickContact: showContactPickerPopup,

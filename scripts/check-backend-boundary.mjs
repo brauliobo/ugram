@@ -214,7 +214,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT)) {
       if(spec === '@layer' || /(?:^|\/)layer(?:\.d\.ts)?$/.test(spec)) {
         push('ui_layer_import', node, spec);
       }
-      if(spec === '@lib/getProxiedManagers' || /(?:^|\/)getProxiedManagers(?:\.js)?$/.test(spec)) {
+      if(spec === '@lib/getProxiedManagers' || /(?:^|\/)getProxiedManagers(?:\.js)?$/.test(spec) || spec === '@/vue/adapters/managers') {
         push('ui_manager_access', node, `import ${spec}`);
       }
     }
@@ -247,7 +247,11 @@ export function analyzeSource(source, file, parser = loadParser(ROOT)) {
     if(node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') {
       const prop = getMemberPropName(node);
       if(prop && MANAGER_NAMES.has(prop)) {
-        push('ui_manager_access', node, `.${prop}`);
+        // Ignore Vue component prop named `props.apiManager` (passes apiManagerProxy, tracked by import rule)
+        const isApiManagerProp = prop === 'apiManager' && node.object?.type === 'Identifier' && node.object.name === 'props';
+        if(!isApiManagerProp) {
+          push('ui_manager_access', node, `.${prop}`);
+        }
       } else if(prop === 'rootScope') {
         const objProp = getMemberPropName(node.object);
         const objId = node.object?.type === 'Identifier' ? node.object.name : null;

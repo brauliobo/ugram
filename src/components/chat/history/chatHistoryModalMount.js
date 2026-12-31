@@ -7,7 +7,7 @@ export function openChatHistoryModal({
   peerId,
   threadId,
   chat,
-  managers = rootScope.managers,
+  managers,
   downloader,
   deps
 } = {}) {

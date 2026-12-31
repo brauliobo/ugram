@@ -21,6 +21,7 @@ import namedPromises from '@helpers/namedPromises';
 import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
 import debounce from '@helpers/schedulers/debounce';
 import {ChatType} from '@components/chat/chatType';
+import backend from '@backend';
 
 function evictIfInactiveWarmChat(chat) {
   if(chat !== chat.appImManager.chat) {
@@ -98,9 +99,9 @@ export const initMethods = {
       const {peerId} = this;
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
         const {starsAmount, isAnonymousSending, canManageDirectMessages} = await namedPromises({
-          starsAmount: this.managers.appChatsManager.getStarsAmount(chatId),
-          isAnonymousSending: this.managers.appMessagesManager.isAnonymousSending(peerId),
-          canManageDirectMessages: this.managers.appPeersManager.canManageDirectMessages(peerId)
+          starsAmount: backend.chats.getStarsAmount(chatId),
+          isAnonymousSending: backend.messages.isAnonymousSending(peerId),
+          canManageDirectMessages: backend.peers.canManageDirectMessages(peerId)
         });
         if(peerId === this.peerId) {
           this.canManageDirectMessages = canManageDirectMessages;

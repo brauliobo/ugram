@@ -5,6 +5,7 @@ import generateQId from '@appManagers/utils/inlineBots/generateQId';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import WebAppPreparedMessagePopup from './WebAppPreparedMessagePopup.vue';
+import backend from '@backend';
 
 export default class PopupWebAppPreparedMessage {
   constructor(options = {}) {
@@ -19,7 +20,7 @@ export default class PopupWebAppPreparedMessage {
         onShare: () => this.share(),
         onCancel: () => this.cancel()
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -53,7 +54,7 @@ export default class PopupWebAppPreparedMessage {
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});
     const queryAndResultIds = generateQId(message.query_id, message.result.id);
-    const sent = await this.popup.managers.appInlineBotsManager.sendInlineResult(
+    const sent = await backend.bots.sendInlineResult(
       chosenPeerId,
       botId,
       queryAndResultIds,

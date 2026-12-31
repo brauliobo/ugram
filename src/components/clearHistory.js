@@ -5,6 +5,7 @@ import canClearHistory from '@appManagers/utils/chats/canClearHistory';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {toastNew} from '@components/toast';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 /**
  * The clear-history confirmation, shaped like tdesktop's `DeleteMessagesBox` in its
@@ -70,7 +71,7 @@ export default async function clearHistoryWithConfirmation(options) {
   }
 
   try {
-    await managers.appMessagesManager.flushHistory({
+    await backend.messages.flushHistory({
       peerId,
       justClear: true,
       revoke: isBroadcast || !!revoke

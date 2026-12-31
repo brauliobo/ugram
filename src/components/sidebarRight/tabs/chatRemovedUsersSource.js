@@ -3,12 +3,13 @@ import showPickUserPopup from '@components/popups/pickUser';
 import hasRights from '@appManagers/utils/chats/hasRights';
 import { createSelectorForParticipants } from './participantsSelector';
 import { isRemovedParticipant } from './removedUsersSource';
+import backend from '@backend';
 export default async function createChatRemovedUsersSource(options) {
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
         const [chat, isBroadcast] = await Promise.all([
-            tab.managers.appChatsManager.getChat(chatId),
-            tab.managers.appChatsManager.isBroadcast(chatId)
+            backend.chats.getChat(chatId),
+            backend.chats.isBroadcast(chatId)
         ]);
         let selector;
         return {
@@ -29,7 +30,7 @@ export default async function createChatRemovedUsersSource(options) {
                     peerId,
                     onSelect: (chosen) => {
                         const participant = popup.selector.participants.get(chosen[0].peerId);
-                        return tab.managers.appChatsManager.kickFromChat(chatId, participant);
+                        return backend.chats.kickFromChat(chatId, participant);
                     },
                     placeholder: 'SearchPlaceholder'
                 });

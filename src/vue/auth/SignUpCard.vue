@@ -6,16 +6,17 @@ import blurActiveElement from '@helpers/dom/blurActiveElement';
 import Icon from '@/vue/common/display/Icon.vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
+import backend from '@backend';
 
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['to-im']);
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const profileManager = managerAccess.get('appProfileManager');
-const appStateManager = managerAccess.get('appStateManager');
+
+const accountManager = backend.account;
+const profileManager = backend.profile;
+const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);

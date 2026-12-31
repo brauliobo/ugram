@@ -23,6 +23,7 @@ import {hydrateInlineMath, renderLatexInto} from '@components/instantViewMathNat
 import styles from '@components/instantView.module.scss';
 import {isRichMessagePart, richMessageToPage} from '@lib/richMessage';
 import {openInstantViewInAppBrowser} from '@components/browser';
+import backend from '@backend';
 
 const FRAGMENT_HREF_RE = /^(?:[a-z]+:\/\/)?(#[^#?]+)$/i;
 const EMBED_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals';
@@ -549,7 +550,7 @@ export function createRichMessageBubble(options) {
       more.disabled = true;
       more.replaceChildren(i18n('Loading'));
       try {
-        fullPagePromise ||= options.managers.appMessagesManager.getRichMessage(options.message.peerId, options.message.mid)
+        fullPagePromise ||= backend.messages.getRichMessage(options.message.peerId, options.message.mid)
           .then(richMessage => richMessage && richMessageToPage(richMessage));
         fullPage = await fullPagePromise;
         if(fullPage) openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: fullPage});

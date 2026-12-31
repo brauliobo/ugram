@@ -9,6 +9,7 @@ import {showCommunityMutePopup, unmuteCommunity} from '@components/communities/c
 import openCommunityPendingRequests from '@components/communities/openCommunityPendingRequests';
 import openCommunityLinkedChat from '@components/communities/openCommunityLinkedChat';
 import {AppAddChatToCommunityTab, AppEditCommunityTab} from '@components/solidJsTabs/tabs';
+import backend from '@backend';
 
 export class CommunityForumTab extends ForumTab {
   constructor() {
@@ -30,17 +31,17 @@ export class CommunityForumTab extends ForumTab {
     });
     this.openChat = (peerId) => appImManager.setPeer({peerId});
     this.openEdit = async() => {
-      if(!await this.managers.appCommunitiesManager.canEditCommunity(this.peerId.toChatId())) return;
+      if(!await backend.communities.canEditCommunity(this.peerId.toChatId())) return;
       appSidebarLeft.createTab(AppEditCommunityTab).open({communityId: this.peerId.toChatId()});
     };
     this.toggleAsOne = async() => {
       try {
-        await this.managers.appCommunitiesManager.toggleCollapsedInDialogs(this.peerId.toChatId(), true);
+        await backend.communities.toggleCollapsedInDialogs(this.peerId.toChatId(), true);
       } catch(error) {
         toast(error?.type || i18n('Error.AnError'));
       }
     };
-    this.isMuted = () => this.managers.appCommunitiesManager.isCommunityMuted(this.peerId.toChatId());
+    this.isMuted = () => backend.communities.isCommunityMuted(this.peerId.toChatId());
     this.openMute = () => showCommunityMutePopup(this.peerId.toChatId());
     this.unmute = () => unmuteCommunity(this.peerId.toChatId(), this.managers);
   }

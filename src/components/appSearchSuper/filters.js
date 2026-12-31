@@ -22,11 +22,12 @@ import setBlankToAnchor from '@richTextProcessor/setBlankToAnchor';
 import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
 import {classifyDocumentFileType, syncFilesFilterDOM} from '@components/appSearchSuper/fileTypeFilter';
+import backend from '@backend';
 
 export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab, stageContainer}) {
   const isSaved = mediaTab.type === 'saved';
   let peerId = isSaved ? message.fromId : message.peerId;
-  peerId = (await searchSuper.managers.appPeersManager.getPeerMigratedTo(peerId)) || peerId;
+  peerId = (await backend.peers.getPeerMigratedTo(peerId)) || peerId;
   const middleware = searchSuper.middleware.get();
   if(!middleware()) {
     return;

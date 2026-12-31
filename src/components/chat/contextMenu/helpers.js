@@ -26,6 +26,7 @@ import {shouldShufflePollOptions, shufflePollOptions} from '@components/chat/bub
 import {getPollVoteRestrictionPeerId} from '@appManagers/utils/polls/pollVoteRestriction';
 import {getPollVoteRestrictionText} from '@components/chat/bubbleParts/pollMessageContent/pollVoteRestriction';
 import {canCopyMediaToClipboard} from '@helpers/copyMediaToClipboard';
+import backend from '@backend';
 
 export function isTranscribableAudioMessage(message) {
   const doc = message?.media?.document;
@@ -177,13 +178,13 @@ export async function getUrlToMessage(ctx) {
   const {peerId, mid} = ctx.message;
   const threadId = ctx.chat.threadId;
   if(ctx.chat.type === ChatType.Discussion) {
-    threadMessage = await ctx.managers.appMessagesManager.getMessageByPeer(peerId, threadId);
+    threadMessage = await backend.messages.getMessageByPeer(peerId, threadId);
   }
   const isDiscussionFromChannel = !!(threadMessage?.fwd_from?.channel_post && threadMessage.fwd_from.saved_from_msg_id);
   const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
   const sourceMid = isDiscussionFromChannel ? threadMessage.fwd_from.channel_post : mid;
-  const username = await ctx.managers.appPeersManager.getPeerUsername(sourcePeerId);
-  const exportedLink = await ctx.managers.appMessagesManager.exportMessageLink({
+  const username = await backend.peers.getPeerUsername(sourcePeerId);
+  const exportedLink = await backend.messages.exportMessageLink({
     peerId: sourcePeerId,
     mid: sourceMid,
     isThread: !!threadId || isDiscussionFromChannel
@@ -268,7 +269,7 @@ export async function getPollVoteRestrictionsText(ctx) {
   };
   if(poll.pFlags.subscribers_only) {
     const sourcePeerId = getPollVoteRestrictionPeerId(ctx.message);
-    const isBroadcast = sourcePeerId.isAnyChat() && (await ctx.managers.appPeersManager.isBroadcast(sourcePeerId));
+    const isBroadcast = sourcePeerId.isAnyChat() && (await backend.peers.isBroadcast(sourcePeerId));
     const peerName = isBroadcast ? await getPeerTitle({
       peerId: sourcePeerId,
       plainText: true,
@@ -293,7 +294,7 @@ export async function getPollTextWithEntities(ctx, message) {
   const lineBreakText = '\n';
   const lineBreakEntities = parseEntities(lineBreakText);
   const lineBreak = {_: 'textWithEntities', text: lineBreakText, entities: lineBreakEntities};
-  const {poll, results} = await ctx.managers.appPollsManager.getPoll(message.media.poll.id);
+  const {poll, results} = await backend.polls.getPoll(message.media.poll.id);
   if(!poll) {
     return;
   }

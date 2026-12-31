@@ -4,6 +4,7 @@ import PopupPeer from '@components/popups/peer';
 import LimitLine from '@components/limit';
 import PopupPremium from '@components/popups/premium';
 import '@components/popups/limit.scss';
+import backend from '@backend';
 const a = {
     pin: {
         title: 'LimitReached',
@@ -102,8 +103,8 @@ export default async function showLimitPopup(type, popupRef) {
         // };
         const feature = 'double_limits';
         const [appConfig, limit, limitPremium] = await Promise.all([
-            rootScope.managers.apiManager.getAppConfig(),
-            ...[false, true].map((v) => rootScope.managers.apiManager.getLimit(type, v))
+            backend.session.getAppConfig(),
+            ...[false, true].map((v) => backend.session.getLimit(type, v))
         ]);
         const isLocked = appConfig.premium_purchase_blocked;
         const popup = new P({

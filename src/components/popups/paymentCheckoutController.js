@@ -10,6 +10,7 @@ import {getCardDetailsInfo} from './paymentCheckoutModel';
 import PaymentCheckoutPopup from './PaymentCheckoutPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import './payment.scss';
+import backend from '@backend';
 
 const USE_NATIVE_SYMBOL = true;
 
@@ -52,7 +53,7 @@ function createRows(controller) {
 export class PaymentCheckoutController {
   constructor(options = {}) {
     this.options = options;
-    this.managers = options.managers || rootScope.managers;
+    this.managers = options.managers;
     this.subscribers = new Set();
     this.result = 'cancelled';
     this.snapshot = {loading: true, error: undefined, rows: [], prices: [], tips: [], total: '', payLabel: '', title: '', description: '', providerTitle: ''};
@@ -101,8 +102,8 @@ export class PaymentCheckoutController {
     this.currency = this.invoice.currency;
     this.savedInfo = paymentForm.saved_info || paymentForm.info;
     this.savedCredentials = paymentForm.saved_credentials?.[0];
-    const validation = !this.isReceipt && this.savedInfo ? this.managers.appPaymentsManager.validateRequestedInfo(this.inputInvoice, this.savedInfo).catch(() => undefined) : undefined;
-    const password = this.savedCredentials ? this.managers.passwordManager.getState() : undefined;
+    const validation = !this.isReceipt && this.savedInfo ? backend.payments.validateRequestedInfo(this.inputInvoice, this.savedInfo).catch(() => undefined) : undefined;
+    const password = this.savedCredentials ? backend.privacy.getPasswordState() : undefined;
     const provider = !this.isStars && paymentForm.provider_id ? getPeerTitle({peerId: paymentForm.provider_id.toPeerId(), plainText: true}) : '';
     [this.lastRequestedInfo, this.passwordState, this.providerTitle] = await Promise.all([validation, password, provider]);
     this.providerTitle = this.providerTitle || paymentForm.credentials_title || '';
@@ -203,7 +204,7 @@ export class PaymentCheckoutController {
     if(missing) return this.chooseShipping(missing);
     if(!this.previousCardDetails && !this.lastTmpPassword) {
       if(!this.savedCredentials) return this.chooseMethod();
-      const passwordState = this.passwordState || await this.managers.passwordManager.getState();
+      const passwordState = this.passwordState || await backend.privacy.getPasswordState();
       const {default: PopupPaymentCardConfirmation} = await import('./paymentCardConfirmation');
       new PopupPaymentCardConfirmation(this.savedCredentials.title, passwordState).addEventListener('finish', (tmpPassword) => {
         this.passwordState = undefined;
@@ -219,7 +220,7 @@ export class PaymentCheckoutController {
     const credentials = this.lastTmpPassword ? {_: 'inputPaymentCredentialsSaved', id: this.savedCredentials.id, tmp_password: this.lastTmpPassword.tmp_password} : {_: 'inputPaymentCredentials', data: {_: 'dataJSON', data: JSON.stringify(this.previousToken.token ? this.previousToken : {type: this.previousToken.type, id: this.previousToken.id})}, pFlags: {save: this.previousCardDetails.save || undefined}};
     try {
       this.result = 'pending';
-      const paymentResult = await this.managers.appPaymentsManager.sendPaymentForm(this.inputInvoice, this.paymentForm.form_id, this.lastRequestedInfo?.id, this.shippingOption?.id, credentials, this.tipAmount);
+      const paymentResult = await backend.payments.sendPaymentForm(this.inputInvoice, this.paymentForm.form_id, this.lastRequestedInfo?.id, this.shippingOption?.id, credentials, this.tipAmount);
       if(paymentResult._ === 'payments.paymentResult') return this.close('paid');
       await this.verify(paymentResult.url, !this.options.message?.media?.extended_media);
       return true;

@@ -25,6 +25,7 @@ import {
   wrapSomeText,
   wrapTruncatedText
 } from '@components/wrappers/messageActionText/helpers';
+import backend from '@backend';
 
 export async function resolveModernMessageAction(options, action, managers) {
   const {plain, message, noLinks} = options;
@@ -160,7 +161,7 @@ export async function resolveModernMessageAction(options, action, managers) {
         }
         return {handled: true, langPackKey, args, icon};
       }
-      const isBroadcast = await managers.appPeersManager.isBroadcast(message.peerId);
+      const isBroadcast = await backend.peers.isBroadcast(message.peerId);
       if(isBroadcast) {
         return {handled: true, langPackKey: 'ActionSetWallpaperForThisChannel', args, icon};
       }
@@ -170,7 +171,7 @@ export async function resolveModernMessageAction(options, action, managers) {
       return {handled: true, langPackKey, args, icon};
     }
     case 'messageActionPaidMessagesPrice': {
-      const isBroadcast = await managers.appChatsManager.isBroadcast(message.fromId?.toChatId());
+      const isBroadcast = await backend.chats.isBroadcast(message.fromId?.toChatId());
       const result = await getPriceChangedActionMessageLangParams(action, isBroadcast, () => getNameDivHTML(message.fromId, plain));
       return {handled: true, langPackKey: result.langPackKey, args: result.args, icon};
     }
@@ -210,9 +211,9 @@ export async function resolveModernMessageAction(options, action, managers) {
       return {handled: true, langPackKey, args, icon};
     }
     case 'messageActionTodoAppendTasks': {
-      let listMsg = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+      let listMsg = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await managers.appMessagesManager.fetchMessageReplyTo(message);
+        listMsg = await backend.messages.fetchMessageReplyTo(message);
       }
       icon = Icon('checklist_add');
       if(listMsg?._ === 'message' && listMsg.media._ === 'messageMediaToDo') {
@@ -235,9 +236,9 @@ export async function resolveModernMessageAction(options, action, managers) {
       return {handled: true, langPackKey, args, icon};
     }
     case 'messageActionTodoCompletions': {
-      let listMsg = await managers.appMessagesManager.getMessageByPeer(message.peerId, message.reply_to_mid);
+      let listMsg = await backend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await managers.appMessagesManager.fetchMessageReplyTo(message);
+        listMsg = await backend.messages.fetchMessageReplyTo(message);
       }
       if(listMsg?._ === 'message' && listMsg.media._ === 'messageMediaToDo') {
         const list = listMsg.media.todo;

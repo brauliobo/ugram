@@ -3,6 +3,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
 import { normalizeBusinessBotUsername } from '@appManagers/appBusinessManager';
 import { changeChatAutomationRecipientMode, excludeChatAutomationUserIds, getChatAutomationRecipientCategoryKeys, getChatAutomationRecipientSectionKinds, makeChatAutomationRecipientsDraft, toBusinessBotRecipients } from '@components/sidebarLeft/tabs/chatAutomationRecipients';
+import backend from '@backend';
 export const CHAT_AUTOMATION_RIGHT_KEYS = [
     'reply',
     'read_messages',
@@ -169,7 +170,7 @@ export function createChatAutomationController(options) {
         search = Object.assign(Object.assign({}, search), { searching: false, searchFinished: false, searchResults: [], unsupportedUserId: undefined, searchFailed: false });
     };
     const loadBotUsername = (userId, onlyIfEmpty) => {
-        void options.managers.appUsersManager.getUser(userId).then((user) => {
+        void backend.users.getUser(userId).then((user) => {
             if (disposed || !isSameUserId(state.botId, userId) || (onlyIfEmpty && search.query) || (user === null || user === void 0 ? void 0 : user._) !== 'user')
                 return;
             if (user.username) {
@@ -204,7 +205,7 @@ export function createChatAutomationController(options) {
         emit();
         searchTimer = setTimeout(async() => {
             try {
-                const result = await options.managers.appBusinessManager.searchBusinessBots(search.query);
+                const result = await backend.business.searchBusinessBots(search.query);
                 if(disposed || requestId !== searchRequestId)
                     return;
                 search = {
@@ -365,7 +366,7 @@ export function createChatAutomationController(options) {
             }
             saving = true;
             const snapshot = getStateSnapshot(state);
-            const promise = options.managers.appBusinessManager.updateConnectedBot({
+            const promise = backend.business.updateConnectedBot({
                 botId: snapshot.botId,
                 previousBotId: persistedState.botId,
                 recipients: toBusinessBotRecipients(snapshot),

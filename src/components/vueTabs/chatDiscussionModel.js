@@ -2,6 +2,7 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
 import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
+import backend from '@backend';
 function peerKey(peerId) {
     return String(peerId);
 }
@@ -63,13 +64,13 @@ export function createChatDiscussionController(options) {
         emit();
     };
     const setDiscussionGroup = (chatId, groupId) => {
-        const promise = () => Promise.resolve(options.managers.appChatsManager.setDiscussionGroup(chatId, groupId));
+        const promise = () => Promise.resolve(backend.chats.setDiscussionGroup(chatId, groupId));
         return options.handleChannelsTooMuch ? options.handleChannelsTooMuch(promise) : promise();
     };
     const updateLinkedRow = async(chatId) => {
         if (hasRow(rows, chatId))
             return;
-        const chat = await options.managers.appChatsManager.getChat(chatId);
+        const chat = await backend.chats.getChat(chatId);
         if (disposed)
             return;
         rows = [...rows, createRow(chat)];
@@ -92,7 +93,7 @@ export function createChatDiscussionController(options) {
         if (disposed || !loaded || !snapshot.isBroadcast || updatedChatId !== options.payload.chatId)
             return;
         try {
-            const channelFull = await options.managers.appProfileManager.getChannelFull(updatedChatId);
+            const channelFull = await backend.profile.getChannelFull(updatedChatId);
             if (disposed)
                 return;
             linkedChatId = channelFull.linked_chat_id;
@@ -118,13 +119,13 @@ export function createChatDiscussionController(options) {
         }
         try {
             const [isBroadcast, chat, linkedChat] = await Promise.all([
-                options.managers.appChatsManager.isBroadcast(options.payload.chatId),
-                options.managers.appChatsManager.getChat(options.payload.chatId),
-                linkedChatId ? options.managers.appChatsManager.getChat(linkedChatId) : Promise.resolve(undefined)
+                backend.chats.isBroadcast(options.payload.chatId),
+                backend.chats.getChat(options.payload.chatId),
+                linkedChatId ? backend.chats.getChat(linkedChatId) : Promise.resolve(undefined)
             ]);
             if (disposed)
                 return false;
-            const groups = isBroadcast ? await options.managers.appChatsManager.getGroupsForDiscussion() : [];
+            const groups = isBroadcast ? await backend.chats.getGroupsForDiscussion() : [];
             if (disposed)
                 return false;
             sourceChat = chat;
@@ -148,12 +149,12 @@ export function createChatDiscussionController(options) {
         busyAction = 'link';
         emit();
         try {
-            if (await options.managers.appChatsManager.isForum(groupId))
+            if (await backend.chats.isForum(groupId))
                 return 'forbidden';
             const [isPublicGroup, isPublicChannel, groupChatFull] = await Promise.all([
-                options.managers.appChatsManager.isPublic(groupId),
-                options.managers.appChatsManager.isPublic(options.payload.chatId),
-                options.managers.appProfileManager.getChatFull(groupId)
+                backend.chats.isPublic(groupId),
+                backend.chats.isPublic(options.payload.chatId),
+                backend.profile.getChatFull(groupId)
             ]);
             if (disposed)
                 return 'cancelled';

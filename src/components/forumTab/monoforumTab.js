@@ -9,6 +9,7 @@ import { AutonomousMonoforumThreadList } from '@components/autonomousDialogList/
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
+import backend from '@backend';
 export class MonoforumTab extends ForumTab {
     syncInit() {
         super.syncInit();
@@ -18,7 +19,7 @@ export class MonoforumTab extends ForumTab {
             itemSize: DIALOG_LIST_ROW_HEIGHT,
             appDialogsManager,
             scrollable: this.scrollable,
-            managers: rootScope.managers,
+            managers: undefined,
             requestItemForIdx: autonomousList.requestItemForIdx,
             onListShrinked: autonomousList.onListShrinked,
             indexKey: 'index_0',
@@ -73,7 +74,7 @@ export class MonoforumTab extends ForumTab {
                     dialog: true,
                     wrapOptions: { middleware }
                 }),
-                dialogs: this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: peerId, limit: 1 })
+                dialogs: backend.dialogs.getMonoforumDialogs({ parentPeerId: peerId, limit: 1 })
             }));
             this.title.append(peerTitle);
             this.subtitle.append(this.dialogsCountI18nEl = i18n('ChannelDirectMessages.ThreadsCount', [dialogs ? dialogs.count + '' : '~']));
@@ -83,7 +84,7 @@ export class MonoforumTab extends ForumTab {
     async updateDialogsCount() {
         if (!this.dialogsCountI18nEl)
             return;
-        const { count } = await this.managers.monoforumDialogsStorage.getDialogs({ parentPeerId: this.peerId, limit: 1 });
+        const { count } = await backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit: 1 });
         this.dialogsCountI18nEl.replaceWith(i18n('ChannelDirectMessages.ThreadsCount', [count + '']));
     }
 }

@@ -10,6 +10,7 @@ import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/forumTab/communityChats.module.scss';
+import backend from '@backend';
 export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
     constructor({communityId, middleware, ...options}) {
         super(options);
@@ -58,8 +59,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             if (!this.dialogElements.has(peerId)) {
                 return;
             }
-            const dialog = await this.managers.appMessagesManager
-                .getDialogOnly(peerId)
+            const dialog = await backend.messages.getDialogOnly(peerId)
                 .catch(() => undefined);
             if (!dialog) {
                 return;
@@ -144,8 +144,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             if (!((_a = dialogElement === null || dialogElement === void 0 ? void 0 : dialogElement.dom.avatarEl) === null || _a === void 0 ? void 0 : _a.node)) {
                 return;
             }
-            const status = await this.managers.appUsersManager
-                .getUserStatus(userId)
+            const status = await backend.users.getUserStatus(userId)
                 .catch(() => undefined);
             if (this.dialogElements.get(peerId) === dialogElement) {
                 (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, (status === null || status === void 0 ? void 0 : status._) === 'userStatusOnline');
@@ -420,8 +419,8 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 }
             })()));
         })();
-        const cachedPromise = Promise.resolve(this.managers.appMessagesManager.getConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, false)).catch(noop);
-        const loadPromise = Promise.resolve(this.managers.appMessagesManager.loadConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, true)).catch(noop);
+        const cachedPromise = Promise.resolve(backend.messages.getConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, false)).catch(noop);
+        const loadPromise = Promise.resolve(backend.messages.loadConversationPreviews(peerIds)).then((previews) => applyPreviews(previews, true)).catch(noop);
         const promise = Promise.all([
             cachedPromise,
             loadPromise
@@ -514,7 +513,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 else if (this.previewMids.get(item.peerId) !== item.dialog.top_message) {
                     const generation = this.bumpPreviewGeneration(item.peerId);
                     this.previewMids.set(item.peerId, item.dialog.top_message);
-                    void Promise.resolve(this.managers.appMessagesManager.getMessageByPeer(item.peerId, item.dialog.top_message)).then((message) => (async() => {
+                    void Promise.resolve(backend.messages.getMessageByPeer(item.peerId, item.dialog.top_message)).then((message) => (async() => {
                         if (!message &&
                             this.previewGenerations.get(item.peerId) === generation &&
                             this.previewMids.get(item.peerId) === item.dialog.top_message &&
@@ -546,7 +545,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         return +element.dataset.peerId;
     }
     getDialogFromElement(element) {
-        return this.managers.appMessagesManager.getDialogOnly(this.getDialogKeyFromElement(element));
+        return backend.messages.getDialogOnly(this.getDialogKeyFromElement(element));
     }
     getDialogElement(peerId) {
         return this.dialogElements.get(peerId);

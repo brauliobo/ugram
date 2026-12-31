@@ -5,6 +5,7 @@ import {
   saveCurrentCommunityAvatar
 } from '@components/communities/communityEditState';
 import {createCreationSubmitState, isCreationTextValid} from '@components/vueTabs/creationFlowModel';
+import backend from '@backend';
 
 export function validateCommunityTitle(title) {
   return isCreationTextValid(title, COMMUNITY_TITLE_MAX_LENGTH, true);
@@ -33,7 +34,7 @@ export function createCommunityCreateController(options) {
       return state.run(async() => {
         let didRequestPeerLink = false;
         if(!createdCommunityId) {
-          createdCommunityId = await options.managers.appCommunitiesManager.createCommunity({
+          createdCommunityId = await backend.communities.createCommunity({
             title: trimmedTitle,
             peerId: options.peerId,
             hidden: initialDraft.visibility === 'hidden'
@@ -54,12 +55,12 @@ export function createCommunityCreateController(options) {
           current,
           saved: savedState,
           saveTitle: (title) => options.isAlive() ?
-            options.managers.appChatsManager.editTitle(createdCommunityId, title) :
+            backend.chats.editTitle(createdCommunityId, title) :
             Promise.resolve(),
           saveVisibility: async(visibility) => {
             if(!options.isAlive())
               return;
-            const result = await options.managers.appCommunitiesManager.togglePeerLink({
+            const result = await backend.communities.togglePeerLink({
               communityId: createdCommunityId,
               peerId: options.peerId,
               action: visibility
@@ -67,7 +68,7 @@ export function createCommunityCreateController(options) {
             didRequestPeerLink ||= result.status === 'requested';
           },
           saveMode: (mode) => options.isAlive() ?
-            options.managers.appCommunitiesManager.editDefaultBannedRightsMode(createdCommunityId, mode) :
+            backend.communities.editDefaultBannedRightsMode(createdCommunityId, mode) :
             Promise.resolve()
         });
         if(!options.isAlive())
@@ -76,7 +77,7 @@ export function createCommunityCreateController(options) {
         if(avatarPending && getUpload()) {
           await saveCurrentCommunityAvatar({
             getPayload: getUpload,
-            save: (upload) => options.managers.appChatsManager.editPhoto(createdCommunityId, upload),
+            save: (upload) => backend.chats.editPhoto(createdCommunityId, upload),
             clear: () => avatarPending = false
           });
         }

@@ -8,6 +8,7 @@ import {
   shouldCloseCommunityForum
 } from '@components/forumTab/communityChatsModel';
 import {getCommunityPeerSubtitle} from '@components/communities/communityPeerStatus';
+import backend from '@backend';
 
 export function createCommunityForumModel(options) {
   const adapter = options.adapter || createCommunitiesAdapter();
@@ -67,7 +68,7 @@ export function createCommunityForumModel(options) {
 
   async function start() {
     try {
-      await options.managers.appProfileManager.getChatFull(options.communityId);
+      await backend.profile.getChatFull(options.communityId);
     } finally {
       publish();
     }
@@ -75,7 +76,7 @@ export function createCommunityForumModel(options) {
 
   async function toggleCollapsed() {
     const next = !snapshot.collapsed;
-    await options.managers.appCommunitiesManager.toggleCollapsedInDialogs(options.communityId, next);
+    await backend.communities.toggleCollapsedInDialogs(options.communityId, next);
     publish();
   }
 

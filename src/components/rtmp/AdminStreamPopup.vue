@@ -1,17 +1,18 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
-import {createManagerAccess, createI18nAdapter} from '@/vue/adapters';
+import {createI18nAdapter} from '@/vue/adapters';
 import {toastNew} from '@components/toast';
 import {createAdminStreamController} from './adminStreamModel';
 import RtmpData from './RtmpData.vue';
 import '@components/rtmp/adminStreamPopup.scss';
+import backend from '@backend';
 
 const props = defineProps({
   peerId: {type: Object, required: true},
   managers: {type: Object, required: false}
 });
 const managers = props.managers || {
-  appGroupCallsManager: createManagerAccess().get('appGroupCallsManager')
+  appGroupCallsManager: backend.calls
 };
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);

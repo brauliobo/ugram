@@ -18,6 +18,7 @@ import {
   showReportMessagesPopup,
   showSendNowPopup
 } from '@components/chat/selection/shared';
+import backend from '@backend';
 
 export {AppSelection, SearchSelection};
 
@@ -296,7 +297,7 @@ export default class ChatSelection extends AppSelection {
   }
 
   async getSafeSelectedMessages() {
-    if(typeof this.managers?.appMessagesManager?.getMessageFromStorage !== 'function') {
+    if(typeof backend.messages.getMessageFromStorage !== 'function') {
       return [];
     }
     const messages = await this.getSelectedMessages();

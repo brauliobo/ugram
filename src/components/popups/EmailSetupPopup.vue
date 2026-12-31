@@ -6,6 +6,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
+import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -42,7 +43,7 @@ async function submitEmail() {
   error.value = undefined;
   loading.value = true;
   try {
-    sentCode.value = await props.popupProps.managers.appAccountManager.sendVerifyEmailCode(toRaw(props.popupProps.purpose), email.value);
+    sentCode.value = await backend.account.sendVerifyEmailCode(toRaw(props.popupProps.purpose), email.value);
     page.value = 1;
     props.popupProps.onPageChange?.(1);
     focusCurrent();
@@ -58,7 +59,7 @@ async function submitCode() {
   error.value = undefined;
   loading.value = true;
   try {
-    await props.popupProps.managers.appAccountManager.verifyEmail(toRaw(props.popupProps.purpose), {
+    await backend.account.verifyEmail(toRaw(props.popupProps.purpose), {
       _: 'emailVerificationCode',
       code: code.value
     });

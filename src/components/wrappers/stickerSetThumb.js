@@ -9,7 +9,8 @@ import { EMOJI_TEXT_COLOR } from '@components/emoticonsDropdown';
 import { getStickerSetInputById } from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import { createObjectURL, revokeObjectURL } from '@helpers/objectUrl';
 import clearMediaElementSource from '@helpers/dom/clearMediaElementSource';
-export default async function wrapStickerSetThumb({ set, lazyLoadQueue, container, group, autoplay, width, height, managers = rootScope.managers, middleware, textColor }) {
+import backend from '@backend';
+export default async function wrapStickerSetThumb({ set, lazyLoadQueue, container, group, autoplay, width, height, managers, middleware, textColor }) {
         var _b, _c;
         if ((_b = set.thumbs) === null || _b === void 0 ? void 0 : _b.length) {
             container.classList.add('media-sticker-wrapper');
@@ -17,7 +18,7 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
                 div: container,
                 load: async() => {
                     var _a;
-                    const downloadOptions = await managers.appStickersManager.getStickerSetThumbDownloadOptions(set);
+                    const downloadOptions = await backend.stickers.getStickerSetThumbDownloadOptions(set);
                     const promise = appDownloadManager.download(downloadOptions);
                     const isLottie = downloadOptions.mimeType === 'application/x-tgsticker';
                     if (isLottie) {
@@ -81,10 +82,10 @@ export default async function wrapStickerSetThumb({ set, lazyLoadQueue, containe
         }
         let getDocPromise;
         if (set.thumb_document_id) {
-            getDocPromise = managers.appEmojiManager.getCustomEmojiDocument(set.thumb_document_id);
+            getDocPromise = backend.stickers.getCustomEmojiDocument(set.thumb_document_id);
         }
         else {
-            getDocPromise = managers.appStickersManager.getStickerSet(getStickerSetInputById(set)).then((stickerSet) => stickerSet.documents[0]);
+            getDocPromise = backend.stickers.getStickerSet(getStickerSetInputById(set)).then((stickerSet) => stickerSet.documents[0]);
         }
         const doc = await getDocPromise;
         if (!doc) {

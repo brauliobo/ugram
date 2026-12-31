@@ -7,6 +7,7 @@ import createVideo from '@helpers/dom/createVideo';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import onMediaLoad from '@helpers/onMediaLoad';
 import detectVideoHasSound from '@helpers/video/detectVideoHasSound';
+import backend from '@backend';
 
 export class PollMediaController {
   constructor(options) {
@@ -123,7 +124,7 @@ export class PollMediaController {
     if(!trimmed) return;
     const token = ++this.operation;
     this.attach({type: 'link', url: trimmed});
-    const preview = await this.options.managers.appWebPagesManager.getWebPagePreview(trimmed).catch(() => undefined);
+    const preview = await backend.messages.getWebPagePreview(trimmed).catch(() => undefined);
     if(!preview || !this.current(token) || this.options.getAttachment()?.url !== trimmed) return;
     const canonicalUrl = preview.webpage._ === 'webPage' && preview.webpage.url ? preview.webpage.url : trimmed;
     this.attach({type: 'link', url: canonicalUrl, preview});

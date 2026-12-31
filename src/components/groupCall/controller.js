@@ -8,6 +8,7 @@ import {
   getGroupCallParticipantMutedState,
   getGroupCallParticipantStatusKey
 } from '@components/groupCall/model';
+import backend from '@backend';
 
 export function createGroupCallController(options) {
   const {instance, managers, eventSource, onChange} = options;
@@ -31,7 +32,7 @@ export function createGroupCallController(options) {
   }
 
   async function titleForPeer(peerId) {
-    const peer = await managers.appPeersManager.getPeer(peerId);
+    const peer = await backend.peers.getPeer(peerId);
     return getPeerDisplayName(peer, {fallback: String(peerId)});
   }
 

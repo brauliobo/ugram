@@ -18,6 +18,7 @@ import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener'
 import flatten from '@helpers/array/flatten';
 import IS_STANDALONE from '@environment/standalone';
 import {accumulateMapSet, getAppNavigationController} from '@components/chat/selection/shared';
+import backend from '@backend';
 
 export default class AppSelection extends EventListenerBase {
   constructor(options) {
@@ -365,7 +366,7 @@ export default class AppSelection extends EventListenerBase {
     const cantSend = !size;
     for(const [peerId, mids] of this.selectedMids) {
       const storageKey = this.getStorageKey(peerId);
-      const r = await this.managers.appMessagesManager.cantForwardDeleteMids(storageKey, Array.from(mids));
+      const r = await backend.messages.cantForwardDeleteMids(storageKey, Array.from(mids));
       cantForward ||= r.cantForward;
       cantDelete ||= r.cantDelete;
       if(cantForward && cantDelete) {
@@ -387,7 +388,7 @@ export default class AppSelection extends EventListenerBase {
     const selectedMessagesPromises = [];
     this.selectedMids.forEach((mids, peerId) => {
       const storageKey = this.getStorageKey(peerId);
-      const p = Array.from(mids).map((mid) => this.managers.appMessagesManager.getMessageFromStorage(storageKey, mid));
+      const p = Array.from(mids).map((mid) => backend.messages.getMessageFromStorage(storageKey, mid));
       selectedMessagesPromises.push(...p);
     });
     return Promise.all(selectedMessagesPromises);

@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import CreationAvatarEditor from '@components/vueTabs/CreationAvatarEditor.vue';
 import creationStyles from '@components/vueTabs/creationTabs.module.scss';
 import {createNewChannelController, validateNewChannelFields} from '@components/vueTabs/newChannelModel';
@@ -9,6 +9,7 @@ import {appImManager} from '@lib/appImManagerInstance';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -21,8 +22,8 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const managers = props.managers || managerAccess.get('appChatsManager');
+
+const managers = props.managers || backend.chats;
 const title = ref(props.payload.title || '');
 const about = ref(props.payload.about || '');
 const languageVersion = ref(0);

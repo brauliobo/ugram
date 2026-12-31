@@ -5,6 +5,7 @@ import {createTwoFactorPasswordController, isTwoFactorPasswordNew, validateTwoFa
 import TwoFactorForgotPasswordLink from '@components/vueTabs/TwoFactorForgotPasswordLink.vue';
 import TwoFactorPasswordInput from '@components/vueTabs/TwoFactorPasswordInput.vue';
 import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -50,7 +51,7 @@ function hasPasswordUiStateChanged(previous, next) {
 }
 async function refreshState() {
     try {
-        const nextState = await props.managers.passwordManager.getState();
+        const nextState = await backend.privacy.getPasswordState();
         latestState = nextState;
         if(hasPasswordUiStateChanged(state.value, nextState)) {
             state.value = nextState;

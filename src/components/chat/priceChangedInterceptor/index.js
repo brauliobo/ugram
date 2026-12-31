@@ -5,11 +5,12 @@ import rootScope from '@lib/rootScope';
 import { setReservedStars } from '@stores/stars';
 import { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
 import showPriceChangedTooltip from '@components/chat/priceChangedInterceptor/priceChangedTooltip';
+import backend from '@backend';
 class PriceChangedInterceptor {
     constructor(args) {
         this.pendingRequests = [];
         safeAssign(this, args);
-        this.getStarsAmountForUser = memoizeAsyncWithTTL((userId) => this.managers.appUsersManager.getStarsAmount(userId, true), (userId) => userId, 1000);
+        this.getStarsAmountForUser = memoizeAsyncWithTTL((userId) => backend.users.getStarsAmount(userId, true), (userId) => userId, 1000);
     }
     init() {
         this.listenerSetter.add(rootScope)('insufficent_stars_for_message', async({ requestId, messageCount, invokeApiArgs, reservedStars }) => {
@@ -18,7 +19,7 @@ class PriceChangedInterceptor {
             const peer = 'peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined;
             if (!peer || !('allow_paid_stars' in apiCallParams))
                 return;
-            const peerId = await this.managers.appPeersManager.getPeerId(peer);
+            const peerId = await backend.peers.getPeerId(peer);
             if (peerId !== this.chat.peerId)
                 return;
             const starsAmount = await this.getAndUpdateStarsAmountIfNecessary(peerId);
@@ -37,9 +38,9 @@ class PriceChangedInterceptor {
     }
     async getAndUpdateStarsAmountIfNecessary(peerId) {
         if (!peerId.isUser())
-            return this.managers.appPeersManager.getStarsAmount(peerId);
+            return backend.peers.getStarsAmount(peerId);
         const starsAmount = await this.getStarsAmountForUser(peerId.toUserId());
-        await this.managers.appUsersManager.updateCachedUserFullStarsAmount(peerId.toUserId(), starsAmount);
+        await backend.users.updateCachedUserFullStarsAmount(peerId.toUserId(), starsAmount);
         return starsAmount;
     }
     handleNewRepayRequest({ starsAmount, messageCount, requestId }) {
@@ -79,7 +80,7 @@ class PriceChangedInterceptor {
         const preparedPaymentResult = await this.chat.input.paidMessageInterceptor.prepareStarsForPayment(messageCount);
         if (preparedPaymentResult === PAYMENT_REJECTED)
             return;
-        await Promise.all(pendingRequests.map(({ id }) => this.managers.appMessagesManager.confirmRepayRequest(id, preparedPaymentResult)));
+        await Promise.all(pendingRequests.map(({ id }) => backend.messages.confirmRepayRequest(id, preparedPaymentResult)));
     }
     cleanup() {
         this.pendingRequests = [];

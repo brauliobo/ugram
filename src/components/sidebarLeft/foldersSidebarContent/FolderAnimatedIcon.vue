@@ -1,7 +1,7 @@
 <script setup>
 import {onBeforeUnmount, shallowRef, watch} from 'vue';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
-import {createManagerAccess} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   docId:             {type: [String, Number], required: false},
@@ -14,7 +14,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['fail']);
-const emojiManager = props.manager || createManagerAccess().get('appEmojiManager');
+const emojiManager = props.manager || backend.stickers;
 const customEmojiDocument = shallowRef();
 const loadedDocId = shallowRef();
 let requestId = 0;

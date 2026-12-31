@@ -27,6 +27,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import pause from '@helpers/schedulers/pause';
 import toArray from '@helpers/array/toArray';
 import ListenerSetter from '@helpers/listenerSetter';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -156,7 +157,7 @@ const onFooterClick = async() => {
   if(!isLoaded.value || isSubmitting.value || controller.destroyed) return;
   isSubmitting.value = true;
   try {
-    await controller.managers.appStickersManager.toggleStickerSets(rawSetsRef.map((set) => set.set));
+    await backend.stickers.toggleStickerSets(rawSetsRef.map((set) => set.set));
     controller.hide();
   } catch(err) {
     console.log('popup button error', err);
@@ -169,7 +170,7 @@ const loadStickerSet = async() => {
   const managers = controller.managers;
   try {
     const inputs = toArray(popupProps.stickerSetInput);
-    const setsPromises = inputs.map((input) => managers.appStickersManager.getStickerSet(input));
+    const setsPromises = inputs.map((input) => backend.stickers.getStickerSet(input));
     let rawSets = await Promise.all(setsPromises);
     if(!middleware()) return;
 
@@ -210,7 +211,7 @@ const loadStickerSet = async() => {
       const {container, itemsContainer, headerRow, updateAdded: setUpdateAdded} = createStickerSetElements(rawSets.length > 1 ? set.set : undefined);
       if(headerRow) {
         attachClickEvent(headerRow.buttonRight, () => {
-          managers.appStickersManager.toggleStickerSet(set.set);
+          backend.stickers.toggleStickerSet(set.set);
         }, {listenerSetter});
       }
       updateAddedMap[set.set.id] = setUpdateAdded;

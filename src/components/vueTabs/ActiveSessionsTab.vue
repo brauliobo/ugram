@@ -14,8 +14,9 @@ import {
   createActiveSessionsController
 } from '@components/vueTabs/activeSessionsController';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import usePeers from '@/vue/composables/usePeers';
+import backend from '@backend';
 
 const props = defineProps({
   authorizations: {type: Array, required: true},
@@ -149,15 +150,15 @@ const ttlDisabled = computed(() => snapshot.value.isLoadingTtl || snapshot.value
 
 onMounted(() => {
   props.tab.container.classList.add('active-sessions-container');
-  const managerAccess = props.managers ? undefined : createManagerAccess();
+
   controller = createActiveSessionsController({
     authorizations: props.authorizations,
     authorizationTtlDays: props.authorizationTtlDays,
     connectedBot: props.connectedBot,
     eventSource: props.eventSource,
     managers: props.managers || {
-      accountManager: managerAccess.get('appAccountManager'),
-      businessManager: managerAccess.get('appBusinessManager')
+      accountManager: backend.account,
+      businessManager: backend.business
     },
     onError: showError
   });

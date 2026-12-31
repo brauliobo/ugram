@@ -19,6 +19,7 @@ import noop from '@helpers/noop';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import {getDialog} from '@stores/dialogs';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, getBubbleFullMid, makeFullMid, nextQueueId, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesPeerSetupMixin = {
   doesUnreadFitInViewport(bubble) {
@@ -210,7 +211,7 @@ export const BubblesPeerSetupMixin = {
               }
               // * set draft if already in this peer
               if(options.text) {
-                  this.managers.appDraftsManager.setDraft(this.peerId, this.chat.threadId, options.text);
+                  backend.messages.setDraft(this.peerId, this.chat.threadId, options.text);
               }
               return null;
           }
@@ -218,7 +219,7 @@ export const BubblesPeerSetupMixin = {
       else {
           if(this.peerId) { // * set new queue id if new peer (setting not from 0)
               this.lazyLoadQueue.queueId = nextQueueId();
-              this.managers.apiFileManager.setQueueId(this.chat.bubbles.lazyLoadQueue.queueId);
+              backend.files.setQueueId(this.chat.bubbles.lazyLoadQueue.queueId);
           }
           this.followStack.length = 0;
           this.passEntities = {
@@ -299,7 +300,7 @@ export const BubblesPeerSetupMixin = {
           if(canShowRanks) {
               this.canShowRanks = true;
               const processRanks = this.processRanks = new Set();
-              const setRanksPromise = this.managers.appProfileManager.getParticipants({
+              const setRanksPromise = backend.profile.getParticipants({
                   id: chatId,
                   filter: {_: 'channelParticipantsAdmins'},
                   limit: 100
@@ -542,10 +543,10 @@ export const BubblesPeerSetupMixin = {
           });
           if(chatType === ChatType.Chat && !this.chat.isForumTopic) {
               const dialog = await m(monoforumThreadId ?
-                  this.managers.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
-                  this.managers.appMessagesManager.getDialogOnly(peerId));
+                  backend.dialogs.getMonoforumDialogByParent(peerId, monoforumThreadId) :
+                  backend.messages.getDialogOnly(peerId));
               if(dialog === null || dialog === void 0 ? void 0 : dialog.pFlags.unread_mark) {
-                  this.managers.appMessagesManager.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});
+                  backend.messages.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});
               }
           }
           // this.chatInner.classList.remove('disable-hover', 'is-scrolling'); // warning, performance!
@@ -639,7 +640,7 @@ export const BubblesPeerSetupMixin = {
               const allMids = [...midsSet];
               for(let i = 0; i < allMids.length; i += 50) {
                   const chunk = allMids.slice(i, i + 50);
-                  promises.push(this.managers.appReactionsManager.getMessagesReactions(peerId, chunk).catch(noop));
+                  promises.push(backend.reactions.getMessagesReactions(peerId, chunk).catch(noop));
               }
           }
           if(!promises.length) {
@@ -682,7 +683,7 @@ export const BubblesPeerSetupMixin = {
           return;
       }
       const middleware = this.getMiddleware();
-      const needFetchInterval = await this.managers.appMessagesManager.isFetchIntervalNeeded(peerId);
+      const needFetchInterval = await backend.messages.isFetchIntervalNeeded(peerId);
       const needFetchNew = !!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) || needFetchInterval;
       if(!needFetchNew) {
           return;
@@ -698,10 +699,10 @@ export const BubblesPeerSetupMixin = {
           const shouldSubscribe = middleware() && !parkSuspended && !idleController.isIdle && !this.chat?.container?.classList?.contains('is-warm-parked');
           if(shouldSubscribe && !subscribed) {
               subscribed = true;
-              this.managers.apiUpdatesManager.subscribeToChannelUpdates(chatId);
+              backend.session.subscribeToChannelUpdates(chatId);
           } else if(!shouldSubscribe && subscribed) {
               subscribed = false;
-              this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+              backend.session.unsubscribeFromChannelUpdates(chatId);
           }
       };
       this.setChannelUpdatesSuspended = (suspended) => {
@@ -714,7 +715,7 @@ export const BubblesPeerSetupMixin = {
           this.setChannelUpdatesSuspended = undefined;
           if(subscribed) {
               subscribed = false;
-              this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+              backend.session.unsubscribeFromChannelUpdates(chatId);
           }
       });
       syncSubscription();
@@ -767,7 +768,7 @@ export const BubblesPeerSetupMixin = {
                   return;
               }
               const historyMaxId = this.chat.getHistoryMaxId();
-              this.managers.appMessagesManager.readHistory({
+              backend.messages.readHistory({
                   peerId,
                   maxId: historyMaxId,
                   threadId,

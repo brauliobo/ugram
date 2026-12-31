@@ -4,6 +4,7 @@ import PopupPayment from '@components/popups/payment';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import SendGiftPopup from './SendGiftPopup.vue';
+import backend from '@backend';
 
 function asTextWithEntities(text) {
   return text ? {_: 'textWithEntities', text, entities: []} : undefined;
@@ -45,7 +46,7 @@ export default class PopupSendGift {
         onSubmit: (payload) => this.submit(payload),
         premiumOptions: []
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -60,10 +61,10 @@ export default class PopupSendGift {
       const peerId = this.options.peerId;
       const isOtherUser = !!peerId?.isUser?.() && peerId !== rootScope.myId;
       const [premiumOptions, rawGiftOptions, peer, userFull] = await Promise.all([
-        isOtherUser ? this.popup.managers.appGiftsManager.getPremiumGiftOptions() : [],
-        this.popup.managers.appGiftsManager.getStarGiftOptions(),
-        this.popup.managers.appPeersManager.getPeer(peerId),
-        isOtherUser ? this.popup.managers.appProfileManager?.getProfile?.(peerId.toUserId())?.catch(() => undefined) : undefined
+        isOtherUser ? backend.payments.getPremiumGiftOptions() : [],
+        backend.payments.getStarGiftOptions(),
+        backend.peers.getPeer(peerId),
+        isOtherUser ? backend.profile.getProfile?.(peerId.toUserId())?.catch(() => undefined) : undefined
       ]);
       const disallowedGifts = userFull?.disallowed_gifts;
       const filteredGifts = disallowedGifts ?
@@ -93,7 +94,7 @@ export default class PopupSendGift {
     const text = asTextWithEntities(message);
     let inputInvoice;
     if(gift.type === 'stargift') {
-      const peer = await this.popup.managers.appPeersManager.getInputPeerById(peerId);
+      const peer = await backend.peers.resolvePeerRef(peerId);
       inputInvoice = {
         _: 'inputInvoiceStarGift',
         pFlags: {
@@ -105,7 +106,7 @@ export default class PopupSendGift {
         gift_id: gift.raw.id
       };
     } else {
-      const inputUser = await this.popup.managers.appUsersManager.getUserInput(peerId.toUserId());
+      const inputUser = await backend.users.resolveUserRef(peerId.toUserId());
       if(payWithStars) {
         inputInvoice = {
           _: 'inputInvoicePremiumGiftStars',

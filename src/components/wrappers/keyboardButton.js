@@ -17,6 +17,7 @@ import showCreateBotPopup from '@components/popups/createBot';
 import confirmationPopup from '@components/confirmationPopup';
 import { wrapFormattedDuration } from './wrapDuration';
 import formatDuration from '@helpers/formatDuration';
+import backend from '@backend';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
     var _a;
     let text = wrapRichText(button.text, { noLinks: true, noLinebreaks: true });
@@ -64,7 +65,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 if (button.pFlags.same_peer)
                     promise = Promise.resolve(peerId);
                 else
-                    promise = rootScope.managers.appInlineBotsManager.checkSwitchReturn(botId).then((peerId) => {
+                    promise = backend.bots.checkSwitchReturn(botId).then((peerId) => {
                         if (peerId) {
                             return peerId;
                         }
@@ -84,7 +85,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 promise.then(async(chosenPeerId) => {
                     const threadId = peerId === chosenPeerId ? chat.threadId : undefined;
                     await chat.appImManager.setInnerPeer({ peerId: chosenPeerId, threadId });
-                    rootScope.managers.appInlineBotsManager.switchInlineQuery(chosenPeerId, threadId, botId, button.query);
+                    backend.bots.switchInlineQuery(chosenPeerId, threadId, botId, button.query);
                 });
             };
             break;
@@ -144,7 +145,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         }
         case 'keyboardButtonCallback': {
             onClick = () => {
-                rootScope.managers.appInlineBotsManager.callbackButtonClick(peerId, messageMid, button)
+                backend.bots.callbackButtonClick(peerId, messageMid, button)
                     .then((callbackAnswer) => {
                     if (typeof callbackAnswer.message === 'string' && callbackAnswer.message.length) {
                         if (callbackAnswer.pFlags.alert) {
@@ -192,7 +193,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                         suggestedUsername: peerType.suggested_username,
                         onCreate: async({ name, username }) => {
                             try {
-                                const createBotResult = await rootScope.managers.appBotsManager.createManagedBot({
+                                const createBotResult = await backend.bots.createManagedBot({
                                     managerId: peerId,
                                     botName: name,
                                     username: username
@@ -212,7 +213,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                                     return false;
                                 }
                                 const user = createBotResult.user;
-                                await rootScope.managers.appMessagesManager.sendBotRequestedPeer(peerId, button.button_id, [user.id.toPeerId()], { mid: messageMid });
+                                await backend.messages.sendBotRequestedPeer(peerId, button.button_id, [user.id.toPeerId()], { mid: messageMid });
                                 return true;
                             }
                             catch (_b) {
@@ -229,7 +230,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 catch (_a) {
                     return;
                 }
-                rootScope.managers.appMessagesManager.sendBotRequestedPeer(peerId, button.button_id, requestedPeerIds, { mid: messageMid }).catch((err) => {
+                backend.messages.sendBotRequestedPeer(peerId, button.button_id, requestedPeerIds, { mid: messageMid }).catch((err) => {
                     if (err.type === 'CHAT_ADMIN_INVITE_REQUIRED') {
                         toastNew({
                             langPackKey: peerType._ === 'requestPeerTypeBroadcast' ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
@@ -251,7 +252,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             if (!message) {
                 onClick = () => {
                     var _a;
-                    rootScope.managers.appMessagesManager.sendText(Object.assign(Object.assign({}, (_a = chat.input) === null || _a === void 0 ? void 0 : _a.getEphemeralSendingSnapshot()), { peerId, text: button.text }));
+                    backend.messages.sendText(Object.assign(Object.assign({}, (_a = chat.input) === null || _a === void 0 ? void 0 : _a.getEphemeralSendingSnapshot()), { peerId, text: button.text }));
                 };
             }
             break;

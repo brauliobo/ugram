@@ -31,7 +31,7 @@ export default function showStickersPopup(stickerSetInput, isEmojisInitial, chat
       isEmojisInitial,
       stickerSetInput
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

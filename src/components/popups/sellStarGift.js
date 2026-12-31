@@ -4,6 +4,7 @@ import styles from '@components/popups/sellStarGift.module.scss';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import safeAssign from '@helpers/object/safeAssign';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export default class PopupSellStarGift {
   constructor(options = {}) {
@@ -25,7 +26,7 @@ export default class PopupSellStarGift {
           this.popup.dispatchEvent('finish', result);
         }
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -42,8 +43,8 @@ export default class PopupSellStarGift {
 
   async construct() {
     const [appConfig, floorPrice] = await Promise.all([
-      this.popup.managers.apiManager.getAppConfig(),
-      this.popup.managers.appGiftsManager.getFloorPrice(this.gift.raw.title)
+      backend.session.getAppConfig(),
+      backend.payments.getFloorPrice(this.gift.raw.title)
     ]);
     if(this.destroyed || this.popup.destroyed) return;
     this.popup.setLayoutProps({

@@ -6,6 +6,7 @@ import makeError from '@helpers/makeError';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
 import './stars.scss';
+import backend from '@backend';
 
 export default class PopupStarsPay {
   constructor(options = {}) {
@@ -20,7 +21,6 @@ export default class PopupStarsPay {
         ...options,
         onConfirm: () => this.confirm()
       },
-      managers: rootScope.managers,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -66,11 +66,11 @@ export default class PopupStarsPay {
     this.result = 'pending';
     try {
       if(this.subscription) {
-        await this.managers.appPaymentsManager.changeStarsSubscription(this.subscription.id, !this.subscription.pFlags.canceled);
+        await backend.payments.changeStarsSubscription(this.subscription.id, !this.subscription.pFlags.canceled);
       } else {
-        const balance = await this.managers.appPaymentsManager[isTon ? 'getStarsStatusTon' : 'getStarsStatus']();
+        const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
         if(bigInt(balance.balance.amount).lt(itemPrice)) throw makeError('BALANCE_TOO_LOW');
-        await this.managers.appPaymentsManager.sendStarsForm(this.inputInvoice, paymentForm?.form_id || this.chatInvite.subscription_form_id);
+        await backend.payments.sendStarsForm(this.inputInvoice, paymentForm?.form_id || this.chatInvite.subscription_form_id);
       }
       this.result = 'paid';
       this.hide();
@@ -87,7 +87,7 @@ export default class PopupStarsPay {
 
   async reloadForm() {
     if(!this.paymentForm) return;
-    this.setPaymentForm(await this.managers.appPaymentsManager.getPaymentForm(this.inputInvoice));
+    this.setPaymentForm(await backend.payments.getPaymentForm(this.inputInvoice));
   }
 
   hide() {

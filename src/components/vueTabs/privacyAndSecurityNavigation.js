@@ -1,4 +1,5 @@
 import {PRIVACY_NAVIGATION_TARGETS} from '@components/vueTabs/privacyAndSecurityNavigationTargets';
+import backend from '@backend';
 
 export {PRIVACY_NAVIGATION_TARGETS};
 
@@ -58,7 +59,7 @@ export function createPrivacyAndSecurityNavigationController(options) {
       if(state.pFlags.has_password) {
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorEnter, {state});
       } else if(state.email_unconfirmed_pattern) {
-        void options.passwordManager.resendPasswordEmail();
+        void backend.privacy.resendPasswordEmail();
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorConfirm, {
           state,
           email  : options.formatEmailPattern(state.email_unconfirmed_pattern),

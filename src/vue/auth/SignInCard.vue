@@ -8,17 +8,18 @@ import I18n from '@lib/langPack';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {createManagerAccess} from '@/vue/adapters/managers';
+
 import CountryInputField from '@components/countryInputField';
 import TelInputField from '@components/telInputField';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
+import backend from '@backend';
 const emit = defineEmits(['navigate', 'to-im']);
-const managerAccess = createManagerAccess();
-const accountManager = managerAccess.get('appAccountManager');
-const appStateManager = managerAccess.get('appStateManager');
+
+const accountManager = backend.account;
+const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);

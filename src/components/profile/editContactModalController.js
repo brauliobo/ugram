@@ -10,21 +10,17 @@ import {
   shouldSharePhone,
   validateEditContactDraft
 } from '@components/vueTabs/editContactModel';
-import {
-  createAdapterLifecycle,
-  createI18nAdapter,
-  createManagerAccess,
-  subscribeToRootScopeEvent
-} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import backend from '@backend';
 
 function createDefaultManagers() {
-  const access = createManagerAccess();
+  
   return {
-    usersManager: access.get('appUsersManager'),
-    privacyManager: access.get('appPrivacyManager'),
-    profileManager: access.get('appProfileManager'),
-    notificationsManager: access.get('appNotificationsManager'),
-    messagesManager: access.get('appMessagesManager')
+    usersManager: backend.users,
+    privacyManager: backend.privacy,
+    profileManager: backend.profile,
+    notificationsManager: backend.account,
+    messagesManager: backend.messages
   };
 }
 

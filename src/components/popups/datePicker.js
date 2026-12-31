@@ -26,7 +26,7 @@ export default function showDatePickerPopup(options) {
         minDate: normalized.minDate
       }
     },
-    managers: options.managers || rootScope.managers,
+    managers: options.managers,
     mode: VueRegionMode.PURE_VAPOR,
     navigation: options.navigation,
     rtl: options.rtl,

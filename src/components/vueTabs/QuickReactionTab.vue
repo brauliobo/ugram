@@ -1,10 +1,11 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {toastNew} from '@components/toast';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
+import backend from '@backend';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -15,9 +16,9 @@ const props = defineProps({
 
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const managerAccess = createManagerAccess();
-const reactionsManager = props.managers?.appReactionsManager || managerAccess.get('appReactionsManager');
-const stickersManager = props.managers?.appStickersManager || managerAccess.get('appStickersManager');
+
+const reactionsManager = backend.reactions || backend.reactions;
+const stickersManager = backend.stickers || backend.stickers;
 const languageVersion = ref(0);
 const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
 const controller = (props.controllerFactory || createQuickReactionController)({

@@ -2,6 +2,7 @@ import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUserna
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
 import hasRights from '@appManagers/utils/chats/hasRights';
+import backend from '@backend';
 
 export const SharedFolderRejection = {
   bot: 'bot',
@@ -101,11 +102,11 @@ export function createSharedFolderController(options) {
   };
 
   const loadPeerRow = async(peerId) => {
-    const peer = await options.managers.appPeersManager.getPeer(peerId);
+    const peer = await backend.peers.getPeer(peerId);
     const canSelect = canSelectSharedFolderPeer(peer, !!chatlistInvite);
     let participantsCount;
     if(canSelect && peer._ !== 'user') {
-      const full = await options.managers.appProfileManager.getCachedFullChat(peer.id);
+      const full = await backend.profile.getCachedFullChat(peer.id);
       participantsCount = full ?
         getParticipantsCount(full) :
         peer.participants_count || peer.participants?.participants.length || 1;
@@ -190,7 +191,7 @@ export function createSharedFolderController(options) {
       if(!chatlistInvite || isSaving || !getSnapshot().isDirty) return undefined;
       setActionState(true, false, undefined);
       try {
-        const nextInvite = await options.managers.filtersStorage.editExportedInvite(
+        const nextInvite = await backend.dialogs.editExportedInvite(
           filter.id,
           chatlistInvite.url,
           selectedPeerIds.slice(),
@@ -210,7 +211,7 @@ export function createSharedFolderController(options) {
       if(!chatlistInvite || isDeleting) return false;
       setActionState(false, true, undefined);
       try {
-        await options.managers.filtersStorage.deleteExportedInvite(filter.id, chatlistInvite.url);
+        await backend.dialogs.deleteExportedInvite(filter.id, chatlistInvite.url);
         options.onDelete?.();
         return true;
       } catch(error) {

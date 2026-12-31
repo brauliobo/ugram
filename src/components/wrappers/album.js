@@ -6,7 +6,7 @@ import prepareAlbum from '@components/prepareAlbum';
 import wrapMediaSpoiler from '@components/wrappers/mediaSpoiler';
 import wrapPhoto from '@components/wrappers/photo';
 import wrapVideo from '@components/wrappers/video';
-export default function wrapAlbum({ messages, media, attachmentDiv, middleware, uploading, lazyLoadQueue, isOut, chat, loadPromises, autoDownload, managers = rootScope.managers, animationGroup, spoilered, videoTimes, uploadingFileName, sensitive }) {
+export default function wrapAlbum({ messages, media, attachmentDiv, middleware, uploading, lazyLoadQueue, isOut, chat, loadPromises, autoDownload, managers, animationGroup, spoilered, videoTimes, uploadingFileName, sensitive }) {
     const items = [];
     // !lowest msgID will be the FIRST in album
     for (const message of media || messages) {

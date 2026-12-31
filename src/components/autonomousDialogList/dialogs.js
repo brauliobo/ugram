@@ -31,6 +31,7 @@ import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import {getPeers, peersSource} from '@stores/peers';
 import {getChatListUnreadOnly} from '@stores/chatListUnreadOnly';
+import backend from '@backend';
 // A hidden peer that only moves between folders shifts a real folder's count:
 // it leaves the count of the folder it came from and joins the one it went to.
 // Peers that appear or disappear from the projection are already accounted for
@@ -94,8 +95,8 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 return;
             }
             const [dialog, isForum] = await Promise.all([
-                this.managers.appMessagesManager.getDialogOnly(peerId),
-                this.managers.appPeersManager.isForum(peerId)
+                backend.messages.getDialogOnly(peerId),
+                backend.peers.isForum(peerId)
             ]);
             if (!dialog || isForum)
                 return;
@@ -120,11 +121,11 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 dialogElement.hasBotMainApp !== undefined &&
                 dialogElement.hasBotMainApp !== !!apiManagerProxy.getUser(userId)?.pFlags?.bot_has_main_app
             ) {
-                this.managers.appMessagesManager.getDialogOnly(peerId).then((dialog) => {
+                backend.messages.getDialogOnly(peerId).then((dialog) => {
                     if(dialog) this.appDialogsManager.setUnreadMessagesN({dialog, dialogElement});
                 });
             }
-            const status = await this.managers.appUsersManager.getUserStatus(userId);
+            const status = await backend.users.getUserStatus(userId);
             const online = (status === null || status === void 0 ? void 0 : status._) === 'userStatusOnline';
             this.setOnlineStatus(dialogElement.dom.avatarEl.node, online);
         });
@@ -163,7 +164,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 }
                 if(topics?.size) {
                     topicParentPromises.push(
-                        this.managers.dialogsStorage.getDialogOnly(peerId).then((parentDialog) => {
+                        backend.dialogs.getDialogOnly(peerId).then((parentDialog) => {
                             if(parentDialog) {
                                 resolvedDialogs.push(parentDialog);
                                 contactPeerIds.push(peerId.toPeerId());
@@ -234,7 +235,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 void this.scheduleCommunityProjection().catch(noop);
             }
             for(const peerId of added) {
-                this.managers.appMessagesManager.getDialogOnly(peerId).then((dialog) => {
+                backend.messages.getDialogOnly(peerId).then((dialog) => {
                     if(dialog && this.keptPeerIds === kept) {
                         this.updateDialog(dialog);
                     }
@@ -274,7 +275,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 }
             }
             if (this.isActive && filter.id === this.filterId && !REAL_FOLDERS.has(filter.id)) {
-                const dialogs = await this.managers.dialogsStorage.getCachedDialogs(true);
+                const dialogs = await backend.dialogs.getCachedDialogs(true);
                 await this.validateListForFilter();
                 await this.applyDialogsMultiUpdate(dialogs);
                 if (this.appDialogsManager.filterId === this.filterId) {
@@ -332,7 +333,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         const indexKey = getDialogIndexKey(filter.localId);
         const sortedDialogList = new SortedDialogList({
             appDialogsManager: this.appDialogsManager,
-            managers: rootScope.managers,
+            managers: undefined,
             log: this.log,
             scrollable: scrollable,
             indexKey,
@@ -372,7 +373,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             return super.dialogsFetcher(offsetIndex, limit);
         }
         const build = this.keptBuild;
-        const result = await this.managers.dialogsStorage.getUnreadDialogs({
+        const result = await backend.dialogs.getUnreadDialogs({
             filterId: this.filterId,
             offsetIndex,
             limit,
@@ -644,8 +645,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             if(hiddenPeerIds.has(peerId)) {
                 continue;
             }
-            const dialog = await this.managers.appMessagesManager
-                .getDialogOnly(peerId);
+            const dialog = await backend.messages.getDialogOnly(peerId);
             if(!canFinish()) {
                 return;
             }
@@ -791,7 +791,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
     async validateListForFilter() {
         const keys = [...this.sortedList.getAllDialogElementsMap().keys()];
         await Promise.all(keys.map(async(key) => {
-            const dialog = await rootScope.managers.appMessagesManager.getDialogOnly(key);
+            const dialog = await backend.messages.getDialogOnly(key);
             if(!dialog || !this.testDialogForFilter(dialog)) {
                 if(REAL_FOLDERS.has(this.filterId) &&
                     this.getCollapsedCommunityId(dialog ? dialog.peerId : key)) {
@@ -892,7 +892,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         return +element.dataset.peerId;
     }
     getDialogFromElement(element) {
-        return rootScope.managers.appMessagesManager.getDialogOnly(element.dataset.peerId.toPeerId());
+        return backend.messages.getDialogOnly(element.dataset.peerId.toPeerId());
     }
     canAddFetchedDialog(dialog) {
         if(!dialog || dialog.migratedTo !== undefined || !this.testDialogForFilter(dialog)) {

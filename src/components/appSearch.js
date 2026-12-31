@@ -5,6 +5,7 @@ import { i18n } from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import apiManagerProxy from '@lib/apiManagerProxy';
+import backend from '@backend';
 export default class AppSearch {
     constructor(container, searchInput, searchGroups, middleware, onSearch, noIcons, fromSavedDialog) {
         this.container = container;
@@ -88,7 +89,7 @@ export default class AppSearch {
         }
         const offsetId = this.minMsgId || 0;
         const middleware = this.middlewareHelper.get();
-        return this.searchPromise = rootScope.managers.appMessagesManager.getHistory({
+        return this.searchPromise = backend.messages.getHistory({
             peerId: this.peerId,
             query,
             inputFilter: { _: 'inputMessagesFilterEmpty' },

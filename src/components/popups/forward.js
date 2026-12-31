@@ -24,6 +24,7 @@ import {
   recordRecentForwardList,
   recordRecentForwardTargets
 } from '@components/popups/recentForwardLists';
+import backend from '@backend';
 
 const MEDIA_TYPE_TO_RIGHT = {
   audio: 'send_audios',
@@ -38,7 +39,7 @@ async function resolveChatRightsActions(peerIdMids) {
   const messagesPromises = Object.keys(peerIdMids).map((peerId) => {
     const mids = peerIdMids[peerId];
     return mids.map((mid) => {
-      return rootScope.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), mid);
+      return backend.messages.getMessageByPeer(peerId.toPeerId(), mid);
     });
   });
   const messages = await Promise.all(flatten(messagesPromises));
@@ -79,7 +80,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       const mids = peerIdMids[fromPeerId];
       messageCount += mids.length;
       for(const mid of mids) {
-        const msg = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId.toPeerId(), mid);
+        const msg = await backend.messages.getMessageByPeer(fromPeerId.toPeerId(), mid);
         if(msg?.media && msg?.message) {
           hasCaptions = true;
         }
@@ -88,14 +89,14 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerIdStr = Object.keys(peerIdMids)[0];
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
-    const firstMessage = await rootScope.managers.appMessagesManager.getMessageByPeer(fromPeerId, mid);
+    const firstMessage = await backend.messages.getMessageByPeer(fromPeerId, mid);
     canCopyLink = !!firstMessage?.pFlags?.post;
   }
   const defaultForwardMode = appSettings.ugram?.messageTools?.forwardMode || 'default';
   const initialDropCaptions = defaultForwardMode === 'dropCaptions';
   const initialDropAuthor = initialDropCaptions || defaultForwardMode === 'hideSender';
 
-  const {message_length_max: MAX_MESSAGE_LENGTH} = await rootScope.managers.apiManager.getConfig();
+  const {message_length_max: MAX_MESSAGE_LENGTH} = await backend.session.getConfig();
   const sendMenuMiddleware = getMiddleware();
   let handle;
   let sendMenu;
@@ -111,7 +112,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
     const fromPeerIdStr = Object.keys(peerIdMids)[0];
     const fromPeerId = fromPeerIdStr.toPeerId();
     const mid = peerIdMids[fromPeerIdStr][0];
-    const username = await rootScope.managers.appPeersManager.getPeerUsername(fromPeerId);
+    const username = await backend.peers.getPeerUsername(fromPeerId);
     const msgId = getServerMessageId(mid);
     const url = username ?
       `https://t.me/${username}/${msgId}` :
@@ -147,7 +148,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
       slowModeParams: {
         peerId,
         element: btnRef,
-        managers: rootScope.managers
+        managers: undefined
       }
     });
     return !!result;
@@ -199,10 +200,10 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
         if(peerIds.length !== 1) return false;
         const peerId = peerIds[0];
         if(peerId === rootScope.myId || !peerId.isUser()) return false;
-        if(!(await rootScope.managers.appUsersManager.isUserOnlineVisible(peerId.toUserId()))) {
+        if(!(await backend.users.isUserOnlineVisible(peerId.toUserId()))) {
           return false;
         }
-        const user = await rootScope.managers.appUsersManager.getUser(peerId.toUserId());
+        const user = await backend.users.getUser(peerId.toUserId());
         if(user?.pFlags?.bot) return false;
         return user?.status?._ !== 'userStatusOnline';
       },
@@ -310,7 +311,7 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
   const frozenOptions = useIsFrozen() ? {
     getMoreCustom: async() => {
       const appConfig = useAppConfig();
-      const peer = await rootScope.managers.appUsersManager.resolveUsername(
+      const peer = await backend.users.resolveUsername(
         appConfig.freeze_appeal_url.split('/').pop()
       );
       return {

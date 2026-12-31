@@ -1,5 +1,6 @@
 import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
+import backend from '@backend';
 
 export function getChatTypeChanges(draft, original) {
   return {
@@ -234,7 +235,7 @@ export function createChatTypeController(options) {
   const usernameController = createChatTypeUsernameController({
     originalValue: '',
     debounceMs: options.debounceMs ?? payload.usernameDebounceMs,
-    checkUsername: (value) => managers.appChatsManager.checkUsername(payload.chatId, value)
+    checkUsername: (value) => backend.chats.checkUsername(payload.chatId, value)
   });
 
   function buildDraft(current = state) {
@@ -315,8 +316,8 @@ export function createChatTypeController(options) {
 
   async function load() {
     const [currentChat, broadcast] = await Promise.all([
-      managers.appChatsManager.getChat(payload.chatId),
-      managers.appChatsManager.isBroadcast(payload.chatId)
+      backend.chats.getChat(payload.chatId),
+      backend.chats.isBroadcast(payload.chatId)
     ]);
     if(disposed) {
       return;
@@ -357,7 +358,7 @@ export function createChatTypeController(options) {
       return false;
     }
     try {
-      const nextLink = await managers.appProfileManager.getChatInviteLink(payload.chatId, true);
+      const nextLink = await backend.profile.getChatInviteLink(payload.chatId, true);
       if(!disposed) {
         update({privateLink: nextLink});
       }
@@ -375,7 +376,7 @@ export function createChatTypeController(options) {
     const target = Boolean(next);
     update({noForwards: target, noForwardsBusy: true});
     try {
-      await managers.appProfileManager.toggleNoForwards(toChatPeerId(payload.chatId), target);
+      await backend.profile.toggleNoForwards(toChatPeerId(payload.chatId), target);
       original = {...original, noForwards: target};
       return true;
     } catch(error) {
@@ -410,17 +411,11 @@ export function createChatTypeController(options) {
     update({busyUsername: entry.username});
     try {
       const peerId = toChatPeerId(payload.chatId);
-      if(managers.appUsernamesManager?.toggleUsername) {
-        await managers.appUsernamesManager.toggleUsername({
-          peerId,
-          username: entry.username,
-          active: nextActive
-        });
-      } else if(managers.appChatsManager?.toggleUsername) {
-        await managers.appChatsManager.toggleUsername(payload.chatId, entry.username, nextActive);
-      } else {
-        throw new Error('Username toggle manager unavailable');
-      }
+      await backend.users.toggleUsername({
+        peerId,
+        username: entry.username,
+        active: nextActive
+      });
       if(!disposed) {
         const usernames = state.usernames.map((item) => item.username === entry.username ?
           {...item, active: nextActive} :
@@ -439,7 +434,7 @@ export function createChatTypeController(options) {
   }
 
   async function moveCollectibleUsername(index, offset) {
-    if(disposed || !managers.appUsernamesManager?.reorderUsernames) {
+    if(disposed || !backend.users.reorderUsernames) {
       return false;
     }
     const target = index + offset;
@@ -451,7 +446,7 @@ export function createChatTypeController(options) {
     next.splice(target, 0, next.splice(index, 1)[0]);
     update({usernames: next});
     try {
-      await managers.appUsernamesManager.reorderUsernames({
+      await backend.users.reorderUsernames({
         peerId: toChatPeerId(payload.chatId),
         order: next.filter((item) => item.active).map((item) => item.username)
       });
@@ -484,7 +479,7 @@ export function createChatTypeController(options) {
         } catch{
           return false;
         }
-        targetChatId = await managers.appChatsManager.migrateChat(payload.chatId);
+        targetChatId = await backend.chats.migrateChat(payload.chatId);
       }
       if(currentChanges.privacy) {
         if(draft.username) {
@@ -493,7 +488,7 @@ export function createChatTypeController(options) {
             return false;
           }
           if(draft.username !== original.username) {
-            const available = await managers.appChatsManager.checkUsername(targetChatId, draft.username);
+            const available = await backend.chats.checkUsername(targetChatId, draft.username);
             if(!available) {
               usernameController.markTaken();
               return false;
@@ -514,16 +509,16 @@ export function createChatTypeController(options) {
           }
         }
         if(draft.username) {
-          await managers.appChatsManager.updateUsername(targetChatId, draft.username);
+          await backend.chats.updateUsername(targetChatId, draft.username);
         } else {
-          await managers.appChatsManager.makeChannelPrivate(targetChatId);
+          await backend.chats.makeChannelPrivate(targetChatId);
         }
       }
       if(currentChanges.joinToSend) {
-        await managers.appChatsManager.toggleJoinToSend(targetChatId, draft.joinToSend);
+        await backend.chats.toggleJoinToSend(targetChatId, draft.joinToSend);
       }
       if(currentChanges.joinRequest) {
-        await managers.appChatsManager.toggleJoinRequest(targetChatId, draft.joinRequest);
+        await backend.chats.toggleJoinRequest(targetChatId, draft.joinRequest);
       }
       original = draft;
       usernameController.setOriginalValue(draft.username);
@@ -544,7 +539,7 @@ export function createChatTypeController(options) {
       return;
     }
     try {
-      const nextChat = await managers.appChatsManager.getChat(payload.chatId);
+      const nextChat = await backend.chats.getChat(payload.chatId);
       if(!disposed && nextChat) {
         update(applyChatFlags(nextChat));
       }

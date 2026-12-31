@@ -12,6 +12,7 @@ import PopupDeleteMegagroupMessages from '@components/popups/deleteMegagroupMess
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import namedPromises from '@helpers/namedPromises';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
+import backend from '@backend';
 export default class PopupDeleteMessages {
     constructor(peerId, mids, type, onConfirm, threadId) {
         this.peerId = peerId;
@@ -28,17 +29,17 @@ export default class PopupDeleteMessages {
             const managers = PopupElement.MANAGERS;
             const { peerTitleElement, isBot, messages } = await namedPromises({
                 peerTitleElement: wrapPeerTitle({ peerId, threadId, onlyFirstName: true }),
-                isBot: managers.appPeersManager.isBot(peerId),
+                isBot: backend.peers.isBot(peerId),
                 // scheduled mids belong to a separate storage; getMessageByPeer would read history and
                 // return undefined / another chat's message (breaking the megagroup-admin & giveaway checks)
                 messages: Promise.all(mids.map((mid) => type === ChatType.Scheduled ?
-                    managers.appMessagesManager.getScheduledMessageByPeer(peerId, mid) :
-                    managers.appMessagesManager.getMessageByPeer(peerId, mid)))
+                    backend.messages.getScheduledMessageByPeer(peerId, mid) :
+                    backend.messages.getMessageByPeer(peerId, mid)))
             });
             const isEphemeral = !!messages.length && messages.every(isEphemeralMessage);
-            const isMegagroup = await managers.appPeersManager.isMegagroup(peerId);
+            const isMegagroup = await backend.peers.isMegagroup(peerId);
             if (!isEphemeral && isMegagroup && !messages.some((message) => message.pFlags.out)) {
-                const participants = await managers.appProfileManager.getParticipants({
+                const participants = await backend.profile.getParticipants({
                     id: peerId.toChatId(),
                     filter: { _: 'channelParticipantsAdmins' },
                     limit: 100
@@ -57,16 +58,16 @@ export default class PopupDeleteMessages {
             const callback = (e, checked, revoke) => {
                 onConfirm === null || onConfirm === void 0 ? void 0 : onConfirm();
                 if (type === ChatType.Scheduled) {
-                    managers.appMessagesManager.deleteScheduledMessages(peerId, mids);
+                    backend.messages.deleteScheduledMessages(peerId, mids);
                 }
                 else {
                     const needRevoke = !!checked.size || revoke;
                     if (peerId.isUser() && needRevoke && canRevoke.length !== mids.length) {
-                        managers.appMessagesManager.deleteMessages(peerId, canRevoke, true);
-                        managers.appMessagesManager.deleteMessages(peerId, mids.filter((mid) => !canRevoke.includes(mid)), false);
+                        backend.messages.deleteMessages(peerId, canRevoke, true);
+                        backend.messages.deleteMessages(peerId, mids.filter((mid) => !canRevoke.includes(mid)), false);
                     }
                     else {
-                        managers.appMessagesManager.deleteMessages(peerId, mids, needRevoke);
+                        backend.messages.deleteMessages(peerId, mids, needRevoke);
                     }
                 }
             };
@@ -130,7 +131,7 @@ export default class PopupDeleteMessages {
                 }
             }
             else {
-                const chat = await managers.appChatsManager.getChat(peerId.toChatId());
+                const chat = await backend.chats.getChat(peerId.toChatId());
                 const _hasRights = hasRights(chat, 'delete_messages');
                 if (chat._ === 'chat') {
                     canRevoke = _hasRights ? canRevoke : canRevoke.filter((mid, idx) => {

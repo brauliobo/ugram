@@ -6,7 +6,8 @@ import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {getMediaTypeForProfileTab} from '@components/sharedMediaProfileTab';
 import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import {createFilterPillElement} from '@components/appSearchSuper/fileTypeFilter';
-import {isManagersOffline} from '@/ugram/storage/offlineSearch';
+import isBackendOffline from '@helpers/isBackendOffline';
+import backend from '@backend';
 
 export const MEDIA_FILTER_PILLS = [
   {id: 'inputMessagesFilterPhotoVideo', label: 'All', langKey: 'Chart.Tooltip.All'},
@@ -218,7 +219,7 @@ export async function loadFirstTime(searchSuper) {
     filterTypes.add('inputMessagesFilterGif');
   }
   const filters = Array.from(filterTypes, (inputFilter) => ({_: inputFilter}));
-  const offline = await isManagersOffline(searchSuper.managers);
+  const offline = await isBackendOffline();
   const [
     counters,
     canViewSavedDialogs,
@@ -240,7 +241,7 @@ export async function loadFirstTime(searchSuper) {
     searchSuper.canViewSimilar(),
     searchSuper.canViewGifts(),
     searchSuper.getProfileTabsData().catch(() => ({})),
-    (!offline && peerId === rootScope.myId) ? searchSuper.managers.appGiftsManager.getPinnedGifts(peerId).catch(() => undefined) : undefined
+    (!offline && peerId === rootScope.myId) ? backend.payments.getPinnedGifts(peerId).catch(() => undefined) : undefined
   ]);
   if(!middleware()) {
     return;
@@ -384,7 +385,7 @@ export async function canViewSavedDialogs(searchSuper) {
     return false;
   }
   try {
-    await searchSuper.managers.dialogsStorage.getDialogs({filterId: rootScope.myId});
+    await backend.dialogs.getDialogs({filterId: rootScope.myId});
     return true;
   } catch{
     return false;
@@ -396,7 +397,7 @@ export function canViewSaved(searchSuper) {
   if(threadId || rootScope.myId === peerId) {
     return false;
   }
-  return searchSuper.managers.appMessagesManager.getHistory({
+  return backend.messages.getHistory({
     peerId: rootScope.myId,
     threadId: searchSuper.searchContext.peerId,
     limit: 50
@@ -410,9 +411,9 @@ export function canViewMembers(searchSuper) {
   }
   const chatId = peerId.toChatId();
   return Promise.all([
-    searchSuper.managers.appChatsManager.isBroadcast(chatId),
-    searchSuper.managers.appChatsManager.hasRights(chatId, 'view_participants'),
-    searchSuper.managers.appChatsManager.isForum(chatId)
+    backend.chats.isBroadcast(chatId),
+    backend.chats.hasRights(chatId, 'view_participants'),
+    backend.chats.isForum(chatId)
   ]).then(([isBroadcast, hasRights, isForum]) => {
     return !isBroadcast && hasRights && (!searchSuper.searchContext.threadId || !isForum);
   });
@@ -423,7 +424,7 @@ export async function canViewGroups(searchSuper) {
   if(!peerId.isUser() || !searchSuper.mediaTabsMap.has('groups')) {
     return false;
   }
-  const userFull = await searchSuper.managers.appProfileManager.getProfile(peerId.toUserId());
+  const userFull = await backend.profile.getProfile(peerId.toUserId());
   return !!userFull.common_chats_count;
 }
 
@@ -433,25 +434,25 @@ export async function canViewStories(searchSuper) {
     return false;
   }
   if(peerId.isUser()) {
-    if(await isManagersOffline(searchSuper.managers)) {
+    if(await isBackendOffline()) {
       return false;
     }
     const promise = searchSuper.storiesArchive ?
-      searchSuper.managers.appStoriesManager.getStoriesArchive(peerId, 1) :
-      searchSuper.managers.appStoriesManager.getPinnedStories(peerId, 1);
+      backend.stories.getStoriesArchive(peerId, 1) :
+      backend.stories.getPinnedStories(peerId, 1);
     return promise.then(({count}) => !!count).catch(() => false);
   }
-  const chatFull = await searchSuper.managers.appProfileManager.getChatFull(peerId.toChatId());
+  const chatFull = await backend.profile.getChatFull(peerId.toChatId());
   return !!chatFull.pFlags.stories_pinned_available;
 }
 
 export async function canViewSimilar(searchSuper) {
   const {peerId} = searchSuper.searchContext;
-  if(peerId.isUser() || await isManagersOffline(searchSuper.managers)) {
+  if(peerId.isUser() || await isBackendOffline()) {
     return false;
   }
   try {
-    const messagesChats = await searchSuper.managers.appChatsManager.getChannelRecommendations(peerId.toChatId());
+    const messagesChats = await backend.chats.getChannelRecommendations(peerId.toChatId());
     return !!messagesChats.chats.length;
   } catch{
     return false;
@@ -463,7 +464,7 @@ export async function getProfileTabsData(searchSuper) {
   if(threadId) {
     return {};
   }
-  const profile = await searchSuper.managers.appProfileManager.getProfileByPeerId(peerId);
+  const profile = await backend.profile.getProfileByPeerId(peerId);
   return {
     giftsCount: profile.stargifts_count ?? 0,
     mainTab: searchSuper.useMainProfileTab ? profile.main_tab : undefined

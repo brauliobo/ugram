@@ -14,6 +14,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {getCountryEmoji} from '@vendor/emoji';
 import stylesCommon from '@components/chat/bubbles/service.module.scss';
 import styles from '@components/chat/bubbles/unknownUser.module.scss';
+import backend from '@backend';
 
 export function getUnknownUserCountryName(phoneCountry) {
   const country = I18n.countriesList.find(value => value.iso2 === phoneCountry);
@@ -58,7 +59,7 @@ function createCommonChats({count, middleware, peerId}) {
   commonChats.addEventListener('click', onClick);
   middleware.onClean(() => commonChats.removeEventListener('click', onClick));
 
-  rootScope.managers.appUsersManager.getCommonChats(peerId.toUserId(), 3, 0).then(result => {
+  backend.users.getCommonChats(peerId.toUserId(), 3, 0).then(result => {
     if(!middleware()) return;
     avatars.render(result.chats.map(chat => chat.id.toPeerId(true)));
   }, () => undefined);

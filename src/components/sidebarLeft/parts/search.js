@@ -33,6 +33,7 @@ import {
   getNativeDownloadsApi
 } from '@components/vueTabs/downloadsModel';
 import {attachGlobalSearchFilters} from '@components/search/attachGlobalSearchFilters';
+import backend from '@backend';
 
 const ARCHIVE_SEARCH_KEY = 'archive';
 let pickedTitleUid = 0;
@@ -229,13 +230,13 @@ export async function watchChannelsTabVisibility(sidebar, listenerSetter) {
       return;
     }
     const version = ++checkVersion;
-    const dialogs = await sidebar.managers.dialogsStorage.getCachedDialogs();
+    const dialogs = await backend.dialogs.getCachedDialogs();
     if(!sidebar.searchSuper || version !== checkVersion) {
       return;
     }
     let hasChannels = false;
     for(const dialog of dialogs) {
-      hasChannels = await sidebar.managers.appPeersManager.isBroadcast(dialog.peerId);
+      hasChannels = await backend.peers.isBroadcast(dialog.peerId);
       if(!sidebar.searchSuper || version !== checkVersion) {
         return;
       }
@@ -720,8 +721,8 @@ export function initSidebarSearch(sidebar) {
     }
     if(!selectedPeerId && !selectedCommunityId && !selectedArchive) {
       const promise = Promise.all([
-        sidebar.managers.dialogsStorage.getDialogs({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
-        sidebar.managers.appUsersManager.getContactsPeerIds(value, true)
+        backend.dialogs.getDialogs({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
+        backend.users.getContactsPeerIds(value, true)
       ]).then((results) => {
         if(!queryMiddleware()) {
           return [];
@@ -753,7 +754,7 @@ export function initSidebarSearch(sidebar) {
       return;
     }
     const peerId = target.getAttribute('data-peer-id').toPeerId();
-    sidebar.managers.appUsersManager.pushRecentSearch(peerId);
+    backend.users.pushRecentSearch(peerId);
   }, {capture: true});
 
   let first = true;
@@ -899,7 +900,7 @@ export function initSidebarSearch(sidebar) {
           isDanger: true
         }
       }).then(() => {
-        return sidebar.managers.appUsersManager.clearRecentSearch().then(() => {
+        return backend.users.clearRecentSearch().then(() => {
           sidebar.searchGroups.recent.clear();
         });
       });

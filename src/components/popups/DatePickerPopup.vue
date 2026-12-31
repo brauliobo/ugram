@@ -14,6 +14,7 @@ import {wrapReplyMedia} from '@components/chat/replyContainer';
 import Button from '@/vue/common/buttons/Button.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -247,7 +248,7 @@ async function fetchMonthMedia(month) {
   lastDay.setMonth(lastDay.getMonth() + 1, 0);
   lastDay.setHours(23, 59, 59, 999);
   try {
-    const result = await props.controller.managers.appMessagesManager.getSearchResultsCalendar({
+    const result = await backend.messages.getSearchResultsCalendar({
       filter: {_: options.mediaFilter || 'inputMessagesFilterPhotoVideo'},
       offsetDate: Math.floor(lastDay.getTime() / 1000),
       peerId: options.peerId,

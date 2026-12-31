@@ -10,6 +10,7 @@ import {usePendingSuggestions} from '@stores/promo';
 import rootScope from '@lib/rootScope';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import showFrozenPopup from '@components/popups/frozen';
+import backend from '@backend';
 
 const PASSKEY_SETUP_KEY = 'SETUP_PASSKEY';
 
@@ -35,7 +36,7 @@ export function createPendingSuggestionController(options = {}) {
   const settingsSource = options.appSettingsSource || appSettingsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
   const reviewsSource = options.botConnectionReviewsSource || botConnectionReviewsSource;
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const actions = options.actions || {};
   const updateSettings = options.setAppSettings || setAppSettings;
   const notificationSupported = options.notificationSupported ?? IS_NOTIFICATION_SUPPORTED;
@@ -94,7 +95,7 @@ export function createPendingSuggestionController(options = {}) {
   }
 
   function dismissPasskey() {
-    void managers.appPromoManager.dismissSuggestion(PASSKEY_SETUP_KEY);
+    void backend.account.dismissSuggestion(PASSKEY_SETUP_KEY);
     update();
   }
 

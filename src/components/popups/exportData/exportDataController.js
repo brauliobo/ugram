@@ -17,6 +17,7 @@ import {
   TDESKTOP_MEDIA_TYPE_MAP
 } from '@lib/export/exportMedia';
 import {escapeHtml} from '@lib/export/exportWriters';
+import backend from '@backend';
 
 export {
   clampMediaMaxSizeMb,
@@ -296,9 +297,9 @@ function errorMessage(error) {
 function resolveDownloadManager(options, managers) {
   if(options.downloadManager) return options.downloadManager;
   if(managers?.appDownloadManager) return managers.appDownloadManager;
-  if(typeof managers?.apiFileManager?.downloadMedia === 'function') {
+  if(typeof backend.files.downloadMedia === 'function') {
     return {
-      downloadMedia: (downloadOptions) => managers.apiFileManager.downloadMedia(downloadOptions)
+      downloadMedia: (downloadOptions) => backend.files.downloadMedia(downloadOptions)
     };
   }
   return appDownloadManager;
@@ -308,10 +309,10 @@ async function resolveAccountPeerTargets(managers, state, explicitPeerIds) {
   if(Array.isArray(explicitPeerIds) && explicitPeerIds.length) {
     return explicitPeerIds.map((peerId) => ({peerId, title: String(peerId)}));
   }
-  const dialogsGetter = managers?.appMessagesManager?.getDialogs || managers?.dialogsStorage?.getDialogs;
+  const dialogsGetter = backend.messages.getDialogs || backend.dialogs.getDialogs;
   if(typeof dialogsGetter === 'function') {
     try {
-      const result = await dialogsGetter.call(managers.appMessagesManager || managers.dialogsStorage, {limit: 100});
+      const result = await dialogsGetter({limit: 100});
       const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
       const targets = [];
       for(const dialog of dialogs) {
@@ -367,13 +368,11 @@ export function createExportDataController(options) {
   async function finishTakeout(success) {
     if(!takeoutActive) return;
     takeoutActive = false;
-    const exportManager = managers?.appExportManager;
-    if(!exportManager?.finishTakeoutSession) return;
     if(finishPromise) {
       await finishPromise;
       return;
     }
-    finishPromise = Promise.resolve(exportManager.finishTakeoutSession(success)).catch(() => undefined).finally(() => {
+    finishPromise = Promise.resolve(backend.account.finishExportSession(success)).catch(() => undefined).finally(() => {
       finishPromise = undefined;
     });
     await finishPromise;
@@ -423,14 +422,13 @@ export function createExportDataController(options) {
   }
 
   async function fetchPeerMessages(peerId, fromUnix, toUnix, onPageFetched) {
-    const exportManager = managers.appExportManager;
     const collected = [];
     const seen = new Set();
     let offsetId = 0;
 
     for(let page = 0; page < maxPagesPerPeer; ++page) {
       if(cancelled || disposed) break;
-      const result = await exportManager.getTakeoutHistory({
+      const result = await backend.account.getExportHistory({
         peerId,
         limit: pageLimit,
         offsetId,
@@ -464,13 +462,6 @@ export function createExportDataController(options) {
 
   async function startExport() {
     if(disposed || state.status === 'running') return false;
-    const exportManager = managers?.appExportManager;
-    if(!exportManager?.initTakeoutSession || !exportManager?.getTakeoutHistory) {
-      state.status = 'error';
-      state.error = 'Export manager is unavailable';
-      notify();
-      return false;
-    }
 
     const fromUnix = parseDateInputToUnix(state.fromDate, false);
     const toUnix = parseDateInputToUnix(state.toDate, true);
@@ -517,13 +508,11 @@ export function createExportDataController(options) {
         messageChannels: true
       };
 
-      await exportManager.initTakeoutSession(takeoutParams);
+      await backend.account.startExportSession(takeoutParams);
       takeoutActive = true;
       if(cancelled || disposed) return false;
 
-      if(typeof exportManager.getSplitRanges === 'function') {
-        await exportManager.getSplitRanges().catch(() => []);
-      }
+      await backend.account.getExportRanges().catch(() => []);
       if(cancelled || disposed) return false;
 
       const exportDate = now();

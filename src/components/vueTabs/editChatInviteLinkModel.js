@@ -1,3 +1,4 @@
+import backend from '@backend';
 function sameOptionalNumber(first, second) {
     return (first || 0) === (second || 0);
 }
@@ -49,7 +50,7 @@ export function createEditChatInviteLinkController(options) {
                 try {
                     let exported;
                     if (options.payload.invite) {
-                        const result = await options.managers.appChatInvitesManager.editExportedChatInvite({
+                        const result = await backend.chats.editExportedChatInvite({
                             chatId: options.payload.chatId,
                             link: options.payload.invite.link,
                             expireDate: normalized.expireDate,
@@ -60,7 +61,7 @@ export function createEditChatInviteLinkController(options) {
                         exported = result.invite;
                     }
                     else {
-                        exported = await options.managers.appChatInvitesManager.exportChatInvite({
+                        exported = await backend.chats.exportChatInvite({
                             chatId: options.payload.chatId,
                             expireDate: normalized.expireDate,
                             requestNeeded: normalized.requestNeeded,

@@ -40,6 +40,7 @@ import {
   resolvePlaylistTracks,
   syncShuffleCycle
 } from '@components/chat/audioPlaylist';
+import backend from '@backend';
 
 const SEEK_OFFSET = 10;
 const PLAYBACK_ORDER_NAMESPACE = 'audioPlaybackOrder';
@@ -124,7 +125,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       if(!details) {
         return;
       }
-      const doc = await this.managers.appDocsManager.getDoc(details.docId);
+      const doc = await backend.files.getDoc(details.docId);
       if(this.mediaDetails.get(media) !== details) {
         return;
       }
@@ -318,7 +319,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
   construct(managers) {
     this.managers = managers;
     this.musicListenTracker = new MusicListenTracker((inputDoc, listenedDuration) => {
-      this.managers.appMessagesManager.reportMusicListen(inputDoc, listenedDuration).catch(() => {});
+      backend.messages.reportMusicListen(inputDoc, listenedDuration).catch(() => {});
     });
     this.container = document.createElement('div');
     this.container.style.cssText = 'display: none;';
@@ -583,7 +584,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     media.addEventListener('ended', this.onEnded);
     if(doc.type !== 'audio' && message?.pFlags.media_unread && message.fromId !== rootScope.myId) {
       media.addEventListener('timeupdate', () => {
-        this.managers.appMessagesManager.readMessages(peerId, [mid]);
+        backend.messages.readMessages(peerId, [mid]);
       }, {once: true});
     }
     const deferred = deferredPromise();

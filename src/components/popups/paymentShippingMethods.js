@@ -11,7 +11,7 @@ export default class PopupPaymentShippingMethods {
       closable: true,
       layoutComponent: PaymentShippingMethodsPopup,
       layoutProps: {paymentForm, requestedInfo, shippingOption},
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,

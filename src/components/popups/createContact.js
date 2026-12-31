@@ -6,6 +6,7 @@ import {toastNew} from '@components/toast';
 import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export default function showCreateContactPopup(options = {}) {
   const draft = {firstName: '', lastName: '', phone: ''};
@@ -31,7 +32,7 @@ export default function showCreateContactPopup(options = {}) {
           popup.setError(I18n.format(contact.nameValid ? 'Error.AnError' : 'EditContact.FirstNameRequired', true));
           return false;
         }
-        return popup.managers.appUsersManager.importContact(
+        return backend.users.importContact(
           contact.firstName,
           contact.lastName,
           contact.phone
@@ -56,7 +57,7 @@ export default function showCreateContactPopup(options = {}) {
     titleLangKey: 'AddContactTitle'
   });
   popup.show();
-  void popup.managers.appUsersManager.getSelf().then((user) => {
+  void backend.users.getSelf().then((user) => {
     if(popup.destroyed || draft.phone) return;
     const formatted = formatPhoneNumber(user.phone);
     if(formatted.code) {

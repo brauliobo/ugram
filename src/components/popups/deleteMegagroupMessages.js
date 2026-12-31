@@ -16,6 +16,7 @@ import filterUnique from '@helpers/array/filterUnique';
 import flatten from '@helpers/array/flatten';
 import I18n, {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const className = 'popup-delete-megagroup-messages';
 
@@ -28,22 +29,18 @@ const getNoModerateOptions = () => ({
 });
 
 function getCommunityId(managers, peerId) {
-  return managers.appCommunitiesManager?.getPeerLinkedCommunityId(peerId);
+  return backend.communities.getPeerLinkedCommunityId(peerId);
 }
 
 async function getCommunityModerateOptions(managers, peerId) {
-  const communitiesManager = managers.appCommunitiesManager;
-  if(!communitiesManager) {
-    return {};
-  }
   const communityId = await getCommunityId(managers, peerId);
   const canBanFromCommunity = !!communityId &&
-    (await communitiesManager.hasRights(communityId, 'ban_users').catch(() => false));
+    (await backend.communities.hasRights(communityId, 'ban_users').catch(() => false));
   if(!canBanFromCommunity) {
     return {};
   }
   const communityFull = await Promise.resolve(
-    managers.appProfileManager.getChatFull(communityId)
+    backend.profile.getChatFull(communityId)
   ).catch(() => undefined);
   return {
     communityId,
@@ -121,23 +118,23 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       const promises = [];
       if(actions.has('ban') && restricting) {
         const rights = this.chatPermissions.takeOut();
-        promises.push(managers.appChatsManager.editBanned(peerId.toChatId(), fromId, rights));
+        promises.push(backend.chats.editBanned(peerId.toChatId(), fromId, rights));
       } else if(actions.has('ban')) {
-        promises.push(managers.appChatsManager.kickFromChannel(peerId.toChatId(), fromId));
+        promises.push(backend.chats.kickFromChannel(peerId.toChatId(), fromId));
       }
       if(actions.has('report')) {
         if(this.reaction && this.reportReaction && fromId === this.reaction.participantPeerId) {
-          promises.push(managers.appReactionsManager.reportParticipantReaction({
+          promises.push(backend.reactions.reportParticipantReaction({
             peerId,
             mid: this.reaction.message.mid,
             participantPeerId: fromId
           }));
         } else {
-          promises.push(managers.appMessagesManager.reportSpamMessages(peerId, fromId, mids));
+          promises.push(backend.messages.reportSpamMessages(peerId, fromId, mids));
         }
       }
       if(actions.has('delete')) {
-        promises.push(managers.appMessagesManager.doFlushHistory({
+        promises.push(backend.messages.doFlushHistory({
           peerId,
           justClear: false,
           revoke: true,
@@ -145,7 +142,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         }));
       }
       if(actions.has('deleteReactions')) {
-        promises.push(managers.appReactionsManager.deleteParticipantReactions({
+        promises.push(backend.reactions.deleteParticipantReactions({
           peerId,
           participantPeerId: fromId,
           ...(this.reaction?.participantPeerId === fromId ? {
@@ -157,7 +154,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     }
 
     if(this.reaction && !deleteOriginReactions) {
-      managers.appReactionsManager.deleteParticipantReaction({
+      backend.reactions.deleteParticipantReaction({
         peerId,
         mid: this.reaction.message.mid,
         participantPeerId: this.reaction.participantPeerId,
@@ -165,7 +162,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       });
     }
     if(this.messages.length) {
-      managers.appMessagesManager.deleteMessages(peerId, mids, true);
+      backend.messages.deleteMessages(peerId, mids, true);
     }
     this.onConfirm?.();
     return true;
@@ -173,8 +170,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
 
   async banFromCommunity(communityId, participantId) {
     try {
-      const joinedChats = await this.managers.appCommunitiesManager
-        .getParticipantJoinedChats({communityId, participantId});
+      const joinedChats = await backend.communities.getParticipantJoinedChats({communityId, participantId});
       if(joinedChats.creator_chat_ids.length) {
         const title = await getPeerTitle({
           peerId: participantId,
@@ -198,7 +194,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
           return false;
         }
       }
-      await this.managers.appCommunitiesManager.toggleParticipantBanned({
+      await backend.communities.toggleParticipantBanned({
         communityId,
         participantId
       });
@@ -237,18 +233,17 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     }
     const chatId = peerId.toChatId();
     if(participantPeerId.isAnyChat()) {
-      const participantFull = await this.managers.appProfileManager
-        .getChatFull(participantPeerId.toChatId())
+      const participantFull = await backend.profile.getChatFull(participantPeerId.toChatId())
         .catch(() => undefined);
       if(participantFull?.linked_chat_id === chatId) {
         return getNoModerateOptions();
       }
     }
     const [chat, canDeleteMessages, canBanUsers, isPublic] = await Promise.all([
-      this.managers.appChatsManager.getChat(chatId),
-      this.managers.appChatsManager.hasRights(chatId, 'delete_messages'),
-      this.managers.appChatsManager.hasRights(chatId, 'ban_users'),
-      this.managers.appChatsManager.isPublic(chatId)
+      backend.chats.getChat(chatId),
+      backend.chats.hasRights(chatId, 'delete_messages'),
+      backend.chats.hasRights(chatId, 'ban_users'),
+      backend.chats.isPublic(chatId)
     ]);
     const isChannel = chat?._ === 'channel';
     const isMegagroup = isChannel && !!chat.pFlags.megagroup;
@@ -257,8 +252,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       if(chat.pFlags.creator) {
         banOrRestrict = true;
       } else {
-        const participant = await this.managers.appProfileManager
-          .getParticipant(chatId, participantPeerId)
+        const participant = await backend.profile.getParticipant(chatId, participantPeerId)
           .catch(() => undefined);
         banOrRestrict = !!participant && canEditAdmin(chat, participant, rootScope.myId);
       }

@@ -12,9 +12,10 @@ import formatUserPhone from '@components/wrappers/formatUserPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createBlockedUsersController} from '@components/sidebarLeft/tabs/blockedUsersController';
 import showPickUserPopup from '@components/popups/pickUser';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     peerIds: {type: Array, required: true}
@@ -24,8 +25,8 @@ const caption = ref();
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
-const managerAccess = createManagerAccess(props.tab.managers);
-const usersManager = managerAccess.get('appUsersManager');
+
+const usersManager = backend.users;
 let list;
 let menuElement;
 let addButton;

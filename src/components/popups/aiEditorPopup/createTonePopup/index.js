@@ -8,7 +8,7 @@ import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
 import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
 
 export default async function showCreateTonePopup(options) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const limits = await getAiEditorLimits(managers);
   const model = createToneFormModel({...options, limits});
   const popup = createVuePopup({

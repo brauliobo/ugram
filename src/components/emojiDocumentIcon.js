@@ -1,6 +1,7 @@
 import wrapSticker from '@components/wrappers/sticker';
 import {getMiddleware} from '@helpers/middleware';
 import LottiePlayer from '@lib/lottie/lottiePlayer';
+import backend from '@backend';
 
 function renderSticker(options) {
   const middlewareHelper = getMiddleware();
@@ -34,7 +35,7 @@ export default function EmojiDocumentIcon(props = {}) {
   if(props.class) container.className = props.class;
   let dispose = () => {};
   let disposed = false;
-  Promise.resolve(props.managers?.appEmojiManager?.getCustomEmojiDocument(props.docId)).then((doc) => {
+  Promise.resolve(backend.stickers.getCustomEmojiDocument(props.docId)).then((doc) => {
     if(disposed) return;
     if(!doc) {
       props.onFail?.();

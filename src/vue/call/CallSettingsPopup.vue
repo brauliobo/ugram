@@ -13,6 +13,7 @@ import {createCallSettingsController, createCallSettingsState} from '@components
 import '@components/call/settingsPopup.scss';
 import {showPickUser2Popup} from '@components/popups/pickUser';
 import shareUrlToPeers from '@components/popups/shareUrl';
+import backend from '@backend';
 const props = defineProps({
     options: {type: Object, required: true},
     onClose: {type: Function, required: true},
@@ -37,7 +38,7 @@ const controller = createCallSettingsController({
     eventSource: props.eventSource || rootScope,
     mediaDevices: props.mediaDevices,
     lifecycle,
-    toggleGroupCallSettings: props.toggleGroupCallSettings || ((id, settings) => rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(id, settings))
+    toggleGroupCallSettings: props.toggleGroupCallSettings || ((id, settings) => backend.calls.toggleGroupCallSettings(id, settings))
 });
 i18nAdapter.subscribe(() => {
     languageVersion.value += 1;
@@ -106,10 +107,10 @@ async function inviteMembers() {
             const call = props.options.instance.toInputGroupCall?.();
             if(!call) throw new Error('Conference call is not ready for invitations');
             const video = !!props.options.instance.isSharingVideo;
-            await Promise.all(userIds.map((userId) => rootScope.managers.appCallsManager.inviteConferenceCallParticipant(call, userId, video)));
+            await Promise.all(userIds.map((userId) => backend.calls.inviteConferenceCallParticipant(call, userId, video)));
         }
         else {
-            await rootScope.managers.appGroupCallsManager.inviteToGroupCall(props.options.instance.id, userIds);
+            await backend.calls.inviteToGroupCall(props.options.instance.id, userIds);
         }
         invitedCount.value += userIds.length;
     }
@@ -126,7 +127,7 @@ async function saveTitle() {
     if(!title || title === (groupCall.value?.title || '')) return;
     actionBusy.value = true;
     try {
-        await rootScope.managers.appGroupCallsManager.editGroupCallTitle(props.options.instance.id, title);
+        await backend.calls.editGroupCallTitle(props.options.instance.id, title);
     }
     catch(error) {
         toastNew({langPackKey: 'Error.AnError'});
@@ -139,7 +140,7 @@ async function toggleRecording() {
     if(!canManage.value || actionBusy.value) return;
     actionBusy.value = true;
     try {
-        const manager = rootScope.managers.appGroupCallsManager;
+        const manager = backend.calls;
         if(isRecording.value) await manager.stopRecording(props.options.instance.id);
         else await manager.startRecording(props.options.instance.id, {recordVideo: false});
     }
@@ -154,7 +155,7 @@ async function toggleScheduleSubscription() {
     if(!isScheduled.value || actionBusy.value) return;
     actionBusy.value = true;
     try {
-        await rootScope.managers.appGroupCallsManager.toggleGroupCallStartSubscription(props.options.instance.id, !isScheduleSubscribed.value);
+        await backend.calls.toggleGroupCallStartSubscription(props.options.instance.id, !isScheduleSubscribed.value);
     }
     catch(error) {
         toastNew({langPackKey: 'Error.AnError'});
@@ -167,7 +168,7 @@ async function toggleMessages(enabled) {
     if(!canChangeMessagesEnabled.value || actionBusy.value) return;
     actionBusy.value = true;
     try {
-        await rootScope.managers.appGroupCallsManager.toggleGroupCallSettings(props.options.instance.id, {messagesEnabled: enabled});
+        await backend.calls.toggleGroupCallSettings(props.options.instance.id, {messagesEnabled: enabled});
     }
     catch(error) {
         toastNew({langPackKey: 'Error.AnError'});
@@ -180,7 +181,7 @@ async function startScheduledCall() {
     if(!canManage.value || !isScheduled.value || actionBusy.value) return;
     actionBusy.value = true;
     try {
-        await rootScope.managers.appGroupCallsManager.startScheduledGroupCall(props.options.instance.id);
+        await backend.calls.startScheduledGroupCall(props.options.instance.id);
     }
     catch(error) {
         toastNew({langPackKey: 'Error.AnError'});
@@ -193,7 +194,8 @@ async function shareInviteLink() {
     if(props.options.mode !== 'groupCall')
         return;
     const {instance} = props.options;
-    const {appGroupCallsManager, appProfileManager} = rootScope.managers;
+    const appGroupCallsManager = backend.calls;
+const appProfileManager = backend.profile;
     let link;
     try {
         link = await appGroupCallsManager.exportGroupCallInvite(instance.id, true);

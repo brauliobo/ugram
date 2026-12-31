@@ -26,6 +26,7 @@ import canReportBot from '@appManagers/utils/bots/canReportBot';
 import {createChatHistorySubmenu} from '@components/chat/history/chatHistoryActions';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import handleCommunityChatJoinError from '@components/communities/handleCommunityChatJoinError';
+import backend from '@backend';
 
 function isCurrentGroupCallChat(chatId) {
   return groupCallsController.groupCall?.chatId === chatId;
@@ -81,11 +82,11 @@ export const topbarActionMethods = {
     if(!isCallActive) {
       return !needActiveCall;
     }
-    const fullChat = await this.managers.appProfileManager.getChatFull(chatId);
+    const fullChat = await backend.profile.getChatFull(chatId);
     if(!('call' in fullChat) || !fullChat.call) {
       return false;
     }
-    const groupCall = await this.managers.appGroupCallsManager.getGroupCallFull(fullChat.call.id);
+    const groupCall = await backend.calls.getGroupCallFull(fullChat.call.id);
     if(groupCall?._ !== 'groupCall') {
       return false;
     }
@@ -97,7 +98,7 @@ export const topbarActionMethods = {
       return false;
     }
     const userId = this.peerId.toUserId();
-    const userFull = await this.managers.appProfileManager.getCachedFullUser(userId);
+    const userFull = await backend.profile.getCachedFullUser(userId);
     return !!userFull && !!(type === 'voice' ? userFull.pFlags.phone_calls_available : userFull.pFlags.video_calls_available);
   },
 
@@ -124,7 +125,7 @@ export const topbarActionMethods = {
       return false;
     }
     return canClearHistory(this.chat.peer) &&
-      !!(await this.managers.appMessagesManager.getDialogOnly(this.peerId));
+      !!(await backend.messages.getDialogOnly(this.peerId));
   },
 
   async verifyIfCanDeleteChat() {
@@ -136,7 +137,7 @@ export const topbarActionMethods = {
       return true;
     }
     return (this.chat.type === ChatType.Chat &&
-      !!(await this.managers.appMessagesManager.getDialogOnly(this.peerId)));
+      !!(await backend.messages.getDialogOnly(this.peerId)));
   },
 
   async verifyToggleFee(requirePayment) {
@@ -145,7 +146,7 @@ export const topbarActionMethods = {
     }
     const {chat, dialog} = await namedPromises({
       chat: this.chat.peer,
-      dialog: this.managers.monoforumDialogsStorage.getDialogByParent(this.peerId, this.chat.monoforumThreadId)
+      dialog: backend.dialogs.getMonoforumDialogByParent(this.peerId, this.chat.monoforumThreadId)
     });
     if(chat?._ !== 'channel' || !chat?.send_paid_messages_stars) {
       return false;
@@ -175,11 +176,11 @@ export const topbarActionMethods = {
     const middleware = this.chat.bubbles.getMiddleware();
     button.setAttribute('disabled', 'true');
     const chatId = this.peerId.toChatId();
-    const isChannel = await this.managers.appChatsManager.isChannel(chatId);
+    const isChannel = await backend.chats.isChannel(chatId);
     const promise = handleChannelsTooMuch(() => {
       return isChannel ?
-        this.managers.appChatsManager.joinChannel(chatId) :
-        this.managers.appChatsManager.addChatUser(chatId, rootScope.myId);
+        backend.chats.joinChannel(chatId) :
+        backend.chats.addChatUser(chatId, rootScope.myId);
     });
     promise.then((result) => {
       if(result?._ === 'chatInviteJoinWebView') {
@@ -228,7 +229,7 @@ export const topbarActionMethods = {
   },
 
   onUnmuteClick() {
-    this.managers.appMessagesManager.togglePeerMute({peerId: this.peerId, threadId: this.chat.threadId});
+    backend.messages.togglePeerMute({peerId: this.peerId, threadId: this.chat.threadId});
   },
 
   async blockUser(showReport, showDelete, onConfirmed) {
@@ -256,9 +257,9 @@ export const topbarActionMethods = {
     });
     const [reportSpam, deleteChat] = Array.isArray(checked) ? checked : [];
     const promise = Promise.all([
-      reportSpam && this.managers.appMessagesManager.reportSpam(peerId),
-      deleteChat && this.managers.appMessagesManager.flushHistory({peerId, justClear: false, revoke: true}),
-      this.managers.appUsersManager.toggleBlock(peerId, true)
+      reportSpam && backend.messages.reportSpam(peerId),
+      deleteChat && backend.messages.flushHistory({peerId, justClear: false, revoke: true}),
+      backend.users.toggleBlock(peerId, true)
     ]);
     onConfirmed?.(promise);
     await promise;
@@ -275,7 +276,7 @@ export const topbarActionMethods = {
           iconElement: option.value === 0 ? Icon('auto_delete_circle_off') : createAutoDeleteIcon(option.value),
           regularText: option.label(),
           onClick: () => {
-            this.managers.appPrivacyManager.setAutoDeletePeriodFor(this.peerId, option.value);
+            backend.privacy.setAutoDeletePeriodFor(this.peerId, option.value);
           }
         })),
         {

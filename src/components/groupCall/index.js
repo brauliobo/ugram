@@ -12,6 +12,7 @@ import {
 } from '@components/groupCall/model';
 import '@components/groupCall/groupCall.scss';
 import '@components/groupCall/conferenceCall.scss';
+import backend from '@backend';
 
 export {
   GROUP_CALL_MICROPHONE_BUTTON_STATE,
@@ -67,12 +68,12 @@ export default class PopupGroupCall extends PopupElement {
   }
 
   async openSettings() {
-    const canManage = await this.managers.appChatsManager.hasRights(this.instance.chatId, 'manage_call');
+    const canManage = await backend.chats.hasRights(this.instance.chatId, 'manage_call');
     showCallSettingsPopup({canManage, instance: this.instance, mode: 'groupCall'});
   }
 
   async leave() {
-    const canManage = await this.managers.appChatsManager.hasRights(this.instance.chatId, 'manage_call');
+    const canManage = await backend.chats.hasRights(this.instance.chatId, 'manage_call');
     if(!canManage) {
       this.instance.hangUp(false);
       return;

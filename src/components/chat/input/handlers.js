@@ -27,6 +27,7 @@ import {applyEmoticonReplacementAtCaret} from '@helpers/dom/emoticonReplacer';
 import MarkupTooltip from '@components/chat/markupTooltip';
 import splitStringByLength from '@helpers/string/splitStringByLength';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
+import backend from '@backend';
 
 export const inputHandlerMethods = {
   async onAttachClick(documents, photos, videos) {
@@ -80,7 +81,7 @@ export const inputHandlerMethods = {
     const middleware = this.getMiddleware(() => {
       return this.chat.peerId === peerId && this.toggleControlButtonDisability === toggle;
     });
-    this.managers.appUsersManager.toggleBlock(peerId, false).then(() => {
+    backend.users.toggleBlock(peerId, false).then(() => {
       if(middleware()) {
         toggle();
         this.toggleControlButtonDisability = undefined;
@@ -97,7 +98,7 @@ export const inputHandlerMethods = {
         this.startParam === startParam &&
         this.toggleControlButtonDisability === toggle;
     });
-    this.managers.appMessagesManager.startBot(peerId.toUserId(), undefined, startParam).then(() => {
+    backend.messages.startBot(peerId.toUserId(), undefined, startParam).then(() => {
       if(middleware()) {
         toggle();
         this.toggleControlButtonDisability = undefined;
@@ -126,7 +127,7 @@ export const inputHandlerMethods = {
     if(rootScope.myId === peerId || !peerId.isUser()) {
       return false;
     }
-    if(!(await this.managers.appUsersManager.isUserOnlineVisible(peerId))) {
+    if(!(await backend.users.isUserOnlineVisible(peerId))) {
       return false;
     }
     const user = this.chat.peer;
@@ -184,7 +185,7 @@ export const inputHandlerMethods = {
     const isEmpty = !richValue.trim();
     if(isEmpty) {
       if(this.lastTimeType) {
-        this.managers.appMessagesManager.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
+        backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageCancelAction'}, undefined, this.chat.threadId);
       }
       MarkupTooltip.getInstance().hide();
       if(document.activeElement === this.messageInput && !IS_MOBILE) {
@@ -200,7 +201,7 @@ export const inputHandlerMethods = {
       const time = Date.now();
       if(!this.ephemeralComposer && (time - this.lastTimeType) >= 6000 && e?.isTrusted) {
         this.lastTimeType = time;
-        this.managers.appMessagesManager.setTyping(this.chat.peerId, {_: 'sendMessageTypingAction'}, undefined, this.chat.threadId);
+        backend.messages.setTyping(this.chat.peerId, {_: 'sendMessageTypingAction'}, undefined, this.chat.threadId);
       }
       this.botCommands?.toggle(true);
     }
@@ -387,7 +388,7 @@ export function initChatInputHandlers(input) {
       input.inputState.set({messageCount: 0});
       return;
     }
-    const config = await input.managers.apiManager.getConfig();
+    const config = await backend.session.getConfig();
     const splitted = splitStringByLength(value, config.message_length_max);
     input.inputState.set({messageCount: splitted.length});
   }, 120);

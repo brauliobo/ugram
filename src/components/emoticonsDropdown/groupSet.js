@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 import hasRights from '@appManagers/utils/chats/hasRights';
+import backend from '@backend';
 /**
  * The category the group's own set is filed under. It is deliberately not the set's id:
  * the same set may also sit in the user's own list, and the install / delete / reorder
@@ -49,8 +50,8 @@ export default class GroupSetController {
     async resolve(chatId) {
         var _a, _b;
         const [chatFull, chat] = await Promise.all([
-            this.options.managers.appProfileManager.getChatFull(chatId),
-            this.options.managers.appChatsManager.getChat(chatId)
+            backend.profile.getChatFull(chatId),
+            backend.chats.getChat(chatId)
         ]);
         const set = getGroupStickerSet(chatFull, this.options.isEmoji);
         // a sticker set is the server's call (it reports when the group is big enough), an emoji

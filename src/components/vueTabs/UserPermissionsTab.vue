@@ -16,6 +16,7 @@ import {passwordPopup} from '@components/popups/password';
 import {createUserPermissionsController} from '@components/vueTabs/userPermissionsModel';
 import Row from '@/vue/common/layout/Row.vue';
 import Select from '@/vue/common/inputs/Select.vue';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -200,7 +201,7 @@ async function transferOwnership({chatId, userId}) {
         descriptionLangKey: 'ChatOwnershipPasswordDescription',
         managers,
         titleLangKey: 'ChatOwnershipPasswordTitle',
-        callback: (password) => managers.appChatsManager.editChatCreator(chatId, userId, password)
+        callback: (password) => backend.chats.editChatCreator(chatId, userId, password)
     });
 }
 const actions = Object.assign(Object.assign({}, props.actions), {confirm: ((_b = props.actions) === null || _b === void 0 ? void 0 : _b.confirm) || confirm, limit: ((_c = props.actions) === null || _c === void 0 ? void 0 : _c.limit) || ((callback) => handleChannelsTooMuch(callback)), onPeerOpen: ((_d = props.actions) === null || _d === void 0 ? void 0 : _d.onPeerOpen) || ((peerId) => appImManager.setInnerPeer({peerId})), setInnerPeer: ((_e = props.actions) === null || _e === void 0 ? void 0 : _e.setInnerPeer) || ((peerId) => appImManager.setInnerPeer({peerId})), onError: ((_f = props.actions) === null || _f === void 0 ? void 0 : _f.onError) || ((error) => {

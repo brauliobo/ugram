@@ -6,11 +6,12 @@ import tsNow from '@helpers/tsNow';
 import rootScope from '@lib/rootScope';
 import {useAppConfig} from '@stores/appState';
 import usePremium from '@stores/premium';
+import backend from '@backend';
 
 export default async function showStoriesStealthModePopup(props = {}) {
   const appConfig = useAppConfig();
   const isPremium = usePremium();
-  const stealthMode = await rootScope.managers.appStoriesManager.getStealthMode();
+  const stealthMode = await backend.stories.getStealthMode();
 
   const popup = new PopupElement('popup-feature-details popup-stories-stealth-mode', {
     closable: false,
@@ -36,7 +37,7 @@ export default async function showStoriesStealthModePopup(props = {}) {
       onActivate: async() => {
         const needToActivate = (stealthMode.active_until_date || 0) <= tsNow(true);
         if(needToActivate) {
-          await rootScope.managers.appStoriesManager.activateStealthMode();
+          await backend.stories.activateStealthMode();
         }
         props.onActivate?.();
       },

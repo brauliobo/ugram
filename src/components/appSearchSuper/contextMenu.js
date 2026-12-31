@@ -12,6 +12,7 @@ import ChatContextMenu from '@components/chat/contextMenu';
 import PopupElement from '@components/popups';
 import {ChatType} from '@components/chat/chatType';
 import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedback';
+import backend from '@backend';
 
 export default class SearchContextMenu {
   constructor(attachTo, searchSuper, listenerSetter) {
@@ -91,10 +92,10 @@ export default class SearchContextMenu {
         this.peerId = item.dataset.peerId.toPeerId();
         this.mid = +item.dataset.mid;
         this.isSelected = searchSuper.selection.isMidSelected(this.peerId, this.mid);
-        this.message = await this.managers.appMessagesManager.getMessageByPeer(this.peerId, this.mid);
+        this.message = await backend.messages.getMessageByPeer(this.peerId, this.mid);
         this.noForwards = searchSuper.selection.isSelecting ?
           this.searchSuper.selection.selectionForwardBtn.classList.contains('hide') :
-          !(await this.managers.appMessagesManager.canForward(this.message));
+          !(await backend.messages.canForward(this.message));
         this.selectedMessages = searchSuper.selection.isSelecting ?
           await searchSuper.selection.getSelectedMessages() :
           undefined;
@@ -181,7 +182,7 @@ export default class SearchContextMenu {
       text: 'Delete',
       onClick: this.onDeleteClick,
       verify: () => !this.searchSuper.selection.isSelecting &&
-        this.managers.appMessagesManager.canDeleteMessage(this.message)
+        backend.messages.canDeleteMessage(this.message)
     }, {
       icon: 'delete',
       className: 'danger',

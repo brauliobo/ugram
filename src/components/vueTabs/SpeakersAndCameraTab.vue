@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
@@ -28,6 +28,7 @@ import {
   getDeviceSettingKey
 } from '@components/vueTabs/speakersAndCameraModel';
 import '@components/call/settingsPopup.scss';
+import backend from '@backend';
 
 const props = defineProps({
   accountManager: {type: Object, required: false},
@@ -40,7 +41,7 @@ const props = defineProps({
   userPreferences: {type: Object, required: false}
 });
 const {adapter: settingsAdapter, settings} = useAppSettings(props.settingsAdapter);
-const accountManager = props.accountManager || createManagerAccess().get('appAccountManager');
+const accountManager = props.accountManager || backend.account;
 const i18nAdapter = props.i18nAdapter || createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
 const pttPrefs = props.userPreferences;

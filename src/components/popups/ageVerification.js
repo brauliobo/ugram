@@ -4,6 +4,7 @@ import {VueRegionMode} from '@/vue';
 import deferredPromise from '@helpers/cancellablePromise';
 import appImManager from '@lib/appImManager';
 import useContentSettings from '@stores/contentSettings';
+import backend from '@backend';
 
 export class AgeVerificationPopup {
   constructor(options = {}) {
@@ -53,7 +54,7 @@ export class AgeVerificationPopup {
   async load() {
     this.popup.setLoading(true);
     try {
-      this.appConfig = await this.popup.managers.apiManager.getAppConfig();
+      this.appConfig = await backend.session.getAppConfig();
       if(this.destroyed) return;
       this.popup.setBodyProps({
         country: this.appConfig.verify_age_country,
@@ -70,7 +71,7 @@ export class AgeVerificationPopup {
   async verify() {
     if(!this.appConfig) return false;
     const username = this.appConfig.verify_age_bot_username || 'TelegramAge';
-    const bot = await this.popup.managers.appUsersManager.resolveUserByUsername(username);
+    const bot = await backend.users.resolveUserByUsername(username);
     this._switchedToWebApp = true;
     this.destroy();
     (this.options.appImManager || appImManager).openWebApp({

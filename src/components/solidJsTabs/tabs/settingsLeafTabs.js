@@ -5,6 +5,7 @@ import rootScope from '@lib/rootScope';
 import {createChatAutomationRecipientsPayload} from '@components/vueTabs/chatAutomationActions';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import backend from '@backend';
 
 function createDirectoryTabProps(tab) {
   return {
@@ -43,10 +44,10 @@ export const AppNotificationsTab = scaffoldVueTab({
 
 export function getEditProfileInitArgs(overwriteConnectedBot) {
   return {
-    bioMaxLength: rootScope.managers.apiManager.getLimit('bio'),
-    user: rootScope.managers.appUsersManager.getSelf(),
-    userFull: rootScope.managers.appProfileManager.getProfile(rootScope.myId.toUserId()),
-    connectedBot: rootScope.managers.appBusinessManager.getConnectedBot(overwriteConnectedBot)
+    bioMaxLength: backend.session.getLimit('bio'),
+    user: backend.users.getSelf(),
+    userFull: backend.profile.getProfile(rootScope.myId.toUserId()),
+    connectedBot: backend.business.getConnectedBot(overwriteConnectedBot)
   };
 }
 
@@ -62,8 +63,8 @@ export const AppChatAutomationTab = scaffoldVueTab({
       }),
       connectedBot: payload.connectedBot,
       managers: {
-        appBusinessManager: this.managers.appBusinessManager,
-        appUsersManager: this.managers.appUsersManager
+        appBusinessManager: backend.business,
+        appUsersManager: backend.users
       },
       navigation: {
         openRecipientsPicker: (options, onSelected) => {
@@ -97,10 +98,10 @@ export const AppEditProfileTab = scaffoldVueTab({
       }),
       payload,
       managers: {
-        appUsersManager: this.managers.appUsersManager,
-        appProfileManager: this.managers.appProfileManager,
-        appBusinessManager: this.managers.appBusinessManager,
-        appUsernamesManager: this.managers.appUsernamesManager
+        appUsersManager: backend.users,
+        appProfileManager: backend.profile,
+        appBusinessManager: backend.business,
+        appUsernamesManager: backend.users
       },
       eventSource: rootScope,
       navigation: {
@@ -248,9 +249,9 @@ export const AppStickersAndEmojiTab = scaffoldVueTab({
         }
       }),
       managers: {
-        stickersManager: this.managers.appStickersManager,
-        reactionsManager: this.managers.appReactionsManager,
-        emojiManager: this.managers.appEmojiManager
+        stickersManager: backend.stickers,
+        reactionsManager: backend.reactions,
+        emojiManager: backend.stickers
       },
       eventSource: rootScope
     };

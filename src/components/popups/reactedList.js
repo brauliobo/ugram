@@ -17,6 +17,7 @@ import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import positionMenu from '@helpers/positionMenu';
 import rootScope from '@lib/rootScope';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
+import backend from '@backend';
 
 const size = 24;
 
@@ -50,7 +51,7 @@ export async function processDialogElementForReaction({
     const stickerContainer = document.createElement('div');
     stickerContainer.classList.add('reacted-list-reaction-icon');
     if(reaction._ === 'reactionEmoji') {
-      const availableReaction = await rootScope.managers.appReactionsManager.getReaction(reaction.emoticon);
+      const availableReaction = await backend.reactions.getReaction(reaction.emoticon);
       wrapSticker({
         doc: availableReaction.static_icon,
         div: stickerContainer,
@@ -76,7 +77,7 @@ export async function processDialogElementForReaction({
     fragment.append(status, time);
     replaceContent(dom.lastMessageSpan, fragment);
   } else if(peerId.isUser()) {
-    const user = await rootScope.managers.appUsersManager.getUser(peerId.toUserId());
+    const user = await backend.users.getUser(peerId.toUserId());
     replaceContent(dom.lastMessageSpan, getUserStatusString(user));
   } else if(date) {
     replaceContent(dom.lastMessageSpan, formatFullSentTime(date, false));
@@ -131,17 +132,16 @@ export default class PopupReactedList extends VuePopupLifecycle {
     this.pageRequests.clear();
     this.updateReactedList({status: 'loading', tabs: []});
     try {
-      const message = await this.managers.appMessagesManager.getGroupsFirstMessage(this.message);
+      const message = await backend.messages.getGroupsFirstMessage(this.message);
       if(!this.isCurrent(initializeId)) return;
       const [canViewReadParticipants, canDeleteReactions] = await Promise.all([
-        this.managers.appMessagesManager.canViewMessageReadParticipants(message),
-        this.managers.appReactionsManager.canDeleteParticipantReactions(message.peerId)
+        backend.messages.canViewMessageReadParticipants(message),
+        backend.reactions.canDeleteParticipantReactions(message.peerId)
       ]);
       if(!this.isCurrent(initializeId)) return;
       let readCount = 0;
       if(canViewReadParticipants) {
-        const participants = await this.managers.appMessagesManager
-          .getMessageReadParticipants(message.peerId, message.mid)
+        const participants = await backend.messages.getMessageReadParticipants(message.peerId, message.mid)
           .catch(() => []);
         if(!this.isCurrent(initializeId)) return;
         readCount = participants.length;
@@ -204,7 +204,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
     const message = this.snapshot.reactedList.message;
     this.updateTab(index, {error: undefined, loading: true});
     try {
-      const result = await this.managers.appMessagesManager.getMessageReactionsListAndReadParticipants(
+      const result = await backend.messages.getMessageReactionsListAndReadParticipants(
         message,
         undefined,
         tab.reaction,
@@ -235,7 +235,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
   async presentRow({peerId, reaction, date, isMyReaction}) {
     let peer;
     try {
-      peer = await this.managers.appPeersManager.getPeer(peerId);
+      peer = await backend.peers.getPeer(peerId);
     } catch(error) {
     }
     const mine = !!(date && this.snapshot.reactedList.message.pFlags.out);
@@ -296,11 +296,11 @@ export default class PopupReactedList extends VuePopupLifecycle {
 
   async fetchReactionDocument(reaction) {
     if(reaction._ === 'reactionEmoji') {
-      const available = await this.managers.appReactionsManager.getReaction(reaction.emoticon);
+      const available = await backend.reactions.getReaction(reaction.emoticon);
       return available?.static_icon;
     }
     if(reaction._ === 'reactionCustomEmoji') {
-      const [document] = await this.managers.appEmojiManager.getCustomEmojiDocuments([reaction.document_id]);
+      const [document] = await backend.stickers.getCustomEmojiDocuments([reaction.document_id]);
       return document;
     }
   }

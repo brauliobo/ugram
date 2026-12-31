@@ -4,6 +4,7 @@ import InputField from '@components/inputField';
 import MakePaidPopup from '@components/popups/MakePaidPopup.vue';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function InputStarsField(options) {
   const inputField = new InputField({
@@ -43,7 +44,7 @@ export default class PopupMakePaid {
         max: undefined,
         onSave
       },
-      managers: rootScope.managers,
+      managers: undefined,
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,
       showAvatar: false,
@@ -53,7 +54,7 @@ export default class PopupMakePaid {
   }
 
   async initialize() {
-    const appConfig = await this.popup.managers.apiManager.getAppConfig();
+    const appConfig = await backend.session.getAppConfig();
     if(this.destroyed || this.popup.destroyed) return;
     this.popup.setLayoutProps({
       editingFrom: this.editingFrom,

@@ -11,6 +11,7 @@ import {getCachedFullPeer} from '@stores/fullPeers';
 import ReactionElement, { ReactionLayoutType, REACTIONS_DISPLAY_COUNTER_AT, REACTIONS_SIZE } from '@components/chat/reaction';
 import { getHeavyAnimationPromise } from '@hooks/useHeavyAnimationCheck';
 import pause from '@helpers/schedulers/pause';
+import backend from '@backend';
 const CLASS_NAME = 'reactions';
 const TAG_NAME = CLASS_NAME + '-element';
 const REACTIONS_ELEMENTS = new Map();
@@ -34,7 +35,7 @@ function getPaidReactionAvailable(managers, peerId) {
             PAID_REACTION_AVAILABLE.set(peerId, value);
             return value;
         }
-        value = managers.appReactionsManager.isPaidReactionAvailable(peerId);
+        value = backend.reactions.isPaidReactionAvailable(peerId);
         PAID_REACTION_AVAILABLE.set(peerId, value);
         if(value instanceof Promise) {
             value.then((resolved) => PAID_REACTION_AVAILABLE.set(peerId, resolved), () => PAID_REACTION_AVAILABLE.delete(peerId));
@@ -66,7 +67,7 @@ export default class ReactionsElement extends HTMLElement {
         this.classList.add(CLASS_NAME);
         this.sorted = [];
         this.middlewareHelpers = new Map();
-        this.managers = rootScope.managers;
+        
     }
     connectedCallback() {
         let set = REACTIONS_ELEMENTS.get(this.key);

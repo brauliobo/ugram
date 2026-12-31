@@ -143,7 +143,7 @@ function createMenuElement(props) {
     stickerRenderer = new SuperStickerRenderer({
       regularLazyLoadQueue: lazyLoadQueue,
       group: 'none',
-      managers: rootScope.managers,
+      managers: undefined,
       intersectionObserverInit: {root: scrollable},
       visibleRenderOptions: Object.assign({play: false, width: 20, height: 20}, props.stickerOptions),
       withLock: false

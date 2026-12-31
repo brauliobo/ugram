@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import {createEmailSetupController, getEmailSetupError} from '@components/vueTabs/emailSetupModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -19,7 +20,7 @@ const email = ref('');
 const error = ref();
 const loading = ref(false);
 const input = ref();
-const controller = createEmailSetupController(props.managers.appAccountManager, {
+const controller = createEmailSetupController(backend.account, {
   _: 'emailVerifyPurposeLoginChange'
 });
 

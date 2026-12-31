@@ -11,6 +11,7 @@ import confirmationPopup from '@components/confirmationPopup';
 import Icon from '@components/icon';
 import Row from '@components/row';
 import SettingSection from '@components/settingSection';
+import backend from '@backend';
 const CLASS_NAME = 'usernames';
 export class UsernameRow extends Row {
     constructor(isLink, icon = 'limit_link', color, titleRight, subtitleRight) {
@@ -44,7 +45,7 @@ export default class UsernamesSection extends SettingSection {
             caption: options.peer.pFlags.bot ? 'UsernamesBotHelp' : (!options.peerId.isUser() ? 'UsernamesChannelHelp' : 'UsernamesProfileHelp')
         });
         const { peerId, peer, usernameInputField, listenerSetter, middleware } = options;
-        const managers = rootScope.managers;
+        const managers = undefined;
         const channelId = peerId.isUser() ? undefined : peerId.toChatId();
         const botId = options.peer.pFlags.bot ? peerId.toUserId() : undefined;
         if (botId) {
@@ -106,7 +107,7 @@ export default class UsernamesSection extends SettingSection {
             if (_peerId !== peerId) {
                 return;
             }
-            const peer = await managers.appPeersManager.getPeer(peerId);
+            const peer = await backend.peers.getPeer(peerId);
             applyUsernames(peer.usernames);
         });
         let cancelClick = false;
@@ -149,7 +150,7 @@ export default class UsernamesSection extends SettingSection {
                 return;
             }
             const newActive = !active;
-            const promise = managers.appUsernamesManager.toggleUsername({
+            const promise = backend.users.toggleUsername({
                 peerId,
                 username,
                 active: newActive
@@ -177,7 +178,7 @@ export default class UsernamesSection extends SettingSection {
                 // can't just update particular element, have to change indexes
                 // sortedList.update(username.username);
                 const usernames = _usernames.filter((username) => username.pFlags.active).map((username) => username.username);
-                managers.appUsernamesManager.reorderUsernames({ peerId, order: usernames });
+                backend.users.reorderUsernames({ peerId, order: usernames });
             }
         });
         section.content.append(list);

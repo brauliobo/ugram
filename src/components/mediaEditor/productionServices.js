@@ -1,3 +1,4 @@
+import backend from '@backend';
 import appNavigationController from '@components/appNavigationController';
 import {getStickerSetInputById} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {i18n} from '@lib/langPack';
@@ -134,8 +135,8 @@ export function createMediaEditorLabels() {
   };
 }
 
-export function createMediaEditorProductionServices(managers) {
-  const stickerManager = managers.appStickersManager;
+export function createMediaEditorProductionServices() {
+  const stickerManager = backend.stickers;
   return {
     async confirmDiscard() {
       const {default: confirmationPopup} = await import('@components/confirmationPopup');

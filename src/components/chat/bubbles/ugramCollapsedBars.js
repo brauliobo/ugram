@@ -1,6 +1,7 @@
 import Icon from '@components/icon';
 import {formatSystemDateTime} from '@helpers/date/systemDateTime';
 import {getMediaPreviewLabel, truncatePreviewText} from '@helpers/mediaPreviewLabel';
+import backend from '@backend';
 import rootScope from '@lib/rootScope';
 
 const COLLAPSED_BAR_META = {
@@ -194,8 +195,7 @@ function resolveClearTargetMetadata(bubble, targetBubbles) {
       mids.push(mid);
     }
   }
-  const managers = bubble._ugramContext?.managers || rootScope.managers;
-  return {peerId, mids, managers};
+  return {peerId, mids};
 }
 
 function removeCollapsedBubblesFromDom(targetBubbles, affectedGroups, dateGroup) {
@@ -226,7 +226,7 @@ async function handleClearDeletedBubble(bubble, clearBtn) {
   }
   const run = deletedRunByLeader.get(bubble);
   const targetBubbles = run && run.length > 1 ? [...run] : [bubble];
-  const {peerId, mids, managers} = resolveClearTargetMetadata(bubble, targetBubbles);
+  const {peerId, mids} = resolveClearTargetMetadata(bubble, targetBubbles);
 
   const dateGroup = bubble.closest?.('.bubbles-date-group') || bubble.parentElement;
   const affectedGroups = new Set();
@@ -242,9 +242,8 @@ async function handleClearDeletedBubble(bubble, clearBtn) {
   }
 
   try {
-    const appUgramManager = managers?.appUgramManager;
-    if(appUgramManager?.clearMessageDeletions && peerId !== undefined && mids.length) {
-      await appUgramManager.clearMessageDeletions(peerId, mids);
+    if(peerId !== undefined && mids.length) {
+      await backend.history.clearMessageDeletions(peerId, mids);
     }
   } catch(_err) {
     if(clearBtn) {
@@ -269,7 +268,7 @@ async function handleClearErrorBubble(bubble, clearBtn) {
     return;
   }
   const targetBubbles = [bubble];
-  const {peerId, mids, managers} = resolveClearTargetMetadata(bubble, targetBubbles);
+  const {peerId, mids} = resolveClearTargetMetadata(bubble, targetBubbles);
   const dateGroup = bubble.closest?.('.bubbles-date-group') || bubble.parentElement;
   const affectedGroups = new Set();
   const group = bubble.closest?.('.bubbles-group');
@@ -282,9 +281,8 @@ async function handleClearErrorBubble(bubble, clearBtn) {
   }
 
   try {
-    const appMessagesManager = managers?.appMessagesManager;
-    if(appMessagesManager?.deleteMessages && peerId !== undefined && mids.length) {
-      await appMessagesManager.deleteMessages(peerId, mids, false);
+    if(peerId !== undefined && mids.length) {
+      await backend.messages.deleteMessages(peerId, mids, false);
     }
   } catch(_err) {
     // Still dismiss local error bubble from the UI even if server/manager rejects.

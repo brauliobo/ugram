@@ -7,6 +7,7 @@ import {getMiddleware} from '@helpers/middleware';
 import tsNow from '@helpers/tsNow';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const props = defineProps({
   inactiveChannels: {type: Array, required: true},
@@ -35,13 +36,13 @@ onMounted(() => {
     noSearch: true,
     sectionNameLangPackKey: 'LeastActiveCommunities',
     avatarSize: 'abitbigger',
-    managers: rootScope.managers,
+    managers: undefined,
     peerType: [],
     getSubtitleForElement: async(peerId) => {
       const date = datesMap.get(peerId);
       const duration = tsNow(true) - date;
       return i18n('InactiveChannel', [
-        (await rootScope.managers.appPeersManager.isBroadcast(peerId)) ?
+        (await backend.peers.isBroadcast(peerId)) ?
           i18n('InactiveChannel.Broadcast') :
           i18n('InactiveChannel.Group'),
         wrapFormattedDuration(formatDuration(duration, 1))

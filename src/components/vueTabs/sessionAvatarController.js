@@ -8,6 +8,7 @@ import apiManagerProxy from '@lib/apiManagerProxy';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import rootScope from '@lib/rootScope';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
+import backend from '@backend';
 
 const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
 const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
@@ -130,7 +131,7 @@ function createChildMiddlewareHelper(middleware) {
 export function createSessionAvatarController(options, dependencies = {}) {
   const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
   const eventSource = dependencies.eventSource || rootScope;
-  const managers = dependencies.managers || rootScope.managers;
+  const managers = dependencies.managers;
   const myId = dependencies.myId ?? rootScope.myId;
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
@@ -258,7 +259,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     try {
       const [url, startTs] = await Promise.all([
         Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_video')),
-        managers.appAvatarsManager.getAvatarVideoStartTs(options.peerId, photo, false)
+        backend.profile.getAvatarVideoStartTs(options.peerId, photo, false)
       ]);
       if(token !== generation || !middleware())
         return;
@@ -333,7 +334,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     let monoforum = false;
     if(peer?._ === 'channel' && peer.pFlags?.monoforum && peer.linked_monoforum_id) {
       try {
-        photoPeer = await managers.appChatsManager.getChat(peer.linked_monoforum_id);
+        photoPeer = await backend.chats.getChat(peer.linked_monoforum_id);
       } catch{
         photoPeer = peer;
       }

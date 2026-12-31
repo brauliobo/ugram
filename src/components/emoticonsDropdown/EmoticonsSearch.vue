@@ -6,6 +6,7 @@ import fastSmoothScroll, {fastSmoothScrollToStart} from '@helpers/fastSmoothScro
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import rootScope from '@lib/rootScope';
 import EmoticonsSearchGroup from '@components/emoticonsDropdown/EmoticonsSearchGroup.vue';
+import backend from '@backend';
 
 const props = defineProps({
   animatedItemGroup: {type: String, default: undefined},
@@ -98,7 +99,7 @@ onMounted(async() => {
     inputSearch.currentPlaceholder.classList.remove('will-animate');
     inputSearch.searchIcon.classList.add('will-animate');
     inputSearch.searchIcon.after(groupArrow.value);
-    const groups = await rootScope.managers.appEmojiManager.getEmojiGroups(
+    const groups = await backend.stickers.getEmojiGroups(
       props.type === 'stickers' ? 'stickers' : 'esg'
     );
     if(mounted) emojiGroups.value = groups.filter((group) =>

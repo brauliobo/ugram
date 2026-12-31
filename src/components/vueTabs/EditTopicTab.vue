@@ -1,11 +1,12 @@
 <script setup>
 import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
-import {createAdapterLifecycle, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
 import {createEditTopicController} from '@components/vueTabs/editTopicModel';
 import {createStagedStickerPool, createStagedStickerSlot} from '@components/vueTabs/stagedStickerRenderer';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -14,20 +15,11 @@ const props = defineProps({
   navigation: {type: Object, required: false}
 });
 
-const managerAccess = createManagerAccess();
-function tryGetManager(name) {
-  try {
-    return managerAccess.get(name);
-  } catch{
-    return undefined;
-  }
-}
-
 const managers = {
-  messagesManager: props.managers?.messagesManager || tryGetManager('appMessagesManager'),
-  dialogsStorage: props.managers?.dialogsStorage || tryGetManager('dialogsStorage'),
-  stickersManager: props.managers?.stickersManager || props.managers?.appStickersManager || tryGetManager('appStickersManager'),
-  emojiManager: props.managers?.emojiManager || props.managers?.appEmojiManager || tryGetManager('appEmojiManager')
+  messagesManager: props.managers?.messagesManager || backend.messages,
+  dialogsStorage: backend.dialogs,
+  stickersManager: props.managers?.stickersManager || backend.stickers,
+  emojiManager: props.managers?.emojiManager || backend.stickers
 };
 
 const lifecycle = createAdapterLifecycle();

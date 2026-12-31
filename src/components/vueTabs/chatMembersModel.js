@@ -2,6 +2,7 @@ import hasRights from '@appManagers/utils/chats/hasRights';
 import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import {formatDate} from '@helpers/date';
 import {isParticipantAdmin, isParticipantCreator} from '@lib/appManagers/utils/chats/isParticipantAdmin';
+import backend from '@backend';
 
 export function getChatMemberRoleBadge(participant, t) {
     if(!participant) return '';
@@ -80,13 +81,13 @@ export function createChatMembersController(options) {
         async load() {
                 if (disposed)
                     return;
-                const chat = await options.managers.appChatsManager.getChat(options.chatId);
-                const isBroadcast = await options.managers.appChatsManager.isBroadcast(options.chatId);
-                const channelFull = await Promise.resolve(options.managers.appProfileManager.getChannelFull(options.chatId)).catch(() => undefined);
+                const chat = await backend.chats.getChat(options.chatId);
+                const isBroadcast = await backend.chats.isBroadcast(options.chatId);
+                const channelFull = await Promise.resolve(backend.profile.getChannelFull(options.chatId)).catch(() => undefined);
                 const [appConfig, canChangePermissions, canManageAdmins] = await Promise.all([
                     options.managers.getAppConfig(),
-                    options.managers.appChatsManager.hasRights(options.chatId, 'change_permissions'),
-                    options.managers.appChatsManager.hasRights(options.chatId, 'add_admins')
+                    backend.chats.hasRights(options.chatId, 'change_permissions'),
+                    backend.chats.hasRights(options.chatId, 'add_admins')
                 ]);
                 if (disposed)
                     return;
@@ -101,7 +102,7 @@ export function createChatMembersController(options) {
         async toggleParticipantsHidden(enabled) {
                 if (disposed)
                     return;
-                await options.managers.appChatsManager.toggleParticipantsHidden(options.chatId, enabled);
+                await backend.chats.toggleParticipantsHidden(options.chatId, enabled);
             },
         dispose() {
             disposed = true;

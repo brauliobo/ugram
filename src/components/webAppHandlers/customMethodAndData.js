@@ -1,4 +1,5 @@
 import {dispatchWebViewEvent, getBotId} from './helpers';
+import backend from '@backend';
 
 function parseCustomMethodResult(rawResult) {
   if(rawResult === undefined) return undefined;
@@ -20,7 +21,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
       let result;
       let error;
       try {
-        const rawResult = await webApp.managers.appAttachMenuBotsManager.invokeWebViewCustomMethod(
+        const rawResult = await backend.bots.invokeWebViewCustomMethod(
           botId,
           method,
           params
@@ -42,7 +43,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
       }
       const botId = getBotId(webApp);
       webApp.forceHide?.();
-      return webApp.managers.appAttachMenuBotsManager.sendWebViewData(
+      return backend.bots.sendWebViewData(
         botId,
         webApp.webViewOptions.buttonText,
         data
@@ -51,7 +52,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_save_key: async({req_id, key, value} = {}) => {
       const botId = getBotId(webApp);
-      const error = await webApp.managers.appBotsManager.writeBotDeviceStorage(botId, key, value);
+      const error = await backend.bots.writeBotDeviceStorage(botId, key, value);
       if(error) {
         dispatchWebViewEvent(webApp, 'device_storage_failed', {req_id, error});
       } else {
@@ -61,7 +62,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_get_key: async({req_id, key} = {}) => {
       const botId = getBotId(webApp);
-      const value = await webApp.managers.appBotsManager.readBotDeviceStorage(botId, key);
+      const value = await backend.bots.readBotDeviceStorage(botId, key);
       dispatchWebViewEvent(webApp, 'device_storage_key_received', {
         req_id,
         value: value ?? null
@@ -70,7 +71,7 @@ export function createCustomMethodAndDataHandlers(webApp) {
 
     web_app_device_storage_clear: async({req_id} = {}) => {
       const botId = getBotId(webApp);
-      await webApp.managers.appBotsManager.clearBotDeviceStorage(botId);
+      await backend.bots.clearBotDeviceStorage(botId);
       dispatchWebViewEvent(webApp, 'device_storage_cleared', {req_id});
     },
 

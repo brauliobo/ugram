@@ -21,6 +21,7 @@ import showAddBotToChat from '@components/popups/addBotToChat';
 import openBoosts from '@components/openBoosts';
 import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import {appSettingsContract} from '@components/chat/topbar/shared';
+import backend from '@backend';
 
 export function buildTopbarMenuButtons(topbar) {
   topbar.autoDeleteBtnMenuOptions = createSubmenuTrigger({
@@ -48,7 +49,7 @@ export function buildTopbarMenuButtons(topbar) {
   const onAddBotToChat = () => showAddBotToChat({botId: topbar.peerId.toUserId()});
   const verifyAddBotToChat = (text) => () => getBotAddToChatAction()?.text === text;
   const canToggleMute = () => topbar.chat.type === ChatType.Chat && !topbar.chat.monoforumThreadId && rootScope.myId !== topbar.peerId;
-  const isLocalMuted = () => topbar.managers.appNotificationsManager.isPeerLocalMuted({
+  const isLocalMuted = () => backend.account.isPeerLocalMuted({
     peerId: topbar.peerId,
     respectType: false,
     threadId: topbar.chat.threadId
@@ -89,7 +90,7 @@ export function buildTopbarMenuButtons(topbar) {
     text: 'ViewDiscussion',
     onClick: () => {
       const middleware = topbar.chat.bubbles.getMiddleware();
-      Promise.resolve(topbar.managers.appProfileManager.getChannelFull(topbar.peerId.toChatId())).then((channelFull) => {
+      Promise.resolve(backend.profile.getChannelFull(topbar.peerId.toChatId())).then((channelFull) => {
         if(middleware() && channelFull.linked_chat_id) {
           topbar.chat.appImManager.setInnerPeer({
             peerId: channelFull.linked_chat_id.toPeerId(true)
@@ -98,7 +99,7 @@ export function buildTopbarMenuButtons(topbar) {
       });
     },
     verify: async() => {
-      const chatFull = await topbar.managers.appProfileManager.getCachedFullChat(topbar.peerId.toChatId());
+      const chatFull = await backend.profile.getCachedFullChat(topbar.peerId.toChatId());
       return topbar.chat.type === ChatType.Chat && !!chatFull?.linked_chat_id;
     }
   }, {
@@ -131,7 +132,7 @@ export function buildTopbarMenuButtons(topbar) {
       if(!apiManagerProxy.isForum(topbar.peerId)) {
         return false;
       }
-      const dialog = await topbar.managers.appMessagesManager.getDialogOnly(topbar.peerId);
+      const dialog = await backend.messages.getDialogOnly(topbar.peerId);
       return !!(dialog && dialog.pFlags.view_forum_as_messages);
     }
   }, {
@@ -179,7 +180,7 @@ export function buildTopbarMenuButtons(topbar) {
     onClick: () => {
       topbar.addContact();
     },
-    verify: async() => !topbar.chat.isBot && (topbar.chat.monoforumThreadId || topbar.peerId).isUser() && !(await topbar.managers.appPeersManager.isContact(topbar.chat.monoforumThreadId || topbar.peerId))
+    verify: async() => !topbar.chat.isBot && (topbar.chat.monoforumThreadId || topbar.peerId).isUser() && !(await backend.peers.isContact(topbar.chat.monoforumThreadId || topbar.peerId))
   }, {
     icon: 'adduser',
     text: 'AddToGroup',
@@ -205,13 +206,13 @@ export function buildTopbarMenuButtons(topbar) {
         appImManager: topbar.chat.appImManager
       });
     },
-    verify: async() => rootScope.myId !== topbar.peerId && topbar.peerId.isUser() && (await topbar.managers.appPeersManager.isContact(topbar.peerId)) && !!(await topbar.managers.appUsersManager.getUser(topbar.peerId.toUserId())).phone
+    verify: async() => rootScope.myId !== topbar.peerId && topbar.peerId.isUser() && (await backend.peers.isContact(topbar.peerId)) && !!(await backend.users.getUser(topbar.peerId.toUserId())).phone
   }, {
     icon: 'gift',
     text: 'Chat.Menu.SendGift',
     onClick: () => PopupElement.createPopup(PopupSendGift, {peerId: topbar.peerId}),
     verify: async() => {
-      return (topbar.chat.isChannel || (topbar.chat.peerId.isUser() && !topbar.chat.isBot && (await topbar.managers.appUsersManager.isRegularUser(topbar.peerId)))) && !(topbar.chat.type === ChatType.Logs);
+      return (topbar.chat.isChannel || (topbar.chat.peerId.isUser() && !topbar.chat.isBot && (await backend.users.isRegularUser(topbar.peerId)))) && !(topbar.chat.type === ChatType.Logs);
     }
   }, {
     icon: 'message',
@@ -225,7 +226,7 @@ export function buildTopbarMenuButtons(topbar) {
       topbar.appSidebarRight.createTab(AppStatisticsTab).open(topbar.peerId.toChatId());
       topbar.appSidebarRight.toggleSidebar(true);
     },
-    verify: () => !topbar.chat.monoforumThreadId && topbar.managers.appProfileManager.canViewStatistics(topbar.peerId)
+    verify: () => !topbar.chat.monoforumThreadId && backend.profile.canViewStatistics(topbar.peerId)
   }, {
     icon: 'addboost',
     text: 'BoostChannel',
@@ -240,11 +241,11 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'bots',
     text: 'Settings',
     onClick: () => {
-      topbar.managers.appMessagesManager.sendText({peerId: topbar.peerId, text: '/settings'});
+      backend.messages.sendText({peerId: topbar.peerId, text: '/settings'});
     },
     verify: async() => {
       try {
-        const attachMenuBot = await topbar.managers.appAttachMenuBotsManager.getAttachMenuBot(topbar.peerId.toUserId());
+        const attachMenuBot = await backend.bots.getAttachMenuBot(topbar.peerId.toUserId());
         return !!attachMenuBot?.pFlags?.has_settings;
       } catch(err) {
         void err;
@@ -255,7 +256,7 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'premium_translate',
     text: 'Translate',
     onClick: () => {
-      topbar.managers.appTranslationsManager.togglePeerTranslations(topbar.peerId, false).then(() => {
+      backend.translations.togglePeerTranslations(topbar.peerId, false).then(() => {
         if(topbar.chat.peerTranslation.canTranslate()) {
           topbar.chat.peerTranslation.toggle(true);
         }
@@ -265,7 +266,7 @@ export function buildTopbarMenuButtons(topbar) {
       if(!topbar.chat.peerTranslation.areTranslationsAvailable()) {
         return false;
       }
-      const fullPeer = await topbar.managers.appProfileManager.getCachedProfileByPeerId(topbar.peerId);
+      const fullPeer = await backend.profile.getCachedProfileByPeerId(topbar.peerId);
       return fullPeer && 'pFlags' in fullPeer && !!fullPeer.pFlags.translations_disabled;
     }
   }, {
@@ -278,19 +279,19 @@ export function buildTopbarMenuButtons(topbar) {
       if(!topbar.peerId.isUser()) {
         return false;
       }
-      const userFull = await topbar.managers.appProfileManager.getCachedFullUser(topbar.peerId.toUserId());
+      const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
       return topbar.peerId !== rootScope.myId && userFull && !userFull.pFlags?.blocked;
     }
   }, {
     icon: 'lockoff',
     text: 'Unblock',
     onClick: () => {
-      topbar.managers.appUsersManager.toggleBlock(topbar.peerId, false).then(() => {
+      backend.users.toggleBlock(topbar.peerId, false).then(() => {
         toastNew({langPackKey: 'UserUnblocked'});
       });
     },
     verify: async() => {
-      const userFull = await topbar.managers.appProfileManager.getCachedFullUser(topbar.peerId.toUserId());
+      const userFull = await backend.profile.getCachedFullUser(topbar.peerId.toUserId());
       return !!userFull?.pFlags?.blocked;
     }
   }, {
@@ -301,7 +302,7 @@ export function buildTopbarMenuButtons(topbar) {
         PopupPremium.show({feature: 'pm_noforwards'});
         return;
       }
-      const cb = () => topbar.managers.appProfileManager.toggleNoForwards(topbar.peerId, true);
+      const cb = () => backend.profile.toggleNoForwards(topbar.peerId, true);
       if(topbar.chat.appSettings.seenTooltips.noForwards) {
         cb();
       } else {
@@ -331,7 +332,7 @@ export function buildTopbarMenuButtons(topbar) {
           }
         });
       }
-      topbar.managers.appProfileManager.toggleNoForwards(peerId, false);
+      backend.profile.toggleNoForwards(peerId, false);
     },
     verify: async() => {
       const userFull = getSharingUserFull();

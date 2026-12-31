@@ -45,6 +45,7 @@ import {
   AppStickersAndEmojiTab,
   getEditProfileInitArgs
 } from '@components/solidJsTabs/tabs/settingsLeafTabs';
+import backend from '@backend';
 
 export {AppGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
 export {AppAdminRecentActionsTab, AppEditContactTab} from '@components/vueTabs/chatTopbarNavigation';
@@ -178,7 +179,7 @@ export const AppEditBotTab = scaffoldVueTab({
     });
     const payload = {
       peerId,
-      bioMaxLength: this.managers.apiManager.getLimit('bio')
+      bioMaxLength: backend.session.getLimit('bio')
     };
     return {
       tab,
@@ -192,9 +193,9 @@ export const AppEditBotTab = scaffoldVueTab({
         )
       },
       managers: {
-        appUsersManager: this.managers.appUsersManager,
-        appProfileManager: this.managers.appProfileManager,
-        appCommunitiesManager: this.managers.appCommunitiesManager
+        appUsersManager: backend.users,
+        appProfileManager: backend.profile,
+        appCommunitiesManager: backend.communities
       }
     };
   }
@@ -202,10 +203,10 @@ export const AppEditBotTab = scaffoldVueTab({
 
 function createChatFoldersTabBridge(tab) {
   const managers = {
-    filtersStorage: tab.managers.filtersStorage,
-    dialogsStorage: tab.managers.dialogsStorage,
-    appPeersManager: tab.managers.appPeersManager,
-    apiManager: tab.managers.apiManager
+    filtersStorage: backend.dialogs,
+    dialogsStorage: backend.dialogs,
+    appPeersManager: backend.peers,
+    apiManager: backend.session
   };
   return createTabBridge(tab, {
     container: tab.container,
@@ -225,7 +226,7 @@ function createChatFoldersNavigation(tab) {
 }
 
 async function createChatFoldersSettings(tab) {
-  const state = await tab.managers.appStateManager.getState();
+  const state = await backend.settings.getState();
   return {
     tabsInSidebar: !!state.settings.tabsInSidebar,
     setTabsInSidebar: async(value) => {
@@ -244,20 +245,20 @@ async function createChatFoldersSettings(tab) {
 function createEditFolderTabBridge(tab) {
   const managers = {
     filtersStorage: {
-      reloadMissingPeerIds: (filterId, type) => tab.managers.filtersStorage.reloadMissingPeerIds(filterId, type),
-      getExportedInvites: (filterId) => tab.managers.filtersStorage.getExportedInvites(filterId),
-      createDialogFilter: async(filter) => tab.managers.filtersStorage.createDialogFilter(filter),
-      updateDialogFilter: async(filter) => tab.managers.filtersStorage.updateDialogFilter(filter),
+      reloadMissingPeerIds: (filterId, type) => backend.dialogs.reloadMissingPeerIds(filterId, type),
+      getExportedInvites: (filterId) => backend.dialogs.getExportedInvites(filterId),
+      createDialogFilter: async(filter) => backend.dialogs.createDialogFilter(filter),
+      updateDialogFilter: async(filter) => backend.dialogs.updateDialogFilter(filter),
       exportChatlistInvite: async(filter) => {
-        const exported = await tab.managers.filtersStorage.exportChatlistInvite(filter);
+        const exported = await backend.dialogs.exportChatlistInvite(filter);
         return {
           filter: exported.filter,
           invite: exported.invite
         };
       },
-      deleteExportedInvite: (filterId, slug) => tab.managers.filtersStorage.deleteExportedInvite(filterId, slug)
+      deleteExportedInvite: (filterId, slug) => backend.dialogs.deleteExportedInvite(filterId, slug)
     },
-    apiManager: tab.managers.apiManager
+    apiManager: backend.session
   };
   return createTabBridge(tab, {
     container: tab.container,
@@ -307,7 +308,7 @@ function createMyStoriesNavigation(tab) {
       middleware: tab.middlewareHelper.get()
     }),
     getArchiveCaption: async(chatId) => {
-      return (await tab.managers.appChatsManager.isBroadcast(chatId)) ?
+      return (await backend.chats.isBroadcast(chatId)) ?
         'ProfileStoriesArchiveChannelHint' :
         'ProfileStoriesArchiveGroupHint';
     }
@@ -318,7 +319,7 @@ function createMyStoriesAdapter(tab, payload) {
   const peerId = payload.chatId ? payload.chatId.toPeerId(true) : rootScope.myId;
   return {
     peerId,
-    storiesManager: tab.managers.appStoriesManager,
+    storiesManager: backend.stories,
     events: rootScope,
     resolvePreview: (story) => {
       const media = story.media.document || story.media.photo;
@@ -350,7 +351,7 @@ function createArchivedTabBridge(tab) {
 function getChatFoldersInitArgs() {
   return {
     animationData: lottieLoader.loadAnimationFromURLManually('Folders_1'),
-    filters: rootScope.managers.filtersStorage.getDialogFilters()
+    filters: backend.dialogs.getDialogFilters()
   };
 }
 
@@ -425,7 +426,7 @@ function createTwoFactorTabBridge(tab) {
 }
 
 function createTwoFactorManagers(tab) {
-  return {passwordManager: tab.managers.passwordManager};
+  return {passwordManager: backend.privacy};
 }
 
 function createTwoFactorNavigation(tab) {

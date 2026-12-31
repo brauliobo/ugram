@@ -14,6 +14,7 @@ import {getMiddleware} from '@helpers/middleware';
 import Icon from '@components/icon';
 import {i18n} from '@lib/langPack';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
+import backend from '@backend';
 
 function getSponsoredPhoto(message) {
   if(message.photo) return message.photo;
@@ -104,7 +105,7 @@ export default function createChatSponsoredPlate(topbar, chat, managers) {
     const version = ++requestVersion;
     plate.setHidden(true);
     if(peerId === NULL_PEER_ID || !peerId.isUser() || !chat.isBot) return;
-    managers.appMessagesManager.getSponsoredMessage(peerId).then((result) => {
+    backend.messages.getSponsoredMessage(peerId).then((result) => {
       if(version !== requestVersion || currentPeerId !== peerId || !body) return;
       const message = result._ === 'messages.sponsoredMessages' && result.messages.length ? result.messages[0] : undefined;
       if(!message) return;

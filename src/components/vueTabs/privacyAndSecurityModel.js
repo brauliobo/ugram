@@ -1,5 +1,6 @@
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
+import backend from '@backend';
 export const PRIVACY_AND_SECURITY_ROWS = [
     { key: 'inputPrivacyKeyPhoneNumber', title: 'PrivacyPhoneTitle', icon: 'phone' },
     { key: 'inputPrivacyKeyStatusTimestamp', title: 'LastSeenTitle', icon: 'clock' },
@@ -73,11 +74,11 @@ export async function loadPrivacyAndSecurityData(payload, managers) {
             Promise.resolve(payload.appConfig),
             Promise.resolve(payload.globalPrivacy),
             Promise.resolve(payload.webAuthorizations),
-            managers.appUsersManager.getBlocked(),
-            managers.passwordManager.getState(),
-            managers.appStateManager.getState(),
-            managers.appPrivacyManager.getDefaultAutoDeletePeriod(),
-            managers.appPrivacyManager.getContentSettings()
+            backend.users.getBlocked(),
+            backend.privacy.getPasswordState(),
+            backend.settings.getState(),
+            backend.privacy.getDefaultAutoDeletePeriod(),
+            backend.privacy.getContentSettings()
         ]);
         return {
             appConfig,
@@ -138,7 +139,7 @@ export function createPrivacyAndSecurityController(options) {
             return;
         }
         try {
-            const rules = await options.managers.appPrivacyManager.getPrivacy(key);
+            const rules = await backend.privacy.getPrivacy(key);
             if (!disposed)
                 setPrivacyRow(key, describePrivacyRules(rules));
         }
@@ -192,7 +193,7 @@ export function createPrivacyAndSecurityController(options) {
     };
     const refreshBlocked = async() => {
         try {
-            const blocked = await options.managers.appUsersManager.getBlocked();
+            const blocked = await backend.users.getBlocked();
             if (disposed)
                 return;
             update({ blockedPeerIds: blocked.peerIds, blockedCount: blocked.count });
@@ -203,7 +204,7 @@ export function createPrivacyAndSecurityController(options) {
     };
     const refreshWebAuthorizations = async() => {
         try {
-            const webAuthorizations = await options.managers.appSeamlessLoginManager.getWebAuthorizations();
+            const webAuthorizations = await backend.account.getWebAuthorizations();
             if (disposed)
                 return;
             update({ webAuthorizations });
@@ -225,7 +226,7 @@ export function createPrivacyAndSecurityController(options) {
             const settings = structuredClone(globalPrivacy);
             (_a = settings.pFlags) !== null && _a !== void 0 ? _a : (settings.pFlags = {});
             settings.pFlags.archive_and_mute_new_noncontact_peers = snapshot.newChatsEnabled || undefined;
-            const saved = await options.managers.appPrivacyManager.setGlobalPrivacySettings(settings);
+            const saved = await backend.privacy.setGlobalPrivacySettings(settings);
             globalPrivacy = saved;
             initialNewChatsEnabled = !!saved.pFlags.archive_and_mute_new_noncontact_peers;
             update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });
@@ -269,7 +270,7 @@ export function createPrivacyAndSecurityController(options) {
         },
         saveNewChats,
         async setSensitiveEnabled(enabled) {
-                await options.managers.appPrivacyManager.setContentSettings({ sensitive_enabled: enabled });
+                await backend.privacy.setContentSettings({ sensitive_enabled: enabled });
                 if (!disposed)
                     update({ sensitiveEnabled: enabled });
             },

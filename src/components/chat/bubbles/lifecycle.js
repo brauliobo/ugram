@@ -26,6 +26,7 @@ import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {DO_NOT_UPDATE_MESSAGE_VIEWS, GLOBAL_MIDS, ensureAdminLogResolver, getBubbleFullMid, getResolveAdminLog, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesLifecycleMixin = {
   constructBubbles() {
@@ -171,9 +172,9 @@ export const BubblesLifecycleMixin = {
           }
           const middleware = this.getMiddleware();
           const {isUserBlocked, isPremiumRequired, starsAmount} = await namedPromises({
-              isUserBlocked: this.managers.appProfileManager.isCachedUserBlocked(userId),
+              isUserBlocked: backend.profile.isCachedUserBlocked(userId),
               isPremiumRequired: this.chat.isPremiumRequiredToContact(),
-              starsAmount: this.managers.appUsersManager.getStarsAmount(userId)
+              starsAmount: backend.users.getStarsAmount(userId)
           });
           if(!middleware())
               return;
@@ -328,7 +329,7 @@ export const BubblesLifecycleMixin = {
               mids.push(mid);
           });
           byPeers.forEach((mids, peerId) => {
-              this.managers.appMessagesManager.incrementMessageViews(peerId, mids);
+              backend.messages.incrementMessageViews(peerId, mids);
           });
       }, 1000, false, true);
       this.setupReadMetrics();
@@ -347,7 +348,7 @@ export const BubblesLifecycleMixin = {
       // * scheduled part start
       const onUpdate = async() => {
           const middleware = this.getMiddleware();
-          const storage = await this.managers.appMessagesManager.getScheduledMessagesStorage(this.peerId);
+          const storage = await backend.messages.getScheduledMessagesStorage(this.peerId);
           if(!middleware()) {
               return;
           }
@@ -380,7 +381,7 @@ export const BubblesLifecycleMixin = {
       // * filter local and outgoing
       const fullMids = this.getRenderedHistory('desc', true);
       const mids = fullMids.map((fullMid) => splitFullMid(fullMid).mid);
-      this.managers.appMessagesManager.reloadMessages(peerId, mids).then((messages) => {
+      backend.messages.reloadMessages(peerId, mids).then((messages) => {
           if(!middleware())
               return;
           const toDelete = [];
@@ -605,7 +606,7 @@ export const BubblesLifecycleMixin = {
   },
   pollExtendedMediaMessages() {
       const mids = Array.from(this.extendedMediaMessages);
-      return this.managers.appMessagesManager.getExtendedMedia(this.peerId, mids);
+      return backend.messages.getExtendedMedia(this.peerId, mids);
   },
   setExtendedMediaMessagesPollInterval() {
       if(this.pollExtendedMediaMessagesPromise || !this.extendedMediaMessages.size) {

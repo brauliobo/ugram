@@ -1,4 +1,5 @@
 import formatBytesPure from '@helpers/formatBytesPure';
+import backend from '@backend';
 
 export const DEFAULT_RINGTONE_MAX_DURATION = 5;
 export const DEFAULT_RINGTONE_MAX_SIZE = 300 * 1024;
@@ -279,7 +280,7 @@ export function createRingtonesController(options) {
       try {
         const [appConfig, result] = await Promise.all([
           options.getAppConfig ? Promise.resolve(options.getAppConfig()).catch(() => undefined) : Promise.resolve(undefined),
-          options.managers.appAccountManager.getSavedRingtones(overwrite)
+          backend.account.getSavedRingtones(overwrite)
         ]);
         if(disposed) return;
         if(appConfig) {
@@ -320,7 +321,7 @@ export function createRingtonesController(options) {
       error = undefined;
       emit();
       try {
-        const doc = await options.managers.appAccountManager.uploadRingtone(file);
+        const doc = await backend.account.uploadRingtone(file);
         if(disposed) return undefined;
         if(doc) {
           const docId = String(doc.id);
@@ -348,7 +349,7 @@ export function createRingtonesController(options) {
       error = undefined;
       emit();
       try {
-        await options.managers.appAccountManager.saveRingtone(doc, true);
+        await backend.account.saveRingtone(doc, true);
         if(disposed) return false;
         if(playingId === docId) {
           stopPreview();

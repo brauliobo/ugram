@@ -7,6 +7,7 @@ import { getMiddleware } from '@helpers/middleware';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import ListenerSetter from '@helpers/listenerSetter';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 export default class EmojiHelper extends AutocompleteHelper {
     constructor(appendTo, controller, chatInput, managers) {
         super({
@@ -118,7 +119,7 @@ export default class EmojiHelper extends AutocompleteHelper {
         const middleware = this.getMiddleware();
         this.emoticon = undefined;
         const q = query.replace(/^:/, '');
-        this.managers.appEmojiManager.prepareAndSearchEmojis({ q, addCustom: true }).then(async(emojis) => {
+        backend.stickers.prepareAndSearchEmojis({ q, addCustom: true }).then(async(emojis) => {
             if (!middleware()) {
                 return;
             }
@@ -143,7 +144,7 @@ export default class EmojiHelper extends AutocompleteHelper {
         }
         const middleware = this.getMiddleware();
         this.emoticon = emoticon;
-        this.managers.appEmojiManager.searchCustomEmoji(emoticon).then((emojiList) => {
+        backend.stickers.searchCustomEmoji(emoticon).then((emojiList) => {
             if (!middleware()) {
                 return;
             }

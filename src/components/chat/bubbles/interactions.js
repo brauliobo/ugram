@@ -46,6 +46,7 @@ import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {EMPTY_FULL_MID, getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesInteractionsMixin = {
   initInteractionHandlers() {
@@ -113,10 +114,10 @@ export const BubblesInteractionsMixin = {
             stickerWrapper.classList.add('bubble-hover-reaction-sticker');
             hoverReaction.append(stickerWrapper);
             content.append(hoverReaction);
-            message = await this.managers.appMessagesManager.getGroupsFirstMessage(message);
+            message = await backend.messages.getGroupsFirstMessage(message);
             // tdesktop parity (history_view_reactions_button.cpp): kButtonShowDelay = 300ms
             Promise.all([
-                this.managers.appReactionsManager.getAvailableReactionsByMessage(message, true),
+                backend.reactions.getAvailableReactionsByMessage(message, true),
                 apiManagerProxy.getAvailableReactions(),
                 pause(300)
             ]).then(async([{reactions}, availableReactions]) => {
@@ -130,7 +131,7 @@ export const BubblesInteractionsMixin = {
                 if(availableReaction) {
                     warmUpReactionEffect(availableReaction);
                 }
-                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await this.managers.appEmojiManager.getCustomEmojiDocument(reaction.document_id);
+                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await backend.stickers.getCustomEmojiDocument(reaction.document_id);
                 if(!middleware()) {
                     return;
                 }
@@ -274,7 +275,7 @@ export const BubblesInteractionsMixin = {
                                         ],
                                         button: {langKey: 'Delete', isDanger: true}
                                     });
-                                    this.managers.appMessagesManager.flushHistory({
+                                    backend.messages.flushHistory({
                                         peerId,
                                         justClear: true,
                                         revoke: true,
@@ -313,7 +314,7 @@ export const BubblesInteractionsMixin = {
                             wrapEmojiText(emoticon),
                             canSend ? anchorCallback(() => {
                                 close();
-                                this.managers.appMessagesManager.sendText(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), {text: emoticon}));
+                                backend.messages.sendText(Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), {text: emoticon}));
                             }) : undefined
                         ]),
                         auto: true
@@ -364,7 +365,7 @@ export const BubblesInteractionsMixin = {
                 }
                 const media = message.media;
                 const paidMedia = (media === null || media === void 0 ? void 0 : media._) === 'messageMediaPaidMedia' ? media : undefined;
-                const inputInvoice = await this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
+                const inputInvoice = await backend.payments.resolveInvoiceByPeer(message.peerId, message.mid);
                 const popup = await PopupPayment.create({
                     message: message,
                     inputInvoice,
@@ -466,7 +467,7 @@ export const BubblesInteractionsMixin = {
                 if(target === el || findUpAsChild(target, el)) {
                     if(this.chat.input.canSendPlain()) {
                         const message = el.innerText + ' ';
-                        this.managers.appDraftsManager.setDraft(this.peerId, this.chat.threadId, message);
+                        backend.messages.setDraft(this.peerId, this.chat.threadId, message);
                     }
                     cancelEvent(e);
                     return;
@@ -487,9 +488,9 @@ export const BubblesInteractionsMixin = {
                     if(savedFrom) {
                         const {peerId, mid} = splitFullMid(savedFrom);
                         if(target.classList.contains('is-receipt-link')) {
-                            const message = await this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const message = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
                             if(message) {
-                                const inputInvoice = await this.managers.appPaymentsManager.getInputInvoiceByPeerId(message.peerId, message.mid);
+                                const inputInvoice = await backend.payments.resolveInvoiceByPeer(message.peerId, message.mid);
                                 PopupPayment.create({
                                     message: message,
                                     inputInvoice,
@@ -498,7 +499,7 @@ export const BubblesInteractionsMixin = {
                             }
                         }
                         else if(target.classList.contains('is-game-link')) {
-                            const gameMessage = await this.managers.appMessagesManager.getMessageByPeer(peerId.toPeerId(), +mid);
+                            const gameMessage = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
                             if((gameMessage === null || gameMessage === void 0 ? void 0 : gameMessage._) === 'message') {
                                 this.chat.appImManager.playGame(gameMessage);
                             }
@@ -559,7 +560,7 @@ export const BubblesInteractionsMixin = {
                 const message = this.chat.getMessage(bubbleFullMid);
                 const idx = +((_d = pollOptionEl.dataset.pollOptionIdx) !== null && _d !== void 0 ? _d : 0);
                 if(idx !== undefined && (message === null || message === void 0 ? void 0 : message._) === 'message' && ((_e = message.media) === null || _e === void 0 ? void 0 : _e._) === 'messageMediaPoll') {
-                    const {poll} = await this.managers.appPollsManager.getPoll(message.media.poll.id);
+                    const {poll} = await backend.polls.getPoll(message.media.poll.id);
                     const answer = (_f = poll === null || poll === void 0 ? void 0 : poll.answers) === null || _f === void 0 ? void 0 : _f[idx];
                     if(((_g = answer.media) === null || _g === void 0 ? void 0 : _g._) === 'messageMediaDocument' && ((_h = answer.media.document) === null || _h === void 0 ? void 0 : _h._) === 'document' && ((_j = answer.media.document) === null || _j === void 0 ? void 0 : _j.stickerSetInput)) {
                         showStickersPopup(answer.media.document.stickerSetInput, undefined, this.chat.input);
@@ -621,7 +622,7 @@ export const BubblesInteractionsMixin = {
                         return;
                     }
                     showForwardPopup({
-                        [this.peerId]: await this.managers.appMessagesManager.getMidsByMessage(message)
+                        [this.peerId]: await backend.messages.getMidsByMessage(message)
                     });
                     // appSidebarRight.forwardTab.open([mid]);
                     return;
@@ -674,7 +675,7 @@ export const BubblesInteractionsMixin = {
                             this.peerId :
                             message.peerId;
                     if(this.chat.type === ChatType.Discussion && !this.chat.isForum) {
-                        const historyResult = await this.managers.appMessagesManager.getHistory({
+                        const historyResult = await backend.messages.getHistory({
                             peerId: replyToPeerId,
                             threadId: this.chat.threadId,
                             limit: 1,
@@ -691,9 +692,9 @@ export const BubblesInteractionsMixin = {
                     this.followStack.push(bubbleFullMid);
                     if(this.chat.type === ChatType.Logs) {
                         let existingMessage;
-                        replyToMid = await this.managers.appMessagesIdsManager.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
+                        replyToMid = await backend.messages.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
                         try {
-                            existingMessage = await this.managers.appMessagesManager.reloadMessage(replyToPeerId, replyToMid);
+                            existingMessage = await backend.messages.reloadMessage(replyToPeerId, replyToMid);
                         }
                         catch(_k) { }
                         if(!existingMessage) {

@@ -3,13 +3,14 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import confirmationPopup from '@components/confirmationPopup';
 import PopupElement from '@components/popups';
 import PopupSharedFolderInvite from '@components/popups/sharedFolderInvite';
+import backend from '@backend';
 export function getEditFolderInitArgs() {
     return {
         animationData: lottieLoader.loadAnimationFromURLManually('Folders_2')
     };
 }
 export async function deleteFolder(filterId) {
-        const filter = await rootScope.managers.filtersStorage.getFilter(filterId);
+        const filter = await backend.dialogs.getFilter(filterId);
         if ((filter === null || filter === void 0 ? void 0 : filter._) === 'dialogFilterChatlist' && !filter.pFlags.has_my_invites) {
             PopupElement.createPopup(PopupSharedFolderInvite, {
                 filter,
@@ -25,7 +26,7 @@ export async function deleteFolder(filterId) {
                 isDanger: true
             }
         });
-        return rootScope.managers.filtersStorage.updateDialogFilter({
+        return backend.dialogs.updateDialogFilter({
             _: 'dialogFilter',
             id: filterId
         }, true);

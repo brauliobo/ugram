@@ -21,6 +21,7 @@ import {appSettings} from '@stores/appSettings';
 import {getCachedScheduledMessages, scheduledMessagesStore} from '@stores/chatQueries';
 import {setPeerLanguageLoaded} from '@stores/peerLanguage';
 import {EMPTY_FULL_MID, PEER_CHANGED_ERROR, makeFullMid, shouldShowUnknownUserPlaceholder, splitFullMid} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesHistoryLoaderMixin = {
   initBatchProcessorHandler() {
@@ -254,7 +255,7 @@ export const BubblesHistoryLoaderMixin = {
       }
       if(this.sponsoredMessageEvery && this.sponsoredMessagesAvailable.length) {
           const [readMaxId, chatMaxId] = await Promise.all([
-              this.managers.appMessagesManager.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
+              backend.messages.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
               this.chat.getHistoryMaxId()
           ]);
           if(middleware && !middleware()) {
@@ -394,7 +395,7 @@ export const BubblesHistoryLoaderMixin = {
               result: (async() => {
                   var _a, _b;
                   const {peerId} = this.chat;
-                  const {items: logs, isStart, isEnd} = await this.managers.appChatsManager.getAdminLogs({
+                  const {items: logs, isStart, isEnd} = await backend.chats.getAdminLogs({
                       channelId: peerId.toChatId(),
                       search: this.inChatQuery,
                       admins: (_a = this.committedLogsFilters) === null || _a === void 0 ? void 0 : _a.admins,
@@ -433,11 +434,11 @@ export const BubblesHistoryLoaderMixin = {
       }
       else if([ChatType.Chat, ChatType.Discussion, ChatType.Saved, ChatType.Search].includes(this.chat.type)) {
           const options = Object.assign(Object.assign({}, this.chat.requestHistoryOptionsPart), {offsetPeerId, offsetId, limit, backLimit});
-          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
+          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
       }
       else if(this.chat.type === ChatType.Pinned) {
           const options = {peerId: this.peerId, inputFilter: {_: 'inputMessagesFilterPinned'}, offsetPeerId, offsetId, limit, backLimit};
-          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => this.managers.appMessagesManager.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
+          return paintHistoryResult(readLocalHistoryForRequest(this.chat.getHistoryStorage(), {backLimit, limit, offsetId}), (localHit) => backend.messages.getHistory(Object.assign(Object.assign({}, options), {fetchIfWasNotFetched: !!localHit})));
       }
       else if(this.chat.type === ChatType.Scheduled) {
           return paintScheduledHistory(getCachedScheduledMessages(this.peerId), () => scheduledMessagesStore.request(this.peerId));
@@ -675,7 +676,7 @@ export const BubblesHistoryLoaderMixin = {
       const middleware = this.getMiddleware();
       const peerId = this.peerId;
       const generation = this.ephemeralHistoryGeneration;
-      const promise = this.managers.appMessagesManager.getEphemeralHistory({
+      const promise = backend.messages.getEphemeralHistory({
           peerId,
           threadId: this.chat.threadId || undefined
       }).then((mids) => {
@@ -790,7 +791,7 @@ export const BubblesHistoryLoaderMixin = {
       const middleware = this.getMiddleware();
       const {peerId, threadId, monoforumThreadId} = this.chat;
       const historyMaxId = this.chat.getHistoryMaxId();
-      const readMaxId = await this.managers.appMessagesManager.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
+      const readMaxId = await backend.messages.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
       if(!readMaxId || !middleware())
           return;
       const firstUnreadFullMid = this.findFirstUnreadFullMid(readMaxId);
@@ -841,7 +842,7 @@ export const BubblesHistoryLoaderMixin = {
           (this.chat.setPeerPromise ? Promise.resolve(this.chat.setPeerPromise) : Promise.resolve());
       Promise.all([
           readyPromise,
-          this.managers.appUgramManager.getPreservedMessages(peerId)
+          backend.history.getPreservedMessages(peerId)
       ]).then(([, messages]) => {
           if(!middleware() || this.peerId !== peerId || !messages?.length) {
               return;

@@ -5,6 +5,7 @@ import wrapSticker from '@components/wrappers/sticker';
 import safeAssign from '@helpers/object/safeAssign';
 import { getMiddleware } from '@helpers/middleware';
 import noop from '@helpers/noop';
+import backend from '@backend';
 export default class SuperStickerRenderer {
     constructor(options) {
         var _a;
@@ -25,7 +26,7 @@ export default class SuperStickerRenderer {
         this.processVisible = async(element) => {
             var _a;
             const docId = element.dataset.docId;
-            const doc = await this.managers.appDocsManager.getDoc(docId);
+            const doc = await backend.files.getDoc(docId);
             const size = mediaSizes.active.esgSticker.width;
             (_a = element.middlewareHelper) !== null && _a !== void 0 ? _a : (element.middlewareHelper = getMiddleware());
             element.middlewareHelper.clean();
@@ -48,7 +49,7 @@ export default class SuperStickerRenderer {
         this.processInvisible = async(element) => {
             var _a;
             const docId = element.dataset.docId;
-            const doc = await this.managers.appDocsManager.getDoc(docId);
+            const doc = await backend.files.getDoc(docId);
             // the await above is a real worker round-trip - the cell may be back on
             // screen; demolishing it now would yank a live canvas (visible blink).
             // Bail and leave the old player alive - the visible flip that brought the

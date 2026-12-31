@@ -24,6 +24,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -126,7 +127,7 @@ async function createTone() {
   showCreateTonePopup({
     managers: props.controller.managers,
     onSubmit: async(payload) => {
-      const tone = await props.controller.managers.aiTonesManager.createTone(payload);
+      const tone = await backend.ai.createTone(payload);
       model.addTone(tone);
     }
   });
@@ -146,7 +147,7 @@ async function editTone(tone) {
     submitLangKey: 'Save',
     errorLangKey: 'AiEditor.NewStyle.ErrorEdit',
     onSubmit: async(payload) => {
-      const updated = await props.controller.managers.aiTonesManager.editTone({
+      const updated = await backend.ai.editTone({
         toneId: tone.id.toString(),
         ...payload
       });
@@ -159,14 +160,14 @@ async function removeTone(tone) {
   menuTone.value = undefined;
   const isSaved = !tone.pFlags.creator;
   try {
-    if(isSaved) await props.controller.managers.aiTonesManager.removeSavedTone(tone.id);
+    if(isSaved) await backend.ai.removeSavedTone(tone.id);
     else {
       try {
         await confirmDeleteTone();
       } catch(_) {
         return;
       }
-      await props.controller.managers.aiTonesManager.deleteTone(tone.id.toString());
+      await backend.ai.deleteTone(tone.id.toString());
     }
     model.removeTone(tone);
   } catch(_) {

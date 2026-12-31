@@ -1,7 +1,8 @@
 <script setup>import {onBeforeUnmount, onMounted} from 'vue';
 import {NULL_PEER_ID} from '@appManagers/constants';
-import {createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createI18nAdapter} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     managers: {type: Object, required: false},
@@ -10,10 +11,7 @@ const props = defineProps({
     masonryFactory: {type: Function, required: false}
 });
 const i18n = createI18nAdapter();
-const manager = props.managers || {
-    appUsersManager: createManagerAccess().get('appUsersManager'),
-    appInlineBotsManager: createManagerAccess().get('appInlineBotsManager')
-};
+
 const state = createGifsSearchState();
 let inputSearch;
 let gifsDiv;
@@ -38,7 +36,7 @@ async function search(query, newSearch = true) {
         return;
     state.inFlight = true;
     if(!gifBotPeerId) {
-        const user = await manager.appUsersManager.resolveUsername('gif');
+        const user = await backend.users.resolveUsername('gif');
         if(!user || !user.id) {
             state.inFlight = false;
             return;
@@ -46,7 +44,7 @@ async function search(query, newSearch = true) {
         gifBotPeerId = user.id.toPeerId(false);
     }
     try {
-        const {results, next_offset} = await manager.appInlineBotsManager.getInlineResults(NULL_PEER_ID, gifBotPeerId, query, state.nextOffset);
+        const {results, next_offset} = await backend.bots.getInlineResults(NULL_PEER_ID, gifBotPeerId, query, state.nextOffset);
         const isCurrent = finishGifsPage(state, query, currentQuery, next_offset || '', results.length);
         if(!isCurrent || !gifsDiv)
             return;

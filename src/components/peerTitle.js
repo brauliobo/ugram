@@ -12,6 +12,7 @@ import { wrapTopicIcon } from '@components/wrappers/messageActionTextNewUnsafe';
 import lottieLoader from '@lib/lottie/lottieLoader';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import { scheduleNextFrame } from '@helpers/schedulers';
+import backend from '@backend';
 const weakMap = new WeakMap();
 const pendingPeerTitles = new Set();
 let cancelPendingPeerTitles = null;
@@ -152,10 +153,10 @@ export default class PeerTitle {
             else {
                 if (threadId) {
                     const [topic, isForum, isBotforum, isMonoforum] = await Promise.all([
-                        rootScope.managers.dialogsStorage.getForumTopic(peerId, threadId),
-                        rootScope.managers.appPeersManager.isForum(peerId),
-                        rootScope.managers.appPeersManager.isBotforum(peerId),
-                        rootScope.managers.appPeersManager.isMonoforum(peerId)
+                        backend.dialogs.getForumTopic(peerId, threadId),
+                        backend.peers.isForum(peerId),
+                        backend.peers.isBotforum(peerId),
+                        backend.peers.isMonoforum(peerId)
                     ]);
                     // * fix monoforum
                     if (isMonoforum) {
@@ -163,7 +164,7 @@ export default class PeerTitle {
                         threadId = undefined;
                     }
                     else if (!topic && (isForum || isBotforum)) {
-                        rootScope.managers.dialogsStorage.getForumTopicById(peerId, threadId).then((forumTopic) => {
+                        backend.dialogs.getForumTopicById(peerId, threadId).then((forumTopic) => {
                             if (!forumTopic && this.options.threadId === threadId) {
                                 this.options.threadId = undefined;
                                 this.update({ threadId: undefined });
@@ -182,7 +183,7 @@ export default class PeerTitle {
                     }
                 }
                 const getTopicIconPromise = threadId && this.options.withIcons ?
-                    rootScope.managers.dialogsStorage.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
+                    backend.dialogs.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
                 if(!threadId && peerId && !apiManagerProxy.getPeer(peerId)) {
                     pendingPeerTitles.add(this);

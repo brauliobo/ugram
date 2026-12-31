@@ -33,6 +33,7 @@ import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
+import backend from '@backend';
 
 export const BubblesRenderHeaderAndFooterMixin = {
   async renderMessageHeaderAndFooter(state) {
@@ -163,7 +164,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             const isHidden = !!(fwdFrom && (!fwdFrom.from_id || fwdFromName));
             if(message.viaBotId) {
                 titleVia = document.createElement('span');
-                titleVia.innerText = '@' + (await this.managers.appPeersManager.getPeerUsername(message.viaBotId));
+                titleVia.innerText = '@' + (await backend.peers.getPeerUsername(message.viaBotId));
                 titleVia.classList.add('peer-title');
             }
             let isForward = !!(storyFromPeerId || fwdFromId || fwdFrom) && !showNameForVerificationCodes;

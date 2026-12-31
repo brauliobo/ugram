@@ -5,6 +5,7 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import {EmoticonsDropdown} from '@components/emoticonsDropdown';
 import EmojiTab from '@components/emoticonsDropdown/tabs/emoji';
 import Icon, {getIconContent} from '@components/icon';
+import backend from '@backend';
 
 const openPickers = new WeakMap();
 
@@ -20,8 +21,7 @@ export function openEmojiStatusPicker(options) {
     noRegularEmoji: true,
     managers,
     mainSets: () => {
-      const defaultStatuses = managers.appStickersManager
-        .getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
+      const defaultStatuses = backend.stickers.getLocalStickerSet('inputStickerSetEmojiDefaultStatuses')
         .then((stickerSet) => stickerSet.documents.map((doc) => doc.id));
 
       const convertEmojiStatuses = (emojiStatuses) => {
@@ -33,20 +33,20 @@ export function openEmojiStatusPicker(options) {
       const convertEmojiList = (emojiList) => emojiList.document_id || [];
 
       const channelDefaultStatuses = peerId ?
-        managers.appAccountManager.getChannelDefaultEmojiStatuses().then(convertEmojiStatuses) :
+        backend.account.getChannelDefaultEmojiStatuses().then(convertEmojiStatuses) :
         Promise.resolve([]);
       const channelRestrictedStatuses = peerId ?
-        managers.appAccountManager.getChannelRestrictedStatusEmojis().then(convertEmojiList) :
+        backend.account.getChannelRestrictedStatusEmojis().then(convertEmojiList) :
         Promise.resolve([]);
 
       return [
         Promise.all([
           defaultStatuses,
-          peerId ? Promise.resolve([]) : managers.appUsersManager.getRecentEmojiStatuses().then(convertEmojiStatuses),
-          peerId ? Promise.resolve([]) : managers.appUsersManager.getDefaultEmojiStatuses().then(convertEmojiStatuses),
+          peerId ? Promise.resolve([]) : backend.users.getRecentEmojiStatuses().then(convertEmojiStatuses),
+          peerId ? Promise.resolve([]) : backend.users.getDefaultEmojiStatuses().then(convertEmojiStatuses),
           channelDefaultStatuses,
           channelRestrictedStatuses,
-          managers.appEmojiManager.getRecentEmojis('custom')
+          backend.stickers.getRecentEmojis('custom')
         ]).then(([
           defaultList,
           recentStatuses,
@@ -82,8 +82,8 @@ export function openEmojiStatusPicker(options) {
       const update = options.onUpdate ?
         options.onUpdate(emojiStatus) :
         peerId ?
-          managers.appChatsManager.updateEmojiStatus(peerId.toChatId(), emojiStatus) :
-          managers.appUsersManager.updateEmojiStatus(emojiStatus);
+          backend.chats.updateEmojiStatus(peerId.toChatId(), emojiStatus) :
+          backend.users.updateEmojiStatus(emojiStatus);
       void update;
     },
     canHaveEmojiTimer: true

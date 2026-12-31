@@ -13,6 +13,7 @@ import wrapDraftText from '@lib/richTextProcessor/wrapDraftText';
 import Icon from '@components/icon';
 import createBadge from '@helpers/createBadge';
 import createContextMenu from '@helpers/dom/createContextMenu';
+import backend from '@backend';
 
 export const constructElementMethods = {
   /** @internal — used to hot-reload the input state with freshly evaluated code */
@@ -256,7 +257,7 @@ export const constructElementMethods = {
       cancelEvent(e);
       const middleware = this.getMiddleware();
       const peerId = this.chat.peerId;
-      this.managers.appMessagesManager.goToNextMention({peerId, threadId: this.chat.threadId, isReaction, isPollVote}).then(async(mid) => {
+      backend.messages.goToNextMention({peerId, threadId: this.chat.threadId, isReaction, isPollVote}).then(async(mid) => {
         if(!middleware() || !mid) {
           return;
         }
@@ -275,7 +276,7 @@ export const constructElementMethods = {
         icon: 'readchats',
         text: isPollVote ? 'ReadAllPollVotes' : (isReaction ? 'ReadAllReactions' : 'ReadAllMentions'),
         onClick: () => {
-          this.managers.appMessagesManager.readMentions(this.chat.peerId, this.chat.threadId, isReaction, isPollVote);
+          backend.messages.readMentions(this.chat.peerId, this.chat.threadId, isReaction, isPollVote);
         }
       }],
       listenTo: btn,
@@ -308,7 +309,7 @@ export const constructElementMethods = {
       if(this.chat.peerId !== peerId) {
         return;
       }
-      this.managers.appMessagesManager.getScheduledMessages(this.chat.peerId).then((value) => {
+      backend.messages.getScheduledMessages(this.chat.peerId).then((value) => {
         this.btnScheduled.classList.toggle('hide', !value.length);
       });
     });

@@ -23,6 +23,7 @@ import RTMP_STATE from '@lib/calls/rtmpState';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import rootScope from '@lib/rootScope';
 import shareUrlToPeers from '@components/popups/shareUrl';
+import backend from '@backend';
 const REJOIN_INTERVAL = 15000;
 export class AppMediaViewerRtmp extends AppMediaViewerBase {
     constructor(shareUrl) {
@@ -106,7 +107,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             this.peerId = params.peerId;
             const chat = apiManagerProxy.getChat(chatId);
             if (!getPeerActiveUsernames(chat)[0]) {
-                const chatFull = await this.managers.appProfileManager.getChatFull(chatId);
+                const chatFull = await backend.profile.getChatFull(chatId);
                 this.shareUrl = chatFull._ === 'communityFull' ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
@@ -145,7 +146,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                                 text: 'Rtmp.MediaViewer.Menu.StopRecording',
                                 verify: () => { var _a; return ((_a = getCall()) === null || _a === void 0 ? void 0 : _a.admin) && getCall().call.pFlags.record_video_active; },
                                 onClick: () => {
-                                    this.managers.appGroupCallsManager.stopRecording(getCall().inputCall).catch(() => {
+                                    backend.calls.stopRecording(getCall().inputCall).catch(() => {
                                         toastNew({
                                             langPackKey: 'Error.AnError'
                                         });
@@ -384,7 +385,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             var _a;
             const chat = apiManagerProxy.getChat(chatId);
             if (!getPeerActiveUsernames(chat)[0]) {
-                const chatFull = await rootScope.managers.appProfileManager.getChatFull(chatId);
+                const chatFull = await backend.profile.getChatFull(chatId);
                 return chatFull._ === 'communityFull' ?
                     undefined :
                     (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;

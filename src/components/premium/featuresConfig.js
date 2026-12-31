@@ -1,4 +1,5 @@
 import formatBytes from '@helpers/formatBytes';
+import backend from '@backend';
 export const PREMIUM_FEATURES_COLORS = [
     '#ef6922',
     '#e95a2c',
@@ -61,7 +62,7 @@ const stories = {
             icon: 'limit_link'
         }]
 };
-const wrapGetLimitArgument = (limitType) => (managers) => managers.apiManager.getLimit(limitType, true).then((limit) => [limit]);
+const wrapGetLimitArgument = (limitType) => (managers) => backend.session.getLimit(limitType, true).then((limit) => [limit]);
 const doubleLimits = {
     feature: 'double_limits',
     icon: 'premium_limits',
@@ -69,7 +70,7 @@ const doubleLimits = {
     subtitleLangKey: 'Premium.Boarding.Double.Info',
     headerLangKey: 'Premium.Boarding.Double.Title',
     _subtitleLangArgs: (managers) => Promise.all(['channels', 'folders', 'pin', 'links'].map((type) => {
-        return managers.apiManager.getLimit(type, true);
+        return backend.session.getLimit(type, true);
     })),
     type: 'limits',
     content: [{
@@ -168,10 +169,10 @@ export const PREMIUM_FEATURES = {
         feature: 'more_upload',
         icon: 'premium_filesize',
         titleLangKey: 'Premium.Boarding.FileSize.Title',
-        _titleLangArgs: (managers) => managers.apiManager.getLimit('uploadFileParts', true).then((parts) => [formatParts(parts)]),
+        _titleLangArgs: (managers) => backend.session.getLimit('uploadFileParts', true).then((parts) => [formatParts(parts)]),
         subtitleLangKey: 'Premium.Boarding.FileSize.Info',
         _subtitleLangArgs: (managers) => Promise.all([false, true].map(async(isPremium) => {
-            const parts = await managers.apiManager.getLimit('uploadFileParts', isPremium);
+            const parts = await backend.session.getLimit('uploadFileParts', isPremium);
             return formatParts(parts);
         }))
     },

@@ -31,7 +31,7 @@ export function renderFoldersSidebarContent(parentEl, middleware) {
       appDialogsManager,
       AppChatFoldersTab,
       AppEditFolderTab,
-      managers: rootScope.managers,
+      managers: undefined,
       className: 'folders-sidebar__folder-item',
       listenTo: scrollable
     });

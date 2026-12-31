@@ -8,6 +8,7 @@ import {
   usePendingSuggestions,
   usePromoDataLoaded
 } from '@stores/promo';
+import backend from '@backend';
 
 export const BIRTHDAY_CONTACTS_TODAY_SUGGESTION_KEY = 'BIRTHDAY_CONTACTS_TODAY';
 export const BIRTHDAY_SETUP_SUGGESTION_KEY = 'BIRTHDAY_SETUP';
@@ -42,7 +43,7 @@ async function getTestContactBirthdays(state) {
   const peerIds = [...new Set(TEST_BIRTHDAY_CONTACT_PEER_IDS)];
 
   if(peerIds.length < requiredCount) {
-    const contactPeerIds = await rootScope.managers.appUsersManager.getContactsPeerIds(
+    const contactPeerIds = await backend.users.getContactsPeerIds(
       '',
       false,
       'none',
@@ -53,7 +54,7 @@ async function getTestContactBirthdays(state) {
       ...contactPeerIds
     ])].slice(0, Math.max(requiredCount * 4, 20));
     const regularUsers = await Promise.all(candidates.map(
-      (peerId) => rootScope.managers.appPeersManager.isRegularUser(peerId)
+      (peerId) => backend.peers.isRegularUser(peerId)
     ));
 
     for(let index = 0; index < candidates.length && peerIds.length < requiredCount; ++index) {
@@ -99,7 +100,7 @@ export function createBirthdaySuggestionsController(options = {}) {
   const promoDataLoaded = options.promoDataLoaded || usePromoDataLoaded();
   const stateSource = options.appStateSource || appStateSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const actions = options.actions || {};
   const resolvePeerTitle = options.getPeerTitle;
   const initialAppState = stateSource.getSnapshot();
@@ -156,7 +157,7 @@ export function createBirthdaySuggestionsController(options = {}) {
     const request = ++contactBirthdaysRequest;
     update({loading: true});
     try {
-      const liveState = await managers.appPromoManager.getContactBirthdays(force)
+      const liveState = await backend.account.getContactBirthdays(force)
         .catch(() => EMPTY_CONTACT_BIRTHDAYS);
       const state = TEST_BIRTHDAY_CONTACTS ? await getTestContactBirthdays(liveState) : liveState;
       if(destroyed || request !== contactBirthdaysRequest) {
@@ -165,7 +166,7 @@ export function createBirthdaySuggestionsController(options = {}) {
       update({contactBirthdays: state, loading: false});
       void resolveFirstName(state);
       if(canShowBirthdayContacts() && state.today.length) {
-        void managers.appGiftsManager.getStarGiftOptions().catch(() => {});
+        void backend.payments.getStarGiftOptions().catch(() => {});
       }
     }
     catch(error) {
@@ -182,7 +183,7 @@ export function createBirthdaySuggestionsController(options = {}) {
     midnightTimeout = window.setTimeout(() => {
       scheduleMidnightRefresh();
       void Promise.all([
-        managers.appPromoManager.getPromoData(true).catch(() => {}),
+        backend.account.getPromoData(true).catch(() => {}),
         loadContactBirthdays(true)
       ]);
     }, nextMidnight.getTime() - now.getTime());
@@ -229,13 +230,13 @@ export function createBirthdaySuggestionsController(options = {}) {
     ++contactBirthdaysRequest;
     update({contactBirthdays: undefined, firstName: '', loading: false});
     if(!TEST_BIRTHDAY_CONTACTS) {
-      void managers.appPromoManager.dismissSuggestion(BIRTHDAY_CONTACTS_TODAY_SUGGESTION_KEY);
+      void backend.account.dismissSuggestion(BIRTHDAY_CONTACTS_TODAY_SUGGESTION_KEY);
     }
     actions.showDismissedToast?.();
   }
 
   function dismissSetup() {
-    void managers.appPromoManager.dismissSuggestion(BIRTHDAY_SETUP_SUGGESTION_KEY);
+    void backend.account.dismissSuggestion(BIRTHDAY_SETUP_SUGGESTION_KEY);
   }
 
   function openSetup() {

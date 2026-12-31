@@ -2,8 +2,9 @@ import isObject from '@helpers/object/isObject';
 import rootScope from '@lib/rootScope';
 import AppMediaViewer from '@components/mediaViewer';
 import AppMediaViewerAvatar from '@components/mediaViewer/avatar';
+import backend from '@backend';
 export default async function openAvatarViewer(target, peerId, middleware, item, prevTargets, nextTargets, cachedPhoto, fallbackPhotoId) {
-        let photo = cachedPhoto || (await rootScope.managers.appProfileManager.getFullPhoto(peerId));
+        let photo = cachedPhoto || (await backend.profile.getFullPhoto(peerId));
         if (!middleware() || (photo === null || photo === void 0 ? void 0 : photo._) !== 'photo') {
             return;
         }
@@ -15,7 +16,7 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
             const inputFilter = 'inputMessagesFilterChatPhotos';
             let message = isObject(item) ? item : undefined;
             if (!message) {
-                message = await rootScope.managers.appMessagesManager.generateFakeAvatarMessage(peerId, photo);
+                message = await backend.messages.generateFakeAvatarMessage(peerId, photo);
                 if (!middleware())
                     return;
             }
@@ -23,7 +24,7 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
                 // ! гений в деле, костылируем (но это гениально)
                 const messagePhoto = message.action.photo;
                 if (messagePhoto.id !== photo.id) {
-                    message = await rootScope.managers.appMessagesManager.generateFakeAvatarMessage(peerId, photo);
+                    message = await backend.messages.generateFakeAvatarMessage(peerId, photo);
                     if (!middleware())
                         return;
                 }
@@ -48,7 +49,7 @@ export default async function openAvatarViewer(target, peerId, middleware, item,
         }
         if (photo) {
             if (!isObject(item) && item && photo.id !== item) {
-                photo = await rootScope.managers.appPhotosManager.getPhoto(item);
+                photo = await backend.files.getPhoto(item);
             }
             const f = (arr) => arr.map((el) => ({
                 element: el.element,

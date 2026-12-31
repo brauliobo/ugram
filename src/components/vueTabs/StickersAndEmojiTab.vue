@@ -15,9 +15,10 @@ import {
   setReplaceEmoticonsEnabled,
   subscribeReplaceEmoticons
 } from '@helpers/dom/emoticonReplacer';
-import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, createManagerAccess} from '@/vue/adapters';
+import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import Row from '@/vue/common/layout/Row.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controllerFactory: {type: Function, required: false},
@@ -31,11 +32,11 @@ const props = defineProps({
 const lifecycle = createAdapterLifecycle();
 const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
 const i18n = createI18nAdapter();
-const managerAccess = props.managers ? undefined : createManagerAccess();
+
 const managers = props.managers || {
-  stickersManager: managerAccess.get('appStickersManager'),
-  reactionsManager: managerAccess.get('appReactionsManager'),
-  emojiManager: managerAccess.get('appEmojiManager')
+  stickersManager: backend.stickers,
+  reactionsManager: backend.reactions,
+  emojiManager: backend.stickers
 };
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);

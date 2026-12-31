@@ -20,6 +20,7 @@ import {
 import {AppAdminRecentActionsTab} from '@components/vueTabs/chatTopbarNavigation';
 import {openGroupStickersTab} from '@components/vueTabs/groupStickersNavigation';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function createPeerNavigation(slider) {
   const getSidebar = () => slider || appSidebarRight;
@@ -111,7 +112,7 @@ function createPeerNavigation(slider) {
       const {showStarsRevenuePopup} = await import('@components/popups/stars');
       const controller = await showStarsRevenuePopup({
         peerId: chatId.toPeerId(true),
-        managers: rootScope.managers
+        managers: undefined
       });
       controller?.loadTab?.('affiliates');
       return controller;
@@ -137,13 +138,13 @@ function createPeerNavigation(slider) {
 
 export function openEditPeerModal({chatId, slider, managers} = {}) {
   const resolvedManagers = managers || {
-    appAccountManager: rootScope.managers.appAccountManager,
-    appChatInvitesManager: rootScope.managers.appChatInvitesManager,
-    appChatsManager: rootScope.managers.appChatsManager,
-    appEmojiManager: rootScope.managers.appEmojiManager,
-    appStickersManager: rootScope.managers.appStickersManager,
-    appProfileManager: rootScope.managers.appProfileManager,
-    appUsersManager: rootScope.managers.appUsersManager
+    appAccountManager: backend.account,
+    appChatInvitesManager: backend.chats,
+    appChatsManager: backend.chats,
+    appEmojiManager: backend.stickers,
+    appStickersManager: backend.stickers,
+    appProfileManager: backend.profile,
+    appUsersManager: backend.users
   };
 
   return mountOverlayEditModal({

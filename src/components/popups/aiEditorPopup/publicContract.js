@@ -26,7 +26,7 @@ export function openAiEditorPopup(options) {
       myId: rootScope.myId,
       options: popupOptions
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     testId: options.testId || 'ai-editor-popup'
   });

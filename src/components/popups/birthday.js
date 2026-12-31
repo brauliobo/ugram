@@ -4,10 +4,11 @@ import rootScope from '@lib/rootScope';
 import {toastNew} from '@components/toast';
 import {createVuePopup} from './vuePopupLifecycle';
 import BirthdayPopup from './BirthdayPopup.vue';
+import backend from '@backend';
 
 export async function saveMyBirthday(date) {
   try {
-    await rootScope.managers.appProfileManager.setMyBirthday(date);
+    await backend.profile.setMyBirthday(date);
     return true;
   } catch(error) {
     console.error(error);
@@ -18,7 +19,7 @@ export async function saveMyBirthday(date) {
 
 export async function suggestUserBirthday(userId, date) {
   try {
-    await rootScope.managers.appProfileManager.suggestUserBirthday(userId, date);
+    await backend.profile.suggestUserBirthday(userId, date);
     return true;
   } catch(error) {
     console.error(error);
@@ -28,7 +29,7 @@ export async function suggestUserBirthday(userId, date) {
 }
 
 export default async function showBirthdayPopup(props) {
-  const privacy = props.suggestForPeer ? null : await rootScope.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyBirthday');
+  const privacy = props.suggestForPeer ? null : await backend.privacy.getPrivacy('inputPrivacyKeyBirthday');
   const isContactsOnly = !privacy || (privacy.length === 2 &&
     privacy[0]._ === 'privacyValueAllowContacts' &&
     privacy[1]._ === 'privacyValueDisallowAll');
@@ -43,7 +44,7 @@ export default async function showBirthdayPopup(props) {
         appSidebarLeft.openPrivacyBirthday();
       }
     },
-    managers: rootScope.managers,
+    managers: undefined,
     mode: VueRegionMode.PURE_VAPOR,
     overlayClosable: true,
     showAvatar: false,

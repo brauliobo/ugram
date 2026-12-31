@@ -4,23 +4,24 @@ import I18n from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 async function getTitleIfMonoforum(chat, managers) {
         var _a;
         if ((chat === null || chat === void 0 ? void 0 : chat._) !== 'channel' || !((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum) || !chat.linked_monoforum_id)
             return;
         const peerId = chat.linked_monoforum_id.toPeerId();
-        const linkedChannel = (managers ? await managers.appChatsManager.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
+        const linkedChannel = (managers ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
         return linkedChannel === null || linkedChannel === void 0 ? void 0 : linkedChannel.title;
     }
 export default async function getPeerTitle(options) {
         var _a;
-        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, managers = rootScope.managers, useManagers, threadId } = options;
+        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, managers, useManagers, threadId } = options;
         let title = '';
         if (peerId.isUser()) {
-            const user = useManagers ? await managers.appUsersManager.getUser(peerId.toUserId()) : apiManagerProxy.getUser(peerId.toUserId());
+            const user = useManagers ? await backend.users.getUser(peerId.toUserId()) : apiManagerProxy.getUser(peerId.toUserId());
             if (user) {
                 if (((_a = user.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_view) && threadId) {
-                    const topic = await managers.dialogsStorage.getForumTopic(peerId, threadId);
+                    const topic = await backend.dialogs.getForumTopic(peerId, threadId);
                     title = (topic === null || topic === void 0 ? void 0 : topic.title) || '';
                 }
                 else if (username) {
@@ -42,11 +43,11 @@ export default async function getPeerTitle(options) {
         }
         else {
             if (threadId) {
-                const topic = await managers.dialogsStorage.getForumTopic(peerId, threadId);
+                const topic = await backend.dialogs.getForumTopic(peerId, threadId);
                 title = (topic === null || topic === void 0 ? void 0 : topic.title) || '';
             }
             if (!title) {
-                const chat = (useManagers ? await managers.appChatsManager.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
+                const chat = (useManagers ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
                 if (username) {
                     const username = getPeerActiveUsernames(chat)[0] || '';
                     if (username)

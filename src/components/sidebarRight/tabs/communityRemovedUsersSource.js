@@ -9,6 +9,7 @@ import { isParticipantAdmin, isParticipantCreator } from '@appManagers/utils/cha
 import rootScope from '@lib/rootScope';
 import { createSelectorForTab } from './participantsSelector';
 import { isRemovedParticipant } from './removedUsersSource';
+import backend from '@backend';
 const makeRemovedParticipant = (participantId) => ({
     _: 'channelParticipantBanned',
     pFlags: { left: true },
@@ -26,8 +27,8 @@ const makeRemovedParticipant = (participantId) => ({
 });
 export default async function createCommunityRemovedUsersSource(options) {
         const { tab, communityId, middleware } = options;
-        const manager = tab.managers.appCommunitiesManager;
-        const participantsManager = tab.managers.appProfileManager;
+        const manager = backend.communities;
+        const participantsManager = backend.profile;
         const canChangePermissions = await manager.hasRights(communityId, 'ban_users');
         let selector;
         let working = false;

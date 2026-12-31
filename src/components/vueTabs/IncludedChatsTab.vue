@@ -8,6 +8,7 @@ import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {createIncludedChatsController, getIncludedChatsCategories} from '@components/vueTabs/includedChatsModel';
+import backend from '@backend';
 
 const props = defineProps({
   filter: {type: Object, required: true},
@@ -54,9 +55,9 @@ function subtitle(row) {
 
 async function loadFolderSubtitles() {
   const result = new Map();
-  const filters = await props.tab.managers.filtersStorage.getDialogFilters();
+  const filters = await backend.dialogs.getDialogFilters();
   await Promise.all(filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).map(async(filter) => {
-    const dialogs = await props.tab.managers.dialogsStorage.getFolderDialogs(filter.id);
+    const dialogs = await backend.dialogs.getFolderDialogs(filter.id);
     const title = filter.title?.text || String(filter.title || '');
     dialogs.forEach((dialog) => {
       const titles = result.get(dialog.peerId) || [];
@@ -83,7 +84,7 @@ async function save() {
 async function initialize() {
   controller.value = createIncludedChatsController({
     filter: props.filter,
-    getInputPeerById: (peerId) => props.tab.managers.appPeersManager.getInputPeerById(peerId),
+    getInputPeerById: (peerId) => backend.peers.resolvePeerRef(peerId),
     onLimitReached: showFolderLimit,
     onSetFilter: props.onSetFilter,
     type: props.type

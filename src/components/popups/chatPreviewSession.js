@@ -15,6 +15,7 @@ import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {getDialog as getCachedDialog} from '@stores/dialogs';
+import backend from '@backend';
 
 export function createChatPreviewSession({backgroundHost, chatHost, controller, options}) {
   const managers = controller.managers;
@@ -59,7 +60,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
   }
 
   function getDialog() {
-    return managers.dialogsStorage.getAnyDialog(
+    return backend.dialogs.getAnyDialog(
       options.peerId,
       options.threadId || options.monoforumThreadId || undefined
     );
@@ -105,7 +106,7 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       try {
         const dialog = await getDialog();
         if(!dialog || !controller.middleware() || version !== refreshVersion) return;
-        const unread = await managers.appMessagesManager.isDialogUnread(dialog);
+        const unread = await backend.messages.isDialogUnread(dialog);
         if(controller.middleware() && version === refreshVersion) {
           setLabel(unread ? 'MarkAsRead' : 'MarkAsUnread');
         }
@@ -131,9 +132,9 @@ export function createChatPreviewSession({backgroundHost, chatHost, controller, 
       try {
         const dialog = await getDialog();
         if(!dialog) return;
-        const isUnread = await managers.appMessagesManager.isDialogUnread(dialog);
+        const isUnread = await backend.messages.isDialogUnread(dialog);
         const action = getChatPreviewUnreadAction({...options, dialog, isUnread});
-        if(action) await managers.appMessagesManager[action.method](action.params);
+        if(action) await backend.messages[action.method](action.params);
       } catch{
         // Ignore unread toggle failure on unavailable dialogs.
       }

@@ -8,6 +8,7 @@ import {createNativeSpace} from '@components/chat/bubbleParts/nativeDom';
 import {createPublishTimeField} from '@components/chat/suggestPostPopup/publishTimeFieldNative';
 import styles from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/styles.module.scss';
 import {formatSuggestedPostCommission, getFormattedCommission} from '@components/chat/bubbleParts/suggestedPostAcceptWithTimePopup/useFormattedCommission';
+import backend from '@backend';
 
 function createPeerTitle(peerId) {
   const title = new PeerTitle();
@@ -46,7 +47,7 @@ export default function SuggestedPostAcceptWithTimePopupContent() {
       if(isFinishing)
         return;
       isFinishing = true;
-      rootScope.managers.monoforumDialogsStorage.toggleSuggestedPostApproval({
+      backend.dialogs.toggleSuggestedPostApproval({
         messageId: props.message.mid,
         parentPeerId: props.peerId,
         scheduleTimestamp: publishTimestamp

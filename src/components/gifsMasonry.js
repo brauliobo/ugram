@@ -6,6 +6,7 @@ import wrapVideo from '@components/wrappers/video';
 import noop from '@helpers/noop';
 import { getMiddleware } from '@helpers/middleware';
 import positionElementByIndex from '@helpers/dom/positionElementByIndex';
+import backend from '@backend';
 export default class GifsMasonry {
     constructor(element, group, scrollable, attach = true) {
         this.element = element;
@@ -44,7 +45,7 @@ export default class GifsMasonry {
                 div.middlewareHelper.clean();
             });
         };
-        this.managers = rootScope.managers;
+        
         this.middlewareHelper = getMiddleware();
         this.map = new Map();
         this.lazyLoadQueue = new LazyLoadQueueRepeat2(undefined, ({ target, visible }) => {
@@ -77,7 +78,7 @@ export default class GifsMasonry {
         }
         const load = () => {
             const docId = div.dataset.docId;
-            const promise = Promise.all([this.managers.appDocsManager.getDoc(docId), this.scrollPromise]).then(async([doc]) => {
+            const promise = Promise.all([backend.files.getDoc(docId), this.scrollPromise]).then(async([doc]) => {
                 if (!this.lazyLoadQueue.intersector.isVisible(div)) {
                     this.processInvisibleDiv(div);
                     return;

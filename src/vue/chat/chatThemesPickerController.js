@@ -10,6 +10,7 @@ import themeController from '@helpers/themeController';
 import liteMode from '@helpers/liteMode';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getThemePreview, getThemeWallpaperPreviews} from '@/vue/chat/chatThemesPickerModel';
+import backend from '@backend';
 export function createChatThemesPickerController(options) {
     const middlewareHelper = getMiddleware();
     const middleware = middlewareHelper.get();
@@ -130,7 +131,7 @@ export function createChatThemesPickerController(options) {
                     width: size,
                     height: size,
                     emoji: theme.emoticon,
-                    managers: rootScope.managers,
+                    managers: undefined,
                     loadPromises,
                     middleware,
                     play: false,
@@ -163,7 +164,7 @@ export function createChatThemesPickerController(options) {
         });
 };
     const loadThemes = async() => {
-        const themes = await rootScope.managers.appThemesManager.getThemes();
+        const themes = await backend.settings.getThemes();
         if(!disposed && themes)
             await buildThemes(themes);
 };

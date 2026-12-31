@@ -5,16 +5,17 @@ import rootScope from '@lib/rootScope';
 import {createViewToneModel} from '@components/popups/aiEditorPopup/model';
 import {getAiEditorLimits} from '@components/popups/aiEditorPopup/controller';
 import shellStyles from '@/scss/modulePartials/tonePopupShell.module.scss';
+import backend from '@backend';
 
 export default async function showViewTonePopup(options) {
-  const managers = options.managers || rootScope.managers;
+  const managers = options.managers;
   const limits = await getAiEditorLimits(managers);
   const model = createViewToneModel({
     ...options,
     limits,
-    fetchExample: (tone, number) => managers.aiTonesManager.fetchExample(tone, number),
-    saveTone: (tone, unsave) => managers.aiTonesManager.saveTone(tone, unsave),
-    deleteTone: (tone) => managers.aiTonesManager.deleteTone(tone.id.toString())
+    fetchExample: (tone, number) => backend.ai.fetchExample(tone, number),
+    saveTone: (tone, unsave) => backend.ai.saveTone(tone, unsave),
+    deleteTone: (tone) => backend.ai.deleteTone(tone.id.toString())
   });
   const popup = createVuePopup({
     className: `${shellStyles.popup} ai-tone-popup`,

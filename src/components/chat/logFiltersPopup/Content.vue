@@ -25,7 +25,7 @@ const snapshot = ref({
 const expanded = ref({});
 const controller = createAdminRecentActionsController({
   payload: {channelId: props.channelId, isBroadcast: props.isBroadcast},
-  managers: props.managers || rootScope.managers
+  managers: props.managers
 });
 let unsubscribe;
 

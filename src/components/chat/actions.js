@@ -4,6 +4,7 @@ import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
 import {getCachedPeerSettings, peerSettingsStore} from '@stores/chatQueries';
 import confirmationPopup from '@components/confirmationPopup';
 import {createTopbarPlate} from '@components/chat/topbarPlate';
+import backend from '@backend';
 
 export default function createChatActionsPlate(topbar, chat, managers, peerSettingsConsumer) {
   let currentPeerId;
@@ -40,7 +41,7 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
 
   const actions = [{
     key: 'autoarchived',
-    onClick: () => freeze(managers.appMessagesManager.editPeerFolders([currentPeerId], 0))
+    onClick: () => freeze(backend.messages.editPeerFolders([currentPeerId], 0))
   }, {
     key: 'block_contact',
     onClick: () => topbar.blockUser(activeActions.some((action) => action.key === 'report_spam'), true, (promise) => freeze(promise)),
@@ -58,19 +59,19 @@ export default function createChatActionsPlate(topbar, chat, managers, peerSetti
       }
       await confirmationPopup({
         titleLangKey: 'Chat.Confirm.ReportSpam.Header',
-        descriptionLangKey: await managers.appPeersManager.isBroadcast(peerId) ? 'Chat.Confirm.ReportSpam.Channel' : 'Chat.Confirm.ReportSpam.Group',
+        descriptionLangKey: await backend.peers.isBroadcast(peerId) ? 'Chat.Confirm.ReportSpam.Channel' : 'Chat.Confirm.ReportSpam.Group',
         button: {langKey: 'ReportChat'}
       });
       freeze(Promise.all([
-        managers.appMessagesManager.reportSpam(peerId),
-        managers.appChatsManager.leave(peerId.toChatId())
+        backend.messages.reportSpam(peerId),
+        backend.chats.leave(peerId.toChatId())
       ]));
     },
     danger: true
   }];
 
   const onClose = () => {
-    if(currentPeerId !== undefined) managers.appProfileManager.hidePeerSettingsBar(currentPeerId);
+    if(currentPeerId !== undefined) backend.profile.hidePeerSettingsBar(currentPeerId);
     unsetOwn(currentPeerId);
   };
 

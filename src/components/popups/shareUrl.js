@@ -5,6 +5,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import appImManager from '@lib/appImManager';
 import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '@components/chat/paidMessagesInterceptor';
 import { showSharingPickerPopup } from '@components/popups/pickUser';
+import backend from '@backend';
 export default function shareUrlToPeers(options) {
     showSharingPickerPopup({
         multiSelect: options.multiSelect,
@@ -17,7 +18,7 @@ export default function shareUrlToPeers(options) {
                 });
                 if (preparedPayment === PAYMENT_REJECTED)
                     continue;
-                rootScope.managers.appMessagesManager.sendText({
+                backend.messages.sendText({
                     peerId,
                     threadId,
                     text: options.url,

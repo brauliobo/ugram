@@ -19,6 +19,7 @@ import maybe2x from '@helpers/maybe2x';
 import wrapSticker from '@components/wrappers/sticker';
 import showStickersPopup from '@components/popups/stickers';
 import '@components/popups/giftPremium.scss';
+import backend from '@backend';
 export function premiumOptionsForm({ periodOptions, onOption, checked = 0, users = 1, discountInTitle }) {
     const isGiftCode = periodOptions[0]._ === 'premiumGiftCodeOption';
     const shortestOption = periodOptions.slice().sort((a, b) => a.months - b.months)[0];
@@ -185,10 +186,10 @@ export default class PromoSlideTab {
                 headingTextTitle.classList.add('smaller-text');
                 const [peerTitle, doc] = await Promise.all([
                     wrapPeerTitle({ peerId: this.options.peerId }),
-                    rootScope.managers.appEmojiManager.getCustomEmojiDocument(this.options.emojiStatusId)
+                    backend.stickers.getCustomEmojiDocument(this.options.emojiStatusId)
                 ]);
                 if (doc.stickerSetInput) {
-                    const stickerset = await rootScope.managers.appStickersManager.getStickerSet(doc.stickerSetInput);
+                    const stickerset = await backend.stickers.getStickerSet(doc.stickerSetInput);
                     title = i18n('TelegramPremiumPeerTitleEmojiStatus', [
                         peerTitle,
                         anchorCallback(() => {
@@ -232,7 +233,7 @@ export default class PromoSlideTab {
             premiumImageContainer.classList.add('popup-premium-header-image-container');
             if (this.options.emojiStatusId) {
                 premiumImageContainer.classList.add('is-emoji-status');
-                const doc = await rootScope.managers.appEmojiManager.getCustomEmojiDocument(this.options.emojiStatusId);
+                const doc = await backend.stickers.getCustomEmojiDocument(this.options.emojiStatusId);
                 await wrapSticker({
                     doc,
                     div: premiumImageContainer,

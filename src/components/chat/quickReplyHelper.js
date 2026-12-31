@@ -1,3 +1,4 @@
+import backend from '@backend';
 import rootScope from '@lib/rootScope';
 import {
   getQuickReplyPreviewText,
@@ -78,7 +79,7 @@ export class QuickReplyHelper {
     this.appendTo = options.appendTo || null;
     this.controller = options.controller || null;
     this.chatInput = options.chatInput || null;
-    this.managers = options.managers || rootScope.managers;
+    this.managers = options.managers;
     this.onSelect = options.onSelect || null;
     this.onSent = options.onSent || null;
     this.eventSource = options.eventSource || rootScope;
@@ -119,7 +120,7 @@ export class QuickReplyHelper {
   }
 
   getBusinessManager() {
-    return this.managers?.appBusinessManager || rootScope.managers?.appBusinessManager;
+    return backend.business;
   }
 
   async loadQuickReplies(force = false) {
@@ -142,15 +143,12 @@ export class QuickReplyHelper {
     if(!isPrivateUserPeer(peerId)) {
       return false;
     }
-    const usersManager = this.managers?.appUsersManager || rootScope.managers?.appUsersManager;
-    if(usersManager?.isBot) {
-      try {
-        if(await usersManager.isBot(peerId)) {
-          return false;
-        }
-      } catch{
-        // Ignore bot lookup failure and continue as private chat.
+    try {
+      if(await backend.users.isBot(peerId)) {
+        return false;
       }
+    } catch{
+      // Ignore bot lookup failure and continue as private chat.
     }
     return true;
   }

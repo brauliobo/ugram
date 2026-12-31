@@ -5,6 +5,7 @@ import {toastNew} from '@components/toast';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {debouncePopupMethod, dispatchWebViewEvent} from './helpers';
 import '@components/popups/confirmation.scss';
+import backend from '@backend';
 
 const INVOICE_STATUSES = new Set(['paid', 'cancelled', 'failed', 'pending']);
 
@@ -67,7 +68,7 @@ export function createPopupAndPaymentHandlers(webApp) {
     }
 
     try {
-      const inputInvoice = await webApp.managers.appPaymentsManager.getInputInvoiceBySlug(slug);
+      const inputInvoice = await backend.payments.resolveInvoiceBySlug(slug);
       const popupPayment = await PopupPayment.create({inputInvoice});
       let settled = false;
       popupPayment.addEventListener('finish', (result) => {

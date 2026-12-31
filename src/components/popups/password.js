@@ -6,10 +6,11 @@ import deferredPromise from '@helpers/cancellablePromise';
 import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import '@components/popups/confirmation.scss';
+import backend from '@backend';
 
 export async function passwordPopup(options) {
-  const managers = options.managers || rootScope.managers;
-  let state = await managers.passwordManager.getState();
+  const managers = options.managers;
+  let state = await backend.privacy.getPasswordState();
   let password = '';
   let resolved = false;
   const deferred = deferredPromise();
@@ -32,14 +33,14 @@ export async function passwordPopup(options) {
       testId: options.testId ? `${options.testId}-confirm` : 'password-popup-confirm',
       callback: async() => {
         try {
-          const inputCheckPassword = await popup.managers.passwordManager.getInputCheckPassword(password, state);
+          const inputCheckPassword = await backend.privacy.buildPasswordCheck(password, state);
           const result = await options.callback(inputCheckPassword);
           resolved = true;
           deferred.resolve(result);
           return true;
         } catch(error) {
           popup.setError(I18n.format(passwordErrorKey(error), true));
-          state = await popup.managers.passwordManager.getState();
+          state = await backend.privacy.getPasswordState();
           popup.setBodyProps({
             hint: state.hint || '',
             recoveryAvailable: !!state.pFlags?.has_recovery,

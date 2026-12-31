@@ -8,6 +8,7 @@ import { ButtonMenuSync } from '@components/buttonMenu';
 import PopupPremium from '@components/popups/premium';
 import ChatContextMenu from '@components/chat/contextMenu';
 import { ChatReactionsMenu } from '@components/chat/reactionsMenu';
+import backend from '@backend';
 export default class SendMenu {
     constructor(options) {
         this.options = options;
@@ -77,7 +78,7 @@ export default class SendMenu {
                 let reactionsMenu;
                 if ((_b = (_a = this.options).withEffects) === null || _b === void 0 ? void 0 : _b.call(_a)) {
                     reactionsMenu = new ChatReactionsMenu({
-                        managers: rootScope.managers,
+                        managers: undefined,
                         type: reactionsMenuPosition,
                         middleware,
                         onFinish: async(reaction) => {
@@ -91,7 +92,7 @@ export default class SendMenu {
                                 PopupPremium.show({ feature: 'premium_stickers' });
                                 return;
                             }
-                            const availableEffects = await rootScope.managers.appReactionsManager.getAvailableEffects();
+                            const availableEffects = await backend.reactions.getAvailableEffects();
                             const availableEffect = availableEffects.find((effect) => effect.effect_sticker_id === stickerDocId);
                             this.options.onEffect(availableEffect.id);
                         },

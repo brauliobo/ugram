@@ -2,16 +2,17 @@ import rootScope from '@lib/rootScope';
 import {createAiEditorModel, getAiToneLimits} from '@components/popups/aiEditorPopup/model';
 import PopupPremium from '@components/popups/premium';
 import {showSharingPickerPopup} from '@components/popups/pickUser';
+import backend from '@backend';
 
-export async function getAiEditorLimits(managers = rootScope.managers) {
-  const appConfig = await managers.apiManager.getAppConfig();
+export async function getAiEditorLimits(managers) {
+  const appConfig = await backend.session.getAppConfig();
   return getAiToneLimits(appConfig, rootScope.premium);
 }
 
-export function createAiEditorController(options, managers = rootScope.managers) {
+export function createAiEditorController(options, managers) {
   return createAiEditorModel(options, {
-    compose: (args) => managers.aiTonesManager.composeMessageWithAi(args),
-    getTones: (force) => managers.aiTonesManager.getTones(force),
+    compose: (args) => backend.ai.composeMessageWithAi(args),
+    getTones: (force) => backend.ai.getTones(force),
     language: options.language,
     setLanguage: options.setLanguage
   });
@@ -35,7 +36,7 @@ export async function showPremiumFlood() {
   PopupPremium.show();
 }
 
-export async function shareTone(tone, managers = rootScope.managers) {
+export async function shareTone(tone, managers) {
   const paymentModule = await import('@components/chat/paidMessagesInterceptor');
   const {default: PaidMessagesInterceptor, PAYMENT_REJECTED} = paymentModule;
   showSharingPickerPopup({
@@ -46,7 +47,7 @@ export async function shareTone(tone, managers = rootScope.managers) {
         messageCount: 1
       });
       if(payment === PAYMENT_REJECTED) throw new Error();
-      managers.appMessagesManager.sendText({
+      backend.messages.sendText({
         peerId: peer.peerId,
         threadId: peer.threadId,
         replyToMonoforumPeerId: peer.monoforumThreadId,

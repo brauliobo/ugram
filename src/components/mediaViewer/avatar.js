@@ -6,9 +6,10 @@ import rootScope from '@lib/rootScope';
 import AppMediaViewerBase from '@components/mediaViewer/base';
 import confirmationPopup from '@components/confirmationPopup';
 import { i18n } from '@lib/langPack';
+import backend from '@backend';
 export default class AppMediaViewerAvatar extends AppMediaViewerBase {
     constructor(peerId, fallbackPhotoId) {
-        super(new AvatarListLoader({ peerId, managers: rootScope.managers, fallbackPhotoId }), ['delete']);
+        super(new AvatarListLoader({ peerId, managers: undefined, fallbackPhotoId }), ['delete']);
         this.onPrevClick = (target) => {
             this.openMedia({
                 photoId: target.photoId,
@@ -46,10 +47,10 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 return;
             }
             if (peerId.isUser()) {
-                await this.managers.appProfileManager.deletePhotos([photoId]);
+                await backend.profile.deletePhotos([photoId]);
             }
             else {
-                await this.managers.appChatsManager.editPhoto(peerId.toChatId());
+                await backend.chats.editPhoto(peerId.toChatId());
             }
             this.target = { element: this.content.media };
             this.close();
@@ -88,7 +89,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             if (this.peerId === rootScope.myId)
                 return true;
             if (this.peerId.isAnyChat()) {
-                return this.managers.appChatsManager.hasRights(this.peerId.toChatId(), 'change_info');
+                return backend.chats.hasRights(this.peerId.toChatId(), 'change_info');
             }
             return false;
     }
@@ -99,7 +100,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
             if (this.setMoverPromise)
                 return this.setMoverPromise;
             const [photo, canDelete] = await Promise.all([
-                cachedPhoto || this.managers.appPhotosManager.getPhoto(photoId),
+                cachedPhoto || backend.files.getPhoto(photoId),
                 this.getCanDelete()
             ]);
             this.buttons.delete.classList.toggle('hide', !canDelete);

@@ -19,6 +19,7 @@ import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
 import {appendContent} from '@components/sharedMedia/dom';
 import showForwardPopup from '@components/popups/forward';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
+import backend from '@backend';
 
 let lastContext;
 
@@ -236,7 +237,7 @@ export async function openGameInAppBrowser(options) {
     return existing;
   }
   const share = async() => {
-    const mids = await rootScope.managers.appMessagesManager.getMidsByMessage(message);
+    const mids = await backend.messages.getMidsByMessage(message);
     showForwardPopup({[message.peerId]: mids});
   };
   const body = document.createElement('div');
@@ -297,7 +298,7 @@ function createCataloguePage() {
   });
   inputSearch.container.classList.add(styles.BrowserCatalogueSearch);
   content.append(inputSearch.container, list);
-  void Promise.resolve(rootScope.managers.appUsersManager.getTopPeers('bots_app')).then((result) => {
+  void Promise.resolve(backend.users.getTopPeers('bots_app')).then((result) => {
     peers = (result || []).map((user) => user.id?.toPeerId?.(false) || user.id).filter(Boolean);
     render(inputSearch.value);
   });
@@ -317,7 +318,7 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage, anchor
   let url = typeof cachedPage === 'string' ? cachedPage : cachedPage?.url;
   let page = typeof cachedPage === 'string' ? undefined : cachedPage?.cached_page || cachedPage;
   if(!page && url) {
-    const result = await rootScope.managers.appWebPagesManager.getWebPage(url);
+    const result = await backend.messages.getWebPage(url);
     webPageId = result.id;
     page = result.cached_page;
   }

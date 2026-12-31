@@ -6,6 +6,7 @@ import Avatar from '@/vue/common/display/Avatar.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import rootScope from '@lib/rootScope';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
+import backend from '@backend';
 
 const props = defineProps({
   instance: {type: Object, required: true},
@@ -53,7 +54,7 @@ function syncVideos() {
 }
 
 async function loadTitle() {
-  const user = await rootScope.managers?.appUsersManager?.getUser?.(props.instance.interlocutorUserId);
+  const user = await backend.users.getUser?.(props.instance.interlocutorUserId);
   if(!user) {
     title.value = String(peerId);
     return;

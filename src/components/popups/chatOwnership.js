@@ -4,6 +4,7 @@ import {passwordPopup} from '@components/popups/password';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import makeError from '@helpers/makeError';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function pickOwner(chatId, managers, futureOwner) {
   return new Promise((resolve, reject) => {
@@ -32,17 +33,17 @@ function pickOwner(chatId, managers, futureOwner) {
   });
 }
 
-export async function transferChatOwnership({chatId, userId, managers = rootScope.managers, leave = false}) {
-  if(!await managers.appChatsManager.canTransferOwnership(chatId)) {
+export async function transferChatOwnership({chatId, userId, managers, leave = false}) {
+  if(!await backend.chats.canTransferOwnership(chatId)) {
     throw makeError('CHAT_CREATOR_REQUIRED');
   }
   if(!userId) {
     let futureOwner;
     try {
-      futureOwner = await managers.appChatsManager.getFutureChatCreatorAfterLeave(chatId);
+      futureOwner = await backend.chats.getFutureChatCreatorAfterLeave(chatId);
     }
     catch(error) {
-      if(leave) return managers.appChatsManager.leave(chatId);
+      if(leave) return backend.chats.leave(chatId);
       throw error;
     }
     userId = await pickOwner(chatId, managers, futureOwner);
@@ -63,8 +64,8 @@ export async function transferChatOwnership({chatId, userId, managers = rootScop
     managers,
     titleLangKey: 'ChatOwnershipPasswordTitle',
     callback: (password) => leave ?
-      managers.appChatsManager.transferChatOwnershipAndLeave(chatId, userId, password) :
-      managers.appChatsManager.editChatCreator(chatId, userId, password)
+      backend.chats.transferChatOwnershipAndLeave(chatId, userId, password) :
+      backend.chats.editChatCreator(chatId, userId, password)
   });
 }
 

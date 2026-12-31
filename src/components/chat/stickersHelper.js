@@ -7,6 +7,7 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import Scrollable from '@components/scrollable';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
+import backend from '@backend';
 export default class StickersHelper extends AutocompleteHelper {
     constructor(appendTo, controller, chat, managers) {
         super({
@@ -40,7 +41,7 @@ export default class StickersHelper extends AutocompleteHelper {
     checkEmoticon(emoticon) {
         const middleware = this.getMiddleware();
         preloadAnimatedEmojiSticker(emoticon);
-        this.managers.appStickersManager.getStickersByEmoticon({
+        backend.stickers.getStickersByEmoticon({
             emoticon,
             includeOurStickers: true,
             includeServerStickers: this.chat.appSettings.stickers.suggest === 'all'

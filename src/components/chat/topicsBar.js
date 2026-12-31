@@ -10,6 +10,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import {ChatType} from '@components/chat/chatType';
 import appDialogsManager from '@lib/appDialogsManager';
 import styles from './topicsBar.module.scss';
+import backend from '@backend';
 
 const MODE_STORAGE_KEY = 'ugram:topicsBarMode';
 
@@ -146,7 +147,7 @@ export default class ChatTopicsBar {
     const cached = getForumTopics(peerId);
     if(!cached.length || !this.fetchedPeers.has(peerId)) {
       this.fetchedPeers.add(peerId);
-      void this.managers.dialogsStorage.getDialogs({filterId: peerId, limit: 50}).then(() => {
+      void backend.dialogs.getDialogs({filterId: peerId, limit: 50}).then(() => {
         if(this.peerId === peerId) {
           this.scheduleRender();
         }

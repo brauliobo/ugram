@@ -1,9 +1,10 @@
 import rootScope from '@lib/rootScope';
 import wrapSticker from '@components/wrappers/sticker';
 import {fireMessageEffect} from '@components/chat/messageRender';
+import backend from '@backend';
 
 export default function createComposerSelectedEffectRenderer() {
-  const availableEffectsPromise = rootScope.managers.appReactionsManager.getAvailableEffects();
+  const availableEffectsPromise = backend.reactions.getAvailableEffects();
 
   return async function renderSelectedEffect(effect, middleware) {
     const availableEffects = await availableEffectsPromise;
@@ -17,7 +18,7 @@ export default function createComposerSelectedEffectRenderer() {
     const loadPromises = [];
 
     wrapSticker({
-      doc: await rootScope.managers.appDocsManager.getDoc(availableEffect.static_icon_id),
+      doc: await backend.files.getDoc(availableEffect.static_icon_id),
       div: element,
       middleware,
       loadPromises,

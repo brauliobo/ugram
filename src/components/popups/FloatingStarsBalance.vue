@@ -8,6 +8,7 @@ import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import useStars from '@stores/stars';
+import backend from '@backend';
 
 const props = defineProps({
   ton: {type: Boolean, default: false},
@@ -61,7 +62,7 @@ onMounted(() => {
   i18n.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);
-  rootScope.managers?.apiManager?.getAppConfig?.().then((config) => {
+  backend.session.getAppConfig?.().then((config) => {
     tonUsdRate.value = config?.latest?.ton_usd_rate ?? config?.ton_usd_rate;
   }).catch(() => {});
 });

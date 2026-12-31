@@ -10,6 +10,7 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import CommunityAvatar from '@components/vueTabs/CommunityAvatar.vue';
 import CommunityPeerRow from '@components/vueTabs/CommunityPeerRow.vue';
 import {createAddGroupController, getCommunityPeerPresentation} from '@components/vueTabs/communityManagementModel';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -55,8 +56,8 @@ watch(joinedCommunities, (communities) => {
 });
 onMounted(() => {
   controller = createAddGroupController({
-    managers: props.managers.appCommunitiesManager,
-    profileManager: props.managers.appProfileManager
+    managers: backend.communities,
+    profileManager: backend.profile
   });
   lifecycle.onDispose(controller.subscribe((next) => snapshot.value = next));
   void controller.load().catch((error) => console.error('load joined communities error', error));

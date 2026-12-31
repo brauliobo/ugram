@@ -1,14 +1,15 @@
 import EditContactModal from '@components/profile/EditContactModal.vue';
 import {mountOverlayEditModal} from '@components/profile/editModalOverlay';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function openEditContactModal({peerId, managers, actions} = {}) {
   const resolvedManagers = managers || {
-    usersManager: rootScope.managers.appUsersManager,
-    privacyManager: rootScope.managers.appPrivacyManager,
-    profileManager: rootScope.managers.appProfileManager,
-    notificationsManager: rootScope.managers.appNotificationsManager,
-    messagesManager: rootScope.managers.appMessagesManager
+    usersManager: backend.users,
+    privacyManager: backend.privacy,
+    profileManager: backend.profile,
+    notificationsManager: backend.account,
+    messagesManager: backend.messages
   };
 
   return mountOverlayEditModal({

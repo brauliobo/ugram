@@ -11,6 +11,7 @@ import Icon from '@components/icon';
 import {AgeVerificationPopup} from '@components/popups/ageVerification';
 import SetTransition from '@components/singleTransition';
 import {toastNew} from '@components/toast';
+import backend from '@backend';
 
 const SPOILER_READY_TIMEOUT = 2000;
 const sensitiveSpoilers = new Set();
@@ -117,7 +118,7 @@ export function onMediaSpoilerClick(options) {
       }
     }).then((remember) => {
       if(remember) {
-        rootScope.managers.appPrivacyManager.setContentSettings({sensitive_enabled: true});
+        backend.privacy.setContentSettings({sensitive_enabled: true});
         clearSensitiveSpoilers();
         return;
       }

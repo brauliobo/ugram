@@ -9,10 +9,11 @@ import safeAssign from '@helpers/object/safeAssign';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import getChatMembersString from '@components/wrappers/getChatMembersString';
 import wrapParticipantRank from '@components/wrappers/participantRank';
+import backend from '@backend';
 class SortedUserList extends SortedList {
     constructor(options) {
         super({
-            getIndex: options.getIndex || ((element) => element.id.isAnyChat() ? 0 : this.managers.appUsersManager.getUserStatusForSort(element.id)),
+            getIndex: options.getIndex || ((element) => element.id.isAnyChat() ? 0 : backend.users.getUserStatusForSort(element.id)),
             onDelete: (element) => {
                 var _a;
                 element.dialogElement.remove();
@@ -24,7 +25,7 @@ class SortedUserList extends SortedList {
                     replaceContent(element.dom.lastMessageSpan, status);
                 }
                 else {
-                    const status = getUserStatusString(await this.managers.appUsersManager.getUser(element.id));
+                    const status = getUserStatusString(await backend.users.getUser(element.id));
                     replaceContent(element.dom.lastMessageSpan, status);
                     const rank = this.ranks.get(element.id);
                     element.dialogElement.titleRight.replaceChildren(...(rank ? [wrapParticipantRank(rank)] : []));
