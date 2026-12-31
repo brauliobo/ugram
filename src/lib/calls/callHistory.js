@@ -19,7 +19,7 @@ export function createCallHistoryRequest(offsetId = 0, limit = 20) {
 
 export function isCallHistoryMessage(message) {
   return backend.model.message.isService(message) &&
-    backend.model.message.actionKind(message) === MessageActionKind.PHONE_CALL;
+    backend.model.message.actionKind(message.action) === MessageActionKind.PHONE_CALL;
 }
 
 export function projectCallHistoryResult(result) {
