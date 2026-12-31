@@ -38,6 +38,7 @@ export const RULE_GUIDANCE = Object.freeze({
   ui_layer_import: 'Do not import @layer in UI code. Use neutral domain shapes from @backend instead of raw TL types.',
   ui_root_scope_events: 'Do not subscribe to or dispatch raw rootScope events from UI code. Extend the neutral @backend event contract instead.',
   ui_tl_constructor_literal: 'Do not branch on or construct raw TL `_` constructor literals in UI code. Extend the neutral @backend domain model instead.',
+  ui_tl_discriminator_read: 'Do not read the raw TL `_` discriminator property in UI code (`x._`, `x[\'_\']`, `{_: t} = x`, `\'_\' in x`). Use backend.model.* kind/predicate helpers instead.',
   ui_tl_field_access: 'Do not read raw TL fields (.pFlags, .access_hash, .file_reference) in UI code. Extend the neutral @backend domain model instead.',
   backend_imports_ui: 'Backend code under src/backend/, src/backends/, and backend modules in src/lib/ must never import UI modules (components, vue, pages, stores, hooks). Invert the dependency via callbacks or events.',
   backend_contract_imports_provider: `Only the single composition root (${COMPOSITION_ROOT}) may import from src/backends/*. Keep src/backend/ provider-agnostic.`,
@@ -102,6 +103,10 @@ const BACKEND_LIB_EXACT_FILES = new Set([
 ]);
 
 const TL_FIELD_NAMES = new Set(['pFlags', 'access_hash', 'file_reference']);
+
+function isHarnessOrFixturePath(rel) {
+  return /(?:[Ee]2eHarness|[Ff]ixture)/.test(rel);
+}
 
 export function isBackendLibPath(rel) {
   return BACKEND_LIB_EXACT_FILES.has(rel) ||
@@ -212,6 +217,14 @@ function scanVueTemplate(template, file, findings) {
     }
     for(const match of line.matchAll(/\??\.(pFlags|access_hash|file_reference)\b/g)) {
       findings.push({rule: 'ui_tl_field_access', file, line: lineNum, detail: `template:.${match[1]}`});
+    }
+    if(!isHarnessOrFixturePath(file)) {
+      for(const match of line.matchAll(/(?<=[A-Za-z0-9_$)\]])\s*(?:\??\._(?![A-Za-z0-9_$])|\??\.\s*\[\s*['"]_['"]\s*\]|\[\s*['"]_['"]\s*\])/g)) {
+        findings.push({rule: 'ui_tl_discriminator_read', file, line: lineNum, detail: `template:${match[0].trim()}`});
+      }
+      for(const match of line.matchAll(/['"]_['"]\s+in\b/g)) {
+        findings.push({rule: 'ui_tl_discriminator_read', file, line: lineNum, detail: `template:${match[0]}`});
+      }
     }
   }
 }
@@ -393,6 +406,25 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
           }
         } else if(prop && TL_FIELD_NAMES.has(prop)) {
           push('ui_tl_field_access', node, `.${prop}`);
+        } else if(prop === '_' && !isHarnessOrFixturePath(file)) {
+          const parent = ancestors[ancestors.length - 1];
+          const isWriteTarget = parent?.type === 'AssignmentExpression' && parent.left === node;
+          if(!isWriteTarget) {
+            push('ui_tl_discriminator_read', node, node.computed ? `['_']` : '._');
+          }
+        }
+      }
+
+      if(node.type === 'BinaryExpression' && node.operator === 'in' && isStringLiteralNode(node.left) && node.left.value === '_' && !isHarnessOrFixturePath(file)) {
+        push('ui_tl_discriminator_read', node, `'_' in`);
+      }
+
+      if(node.type === 'ObjectPattern' && !isHarnessOrFixturePath(file)) {
+        for(const prop of node.properties || []) {
+          const keyName = getObjectPropKeyName(prop);
+          if(keyName === '_') {
+            push('ui_tl_discriminator_read', prop, `{_: ...}`);
+          }
         }
       }
 

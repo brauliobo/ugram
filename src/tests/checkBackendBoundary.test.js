@@ -142,7 +142,7 @@ describe('check-backend-boundary', () => {
       const isMedia = k === ExtendedMediaKind.MEDIA;
       const isAliased = k === EMK.MEDIA;
       const isWebView = kind === ChatInviteKind.JOIN_WEB_VIEW;
-      const isNs = k === kinds.TypingActionKind.SPEAKING;
+      const isNs = k === kinds.TypingActionKind.NON_EXISTENT_TYPING;
 
       // Destructuring unknown member
       const {BOGUS_EVENT} = BACKEND_EVENTS;
@@ -170,7 +170,7 @@ describe('check-backend-boundary', () => {
     expect(details).toContain('unknown member "MEDIA" on ExtendedMediaKind');
     expect(details.filter((d) => d === 'unknown member "MEDIA" on ExtendedMediaKind')).toHaveLength(2);
     expect(details).toContain('unknown member "JOIN_WEB_VIEW" on ChatInviteKind');
-    expect(details).toContain('unknown member "SPEAKING" on TypingActionKind');
+    expect(details).toContain('unknown member "NON_EXISTENT_TYPING" on TypingActionKind');
     expect(details).toContain('unknown destructured member "BOGUS_EVENT" on BACKEND_EVENTS');
     expect(details).toContain('unknown member "NO_SUCH_UI_EVENT" on UI_EVENTS');
     expect(details.some((d) => d.includes('unchecked computed access ExtendedMediaKind[...] bound to "raw"'))).toBe(true);
@@ -192,11 +192,49 @@ describe('check-backend-boundary', () => {
 
     // Works in src/backends/* and tests (kindOnly) too
     const backendFindings = analyzeSource(
-      `import {TypingActionKind} from '@backend/model/kinds.js';\nexport const x = TypingActionKind.GEO;\n`,
+      `import {TypingActionKind} from '@backend/model/kinds.js';\nexport const x = TypingActionKind.NON_EXISTENT_TYPING;\n`,
       'src/backends/telegram/model/input/misc.js'
     ).filter((f) => f.rule === 'backend_unknown_kind');
     expect(backendFindings).toHaveLength(1);
-    expect(backendFindings[0].detail).toBe('unknown member "GEO" on TypingActionKind');
+    expect(backendFindings[0].detail).toBe('unknown member "NON_EXISTENT_TYPING" on TypingActionKind');
+  });
+
+  it('detects ui_tl_discriminator_read in JS and Vue templates while excluding _ identifiers, lodash-style calls, and harness/fixture files', () => {
+    const sample = `
+      const a = map.get(msg._);
+      const b = msg?._ || 'fallback';
+      const c = msg['_'];
+      const d = fn(peer?.['_']);
+      const {_: typeName} = item;
+      const hasDisc = '_' in obj;
+      // Excluded: standalone _ identifier and lodash-style _.map
+      const ignored = [1, 2].map((_) => _ + 1);
+      const lodash = _.get(obj, 'a');
+      console.log(a, b, c, d, typeName, hasDisc, ignored, lodash);
+    `;
+    const findings = analyzeSource(sample, 'src/components/example.js')
+      .filter((f) => f.rule === 'ui_tl_discriminator_read');
+    expect(findings).toHaveLength(6);
+    expect(findings.map((f) => f.detail)).toEqual(['._', '._', "['_']", "['_']", '{_: ...}', "'_' in"]);
+
+    // Excluded in harness and fixture files
+    expect(
+      analyzeSource(sample, 'src/components/chat/fooE2eHarness.js').filter((f) => f.rule === 'ui_tl_discriminator_read')
+    ).toEqual([]);
+    expect(
+      analyzeSource(sample, 'src/vue/settings/peerSelectorE2eFixtures.js').filter((f) => f.rule === 'ui_tl_discriminator_read')
+    ).toEqual([]);
+
+    // Vue template HTML and Pug
+    const vueSample = `
+      <template lang="pug">
+      div(:data-type="msg._ || msg['_']" v-if="'_' in msg")
+        span {{ _.debounce }}
+      </template>
+    `;
+    const vueFindings = analyzeSource(vueSample, 'src/components/Example.vue')
+      .filter((f) => f.rule === 'ui_tl_discriminator_read');
+    expect(vueFindings).toHaveLength(3);
   });
 
   it('detects backend_unknown_member across aliases, destructuring, objects, views, model, events, constants, computed access, and property reads', () => {

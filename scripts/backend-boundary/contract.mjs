@@ -91,6 +91,19 @@ function collectImports(ast, fromFile) {
   return imports;
 }
 
+function unwrapContractCall(node) {
+  const unwrapped = unwrapFreeze(node);
+  if(
+    unwrapped?.type === 'CallExpression' &&
+    unwrapped.callee?.type === 'Identifier' &&
+    unwrapped.callee.name === 'defineDomainContract' &&
+    unwrapped.arguments.length >= 1
+  ) {
+    return unwrapped.arguments[0];
+  }
+  return unwrapped;
+}
+
 function loadDomainContracts(root, parser) {
   const indexPath = join(root, 'src', 'backend', 'contract', 'index.js');
   const ast = parseFile(indexPath, parser);
@@ -98,6 +111,7 @@ function loadDomainContracts(root, parser) {
   const consts = collectExportedConstInits(ast);
 
   const domains = new Map();
+  const capabilities = new Set(extractStringArray(consts.get('BACKEND_CAPABILITIES')));
   const contractObj = unwrapFreeze(consts.get('BACKEND_CONTRACT'));
   if(contractObj?.type === 'ObjectExpression') {
     for(const prop of contractObj.properties) {
@@ -108,7 +122,7 @@ function loadDomainContracts(root, parser) {
 
       const domainAst = parseFile(imp.file, parser);
       const domainConsts = collectExportedConstInits(domainAst);
-      const domainObj = unwrapFreeze(domainConsts.get(imp.importedName));
+      const domainObj = unwrapContractCall(domainConsts.get(imp.importedName));
       const methods = new Set();
       const peeks = new Set();
 
@@ -116,9 +130,34 @@ function loadDomainContracts(root, parser) {
         for(const dProp of domainObj.properties) {
           const k = getPropKey(dProp);
           if(k === 'methods') {
-            for(const m of extractStringArray(dProp.value)) methods.add(m);
+            const val = unwrapFreeze(dProp.value);
+            if(val?.type === 'ArrayExpression') {
+              for(const m of extractStringArray(val)) methods.add(m);
+            } else if(val?.type === 'ObjectExpression') {
+              for(const mProp of val.properties) {
+                const mName = getPropKey(mProp);
+                if(!mName) continue;
+                const call = mProp.value;
+                const kindFn = call?.type === 'CallExpression' && call.callee?.type === 'Identifier' ? call.callee.name : null;
+                if(kindFn === 'peek') peeks.add(mName);
+                else methods.add(mName);
+                // Collect feature name into capabilities
+                const arg0 = call?.type === 'CallExpression' ? call.arguments[0] : null;
+                if(arg0?.type === 'ObjectExpression') {
+                  for(const fProp of arg0.properties) {
+                    if(getPropKey(fProp) === 'feature') {
+                      const feat = getStringValue(fProp.value);
+                      if(feat) capabilities.add(feat);
+                    }
+                  }
+                }
+              }
+            }
           } else if(k === 'peeks') {
             for(const p of extractStringArray(dProp.value)) peeks.add(p);
+          } else if(k === 'capability') {
+            const cap = getStringValue(dProp.value);
+            if(cap) capabilities.add(cap);
           }
         }
       }
@@ -131,7 +170,6 @@ function loadDomainContracts(root, parser) {
     }
   }
 
-  const capabilities = new Set(extractStringArray(consts.get('BACKEND_CAPABILITIES')));
   return {domains, capabilities};
 }
 
