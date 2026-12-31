@@ -4,6 +4,7 @@ import isInDOM from '@helpers/dom/isInDOM';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import forEachReverse from '@helpers/array/forEachReverse';
 import idleController from '@helpers/idleController';
+import {canPlayVideoNow} from '@helpers/idleSuspension';
 import { fastRaf } from '@helpers/schedulers';
 import safePlay from '@helpers/dom/safePlay';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
@@ -214,7 +215,7 @@ export class AnimationIntersector {
             if (group === exceptGroup) {
                 continue;
             }
-            if (imitateIntersection && this.intersectionLockedGroups[group]) {
+            if (imitateIntersection && !blurred && this.intersectionLockedGroups[group]) {
                 continue;
             }
             const animations = this.byGroups[group];
@@ -247,7 +248,7 @@ export class AnimationIntersector {
         }
         if (blurred ||
             (this.onlyOnePlayableGroup && this.onlyOnePlayableGroup !== group) ||
-            (player.type === 'video' && this.videosLocked)) {
+            (player.type === 'video' && (this.videosLocked || !canPlayVideoNow(animation)))) {
             if (!animation.paused) {
                 // console.warn('pause animation:', animation);
                 animation.pause();
@@ -257,6 +258,7 @@ export class AnimationIntersector {
             this.visible.has(player) &&
             animation.autoplay &&
             (!this.onlyOnePlayableGroup || this.onlyOnePlayableGroup === group) &&
+            (player.type !== 'video' || canPlayVideoNow(animation)) &&
             (!idleController.isIdle || this.overrideIdleGroups.has(player.group))) {
             // console.warn('play animation:', animation);
             safePlay(animation);

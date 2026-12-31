@@ -75,6 +75,7 @@ import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
 import { mountVueCoexistenceSmoke } from '@/vue/devSmoke';
+import {installIdleSuspension} from '@helpers/idleSuspension';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
 import '@components/popups/instanceDeactivated.scss';
@@ -429,6 +430,7 @@ window['showIconLibrary'] = async () => {
     setRootClasses();
     applyPopoutLayoutClass();
     setUgramUxRoot();
+    installIdleSuspension();
     installElectronWindowShell();
     let multiModalInited = false;
     let multiModalPromise;

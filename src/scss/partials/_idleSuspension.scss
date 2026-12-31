@@ -1,0 +1,27 @@
+/*
+ * Consolidates idle/background GPU animation suspension.
+ * When the window is hidden, unfocused, or in another workspace (`html.is-window-idle`),
+ * or inside a parked warm chat (`.chat.is-warm-parked`), pause all infinite ambient CSS
+ * animations so Chromium's GPU compositor stays completely idle (~0% CPU).
+ */
+
+html.is-window-idle,
+.chat.is-warm-parked {
+  .sparkles-sparkle,
+  .shimmer,
+  .peer-typing-text-dot,
+  .peer-typing-upload-rect,
+  .peer-typing-record-circle,
+  .peer-typing-round-eye,
+  .spoiler-dust,
+  .preloader-path-new,
+  .preloader-circular,
+  .drop-outline,
+  .poll-answer-spinner,
+  .audio-dots,
+  .accuracy-wave,
+  .text-loading,
+  .rtmp-loading-spinner {
+    animation-play-state: paused !important;
+  }
+}

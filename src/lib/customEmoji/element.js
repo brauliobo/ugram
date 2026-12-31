@@ -1,5 +1,6 @@
 import animationIntersector from '@components/animationIntersector';
 import safePlay from '@helpers/dom/safePlay';
+import {canPlayVideoNow, deferVideoPlayback} from '@helpers/idleSuspension';
 import { createCustomFiller } from '@lib/richTextProcessor/wrapRichText';
 import { CustomEmojiRendererElement } from '@lib/customEmoji/renderer';
 export default class CustomEmojiElement extends HTMLElement {
@@ -95,14 +96,19 @@ export default class CustomEmojiElement extends HTMLElement {
                         undefined;
     }
     pause() {
+        const videoPlayer = this.player instanceof HTMLVideoElement ? this.player : null;
         if (this.paused) {
+            if (videoPlayer && !this.syncedPlayer && !videoPlayer.paused) {
+                this.renderer && (this.renderer.lastPausedVideo = videoPlayer);
+                videoPlayer.pause();
+            }
             return;
         }
         this.paused = true;
         this.renderer?.markOffsetsDirty?.();
-        if (this.player instanceof HTMLVideoElement && !this.syncedPlayer) {
-            this.renderer.lastPausedVideo = this.player;
-            this.player.pause();
+        if (videoPlayer && !this.syncedPlayer) {
+            this.renderer.lastPausedVideo = videoPlayer;
+            videoPlayer.pause();
         }
         if (this.syncedPlayer && !this.syncedPlayer.pausedElements.has(this)) {
             this.syncedPlayer.pausedElements.add(this);
@@ -114,6 +120,10 @@ export default class CustomEmojiElement extends HTMLElement {
     play() {
         var _a, _b;
         if (!this.paused) {
+            return;
+        }
+        if (this.player instanceof HTMLVideoElement && !canPlayVideoNow(this.player)) {
+            deferVideoPlayback(this.player);
             return;
         }
         this.paused = false;

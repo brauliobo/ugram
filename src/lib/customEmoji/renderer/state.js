@@ -25,6 +25,7 @@ export const hasRasterThumbPlaceholder = (elements) => {
 };
 
 let emojiRenderInterval;
+let idleSuspended = false;
 export const emojiRenderers = new Set();
 export const syncedPlayers = new Map();
 export const syncedPlayersFrames = new Map();
@@ -124,7 +125,7 @@ export const renderEmojis = (renderers = emojiRenderers) => {
 };
 
 export const setRenderInterval = () => {
-  if(emojiRenderInterval) {
+  if(emojiRenderInterval || idleSuspended) {
     return;
   }
   emojiRenderInterval = window.setInterval(renderEmojis, CUSTOM_EMOJI_FRAME_INTERVAL);
@@ -137,4 +138,25 @@ export const clearRenderInterval = () => {
   }
   clearInterval(emojiRenderInterval);
   emojiRenderInterval = undefined;
+};
+
+export const setCustomEmojiIdleSuspended = (suspended) => {
+  const next = Boolean(suspended);
+  if(idleSuspended === next) {
+    return;
+  }
+  idleSuspended = next;
+  if(next) {
+    clearRenderInterval();
+    for(const renderer of offscreenRenderers.values()) {
+      renderer.setSuspended?.(true);
+    }
+    return;
+  }
+  for(const renderer of offscreenRenderers.values()) {
+    renderer.updateSuspended?.();
+  }
+  if(syncedPlayers.size > 0) {
+    setRenderInterval();
+  }
 };
