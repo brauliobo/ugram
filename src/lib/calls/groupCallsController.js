@@ -12,6 +12,13 @@ import { EncryptWorkerHost } from '@lib/calls/e2e/encryptWorkerHost';
 import { randomBytes } from '@lib/calls/e2e/crypto';
 import { PrivateKey } from '@lib/calls/e2e/keys';
 import { NULL_PEER_ID } from '@appManagers/constants';
+import {
+    extractBlocksFromUpdates,
+    findInputGroupCallFromUpdates,
+    generateSelfVideo,
+    isDirectGroupCallInput,
+    validateConferenceCallInput
+} from '@lib/calls/groupCallSignaling';
 import backend from '@backend';
 const IS_MUTED = true;
 // How long after ICE reaches `connected` we still allow the full RTCPeerConnection
@@ -33,18 +40,9 @@ export function makeSsrcsFromParticipant(participant) {
 export function makeSsrcFromParticipant(participant, type, source, endpoint) {
     return generateSsrc(type, source, endpoint);
 }
-export function generateSelfVideo(source, audioSource) {
-    return source && {
-        _: 'groupCallParticipantVideo',
-        pFlags: {},
-        endpoint: '',
-        source_groups: source.sourceGroups,
-        audio_source: audioSource
-    };
-}
+export {generateSelfVideo};
 export class GroupCallsController extends EventListenerBase {
-    construct(managers, options = {}) {
-        this.managers = managers;
+    construct(options = {}) {
         const getAudioAsset = options.getAudioAsset || getGroupCallAudioAssetPort();
         this.audioAsset = options.audioAsset || getAudioAsset();
         this.createPttController = options.createPttController;
@@ -53,7 +51,7 @@ export class GroupCallsController extends EventListenerBase {
             const { currentGroupCall } = this;
             if ((currentGroupCall === null || currentGroupCall === void 0 ? void 0 : currentGroupCall.id) === groupCall.id) {
                 currentGroupCall.groupCall = groupCall;
-                if (groupCall._ === 'groupCallDiscarded') {
+                if (backend.model.call.isGroupCallDiscarded(groupCall)) {
                     currentGroupCall.hangUp(false, false, true);
                 }
             }
@@ -111,7 +109,7 @@ export class GroupCallsController extends EventListenerBase {
                     return;
                 }
                 participants.forEach((participant) => {
-                    if (!participant.pFlags.self) {
+                    if (!backend.model.call.isParticipantSelf(participant)) {
                         currentGroupCall.onParticipantUpdate(participant);
                     }
                 });
@@ -133,7 +131,6 @@ export class GroupCallsController extends EventListenerBase {
             currentGroupCall = new GroupCallInstance({
                 chatId,
                 id: groupCallId,
-                managers: this.managers,
                 joinAsPeerId,
                 createPttController: this.createPttController,
                 onSsrcRecovery: (missing) => this.rejoinGroupCall(currentGroupCall, missing)
@@ -345,7 +342,7 @@ export class GroupCallsController extends EventListenerBase {
         // new inputGroupCall.
         const emptyUpdates = await backend.calls.createEmptyConferenceCall();
         const input = this.findInputGroupCallFromUpdates(emptyUpdates);
-        if (!input || input._ !== 'inputGroupCall') {
+        if (!isDirectGroupCallInput(input)) {
             throw new Error('startConference: no inputGroupCall in createConferenceCall(flags=0) response');
         }
         // Step 2: join via the canonical flow. tdlib does NOT special-case
@@ -372,11 +369,7 @@ export class GroupCallsController extends EventListenerBase {
         //   - inputGroupCallInviteMessage(msg_id) — invite-message join
         // The latter two return the real id+access_hash inside the join response.
         // tdesktop: calls_group_call.cpp:4251 `inputCallSafe`.
-        if (opts.input._ !== 'inputGroupCall' &&
-            opts.input._ !== 'inputGroupCallSlug' &&
-            opts.input._ !== 'inputGroupCallInviteMessage') {
-            throw new Error(`joinConference: unsupported call ref kind ${opts.input._}`);
-        }
+        validateConferenceCallInput(opts.input);
         const worker = new EncryptWorkerHost();
         let seed;
         let publicKey;
@@ -455,13 +448,12 @@ export class GroupCallsController extends EventListenerBase {
         // For id-form input keep the id in its native (fetchLong) form so it stays
         // === the manager's cache key; slug/create modes get a synthetic sentinel
         // that the join response rewrites to the real id.
-        const placeholderId = (opts.input && opts.input._ === 'inputGroupCall') ?
+        const placeholderId = isDirectGroupCallInput(opts.input) ?
             opts.input.id :
             `pending-conf-${Date.now()}`;
         const instance = new GroupCallInstance({
             chatId: (_b = opts.chatId) !== null && _b !== void 0 ? _b : NULL_PEER_ID,
             id: placeholderId,
-            managers: this.managers,
             joinAsPeerId,
             createPttController: this.createPttController,
             onSsrcRecovery: (missing) => this.rejoinGroupCall(instance, missing)
@@ -486,7 +478,7 @@ export class GroupCallsController extends EventListenerBase {
         // For id-form input we can hydrate the full call now. For slug-form input
         // the access_hash is still unknown — we hydrate after joinGroupCall echoes
         // back the real updateGroupCall with id+access_hash.
-        if (opts.input && opts.input._ === 'inputGroupCall') {
+        if (isDirectGroupCallInput(opts.input)) {
             instance.groupCall = await backend.calls.getGroupCallFull(opts.input.id)
                 .catch(() => undefined);
         }
@@ -504,7 +496,7 @@ export class GroupCallsController extends EventListenerBase {
                 // Pass non-id-form input straight through. The default codepath
                 // (getGroupCallInput) would synthesise id+access_hash from our
                 // placeholder id, which the server rejects for invitees.
-                e2eCallInput: (opts.input && opts.input._ !== 'inputGroupCall') ? opts.input : undefined,
+                e2eCallInput: (opts.input && !isDirectGroupCallInput(opts.input)) ? opts.input : undefined,
                 // Wire rebuild callback so the connection layer can recover from
                 // CONF_WRITE_CHAIN_INVALID without tearing down the WebRTC stack.
                 e2eRebuildBlock: opts.rebuildBlock
@@ -598,23 +590,10 @@ export class GroupCallsController extends EventListenerBase {
     // returns Updates whose body contains an updateGroupCallChainBlocks with
     // `.blocks: Uint8Array[]`.
     extractBlocksFromUpdates(updates) {
-        if (updates._ !== 'updates' && updates._ !== 'updatesCombined')
-            return [];
-        for (const u of updates.updates) {
-            if (u._ === 'updateGroupCallChainBlocks')
-                return u.blocks;
-        }
-        return [];
+        return extractBlocksFromUpdates(updates);
     }
     findInputGroupCallFromUpdates(updates) {
-        if (updates._ !== 'updates' && updates._ !== 'updatesCombined')
-            return undefined;
-        for (const u of updates.updates) {
-            if (u._ === 'updateGroupCall' && u.call._ !== 'groupCallDiscarded') {
-                return { _: 'inputGroupCall', id: u.call.id, access_hash: u.call.access_hash };
-            }
-        }
-        return undefined;
+        return findInputGroupCallFromUpdates(updates);
     }
 }
 const groupCallsController = new GroupCallsController();

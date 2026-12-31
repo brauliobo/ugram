@@ -98,9 +98,9 @@ export default class GroupCallInstance extends CallInstanceBase {
       if(!participant) {
         return GROUP_CALL_STATE.MUTED;
       }
-      if(!participant.pFlags.can_self_unmute) {
+      if(!backend.model.call.canParticipantSelfUnmute(participant)) {
         return GROUP_CALL_STATE.MUTED_BY_ADMIN;
-      } else if(participant.pFlags.muted) {
+      } else if(backend.model.call.isParticipantMuted(participant)) {
         return GROUP_CALL_STATE.MUTED;
       } else {
         return GROUP_CALL_STATE.UNMUTED;

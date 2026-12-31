@@ -9,6 +9,25 @@ import ByteBuf from '@lib/calls/p2P/byteBuf';
 import {isSctpPacket, SctpSignaling} from '@lib/calls/p2P/sctpSignaling';
 import backend from '@backend';
 
+export function createWaitingPhoneCall({id, adminId, participantId, date, protocol, isVideo}) {
+  return {
+    _: 'phoneCallWaiting',
+    access_hash: '',
+    admin_id: adminId,
+    date,
+    id,
+    participant_id: participantId,
+    protocol,
+    pFlags: {
+      video: isVideo || undefined
+    }
+  };
+}
+
+export function isMigrateConferenceDiscardReason(reason) {
+  return reason?._ === 'phoneCallDiscardReasonMigrateConferenceCall';
+}
+
 export const signalingMethods = {
   setPhoneCall(phoneCall) {
     this.call = phoneCall;

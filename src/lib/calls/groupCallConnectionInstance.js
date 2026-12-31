@@ -118,8 +118,8 @@ export default class GroupCallConnectionInstance extends CallConnectionInstanceB
         // head + rebuild the self-add block + resubmit. WebRTC state stays —
         // only the `block` field changes per attempt. Caps at 5 retries to bound
         // pathological loops; tdlib doesn't cap but we're conservative.
-        // Strip the rebuild callback before forwarding — `this.managers` is a
-        // worker proxy and `postMessage`'s structured clone refuses functions
+        // Strip the rebuild callback before forwarding — the backend call goes
+        // across the worker proxy and `postMessage`'s structured clone refuses functions
         // (silently hanging the call on some browsers). Keep the callback in
         // the closure so the retry loop can still invoke it locally.
         const rebuildBlock = options.type === 'main' ? options.e2eRebuildBlock : undefined;

@@ -13,11 +13,12 @@ import rootScope from '@lib/rootScope';
 import CallInstance from '@lib/calls/callInstance';
 import CALL_STATE from '@lib/calls/callState';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
+import {createWaitingPhoneCall, isMigrateConferenceDiscardReason} from '@lib/calls/callInstance/signaling';
 import backend from '@backend';
+import {CallDiscardReason, CallKind} from '@backend/model';
 const CALL_REQUEST_TIMEOUT = 45e3;
 export class CallsController extends EventListenerBase {
-    construct(managers, options = {}) {
-        this.managers = managers;
+    construct(options = {}) {
         this.log = logger('CC');
         if (!IS_CALL_SUPPORTED) {
             return;
@@ -33,10 +34,10 @@ export class CallsController extends EventListenerBase {
         if (instance) {
             instance.setPhoneCall(call);
         }
-        switch (call._) {
-            case 'phoneCallDiscarded': {
+        switch (backend.model.call.kind(call)) {
+            case CallKind.DISCARDED: {
                 if (instance) {
-                    if (call.pFlags?.need_debug) {
+                    if (backend.model.call.needsDebug(call)) {
                         const debug = instance.getDebugInfo?.();
                         if (debug) {
                             void backend.calls.saveCallDebug(call.id, debug).catch((error) => {
@@ -51,7 +52,7 @@ export class CallsController extends EventListenerBase {
                     // instead of the normal hangUp. Gated until the SFU exposes a
                     // multi-mid layout to browser clients — see
                     // docs/conf-call-browser-recv-blocker.md.
-                    if (((_a = call.reason) === null || _a === void 0 ? void 0 : _a._) === 'phoneCallDiscardReasonMigrateConferenceCall' && IS_CONFERENCE_CALL_SUPPORTED) {
+                    if (isMigrateConferenceDiscardReason(call.reason) && IS_CONFERENCE_CALL_SUPPORTED) {
                         this.migrateToConference(instance);
                         break;
                     }
@@ -59,7 +60,7 @@ export class CallsController extends EventListenerBase {
                 }
                 break;
             }
-            case 'phoneCallAccepted': {
+            case CallKind.ACCEPTED: {
                 if (instance) {
                     /* if(!this.verifyProtocolCompatibility(call.protocol)) {
                       instance.hangUp('phoneCallDiscardReasonDisconnect');
@@ -70,7 +71,7 @@ export class CallsController extends EventListenerBase {
                 }
                 break;
             }
-            case 'phoneCallRequested': {
+            case CallKind.REQUESTED: {
                 if (!instance) {
                     /* if(!this.verifyProtocolCompatibility(call.protocol)) {
                       rootScope.dispatchEvent('call_incompatible', call.admin_id);
@@ -92,7 +93,7 @@ export class CallsController extends EventListenerBase {
                 }
                 break;
             }
-            case 'phoneCall': {
+            case CallKind.ACTIVE: {
                 // `dh.g_a` is what getEmojisFingerprint hashes into the emoji SAS — the only
                 // human-verifiable MITM defence of the call — so a server-relayed value must
                 // never land there before it is checked against the commitment, and a failed
@@ -157,7 +158,7 @@ export class CallsController extends EventListenerBase {
         }
     }
     createCallInstance(options) {
-        const call = new CallInstance(Object.assign({ managers: this.managers }, options));
+        const call = new CallInstance(Object.assign({}, options));
         call.addEventListener('state', (state) => {
             const currentCall = this.currentCall;
             if (state === CALL_STATE.CLOSED) {
@@ -186,7 +187,7 @@ export class CallsController extends EventListenerBase {
                         this.audioAsset.play({ name: 'failed' });
                     }
                     else {
-                        this.audioAsset.play(call.discardReason._ === 'phoneCallDiscardReasonBusy' ? { name: 'busy' } : { name: 'end' });
+                        this.audioAsset.play(backend.model.call.discardReason(call.discardReason) === CallDiscardReason.BUSY ? { name: 'busy' } : { name: 'end' });
                     }
                 }
                 else if (state === CALL_STATE.PENDING) {
@@ -225,28 +226,24 @@ export class CallsController extends EventListenerBase {
         const fullInfo = await backend.profile.getProfile(userId);
         if (!fullInfo)
             return;
-        const { video_calls_available } = fullInfo.pFlags;
+        const videoCallsAvailable = backend.model.peer.hasVideoCallsAvailable(fullInfo);
         const call = this.createCallInstance({
             isOutgoing: true,
             interlocutorUserId: userId
         });
         call.overrideConnectionState(CALL_STATE.REQUESTING);
-        call.setPhoneCall({
-            _: 'phoneCallWaiting',
-            access_hash: '',
-            admin_id: NULL_PEER_ID,
-            date: tsNow(true),
+        call.setPhoneCall(createWaitingPhoneCall({
             id: --this.tempId,
-            participant_id: userId,
+            adminId: NULL_PEER_ID,
+            participantId: userId,
+            date: tsNow(true),
             protocol: call.protocol,
-            pFlags: {
-                video: isVideo || undefined
-            }
-        });
+            isVideo
+        }));
         // return;
         backend.calls.generateDh().then(async(dh) => {
             call.dh = dh;
-            return backend.calls.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && video_calls_available);
+            return backend.calls.requestCall(userId, call.protocol, call.dh.g_a_hash, isVideo && videoCallsAvailable);
         }).then((phoneCall) => {
             call.overrideConnectionState(CALL_STATE.PENDING);
             call.setPhoneCall(phoneCall);

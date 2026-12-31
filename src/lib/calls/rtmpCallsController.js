@@ -4,9 +4,11 @@ import { nextRandomUint } from '@helpers/random';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import { RTMP_UNIFIED_CHANNEL_ID, RTMP_UNIFIED_QUALITY } from '@lib/calls/constants';
+import { createRtmpJoinPayload } from '@lib/calls/groupCallSignaling';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import { logger } from '@lib/logger';
 import backend from '@backend';
+import { GroupCallRefKind, PeerFullKind } from '@backend/model';
 const log = logger('RTMP');
 export class RtmpCallInstance extends EventListenerBase {
     constructor(params) {
@@ -32,7 +34,7 @@ export class RtmpCallsController extends EventListenerBase {
             var _a;
             if (update.id !== ((_a = this.currentCall) === null || _a === void 0 ? void 0 : _a.call.id))
                 return;
-            if (update._ === 'groupCallDiscarded') {
+            if (backend.model.call.isGroupCallDiscarded(update)) {
                 this.currentCall = undefined;
                 return;
             }
@@ -40,8 +42,7 @@ export class RtmpCallsController extends EventListenerBase {
             this.dispatchEvent('currentCallChanged', this.currentCall);
         };
     }
-    construct(managers) {
-        this.managers = managers;
+    construct() {
         rootScope.addEventListener('group_call_update', this.onGroupCallUpdate);
         apiManagerProxy.serviceMessagePort.addEventListener('rtmpStreamTime', ({ callId, time }) => {
             var _a;
@@ -66,17 +67,7 @@ export class RtmpCallsController extends EventListenerBase {
         return (Math.random() < 0.5 ? -1 : 1) * nextRandomUint(16);
     }
     getJoinPayload(ssrc) {
-        const innerData = {
-            'fingerprints': [],
-            'pwd': '',
-            'ssrc': ssrc,
-            'ssrc-groups': [],
-            'ufrag': ''
-        };
-        return {
-            _: 'dataJSON',
-            data: JSON.stringify(innerData)
-        };
+        return createRtmpJoinPayload(ssrc);
     }
     async joinCall(chatId) {
         var _a, _b;
@@ -88,7 +79,7 @@ export class RtmpCallsController extends EventListenerBase {
         const ssrc = this.randomSsrc();
         const data = this.getJoinPayload(ssrc);
         const chat = await backend.profile.getChatFull(chatId);
-        if (chat._ !== 'channelFull') {
+        if (backend.model.peer.fullKind(chat) !== PeerFullKind.CHANNEL) {
             throw new Error('Not a chat');
         }
         const callId = (_a = chat.call) === null || _a === void 0 ? void 0 : _a.id;
@@ -96,7 +87,7 @@ export class RtmpCallsController extends EventListenerBase {
             throw new Error('No call id');
         }
         const call = await backend.calls.getGroupCallFull(callId);
-        if (call._ !== 'groupCall') {
+        if (!backend.model.call.isGroupCall(call)) {
             throw new Error('Not a group call');
         }
         const update = await backend.calls.joinGroupCall(callId, data, { type: 'main' });
@@ -106,11 +97,10 @@ export class RtmpCallsController extends EventListenerBase {
         }
         this.currentCall = new RtmpCallInstance({
             call,
-            inputCall: {
-                _: 'inputGroupCall',
-                id: call.id,
-                access_hash: call.access_hash
-            },
+            inputCall: backend.model.input.groupCallRef({
+                kind: GroupCallRefKind.CALL,
+                call
+            }),
             chatId,
             peerId,
             ssrc,
@@ -139,14 +129,14 @@ export class RtmpCallsController extends EventListenerBase {
             return 'dead';
         try {
             const time = this.currentCall.lastKnownTime === '0' ? unified.last_timestamp_ms : this.currentCall.lastKnownTime;
-            await backend.calls.fetchRtmpPart({
-                _: 'inputGroupCallStream',
+            await backend.calls.fetchRtmpPart(backend.model.input.groupCallRef({
+                kind: GroupCallRefKind.STREAM,
                 call: this.currentCall.inputCall,
-                video_channel: RTMP_UNIFIED_CHANNEL_ID,
-                video_quality: RTMP_UNIFIED_QUALITY,
+                videoChannel: RTMP_UNIFIED_CHANNEL_ID,
+                videoQuality: RTMP_UNIFIED_QUALITY,
                 scale: unified.scale,
-                time_ms: time
-            }, state.dcId);
+                timeMs: time
+            }), state.dcId);
             return 'alive';
         }
         catch (e) {

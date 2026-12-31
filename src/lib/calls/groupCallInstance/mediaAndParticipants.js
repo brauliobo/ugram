@@ -7,9 +7,10 @@ import getStream from '@lib/calls/helpers/getStream';
 import getVideoConstraints from '@lib/calls/helpers/getVideoConstraints';
 import stopTrack from '@lib/calls/helpers/stopTrack';
 import StreamManager from '@lib/calls/streamManager';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {generateSelfVideo, makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
+import {generateSelfVideo} from '@lib/calls/groupCallSignaling';
+import {makeSsrcFromParticipant, makeSsrcsFromParticipant} from '@lib/calls/groupCallsController';
 import backend from '@backend';
+import {PeerRefKind} from '@backend/model';
 
 export const mediaAndParticipantsMethods = {
   // Keep the SFU membership alive; Telegram returns signed Int32 SSRCs.
@@ -111,15 +112,15 @@ export const mediaAndParticipantsMethods = {
 
   async changeUserMuted(peerId, muted) {
     const participant = await this.getParticipantByPeerId(peerId);
-    if(NULL_PEER_ID === peerId && participant.pFlags.can_self_unmute) {
-      muted = muted === undefined ? !participant.pFlags.muted : muted;
+    if(NULL_PEER_ID === peerId && backend.model.call.canParticipantSelfUnmute(participant)) {
+      muted = muted === undefined ? !backend.model.call.isParticipantMuted(participant) : muted;
     }
     return this.editParticipant(participant, {muted});
   },
 
   getVideoElementFromParticipantByType(participant, type) {
     let source;
-    if(participant.pFlags.self) {
+    if(backend.model.call.isParticipantSelf(participant)) {
       const connectionType = type === 'video' ? 'main' : 'presentation';
       source = connectionType;
     } else {
@@ -138,8 +139,7 @@ export const mediaAndParticipantsMethods = {
   createConnectionInstance(options) {
     return this.connections[options.type] = new GroupCallConnectionInstance(Object.assign({
       groupCall: this,
-      log: this.log.bindPrefix(options.type),
-      managers: this.managers
+      log: this.log.bindPrefix(options.type)
     }, options));
   },
 
@@ -295,7 +295,9 @@ export const mediaAndParticipantsMethods = {
     }
     if(participant) {
       const isCurrentCall = true;
-      const isUpdatingMeInCurrentCall = isCurrentCall && participant.pFlags.self;
+      const isSelf = backend.model.call.isParticipantSelf(participant);
+      const canSelfUnmute = backend.model.call.canParticipantSelfUnmute(participant);
+      const isUpdatingMeInCurrentCall = isCurrentCall && isSelf;
       if(isUpdatingMeInCurrentCall) {
         if(options.muted !== undefined && !this.isSharingAudio) {
           delete options.muted;
@@ -306,10 +308,12 @@ export const mediaAndParticipantsMethods = {
       }
       const muted = options.muted;
       if(muted !== undefined) {
-        if(participant.pFlags.self) {
+        // TODO(backend): move optimistic self-participant update into
+        // backend.calls.editParticipant (appGroupCallsManager) so UI never mutates entities.
+        if(isSelf) {
           if(muted) {
             participant.pFlags.muted = true;
-          } else if(participant.pFlags.can_self_unmute) {
+          } else if(canSelfUnmute) {
             delete participant.pFlags.muted;
           }
         }
@@ -329,7 +333,7 @@ export const mediaAndParticipantsMethods = {
             participant.video = generateSelfVideo(this.connections.main.sources.video);
           }
         }
-        if(!participant.pFlags.muted && participant.pFlags.can_self_unmute) {
+        if(!backend.model.call.isParticipantMuted(participant) && canSelfUnmute) {
           this.setMuted(false);
         }
         this.dispatchEvent('state', this.state);
@@ -341,27 +345,28 @@ export const mediaAndParticipantsMethods = {
   onParticipantUpdate(participant, doNotDispatchParticipantUpdate) {
     const connectionInstance = this.connections.main;
     const {connection, description} = connectionInstance;
-    const peerId = getPeerId(participant.peer);
-    const hasLeft = !!participant.pFlags.left;
+    const peerId = backend.model.peer.peerId(participant.peer);
+    const hasLeft = backend.model.participant.isLeft(participant);
+    const isSelf = backend.model.call.isParticipantSelf(participant);
     const oldSsrcs = this.participantsSsrcs.get(peerId) || [];
     if(participant.presentation && !hasLeft) {
       const {source} = makeSsrcFromParticipant(participant, 'video', participant.presentation.source_groups, participant.presentation.endpoint);
       if(!this.hadAutoPinnedSources.has(source)) {
         this.hadAutoPinnedSources.add(source);
-        this.pinSource(participant.pFlags.self ? 'presentation' : source);
+        this.pinSource(isSelf ? 'presentation' : source);
       }
     }
-    if(participant.pFlags.self) {
+    if(isSelf) {
       this.participant = participant;
       if(connectionInstance.sources.audio.source !== participant.source) {
         this.hangUp();
       }
       let mute = false;
-      if(!participant.pFlags.can_self_unmute) {
+      if(!backend.model.call.canParticipantSelfUnmute(participant)) {
         this.stopScreenSharing();
         this.stopVideoSharing();
         mute = true;
-      } else if(participant.pFlags.muted) {
+      } else if(backend.model.call.isParticipantMuted(participant)) {
         mute = true;
       }
       if(mute) {
@@ -378,7 +383,7 @@ export const mediaAndParticipantsMethods = {
     } else {
       this.participantsSsrcs.delete(peerId);
     }
-    if(this.e2e && participant.peer?._ === 'peerUser') {
+    if(this.e2e && backend.model.peer.refKind(participant.peer) === PeerRefKind.USER) {
       const userId = BigInt(participant.peer.user_id);
       if(hasLeft) {
         let changed = false;
