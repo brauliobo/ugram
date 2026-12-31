@@ -256,7 +256,7 @@ class LocalDistServer(
         }
         val relativePath = sanitizePath(decoded) ?: return null
         val resolved = resolveAsset(relativePath)
-            ?: if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null
+            ?: (if (!relativePath.substringAfterLast('/').contains('.')) resolveAsset("index.html") else null)
             ?: return null
         val (assetPath, rawBytes) = resolved
         val isIndexEntry = assetPath.endsWith("/index.html", ignoreCase = true)
