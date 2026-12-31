@@ -433,35 +433,11 @@ async function loadStateForAllAccounts() {
         loadStateForAccount(3),
         loadStateForAccount(4)
     ]);
-    if (!hasMultiAccount) {
-        stateForFirstAccount = await loadOldState();
-        await Promise.all([
-            moveAccessKeysToMultiAccountFormat(),
-            moveStoragesToMultiAccountFormat()
-        ]);
-        stateForFirstAccount.refetchStorages = true;
-        if (!TEST_MULTI_MIGRATION) {
-            deleteOldDatabase(); // * don't wait for the result
+    const startColdStartHydration = (currentAccount, currentState) => {
+        if(typeof window === 'undefined' || coldStartHydrationPromise) {
+            return;
         }
-    }
-    else {
-        stateForFirstAccount = await loadStateForAccount(1);
-    }
-    applyBuildVersionToStorage();
-    const [...rest] = await restPromise;
-    if (DEBUG) {
-        console.log('loadStateForAllAccounts time', performance.now() - perf);
-    }
-    const allStates = {
-        1: stateForFirstAccount,
-        2: rest[0],
-        3: rest[1],
-        4: rest[2]
-    };
-    if(typeof window !== 'undefined') {
         try {
-            const currentAccount = getCurrentAccount();
-            const currentState = allStates[currentAccount];
             if(currentState?.userId && !currentState.resetStorages?.has('dialogs')) {
                 coldStartHydrationPromise = Promise.all([
                     import('@stores/peers'),
@@ -477,7 +453,37 @@ async function loadStateForAllAccounts() {
         } catch(_error) {
             // Non-blocking best-effort cold-start hydration
         }
+    };
+    const currentAccount = typeof window !== 'undefined' ? getCurrentAccount() : 1;
+    if (!hasMultiAccount) {
+        stateForFirstAccount = await loadOldState();
+        await Promise.all([
+            moveAccessKeysToMultiAccountFormat(),
+            moveStoragesToMultiAccountFormat()
+        ]);
+        stateForFirstAccount.refetchStorages = true;
+        if (!TEST_MULTI_MIGRATION) {
+            deleteOldDatabase(); // * don't wait for the result
+        }
     }
+    else {
+        stateForFirstAccount = await loadStateForAccount(1);
+    }
+    if(currentAccount === 1) {
+        startColdStartHydration(1, stateForFirstAccount);
+    }
+    applyBuildVersionToStorage();
+    const [...rest] = await restPromise;
+    if (DEBUG) {
+        console.log('loadStateForAllAccounts time', performance.now() - perf);
+    }
+    const allStates = {
+        1: stateForFirstAccount,
+        2: rest[0],
+        3: rest[1],
+        4: rest[2]
+    };
+    startColdStartHydration(currentAccount, allStates[currentAccount]);
     return allStates;
 }
 let coldStartHydrationPromise;

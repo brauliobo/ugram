@@ -45,7 +45,8 @@ const pendingJobCount = computed(() => {
   return Array.isArray(jobs) ? jobs.length : 0;
 });
 
-// Gate feed updates so closed drawer performs zero DOM work and reopening with unchanged history does not rebuild
+// Gate drawer panels so closed drawer performs zero DOM work on boot and reopening with unchanged history does not rebuild
+const hasOpened = ref(Boolean(props.snap.bridgeOpen));
 const feedRendered = ref(false);
 const renderedHistory = shallowRef([]);
 const hasActiveTelegramChat = ref(false);
@@ -66,6 +67,7 @@ watch(
   ],
   ([open], prev) => {
     if(!open) return;
+    hasOpened.value = true;
 
     if(!prev || !prev[0]) {
       syncDrawerWidth();
@@ -224,7 +226,7 @@ aside#ugram-bridge-drawer.ugram-bridge-drawer(
     data-drawer-panel="automations"
     :hidden="activeTab !== 'automations'"
   )
-    AutomationPanel(:snap="snap" :format-time="formatRelativeTime")
+    AutomationPanel(v-if="hasOpened" :snap="snap" :format-time="formatRelativeTime")
 
   .ugram-bridge-drawer__pane.ugram-bridge-drawer__pane--scrollable(
     role="tabpanel"

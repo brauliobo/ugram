@@ -26,28 +26,33 @@ export const crudAndQueryMethods = {
   },
 
   setDialogsFromState(dialogs) {
-    for(let i = 0, length = dialogs.length; i < length; ++i) {
-      const dialog = dialogs[i];
-      if(!dialog) {
-        continue;
-      }
-      dialog.top_message = getServerMessageId(dialog.top_message); // * fix outgoing message to avoid copying dialog
-      if(dialog.topMessage) {
-        this.appMessagesManager.saveMessages([dialog.topMessage]);
-      }
-      for(const key in dialog) {
-        if(key.startsWith('index_')) {
-          delete dialog[key];
+    this.isSettingDialogsFromState = true;
+    try {
+      for(let i = 0, length = dialogs.length; i < length; ++i) {
+        const dialog = dialogs[i];
+        if(!dialog) {
+          continue;
+        }
+        dialog.top_message = getServerMessageId(dialog.top_message); // * fix outgoing message to avoid copying dialog
+        if(dialog.topMessage) {
+          this.appMessagesManager.saveMessages([dialog.topMessage]);
+        }
+        for(const key in dialog) {
+          if(key.startsWith('index_')) {
+            delete dialog[key];
+          }
+        }
+        this.saveDialog({
+          dialog,
+          ignoreOffsetDate: true
+        });
+        const message = this.appMessagesManager.getMessageByPeer(dialog.peerId, dialog.top_message);
+        if(!message && !this.apiManager?.isOffline?.()) {
+          this.appMessagesManager.reloadConversation(dialog.peerId);
         }
       }
-      this.saveDialog({
-        dialog,
-        ignoreOffsetDate: true
-      });
-      const message = this.appMessagesManager.getMessageByPeer(dialog.peerId, dialog.top_message);
-      if(!message && !this.apiManager?.isOffline?.()) {
-        this.appMessagesManager.reloadConversation(dialog.peerId);
-      }
+    } finally {
+      this.isSettingDialogsFromState = false;
     }
   },
 

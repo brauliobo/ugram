@@ -18,7 +18,8 @@ export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
   pruneMinIntervalMs: 30000,
   pruneWriteThreshold: 100,
   workerRpcTimeoutMs: 15000,
-  coldStartInitialDialogs: 50
+  coldStartInitialDialogs: 24,
+  idleReconcileChunkSize: 250
 };
 
 const pendingQueues = new Map();
@@ -443,6 +444,14 @@ export async function hydrateColdStart({
 
     const hasMoreDialogs = dialogRows.length >= firstLimit && limit > firstLimit;
     if(hasMoreDialogs || typeof requestIdleCallback === 'function') {
+      const yieldIdle = () => new Promise((resolve) => scheduleAfterIdle(resolve));
+      const reconcileChunked = async(rows, applyFn) => {
+        const chunk = LOCAL_CACHE_HYDRATOR_DEFAULTS.idleReconcileChunkSize;
+        for(let i = 0; i < rows.length; i += chunk) {
+          applyFn(rows.slice(i, i + chunk));
+          if(i + chunk < rows.length) await yieldIdle();
+        }
+      };
       const loadRemainder = async() => {
         try {
           const ops = [db.getAll('peers')];
@@ -456,10 +465,10 @@ export async function hydrateColdStart({
           }
           const [allPeerRows, restDialogRows] = await Promise.all(ops);
           if(allPeerRows?.length) {
-            reconcileMissingPeers(peersStore, allPeerRows);
+            await reconcileChunked(allPeerRows, (slice) => reconcileMissingPeers(peersStore, slice));
           }
           if(restDialogRows?.length) {
-            reconcileMissingDialogs(dialogsStore, restDialogRows);
+            await reconcileChunked(restDialogRows, (slice) => reconcileMissingDialogs(dialogsStore, slice));
           }
         } catch(_err) {
           // Ignore errors if DB was closed before idle hydration ran

@@ -439,6 +439,11 @@ window['showIconLibrary'] = async () => {
     // * (1)
     const allStates = await apiManagerProxy.loadAllStates();
     const stateResult = allStates[getCurrentAccount()];
+    // Start loading the IM bundle as soon as we know the user is signed in so it
+    // parses/compiles in parallel with singleInstance, sendAllStates, and langPack.
+    const bootstrapImImportPromise = stateResult?.state?.authState?._ === 'authStateSignedIn' ?
+        import('./pages/bootstrapIm') :
+        undefined;
     // console.log(stateResult);
     // await pause(10000000);
     console.timeLog(TIME_LABEL, 'allStates loaded');
@@ -472,8 +477,6 @@ window['showIconLibrary'] = async () => {
         return;
     }
     apiManagerProxy.onLanguageChange(I18n.getLastRequestedLangCode());
-    await apiManagerProxy.sendAllStates(allStates);
-    console.timeLog(TIME_LABEL, 'sent all states (2)');
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
     rootScope.managers.rootScope.getPremium().then((isPremium) => {
@@ -508,8 +511,6 @@ window['showIconLibrary'] = async () => {
         });
     }
     console.log('got state, time:', performance.now() - perf);
-    await IMAGE_MIME_TYPES_SUPPORTED_PROMISE;
-    console.timeLog(TIME_LABEL, 'IMAGE_MIME_TYPES_SUPPORTED_PROMISE');
     appChatBackground.attach();
     appChatBackground.setBackground({ transition: 'instant' });
     setDocumentLangPackProperties(langPack);
@@ -571,7 +572,7 @@ window['showIconLibrary'] = async () => {
         const fontsPromise = loadFonts();
         fadeInWhenFontsReady(document.getElementById('main-columns'), fontsPromise);
         const [{ bootstrapIm }, shouldAnimate] = await Promise.all([
-            import('./pages/bootstrapIm'),
+            bootstrapImImportPromise || import('./pages/bootstrapIm'),
             sessionStorage.get('should_animate_main')
         ]);
         const pageChatsEl = document.getElementById('page-chats');

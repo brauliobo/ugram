@@ -231,8 +231,10 @@ export const mirroringMethods = {
     this.storage.set({
       [peerId]: dialog
     });
-    this.mirrorDialog(dialog);
-    this.persistDialogToLocalCache(dialog, incomingMessage);
+    if(!this.isSettingDialogsFromState) {
+      this.mirrorDialog(dialog);
+      this.persistDialogToLocalCache(dialog, incomingMessage);
+    }
     this.peersStorage.requestPeer(peerId, 'dialog');
   },
 
