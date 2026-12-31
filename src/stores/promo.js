@@ -1,5 +1,6 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const equalSets = (left, right) => {
   if(left === right) {
@@ -61,7 +62,7 @@ export function createPromoStore(options) {
 }
 
 const promoStore = createPromoStore({
-  getPromoData: () => rootScope.managers.appPromoManager.getPromoData(),
+  getPromoData: () => backend.account.getPromoData(),
   subscribe(listener) {
     rootScope.addEventListener('promo_data_update', listener);
   }

@@ -6,10 +6,11 @@ import isNativeVoiceRecorderSupported from '@helpers/voiceRecorder/isNativeSuppo
 import rootScope from '@lib/rootScope';
 import {disposeActiveAuthFlow} from '@/pages/mountAuthFlow';
 import appDialogsManager from '@lib/appDialogsManager';
+import backend from '@backend';
 
 const defaultServices = Object.freeze({
   async persistSignedInState() {
-    await rootScope.managers.appStateManager.pushToState('authState', {_: 'authStateSignedIn'});
+    await backend.settings.pushToState('authState', {_: 'authStateSignedIn'});
   },
   loadDialogsManager: () => Promise.resolve(appDialogsManager),
   loadFonts,

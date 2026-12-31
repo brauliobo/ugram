@@ -4,9 +4,10 @@ import {normalizeKeyedOrder} from '@helpers/array/keyedOrder';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 async function getNotificationCountForFilter(filterId, managers) {
-  const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await managers.dialogsStorage.getFolderUnreadCount(filterId);
+  const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await backend.dialogs.getFolderUnreadCount(filterId);
   return {
     count: filterId === FOLDER_ID_ALL ? unreadUnmutedCount : unreadCount,
     muted: !unreadUnmutedCount && !!unreadCount && !unreadMentionsCount
@@ -17,7 +18,7 @@ async function getFolderItemsInOrder(folderItems, managers) {
   const filters = new Map();
   const filtersPromises = folderItems
   .filter((item) => item.id)
-  .map((item) => managers.filtersStorage.getFilter(item.id));
+  .map((item) => backend.dialogs.getFilter(item.id));
   const filtersArr = (await Promise.all(filtersPromises)).filter(Boolean);
   for(const filter of filtersArr) {
     filters.set(filter.id, filter);
@@ -170,7 +171,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
   async function makeFolderItemPayload(filter) {
     const [notifications, folder] = await Promise.all([
       getNotificationCountForFilter(filter.id, scope.managers),
-      scope.managers.dialogsStorage.getFolder(filter.id)
+      backend.dialogs.getFolder(filter.id)
     ]);
     return {
       id: filter.id,
@@ -226,7 +227,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
     updateItemsOrder(order);
     const requestedOrder = observable.getSnapshot().folderItems.map(({id}) => id);
     try {
-      await scope.managers.filtersStorage.updateDialogFiltersOrder(requestedOrder);
+      await backend.dialogs.updateDialogFiltersOrder(requestedOrder);
       return true;
     } catch(error) {
       if(revision === orderRequestRevision) {
@@ -268,7 +269,7 @@ export function createFoldersSource(scope = rootScope, showToast = toastNew) {
       }
 
       const selectedFolderId = observable.getSnapshot().selectedFolderId;
-      const isFolderAvailable = await scope.managers.filtersStorage.isFilterIdAvailable(selectedFolderId);
+      const isFolderAvailable = await backend.dialogs.isFilterIdAvailable(selectedFolderId);
       if(!isFolderAvailable && observable.getSnapshot().selectedFolderId === selectedFolderId) {
         setSelectedFolderId(FOLDER_ID_ALL);
       }

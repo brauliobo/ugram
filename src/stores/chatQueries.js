@@ -1,15 +1,16 @@
 import {defineSwrQuery} from '@stores/swr';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export const globalPrivacyStore = defineSwrQuery({
-  get: () => rootScope.managers.appPrivacyManager.getGlobalPrivacySettings(),
+  get: () => backend.privacy.getGlobalPrivacySettings(),
   key: () => 'global',
   name: 'globalPrivacy',
   subscribe: (invalidate) => rootScope.addEventListener('global_privacy_update', () => invalidate('global'))
 });
 
 export const scheduledMessagesStore = defineSwrQuery({
-  get: (peerId) => rootScope.managers.appMessagesManager.getScheduledMessages(peerId),
+  get: (peerId) => backend.messages.getScheduledMessages(peerId),
   key: (peerId) => peerId,
   name: 'scheduledMessages',
   subscribe: (invalidate) => {
@@ -24,7 +25,7 @@ export const scheduledMessagesStore = defineSwrQuery({
 });
 
 export const peerSettingsStore = defineSwrQuery({
-  get: (peerId) => rootScope.managers.appProfileManager.getPeerSettings(peerId),
+  get: (peerId) => backend.profile.getPeerSettings(peerId),
   key: (peerId) => peerId,
   name: 'peerSettings',
   subscribe: (invalidate) => {

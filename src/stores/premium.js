@@ -1,12 +1,13 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const premiumSnapshot = createObservableSnapshot(rootScope.premium);
 const premium = createSnapshotAccessor(premiumSnapshot);
 const setPremium = premiumSnapshot.setSnapshot;
 
 const onAuth = () => {
-  rootScope.managers.rootScope.getPremium().then(setPremium);
+  backend.session.getPremium().then(setPremium);
 };
 
 rootScope.addEventListener('premium_toggle', setPremium);

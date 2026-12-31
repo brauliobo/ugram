@@ -1,5 +1,6 @@
 import {defineSwrQuery} from '@stores/swr';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 function storyKey({id, peerId}) {
   return `${peerId}_${id}`;
@@ -12,7 +13,7 @@ function listen(names, handler) {
 
 export const storyStore = defineSwrQuery({
   get: ({id, peerId}) => {
-    const story = rootScope.managers.appStoriesManager.getStoryById(peerId, id);
+    const story = backend.stories.getStoryById(peerId, id);
     if(story && typeof story.then === 'function') return story.then((value) => value ?? null);
     return story ?? null;
   },
@@ -26,25 +27,25 @@ export const storyStore = defineSwrQuery({
 });
 
 export const customEmojiStore = defineSwrQuery({
-  get: (id) => rootScope.managers.appEmojiManager.getCustomEmojiDocument(id),
+  get: (id) => backend.stickers.getCustomEmojiDocument(id),
   key: (id) => '' + id,
   name: 'customEmoji'
 });
 
 export const availableEffectsStore = defineSwrQuery({
-  get: () => rootScope.managers.appReactionsManager.getAvailableEffects(),
+  get: () => backend.reactions.getAvailableEffects(),
   key: () => 'global',
   name: 'availableEffects'
 });
 
 export const availableReactionsByMessageStore = defineSwrQuery({
-  get: (message) => rootScope.managers.appReactionsManager.getAvailableReactionsByMessage(message),
+  get: (message) => backend.reactions.getAvailableReactionsByMessage(message),
   key: (message) => message ? `${message.peerId}_${message.mid}` : 'none',
   name: 'availableReactionsByMessage'
 });
 
 export const peerStoriesSegmentsStore = defineSwrQuery({
-  get: (peerId) => rootScope.managers.appStoriesManager.getPeerStoriesSegments(peerId),
+  get: (peerId) => backend.stories.getPeerStoriesSegments(peerId),
   key: (peerId) => peerId,
   name: 'peerStoriesSegments',
   subscribe: (invalidate) => listen(['peer_stories', 'stories_read', 'story_deleted', 'story_new'], (payload) => {
@@ -53,37 +54,37 @@ export const peerStoriesSegmentsStore = defineSwrQuery({
 });
 
 export const channelRecommendationsStore = defineSwrQuery({
-  get: (chatId) => rootScope.managers.appChatsManager.getChannelRecommendations(chatId),
+  get: (chatId) => backend.chats.getChannelRecommendations(chatId),
   key: (chatId) => chatId,
   name: 'channelRecommendations'
 });
 
 export const translatedTextStore = defineSwrQuery({
-  get: (args) => rootScope.managers.appTranslationsManager.translateText(args),
+  get: (args) => backend.translations.translateText(args),
   key: (args) => args.peerId != null ? `${args.peerId}_${args.mid}_${args.lang}` : `${args.lang}_${args.text?.text || ''}`,
   name: 'translatedText'
 });
 
 export const summarizedTextStore = defineSwrQuery({
-  get: (args) => rootScope.managers.appTranslationsManager.summarizeText(args),
+  get: (args) => backend.translations.summarizeText(args),
   key: ({lang, mid, peerId}) => `${peerId}_${mid}_${lang}`,
   name: 'summarizedText'
 });
 
 export const aiTonesStore = defineSwrQuery({
-  get: () => rootScope.managers.aiTonesManager.getTones(),
+  get: () => backend.ai.getTones(),
   key: () => 'global',
   name: 'aiTones'
 });
 
 export const favedStickersStore = defineSwrQuery({
-  get: () => rootScope.managers.appStickersManager.getFavedStickersStickers(),
+  get: () => backend.stickers.getFavedStickersStickers(),
   key: () => 'global',
   name: 'favedStickers'
 });
 
 export const savedGifsStore = defineSwrQuery({
-  get: () => rootScope.managers.appGifsManager.getGifs(),
+  get: () => backend.stickers.getGifs(),
   key: () => 'global',
   name: 'savedGifs'
 });

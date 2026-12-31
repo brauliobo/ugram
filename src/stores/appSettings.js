@@ -5,6 +5,7 @@ import rootScope from '@lib/rootScope';
 import {registerAppSettingsSource} from '@lib/appSettingsContract';
 import userPreferences, {arePreferenceValuesEqual} from '@lib/userPreferences';
 import {MOUNT_CLASS_TO} from '@config/debug';
+import backend from '@backend';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -56,7 +57,7 @@ function hasObjectPatchChanges(target, patch) {
 }
 
 export function createAppSettingsSource(
-  persist = (key, value) => rootScope.managers.appStateManager.setByKey(key, value),
+  persist = (key, value) => backend.settings.setByKey(key, value),
   options = {}
 ) {
   const prefs = options.userPreferences ?? userPreferences;
@@ -212,7 +213,7 @@ export function persistStateByKey(stateKey, value) {
   if(parts[0] === 'settings' && parts.length > 1) {
     return setAppSettings(...parts.slice(1), value);
   }
-  return rootScope.managers.appStateManager.setByKey(stateKey, value);
+  return backend.settings.setByKey(stateKey, value);
 }
 
 registerAppSettingsSource(appSettingsSource);

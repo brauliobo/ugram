@@ -1,6 +1,7 @@
 import rootScope from '@lib/rootScope';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
+import backend from '@backend';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -30,7 +31,7 @@ function reconcileValue(current, next) {
 export function createAppStateSource(options = {}) {
   const state = {};
   const observable = createObservableSnapshot(state, {equals: () => false});
-  const persist = options.persist || ((key, value) => rootScope.managers.appStateManager.setByKey(key, value));
+  const persist = options.persist || ((key, value) => backend.settings.setByKey(key, value));
   let latestChange;
 
   const notify = (paths) => {

@@ -1,6 +1,7 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 const EMPTY_REVIEWS = [];
 
@@ -57,7 +58,7 @@ export function createBotConnectionReviewsSource(options) {
 }
 
 export const botConnectionReviewsSource = createBotConnectionReviewsSource({
-  getCurrent: () => rootScope.managers.appBusinessManager.getBotConnectionReviews(),
+  getCurrent: () => backend.business.getBotConnectionReviews(),
   subscribe(listener) {
     rootScope.addEventListener('bot_connection_reviews_update', listener);
     return () => rootScope.removeEventListener('bot_connection_reviews_update', listener);

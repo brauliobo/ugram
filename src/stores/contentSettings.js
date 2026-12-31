@@ -2,6 +2,7 @@ import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observa
 import {ignoreRestrictionReasons as applyRestrictionReasons} from '@helpers/restrictions';
 import rootScope from '@lib/rootScope';
 import {appState} from '@stores/appState';
+import backend from '@backend';
 
 const EMPTY_RESTRICTION_REASONS = [];
 
@@ -111,7 +112,7 @@ export function createContentSettingsStore(options) {
 
 const contentSettings = createContentSettingsStore({
   getState: () => appState,
-  getContentSettings: () => rootScope.managers.appPrivacyManager.getContentSettings(),
+  getContentSettings: () => backend.privacy.getContentSettings(),
   subscribeToEvent: (event, listener) => {
     rootScope.addEventListener(event, listener);
     return () => rootScope.removeEventListener(event, listener);

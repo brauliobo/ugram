@@ -1,6 +1,7 @@
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {areSameUnconfirmedAuthorizations} from '@helpers/unconfirmedAuthorizations';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export function createUnconfirmedAuthorizationsSource(options) {
   const observable = createObservableSnapshot([], {
@@ -43,7 +44,7 @@ export function createUnconfirmedAuthorizationsSource(options) {
 }
 
 const source = createUnconfirmedAuthorizationsSource({
-  getCurrent: () => rootScope.managers.appAccountManager.getUnconfirmedAuthorizations(),
+  getCurrent: () => backend.account.getUnconfirmedAuthorizations(),
   subscribe(listener) {
     rootScope.addEventListener('unconfirmed_authorizations_update', listener);
   }
