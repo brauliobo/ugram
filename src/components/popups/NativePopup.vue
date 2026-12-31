@@ -312,13 +312,43 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: bp.$mobile-sm) {
-  .vue-popup-dialog {
-    padding: var(--ds-space-3);
+@media (max-width: bp.$mobile-max) {
+  .vue-popup-dialog.has-layout-component {
+    --popup-width: 100%;
+    --popup-min-width: 100%;
+    --popup-max-width: 100%;
+    --popup-height: 100%;
+    --popup-min-height: 100%;
+    --popup-max-height: 100%;
+    --popup-border-radius: 0;
+    padding: 0;
+    background: var(--surface-color, var(--background-color));
 
-    &.has-layout-component {
-      --popup-max-width: calc(100vw - var(--ds-space-6));
+    .popup-container {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 0;
+      box-shadow: none;
+      transform: none;
     }
+
+    .popup-header {
+      min-height: var(--ds-space-14);
+      padding-top: env(safe-area-inset-top, var(--ds-space-0));
+      border-bottom: var(--ds-border-subtle-line);
+    }
+
+    .popup-footer {
+      padding-bottom: max(var(--popup-footer-padding), env(safe-area-inset-bottom, var(--ds-space-0)));
+    }
+  }
+}
+
+@media (max-width: bp.$mobile-sm) {
+  .vue-popup-dialog:not(.has-layout-component) {
+    padding: var(--ds-space-3);
 
     .popup-container {
       width: 100%;

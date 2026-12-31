@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
+import Icon from '@/vue/common/display/Icon.vue';
 import PeerProfile from './PeerProfile.vue';
 
 const props = defineProps({
@@ -92,7 +93,7 @@ onBeforeUnmount(() => {
     header.edit-modal-header.peer-profile-modal-header
       h2.edit-modal-title(data-testid="peer-profile-modal-title") {{ modalTitle }}
       .peer-profile-modal-header-actions
-        Button.edit-modal-close(
+        Button.edit-modal-close.peer-profile-modal-edit(
           v-if="isEditable"
           variant="subtle"
           size="sm"
@@ -106,13 +107,13 @@ onBeforeUnmount(() => {
         Button.edit-modal-close(
           variant="subtle"
           size="sm"
-          icon="close"
-          icon-size="lg"
           icon-only
           :aria-label="t('Close')"
           test-id="peer-profile-modal-close"
           @click="onClose()"
         )
+          Icon.edit-modal-close-icon-desktop(name="close" size="lg")
+          Icon.edit-modal-close-icon-mobile(name="left" size="lg")
     .edit-modal-body.peer-profile-modal-body(data-testid="peer-profile-modal-body")
       PeerProfile(
         :avatar-controller-factory="avatarControllerFactory"
@@ -123,6 +124,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
+@use 'responsive-breakpoints' as bp;
 @use './editPeerModal';
 
 .peer-profile-modal-card {
@@ -149,5 +151,21 @@ onBeforeUnmount(() => {
 .peer-profile-modal-body {
   background: var(--background-color);
   scroll-behavior: smooth;
+}
+
+@media (max-width: bp.$mobile-max) {
+  .peer-profile-modal-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .peer-profile-modal-header-actions {
+    display: contents;
+  }
+
+  .peer-profile-modal-edit {
+    order: 2;
+  }
 }
 </style>

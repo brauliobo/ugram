@@ -84,13 +84,13 @@ onBeforeUnmount(() => {
       Button.edit-modal-close(
         variant="subtle"
         size="sm"
-        icon="close"
-        icon-size="lg"
         icon-only
         :aria-label="t('Close')"
         test-id="edit-contact-modal-close"
         @click="controller.close()"
       )
+        Icon.edit-modal-close-icon-desktop(name="close" size="lg")
+        Icon.edit-modal-close-icon-mobile(name="left" size="lg")
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" role="status" data-testid="edit-contact-loading") {{ t('Loading') }}

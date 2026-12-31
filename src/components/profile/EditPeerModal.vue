@@ -79,7 +79,9 @@ onBeforeUnmount(() => {
   .edit-modal-card(:data-ready="snapshot.status === 'ready' ? 'true' : 'false'")
     header.edit-modal-header
       h2.edit-modal-title(data-testid="edit-peer-modal-title") {{ snapshot.modalTitle }}
-      Button.edit-modal-close(variant="subtle" size="sm" icon="close" icon-size="lg" icon-only :aria-label="t('Close')" test-id="edit-peer-modal-close" @click="controller.close()")
+      Button.edit-modal-close(variant="subtle" size="sm" icon-only :aria-label="t('Close')" test-id="edit-peer-modal-close" @click="controller.close()")
+        Icon.edit-modal-close-icon-desktop(name="close" size="lg")
+        Icon.edit-modal-close-icon-mobile(name="left" size="lg")
 
     .edit-modal-body
       .edit-modal-status(v-if="snapshot.isLoading" data-testid="edit-peer-loading") {{ t('Loading') }}
