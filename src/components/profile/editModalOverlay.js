@@ -177,6 +177,9 @@ export function mountOverlayEditModal({
       if(closed || closing) {
         return;
       }
+      if(host.style.visibility === 'hidden') {
+        host.style.visibility = '';
+      }
       const backdropEl = host.querySelector('.edit-modal-backdrop');
       const cardEl = host.querySelector('.edit-modal-card');
       if(canHeroTransition) {
@@ -208,6 +211,7 @@ export function mountOverlayEditModal({
     if(!canHeroTransition || hasMeasurableRect(immediateTarget?.getBoundingClientRect?.())) {
       startOpenTransition();
     } else if(typeof requestAnimationFrame === 'function') {
+      host.style.visibility = 'hidden';
       openRaf = requestAnimationFrame(startOpenTransition);
     }
   }

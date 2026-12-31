@@ -136,7 +136,7 @@ div.ui-avatar.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
     v-if="snapshot.imageUrl && !snapshot.imageError"
     :src="snapshot.imageUrl"
     alt=""
-    decoding="async"
+    decoding="sync"
     @error="handleImageError"
   )
   video.avatar-photo.avatar-video.identity-circle__fill(

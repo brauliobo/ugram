@@ -294,4 +294,79 @@ describe('session avatar controller', () => {
     });
     context.controller.dispose();
   });
+
+  it('synchronously seeds photo_big from cached photo_small and upgrades without flashing blank', async() => {
+    const eventSource = createEventSource();
+    const middleware = createMiddleware();
+    const peerObj = user(photo('p-99'));
+    let resolveBig;
+    const bigPromise = new Promise((resolve) => {
+      resolveBig = resolve;
+    });
+    const avatarProxy = {
+      getPeer: vi.fn(() => peerObj),
+      mirrors: {avatars: {42: {photo_small: 'blob:small-99'}}},
+      avatarPhotoIds: {42: {photo_small: 'p-99'}},
+      loadAvatar: vi.fn(() => bigPromise)
+    };
+    const controller = createSessionAvatarController({
+      middleware: middleware.helper,
+      peerId: 42,
+      photoSize: 'photo_big',
+      size: 136
+    }, {avatarProxy, eventSource, managers: {}, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
+
+    // Frame 0 already renders the cached photo_small URL without a blank/initials flash
+    expect(controller.getSnapshot()).toMatchObject({
+      hasPhoto: true,
+      imageUrl: 'blob:small-99',
+      initials: ''
+    });
+
+    const seenUrls = [];
+    controller.subscribe((next) => seenUrls.push(next.imageUrl));
+    const refreshPromise = controller.refresh();
+    await flush();
+
+    // Still showing photo_small while photo_big downloads (never cleared to undefined)
+    expect(controller.getSnapshot().imageUrl).toBe('blob:small-99');
+    expect(seenUrls.every((url) => url === 'blob:small-99')).toBe(true);
+
+    resolveBig('blob:big-99');
+    await refreshPromise;
+    expect(controller.getSnapshot()).toMatchObject({
+      hasPhoto: true,
+      imageUrl: 'blob:big-99',
+      loading: false
+    });
+    controller.dispose();
+  });
+
+  it('synchronously hydrates exact cached photo_big and skips redundant loadAvatar on refresh', async() => {
+    const eventSource = createEventSource();
+    const middleware = createMiddleware();
+    const peerObj = user(photo('p-100'));
+    const avatarProxy = {
+      getPeer: vi.fn(() => peerObj),
+      mirrors: {avatars: {42: {photo_big: 'blob:big-100'}}},
+      avatarPhotoIds: {42: {photo_big: 'p-100'}},
+      loadAvatar: vi.fn(() => 'blob:big-100')
+    };
+    const controller = createSessionAvatarController({
+      middleware: middleware.helper,
+      peerId: 42,
+      photoSize: 'photo_big',
+      size: 136
+    }, {avatarProxy, eventSource, managers: {}, myId: 999, pinObjectURL: vi.fn(() => vi.fn())});
+
+    expect(controller.getSnapshot()).toMatchObject({
+      hasPhoto: true,
+      imageUrl: 'blob:big-100',
+      loading: false
+    });
+
+    await controller.refresh();
+    expect(avatarProxy.loadAvatar).not.toHaveBeenCalled();
+    controller.dispose();
+  });
 });

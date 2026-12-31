@@ -13,6 +13,62 @@ const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
 const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
 const MAX_LOAD_RETRY_ATTEMPTS = 2;
 const LOAD_RETRY_BASE_DELAY_MS = 1000;
+const IMAGE_PREDECODE_TIMEOUT_MS = 1500;
+
+function getCachedMirroredAvatarUrl(avatarProxy, peerId, photo, photoSize) {
+  if(!photo || peerId === undefined || peerId === null) {
+    return {exactUrl: undefined, fallbackUrl: undefined};
+  }
+  const saved = avatarProxy?.mirrors?.avatars?.[peerId];
+  if(!saved) {
+    return {exactUrl: undefined, fallbackUrl: undefined};
+  }
+  const photoId = photo.photo_id;
+  const cachedIds = avatarProxy?.avatarPhotoIds?.[peerId];
+  const readValidUrl = (size) => {
+    const entry = saved[size];
+    if(typeof entry !== 'string' || !entry) {
+      return undefined;
+    }
+    const cachedPhotoId = cachedIds?.[size];
+    if(photoId !== undefined && cachedPhotoId !== undefined && cachedPhotoId !== photoId) {
+      return undefined;
+    }
+    return entry;
+  };
+  const exactUrl = readValidUrl(photoSize);
+  if(exactUrl) {
+    return {exactUrl, fallbackUrl: undefined};
+  }
+  const fallbackUrl = photoSize === 'photo_big' ? readValidUrl('photo_small') : undefined;
+  return {exactUrl: undefined, fallbackUrl};
+}
+
+function preloadAvatarImage(url) {
+  if(!url || typeof Image === 'undefined') {
+    return Promise.resolve();
+  }
+  // Skip pre-decode in jsdom/non-layout environments where Image.decode is absent
+  const img = new Image();
+  if(typeof img.decode !== 'function') {
+    return Promise.resolve();
+  }
+  img.decoding = 'sync';
+  img.src = url;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if(settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, IMAGE_PREDECODE_TIMEOUT_MS);
+    img.decode().then(finish, finish);
+  });
+}
 
 function getInitials(peer) {
   return getAbbreviation(getPeerDisplayName(peer, {includeUsername: false})).text;
@@ -93,6 +149,44 @@ export function createSessionAvatarController(options, dependencies = {}) {
   let loadRetryAttempts = 0;
   let retryTimer;
   let snapshot = initialSnapshot(options);
+
+  // Synchronously seed from already-cached peer + mirrored avatar URL (exact size or
+  // photo_small fallback while photo_big loads) so Frame 0 renders with zero flash.
+  {
+    const initialPeer = options.peer || avatarProxy.getPeer?.(options.peerId);
+    const initialDeleted = !!options.deleted ||
+      (!!options.peerId?.isUser?.() && (initialPeer?._ === 'userEmpty' || !!initialPeer?.pFlags?.deleted));
+    if(
+      !initialDeleted &&
+      !(options.savedMessages && options.peerId === myId) &&
+      options.peerId !== REPLIES_PEER_ID &&
+      options.peerId !== HIDDEN_PEER_ID &&
+      initialPeer &&
+      !(initialPeer._ === 'channel' && initialPeer.pFlags?.monoforum && initialPeer.linked_monoforum_id)
+    ) {
+      const initialPhoto = getPeerPhoto(initialPeer);
+      if(initialPhoto) {
+        const photoSize = resolvePhotoSize(options);
+        const {exactUrl, fallbackUrl} = getCachedMirroredAvatarUrl(avatarProxy, options.peerId, initialPhoto, photoSize);
+        const seededUrl = exactUrl || fallbackUrl;
+        if(seededUrl) {
+          currentPhoto = initialPhoto;
+          currentPhotoId = initialPhoto.photo_id;
+          snapshot = {
+            ...snapshot,
+            color: getPeerAvatarColorByPeer(initialPeer),
+            forum: !!initialPeer.pFlags?.forum,
+            hasPhoto: true,
+            imageUrl: seededUrl,
+            initials: '',
+            label: getPeerDisplayName(initialPeer, {fallback: 'Avatar', includeUsername: false}),
+            loading: !exactUrl,
+            subscribed: !!initialPeer.subscription_until_date
+          };
+        }
+      }
+    }
+  }
 
   function publish(patch) {
     if(disposed)
@@ -267,8 +361,13 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
 
-    const hasExistingImage = isSamePeer && !!snapshot.imageUrl && !snapshot.imageError;
-    publish({
+    const photoSize = resolvePhotoSize(options);
+    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedMirroredAvatarUrl(avatarProxy, options.peerId, photo, photoSize);
+    const seededImageUrl = snapshot.imageUrl && !snapshot.imageError && isSamePeer ?
+      snapshot.imageUrl :
+      (cachedExactUrl || cachedFallbackUrl);
+    const hasExistingImage = Boolean(seededImageUrl);
+    const metadataPatch = {
       color: getPeerAvatarColorByPeer(peer),
       error: undefined,
       forum: !!peer?.pFlags?.forum,
@@ -281,16 +380,38 @@ export function createSessionAvatarController(options, dependencies = {}) {
       peerId: options.peerId,
       size: options.size,
       subscribed: !!peer?.subscription_until_date
-    });
+    };
+    if(seededImageUrl && seededImageUrl !== snapshot.imageUrl) {
+      metadataPatch.imageUrl = seededImageUrl;
+      metadataPatch.imageError = false;
+    }
+    publish(metadataPatch);
 
-    const photoSize = resolvePhotoSize(options);
+    // If the exact requested photoSize is already rendered and valid, avoid redundant reload/flash.
+    if(!isRetry && cachedExactUrl && snapshot.imageUrl === cachedExactUrl && !snapshot.imageError) {
+      const shouldKeepVideo = !!(options.withVideo && photo?.pFlags?.has_video);
+      if(shouldKeepVideo) {
+        void loadVideo(photo, token, middleware);
+      }
+      return;
+    }
+
     try {
-      const url = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, photoSize));
+      const loadResult = avatarProxy.loadAvatar(options.peerId, photo, photoSize);
+      const url = typeof loadResult === 'string' ? loadResult : await loadResult;
       if(token !== generation || !middleware())
         return;
       if(!url)
         throw new Error('Avatar photo returned no URL');
       loadRetryAttempts = 0;
+      // When upgrading from an already-visible photo (e.g. photo_small -> photo_big),
+      // pre-decode the new bitmap off-DOM so the <img> swaps atomically without a blank flash.
+      if(snapshot.imageUrl && snapshot.imageUrl !== url && !snapshot.imageError) {
+        await preloadAvatarImage(url);
+        if(token !== generation || !middleware()) {
+          return;
+        }
+      }
       const shouldKeepVideo = !!(options.withVideo && photo?.pFlags?.has_video);
       if(!shouldKeepVideo && (snapshot.videoUrl || unpinVideo)) {
         const previousUnpin = unpinVideo;
