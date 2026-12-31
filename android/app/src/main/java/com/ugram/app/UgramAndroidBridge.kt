@@ -295,20 +295,46 @@ class UgramAndroidBridge(
                 }
               }, false);
 
+              var isRealWatchedVideo = function(v) {
+                if (!v || v.paused || v.ended || v.readyState <= 2) return false;
+                if (v.classList && (
+                  v.classList.contains('media-sticker') ||
+                  v.classList.contains('avatar-video') ||
+                  v.classList.contains('emoji-video')
+                )) return false;
+                if (v.closest && v.closest('.media-sticker-wrapper, .avatar, .emoji-container, .emoticons-dropdown')) return false;
+                var inPlayer = Boolean(
+                  document.fullscreenElement === v ||
+                  (document.fullscreenElement && document.fullscreenElement.contains && document.fullscreenElement.contains(v)) ||
+                  (v.closest && v.closest('.media-viewer-whole, .ckin__player, .call-video-container, .group-call-video'))
+                );
+                if (v.loop && v.muted && !inPlayer) return false;
+                if (v.muted && !inPlayer) return false;
+                var rect = v.getBoundingClientRect ? v.getBoundingClientRect() : null;
+                if (!inPlayer && (!rect || rect.width < 120 || rect.height < 90)) return false;
+                return true;
+              };
+              var lastVideoPlaying = false;
               var updateVideoState = function() {
                 var videos = document.querySelectorAll('video');
                 var playing = false;
                 for (var i = 0; i < videos.length; i++) {
-                  if (!videos[i].paused && !videos[i].ended && videos[i].readyState > 2) {
+                  if (isRealWatchedVideo(videos[i])) {
                     playing = true;
                     break;
                   }
                 }
-                bridge.setVideoPlaying(playing);
+                if (playing !== lastVideoPlaying) {
+                  lastVideoPlaying = playing;
+                  bridge.setVideoPlaying(playing);
+                }
               };
               document.addEventListener('play', updateVideoState, true);
               document.addEventListener('pause', updateVideoState, true);
               document.addEventListener('ended', updateVideoState, true);
+              document.addEventListener('volumechange', updateVideoState, true);
+              document.addEventListener('emptied', updateVideoState, true);
+              document.addEventListener('fullscreenchange', updateVideoState, true);
 
               var lastBadge = -1;
               var reportBadge = function() {
