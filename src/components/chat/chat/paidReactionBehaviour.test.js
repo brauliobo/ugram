@@ -4,17 +4,13 @@ const mocks = vi.hoisted(() => ({
   setReservedStars: vi.fn(),
   showUndoablePaidTooltip: vi.fn(),
   createPopup: vi.fn(),
-  dispatchEventSingle: vi.fn(),
   sendReaction: vi.fn(),
+  applyLocalReactions: vi.fn(),
+  revertLocalReactions: vi.fn(),
   pendingPaidReactions: new Map(),
   sentAbortReason: Symbol('Reaction was sent')
 }));
 
-vi.mock('@lib/rootScope', () => ({
-  default: {
-    dispatchEventSingle: mocks.dispatchEventSingle
-  }
-}));
 vi.mock('@appManagers/constants', () => ({SEND_PAID_WITH_STARS_DELAY: 5000}));
 vi.mock('@helpers/mediaSizes', () => ({default: {activeScreen: 0}, ScreenSize: {medium: 1}}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {isPremiumPurchaseBlocked: vi.fn(() => false)}}));
@@ -37,7 +33,9 @@ vi.mock('@components/sidebarLeft', () => ({LEFT_COLUMN_ACTIVE_CLASSNAME: 'is-lef
 vi.mock('@backend', () => ({
   default: {
     reactions: {
-      sendReaction: mocks.sendReaction
+      sendReaction: mocks.sendReaction,
+      applyLocalReactions: mocks.applyLocalReactions,
+      revertLocalReactions: mocks.revertLocalReactions
     },
     model: {
       reaction: {
@@ -55,8 +53,9 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     mocks.setReservedStars.mockReset();
     mocks.showUndoablePaidTooltip.mockReset();
     mocks.createPopup.mockReset();
-    mocks.dispatchEventSingle.mockReset();
     mocks.sendReaction.mockReset();
+    mocks.applyLocalReactions.mockReset();
+    mocks.revertLocalReactions.mockReset();
     mocks.pendingPaidReactions.clear();
   });
 
@@ -75,35 +74,27 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     };
   }
 
-  it('applies optimistic paid reaction, accumulates clicks, and sends after delay without releasing reserved stars', async() => {
+  it('applies optimistic paid reaction via backend command without mutating frozen message, accumulates clicks, and sends after delay', async() => {
     const host = createChatHost(100);
-    const message = {_: 'message', peerId: -100, mid: 42, reactions: undefined};
+    const message = Object.freeze({_: 'message', peerId: -100, mid: 42, reactions: undefined});
     const optimisticReactions = {
       _: 'messageReactions',
       results: [{_: 'reactionCount', reaction: {_: 'reactionPaid'}, count: 0}]
     };
-    mocks.sendReaction.mockResolvedValue(optimisticReactions);
+    mocks.applyLocalReactions.mockResolvedValue(optimisticReactions);
 
     const options = {message, reaction: {_: 'reactionPaid'}, count: 1};
     await host.sendReaction(options);
 
-    // 1. Stars reserved + tooltip shown once + optimistic preview requested with count: 0, onlyReturn: true
+    // 1. Stars reserved + tooltip shown once + optimistic preview delegated to backend.reactions.applyLocalReactions
     expect(mocks.setReservedStars).toHaveBeenCalledTimes(1);
     expect(mocks.setReservedStars.mock.calls[0][0](0)).toBe(1);
     expect(mocks.showUndoablePaidTooltip).toHaveBeenCalledTimes(1);
-    expect(mocks.sendReaction).toHaveBeenCalledWith({
-      ...options,
-      count: 0,
-      onlyReturn: true
-    });
+    expect(mocks.applyLocalReactions).toHaveBeenCalledWith(options);
+    expect(mocks.sendReaction).not.toHaveBeenCalled();
 
-    // 2. Current behaviour: mutates message.reactions and dispatches messages_reactions with changedResults[0]
-    expect(message.reactions).toBe(optimisticReactions);
-    expect(mocks.dispatchEventSingle).toHaveBeenCalledWith('messages_reactions', [{
-      message,
-      changedResults: [optimisticReactions.results[0]],
-      removedResults: []
-    }]);
+    // 2. Message entity is NOT mutated in UI
+    expect(message.reactions).toBeUndefined();
     expect(mocks.pendingPaidReactions.get('-100_42')?.count()).toBe(1);
 
     // 3. Second click accumulates count and does not open a second tooltip
@@ -114,7 +105,7 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     expect(mocks.setReservedStars.mock.calls[1][0](1)).toBe(3);
 
     // 4. After SEND_PAID_WITH_STARS_DELAY, sends total accumulated count, clears pending, keeps reserved stars
-    mocks.dispatchEventSingle.mockClear();
+    mocks.revertLocalReactions.mockClear();
     mocks.sendReaction.mockClear();
     mocks.setReservedStars.mockClear();
 
@@ -122,30 +113,29 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
 
     expect(mocks.pendingPaidReactions.has('-100_42')).toBe(false);
     expect(mocks.setReservedStars).not.toHaveBeenCalled();
-    expect(mocks.dispatchEventSingle).toHaveBeenCalledWith('messages_reactions', [{
-      message: host.storedMessage,
-      changedResults: [],
-      removedResults: []
-    }]);
+    expect(mocks.revertLocalReactions).toHaveBeenCalledWith(-100, 42, {
+      keepCurrent: true,
+      keepBackup: true
+    });
     expect(mocks.sendReaction).toHaveBeenCalledWith({
       ...options,
       count: 3
     });
   });
 
-  it('releases reserved stars and suppresses network send when user triggers undo', async() => {
+  it('releases reserved stars, reverts local reactions via backend command, and suppresses network send when user triggers undo', async() => {
     const host = createChatHost(100);
-    const message = {_: 'message', peerId: -100, mid: 42, reactions: undefined};
+    const message = Object.freeze({_: 'message', peerId: -100, mid: 42, reactions: undefined});
     const optimisticReactions = {
       _: 'messageReactions',
       results: [{_: 'reactionCount', reaction: {_: 'reactionPaid'}, count: 0}]
     };
-    mocks.sendReaction.mockResolvedValue(optimisticReactions);
+    mocks.applyLocalReactions.mockResolvedValue(optimisticReactions);
 
     await host.sendReaction({message, reaction: {_: 'reactionPaid'}, count: 4});
     const {onUndo} = mocks.showUndoablePaidTooltip.mock.calls[0][0];
 
-    mocks.dispatchEventSingle.mockClear();
+    mocks.revertLocalReactions.mockClear();
     mocks.sendReaction.mockClear();
     mocks.setReservedStars.mockClear();
 
@@ -154,21 +144,20 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     expect(mocks.pendingPaidReactions.has('-100_42')).toBe(false);
     expect(mocks.setReservedStars).toHaveBeenCalledTimes(1);
     expect(mocks.setReservedStars.mock.calls[0][0](4)).toBe(0);
-    expect(mocks.dispatchEventSingle).toHaveBeenCalledWith('messages_reactions', [{
-      message: host.storedMessage,
-      changedResults: [],
-      removedResults: []
-    }]);
+    expect(mocks.revertLocalReactions).toHaveBeenCalledWith(-100, 42, {
+      keepCurrent: false,
+      keepBackup: false
+    });
 
     // Timer must be cancelled so no network send fires later
     vi.advanceTimersByTime(10000);
     expect(mocks.sendReaction).not.toHaveBeenCalled();
   });
 
-  it('aborts pending paid reaction and opens PopupStars when balance is insufficient', async() => {
+  it('aborts pending paid reaction, reverts local reactions, and opens PopupStars when balance is insufficient', async() => {
     const host = createChatHost(2);
-    const message = {_: 'message', peerId: -100, mid: 42, reactions: undefined};
-    mocks.sendReaction.mockResolvedValue({
+    const message = Object.freeze({_: 'message', peerId: -100, mid: 42, reactions: undefined});
+    mocks.applyLocalReactions.mockResolvedValue({
       _: 'messageReactions',
       results: [{_: 'reactionCount', reaction: {_: 'reactionPaid'}, count: 0}]
     });
@@ -176,7 +165,7 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     await host.sendReaction({message, reaction: {_: 'reactionPaid'}, count: 2});
     mocks.sendReaction.mockClear();
     mocks.setReservedStars.mockClear();
-    mocks.dispatchEventSingle.mockClear();
+    mocks.revertLocalReactions.mockClear();
 
     // Next click needs 3 stars total > balance 2
     await host.sendReaction({message, reaction: {_: 'reactionPaid'}, count: 1});
@@ -184,11 +173,10 @@ describe('chat/actions.js sendReaction paid-reaction optimistic, undo, and abort
     expect(mocks.pendingPaidReactions.has('-100_42')).toBe(false);
     expect(mocks.setReservedStars).toHaveBeenCalledTimes(1);
     expect(mocks.setReservedStars.mock.calls[0][0](2)).toBe(0);
-    expect(mocks.dispatchEventSingle).toHaveBeenCalledWith('messages_reactions', [{
-      message: host.storedMessage,
-      changedResults: [],
-      removedResults: []
-    }]);
+    expect(mocks.revertLocalReactions).toHaveBeenCalledWith(-100, 42, {
+      keepCurrent: false,
+      keepBackup: false
+    });
     expect(mocks.createPopup).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({
       itemPrice: 1,
       purpose: 'reaction',

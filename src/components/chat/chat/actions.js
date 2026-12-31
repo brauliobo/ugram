@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import {SEND_PAID_WITH_STARS_DELAY} from '@appManagers/constants';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -11,7 +10,6 @@ import {
   PENDING_PAID_REACTIONS
 } from '@components/chat/reactions';
 import showUndoablePaidTooltip, {paidReactionLangKeys} from '@components/chat/undoablePaidTooltip.js';
-import namedPromises from '@helpers/namedPromises';
 import {getCurrentNewMediaPopup} from '@components/popups/newMedia';
 import {readChatChromeSnapshot} from '@components/chat/chatChrome';
 import appNavigationController from '@components/appNavigationController';
@@ -69,14 +67,14 @@ export const actionMethods = {
           clearTimeout(pending.sendTimeout);
           pending.setSendTime(0);
           PENDING_PAID_REACTIONS.delete(key);
-          if(abortController.signal.reason !== PENDING_PAID_REACTION_SENT_ABORT_REASON) {
+          const wasSent = abortController.signal.reason === PENDING_PAID_REACTION_SENT_ABORT_REASON;
+          if(!wasSent) {
             setReservedStars((reservedStars) => reservedStars - pending.count());
           }
-          rootScope.dispatchEventSingle('messages_reactions', [{
-            message: this.getMessageByPeer(options.message.peerId, options.message.mid),
-            changedResults: [],
-            removedResults: []
-          }]);
+          void backend.reactions.revertLocalReactions(options.message.peerId, options.message.mid, {
+            keepCurrent: wasSent,
+            keepBackup: wasSent
+          });
         });
         PENDING_PAID_REACTIONS.set(key, pending = {
           count: countSignal,
@@ -94,7 +92,7 @@ export const actionMethods = {
       pending.sendTimeout = window.setTimeout(() => {
         const pendingCount = pending.count();
         pending.abortController.abort(PENDING_PAID_REACTION_SENT_ABORT_REASON);
-        backend.reactions.sendReaction({...options, count: pendingCount});
+        void backend.reactions.sendReaction({...options, count: pendingCount});
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
       if(!hadPending) {
@@ -106,21 +104,13 @@ export const actionMethods = {
           ...paidReactionLangKeys
         });
       }
+      await backend.reactions.applyLocalReactions(options);
+      return;
     }
-    const messageReactions = await backend.reactions.sendReaction({
+    await backend.reactions.sendReaction({
       ...options,
-      count: isPaidReaction ? 0 : count,
-      onlyReturn: isPaidReaction
+      count
     });
-    if(isPaidReaction) {
-      const {message} = options;
-      message.reactions = messageReactions;
-      rootScope.dispatchEventSingle('messages_reactions', [{
-        message,
-        changedResults: [messageReactions.results[0]],
-        removedResults: []
-      }]);
-    }
   },
 
   updateStarsAmount(starsAmount) {
@@ -129,19 +119,13 @@ export const actionMethods = {
     getCurrentNewMediaPopup()?.setStarsAmount(starsAmount);
   },
 
-  async getAutoDeletePeriod() {
-    const snapshot = readChatChromeSnapshot(this.peerId);
-    return {
-      cached: true,
-      result: Promise.resolve(snapshot.autoDeletePeriod)
-    };
+  getAutoDeletePeriod() {
+    return readChatChromeSnapshot(this.peerId).autoDeletePeriod;
   },
 
   async openAutoDeleteMessagesCustomTimePopup() {
-    const {popup: {default: AutoDeleteMessagesCustomTimePopup}, autoDeletePeriod} = await namedPromises({
-      popup: import('@components/sidebarLeft/tabs/autoDeleteMessages/customTimePopup'),
-      autoDeletePeriod: Promise.resolve(this.getAutoDeletePeriod()).then((ackedResult) => ackedResult?.result)
-    });
+    const {default: AutoDeleteMessagesCustomTimePopup} = await import('@components/sidebarLeft/tabs/autoDeleteMessages/customTimePopup');
+    const autoDeletePeriod = this.getAutoDeletePeriod();
     new AutoDeleteMessagesCustomTimePopup({
       descriptionLangKey: this.isBroadcast ? 'AutoDeleteMessages.InfoChannel' : 'AutoDeleteMessages.InfoChat',
       period: autoDeletePeriod,
