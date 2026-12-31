@@ -337,16 +337,22 @@ export const BubblesPeerSetupMixin = {
           text: options.text,
           entities: options.entities
       };
+      const hasSavedMids = Boolean(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids);
+      // Kick off history fetch before synchronous `finishPeerChange` UI work so worker
+      // IPC / storage lookup overlaps with topbar, bubbles, and composer peer setup.
+      const historyRequestPromise = !hasSavedMids ?
+          m(this.getHistory1(!isJump && !additionalFullMid && lastMsgFullMid === topMessageFullMid ? EMPTY_FULL_MID : lastMsgFullMid, true, isJump, additionalFullMid)) :
+          null;
       if(!samePeer) {
           this.chat.finishPeerChange(finishPeerChangeOptions);
       }
       let result;
-      if(!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids)) {
-          result = await m(this.getHistory1(!isJump && !additionalFullMid && lastMsgFullMid === topMessageFullMid ? EMPTY_FULL_MID : lastMsgFullMid, true, isJump, additionalFullMid));
+      if(!hasSavedMids) {
+          result = await historyRequestPromise;
       }
       else {
           result = {
-              promise: getHeavyAnimationPromise().then(() => {
+              promise: Promise.resolve().then(() => {
                   return this.performHistoryResult({history: savedPosition.mids}, true, true);
               }),
               cached: true,

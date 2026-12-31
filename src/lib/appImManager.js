@@ -182,6 +182,7 @@ export class AppImManager extends EventListenerBase {
     this.columnEl.append(this.chatsContainer);
     this.createNewChat();
     this.chatsSelectTab(this.chat);
+    this.scheduleStandbyChatPrewarm();
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
     rootScope.addEventListener('settings_updated', this.setSettings);

@@ -5,7 +5,7 @@ import rootScope from '@lib/rootScope';
 import {getPeer} from '@stores/peers';
 import Chat from '@components/chat/chat';
 import {ChatType} from '@components/chat/chatType';
-import {doubleRaf, fastRaf} from '@helpers/schedulers';
+import {doubleRaf, fastRaf, scheduleIdle} from '@helpers/schedulers';
 import {dispatchHeavyAnimationEvent} from '@hooks/useHeavyAnimationCheck';
 import appNavigationController from '@components/appNavigationController';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
@@ -18,6 +18,7 @@ import {NULL_PEER_ID} from '@appManagers/constants';
 import appDialogsManager from '@lib/appDialogsManager';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import animationIntersector from '@components/animationIntersector';
+import {setChatMediaSuspended} from '@helpers/idleSuspension';
 import liteMode from '@helpers/liteMode';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
@@ -198,6 +199,68 @@ export const chatSwitchingMethods = {
     this.updateStatus();
   },
 
+  ensureChatInited(chat) {
+    if(!chat || chat.inited) {
+      return;
+    }
+    if(chat.init) {
+      chat.init();
+      chat.init = null;
+    }
+    chat.inited = true;
+  },
+
+  destroyStandbyChat() {
+    if(this.standbyChat) {
+      this.destroyWarmChatInstance(this.standbyChat);
+      this.standbyChat = undefined;
+    }
+  },
+
+  scheduleStandbyChatPrewarm() {
+    if(this.standbyChatTimer || !this.chatsContainer) {
+      return;
+    }
+    this.standbyChatTimer = scheduleIdle(() => {
+      this.standbyChatTimer = undefined;
+      if(!this.chatsContainer) {
+        return;
+      }
+      // First pre-init the primary empty chat if the user hasn't opened any chat yet.
+      const primary = this.chats[0];
+      if(primary && !primary.inited && !primary.peerId) {
+        this.ensureChatInited(primary);
+        this.scheduleStandbyChatPrewarm();
+        return;
+      }
+      // Then keep one blank, pre-initialized standby Chat ready for the next cold top-level switch.
+      if(!this.standbyChat) {
+        const standby = new Chat(this, this.managers, true);
+        standby.container.classList.add('is-warm-parked');
+        this.chatsContainer.append(standby.container);
+        try {
+          this.ensureChatInited(standby);
+          this.standbyChat = standby;
+        } catch(_err) {
+          standby.container.remove();
+        }
+      }
+    }, 250);
+  },
+
+  takeStandbyChat() {
+    const standby = this.standbyChat;
+    if(standby && standby.container?.isConnected) {
+      this.standbyChat = undefined;
+      this.scheduleStandbyChatPrewarm();
+      return standby;
+    }
+    const fresh = new Chat(this, this.managers, true);
+    this.chatsContainer.append(fresh.container);
+    this.scheduleStandbyChatPrewarm();
+    return fresh;
+  },
+
   destroyWarmChatInstance(chat) {
     if(!chat) {
       return;
@@ -266,10 +329,7 @@ export const chatSwitchingMethods = {
     }
     chat.container?.classList.remove('active');
     chat.container?.classList.add('is-warm-parked');
-    if(chat.animationGroup) {
-      animationIntersector.toggleIntersectionGroup(chat.animationGroup, true);
-      animationIntersector.checkAnimations(true, chat.animationGroup);
-    }
+    setChatMediaSuspended(chat, true, animationIntersector);
     const existing = this.warmChats.peek(key);
     if(existing && existing !== chat) {
       this.warmChats.delete(key);
@@ -355,9 +415,7 @@ export const chatSwitchingMethods = {
         }
       }
     }
-    if(warmChat.animationGroup) {
-      animationIntersector.toggleIntersectionGroup(warmChat.animationGroup, false);
-    }
+    setChatMediaSuspended(warmChat, false, animationIntersector);
     if(warmChat.peerId) {
       void warmChat.publishBackground('auto');
     }
@@ -383,8 +441,10 @@ export const chatSwitchingMethods = {
   },
 
   createNewChat() {
-    const chat = new Chat(this, this.managers, true);
-    this.chatsContainer.append(chat.container);
+    const chat = this.chats.length > 0 ? this.takeStandbyChat() : new Chat(this, this.managers, true);
+    if(!chat.container.parentElement) {
+      this.chatsContainer.append(chat.container);
+    }
     this.chats.push(chat);
     this.evictExcessChats();
     return chat;
@@ -527,9 +587,7 @@ export const chatSwitchingMethods = {
       }
       this.dispatchEvent('chat_changing', {from: abortedChat, to: restoredChat});
       this.chatsSelectTab(restoredChat, false, true);
-      if(restoredChat.animationGroup) {
-        animationIntersector.toggleIntersectionGroup(restoredChat.animationGroup, false);
-      }
+      setChatMediaSuspended(restoredChat, false, animationIntersector);
       if(restoredChat.peerId) {
         void restoredChat.publishBackground('auto');
       }
@@ -586,8 +644,7 @@ export const chatSwitchingMethods = {
       }
       if(warmKey && this.warmChats && this.chatsContainer && this.canParkWarmChat(chat)) {
         const prevChat = chat;
-        const nextChat = new Chat(this, this.managers, true);
-        this.chatsContainer.append(nextChat.container);
+        const nextChat = this.takeStandbyChat();
         this.chats[0] = nextChat;
         // Keep `prevChat` visibly active until `nextChat` activates so cold opens never flash a
         // blank `#column-center` between hiding `prevChat` and revealing `nextChat`.
@@ -727,7 +784,7 @@ export const chatSwitchingMethods = {
     const oldChat = this.chat;
     this.flushPendingWarmParkChat(oldChat);
     let chat = oldChat;
-    if(oldChat.inited) { // * use first not inited chat
+    if(oldChat.inited && oldChat.peerId) { // * reuse an empty pre-inited chat
       chat = this.createNewChat();
     }
     if(chat !== oldChat && oldChat.peerId) {

@@ -46,12 +46,13 @@ import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
 import {foldersSource} from '@stores/folders';
 import LruCache from '@helpers/lruCache';
-import {scheduleNextFrame} from '@helpers/schedulers';
+import {scheduleIdle, scheduleNextFrame} from '@helpers/schedulers';
 import {
   DIALOG_LIST_ELEMENT_TAG,
   MAX_CACHED_FOLDER_VIEWS,
   TEST_TOP_NOTIFICATION,
   findDialogListElement,
+  getSortedVisibleChatlistRows,
   normalizeNotifyPeerTypeSettings,
   setAppDialogsManagerInstance
 } from '@lib/appDialogsManager/shared';
@@ -387,6 +388,72 @@ export class AppDialogsManager {
     if(pendingColdPeerId) {
       void appImManager.setInnerPeer({peerId: pendingColdPeerId});
     }
+    this.installChatHistoryPrefetch();
+  }
+
+  installChatHistoryPrefetch() {
+    if(this.chatHistoryPrefetchInstalled || !this.chatsContainer) {
+      return;
+    }
+    this.chatHistoryPrefetchInstalled = true;
+    const prefetchedPeers = new Set();
+    const prefetchPeerHistory = (peerId) => {
+      if(!peerId || prefetchedPeers.has(peerId) || appImManager.chat?.peerId === peerId) {
+        return;
+      }
+      prefetchedPeers.add(peerId);
+      const dialog = getDialog(peerId);
+      const unreadOffsetId = dialog && dialog.unread_count > 1 && dialog.read_inbox_max_id ?
+        dialog.read_inbox_max_id :
+        0;
+      void this.managers?.appMessagesManager?.getHistory?.({
+        peerId,
+        offsetId: unreadOffsetId,
+        limit: unreadOffsetId ? 12 : 16,
+        backLimit: unreadOffsetId ? 12 : 0
+      })?.catch?.(noop);
+    };
+
+    if(!IS_TOUCH_SUPPORTED) {
+      let hoverTimer = 0;
+      let hoveredPeerId = 0;
+      this.chatsContainer.addEventListener('pointerover', (event) => {
+        const row = event.target?.closest?.('.chatlist-chat[data-peer-id]');
+        const peerId = row ? Number(row.dataset.peerId) : 0;
+        if(!peerId || peerId === hoveredPeerId || prefetchedPeers.has(peerId)) {
+          return;
+        }
+        hoveredPeerId = peerId;
+        clearTimeout(hoverTimer);
+        hoverTimer = window.setTimeout(() => {
+          hoverTimer = 0;
+          prefetchPeerHistory(peerId);
+        }, 55);
+      }, {passive: true});
+      this.chatsContainer.addEventListener('pointerleave', () => {
+        hoveredPeerId = 0;
+        clearTimeout(hoverTimer);
+        hoverTimer = 0;
+      }, {passive: true});
+    }
+
+    // Staggered idle pre-warm of top visible dialogs into worker RAM so first tap on
+    // mobile/desktop skips cold IndexedDB/MTProto latency.
+    setTimeout(() => {
+      scheduleIdle(() => {
+        const topPeerIds = getSortedVisibleChatlistRows(this.chatsContainer, {
+          selector: '.chatlist-chat[data-peer-id]',
+          limit: 10
+        })
+          .map((el) => Number(el.dataset.peerId))
+          .filter((peerId) => Number.isFinite(peerId) && peerId !== 0);
+        topPeerIds.forEach((peerId, idx) => {
+          setTimeout(() => {
+            prefetchPeerHistory(peerId);
+          }, idx * 140);
+        });
+      }, 600);
+    }, 800);
   }
 
   get chatList() {

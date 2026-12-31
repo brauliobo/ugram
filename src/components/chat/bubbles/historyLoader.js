@@ -82,13 +82,13 @@ export const BubblesHistoryLoaderMixin = {
             const isOffscreenMount = !this.chatInner?.parentElement;
             const mediaWait = promises.length ?
                 (isOffscreenMount ?
-                    Promise.race([Promise.all(promises).catch(noop), pause(24)]) :
+                    Promise.race([Promise.all(promises).catch(noop), pause(8)]) :
                     Promise.all(promises).catch(noop)) :
                 Promise.resolve();
             log('media promises to call', promises.length, loadQueue.length, this.isHeavyAnimationInProgress);
             await m(Promise.all([
                 mediaWait,
-                getHeavyAnimationPromise(),
+                isOffscreenMount ? Promise.resolve() : getHeavyAnimationPromise(),
                 this.setUnreadDelimiter()
             ]).catch(noop));
             if(!isOffscreenMount) {
@@ -236,11 +236,12 @@ export const BubblesHistoryLoaderMixin = {
           return typeof (mid) === 'number' ? this.chat.getMessage(mid) : mid;
       }));
       const setLoadedPromises = [];
+      const hasMessagesToRender = messages.length > 0;
       if(isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) {
-          setLoadedPromises.push(this.setLoaded('top', true));
+          setLoadedPromises.push(this.setLoaded('top', true, !hasMessagesToRender));
       }
       if(isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom) {
-          setLoadedPromises.push(this.setLoaded('bottom', true));
+          setLoadedPromises.push(this.setLoaded('bottom', true, !hasMessagesToRender));
       }
       if(setLoadedPromises.length) {
           await Promise.all(setLoadedPromises);
@@ -320,7 +321,20 @@ export const BubblesHistoryLoaderMixin = {
           this.updateHasMessages();
       }
       // * have to check again, because it can be skipped above
-      const placeholderPromise = this.checkIfEmptyPlaceholderNeeded();
+      if(hasMessagesToRender && !this.chat.isRestricted && !this.pendingEphemeralHistory) {
+          if((isEnd === null || isEnd === void 0 ? void 0 : isEnd.bottom) && this.sponsoredMessagesAvailable.length > 0) {
+              Promise.all([this.getHistoryTopPromise, this.messagesQueuePromise]).then(() => {
+                  this.performHistoryResult({history: [this.sponsoredMessagesAvailable.shift()]}, false);
+              });
+          }
+          if((isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) && this.chat.isBot && !this.chat.threadId) {
+              void this.renderBotPlaceholder();
+          }
+          if((isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) && shouldShowUnknownUserPlaceholder(this.peerSettings)) {
+              void this.renderUnknownUserPlaceholder();
+          }
+      }
+      const placeholderPromise = !hasMessagesToRender ? this.checkIfEmptyPlaceholderNeeded() : undefined;
       placeholderPromise && (await placeholderPromise);
       if(middleware && !middleware()) {
           return;
@@ -470,9 +484,9 @@ export const BubblesHistoryLoaderMixin = {
       // console.time('appImManager call getHistory');
       const isInitialOpen = this.getRenderedHistory(undefined, true).length === 0;
       const pageCount = Math.min(40, windowSize.height / 40 /*  * 1.25 */ | 0);
-      // Render a viewport-filling slice on initial chat open so short text messages fill the
-      // desktop viewport in one fetch instead of immediately triggering a second pop-in fetch.
-      const initialCount = Math.max(18, Math.min(28, Math.ceil(windowSize.height / 52) + 4));
+      // Render a viewport-filling first slice (>= 18) on cold chat open so short text messages
+      // fill the screen without a second pop-in fetch, capped to keep initial DOM build fast.
+      const initialCount = Math.max(18, Math.min(24, Math.ceil(windowSize.height / 54) + 3));
       const realLoadCount = isInitialOpen ?
           initialCount :
           (isBroadcast ? 20 : Math.max(30, pageCount));
@@ -548,7 +562,10 @@ export const BubblesHistoryLoaderMixin = {
           // }
       };
       const sup = (historyResult) => {
-          return getHeavyAnimationPromise().then(() => {
+          const waitForAnimation = isInitialOpen && result.cached ?
+              Promise.resolve() :
+              getHeavyAnimationPromise();
+          return waitForAnimation.then(() => {
               return processResult(historyResult);
           }).then(() => {
               if(!isAdditionRender && additionalFullMid) {
