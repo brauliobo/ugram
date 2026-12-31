@@ -55,5 +55,6 @@ export default Object.freeze({
   isTransactionReaction: (tx) => !!tx?.pFlags?.reaction,
   isDataJson: (entity) => entity?._ === 'dataJSON',
   transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
-  formatStarsAmount
+  formatStarsAmount,
+  createDataJson: (data) => ({_: 'dataJSON', data})
 });

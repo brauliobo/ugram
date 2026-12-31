@@ -45,5 +45,7 @@ export default Object.freeze({
   isParticipantSelf: (participant) => !!participant?.pFlags?.self,
   isWebrtcConnection: (conn) => conn?._ === 'phoneConnectionWebrtc',
   isConnectionStun: (conn) => !!conn?.pFlags?.stun,
-  isConnectionTurn: (conn) => !!conn?.pFlags?.turn
+  isConnectionTurn: (conn) => !!conn?.pFlags?.turn,
+  isInputGroupCall: (entity) => entity?._ === 'inputGroupCall',
+  inputGroupCallAccessHash: (call) => call?.access_hash
 });

@@ -1,3 +1,4 @@
+import {SearchFilterKind} from '@backend/model/input.js';
 import {
   MessageActionKind,
   MessageKind,
@@ -6,18 +7,25 @@ import {
   TypingActionKind,
   UrlAuthResultKind
 } from '@backend/model/kinds.js';
+import {FILTER_MAP} from './input/search.js';
+import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
 import getMediaFromMessage from '@appManagers/utils/messages/getMediaFromMessage';
+import getMessageSenderPeerIdOrName from '@appManagers/utils/messages/getMessageSenderPeerIdOrName';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import getUnreadReactions from '@appManagers/utils/messages/getUnreadReactions';
 import isEphemeralMessage from '@appManagers/utils/messages/isEphemeralMessage';
 import isLocalMessage from '@appManagers/utils/messages/isLocalMessage';
 import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
-import isMessageRestricted from '@appManagers/utils/messages/isMessageRestricted';
+import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+
+const REVERSE_FILTER_MAP = Object.freeze(
+  Object.fromEntries(Object.entries(FILTER_MAP).map(([kind, tl]) => [tl, kind]))
+);
 
 const MESSAGE_KIND_MAP = Object.freeze({
   message: MessageKind.REGULAR,
@@ -242,5 +250,10 @@ export default Object.freeze({
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
   isMentionUnread: (msg) => !!(msg && isMentionUnread(msg)),
   mediaDuration: (msg) => (msg ? getMediaDurationFromMessage(msg) : undefined),
-  isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId))
+  isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId)),
+  isSensitive: (msg) => !!(msg && isMessageSensitive(msg)),
+  isEmptySearchFilter: (filter) => !filter || filter._ === 'inputMessagesFilterEmpty',
+  canSaveMedia: (msg, noForwards) => !!canSaveMessageMedia(msg, noForwards),
+  senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
+  searchFilterKind: (filter) => (filter && REVERSE_FILTER_MAP[filter._]) || SearchFilterKind.EMPTY
 });

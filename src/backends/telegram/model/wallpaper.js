@@ -25,5 +25,14 @@ export default Object.freeze({
   isPattern: (wallPaper) => !!wallPaper?.pFlags?.pattern,
   isBlur: (wallPaperOrSettings) => !!(wallPaperOrSettings?.settings?.pFlags?.blur || wallPaperOrSettings?.pFlags?.blur),
   isDark: (wallPaper) => !!wallPaper?.pFlags?.dark,
-  isDefaultTheme: (theme) => !!theme?.pFlags?.default
+  isDefaultTheme: (theme) => !!theme?.pFlags?.default,
+  createSyntheticTheme: ({id, settings}) => ({
+    _: 'theme',
+    id,
+    access_hash: '',
+    slug: '',
+    title: '',
+    pFlags: {},
+    settings
+  })
 });

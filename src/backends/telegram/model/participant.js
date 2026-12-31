@@ -1,4 +1,5 @@
 import {AdminLogActionKind, ParticipantRole} from '@backend/model/kinds.js';
+import canEditAdmin from '@appManagers/utils/chats/canEditAdmin';
 import getParticipantPeerId from '@appManagers/utils/chats/getParticipantPeerId';
 import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant';
@@ -64,5 +65,6 @@ export default Object.freeze({
     const action = actionOrEvent?.action || actionOrEvent;
     return (action && ADMIN_LOG_ACTION_MAP[action._]) || AdminLogActionKind.UNKNOWN;
   },
-  isAdminLogEvent: (event) => event?._ === 'channelAdminLogEvent'
+  isAdminLogEvent: (event) => event?._ === 'channelAdminLogEvent',
+  canEditAdmin: (chat, participant, myId) => !!(chat && canEditAdmin(chat, participant, myId))
 });

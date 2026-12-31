@@ -8,9 +8,15 @@ import {
   PeerStatusKind,
   StatsKind
 } from '@backend/model/kinds.js';
+import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
+import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
 import hasRights from '@appManagers/utils/chats/hasRights';
+import canClearHistoryUtil from '@appManagers/utils/chats/canClearHistory';
+import canReportBotUtil from '@appManagers/utils/bots/canReportBot';
+import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
 import isCommunityUtil from '@appManagers/utils/communities/isCommunity';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
+import {getPeerAvatarColorByPeer, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
@@ -665,5 +671,14 @@ export default Object.freeze({
   isChannelLocation,
   statsKind,
   isStatsValueAverage,
-  isSendAsPremiumRequired
+  isSendAsPremiumRequired,
+  isNoForwardsPeerEnabled: (fullPeer) => !!fullPeer?.pFlags?.noforwards_peer_enabled,
+  canClearHistory: (peer) => !!(peer && canClearHistoryUtil(peer)),
+  canReportBot: (peerId, peer) => !!(peer && canReportBotUtil(peerId, peer)),
+  addBotToChatAction: (peer, fullPeer) => (peer ? getAddBotToChatAction(peer, fullPeer) : undefined),
+  groupStickerSet: (chatFull, isEmoji) => getGroupStickerSet(chatFull, isEmoji),
+  participantsCount: (chatFull) => (chatFull ? getParticipantsCount(chatFull) : 1),
+  avatarColor: (peer) => getPeerAvatarColorByPeer(peer),
+  colors: (peer) => getPeerColorsByPeer(peer),
+  isColorCollectible: (color) => color?._ === 'peerColorCollectible'
 });

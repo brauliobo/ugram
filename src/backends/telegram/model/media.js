@@ -7,6 +7,13 @@ import {
   WebPageAttributeKind,
   WebPageKind
 } from '@backend/model/kinds.js';
+import getDocumentURL from '@appManagers/utils/docs/getDocumentURL';
+import getDownloadMediaDetails from '@appManagers/utils/download/getDownloadMediaDetails';
+import choosePhotoSize from '@appManagers/utils/photos/choosePhotoSize';
+import chooseProfileVideoSize from '@appManagers/utils/photos/chooseProfileVideoSize';
+import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
+import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
+import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
 
 const MEDIA_KIND_MAP = Object.freeze({
   messageMediaPhoto: MediaKind.PHOTO,
@@ -260,5 +267,29 @@ export default Object.freeze({
   fileName,
   duration,
   dimensions,
-  isStickerSetIdRef: (ref) => ref?._ === 'inputStickerSetID'
+  isStickerSetIdRef: (ref) => ref?._ === 'inputStickerSetID',
+  choosePhotoSize: (photo, boxWidth, boxHeight, useBytes, pushDocumentSize) =>
+    choosePhotoSize(photo, boxWidth, boxHeight, useBytes, pushDocumentSize),
+  chooseProfileVideoSize: (photo, want) => (photo ? chooseProfileVideoSize(photo, want) : undefined),
+  stickerEffectThumb: (doc) => (doc ? getStickerEffectThumb(doc) : undefined),
+  documentUrl: (doc, options) => getDocumentURL(doc, options),
+  downloadDetails: (options) => getDownloadMediaDetails(options),
+  isWebDocument: (entity) => isWebDocument(entity),
+  isWebFileLocation: (entity) => !!isWebFileLocation(entity),
+  customEmojiStickerSet: (doc) => findDocumentAttribute(doc, 'documentAttributeCustomEmoji')?.stickerset,
+  isCustomEmojiTextColor: (doc) => !!findDocumentAttribute(doc, 'documentAttributeCustomEmoji')?.pFlags?.text_color,
+  musicAttribute: (docOrMedia) => {
+    const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+    const attrs = doc?.attributes;
+    if(!attrs) return undefined;
+    for(let i = 0; i < attrs.length; ++i) {
+      const attr = attrs[i];
+      if(attr?._ === 'documentAttributeAudio' && !attr.pFlags?.voice && !attr.voice) {
+        return attr;
+      }
+    }
+    return undefined;
+  },
+  createPhotoSize: ({w, h, size, type}) => ({_: 'photoSize', w, h, size, type}),
+  createPlaceholderDocument: (id) => ({_: 'document', id, attributes: []})
 });

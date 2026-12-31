@@ -245,5 +245,25 @@ describe('telegram model: input builders', () => {
       reaction: {_: 'reactionPaid'},
       count: 0
     });
+    expect(model.input.document({id: '1', access_hash: 'h', file_reference: [1]})).toEqual({
+      _: 'inputDocument',
+      id: '1',
+      access_hash: 'h',
+      file_reference: [1]
+    });
+    expect(model.input.chatBannedRights()).toEqual({
+      _: 'chatBannedRights',
+      pFlags: {},
+      until_date: 0
+    });
+    expect(model.input.emojiStatus({documentId: '5', until: 100})).toEqual({
+      _: 'emojiStatus',
+      document_id: '5',
+      until: 100
+    });
+    expect(model.input.emojiStatus({documentId: '5'})).toEqual({
+      _: 'emojiStatus',
+      document_id: '5'
+    });
   });
 });

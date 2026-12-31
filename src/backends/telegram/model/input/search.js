@@ -1,6 +1,6 @@
 import {SearchFilterKind} from '@backend/model/input.js';
 
-const FILTER_MAP = Object.freeze({
+export const FILTER_MAP = Object.freeze({
   [SearchFilterKind.EMPTY]: 'inputMessagesFilterEmpty',
   [SearchFilterKind.PHOTOS]: 'inputMessagesFilterPhotos',
   [SearchFilterKind.VIDEO]: 'inputMessagesFilterVideo',
