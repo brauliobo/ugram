@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, ref} from 'vue';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import {formatDaysDuration, formatFullSentTime} from '@helpers/date';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
+import backend from '@backend';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -13,8 +13,8 @@ const loading = computed(() => props.popupProps.loading);
 const checkedGiftCode = computed(() => props.popupProps.checkedGiftCode);
 const isUsed = computed(() => !!checkedGiftCode.value?.used_date);
 const inChat = computed(() => !!props.popupProps.isInChat);
-const fromId = computed(() => checkedGiftCode.value?.from_id ? String(getPeerId(checkedGiftCode.value.from_id)) : '');
-const toId = computed(() => checkedGiftCode.value?.to_id ? String(getPeerId(checkedGiftCode.value.to_id)) : '');
+const fromId = computed(() => checkedGiftCode.value?.from_id ? String(backend.model.peer.peerId(checkedGiftCode.value.from_id)) : '');
+const toId = computed(() => checkedGiftCode.value?.to_id ? String(backend.model.peer.peerId(checkedGiftCode.value.to_id)) : '');
 const url = computed(() => inChat.value && !isUsed.value ? '' : `https://t.me/giftcode/${props.popupProps.slug}`);
 const title = computed(() => {
   languageVersion.value;

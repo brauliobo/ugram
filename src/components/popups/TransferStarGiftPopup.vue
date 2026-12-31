@@ -7,7 +7,8 @@ import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import backend from '@backend';
+import {CurrencyAmountKind} from '@backend/model';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {computeAfterCommission} from '@components/popups/floatingStarsBalance';
 import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPreview.vue';
@@ -42,7 +43,7 @@ function t(key, args) {
 
 const tableRows = computed(() => {
   const raw = rawGift.value;
-  if(raw._ !== 'starGiftUnique') return [];
+  if(!backend.model.gift.isUnique(raw)) return [];
   const attrs = gift.value.collectibleAttributes || {};
   const rows = [
     {key: 'StarGiftModel', name: attrs.model?.name || '', rarity: attrs.model?.rarity},
@@ -59,10 +60,10 @@ const tableRows = computed(() => {
 });
 
 const popupText = computed(() => {
-  const collectibleName = getCollectibleName(rawGift.value);
+  const collectibleName = backend.model.gift.collectibleName(rawGift.value);
   if(fromOffer.value) {
     const price = fromOffer.value.price;
-    const isTon = price._ === 'starsTonAmount';
+    const isTon = backend.model.payment.amountKind(price) === CurrencyAmountKind.TON;
     const amount = isTon ?
       t('SuggestedPosts.TONAmount', [formatNanoton(price.amount, 2)]) :
       t('Stars', [numberThousandSplitterForStars(price.amount)]);
@@ -89,7 +90,7 @@ const popupText = computed(() => {
 
 const submitButtonText = computed(() => {
   if(fromOffer.value) {
-    const isTon = fromOffer.value.price._ === 'starsTonAmount';
+    const isTon = backend.model.payment.amountKind(fromOffer.value.price) === CurrencyAmountKind.TON;
     return t('StarGiftOffer.AcceptOfferButton', [
       formatCurrencyPlain(fromOffer.value.price.amount, isTon ? TON_CURRENCY : STARS_CURRENCY)
     ]);

@@ -6,7 +6,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
+import backend from '@backend';
 
 const BENEFITS = [
   {glyph: '✦', title: 'StarGiftWearBenefit1Title', text: 'StarGiftWearBenefit1Text'},
@@ -18,7 +18,7 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const gift = computed(() => props.popupProps.gift?.raw || {});
-const title = computed(() => getCollectibleName(gift.value));
+const title = computed(() => backend.model.gift.collectibleName(gift.value));
 const peerName = computed(() => props.popupProps.peerName || '');
 
 function t(key, args) {

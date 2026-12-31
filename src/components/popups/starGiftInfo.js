@@ -6,7 +6,6 @@ import PopupStarGiftWear from './starGiftWear';
 import {createStarGiftUpgradePopup} from './starGiftUpgrade';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftInfoPopup from './StarGiftInfoPopup.vue';
 import {createStarGiftAuctionPopup} from './starGiftAuction';
@@ -26,12 +25,12 @@ export default class PopupStarGiftInfo {
     const gift = options.gift || {};
     const raw = gift.raw || {};
     this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== rootScope.myId;
-    this.canAuction = raw._ === 'starGift' && (!!raw.auction_slug || !!raw.pFlags?.auction);
-    this.canCraft = raw._ === 'starGiftUnique' && raw.craft_chance_permille !== undefined && !raw.pFlags?.crafted;
-    this.canUpgrade = raw._ === 'starGift' && !!gift.saved?.pFlags?.can_upgrade && (gift.ownerId === rootScope.myId || gift.saved?.prepaid_upgrade_hash !== undefined);
+    this.canAuction = backend.model.gift.isRegular(raw) && (!!raw.auction_slug || backend.model.gift.isAuction(raw));
+    this.canCraft = backend.model.gift.isUnique(raw) && raw.craft_chance_permille !== undefined && !backend.model.gift.isCrafted(raw);
+    this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === rootScope.myId || gift.saved?.prepaid_upgrade_hash !== undefined);
     this.layoutProps = {
       ...options,
-      title: raw._ === 'starGiftUnique' ? getCollectibleName(raw) : raw.title,
+      title: backend.model.gift.isUnique(raw) ? backend.model.gift.collectibleName(raw) : raw.title,
       canUpgrade: this.canUpgrade,
       canAuction: this.canAuction,
       canCraft: this.canCraft,
@@ -59,7 +58,7 @@ export default class PopupStarGiftInfo {
   async show() {
     const gift = this.options.gift;
     let value;
-    if(gift.raw?._ === 'starGiftUnique') {
+    if(backend.model.gift.isUnique(gift.raw)) {
       value = await backend.payments.getGiftValue(gift.raw.slug).catch(() => undefined);
     }
     this.layoutProps = {
@@ -109,7 +108,7 @@ export default class PopupStarGiftInfo {
 
   async share() {
     const raw = this.options.gift.raw;
-    if(raw._ !== 'starGiftUnique') return;
+    if(!backend.model.gift.isUnique(raw)) return;
     const chosen = await showSharingPicker2Popup().catch(() => undefined);
     if(!chosen) return;
     await backend.messages.sendText({
@@ -125,7 +124,7 @@ export default class PopupStarGiftInfo {
   async toggleHidden() {
     const gift = this.options.gift;
     if(!gift.input || !gift.saved) return;
-    await backend.payments.toggleGiftHidden(gift.input, !gift.saved.pFlags.unsaved);
+    await backend.payments.toggleGiftHidden(gift.input, !backend.model.gift.isSavedUnsaved(gift.saved));
     this.popup.hide();
   }
 

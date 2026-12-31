@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftUpgradePopup from './StarGiftUpgradePopup.vue';
 import backend from '@backend';
+import {InvoiceKind} from '@backend/model';
 
 export default class PopupStarGiftUpgrade {
   constructor(options = {}) {
@@ -67,15 +68,15 @@ export default class PopupStarGiftUpgrade {
       this.popup.hide();
       return;
     }
-    const inputInvoice = this.options.descriptionForPeerId ? {
-      _: 'inputInvoiceStarGiftPrepaidUpgrade',
+    const inputInvoice = this.options.descriptionForPeerId ? backend.model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_PREPAID_UPGRADE,
       hash: gift.saved?.prepaid_upgrade_hash,
       peer: await backend.peers.resolvePeerRef(this.options.descriptionForPeerId)
-    } : {
-      _: 'inputInvoiceStarGiftUpgrade',
-      stargift: gift.input,
-      pFlags: {keep_original_details: keepInfo || undefined}
-    };
+    }) : backend.model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_UPGRADE,
+      savedGiftInput: gift.input,
+      keepOriginalDetails: keepInfo
+    });
     const payment = await PopupPayment.create({inputInvoice, noShowIfStars: true});
     payment.addEventListener('finish', (result) => {
       if(result === 'paid' || result === 'pending') this.popup.hide();

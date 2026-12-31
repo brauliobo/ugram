@@ -1,13 +1,13 @@
 import {VueRegionMode} from '@/vue';
-import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolicy';
 import PopupPayment from '@components/popups/payment';
 import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import SendGiftPopup from './SendGiftPopup.vue';
 import backend from '@backend';
+import {InvoiceKind, StorePaymentKind} from '@backend/model';
 
 function asTextWithEntities(text) {
-  return text ? {_: 'textWithEntities', text, entities: []} : undefined;
+  return text ? backend.model.input.textWithEntities(text, []) : undefined;
 }
 
 function isBirthdayNearby(birthday) {
@@ -23,9 +23,9 @@ function isBirthdayNearby(birthday) {
 function prioritizeBirthdayGifts(gifts) {
   return gifts.slice().sort((a, b) => {
     const isBirthdayGift = (gift) => (
-      gift.raw?._ === 'starGift' &&
+      backend.model.gift.isRegular(gift.raw) &&
       !gift.isResale &&
-      !!gift.raw.pFlags?.birthday
+      backend.model.gift.isBirthday(gift.raw)
     );
     return Number(isBirthdayGift(b)) - Number(isBirthdayGift(a));
   });
@@ -67,7 +67,7 @@ export default class PopupSendGift {
       ]);
       const disallowedGifts = userFull?.disallowed_gifts;
       const filteredGifts = disallowedGifts ?
-        rawGiftOptions.filter((gift) => getStarGiftSendPolicy(gift, disallowedGifts).allowed) :
+        rawGiftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowedGifts).allowed) :
         rawGiftOptions;
       const birthday = this.options.birthday || userFull?.birthday;
       const giftOptions = isBirthdayNearby(birthday) ?
@@ -94,37 +94,35 @@ export default class PopupSendGift {
     let inputInvoice;
     if(gift.type === 'stargift') {
       const peer = await backend.peers.resolvePeerRef(peerId);
-      inputInvoice = {
-        _: 'inputInvoiceStarGift',
-        pFlags: {
-          hide_name: anonymous || undefined,
-          include_upgrade: withUpgrade || undefined
-        },
+      inputInvoice = backend.model.input.invoice({
+        kind: InvoiceKind.STAR_GIFT,
+        hideName: anonymous,
+        includeUpgrade: withUpgrade,
         message: text,
         peer,
-        gift_id: gift.raw.id
-      };
+        giftId: gift.raw.id
+      });
     } else {
       const inputUser = await backend.users.resolveUserRef(peerId.toUserId());
       if(payWithStars) {
-        inputInvoice = {
-          _: 'inputInvoicePremiumGiftStars',
-          user_id: inputUser,
+        inputInvoice = backend.model.input.invoice({
+          kind: InvoiceKind.PREMIUM_GIFT_STARS,
+          user: inputUser,
           months: gift.months,
           message: text
-        };
+        });
       } else {
-        inputInvoice = {
-          _: 'inputInvoicePremiumGiftCode',
-          purpose: {
-            _: 'inputStorePaymentPremiumGiftCode',
+        inputInvoice = backend.model.input.invoice({
+          kind: InvoiceKind.PREMIUM_GIFT_CODE,
+          purpose: backend.model.input.storePayment({
+            kind: StorePaymentKind.PREMIUM_GIFT_CODE,
             users: [inputUser],
             currency: gift.currency,
             amount: gift.price,
             message: text
-          },
+          }),
           option: gift.raw
-        };
+        });
       }
     }
     const payment = await PopupPayment.create({

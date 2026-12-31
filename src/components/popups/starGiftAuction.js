@@ -4,6 +4,7 @@ import rootScope from '@lib/rootScope';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftAuctionPopup from './StarGiftAuctionPopup.vue';
 import backend from '@backend';
+import {InvoiceKind} from '@backend/model';
 
 export default class PopupStarGiftAuction {
   constructor(options = {}) {
@@ -52,15 +53,13 @@ export default class PopupStarGiftAuction {
     const gift = result?.gift?.raw || result?.gift;
     if(!gift?.id || !amount || Number(amount) <= 0)
       return;
-    const invoice = {
-      _: 'inputInvoiceStarGiftAuctionBid',
-      pFlags: {
-        hide_name: hideName || undefined,
-        update_bid: result.user_state?.bid_amount !== undefined || undefined
-      },
-      gift_id: gift.id,
-      bid_amount: String(amount)
-    };
+    const invoice = backend.model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_AUCTION_BID,
+      hideName,
+      updateBid: result.user_state?.bid_amount !== undefined,
+      giftId: gift.id,
+      bidAmount: String(amount)
+    });
     const payment = await PopupPayment.create({inputInvoice: invoice, noShowIfStars: true, purpose: 'stargiftAuction'});
     payment.addEventListener('finish', (status) => {
       if(status === 'paid' || status === 'pending')

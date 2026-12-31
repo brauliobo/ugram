@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import {createAdapterLifecycle, createI18nAdapter, toPlainText} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Grid from '@/vue/common/layout/Grid.vue';
@@ -121,7 +122,7 @@ function choosePremium(option) {
 }
 
 function chooseStarGift(item) {
-  if(item.raw?._ === 'starGift' && item.raw.availability_remains === 0 && !item.isResale) {
+  if(backend.model.gift.isRegular(item.raw) && item.raw.availability_remains === 0 && !item.isResale) {
     return;
   }
   chosen.value = {type: 'stargift', ...item};

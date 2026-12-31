@@ -32,8 +32,8 @@ describe('native star gift choose/wear popup boundaries', () => {
     const controller = read('starGiftUpgrade.js');
     const component = read('StarGiftUpgradePopup.vue');
     expect(controller).toContain('getUpgradePreview');
-    expect(controller).toContain('inputInvoiceStarGiftUpgrade');
-    expect(controller).toContain('inputInvoiceStarGiftPrepaidUpgrade');
+    expect(controller).toContain('InvoiceKind.STAR_GIFT_UPGRADE');
+    expect(controller).toContain('InvoiceKind.STAR_GIFT_PREPAID_UPGRADE');
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
     expect(component).toContain('<script setup>');
     expect(component).toContain('<template lang="pug">');

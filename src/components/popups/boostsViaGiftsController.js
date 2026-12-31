@@ -15,6 +15,7 @@ import PopupPayment from '@components/popups/payment';
 import '@components/popups/boost.scss';
 import '@components/popups/boostsViaGifts.scss';
 import backend from '@backend';
+import {InvoiceKind, StorePaymentKind} from '@backend/model';
 
 export function createBoostsBadge(boosts) {
   const badge = document.createElement('span');
@@ -49,7 +50,7 @@ export class BoostsViaGiftsController {
       loading: true,
       peerIds: [peerId],
       specificPeerIds: [],
-      stars: prepaidGiveaway?._ === 'prepaidStarsGiveaway',
+      stars: backend.model.gift.isPrepaidStarsGiveaway(prepaidGiveaway),
       specific: false,
       onlyNewSubscribers: false,
       additionalPrizes: false,
@@ -121,7 +122,7 @@ export class BoostsViaGiftsController {
       starsOptions: this.starsOptions,
       rangeIndex: Math.max(0, rangeValues.indexOf(stars ? starsWinner?.users : subscriptionsCount)),
       title: this.t('BoostsViaGifts.Title'),
-      subtitle: this.t(this.prepaidGiveaway?._ === 'prepaidGiveaway' ? 'BoostingGetMoreBoosts' : 'BoostingGetMoreBoosts2'),
+      subtitle: this.t(backend.model.gift.isPrepaidGiveaway(this.prepaidGiveaway) ? 'BoostingGetMoreBoosts' : 'BoostingGetMoreBoosts2'),
       expirationLabel: formatFullSentTime(this.snapshot.expiration).textContent,
       endCaption: this.t(stars ? 'BoostsViaGifts.Stars.EndSubtitle' : 'BoostsViaGifts.EndSubtitle', [count]),
       durationCaption: durationOption ? formatMonthsDuration(durationOption.months, true) : ''
@@ -211,7 +212,7 @@ export class BoostsViaGiftsController {
       return;
     }
     const popup = showPickUserPopup({
-      filterPeerTypeBy: (peer) => peer?._ === 'channel' && !!peer.pFlags?.broadcast && eligiblePeerIds.has(String(peer.id.toPeerId(true))),
+      filterPeerTypeBy: (peer) => backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer) && eligiblePeerIds.has(String(peer.id.toPeerId(true))),
       onSelect: (arr) => this.update({peerIds: [this.peerId, ...arr.map(({peerId}) => peerId).filter((id) => id !== this.peerId)]}),
       multiSelect: true,
       placeholder: 'SearchPlaceholder',
@@ -228,22 +229,43 @@ export class BoostsViaGiftsController {
   async createGiveawayStoreInput() {
     const peers = await Promise.all(this.snapshot.peerIds.map((peerId) => backend.peers.resolvePeerRef(peerId)));
     const common = {
-      pFlags: {only_new_subscribers: this.snapshot.onlyNewSubscribers || undefined, winners_are_visible: this.snapshot.showPrizes || undefined},
-      boost_peer: peers[0],
-      random_id: randomLong(),
-      until_date: this.snapshot.expiration,
-      additional_peers: peers.length > 1 ? peers.slice(1) : undefined,
-      countries_iso2: this.snapshot.countries?.length ? this.snapshot.countries : undefined,
-      prize_description: this.snapshot.additionalPrizes && this.snapshot.additionalPrize || undefined
+      onlyNewSubscribers: this.snapshot.onlyNewSubscribers,
+      winnersAreVisible: this.snapshot.showPrizes,
+      boostPeer: peers[0],
+      randomId: randomLong(),
+      untilDate: this.snapshot.expiration,
+      additionalPeers: peers.length > 1 ? peers.slice(1) : undefined,
+      countriesIso2: this.snapshot.countries?.length ? this.snapshot.countries : undefined,
+      prizeDescription: this.snapshot.additionalPrizes && this.snapshot.additionalPrize || undefined
     };
-    if(this.snapshot.stars) return {...this.snapshot.starsOption, ...common, _: 'inputStorePaymentStarsGiveaway', users: this.snapshot.starsWinner.users};
-    return {...this.snapshot.durationOption, ...common, _: 'inputStorePaymentPremiumGiveaway'};
+    if(this.snapshot.stars) {
+      return backend.model.input.storePayment({
+        kind: StorePaymentKind.STARS_GIVEAWAY,
+        ...common,
+        stars: this.snapshot.starsOption?.stars,
+        currency: this.snapshot.starsOption?.currency,
+        amount: this.snapshot.starsOption?.amount,
+        users: this.snapshot.starsWinner.users
+      });
+    }
+    return backend.model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIVEAWAY,
+      ...common,
+      currency: this.snapshot.durationOption?.currency,
+      amount: this.snapshot.durationOption?.amount
+    });
   }
 
   async createSpecificStoreInput() {
     const {amount, currency} = this.snapshot.durationOption;
     const users = await Promise.all(this.snapshot.specificPeerIds.map((peerId) => backend.users.resolveUserRef(peerId.toUserId())));
-    return {_: 'inputStorePaymentPremiumGiftCode', amount, currency, boost_peer: await backend.peers.resolvePeerRef(this.peerId), users};
+    return backend.model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIFT_CODE,
+      amount,
+      currency,
+      boostPeer: await backend.peers.resolvePeerRef(this.peerId),
+      users
+    });
   }
 
   async submit() {
@@ -261,7 +283,9 @@ export class BoostsViaGiftsController {
         await confirmationPopup({titleLangKey: 'BoostingStartGiveawayConfirmTitle', descriptionLangKey: 'BoostingStartGiveawayConfirmText', button: {langKey: 'Start'}});
         await backend.payments.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
       } else {
-        const inputInvoice = purpose._ === 'inputStorePaymentStarsGiveaway' ? {_: 'inputInvoiceStars', purpose} : {_: 'inputInvoicePremiumGiftCode', purpose, option: this.snapshot.durationOption};
+        const inputInvoice = !this.snapshot.specific && this.snapshot.stars ?
+          backend.model.input.invoice({kind: InvoiceKind.STARS, purpose}) :
+          backend.model.input.invoice({kind: InvoiceKind.PREMIUM_GIFT_CODE, purpose, option: this.snapshot.durationOption});
         const popup = await PopupPayment.create({inputInvoice});
         await new Promise((resolve, reject) => popup.addEventListener('finish', (result) => result === 'cancelled' || result === 'failed' ? reject(new Error('payment cancelled')) : resolve()));
       }

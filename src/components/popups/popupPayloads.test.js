@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import model from '@/backends/telegram/model/index.js';
 import {
+  CollectibleKind,
   CurrencyAmountKind,
   InvoiceKind,
   PaymentCredentialsKind,
@@ -138,6 +139,225 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       _: 'starsAmount',
       amount: 500,
       nanos: 0
+    });
+  });
+
+  it('builds inputInvoiceStarGiftResale deep-equal with ton true and false', () => {
+    const toPeer = {_: 'inputPeerUser', user_id: 7, access_hash: 'h'};
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_RESALE,
+      ton: true,
+      slug: 'PlushPepe-1',
+      toPeer
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftResale',
+      pFlags: {ton: true},
+      slug: 'PlushPepe-1',
+      to_id: toPeer
+    });
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_RESALE,
+      ton: false,
+      slug: 'PlushPepe-1',
+      toPeer
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftResale',
+      pFlags: {ton: undefined},
+      slug: 'PlushPepe-1',
+      to_id: toPeer
+    });
+  });
+
+  it('builds inputInvoiceStarGift, inputInvoicePremiumGiftStars, and inputInvoicePremiumGiftCode deep-equal', () => {
+    const peer = {_: 'inputPeerUser', user_id: 9, access_hash: 'h'};
+    const inputUser = {_: 'inputUser', user_id: 9, access_hash: 'h'};
+    const text = model.input.textWithEntities('Happy birthday!', []);
+    expect(text).toStrictEqual({_: 'textWithEntities', text: 'Happy birthday!', entities: []});
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT,
+      hideName: false,
+      includeUpgrade: true,
+      message: undefined,
+      peer,
+      giftId: '101'
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGift',
+      pFlags: {hide_name: undefined, include_upgrade: true},
+      peer,
+      gift_id: '101',
+      message: undefined
+    });
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.PREMIUM_GIFT_STARS,
+      user: inputUser,
+      months: 3,
+      message: text
+    })).toStrictEqual({
+      _: 'inputInvoicePremiumGiftStars',
+      user_id: inputUser,
+      months: 3,
+      message: text
+    });
+
+    const option = {_: 'premiumGiftCodeOption', months: 3, currency: 'USD', amount: 1199};
+    const sendGiftPurpose = model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIFT_CODE,
+      users: [inputUser],
+      currency: 'USD',
+      amount: 1199,
+      message: undefined
+    });
+    expect(sendGiftPurpose).toStrictEqual({
+      _: 'inputStorePaymentPremiumGiftCode',
+      users: [inputUser],
+      currency: 'USD',
+      amount: 1199,
+      message: undefined
+    });
+    expect(model.input.invoice({
+      kind: InvoiceKind.PREMIUM_GIFT_CODE,
+      purpose: sendGiftPurpose,
+      option
+    })).toStrictEqual({
+      _: 'inputInvoicePremiumGiftCode',
+      purpose: sendGiftPurpose,
+      option
+    });
+
+    const giftPremiumPurpose = model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIFT_CODE,
+      amount: 1199,
+      currency: 'USD',
+      users: [inputUser]
+    });
+    expect(giftPremiumPurpose).toStrictEqual({
+      _: 'inputStorePaymentPremiumGiftCode',
+      users: [inputUser],
+      currency: 'USD',
+      amount: 1199
+    });
+  });
+
+  it('builds transfer, auction bid, upgrade, collectible, and emojiStatusCollectible payloads deep-equal', () => {
+    const savedGiftInput = {_: 'inputSavedStarGiftUser', msg_id: 55};
+    const toPeer = {_: 'inputPeerUser', user_id: 12, access_hash: 'h'};
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_TRANSFER,
+      savedGiftInput,
+      toPeer
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftTransfer',
+      stargift: savedGiftInput,
+      to_id: toPeer
+    });
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_AUCTION_BID,
+      hideName: false,
+      updateBid: true,
+      giftId: '777',
+      bidAmount: '250'
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftAuctionBid',
+      pFlags: {hide_name: undefined, update_bid: true},
+      gift_id: '777',
+      bid_amount: '250'
+    });
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_PREPAID_UPGRADE,
+      hash: 'prepaid_hash',
+      peer: toPeer
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftPrepaidUpgrade',
+      peer: toPeer,
+      hash: 'prepaid_hash'
+    });
+
+    expect(model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_UPGRADE,
+      savedGiftInput,
+      keepOriginalDetails: false
+    })).toStrictEqual({
+      _: 'inputInvoiceStarGiftUpgrade',
+      pFlags: {keep_original_details: undefined},
+      stargift: savedGiftInput
+    });
+
+    expect(model.input.emojiStatusCollectible({id: '9001'})).toStrictEqual({
+      _: 'inputEmojiStatusCollectible',
+      collectible_id: '9001'
+    });
+
+    expect(model.input.collectible({kind: CollectibleKind.USERNAME, username: 'alice'})).toStrictEqual({
+      _: 'inputCollectibleUsername',
+      username: 'alice'
+    });
+    expect(model.input.collectible({kind: CollectibleKind.PHONE, phone: '8881234'})).toStrictEqual({
+      _: 'inputCollectiblePhone',
+      phone: '+8881234'
+    });
+  });
+
+  it('builds giveaway store payments and invoices deep-equal', () => {
+    const boostPeer = {_: 'inputPeerChannel', channel_id: 100, access_hash: 'h'};
+    const extraPeer = {_: 'inputPeerChannel', channel_id: 200, access_hash: 'h2'};
+
+    expect(model.input.storePayment({
+      kind: StorePaymentKind.STARS_GIVEAWAY,
+      onlyNewSubscribers: false,
+      winnersAreVisible: true,
+      boostPeer,
+      randomId: '12345',
+      untilDate: 1700000000,
+      additionalPeers: [extraPeer],
+      countriesIso2: ['US'],
+      prizeDescription: 'Bonus',
+      stars: 1000,
+      currency: 'USD',
+      amount: 1999,
+      users: 10
+    })).toStrictEqual({
+      _: 'inputStorePaymentStarsGiveaway',
+      pFlags: {only_new_subscribers: undefined, winners_are_visible: true},
+      stars: 1000,
+      boost_peer: boostPeer,
+      additional_peers: [extraPeer],
+      countries_iso2: ['US'],
+      prize_description: 'Bonus',
+      random_id: '12345',
+      until_date: 1700000000,
+      currency: 'USD',
+      amount: 1999,
+      users: 10
+    });
+
+    expect(model.input.storePayment({
+      kind: StorePaymentKind.PREMIUM_GIVEAWAY,
+      onlyNewSubscribers: true,
+      winnersAreVisible: false,
+      boostPeer,
+      randomId: '99999',
+      untilDate: 1700000000,
+      additionalPeers: undefined,
+      countriesIso2: undefined,
+      prizeDescription: undefined,
+      currency: 'USD',
+      amount: 2999
+    })).toStrictEqual({
+      _: 'inputStorePaymentPremiumGiveaway',
+      pFlags: {only_new_subscribers: true, winners_are_visible: undefined},
+      boost_peer: boostPeer,
+      additional_peers: undefined,
+      countries_iso2: undefined,
+      prize_description: undefined,
+      random_id: '99999',
+      until_date: 1700000000,
+      currency: 'USD',
+      amount: 2999
     });
   });
 });

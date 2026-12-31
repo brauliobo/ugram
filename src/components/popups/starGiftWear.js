@@ -42,10 +42,7 @@ export default class PopupStarGiftWear {
 
   async submit() {
     const peerId = this.options.peerId || rootScope.myId;
-    const emojiStatus = {
-      _: 'inputEmojiStatusCollectible',
-      collectible_id: this.options.gift.raw.id
-    };
+    const emojiStatus = backend.model.input.emojiStatusCollectible(this.options.gift.raw);
     try {
       if(peerId === rootScope.myId) {
         await backend.users.updateEmojiStatus(emojiStatus);

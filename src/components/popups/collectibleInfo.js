@@ -10,6 +10,7 @@ import {getMiddleware} from '@helpers/middleware';
 import rootScope from '@lib/rootScope';
 import styles from '@components/popups/collectibleInfo.module.scss';
 import backend from '@backend';
+import {CollectibleKind} from '@backend/model';
 
 function wrapAmount(amount, currency) {
   try {
@@ -37,13 +38,9 @@ export default async function showCollectibleInfoPopup(options) {
   resolving = key;
   let info;
   try {
-    const collectible = username ? {
-      _: 'inputCollectibleUsername',
-      username
-    } : {
-      _: 'inputCollectiblePhone',
-      phone: '+' + String(phone).replace(/^\+/, '')
-    };
+    const collectible = username ?
+      backend.model.input.collectible({kind: CollectibleKind.USERNAME, username}) :
+      backend.model.input.collectible({kind: CollectibleKind.PHONE, phone});
     info = await backend.users.getCollectibleInfo(collectible);
   } catch(err) {
     options.onFail?.();

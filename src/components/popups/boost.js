@@ -5,7 +5,6 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
 import formatDuration from '@helpers/formatDuration';
 import appImManager from '@lib/appImManager';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { i18n } from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
@@ -75,7 +74,7 @@ export default class PopupBoost extends PopupPeer {
                 hasStories = boostsStatus.level > 0 || boostsStatus.next_level_boosts === boostsStatus.boosts;
                 needBoostsForNextLevel = boostsStatus.next_level_boosts - boostsStatus.boosts;
                 isMaxLevel = boostsStatus.next_level_boosts === undefined;
-                hasMyBoost = !!boostsStatus.pFlags.my_boost;
+                hasMyBoost = backend.model.peer.isBoostMine(boostsStatus);
             };
             // the reason only holds until the level is actually raised — after that the live
             // "you boosted it" / "reached level N" copy is the correct one again
@@ -131,7 +130,7 @@ export default class PopupBoost extends PopupPeer {
             });
             this.description.before(limitLine.container, title, entity.element);
             const getGivenBoosts = () => {
-                return myBoosts.my_boosts.filter((myBoost) => getPeerId(myBoost.peer) === this.peerId);
+                return myBoosts.my_boosts.filter((myBoost) => backend.model.peer.peerId(myBoost.peer) === this.peerId);
             };
             const setInfo = () => {
                 const progress = isMaxLevel ?

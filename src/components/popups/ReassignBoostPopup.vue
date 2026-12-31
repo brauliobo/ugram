@@ -6,7 +6,6 @@ import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import {hideToast, toastNew} from '@components/toast';
 import {wrapLeftDuration} from '@components/wrappers/wrapDuration';
@@ -38,7 +37,7 @@ const boostEntries = computed(() => {
   const list = props.popupProps.myBoosts?.my_boosts || [];
   return list
     .map((myBoost) => {
-      const peerId = getPeerId(myBoost.peer);
+      const peerId = backend.model.peer.peerId(myBoost.peer);
       if(peerId === props.popupProps.peerId) return undefined;
       return {
         key: `S${myBoost.slot}_${peerId}`,

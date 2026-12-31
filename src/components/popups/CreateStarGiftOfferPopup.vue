@@ -12,8 +12,6 @@ import TextField from '@/vue/common/inputs/TextField.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {STARS_CURRENCY, TON_CURRENCY} from '@appManagers/constants';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import PopupElement from '@components/popups';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {
@@ -53,6 +51,7 @@ const inputRef = ref(null);
 
 const appConfig = useAppConfig();
 const rawGift = computed(() => props.popupProps.gift?.raw || {});
+const collectibleName = computed(() => backend.model.gift.collectibleName(rawGift.value));
 
 function t(key, args) {
   languageVersion.value;
@@ -115,7 +114,7 @@ async function handleSubmit() {
   const starsAmount = buildStarsOrTonAmount(offerAmount.value, ton.value);
   try {
     await backend.payments.createGiftOffer({
-      peerId: getPeerId(rawGift.value.owner_id),
+      peerId: backend.model.peer.peerId(rawGift.value.owner_id),
       slug: rawGift.value.slug,
       amount: starsAmount,
       duration: offerDuration.value
@@ -173,7 +172,7 @@ PopupLayout.offer-popup(
     gap="sm"
     data-testid="create-star-gift-offer-popup-content"
   )
-    Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [getCollectibleName(rawGift)])")
+    Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [collectibleName])")
       Stack.offer-tabs-wrap(direction="row" justify="center" full-width)
         Stack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")
           TogglePill.offer-tab(

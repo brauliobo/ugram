@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -17,8 +18,9 @@ const languageVersion = ref(0);
 const gift = computed(() => props.popupProps.gift || {});
 const raw = computed(() => gift.value.raw || {});
 const saved = computed(() => gift.value.saved || {});
-const isUnique = computed(() => raw.value._ === 'starGiftUnique');
-const isHidden = computed(() => !!saved.value.pFlags?.unsaved);
+const isUnique = computed(() => backend.model.gift.isUnique(raw.value));
+const isHidden = computed(() => backend.model.gift.isSavedUnsaved(saved.value));
+const hasSaved = computed(() => backend.model.gift.isSaved(saved.value));
 const modelName = computed(() => gift.value.collectibleAttributes?.model?.name || raw.value.model?.name || (typeof raw.value.model === 'string' ? raw.value.model : ''));
 const backdropName = computed(() => gift.value.collectibleAttributes?.backdrop?.name || raw.value.backdrop?.name || (typeof raw.value.backdrop === 'string' ? raw.value.backdrop : ''));
 const formattedValue = computed(() => {
@@ -86,7 +88,7 @@ PopupLayout.gift-info-popup(
       Button(v-if="isUnique && gift.ownerId" variant="secondary" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
       Button(v-if="props.popupProps.canAuction" variant="secondary" @click="props.popupProps.onAuction()") {{ t('StarGiftAuction') }}
       Button(v-if="props.popupProps.canCraft" variant="secondary" @click="props.popupProps.onCraft()") {{ t('StarGiftCraft') }}
-      Button(v-if="saved.pFlags" variant="secondary" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
+      Button(v-if="hasSaved" variant="secondary" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
       Button(variant="primary" @click="props.controller.requestClose()") {{ t('OK') }}
 </template>
 

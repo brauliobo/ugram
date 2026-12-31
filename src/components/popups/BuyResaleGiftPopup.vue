@@ -13,6 +13,7 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {InvoiceKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -24,6 +25,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const gift = computed(() => props.popupProps.gift || {});
 const rawGift = computed(() => gift.value.raw || {});
+const isResaleTonOnly = computed(() => backend.model.gift.isResaleTonOnly(rawGift.value));
 const recipientId = computed(() => props.popupProps.recipientId);
 const ton = ref(gift.value.resellOnlyTon ?? false);
 const submitting = ref(false);
@@ -58,12 +60,12 @@ async function handleConfirm() {
   submitting.value = true;
   try {
     const popup = await PopupPayment.create({
-      inputInvoice: {
-        _: 'inputInvoiceStarGiftResale',
-        pFlags: {ton: ton.value ? true : undefined},
+      inputInvoice: backend.model.input.invoice({
+        kind: InvoiceKind.STAR_GIFT_RESALE,
+        ton: ton.value,
         slug: rawGift.value.slug,
-        to_id: await backend.peers.resolvePeerRef(recipientId.value)
-      },
+        toPeer: await backend.peers.resolvePeerRef(recipientId.value)
+      }),
       noShowIfStars: true,
       purpose: 'stargift'
     });
@@ -107,7 +109,7 @@ PopupLayout.buy-resale-popup(
 )
   FloatingStarsBalance(extra-class="buy-resale-balance" :ton="ton")
   Stack(direction="column" align="center" gap="md" full-width)
-    p.buy-resale-only-ton(v-if="rawGift.pFlags?.resale_ton_only") {{ t('StarGiftResaleOnlyTon') }}
+    p.buy-resale-only-ton(v-if="isResaleTonOnly") {{ t('StarGiftResaleOnlyTon') }}
     Stack.buy-resale-tabs(v-else="" direction="row" gap="xs" align="center" role="tablist")
       button.buy-resale-tab(
         type="button"

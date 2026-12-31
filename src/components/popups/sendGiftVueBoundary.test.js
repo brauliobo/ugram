@@ -13,6 +13,6 @@ describe('send gift native boundary', () => {
     expect(component).toContain('<template lang="pug">');
     expect(component).not.toMatch(/solid-js|solid-js\/web|\.jsx|PopupElement|createPopup\(/);
     expect(controller).toContain('VueRegionMode.PURE_VAPOR');
-    expect(controller).toContain('inputInvoiceStarGift');
+    expect(controller).toContain('InvoiceKind.STAR_GIFT');
   });
 });

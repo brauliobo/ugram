@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter, toPlainText} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -23,6 +24,7 @@ const valueText = computed(() => currency(value.value.value, value.value.currenc
 const resaleUrl = computed(() => value.value.fragment_listed_url || '');
 const listedCount = computed(() => value.value.listed_count || 0);
 const fragmentListedCount = computed(() => value.value.fragment_listed_count || 0);
+const aboutKey = computed(() => backend.model.peer.isStatsValueAverage(value.value) ? 'StarGiftValueAboutAverage' : backend.model.gift.isLastSaleOnFragment(value.value) ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram');
 
 const rows = computed(() => {
   languageVersion.value;
@@ -82,7 +84,7 @@ PopupLayout.gift-value-popup(
   Stack(direction="column" align="center" gap="md" full-width)
     StarGiftSticker.gift-value-sticker(:gift="props.popupProps.gift" :size="108" :show-backdrop="true")
     h2.gift-value-pill {{ valueText }}
-    p.gift-value-about {{ t(value.pFlags?.value_is_average ? 'StarGiftValueAboutAverage' : value.pFlags?.last_sale_on_fragment ? 'StarGiftValueAboutLastFragment' : 'StarGiftValueAboutLastTelegram', [title]) }}
+    p.gift-value-about {{ t(aboutKey, [title]) }}
     Section.gift-value-table(variant="subtle" :padded="false" gap="none")
       Row(
         v-for="row in rows"

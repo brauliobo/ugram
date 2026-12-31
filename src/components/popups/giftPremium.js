@@ -5,6 +5,7 @@ import {createVuePopup} from './vuePopupLifecycle';
 import GiftPremiumPopup from './GiftPremiumPopup.vue';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
+import {InvoiceKind, StorePaymentKind} from '@backend/model';
 
 export default class PopupGiftPremium {
   constructor(peerId, giftOptions) {
@@ -28,16 +29,16 @@ export default class PopupGiftPremium {
   }
 
   async gift(option) {
-    const inputInvoice = {
-      _: 'inputInvoicePremiumGiftCode',
+    const inputInvoice = backend.model.input.invoice({
+      kind: InvoiceKind.PREMIUM_GIFT_CODE,
       option,
-      purpose: {
-        _: 'inputStorePaymentPremiumGiftCode',
+      purpose: backend.model.input.storePayment({
+        kind: StorePaymentKind.PREMIUM_GIFT_CODE,
         amount: option.amount,
         currency: option.currency,
         users: [await backend.users.resolveUserRef(this.peerId.toUserId())]
-      }
-    };
+      })
+    });
     await PopupPayment.create({inputInvoice});
     this.popup.hide();
   }

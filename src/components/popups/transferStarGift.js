@@ -1,5 +1,4 @@
 import {VueRegionMode} from '@/vue';
-import {getCollectibleName} from '@appManagers/utils/gifts/getCollectibleName';
 import confirmationPopup from '@components/confirmationPopup';
 import {passwordPopup} from '@components/popups/password';
 import PopupPayment from '@components/popups/payment';
@@ -16,6 +15,7 @@ import formatDuration from '@helpers/formatDuration';
 import tsNow from '@helpers/tsNow';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
+import {InvoiceKind} from '@backend/model';
 
 export function transferStarGiftConfirmationPopup(options) {
   let submitted = false;
@@ -77,7 +77,7 @@ export default function transferStarGift(gift, toPeerId) {
         await confirmationPopup({
           titleLangKey: 'StarGiftFragmentTransferTitle',
           descriptionLangKey: 'StarGiftFragmentTransferText',
-          descriptionLangArgs: [getCollectibleName(raw)],
+          descriptionLangArgs: [backend.model.gift.collectibleName(raw)],
           button: {
             langKey: 'StarGiftFragmentTransferConfirm'
           }
@@ -85,7 +85,7 @@ export default function transferStarGift(gift, toPeerId) {
         const url = await passwordPopup({
           titleLangKey: 'PleaseEnterCurrentPassword',
           descriptionLangKey: 'StarGiftFragmentTransferPassword',
-          descriptionLangArgs: [getCollectibleName(raw)],
+          descriptionLangArgs: [backend.model.gift.collectibleName(raw)],
           button: {
             langKey: 'Confirm'
           },
@@ -109,11 +109,11 @@ export default function transferStarGift(gift, toPeerId) {
           deferred.resolve(true);
         } else {
           const popup = await PopupPayment.create({
-            inputInvoice: {
-              _: 'inputInvoiceStarGiftTransfer',
-              stargift: gift.input,
-              to_id: inputPeer
-            },
+            inputInvoice: backend.model.input.invoice({
+              kind: InvoiceKind.STAR_GIFT_TRANSFER,
+              savedGiftInput: gift.input,
+              toPeer: inputPeer
+            }),
             noShowIfStars: true
           });
           popup.addEventListener('finish', (result) => {
