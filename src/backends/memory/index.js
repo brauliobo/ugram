@@ -2,7 +2,9 @@ import {BACKEND_EVENTS} from '@backend/contract/events';
 import {MEMORY_BACKEND_CONSTANTS} from './constants';
 import {createMemoryEvents} from './events';
 import memoryModel from './model/index';
+import {MEMORY_ENTITY_TYPE_CHECKS} from './model/entityTypes';
 import {createMemoryStore} from './store';
+import {createMemoryAuthService} from './services/auth';
 import {createMemorySessionService} from './services/session';
 import {createMemoryUsersService} from './services/users';
 import {createMemoryPeersService} from './services/peers';
@@ -19,6 +21,7 @@ import {
   makeMemoryDialog,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
+  makeMemoryMediaEnvelope,
   makeMemoryMessage,
   makeMemoryPeerRef,
   makeMemoryPhoto,
@@ -43,6 +46,7 @@ const CORE_SERVICE_FACTORIES = Object.freeze({
 export function createMemoryProvider(options = {}) {
   const store = createMemoryStore(options);
   const events = createMemoryEvents();
+  const authService = createMemoryAuthService(store, options.auth);
 
   function receiveMessage(msgSpec) {
     const msg = msgSpec.entityType ? deepFreeze(msgSpec) : makeMemoryMessage({
@@ -110,9 +114,13 @@ export function createMemoryProvider(options = {}) {
     features: MEMORY_FEATURES,
     supports: (feature) => MEMORY_FEATURES.includes(feature),
     model: memoryModel,
+    entityTypes: MEMORY_ENTITY_TYPE_CHECKS,
     events,
     constants: MEMORY_BACKEND_CONSTANTS,
     createService(domain, context) {
+      if(domain === 'auth') {
+        return authService;
+      }
       const factory = CORE_SERVICE_FACTORIES[domain];
       if(!factory) {
         throw new Error(`Memory provider does not support domain "${domain}"`);
@@ -135,6 +143,7 @@ export {
   makeMemoryDialog,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
+  makeMemoryMediaEnvelope,
   makeMemoryMessage,
   makeMemoryPeerRef,
   makeMemoryPhoto,

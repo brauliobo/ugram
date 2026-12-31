@@ -12,7 +12,8 @@ import {
   PeerKind,
   PeerRefKind,
   PeerStatusKind,
-  TypingActionKind
+  TypingActionKind,
+  resolveProviderModel
 } from '@backend/model';
 import {createTelegramProvider} from '@/backends/telegram';
 import {
@@ -21,6 +22,7 @@ import {
   makeMemoryDialog,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
+  makeMemoryMediaEnvelope,
   makeMemoryMessage,
   makeMemoryPeerRef,
   makeMemoryPhoto,
@@ -90,13 +92,16 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
       expect(model.message.kind(fixtures.photoMessage)).toBe(MessageKind.REGULAR);
       const innerMedia = model.message.media(fixtures.photoMessage);
       expect(innerMedia).toBeDefined();
-      // Note: telegram model.media.kind()/isSpoiler() expect the outer messageMediaPhoto envelope,
-      // while model.message.media()/media.isPhoto()/media.dimensions() operate on the inner photo
-      // object (recorded as a model contract gap).
       expect(model.media.kind(fixtures.photoMedia)).toBe(MediaKind.PHOTO);
       expect(model.media.isSpoiler(fixtures.photoMedia)).toBe(true);
       expect(model.media.isPhoto(innerMedia)).toBe(true);
       expect(model.media.dimensions(innerMedia)).toEqual({w: 640, h: 480});
+
+      const checkedModel = resolveProviderModel(createProvider(), {checked: true});
+      expect(() => checkedModel.media.kind(innerMedia)).toThrow(TypeError);
+      expect(() => checkedModel.media.isSpoiler(innerMedia)).toThrow(TypeError);
+      expect(() => checkedModel.media.isPhoto(fixtures.photoMedia)).toThrow(TypeError);
+      expect(() => checkedModel.media.dimensions(fixtures.photoMedia)).toThrow(TypeError);
 
       expect(model.message.kind(fixtures.serviceMessage)).toBe(MessageKind.SERVICE);
       expect(model.message.isService(fixtures.serviceMessage)).toBe(true);
@@ -132,12 +137,20 @@ runProviderModelConformance('memory', () => createMemoryProvider(), {
   group: makeMemoryChat({id: 201, title: 'Design Crew', kind: 'group'}),
   channel: makeMemoryChat({id: 301, title: 'News', kind: 'channel'}),
   textMessage: makeMemoryMessage({id: 1, peerId: 101, senderId: 1, body: 'Hi', flags: {outgoing: true}}),
-  photoMedia: makeMemoryPhoto({id: 'ph-1', width: 640, height: 480, spoiler: true}),
+  photoMedia: makeMemoryMediaEnvelope({
+    mediaKind: 'photo',
+    asset: makeMemoryPhoto({id: 'ph-1', width: 640, height: 480}),
+    spoiler: true
+  }),
   photoMessage: makeMemoryMessage({
     id: 2,
     peerId: 101,
     senderId: 1,
-    attachment: makeMemoryPhoto({id: 'ph-1', width: 640, height: 480, spoiler: true}),
+    attachment: makeMemoryMediaEnvelope({
+      mediaKind: 'photo',
+      asset: makeMemoryPhoto({id: 'ph-1', width: 640, height: 480}),
+      spoiler: true
+    }),
     flags: {outgoing: true}
   }),
   serviceMessage: makeMemoryServiceMessage({id: 3, peerId: -201, senderId: 1, actionType: 'chatCreate'}),
@@ -166,7 +179,7 @@ runProviderModelConformance('telegram', () => createTelegramProvider(), {
   textMessage: {_: 'message', id: 1, peerId: 101, fromId: 1, message: 'Hi', pFlags: {out: true, is_outgoing: true}},
   photoMedia: {
     _: 'messageMediaPhoto',
-    photo: {_: 'photo', id: '1', w: 640, h: 480, sizes: [{_: 'photoSize', type: 'x', w: 640, h: 480}]},
+    photo: {_: 'photo', id: '1', sizes: [{_: 'photoSize', type: 'x', w: 640, h: 480}]},
     pFlags: {spoiler: true}
   },
   photoMessage: {
@@ -177,7 +190,7 @@ runProviderModelConformance('telegram', () => createTelegramProvider(), {
     message: '',
     media: {
       _: 'messageMediaPhoto',
-      photo: {_: 'photo', id: '1', w: 640, h: 480, sizes: [{_: 'photoSize', type: 'x', w: 640, h: 480}]},
+      photo: {_: 'photo', id: '1', sizes: [{_: 'photoSize', type: 'x', w: 640, h: 480}]},
       pFlags: {spoiler: true}
     },
     pFlags: {out: true, is_outgoing: true}
@@ -284,5 +297,48 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(receivedEvents).toContainEqual(['typing', 101]);
 
     unsubs.forEach((u) => u());
+  });
+
+  it('implements generic neutral auth flow (identifier -> password -> authenticated, and pre-authenticated option)', async() => {
+    const provider = createMemoryProvider({
+      myId: 1,
+      auth: {
+        authenticated: false,
+        expectedIdentifier: 'alice@memory.net',
+        expectedPassword: 'secret',
+        hint: 'demo hint'
+      }
+    });
+    const auth = provider.createService('auth', {accountNumber: 1});
+    const seenKinds = [];
+    const unsub = auth.subscribe((step) => seenKinds.push(step.kind));
+
+    const s0 = await auth.getStep();
+    expect(s0.kind).toBe('identifier');
+    expect(s0.availableMethods).toEqual([]);
+
+    const badId = await auth.submit({stepId: s0.stepId, payload: {identifier: 'wrong'}});
+    expect(badId.kind).toBe('identifier');
+    expect(badId.error?.kind).toBe('invalidIdentifier');
+
+    const s1 = await auth.submit({stepId: badId.stepId, payload: {identifier: 'alice@memory.net'}});
+    expect(s1.kind).toBe('password');
+    expect(s1.hint).toBe('demo hint');
+
+    const badPw = await auth.submit({stepId: s1.stepId, payload: {password: 'nope'}});
+    expect(badPw.kind).toBe('password');
+    expect(badPw.error?.kind).toBe('invalidPassword');
+
+    const s2 = await auth.submit({stepId: badPw.stepId, payload: {password: 'secret'}});
+    expect(s2.kind).toBe('authenticated');
+    expect(s2.userId).toBe(1);
+    unsub();
+
+    expect(seenKinds).toEqual(['identifier', 'password', 'password', 'authenticated']);
+
+    const preAuth = createMemoryProvider({myId: 42, auth: {authenticated: true}});
+    const preStep = await preAuth.createService('auth', {accountNumber: 1}).getStep();
+    expect(preStep.kind).toBe('authenticated');
+    expect(preStep.userId).toBe(42);
   });
 });
