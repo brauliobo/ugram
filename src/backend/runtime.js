@@ -1,4 +1,5 @@
 import {BACKEND_CONTRACT, BACKEND_DOMAINS} from './contract/index';
+import {resolveProviderModel} from './model/checked.js';
 import {createAccountRef, readAccountRef} from './accountRef';
 import {
   getActiveProvider,
@@ -36,7 +37,7 @@ function buildProviderView(provider, {accountNumber, all, ack}) {
 
   const view = {
     providerId: provider.id,
-    model: provider.model,
+    model: import.meta.env.PROD ? provider.model : resolveProviderModel(provider),
     constants: provider.constants,
     events,
     supports(feature) {

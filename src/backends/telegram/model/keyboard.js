@@ -68,6 +68,7 @@ export default Object.freeze({
   isInlineSwitchPm: (entity) => entity?._ === 'inlineBotSwitchPM',
   isBotMenuButton: (entity) => entity?._ === 'botMenuButton',
   isRequestPeerBotParticipant: (peerType) => !!peerType?.pFlags?.bot_participant,
+  isRequestPeerCreatorOnly: (peerType) => !!peerType?.pFlags?.creator,
   isWebViewResultUrl: (entity) => entity?._ === 'webViewResultUrl',
   isWebViewFullscreen: (result) => !!result?.pFlags?.fullscreen,
   isWebViewSameOrigin: (result) => !!result?.pFlags?.same_origin,

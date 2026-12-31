@@ -105,8 +105,7 @@ function kind(media) {
   return MEDIA_KIND_MAP[media._] || MediaKind.EMPTY;
 }
 
-function documentKind(docOrMedia) {
-  const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+function documentKind(doc) {
   if(!doc || doc._ !== 'document') return DocumentKind.EMPTY;
   const attrs = doc.attributes;
   if(attrs) {
@@ -134,13 +133,11 @@ function documentKind(docOrMedia) {
   return DocumentKind.FILE;
 }
 
-function fileName(docOrMedia) {
-  const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+function fileName(doc) {
   return findDocumentAttribute(doc, 'documentAttributeFilename')?.file_name;
 }
 
-function duration(docOrMedia) {
-  const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+function duration(doc) {
   if(!doc) return undefined;
   if(doc.duration !== undefined) return doc.duration;
   const attrs = doc.attributes;
@@ -154,11 +151,25 @@ function duration(docOrMedia) {
   return undefined;
 }
 
-function dimensions(docOrMedia) {
-  const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
-  if(!doc) return undefined;
-  if(doc.w !== undefined && doc.h !== undefined) return {w: doc.w, h: doc.h};
-  const attrs = doc.attributes;
+function dimensions(asset) {
+  if(!asset) return undefined;
+  if(asset.w !== undefined && asset.h !== undefined) return {w: asset.w, h: asset.h};
+  if(Array.isArray(asset.sizes)) {
+    let best;
+    let bestArea = -1;
+    for(let i = 0; i < asset.sizes.length; ++i) {
+      const size = asset.sizes[i];
+      if(size && size.w !== undefined && size.h !== undefined) {
+        const area = size.w * size.h;
+        if(area > bestArea) {
+          best = size;
+          bestArea = area;
+        }
+      }
+    }
+    if(best) return {w: best.w, h: best.h};
+  }
+  const attrs = asset.attributes;
   if(!attrs) return undefined;
   for(let i = 0; i < attrs.length; ++i) {
     const attr = attrs[i];
@@ -243,23 +254,23 @@ export default Object.freeze({
   extendedMediaKind: (ext) => (ext && EXTENDED_MEDIA_KIND_MAP[ext._]) || ExtendedMediaKind.NONE,
   isSpoiler: (media) => !!media?.pFlags?.spoiler,
   isSafe: (media) => !!media?.pFlags?.safe,
-  isVoice: (entity) => !!(entity?.pFlags?.voice || documentKind(entity) === DocumentKind.VOICE),
-  isRound: (entity) => !!(entity?.pFlags?.round || entity?.pFlags?.round_message || documentKind(entity) === DocumentKind.ROUND_VIDEO),
-  isAnimated: (entity) => documentKind(entity) === DocumentKind.ANIMATED,
-  isSticker: (entity) => documentKind(entity) === DocumentKind.STICKER,
-  isVideo: (entity) => {
-    const dk = documentKind(entity);
+  isVoice: (media) => !!media?.pFlags?.voice,
+  isRound: (media) => !!media?.pFlags?.round,
+  isAnimated: (doc) => !!findDocumentAttribute(doc, 'documentAttributeAnimated'),
+  isSticker: (doc) => documentKind(doc) === DocumentKind.STICKER,
+  isVideo: (doc) => {
+    const dk = documentKind(doc);
     return dk === DocumentKind.VIDEO || dk === DocumentKind.ROUND_VIDEO;
   },
-  isAudio: (entity) => {
-    const dk = documentKind(entity);
+  isAudio: (doc) => {
+    const dk = documentKind(doc);
     return dk === DocumentKind.AUDIO || dk === DocumentKind.VOICE;
   },
-  isCustomEmoji: (entity) => documentKind(entity) === DocumentKind.CUSTOM_EMOJI,
+  isCustomEmoji: (doc) => documentKind(doc) === DocumentKind.CUSTOM_EMOJI,
   isViaMention: (media) => !!media?.pFlags?.via_mention,
   isForceLargeMedia: (media) => !!media?.pFlags?.force_large_media,
   isForceSmallMedia: (media) => !!media?.pFlags?.force_small_media,
-  hasLargeMedia: (webPageOrMedia) => !!(webPageOrMedia?.webpage?.pFlags?.has_large_media || webPageOrMedia?.pFlags?.has_large_media),
+  hasLargeMedia: (webPage) => !!webPage?.pFlags?.has_large_media,
   hasVideo: (media) => !!media?.pFlags?.video || !!media?.pFlags?.has_video,
   isGeoEmpty: (geo) => !geo || geo._ === 'geoPointEmpty',
   isStickerSetEmojis: (setOrAttr) => !!setOrAttr?.pFlags?.emojis,
@@ -291,8 +302,7 @@ export default Object.freeze({
   isWebFileLocation: (entity) => !!isWebFileLocation(entity),
   customEmojiStickerSet: (doc) => findDocumentAttribute(doc, 'documentAttributeCustomEmoji')?.stickerset,
   isCustomEmojiTextColor: (doc) => !!findDocumentAttribute(doc, 'documentAttributeCustomEmoji')?.pFlags?.text_color,
-  musicAttribute: (docOrMedia) => {
-    const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
+  musicAttribute: (doc) => {
     const attrs = doc?.attributes;
     if(!attrs) return undefined;
     for(let i = 0; i < attrs.length; ++i) {
@@ -374,10 +384,7 @@ export default Object.freeze({
     date: 0,
     dc_id: 0
   }),
-  audioAttribute: (docOrMedia) => {
-    const doc = docOrMedia?._ === 'messageMediaDocument' ? docOrMedia.document : docOrMedia;
-    return findDocumentAttribute(doc, 'documentAttributeAudio');
-  },
+  audioAttribute: (doc) => findDocumentAttribute(doc, 'documentAttributeAudio'),
   photoDownloadOptions: (photo, size, queueId, onlyCache) => getPhotoDownloadOptions(photo, size, queueId, onlyCache),
   documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache),
   hasFileReference: (loc) => !!loc?.file_reference,

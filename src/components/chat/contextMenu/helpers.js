@@ -22,7 +22,7 @@ import {shouldShufflePollOptions, shufflePollOptions} from '@components/chat/bub
 import {getPollVoteRestrictionText} from '@components/chat/bubbleParts/pollMessageContent/pollVoteRestriction';
 import {canCopyMediaToClipboard} from '@helpers/copyMediaToClipboard';
 import backend from '@backend';
-import {MediaKind} from '@backend/model';
+import {DocumentKind, MediaKind} from '@backend/model';
 
 export function isTranscribableAudioMessage(message) {
   const doc = message?.media?.document;
@@ -32,7 +32,8 @@ export function isTranscribableAudioMessage(message) {
   if(doc.type === 'voice' || doc.type === 'round') {
     return true;
   }
-  return backend.model.media.isVoice(doc) || backend.model.media.isRound(doc);
+  const kind = backend.model.media.documentKind(doc);
+  return kind === DocumentKind.VOICE || kind === DocumentKind.ROUND_VIDEO;
 }
 
 export function getSponsoredMessageButtons(options) {

@@ -224,12 +224,12 @@ describe('telegram model: media', () => {
 
     const voiceDoc = {_: 'document', attributes: [{_: 'documentAttributeAudio', duration: 12, pFlags: {voice: true}}]};
     expect(model.media.documentKind(voiceDoc)).toBe(DocumentKind.VOICE);
-    expect(model.media.isVoice(voiceDoc)).toBe(true);
+    expect(model.media.isVoice({_: 'messageMediaDocument', pFlags: {voice: true}, document: voiceDoc})).toBe(true);
     expect(model.media.duration(voiceDoc)).toBe(12);
 
     const roundDoc = {_: 'document', attributes: [{_: 'documentAttributeVideo', w: 240, h: 240, pFlags: {round_message: true}}]};
     expect(model.media.documentKind(roundDoc)).toBe(DocumentKind.ROUND_VIDEO);
-    expect(model.media.isRound(roundDoc)).toBe(true);
+    expect(model.media.isRound({_: 'messageMediaDocument', pFlags: {round: true}, document: roundDoc})).toBe(true);
     expect(model.media.dimensions(roundDoc)).toEqual({w: 240, h: 240});
 
     // Attribute-order independence: GIF / video sticker / custom emoji with video attribute first

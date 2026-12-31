@@ -285,7 +285,7 @@ export const inputHandlerMethods = {
       const draft = this.getCurrentInputAsDraft(true, {ignoreNoWebpage: true});
       const replyTo = backend.model.message.replyHeaderKind(message.reply_to) === ReplyHeaderKind.MESSAGE ? message.reply_to : undefined;
       const messageMedia = backend.model.media.kind(message?.media) === MediaKind.WEB_PAGE ? message.media : undefined;
-      const hasLargeMedia = backend.model.media.hasLargeMedia(messageMedia);
+      const hasLargeMedia = backend.model.media.hasLargeMedia(messageMedia?.webpage);
       const originalDraft = backend.model.input.draft({
         date: draft?.date,
         message: message.message,

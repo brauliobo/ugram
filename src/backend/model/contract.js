@@ -603,6 +603,7 @@ export const MODEL_CONTRACT = Object.freeze({
     'isInlineSwitchPm',
     'isBotMenuButton',
     'isRequestPeerBotParticipant',
+    'isRequestPeerCreatorOnly',
     'isWebViewResultUrl',
     'isWebViewFullscreen',
     'isWebViewSameOrigin',
@@ -752,12 +753,3 @@ export function validateModel(model, featureSet) {
   }
   return model;
 }
-
-export {MODEL_SIGNATURES} from './signatures.js';
-export {
-  MODEL_ENTITY_TYPES_SYMBOL,
-  describeReceivedValue,
-  isCheckedModelEnabled,
-  resolveProviderModel,
-  wrapCheckedModel
-} from './checked.js';

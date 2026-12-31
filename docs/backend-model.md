@@ -498,6 +498,7 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `inlineBotSwitchPM` | `backend.model.keyboard.isInlineSwitchPm` | `boolean` |
 | `botMenuButton` | `backend.model.keyboard.isBotMenuButton` | `boolean` |
 | `requestPeerType.pFlags.bot_participant` | `backend.model.keyboard.isRequestPeerBotParticipant` | `boolean` |
+| `requestPeerType.pFlags.creator` | `backend.model.keyboard.isRequestPeerCreatorOnly` | `boolean` |
 | `webViewResultUrl` | `backend.model.keyboard.isWebViewResultUrl` | `boolean` |
 | `webViewResultUrl.pFlags.fullscreen` | `backend.model.keyboard.isWebViewFullscreen` | `boolean` |
 | `webViewResultUrl.pFlags.same_origin` | `backend.model.keyboard.isWebViewSameOrigin` | `boolean` |

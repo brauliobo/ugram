@@ -52,7 +52,7 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
                 if (backend.model.peer.isBroadcast(peer) !== isRequestingChannel) {
                     return false;
                 }
-                if (backend.model.peer.isCreator(peerType) && !backend.model.peer.isCreator(peer)) {
+                if (backend.model.keyboard.isRequestPeerCreatorOnly(peerType) && !backend.model.peer.isCreator(peer)) {
                     return false;
                 }
                 if (peerType.has_username !== undefined && !!backend.model.peer.activeUsernames(peer)[0] !== !!peerType.has_username) {

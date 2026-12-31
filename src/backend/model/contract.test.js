@@ -11,7 +11,7 @@ describe('backend model contract', () => {
 
   it('fails loudly on non-object or missing domains', () => {
     expect(() => validateModel(null)).toThrow(/non-null object/);
-    expect(() => validateModel({})).toThrow(/peer \(missing domain\)/);
+    expect(() => validateModel({})).toThrow(/peer \(missing domain for feature "core"\)/);
   });
 
   it('fails loudly on missing or non-function entries', () => {

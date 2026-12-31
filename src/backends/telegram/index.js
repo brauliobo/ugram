@@ -1,4 +1,5 @@
 import telegramModel from './model/index.js';
+import {buildTelegramEntityTypes} from './model/entityTypes.js';
 import {TELEGRAM_BACKEND_CONSTANTS} from './constants';
 import {createTelegramEvents} from './events';
 import {createMessagesService, messagesBindings} from './services/messages';
@@ -120,6 +121,7 @@ export function createTelegramProvider() {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
     model: telegramModel,
+    entityTypes: import.meta.env.PROD ? undefined : buildTelegramEntityTypes(),
     events: createTelegramEvents(),
     createEvents(context) {
       return createTelegramEvents(context);
