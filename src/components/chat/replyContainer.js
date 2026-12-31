@@ -29,7 +29,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
     loadPromises !== null && loadPromises !== void 0 ? loadPromises : (loadPromises = []);
     let messageMedia = (storyItem === null || storyItem === void 0 ? void 0 : storyItem.media) ||
         (message === null || message === void 0 ? void 0 : message.media) ||
-        (backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE && replyHeader.reply_media);
+        (backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE ? replyHeader.reply_media : undefined);
     if (backend.model.media.kind(messageMedia) === MediaKind.STORY) {
         storyItem = messageMedia.story;
         messageMedia = storyItem === null || storyItem === void 0 ? void 0 : storyItem.media;

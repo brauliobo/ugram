@@ -1,4 +1,3 @@
-import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
 import wrapSticker from '@components/wrappers/sticker';
 import {fastRaf} from '@helpers/schedulers';
@@ -247,7 +246,7 @@ export async function loadFirstTime(searchSuper) {
     searchSuper.canViewSimilar(),
     searchSuper.canViewGifts(),
     searchSuper.getProfileTabsData().catch(() => ({})),
-    (!offline && peerId === rootScope.myId) ? backend.payments.getPinnedGifts(peerId).catch(() => undefined) : undefined
+    (!offline && peerId === backend.session.peekMyId()) ? backend.payments.getPinnedGifts(peerId).catch(() => undefined) : undefined
   ]);
   if(!middleware()) {
     return;
@@ -264,8 +263,9 @@ export async function loadFirstTime(searchSuper) {
   }
   let firstMediaTab;
   let count = 0;
+  const messageModel = backend.model.message;
   mediaTabs.forEach((mediaTab) => {
-    const counter = counters.find((c) => c.filter._ === mediaTab.inputFilter);
+    const counter = counters.find((c) => messageModel.searchFilterType(c.filter) === mediaTab.inputFilter);
     const effectiveCount = mediaTab.type === 'media' ? ((counter?.count || 0) || (mediaSubCounters.gifs || 0)) : (counter?.count || 0);
     mediaTab.menuTab.classList.toggle('hide', !effectiveCount);
     mediaTab.menuTab.classList.remove('active');
@@ -385,13 +385,13 @@ export function setPinnedGifts(searchSuper, gifts) {
 }
 
 export async function canViewSavedDialogs(searchSuper) {
-  if(searchSuper.searchContext.peerId !== rootScope.myId ||
+  if(searchSuper.searchContext.peerId !== backend.session.peekMyId() ||
     searchSuper.searchContext.threadId ||
     !searchSuper.mediaTabsMap.has('savedDialogs')) {
     return false;
   }
   try {
-    await backend.dialogs.getDialogs({filterId: rootScope.myId});
+    await backend.dialogs.getDialogs({filterId: backend.session.peekMyId()});
     return true;
   } catch{
     return false;
@@ -400,11 +400,11 @@ export async function canViewSavedDialogs(searchSuper) {
 
 export function canViewSaved(searchSuper) {
   const {peerId, threadId} = searchSuper.searchContext;
-  if(threadId || rootScope.myId === peerId) {
+  if(threadId || backend.session.peekMyId() === peerId) {
     return false;
   }
   return backend.messages.getHistory({
-    peerId: rootScope.myId,
+    peerId: backend.session.peekMyId(),
     threadId: searchSuper.searchContext.peerId,
     limit: 50
   }).then((historyResult) => !!historyResult.count).catch(() => false);
@@ -436,7 +436,7 @@ export async function canViewGroups(searchSuper) {
 
 export async function canViewStories(searchSuper) {
   const {peerId, threadId} = searchSuper.searchContext;
-  if(!searchSuper.mediaTabsMap.has('stories') || threadId || peerId === rootScope.myId) {
+  if(!searchSuper.mediaTabsMap.has('stories') || threadId || peerId === backend.session.peekMyId()) {
     return false;
   }
   if(peerId.isUser()) {

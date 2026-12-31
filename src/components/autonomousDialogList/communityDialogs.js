@@ -10,7 +10,7 @@ import rootScope from '@lib/rootScope';
 import {communitiesStore} from '@stores/communities';
 import styles from '@components/forumTab/communityChats.module.scss';
 import backend from '@backend';
-import {MessageActionKind} from '@backend/model';
+import {MessageActionKind, PeerStatusKind} from '@backend/model';
 export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
     constructor({communityId, middleware, ...options}) {
         super(options);
@@ -147,7 +147,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
             const status = await backend.users.getUserStatus(userId)
                 .catch(() => undefined);
             if (this.dialogElements.get(peerId) === dialogElement) {
-                (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, (status === null || status === void 0 ? void 0 : status._) === 'userStatusOnline');
+                (_b = this.appDialogsManager.xd) === null || _b === void 0 ? void 0 : _b.setOnlineStatus(dialogElement.dom.avatarEl.node, backend.model.peer.statusKind(status) === PeerStatusKind.ONLINE);
             }
         })());
         this.listenerSetter.add(rootScope)('chat_update', (chatId) => {
