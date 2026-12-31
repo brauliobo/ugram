@@ -2,7 +2,9 @@ import rootScope from '@lib/rootScope';
 import {appSettingsSource} from '@stores/appSettings';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {patchThemeHint} from '@helpers/themeHint';
+import {COLD_SVG} from '@/ugram/coldStartIcons';
 import {buildColdShellCriticalCss, readResolvedColdTheme} from '@/ugram/coldStartStyles';
+import {getSortedVisibleChatlistRows} from '@lib/appDialogsManager/shared';
 
 export const COLD_SNAPSHOT_STORAGE_PREFIX = 'ugram_cold_snapshot_v2_acc';
 export const COLD_SNAPSHOT_STORAGE_KEY = `${COLD_SNAPSHOT_STORAGE_PREFIX}1`;
@@ -11,13 +13,6 @@ const SNAPSHOT_VERSION = 2;
 const MAX_SNAPSHOT_ROWS = 20;
 const SAVE_DEBOUNCE_MS = 1200;
 const AVATAR_SETTLE_RESAVE_MS = 2800;
-
-const BURGER_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
-const SEARCH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>';
-const PIN_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2-1-4 4 1 4-2 2-4-4-5 5-1-1 5-5-4-4 2-2 4 1 4-4-1-2 2-2z"/></svg>';
-const BOOKMARK_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z"/></svg>';
-const COMPOSE_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const LOGO_SVG = '<svg width="26" height="26" viewBox="0 0 512 512"><rect x="24" y="24" width="464" height="464" rx="112" fill="#090D16"/><rect x="116" y="116" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="116" y="174" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="116" y="232" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="116" y="290" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="174" y="348" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="232" y="348" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="290" y="348" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="348" y="174" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="348" y="232" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="348" y="290" width="48" height="48" rx="12" fill="#F8FAFC"/><rect x="348" y="116" width="48" height="48" rx="12" fill="#10B981"/></svg>';
 
 let saveTimer = 0;
 let avatarResaveTimer = 0;
@@ -162,16 +157,10 @@ export function extractChatlistSnapshotData(root = typeof document !== 'undefine
   if(!chatlistContainer) {
     return null;
   }
-  const activeTab = chatlistContainer.querySelector('.folders-scrollable.active') || chatlistContainer;
-  const rowEls = Array.from(activeTab.querySelectorAll('.chatlist-chat'));
-  if(!rowEls.length) {
+  const sortedRows = getSortedVisibleChatlistRows(chatlistContainer, {limit: maxRows});
+  if(!sortedRows.length) {
     return null;
   }
-
-  const sortedRows = rowEls
-    .map((el) => ({el, top: Number.parseFloat(el.style?.top) || 0}))
-    .sort((a, b) => a.top - b.top)
-    .slice(0, maxRows);
 
   const folderEls = Array.from(chatlistContainer.querySelectorAll('#folders-tabs .menu-horizontal-div-item'));
   const folders = [];
@@ -197,7 +186,7 @@ export function extractChatlistSnapshotData(root = typeof document !== 'undefine
   }
 
   const rows = [];
-  for(const {el} of sortedRows) {
+  for(const el of sortedRows) {
     const peerId = el.dataset?.peerId || '';
     const isArchive = !peerId && el.classList.contains('chatlist-chat');
     const titleEl = el.querySelector('.dialog-title .peer-title') || el.querySelector('.row-title');
@@ -274,14 +263,14 @@ export function renderColdShellInnerHtml(data) {
     if(row.avatarDataUrl) {
       avatarInner = `<img class="ugram-cold-avatar-img" src="${escapeHtml(row.avatarDataUrl)}" alt="" />`;
     } else if(row.isSaved) {
-      avatarInner = BOOKMARK_SVG;
+      avatarInner = COLD_SVG.bookmark;
     } else {
       avatarInner = escapeHtml(row.initials);
     }
     const peerAttr = row.peerId ? ` data-cold-peer-id="${escapeHtml(row.peerId)}"` : '';
     const badgeHtml = row.unread ?
       `<span class="ugram-cold-badge${row.isMuted ? ' is-muted' : ''}">${escapeHtml(row.unread)}</span>` :
-      (row.isPinned ? `<span class="ugram-cold-pin" aria-hidden="true">${PIN_SVG}</span>` : '');
+      (row.isPinned ? `<span class="ugram-cold-pin" aria-hidden="true">${COLD_SVG.pin}</span>` : '');
     return `<div class="ugram-cold-row${row.isArchive ? ' is-archive' : ''}"${peerAttr}>` +
       `<div class="${avatarClass}"${colorAttr}>${avatarInner}</div>` +
       '<div class="ugram-cold-body">' +
@@ -299,13 +288,13 @@ export function renderColdShellInnerHtml(data) {
 
   return '<div class="ugram-cold-sidebar">' +
       '<div class="ugram-cold-header">' +
-        `<button type="button" class="ugram-cold-burger" aria-label="Menu">${BURGER_SVG}</button>` +
-        `<div class="ugram-cold-search" data-cold-search="1">${SEARCH_SVG}<span>${escapeHtml(data.searchPlaceholder || 'Search')}</span></div>` +
-        `<div class="ugram-cold-logo" aria-hidden="true">${LOGO_SVG}</div>` +
+        `<button type="button" class="ugram-cold-burger" aria-label="Menu">${COLD_SVG.burger}</button>` +
+        `<div class="ugram-cold-search" data-cold-search="1">${COLD_SVG.search}<span>${escapeHtml(data.searchPlaceholder || 'Search')}</span></div>` +
+        `<div class="ugram-cold-logo" aria-hidden="true">${COLD_SVG.logo}</div>` +
       '</div>' +
       foldersHtml +
       `<div class="ugram-cold-list">${rowsHtml}</div>` +
-      `<div class="ugram-cold-fab" aria-hidden="true">${COMPOSE_SVG}</div>` +
+      `<div class="ugram-cold-fab" aria-hidden="true">${COLD_SVG.compose}</div>` +
     '</div>' +
     '<div class="ugram-cold-detail" aria-hidden="true"></div>';
 }

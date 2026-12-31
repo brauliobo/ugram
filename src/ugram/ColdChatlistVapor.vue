@@ -1,4 +1,6 @@
 <script setup>
+import {COLD_ICON_PATHS, COLD_LOGO_WHITE_RECTS} from '@/ugram/coldStartIcons';
+
 const props = defineProps({
   state: {type: Object, required: true},
   onSelectPeer: {type: Function, required: true},
@@ -38,16 +40,16 @@ function handleFolderClick(folder) {
     .ugram-cold-logo(aria-hidden="true")
       svg(width="26" height="26" viewBox="0 0 512 512")
         rect(x="24" y="24" width="464" height="464" rx="112" fill="#090D16")
-        rect(x="116" y="116" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="116" y="174" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="116" y="232" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="116" y="290" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="174" y="348" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="232" y="348" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="290" y="348" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="348" y="174" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="348" y="232" width="48" height="48" rx="12" fill="#F8FAFC")
-        rect(x="348" y="290" width="48" height="48" rx="12" fill="#F8FAFC")
+        rect(
+          v-for="(pos, idx) in COLD_LOGO_WHITE_RECTS"
+          :key="idx"
+          :x="pos[0]"
+          :y="pos[1]"
+          width="48"
+          height="48"
+          rx="12"
+          fill="#F8FAFC"
+        )
         rect(x="348" y="116" width="48" height="48" rx="12" fill="#10B981")
   .ugram-cold-folders(v-if="props.state.folders.length > 1")
     button.ugram-cold-folder(
@@ -87,7 +89,7 @@ function handleFolderClick(folder) {
           viewBox="0 0 24 24"
           fill="currentColor"
         )
-          path(d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z")
+          path(:d="COLD_ICON_PATHS.bookmark")
         span(v-else) {{ row.initials }}
       .ugram-cold-body
         .ugram-cold-top
@@ -101,10 +103,10 @@ function handleFolderClick(folder) {
           ) {{ row.unread }}
           span.ugram-cold-pin(v-else-if="row.isPinned" aria-hidden="true")
             svg(width="14" height="14" viewBox="0 0 24 24" fill="currentColor")
-              path(d="M16 3l5 5-2 2-2-1-4 4 1 4-2 2-4-4-5 5-1-1 5-5-4-4 2-2 4 1 4-4-1-2 2-2z")
+              path(:d="COLD_ICON_PATHS.pin")
   .ugram-cold-fab(aria-hidden="true")
     svg(width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-      path(d="M12 20h9")
-      path(d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z")
+      path(:d="COLD_ICON_PATHS.composeLine")
+      path(:d="COLD_ICON_PATHS.composePen")
 .ugram-cold-detail(aria-hidden="true")
 </template>

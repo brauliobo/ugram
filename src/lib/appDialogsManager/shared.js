@@ -89,3 +89,19 @@ export function normalizeNotifyPeerTypeSettings(settings, base) {
 export function getFolderTitleTextColor(active) {
   return active ? 'primary-color' : 'secondary-text-color';
 }
+
+/**
+ * Returns rendered chatlist row elements in visual top-to-bottom order from the
+ * active folder container (used by both cold-start snapshot capture and idle history prefetch).
+ */
+export function getSortedVisibleChatlistRows(container, {selector = '.chatlist-chat', limit} = {}) {
+  if(!container) {
+    return [];
+  }
+  const activeTab = container.querySelector('.folders-scrollable.active') || container;
+  const rows = Array.from(activeTab.querySelectorAll(selector))
+    .map((el) => ({el, top: Number.parseFloat(el.style?.top) || 0}))
+    .sort((a, b) => a.top - b.top)
+    .map((item) => item.el);
+  return typeof limit === 'number' ? rows.slice(0, limit) : rows;
+}

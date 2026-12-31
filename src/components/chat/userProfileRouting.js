@@ -11,12 +11,13 @@ export function getConversationUserProfilePresentation() {
   return ConversationUserProfilePresentation.modal;
 }
 
-export function openPeerProfile(peerId) {
+export function openPeerProfile(peerId, options) {
   if(!peerId || peerId === NULL_PEER_ID) {
     return;
   }
+  const sourceAvatarEl = options?.sourceAvatarEl;
   void import('@components/profile/peerProfileModalMount').then(({openPeerProfileModal}) => {
-    openPeerProfileModal({peerId});
+    openPeerProfileModal({peerId, sourceAvatarEl});
   });
 }
 
@@ -64,12 +65,17 @@ export function tryOpenInConversationUserProfile({
   peerId,
   presentation,
   isPeerIdentity,
+  sourceAvatarEl,
   openProfile = openPeerProfile
 }) {
   if(presentation !== ConversationUserProfilePresentation.modal || !isPeerIdentity || !peerId || peerId === NULL_PEER_ID) {
     return false;
   }
-  openProfile(peerId);
+  if(sourceAvatarEl && openProfile === openPeerProfile) {
+    openPeerProfile(peerId, {sourceAvatarEl});
+  } else {
+    openProfile(peerId);
+  }
   return true;
 }
 
@@ -77,6 +83,7 @@ export function routeInConversationSenderAvatar({
   peerId,
   presentation,
   openConversation,
+  sourceAvatarEl,
   openProfile = openPeerProfile,
   showHiddenAccount
 }) {
@@ -89,6 +96,7 @@ export function routeInConversationSenderAvatar({
     peerId,
     presentation,
     isPeerIdentity: true,
+    sourceAvatarEl,
     openProfile
   })) {
     return 'profile';
@@ -114,6 +122,7 @@ export function routeConversationSenderAvatarTarget({target, ...options}) {
 
   return routeInConversationSenderAvatar({
     ...options,
+    sourceAvatarEl: avatar,
     peerId: avatar.dataset.peerId.toPeerId()
   });
 }
