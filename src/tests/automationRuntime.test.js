@@ -80,6 +80,20 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
       [42, {_: 'user', id: 42, first_name: 'Alice', pFlags: {}}]
     ]);
 
+    mockBackend({
+      dialogs: {
+        getCachedDialogs: vi.fn(async() => [
+          {peerId: 777},
+          {peerId: -1001},
+          {peerId: -2002},
+          {peerId: 42}
+        ])
+      },
+      messages: {
+        sendText,
+        forwardMessages
+      }
+    });
     const mockRootScope = {
       myId: 100,
       addEventListener: vi.fn((name, fn) => {
@@ -88,20 +102,6 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
       }),
       removeEventListener: vi.fn((name, fn) => {
         rootListeners.get(name)?.delete(fn);
-      }),
-      managers: ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        dialogsStorage: {
-          getCachedDialogs: vi.fn(async() => [
-            {peerId: 777},
-            {peerId: -1001},
-            {peerId: -2002},
-            {peerId: 42}
-          ])
-        },
-        appMessagesManager: {
-          sendText,
-          forwardMessages
-        }
       })
     };
 
@@ -294,6 +294,11 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
     });
     const setInnerPeer = vi.fn(async() => undefined);
 
+    mockBackend({
+      messages: {
+        forwardMessages
+      }
+    });
     const mockRootScope = {
       myId: 100,
       addEventListener: vi.fn((name, fn) => {
@@ -302,11 +307,6 @@ describe('Telegram Automation Runtime, Templates & Controller Drawer Inset', () 
       }),
       removeEventListener: vi.fn((name, fn) => {
         rootListeners.get(name)?.delete(fn);
-      }),
-      managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        appMessagesManager: {
-          forwardMessages
-        }
       })
     };
 

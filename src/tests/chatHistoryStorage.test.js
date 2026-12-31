@@ -510,11 +510,11 @@ describe('Per-chat history storage, protection, deletion & full-history download
       const unsubPeer = downloader.subscribe(-777, (s) => peerEvents.push(s));
       const unsubAll = downloader.subscribeAll((s) => allEvents.push(s));
 
+      mockBackend({
+        messages: {getHistory, getMessageByPeer},
+        history: {setKeepFullChatHistory}
+      });
       const finalStatus = await downloader.start(-777, {
-        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, history: {...__m.appUgramManager}}); return __m; })({
-          appMessagesManager: {getHistory, getMessageByPeer},
-          appUgramManager: {setKeepFullChatHistory}
-        }),
         accountNumber: 1,
         pageSize: 200,
         pageSpacingMs: 0,
@@ -567,11 +567,11 @@ describe('Per-chat history storage, protection, deletion & full-history download
       });
 
       const downloader = createChatHistoryDownloader();
-      const managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {getHistory}});
+      mockBackend({messages: {getHistory}});
 
-      const p1 = downloader.start(321, {managers, pageSize: 3, pageSpacingMs: 500, db});
+      const p1 = downloader.start(321, {pageSize: 3, pageSpacingMs: 500, db});
       // Duplicate start while running returns exact same promise and does not spawn a second fetch
-      const p2 = downloader.start(321, {managers, pageSize: 3, pageSpacingMs: 500, db});
+      const p2 = downloader.start(321, {pageSize: 3, pageSpacingMs: 500, db});
       expect(p2).toBe(p1);
       expect(downloader.isRunning(321)).toBe(true);
 
@@ -616,8 +616,8 @@ describe('Per-chat history storage, protection, deletion & full-history download
       const snapshots = [];
       downloader.subscribe(888, (s) => snapshots.push(s));
 
+      mockBackend({messages: {getHistory}});
       const promise = downloader.start(888, {
-        managers: ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({appMessagesManager: {getHistory}}),
         pageSpacingMs: 0,
         db
       });

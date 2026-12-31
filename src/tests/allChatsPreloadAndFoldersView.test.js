@@ -46,15 +46,12 @@ describe('All Chats pinned-only preload & Folders view regressions', () => {
     list.getDialogElement = () => null;
     list.getFilterId = () => 0;
     list.getLocalDialogs = () => [pinned1, pinned2];
-    list.managers = ((__m) => { mockBackend({dialogs: {...__m.dialogsStorage}}); return __m; })({
-      dialogsStorage: {
-        getDialogs: vi.fn(async() => ({
-          dialogs: [pinned1, pinned2, regular1, regular2],
-          count: 4,
-          isEnd: true
-        }))
-      }
-    });
+    const getDialogs = vi.fn(async() => ({
+      dialogs: [pinned1, pinned2, regular1, regular2],
+      count: 4,
+      isEnd: true
+    }));
+    mockBackend({dialogs: {getDialogs}});
 
     list.preloadDialogs();
     await list.refreshFromStorage();
@@ -62,7 +59,7 @@ describe('All Chats pinned-only preload & Folders view regressions', () => {
     expect(list.sortedList.itemsLength()).toBe(4);
     expect(list.sortedList.getSortedItems().map((item) => item.id)).toEqual([1, 2, 3, 4]);
     expect(list.hasReachedTheEnd).toBe(true);
-    expect(list.managers.dialogsStorage.getDialogs).toHaveBeenCalledTimes(1);
+    expect(getDialogs).toHaveBeenCalledTimes(1);
   });
 
   it('respects Folders above chats (hasFoldersSidebar=false) even on Swift desktop', () => {

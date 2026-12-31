@@ -109,20 +109,20 @@ function createImManagerHarness({
   manager.tabId = APP_TABS.CHAT;
   manager.prevTab = parentChat.container;
   manager.log = {error: vi.fn(), warn: vi.fn()};
-  manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, chats: {...__m.appChatsManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, dialogs: {...__m.dialogsStorage}}); return __m; })({
-    apiFileManager: {setQueueId: vi.fn()},
-    appPeersManager: {
+  mockBackend({
+    files: {setQueueId: vi.fn()},
+    peers: {
       getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined)),
       isBotforum: vi.fn(() => Promise.resolve(false))
     },
-    appChatsManager: {
+    chats: {
       isForum: vi.fn(() => Promise.resolve(false))
     },
-    appMessagesManager: {
+    messages: {
       reloadMessage,
       getDiscussionMessage
     },
-    dialogsStorage: {
+    dialogs: {
       getForumTopicOrReload: vi.fn(() => Promise.resolve(undefined))
     }
   });
@@ -146,7 +146,7 @@ function createImManagerHarness({
     onEvict: (_key, warmChat) => manager.destroyWarmChatInstance(warmChat)
   });
 
-  return {manager, parentChat, makeChat};
+  return {manager, parentChat, makeChat, reloadMessage};
 }
 
 function createBubblesForReplies({
@@ -171,8 +171,8 @@ function createBubblesForReplies({
   };
 
   bubbles.log = Object.assign(vi.fn(), {error: vi.fn(), warn: vi.fn()});
-  bubbles.managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-    appMessagesManager: {
+  mockBackend({
+    messages: {
       getMessageWithReplies: vi.fn(() => Promise.resolve(message)),
       getDiscussionMessage
     }
@@ -275,7 +275,7 @@ describe('Blocked discussion group / Leave a comment error handling', () => {
         id: 1745107036,
         pFlags: {megagroup: true}
       });
-      const {manager} = createImManagerHarness();
+      const {manager, reloadMessage} = createImManagerHarness();
       const setInnerPeerSpy = vi.spyOn(manager, 'setInnerPeer');
 
       await manager.openThread({peerId: -1745107036, threadId: 4295333878});
@@ -284,7 +284,7 @@ describe('Blocked discussion group / Leave a comment error handling', () => {
 
       mockApiManagerProxy.getChat.mockReset().mockReturnValue(undefined);
       mockToastNew.mockReset();
-      manager.managers.appMessagesManager.reloadMessage.mockRejectedValueOnce({type: 'CHANNEL_PRIVATE'});
+      reloadMessage.mockRejectedValueOnce({type: 'CHANNEL_PRIVATE'});
 
       await manager.openThread({peerId: -1745107036, threadId: 4295333878});
       expect(mockToastNew).toHaveBeenCalledWith({langPackKey: 'Community.GroupNotAccessible'});
@@ -378,9 +378,9 @@ describe('Blocked discussion group / Leave a comment error handling', () => {
       });
       bubbles.cleanup = vi.fn();
       bubbles.destroyResizeObserver = vi.fn();
-      bubbles.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}, profile: {...__m.appProfileManager}}); return __m; })({
-        apiFileManager: {setQueueId: vi.fn()},
-        appProfileManager: {getParticipants: vi.fn(() => Promise.resolve({participants: []}))}
+      mockBackend({
+        files: {setQueueId: vi.fn()},
+        profile: {getParticipants: vi.fn(() => Promise.resolve({participants: []}))}
       });
       bubbles.chat = {
         peerId: -1745107036,

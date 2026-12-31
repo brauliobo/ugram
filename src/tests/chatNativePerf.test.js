@@ -111,8 +111,8 @@ describe('Chat native open & RPC storm elimination', () => {
         resolveBatch = resolve;
       }));
       const getMessageHistorySummary = vi.fn();
-      const managers = ((__m) => { mockBackend({history: {...__m.appUgramManager}}); return __m; })({
-        appUgramManager: {
+      mockBackend({
+        history: {
           getPeerHistorySummaryMap,
           getMessageHistorySummary
         }
@@ -125,7 +125,6 @@ describe('Chat native open & RPC storm elimination', () => {
         const timeSpan = document.createElement('span');
         bubbles.push({bubble, timeSpan, mid});
         decorateUgramHistoryBadge({
-          managers,
           bubble,
           timeSpan,
           message: {peerId, mid},
@@ -152,7 +151,6 @@ describe('Chat native open & RPC storm elimination', () => {
       const extraBubble = document.createElement('div');
       const extraTime = document.createElement('span');
       decorateUgramHistoryBadge({
-        managers,
         bubble: extraBubble,
         timeSpan: extraTime,
         message: {peerId, mid: 17},
@@ -170,7 +168,6 @@ describe('Chat native open & RPC storm elimination', () => {
       const afterBubble = document.createElement('div');
       const afterTime = document.createElement('span');
       decorateUgramHistoryBadge({
-        managers,
         bubble: afterBubble,
         timeSpan: afterTime,
         message: {peerId, mid: 25},
@@ -185,7 +182,6 @@ describe('Chat native open & RPC storm elimination', () => {
       getPeerHistorySummaryMap.mockResolvedValueOnce({});
       rootScope.dispatchEventSingle('ugram_history_cleared');
       decorateUgramHistoryBadge({
-        managers,
         bubble: document.createElement('div'),
         timeSpan: document.createElement('span'),
         message: {peerId, mid: 25},
@@ -519,15 +515,14 @@ describe('Chat native open & RPC storm elimination', () => {
 
     it('ChatTopbar.finishPeerChange defers secondary plates (getPeerSettings / getProfileByPeerId) past the initial 80ms window', () => {
       vi.useFakeTimers();
-      const prevManagers = rootScope.managers;
       const getProfileByPeerId = vi.fn(() => Promise.resolve({_: 'userFull', id: 777}));
       const getPeerSettings = vi.fn(() => Promise.resolve({_: 'peerSettings', pFlags: {}}));
       const getGlobalPrivacySettings = vi.fn(() => Promise.resolve({_: 'globalPrivacySettings', pFlags: {}}));
       const getScheduledMessages = vi.fn(() => Promise.resolve([]));
-      rootScope.managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}, privacy: {...__m.appPrivacyManager}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}}); return __m; })({
-        appProfileManager: {getProfileByPeerId, getPeerSettings},
-        appPrivacyManager: {getGlobalPrivacySettings},
-        appMessagesManager: {getScheduledMessages}
+      mockBackend({
+        profile: {getProfileByPeerId, getPeerSettings},
+        privacy: {getGlobalPrivacySettings},
+        messages: {getScheduledMessages}
       });
       const requestsSetPeerId = vi.fn(() => ({cached: false, result: Promise.resolve(() => {})}));
       const actionsSetPeerId = vi.fn(() => ({cached: false, result: Promise.resolve(() => {})}));
@@ -600,7 +595,6 @@ describe('Chat native open & RPC storm elimination', () => {
         fakeTopbar.unbindChatChrome?.();
         clearTimeout(fakeTopbar.deferredMetadataTimer);
       } finally {
-        rootScope.managers = prevManagers;
       }
     });
 

@@ -230,15 +230,15 @@ function createBubblesHarness(scrollableOpts = {}) {
     },
     bubbles
   };
-  bubbles.managers = ((__m) => { mockBackend({messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, files: {...__m.apiFileManager}}); return __m; })({
-    appMessagesManager: {
+  mockBackend({
+    messages: {
       getDialogOnly: vi.fn(() => Promise.resolve(null)),
       getMessageByPeer: vi.fn(() => Promise.resolve(null)),
       isFetchIntervalNeeded: vi.fn(() => Promise.resolve(false)),
       markDialogUnread: vi.fn(() => Promise.resolve()),
       readHistory: vi.fn(() => Promise.resolve())
     },
-    apiFileManager: {setQueueId: vi.fn()}
+    files: {setQueueId: vi.fn()}
   });
 
   bubbles.initScrollHandlers();

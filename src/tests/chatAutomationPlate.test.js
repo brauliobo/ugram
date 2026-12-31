@@ -5,23 +5,23 @@ import {AppProfileManager} from '@appManagers/appProfileManager';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 function createController(overrides = {}) {
-  const managers = ((__m) => { mockBackend({profile: {...__m.appProfileManager}, business: {...__m.appBusinessManager}}); return __m; })({
-    appProfileManager: {
-      refreshPeerSettings: vi.fn().mockResolvedValue(undefined),
-      refreshPeerSettingsIfNeeded: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appProfileManager
-    },
-    appBusinessManager: {
-      toggleConnectedBotPaused: vi.fn().mockResolvedValue(undefined),
-      disablePeerConnectedBot: vi.fn().mockResolvedValue(undefined),
-      ...overrides.appBusinessManager
-    }
-  });
+  const profile = {
+    refreshPeerSettings: vi.fn().mockResolvedValue(undefined),
+    refreshPeerSettingsIfNeeded: vi.fn().mockResolvedValue(undefined),
+    ...overrides.profile
+  };
+  const business = {
+    toggleConnectedBotPaused: vi.fn().mockResolvedValue(undefined),
+    disablePeerConnectedBot: vi.fn().mockResolvedValue(undefined),
+    ...overrides.business
+  };
+  mockBackend({profile, business});
   const navigation = {openUrl: vi.fn()};
   const onVisibilityChange = vi.fn();
   return {
-    controller: createChatAutomationPlateController({managers, navigation, onVisibilityChange}),
-    managers,
+    controller: createChatAutomationPlateController({navigation, onVisibilityChange}),
+    profile,
+    business,
     navigation,
     onVisibilityChange
   };
@@ -32,9 +32,9 @@ afterEach(() => vi.restoreAllMocks());
 describe('chat automation plate controller', () => {
   it('forces a refresh for an open user without plate state and reveals refreshed settings', () => {
     const peerId = 30..toPeerId(false);
-    const {controller, managers, onVisibilityChange} = createController();
+    const {controller, profile, onVisibilityChange} = createController();
     controller.handleConnectedBotUpdate(10, peerId);
-    expect(managers.appProfileManager.refreshPeerSettings).toHaveBeenCalledWith(peerId);
+    expect(profile.refreshPeerSettings).toHaveBeenCalledWith(peerId);
     controller.set(peerId, {
       _: 'peerSettings',
       pFlags: {business_bot_can_reply: true},
@@ -48,9 +48,9 @@ describe('chat automation plate controller', () => {
     const peerId = 30..toPeerId(false);
     let resolveDisable;
     const disablePromise = new Promise((resolve) => resolveDisable = resolve);
-    const {controller, managers} = createController(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({
-      appBusinessManager: {disablePeerConnectedBot: vi.fn(() => disablePromise)}
-    }));
+    const {controller, profile} = createController({
+      business: {disablePeerConnectedBot: vi.fn(() => disablePromise)}
+    });
     controller.set(peerId, {
       _: 'peerSettings',
       pFlags: {business_bot_can_reply: true},
@@ -58,7 +58,7 @@ describe('chat automation plate controller', () => {
     })();
     const removing = controller.remove();
     controller.handleConnectedBotUpdate(10, peerId);
-    expect(managers.appProfileManager.refreshPeerSettings).not.toHaveBeenCalled();
+    expect(profile.refreshPeerSettings).not.toHaveBeenCalled();
     expect(controller.getSnapshot()).toMatchObject({hidden: true, busy: true});
     resolveDisable(true);
     await removing;
@@ -67,7 +67,7 @@ describe('chat automation plate controller', () => {
   it('restores failed toggles and opens manager URLs', async() => {
     const peerId = 30..toPeerId(false);
     const toggleConnectedBotPaused = vi.fn().mockRejectedValue(new Error('offline'));
-    const {controller, navigation} = createController(((__m) => { mockBackend({business: {...__m.appBusinessManager}}); return __m; })({appBusinessManager: {toggleConnectedBotPaused}}));
+    const {controller, navigation} = createController({business: {toggleConnectedBotPaused}});
     controller.set(peerId, {
       _: 'peerSettings',
       pFlags: {business_bot_can_reply: true},
@@ -83,9 +83,9 @@ describe('chat automation plate controller', () => {
   });
 
   it('does not request user peer settings for an open group', () => {
-    const {controller, managers} = createController();
+    const {controller, profile} = createController();
     controller.handleConnectedBotUpdate(10, 30..toPeerId(true));
-    expect(managers.appProfileManager.refreshPeerSettings).not.toHaveBeenCalled();
+    expect(profile.refreshPeerSettings).not.toHaveBeenCalled();
   });
 });
 

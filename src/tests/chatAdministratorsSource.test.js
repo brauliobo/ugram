@@ -55,6 +55,8 @@ const participant = {
 describe('chat administrators source', () => {
     let selector;
     let tab;
+    let chats;
+    let profile;
     beforeEach(() => {
         vi.clearAllMocks();
         selector = {
@@ -72,30 +74,32 @@ describe('chat administrators source', () => {
             mocks.pickerOptions = options;
             return { selector };
         });
-        tab = {
-            managers: ((__m) => { mockBackend({session: {...__m.apiManager, ...(__m.apiManager?.getBaseDcId ? {getPrimaryEndpointId: __m.apiManager.getBaseDcId} : {})}, chats: {...__m.appChatsManager}, profile: {...__m.appProfileManager}}); return __m; })({
-                apiManager: {
-                    getAppConfig: vi.fn().mockResolvedValue({
-                        telegram_antispam_group_size_min: 100
-                    })
-                },
-                appChatsManager: {
-                    getChat: vi.fn().mockResolvedValue({
-                        _: 'channel',
-                        id: chatId,
-                        pFlags: { broadcast: true },
-                        participants_count: 1
-                    }),
-                    isBroadcast: vi.fn().mockResolvedValue(true),
-                    toggleAntiSpam: vi.fn().mockResolvedValue(undefined)
-                },
-                appProfileManager: {
-                    getChatFull: vi.fn().mockResolvedValue({
-                        _: 'channelFull',
-                        pFlags: {}
-                    })
-                }
+        chats = {
+            getChat: vi.fn().mockResolvedValue({
+                _: 'channel',
+                id: chatId,
+                pFlags: { broadcast: true },
+                participants_count: 1
             }),
+            isBroadcast: vi.fn().mockResolvedValue(true),
+            toggleAntiSpam: vi.fn().mockResolvedValue(undefined)
+        };
+        profile = {
+            getChatFull: vi.fn().mockResolvedValue({
+                _: 'channelFull',
+                pFlags: {}
+            })
+        };
+        mockBackend({
+            session: {
+                getAppConfig: vi.fn().mockResolvedValue({
+                    telegram_antispam_group_size_min: 100
+                })
+            },
+            chats,
+            profile
+        });
+        tab = {
             slider: {}
         };
     });
@@ -131,14 +135,14 @@ describe('chat administrators source', () => {
         }));
     }));
     it('exposes anti-spam as data and an action instead of building UI', () => __awaiter(void 0, void 0, void 0, function* () {
-        tab.managers.appChatsManager.getChat.mockResolvedValue({
+        chats.getChat.mockResolvedValue({
             _: 'channel',
             id: chatId,
             pFlags: {},
             participants_count: 100
         });
-        tab.managers.appChatsManager.isBroadcast.mockResolvedValue(false);
-        tab.managers.appProfileManager.getChatFull.mockResolvedValue({
+        chats.isBroadcast.mockResolvedValue(false);
+        profile.getChatFull.mockResolvedValue({
             _: 'channelFull',
             pFlags: { antispam: true }
         });
@@ -153,7 +157,7 @@ describe('chat administrators source', () => {
         });
         yield source.antiSpam.toggle(false);
         expect(mocks.handleChannelsTooMuch).toHaveBeenCalledOnce();
-        expect(tab.managers.appChatsManager.toggleAntiSpam)
+        expect(chats.toggleAntiSpam)
             .toHaveBeenCalledWith(chatId, false);
     }));
 });

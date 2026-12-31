@@ -32,11 +32,7 @@ const makeDocument = (id) => ({
 });
 function makeManager(downloadMediaURL) {
     const manager = new AppDownloadManager();
-    manager.managers = ((__m) => { mockBackend({files: {...__m.apiFileManager}}); return __m; })({
-        apiFileManager: {
-            downloadMediaURL
-        }
-    });
+    mockBackend({files: {downloadMediaURL}});
     return manager;
 }
 describe('AppDownloadManager object URL cache', () => {
