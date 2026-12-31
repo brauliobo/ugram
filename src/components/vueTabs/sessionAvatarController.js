@@ -152,7 +152,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   {
     const initialPeer = options.peer || avatarProxy.getPeer?.(options.peerId);
     const initialDeleted = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmptyUser(initialPeer) || backend.model.peer.isDeleted(initialPeer)));
+      (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(initialPeer));
     if(
       !initialDeleted &&
       !(options.savedMessages && options.peerId === myId) &&
@@ -317,7 +317,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const peer = resolvePeer(preferLivePeer);
     const label = getPeerDisplayName(peer, {fallback: options.deleted ? 'Deleted Account' : 'Avatar', includeUsername: false});
     const isDeletedPeer = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmptyUser(peer) || backend.model.peer.isDeleted(peer)));
+      (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(peer));
     if(isDeletedPeer) {
       clearVideoPin();
       currentPhoto = undefined;
@@ -571,7 +571,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
     const isDeletedPeer = !!options.deleted ||
-      (!!options.peerId?.isUser?.() && (backend.model.peer.isEmptyUser(peer) || backend.model.peer.isDeleted(peer)));
+      (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(peer));
     if(isDeletedPeer) {
       if(snapshot.icon !== 'deletedaccount') {
         void refresh({preferLivePeer: true});

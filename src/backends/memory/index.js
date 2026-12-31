@@ -1,5 +1,4 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
-import {MEMORY_BACKEND_CONSTANTS} from './constants';
 import {createMemoryEvents} from './events';
 import memoryModel from './model/index';
 import {MEMORY_ENTITY_TYPE_CHECKS} from './model/entityTypes';
@@ -19,6 +18,7 @@ import {
   deepFreeze,
   makeMemoryChat,
   makeMemoryDialog,
+  makeMemoryDocument,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,
@@ -29,7 +29,7 @@ import {
   makeMemoryUser
 } from './entities';
 
-export const MEMORY_FEATURES = Object.freeze(['core']);
+export const MEMORY_FEATURES = Object.freeze(['core', 'users.presence', 'dialogs.pin', 'dialogs.unreadMark']);
 
 const CORE_SERVICE_FACTORIES = Object.freeze({
   session: createMemorySessionService,
@@ -116,7 +116,7 @@ export function createMemoryProvider(options = {}) {
     model: memoryModel,
     entityTypes: MEMORY_ENTITY_TYPE_CHECKS,
     events,
-    constants: MEMORY_BACKEND_CONSTANTS,
+    constants: Object.freeze({}),
     createService(domain, context) {
       if(domain === 'auth') {
         return authService;
@@ -141,6 +141,7 @@ export {
   deepFreeze,
   makeMemoryChat,
   makeMemoryDialog,
+  makeMemoryDocument,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,

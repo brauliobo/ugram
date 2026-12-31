@@ -16,7 +16,7 @@ import backend, {
   validateProvider
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
-import {MODEL_CONTRACT, MODEL_DOMAIN_FEATURES} from '@backend/model/contract.js';
+import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
@@ -118,17 +118,15 @@ function collectClassMembers(relPath, parser, visited = new Set()) {
 }
 
 function createFakeModel(featureSet) {
-  return Object.fromEntries(
-    Object.entries(MODEL_CONTRACT)
-      .filter(([domain]) => {
-        if(!featureSet) return true;
-        const requiredFeature = MODEL_DOMAIN_FEATURES[domain] || 'core';
-        return requiredFeature === 'core' || featureSet.has(requiredFeature);
-      })
-      .map(([domain, names]) => {
-        return [domain, Object.fromEntries(names.map((name) => [name, () => `${domain}.${name}`]))];
-      })
-  );
+  const model = {};
+  for(const [feature, domains] of Object.entries(MODEL_FEATURES)) {
+    if(featureSet && feature !== 'core' && !featureSet.has(feature)) continue;
+    for(const [domain, names] of Object.entries(domains)) {
+      model[domain] ||= {};
+      for(const name of names) model[domain][name] = () => `${domain}.${name}`;
+    }
+  }
+  return model;
 }
 
 function createFakeEvents() {

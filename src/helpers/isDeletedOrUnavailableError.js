@@ -25,15 +25,5 @@ export function isDeletedOrUnavailableError(error) {
 }
 
 export function isDeletedOrEmptyPeer(peer, accountBackend = backend) {
-  if(!peer) return false;
-  return accountBackend.model.peer.isEmptyUser(peer) ||
-    accountBackend.model.peer.isEmptyChat(peer) ||
-    accountBackend.model.peer.isForbiddenChat(peer) ||
-    accountBackend.model.peer.isDeleted(peer);
-}
-
-export function isDeletedUserPeer(peer, accountBackend = backend) {
-  if(!peer) return false;
-  return accountBackend.model.peer.isEmptyUser(peer) ||
-    accountBackend.model.peer.isDeleted(peer);
+  return accountBackend.model.peer.isUnavailable(peer);
 }

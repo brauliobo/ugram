@@ -1,3 +1,4 @@
+import {MODEL_FEATURES} from '@backend/model/contract.js';
 import telegramModel from './model/index.js';
 import {buildTelegramEntityTypes} from './model/entityTypes.js';
 import {TELEGRAM_BACKEND_CONSTANTS} from './constants';
@@ -87,15 +88,8 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
 });
 
 export const TELEGRAM_FEATURES = Object.freeze([
-  'core',
-  'stickers',
-  'reactions',
-  'polls',
-  'stories',
-  'calls',
-  'calls.history',
+  ...Object.keys(MODEL_FEATURES),
   'calls.debugReport',
-  'calls.group',
   'calls.group.joinAs',
   'calls.group.inviteLink',
   'calls.group.recording',
@@ -103,13 +97,6 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'calls.group.title',
   'calls.e2e',
   'calls.livestream',
-  'payments',
-  'bots',
-  'business',
-  'communities',
-  'statistics',
-  'translations',
-  'ai',
   'localHistory',
   'telegram.specialPeers'
 ]);

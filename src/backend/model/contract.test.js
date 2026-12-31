@@ -32,7 +32,7 @@ describe('backend model contract', () => {
   it('contains no Telegram TL names or pFlags in src/backend/model/', () => {
     const dir = path.resolve(process.cwd(), 'src/backend/model');
     const forbidden = /\b(pFlags|messageMedia|messageAction|messageEntity|pageBlock|inputInvoice|inputMessagesFilter|inputPrivacy|peerChannel|peerUser|chatParticipant|channelParticipant|wallPaperNoFile)\b/;
-    for(const name of ['kinds.js', 'input.js', 'contract.js', 'index.js']) {
+    for(const name of ['kinds.js', 'input.js', 'contract.js', 'coreContract.js', 'featureContracts.js', 'index.js']) {
       const src = fs.readFileSync(path.join(dir, name), 'utf8');
       expect(src, `${name} must stay provider-neutral`).not.toMatch(forbidden);
     }

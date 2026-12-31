@@ -1,9 +1,10 @@
 import {buildService} from './helpers';
+import {memoryDialogIndex} from '../entities';
 
 export function createMemoryDialogsService(store, _events, context) {
   const listDialogs = (folderId = 0) => [...store.dialogs.values()]
     .filter((d) => d.folderId === folderId)
-    .sort((a, b) => (b.flags.pinned - a.flags.pinned) || (b.topMessageId - a.topMessageId));
+    .sort((a, b) => memoryDialogIndex(b) - memoryDialogIndex(a));
 
   return buildService('dialogs', context, {
     getDialogs: ({folderId = 0, limit = 50} = {}) => {

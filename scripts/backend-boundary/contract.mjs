@@ -177,41 +177,29 @@ function loadDomainContracts(root, parser) {
 }
 
 function loadModelContracts(root, parser) {
-  const contractPath = join(root, 'src', 'backend', 'model', 'contract.js');
   const modelDomains = new Map();
-  if(!existsSync(contractPath)) return modelDomains;
-
-  const ast = parseFile(contractPath, parser);
-  const imports = collectImports(ast, contractPath);
-  const consts = collectExportedConstInits(ast);
-  const importedArrays = new Map();
-
-  for(const [localName, imp] of imports.entries()) {
-    if(!existsSync(imp.file)) continue;
-    const impAst = parseFile(imp.file, parser);
-    const impConsts = collectExportedConstInits(impAst);
-    const init = impConsts.get(imp.importedName);
-    if(init) {
-      importedArrays.set(localName, extractStringArray(init));
-    }
-  }
-
-  const modelObj = unwrapFreeze(consts.get('MODEL_CONTRACT'));
-  if(modelObj?.type === 'ObjectExpression') {
-    for(const prop of modelObj.properties) {
+  const features = new Set();
+  const load = (file, name) => {
+    const path = join(root, 'src', 'backend', 'model', file);
+    if(!existsSync(path)) return [];
+    const node = unwrapFreeze(collectExportedConstInits(parseFile(path, parser)).get(name));
+    return node?.type === 'ObjectExpression' ? node.properties : [];
+  };
+  const add = (domains) => {
+    for(const prop of domains) {
       const domainName = getPropKey(prop);
-      if(!domainName) continue;
-      let fns = [];
-      if(prop.value?.type === 'Identifier' && importedArrays.has(prop.value.name)) {
-        fns = importedArrays.get(prop.value.name);
-      } else {
-        fns = extractStringArray(prop.value);
-      }
-      modelDomains.set(domainName, new Set(fns));
+      if(!modelDomains.has(domainName)) modelDomains.set(domainName, new Set());
+      for(const fn of extractStringArray(prop.value)) modelDomains.get(domainName).add(fn);
     }
+  };
+
+  add(load('coreContract.js', 'CORE_MODEL'));
+  for(const prop of load('featureContracts.js', 'FEATURE_MODEL')) {
+    features.add(getPropKey(prop));
+    add(prop.value.properties);
   }
 
-  return modelDomains;
+  return {modelDomains, features};
 }
 
 function loadConstantsKeys(root, parser) {
@@ -433,7 +421,8 @@ export function loadBackendSchema(root = ROOT, parser = loadParser(root)) {
   }
 
   const {domains, capabilities} = loadDomainContracts(key, parser);
-  const modelDomains = loadModelContracts(key, parser);
+  const {modelDomains, features} = loadModelContracts(key, parser);
+  for(const feature of features) capabilities.add(feature);
   const constants = loadConstantsKeys(key, parser);
   const eventsMethods = loadEventsMethods(key, parser);
   const kindEnums = loadKindEnums(key, parser);

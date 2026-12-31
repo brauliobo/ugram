@@ -1,3 +1,5 @@
+import {DocumentKind} from '@backend/model/kinds.js';
+
 export function deepFreeze(value) {
   if(value === null || typeof value !== 'object') {
     return value;
@@ -26,6 +28,8 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   EMPTY_MESSAGE: 'mem:emptyMessage',
   MEDIA_ENVELOPE: 'mem:mediaEnvelope',
   PHOTO: 'mem:photo',
+  DOCUMENT: 'mem:document',
+  AUTH_STATE: 'mem:authState',
   FORMAT_RUN: 'mem:formatRun',
   RICH_TEXT_BUNDLE: 'mem:richTextBundle',
   TYPING_ACTION: 'mem:typingAction'
@@ -142,6 +146,10 @@ export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:imag
   });
 }
 
+export function makeMemoryDocument({id, fileName, documentKind = DocumentKind.FILE, width, height, duration, url}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.DOCUMENT, id, fileName, documentKind, width, height, duration, url});
+}
+
 export function makeMemoryMediaEnvelope({
   mediaKind = 'photo',
   asset = null,
@@ -196,6 +204,7 @@ export function makeMemoryMessage({
       pinned: Boolean(flags.pinned),
       post: Boolean(flags.post),
       scheduled: Boolean(flags.scheduled),
+      pending: Boolean(flags.pending),
       noForwards: Boolean(flags.noForwards),
       local: Boolean(flags.local)
     }
@@ -255,4 +264,9 @@ export function makeMemoryDialog({
       hidden: Boolean(flags.hidden)
     }
   });
+}
+
+/** Sort position in a dialog list: pinned chats first, then the newest message. */
+export function memoryDialogIndex(dialog) {
+  return (dialog.flags.pinned ? Number.MAX_SAFE_INTEGER / 2 : 0) + dialog.topMessageId;
 }

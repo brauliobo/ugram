@@ -158,9 +158,7 @@ export const MODEL_SIGNATURES = {
     title: ['peer?'],
     firstName: ['peer?'],
     lastName: ['peer?'],
-    isEmptyUser: ['peer?'],
-    isEmptyChat: ['peer?'],
-    isForbiddenChat: ['peer?']
+    isUnavailable: ['peer?']
   },
 
   message: {

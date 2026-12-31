@@ -11,7 +11,7 @@ export function createMemoryChatsService(store, events, context) {
     hasChat: (chatId) => store.chats.has(Math.abs(Number(chatId))),
     isBroadcast: (chatId) => memoryPeerModel.isBroadcast(getChat(chatId)),
     isChannel: (chatId) => memoryPeerModel.isChannel(getChat(chatId)),
-    isForum: (chatId) => memoryPeerModel.isForum(getChat(chatId)),
+    isForum: (chatId) => Boolean(getChat(chatId)?.flags.forum),
     isMonoforum: () => false,
     isPublic: (chatId) => Boolean(getChat(chatId)?.handle),
     hasRights: (chatId) => Boolean(getChat(chatId)?.flags?.creator),

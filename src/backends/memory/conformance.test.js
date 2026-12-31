@@ -1,9 +1,11 @@
 import {describe, expect, it} from 'vitest';
 import {validateProvider} from '@backend';
 import {BACKEND_EVENTS} from '@backend/contract/events';
-import {BACKEND_PROVIDER_CONSTANT_KEYS} from '@backend/constants';
+import {BACKEND_PROVIDER_CONSTANT_FEATURES} from '@backend/constants';
 import {
+  AuthStateKind,
   DialogKind,
+  DocumentKind,
   EntityKind,
   MediaKind,
   MessageActionKind,
@@ -15,11 +17,13 @@ import {
   TypingActionKind
 } from '@backend/model';
 import {resolveProviderModel} from '@backend/model/checked';
+import {MODEL_FEATURES, validateModel} from '@backend/model/contract';
 import {createTelegramProvider} from '@/backends/telegram';
 import {
   createMemoryProvider,
   makeMemoryChat,
   makeMemoryDialog,
+  makeMemoryDocument,
   makeMemoryFormatRun,
   makeMemoryFullPeer,
   makeMemoryMediaEnvelope,
@@ -44,27 +48,49 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
       expect(typeof provider.id).toBe('string');
       expect(provider.id.length).toBeGreaterThan(0);
       expect(providerSupports(provider, 'core')).toBe(true);
-      for(const key of BACKEND_PROVIDER_CONSTANT_KEYS) {
-        expect(Object.prototype.hasOwnProperty.call(provider.constants, key)).toBe(true);
+      for(const [key, feature] of Object.entries(BACKEND_PROVIDER_CONSTANT_FEATURES)) {
+        if(providerSupports(provider, feature)) expect(provider.constants).toHaveProperty(key);
       }
       expect(typeof provider.events.on).toBe('function');
       expect(typeof provider.events.addEventListener).toBe('function');
       expect(typeof provider.events.removeEventListener).toBe('function');
     });
 
+    it('implements every model function of core and of its declared features', () => {
+      const provider = createProvider();
+      expect(validateModel(provider.model, new Set(provider.features))).toBe(provider.model);
+    });
+
+    it('implements the readers of its declared features', () => {
+      const provider = createProvider();
+      const {model} = provider;
+      const readers = {
+        'users.presence': () => expect(model.peer.statusKind(fixtures.userStatus)).toBe(PeerStatusKind.ONLINE),
+        'contacts': () => expect(model.peer.isContact(fixtures.user)).toBe(true),
+        'peers.badges': () => expect(model.peer.isVerified(fixtures.user)).toBe(true),
+        'bots': () => expect(model.peer.isBot(fixtures.user)).toBe(false),
+        'themes': () => expect(Array.isArray(model.peer.colors(fixtures.user))).toBe(true),
+        'dialogs.pin': () => expect(model.dialog.isPinned(fixtures.dialog)).toBe(true),
+        'dialogs.unreadMark': () => expect(model.dialog.isUnreadMark(fixtures.dialog)).toBe(false)
+      };
+      for(const [feature, read] of Object.entries(readers)) {
+        if(providerSupports(provider, feature)) read();
+      }
+    });
+
     it('implements core neutral peer model readers consistently', () => {
       const {model} = createProvider();
       expect(model.peer.kind(fixtures.user)).toBe(PeerKind.USER);
       expect(model.peer.isUser(fixtures.user)).toBe(true);
-      expect(model.peer.isContact(fixtures.user)).toBe(true);
-      expect(model.peer.isVerified(fixtures.user)).toBe(true);
-      expect(model.peer.isBot(fixtures.user)).toBe(false);
+      expect(model.peer.title(fixtures.user)).toBe('Alice Vance');
+      expect(model.peer.isSelf(fixtures.user)).toBe(false);
+      expect(model.peer.isUnavailable(fixtures.user)).toBe(false);
+      expect(model.peer.isUnavailable(undefined)).toBe(false);
+      expect(model.peer.canSend(fixtures.user)).toBe(true);
       expect(model.peer.id(fixtures.user)).toBe(fixtures.userId);
       expect(model.peer.activeUsernames(fixtures.user)).toEqual(['alice']);
-      expect(model.peer.statusKind(fixtures.userStatus)).toBe(PeerStatusKind.ONLINE);
       expect(model.peer.hasPhoto(fixtures.user)).toBe(true);
       expect(typeof model.peer.avatarColor(fixtures.user)).toBe('string');
-      expect(Array.isArray(model.peer.colors(fixtures.user))).toBe(true);
 
       expect(model.peer.kind(fixtures.group)).toBe(PeerKind.GROUP);
       expect(model.peer.isAnyGroup(fixtures.group)).toBe(true);
@@ -110,12 +136,33 @@ function runProviderModelConformance(providerName, createProvider, fixtures) {
 
       expect(model.dialog.kind(fixtures.dialog)).toBe(DialogKind.DIALOG);
       expect(model.dialog.isDialog(fixtures.dialog)).toBe(true);
-      expect(model.dialog.isPinned(fixtures.dialog)).toBe(true);
-      expect(model.dialog.isUnreadMark(fixtures.dialog)).toBe(false);
+      expect(model.dialog.isDialog(model.input.dialogPlaceholder(101))).toBe(true);
 
       expect(model.entity.kind(fixtures.boldEntity)).toBe(EntityKind.BOLD);
       const created = model.entity.create(EntityKind.ITALIC, {offset: 0, length: 4});
       expect(model.entity.kind(created)).toBe(EntityKind.ITALIC);
+    });
+
+    it('implements core attachment, sender, history, typing and sign-in functions', () => {
+      const {model} = createProvider();
+      expect(model.media.documentKind(fixtures.video)).toBe(DocumentKind.VIDEO);
+      expect(model.media.isDocument(fixtures.video)).toBe(true);
+      expect(model.media.isVideo(fixtures.video)).toBe(true);
+      expect(model.media.isAudio(fixtures.video)).toBe(false);
+      expect(model.media.fileName(fixtures.video)).toBe('clip.mp4');
+      expect(model.media.duration(fixtures.video)).toBe(7);
+      expect(model.media.dimensions(fixtures.video)).toEqual({w: 320, h: 240});
+      expect(model.media.previewLabel(fixtures.photoMedia)).toBe('Photo');
+
+      expect(model.message.senderPeerId(fixtures.textMessage)).toBe(1);
+      const local = model.message.buildLocal({id: 9, mid: 9, peerId: 101, fromId: 1, date: 1, text: 'local'});
+      expect(model.message.isClientOnly(local)).toBe(true);
+      const key = model.message.historyStorageKey({type: 'history', peerId: 101});
+      expect(model.message.createHistoryStorage(key)).toMatchObject({key: 'history_101', type: 'history', count: null});
+
+      const typing = model.input.typingAction(TypingActionKind.TYPING);
+      expect(model.message.typingActionKind(typing)).toBe(TypingActionKind.TYPING);
+      expect(model.auth.stateKind(model.auth.createState(AuthStateKind.SIGNED_IN))).toBe(AuthStateKind.SIGNED_IN);
     });
   });
 }
@@ -157,7 +204,15 @@ runProviderModelConformance('memory', () => createMemoryProvider(), {
   serviceAction: Object.freeze({actionType: 'chatCreate'}),
   typingAction: Object.freeze({actionKind: 'typing'}),
   dialog: makeMemoryDialog({peerId: 101, topMessageId: 2, flags: {pinned: true}}),
-  boldEntity: makeMemoryFormatRun({runKind: EntityKind.BOLD, start: 0, len: 2})
+  boldEntity: makeMemoryFormatRun({runKind: EntityKind.BOLD, start: 0, len: 2}),
+  video: makeMemoryDocument({
+    id: 'doc-1',
+    fileName: 'clip.mp4',
+    documentKind: DocumentKind.VIDEO,
+    duration: 7,
+    width: 320,
+    height: 240
+  })
 });
 
 runProviderModelConformance('telegram', () => createTelegramProvider(), {
@@ -199,7 +254,15 @@ runProviderModelConformance('telegram', () => createTelegramProvider(), {
   serviceAction: {_: 'messageActionChatCreate', title: 'Design Crew'},
   typingAction: {_: 'sendMessageTypingAction'},
   dialog: {_: 'dialog', peerId: 101, top_message: 2, pFlags: {pinned: true}},
-  boldEntity: {_: 'messageEntityBold', offset: 0, length: 2}
+  boldEntity: {_: 'messageEntityBold', offset: 0, length: 2},
+  video: {
+    _: 'document',
+    id: '2',
+    attributes: [
+      {_: 'documentAttributeFilename', file_name: 'clip.mp4'},
+      {_: 'documentAttributeVideo', duration: 7, w: 320, h: 240, pFlags: {}}
+    ]
+  }
 });
 
 describe('memory provider vertical slice & non-TL invariants', () => {
@@ -220,13 +283,12 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(() => { msg.flags.unread = false; }).toThrow(TypeError);
   });
 
-  it('throws loudly on unsupported domains and fails v1 validateProvider until v2 core lands', () => {
+  it('throws loudly on unsupported domains and only lacks core service methods to register', () => {
     const provider = createMemoryProvider();
     expect(provider.supports('core')).toBe(true);
     expect(provider.supports('stickers')).toBe(false);
     expect(() => provider.createService('stickers', {accountNumber: 1})).toThrow(/Memory provider does not support domain "stickers"/);
-    // Documented v1 gap: v1 validateProvider requires ~590 methods across 13 core domains and all 20 model domains
-    expect(() => validateProvider(provider)).toThrow(/Invalid backend model|failed contract validation/);
+    expect(() => validateProvider(provider)).toThrow(/failed contract validation/);
   });
 
   it('supports core slice (session, users, peers, chats, dialogs, messages, profile, settings, files) and events', async() => {

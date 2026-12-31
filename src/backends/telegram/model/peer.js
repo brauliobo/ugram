@@ -828,7 +828,5 @@ export default Object.freeze({
   },
   firstName: (peer) => peer?.first_name || '',
   lastName: (peer) => peer?.last_name || '',
-  isEmptyUser: (peer) => peer?._ === 'userEmpty',
-  isEmptyChat: (peer) => peer?._ === 'chatEmpty',
-  isForbiddenChat: (peer) => peer?._ === 'chatForbidden' || peer?._ === 'channelForbidden'
+  isUnavailable: (peer) => !!peer && (isEmpty(peer) || peer._ === 'chatForbidden' || peer._ === 'channelForbidden' || isDeleted(peer))
 });
