@@ -4,6 +4,7 @@ import {compileScript, compileTemplate, parse} from '@vue/compiler-sfc';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {nextTick} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const state = vi.hoisted(() => {
   if(typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
@@ -96,9 +97,6 @@ const mocks = vi.hoisted(() => ({
   openPeerProfileModalSpy: vi.fn()
 }));
 
-vi.mock('@backend', () => ({
-  default: state.services
-}));
 vi.mock('@lib/rootScope', () => ({default: state.eventSource}));
 vi.mock('@lib/apiManagerProxy', () => ({default: {getPeer: () => undefined}}));
 vi.mock('@stores/peers', () => ({
@@ -305,6 +303,7 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockBackend(state.services);
     state.escapeHandlers.length = 0;
     document.body.classList.remove(RIGHT_COLUMN_ACTIVE_CLASSNAME);
     state.overlayRoot = document.createElement('div');

@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {getIconContent} from '@components/icon';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   peer: {type: Object, default: undefined},
@@ -21,10 +22,10 @@ function translate(key, args) {
 }
 
 const isBotVerified = computed(() => Boolean(props.peer?.bot_verification_icon));
-const isVerified = computed(() => Boolean(props.peer?.pFlags?.verified));
-const isPremium = computed(() => Boolean(props.peer?.pFlags?.premium));
-const isScam = computed(() => Boolean(props.peer?.pFlags?.scam));
-const isFake = computed(() => Boolean(props.peer?.pFlags?.fake && !props.peer?.pFlags?.scam));
+const isVerified = computed(() => backend.model.peer.isVerified(props.peer));
+const isPremium = computed(() => backend.model.peer.isPremium(props.peer));
+const isScam = computed(() => backend.model.peer.isScam(props.peer));
+const isFake = computed(() => backend.model.peer.isFake(props.peer) && !backend.model.peer.isScam(props.peer));
 
 const hasAnyBadge = computed(() => (
   isBotVerified.value ||

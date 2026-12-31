@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import EditModalCloseButton from './EditModalCloseButton.vue';
 import PeerProfile from './PeerProfile.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -32,10 +33,10 @@ const modalTitleKey = computed(() => {
   const current = snapshot.value;
   if(current.isTopic) return 'Profile.Info.Topic';
   if(current.bot) return 'Profile.Info.Bot';
-  if(current.chatManagement?.isBroadcast || (current.peer?._ === 'channel' && current.peer?.pFlags?.broadcast)) {
+  if(current.chatManagement?.isBroadcast || (backend.model.peer.isChannel(current.peer) && !backend.model.peer.isForbidden(current.peer) && backend.model.peer.hasBroadcastFlag(current.peer))) {
     return 'Profile.Info.Channel';
   }
-  if(current.peer?._ === 'user' || current.peerId?.isUser?.()) {
+  if(backend.model.peer.isUser(current.peer) || current.peerId?.isUser?.()) {
     return 'Profile.Info.User';
   }
   return 'Profile.Info.Group';

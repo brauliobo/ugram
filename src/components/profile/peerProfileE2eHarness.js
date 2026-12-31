@@ -1,7 +1,7 @@
 import '@helpers/peerIdPolyfill';
 import {getMiddleware} from '@helpers/middleware';
 import {createPeerProfileMount} from './peerProfileMount';
-import backend from '@backend';
+import {patchE2eBackend} from '@/vue/settings/e2eBackendPatch';
 
 function createAvatarController(options) {
   const snapshot = {
@@ -101,27 +101,9 @@ function createFixture() {
   return {actions, actionCounts, backendOverrides, events, fullPeer, fullPeerAccessor, peer, peerAccessor, peerId};
 }
 
-function patchBackend(overrides) {
-  const originals = [];
-  for(const [domain, methods] of Object.entries(overrides)) {
-    const service = backend[domain];
-    if(!service) continue;
-    for(const [method, impl] of Object.entries(methods)) {
-      originals.push([service, method, service[method]]);
-      service[method] = impl;
-    }
-  }
-  return () => {
-    for(let i = originals.length - 1; i >= 0; --i) {
-      const [service, method, original] = originals[i];
-      service[method] = original;
-    }
-  };
-}
-
 export function mountPeerProfileE2E() {
   const fixture = createFixture();
-  const restoreBackend = patchBackend(fixture.backendOverrides);
+  const restoreBackend = patchE2eBackend(fixture.backendOverrides);
   let mount;
   let middlewareHelper;
   const createMount = () => {

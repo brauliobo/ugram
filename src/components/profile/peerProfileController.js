@@ -6,9 +6,6 @@ import {
   isDeletedOrUnavailableError
 } from '@helpers/isDeletedOrUnavailableError';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
-import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
 import {appSettings, appSettingsSource} from '@stores/appSettings';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import {getPeer, getPeerAccessor} from '@stores/peers';
@@ -18,7 +15,6 @@ import rootScope from '@lib/rootScope';
 import showMyQrCodePopup from '@components/popups/myQrCode';
 import {getUserProfileDialogMoreActions} from './userProfileDialogController';
 import {
-  SHARED_MEDIA_COUNTER_FILTERS,
   asProfileText,
   buildChatManagementSummary,
   buildProfileHeaderActions,
@@ -34,19 +30,20 @@ import {
   getProfilePinnedGifts,
   getProfileStatus,
   getProfileStoryItems,
+  getSharedMediaCounterFilters,
   isAnonymousPhoneNumber,
   isProfileSelf
 } from './profilePresentation';
 import backend from '@backend';
 
 function isUser(peer, peerId) {
-  return peer?._ === 'user' || peerId?.isUser?.();
+  return backend.model.peer.isUser(peer) || peerId?.isUser?.();
 }
 
 function getPeerIdIsUser(targetPeerId, currentPeer) {
   if(typeof targetPeerId?.isUser === 'function') return targetPeerId.isUser();
   if(typeof targetPeerId === 'number') return targetPeerId > 0;
-  if(currentPeer?._) return currentPeer._ === 'user';
+  if(currentPeer && !backend.model.peer.isEmpty(currentPeer)) return backend.model.peer.isUser(currentPeer);
   return undefined;
 }
 
@@ -265,7 +262,7 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
       const username = String(value || '').replace(/^@/, '');
       if(!username) return;
       const fallback = () => copyUsername(username);
-      if(isCollectibleUsername(profile?.peer, username)) {
+      if(backend.model.peer.isCollectibleUsername(profile?.peer, username)) {
         return openCollectibleInfo(profile, fallback, {username});
       }
       fallback();
@@ -273,7 +270,7 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
     openLink: (_value, profile) => {
       if(!profile?.link) return;
       const fallback = () => copyTmeLink(profile.link.replace(/^t\.me\//, ''));
-      if(!profile.isTopic && profile.linkUsername && isCollectibleUsername(profile.peer, profile.linkUsername)) {
+      if(!profile.isTopic && profile.linkUsername && backend.model.peer.isCollectibleUsername(profile.peer, profile.linkUsername)) {
         return openCollectibleInfo(profile, fallback, {username: profile.linkUsername});
       }
       fallback();
@@ -322,24 +319,24 @@ export function createPeerProfileController(options, dependencies = {}) {
 
   function getLink() {
     if(!peer) return;
-    const usernames = getPeerActiveUsernames(peer);
+    const usernames = backend.model.peer.activeUsernames(peer);
     if(usernames.length) return `t.me/${usernames[0]}`;
     const invite = fullPeer?.exported_invite;
-    if(invite?._ === 'chatInviteExported') return invite.link.replace(/^https?:\/\//, '');
+    if(backend.model.chatInvite.isExported(invite)) return invite.link.replace(/^https?:\/\//, '');
   }
 
   function getLinkedCommunity() {
-    const linkedCommunityId = getLinkedCommunityId(peer);
+    const linkedCommunityId = backend.model.peer.linkedCommunityId(peer);
     if(!linkedCommunityId) return;
     const communityPeerId = linkedCommunityId.toPeerId(true);
     const community = getPeer(communityPeerId) || apiManagerProxy.getPeer(communityPeerId);
     const full = communitiesStore.getCommunityFulls()[String(linkedCommunityId)];
     return {
       count: full?.participants_count,
-      hidden: !!community?.pFlags?.hidden,
+      hidden: backend.model.peer.isHidden(community),
       peerId: communityPeerId,
       title: community?.title || '',
-      joined: !community?.pFlags?.left
+      joined: !backend.model.peer.isLeft(community)
     };
   }
 
@@ -348,21 +345,22 @@ export function createPeerProfileController(options, dependencies = {}) {
     const peerDeleted = isDeletedOrEmptyPeer(peer);
     const isDeleted = peerDeleted || unavailable;
     const isUnavailable = isDeleted;
-    const usernames = isUnavailable ? [] : getPeerActiveUsernames(peer || {});
+    const usernames = isUnavailable ? [] : backend.model.peer.activeUsernames(peer || {});
     const self = isProfileSelf(peerId, myId);
     const birthday = !isUnavailable && user ? getProfileBirthdayDetails(fullPeer?.birthday) : undefined;
     const businessWorkHours = !isUnavailable && user ? getProfileBusinessWorkHours(fullPeer?.business_work_hours) : undefined;
     const music = !isUnavailable && fullPeer?.saved_music ? getProfileMusicDetails(fullPeer.saved_music) : undefined;
-    const isBot = !isUnavailable && !!peer?.pFlags?.bot;
-    const blocked = !isUnavailable && !!fullPeer?.pFlags?.blocked;
-    const canCall = !isUnavailable && user && !isBot && !!fullPeer?.pFlags?.phone_calls_available && !fullPeer?.pFlags?.phone_calls_private;
-    const isTopic = !isUnavailable && !!(threadId && (peer?.pFlags?.forum || peer?.pFlags?.bot_forum_view));
+    const isBot = !isUnavailable && backend.model.peer.isBot(peer);
+    const blocked = !isUnavailable && backend.model.peer.isBlocked(fullPeer);
+    const canCall = !isUnavailable && user && !isBot && backend.model.peer.hasPhoneCallsAvailable(fullPeer) && !backend.model.peer.hasPhoneCallsPrivate(fullPeer);
+    const isTopic = !isUnavailable && !!(threadId && (backend.model.peer.isForum(peer) || backend.model.peer.isBotForumView(peer)));
     const rawPhone = !isUnavailable && user && !self && peer?.phone ? String(peer.phone) : '';
     const isAnonymousPhone = isAnonymousPhoneNumber(rawPhone);
     const linkUsername = !isUnavailable && !user && usernames.length ? usernames[0] : undefined;
     const link = isUnavailable ? undefined : getLink();
     const chatManagement = isUnavailable ? undefined : buildChatManagementSummary(peer, fullPeer);
     const resolvedName = getProfilePeerName(peer);
+    const isSupport = backend.model.peer.isSupport(peer);
     const capabilities = isUnavailable ? {
       addContact: false,
       block: false,
@@ -377,7 +375,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       unblock: false
     } : {
       addContact: user && !self && !isBot && !isContact,
-      block: user && !self && !peer?.pFlags?.support && !blocked,
+      block: user && !self && !isSupport && !blocked,
       call: canCall && typeof actions.call === 'function',
       discuss: !user && !!fullPeer?.linked_chat_id && typeof actions.openDiscussion === 'function',
       editContact: user && !self && isContact && typeof actions.edit === 'function',
@@ -385,9 +383,9 @@ export function createPeerProfileController(options, dependencies = {}) {
       message: !self && typeof actions.message === 'function',
       openChannel: !user && !!chatManagement?.isBroadcast && typeof actions.message === 'function',
       qr: typeof actions.qr === 'function',
-      report: !self && !peer?.pFlags?.support && typeof actions.report === 'function',
+      report: !self && !isSupport && typeof actions.report === 'function',
       shareContact: user && !self && isContact && !!peer?.phone && typeof actions.share === 'function',
-      unblock: user && !self && !peer?.pFlags?.support && blocked
+      unblock: user && !self && !isSupport && blocked
     };
     const moreItems = isUnavailable ? [] : buildPeerProfileMoreItems(capabilities);
     const headerActions = isUnavailable ? [] : buildProfileHeaderActions({
@@ -487,7 +485,7 @@ export function createPeerProfileController(options, dependencies = {}) {
         publish({postsCount: peerStories?.stories?.length || 0, stories: getProfileStoryItems(peerStories)});
       }).catch(() => {}));
     }
-    if(user && peer?.pFlags?.bot) {
+    if(user && backend.model.peer.isBot(peer)) {
       promises.push(Promise.resolve().then(() => backend.bots.getBotRecommendations(peerId)).then((recommendations) => {
         if(version !== requestVersion || disposed) return;
         publish({
@@ -499,7 +497,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(!options.deferSharedMediaCounters) {
       promises.push(
         Promise.resolve()
-          .then(() => backend.messages.getSearchCounters(peerId, SHARED_MEDIA_COUNTER_FILTERS, true, threadId))
+          .then(() => backend.messages.getSearchCounters(peerId, getSharedMediaCounterFilters(), true, threadId))
           .then((counters) => {
             if(version !== requestVersion || disposed || !Array.isArray(counters)) return;
             setSharedMediaCounters(extractSharedMediaCounterMap(counters));

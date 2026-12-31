@@ -63,9 +63,6 @@ const state = vi.hoisted(() => {
   return {eventSource, fullPeer, services, peer, peerId};
 });
 
-vi.mock('@backend', () => ({
-  default: state.services
-}));
 
 const mockOpenEditPeerModal = vi.hoisted(() => vi.fn());
 const mockSetInnerPeer = vi.hoisted(() => vi.fn());
@@ -163,6 +160,7 @@ describe('peer profile controller', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockBackend(state.services);
   });
 
   afterEach(() => {

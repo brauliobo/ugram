@@ -5,7 +5,6 @@ import appSidebarRight from '@components/sidebarRight';
 import {toastNew} from '@components/toast';
 import showShareContactPicker from '@components/profile/shareContact';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import ListenerSetter from '@helpers/listenerSetter';
 import {copyTextToClipboard} from '@helpers/clipboard';
@@ -30,14 +29,16 @@ import {
 } from './userProfileDialogController';
 import {getUserProfileDialogSnapshot, ProfileDialogSection} from './userProfileDialogModel';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
-const MEDIA_COUNTER_FILTERS = [{_: 'inputMessagesFilterPhotoVideo'}, {
-  _: 'inputMessagesFilterDocument'
-}, {
-  _: 'inputMessagesFilterUrl'
-}, {
-  _: 'inputMessagesFilterRoundVoice'
-}];
+function getMediaCounterFilters() {
+  return [
+    backend.model.input.searchFilter(SearchFilterKind.PHOTO_VIDEO),
+    backend.model.input.searchFilter(SearchFilterKind.DOCUMENT),
+    backend.model.input.searchFilter(SearchFilterKind.URL),
+    backend.model.input.searchFilter(SearchFilterKind.ROUND_VOICE)
+  ];
+}
 
 export function translateUserProfileDialog(key, args) {
   return i18n(key, args).textContent;
@@ -48,7 +49,7 @@ function openEditContact(peerId) {
 }
 
 function getProfileName(user) {
-  return getProfilePeerName(user) || getPeerActiveUsernames(user || {})[0] || i18n('HiddenName').textContent;
+  return getProfilePeerName(user) || backend.model.peer.activeUsernames(user || {})[0] || i18n('HiddenName').textContent;
 }
 
 async function openProfileSection(peerId, section) {
@@ -67,25 +68,24 @@ function resolveCachedUser(peerId) {
 async function openSavedMusicPlayback(peerId, savedMusic) {
   const doc = savedMusic ||
     (await backend.profile.getProfileByPeerId(peerId).catch(() => undefined))?.saved_music;
-  if(doc?._ === 'document' && doc?.id) {
+  if(backend.model.media.isDocument(doc) && doc?.id) {
     try {
       const [{default: appMediaPlaybackController}, peer] = await Promise.all([
         import('@components/appMediaPlaybackController'),
         backend.peers.resolveOutputPeer(peerId)
       ]);
       const mid = -(Math.abs(Number(doc.id)) || 1);
-      const message = {
-        _: 'message',
+      const message = backend.model.message.buildLocal({
         id: mid,
         mid,
-        peer_id: peer,
+        peer,
         peerId,
         fromId: peerId,
         date: doc.date || Math.floor(Date.now() / 1000),
-        message: '',
-        pFlags: {local: true, fakeForSavedMusic: true},
-        media: {_: 'messageMediaDocument', document: doc, pFlags: {}}
-      };
+        text: '',
+        fakeForSavedMusic: true,
+        mediaDocument: doc
+      });
       const media = appMediaPlaybackController.addMedia({message, autoload: true, clean: false});
       appMediaPlaybackController.willBePlayed(media);
       if(media.readyState >= 2) {
@@ -109,8 +109,8 @@ async function openBotMainApp(peerId, botInfo) {
   const user = resolveCachedUser(peerId);
   const botId = peerId?.toUserId?.() ?? peerId;
   const menuButton = botInfo?.menu_button;
-  const hasMenuWebApp = menuButton?._ === 'botMenuButton' && !!menuButton.url;
-  const hasMainApp = !!user?.pFlags?.bot_has_main_app || !!botInfo?.main_app;
+  const hasMenuWebApp = backend.model.keyboard.isBotMenuButton(menuButton) && !!menuButton.url;
+  const hasMainApp = backend.model.peer.isBotHasMainApp(user) || !!botInfo?.main_app;
   if(typeof appImManager?.openWebApp === 'function' && (hasMenuWebApp || hasMainApp)) {
     try {
       await appImManager.openWebApp(hasMenuWebApp ? {
@@ -225,7 +225,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
     initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters(peerId, MEDIA_COUNTER_FILTERS)),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters(peerId, getMediaCounterFilters())),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact(peerId)),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerLocalMuted({
       peerId,
@@ -260,7 +260,7 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const isContact = isContactResult.status === 'fulfilled' ? !!isContactResult.value : false;
   const muted = mutedResult.status === 'fulfilled' ? !!mutedResult.value : false;
 
-  const username = !unavailable && user ? getPeerActiveUsernames(user)[0] : undefined;
+  const username = !unavailable && user ? backend.model.peer.activeUsernames(user)[0] : undefined;
   const personalChannelPeerId = !unavailable ? fullUser?.personal_channel_id?.toPeerId?.(true) : undefined;
   const personalChannelPeer = personalChannelPeerId && getCachedPeer(personalChannelPeerId);
   const name = isDeleted ?

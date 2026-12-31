@@ -13,6 +13,8 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
+import backend from '@backend';
+import {MediaKind, PhotoSizeKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -75,7 +77,7 @@ const hasNavigationSection = computed(() => !!(
 const canLaunchBotApp = computed(() => Boolean(
   snapshot.value.botInfo?.menu_button ||
   snapshot.value.botInfo?.main_app ||
-  snapshot.value.user?.pFlags?.bot_has_main_app
+  backend.model.peer.isBotHasMainApp(snapshot.value.user)
 ));
 
 function retry() {
@@ -135,21 +137,21 @@ function giftBackdropStyle(gift) {
 
 function pickPreviewThumb(sizes) {
   if(!Array.isArray(sizes) || !sizes.length) return {};
-  const stripped = sizes.find((size) => size?._ === 'photoStrippedSize' && size.bytes?.length);
-  const full = sizes.find((size) => (
-    size &&
-    (size._ === 'photoSize' || size._ === 'photoSizeProgressive') &&
-    size.type
-  ));
+  const stripped = sizes.find((size) => backend.model.media.photoSizeKind(size) === PhotoSizeKind.STRIPPED && size.bytes?.length);
+  const full = sizes.find((size) => {
+    const kind = backend.model.media.photoSizeKind(size);
+    return (kind === PhotoSizeKind.SIZE || kind === PhotoSizeKind.PROGRESSIVE) && size.type;
+  });
   return {full, stripped};
 }
 
 function resolveStoryMediaTarget(story) {
   const media = story?.media;
-  if(media?._ === 'messageMediaPhoto' && media.photo) {
+  const kind = backend.model.media.kind(media);
+  if(kind === MediaKind.PHOTO && media.photo) {
     return {isSticker: false, media: media.photo, sizes: media.photo.sizes};
   }
-  if(media?._ === 'messageMediaDocument' && media.document) {
+  if(kind === MediaKind.DOCUMENT && media.document) {
     return {isSticker: false, media: media.document, sizes: media.document.thumbs};
   }
   return undefined;

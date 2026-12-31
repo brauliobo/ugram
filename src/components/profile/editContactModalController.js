@@ -1,4 +1,3 @@
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import {getUserFullName} from '@helpers/peerDisplayName';
 import {createEditContactActions} from '@components/vueTabs/editContactActions';
@@ -174,7 +173,7 @@ export function createEditContactModalController(options) {
           emit();
         }, lifecycle);
         subscribeToRootScopeEvent('notify_settings', async(update) => {
-          if(!data || update.peer?._ !== 'notifyPeer' || getPeerId(update.peer.peer) !== options.peerId) {
+          if(!data || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== options.peerId) {
             return;
           }
           const muted = await backend.account.isMuted(update.notify_settings);

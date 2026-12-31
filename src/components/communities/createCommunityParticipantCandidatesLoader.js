@@ -1,5 +1,3 @@
-import backend from '@backend';
-
 export default function createCommunityParticipantCandidatesLoader(options) {
     let query;
     let offset = {
@@ -14,8 +12,12 @@ export default function createCommunityParticipantCandidatesLoader(options) {
                 recent: 0
             };
         }
-        const result = await backend.communities.getParticipantCandidates(Object.assign({ communityId: options.communityId, query,
-            offset, limit: options.limit }, (options.kind ? { kind: options.kind } : {})));
+        const params = Object.assign({ communityId: options.communityId, query,
+            offset, limit: options.limit }, (options.kind ? { kind: options.kind } : {}));
+        if(typeof options.load !== 'function') {
+            throw new Error('communities.getParticipantCandidates is not yet in the backend contract');
+        }
+        const result = await options.load(params);
         if (!middleware()) {
             return;
         }

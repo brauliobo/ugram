@@ -1,9 +1,9 @@
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {
   formatWorkHoursSummary,
   timeStringToMinutes,
   workHoursToDaysModel
 } from '@components/vueTabs/business/businessModel';
+import backend from '@backend';
 import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
 import {appSettings as defaultAppSettings} from '@stores/appSettings';
 import {
@@ -78,14 +78,14 @@ export function getUserProfileDialogCapabilities({
     };
   }
   const isSelf = isProfileSelf(peerId, myId);
-  const isBot = !!user?.pFlags?.bot;
-  const isSupport = !!user?.pFlags?.support;
-  const blocked = !!fullUser?.pFlags?.blocked;
+  const isBot = backend.model.peer.isBot(user);
+  const isSupport = backend.model.peer.isSupport(user);
+  const blocked = backend.model.peer.isBlocked(fullUser);
 
   return {
     addContact: !isSelf && !isBot && !isContact,
     block: !isSelf && !isSupport && !blocked,
-    call: !isSelf && !isBot && !!fullUser?.pFlags?.phone_calls_available && !fullUser?.pFlags?.phone_calls_private,
+    call: !isSelf && !isBot && backend.model.peer.hasPhoneCallsAvailable(fullUser) && !backend.model.peer.hasPhoneCallsPrivate(fullUser),
     editContact: !isSelf && !!isContact,
     message: !isSelf,
     report: !isSelf && !isSupport,
@@ -96,7 +96,7 @@ export function getUserProfileDialogCapabilities({
 
 export function getUserProfileDialogEntries({fullUser, mediaCount}) {
   const storiesCount = fullUser?.stories?.stories?.length || 0;
-  const hasPosts = storiesCount > 0 || !!fullUser?.pFlags?.stories_pinned_available;
+  const hasPosts = storiesCount > 0 || backend.model.peer.hasStoriesPinnedAvailable(fullUser);
   const commonGroupsCount = fullUser?.common_chats_count || 0;
 
   return [{
@@ -139,14 +139,14 @@ export function getUserProfileDialogSnapshot({
 }) {
   const deleted = !!(isDeleted || isDeletedOrEmptyPeer(user));
   const isUnavailable = !!(unavailable || deleted);
-  const usernames = getPeerActiveUsernames(user || {});
+  const usernames = backend.model.peer.activeUsernames(user || {});
   const stories = getProfileStoryItems(fullUser?.stories);
   const music = getProfileMusicDetails(fullUser?.saved_music);
   const link = !isUnavailable && usernames[0] ? `t.me/${usernames[0]}` : undefined;
   return {
     about: isUnavailable ? '' : asProfileText(fullUser?.about),
     birthday: isUnavailable ? undefined : getProfileBirthdayDetails(fullUser?.birthday),
-    bot: !isUnavailable && !!user?.pFlags?.bot,
+    bot: !isUnavailable && backend.model.peer.isBot(user),
     botInfo: isUnavailable ? undefined : fullUser?.bot_info,
     businessWorkHours: isUnavailable ? undefined : formatProfileBusinessWorkHours(fullUser?.business_work_hours),
     capabilities: getUserProfileDialogCapabilities({

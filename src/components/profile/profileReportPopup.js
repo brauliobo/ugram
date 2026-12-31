@@ -5,9 +5,10 @@ import rootScope from '@lib/rootScope';
 import {appImManager} from '@lib/appImManagerInstance';
 import {toastNew} from '@components/toast';
 import backend from '@backend';
+import {ReportResultKind} from '@backend/model';
 
 function isTerminal(result) {
-  return result?._ === 'reportResultReported';
+  return backend.model.message.reportResultKind(result) === ReportResultKind.REPORTED;
 }
 
 function appendText(parent, text) {
@@ -36,7 +37,7 @@ class ProfileReportPopup extends PopupElement {
 
   renderResult(result) {
     this.body.replaceChildren();
-    if(result?._ === 'reportResultAddComment') {
+    if(backend.model.message.reportResultKind(result) === ReportResultKind.ADD_COMMENT) {
       this.renderComment(result);
       return;
     }
@@ -59,13 +60,14 @@ class ProfileReportPopup extends PopupElement {
   renderComment(result) {
     const description = document.createElement('p');
     description.className = 'profile-report-popup-description';
-    description.append(i18n(result.pFlags?.optional ? 'Report2CommentOptional' : 'Report2Comment'));
+    const isOptional = backend.model.message.isReportOptionOptional(result);
+    description.append(i18n(isOptional ? 'Report2CommentOptional' : 'Report2Comment'));
     this.body.append(description);
 
     const input = document.createElement('textarea');
     input.className = 'profile-report-popup-input';
     input.maxLength = 512;
-    input.placeholder = i18n(result.pFlags?.optional ? 'Report2CommentOptional' : 'ReportHint').textContent;
+    input.placeholder = i18n(isOptional ? 'Report2CommentOptional' : 'ReportHint').textContent;
     this.body.append(input);
 
     const button = document.createElement('button');

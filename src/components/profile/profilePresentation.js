@@ -1,13 +1,13 @@
 import {getHexColorFromTelegramColor} from '@helpers/color';
 import {formatSystemDate, formatSystemTimestamp, getSystemDateTimeFormat} from '@helpers/date';
 import {isDeletedOrEmptyPeer} from '@helpers/isDeletedOrUnavailableError';
-import hasRights from '@appManagers/utils/chats/hasRights';
-import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import {
   formatWorkHoursSummary,
   timeStringToMinutes,
   workHoursToDaysModel
 } from '@components/vueTabs/business/businessModel';
+import backend from '@backend';
+import {EmojiStatusKind, EntityKind, PeerStatusKind, SearchFilterKind} from '@backend/model';
 
 const WEEKDAY_SHORT_TO_INDEX = {
   Mon: 0,
@@ -27,15 +27,17 @@ const TELEGRAM_DC_LOCATIONS = {
   5: 'Singapore'
 };
 
-export const SHARED_MEDIA_COUNTER_FILTERS = [
-  {_: 'inputMessagesFilterPhotos'},
-  {_: 'inputMessagesFilterVideo'},
-  {_: 'inputMessagesFilterDocument'},
-  {_: 'inputMessagesFilterMusic'},
-  {_: 'inputMessagesFilterUrl'},
-  {_: 'inputMessagesFilterRoundVoice'},
-  {_: 'inputMessagesFilterGif'}
-];
+export function getSharedMediaCounterFilters() {
+  return [
+    backend.model.input.searchFilter(SearchFilterKind.PHOTOS),
+    backend.model.input.searchFilter(SearchFilterKind.VIDEO),
+    backend.model.input.searchFilter(SearchFilterKind.DOCUMENT),
+    backend.model.input.searchFilter(SearchFilterKind.MUSIC),
+    backend.model.input.searchFilter(SearchFilterKind.URL),
+    backend.model.input.searchFilter(SearchFilterKind.ROUND_VOICE),
+    backend.model.input.searchFilter(SearchFilterKind.GIF)
+  ];
+}
 
 const SHARED_MEDIA_ROW_DEFINITIONS = [
   {id: 'photos', icon: 'image', langKey: 'Photos', mediaTab: 'media', mediaFilter: 'inputMessagesFilterPhotos'},
@@ -83,7 +85,7 @@ export function isAnonymousPhoneNumber(phone, prefixes = ['888']) {
  */
 export function getProfileHeaderStyle(peer) {
   const emojiStatus = peer?.emoji_status;
-  if(emojiStatus?._ !== 'emojiStatusCollectible') return;
+  if(backend.model.peer.emojiStatusKind(emojiStatus) !== EmojiStatusKind.COLLECTIBLE) return;
   if(emojiStatus.center_color === undefined || emojiStatus.edge_color === undefined) return;
   const center = getHexColorFromTelegramColor(emojiStatus.center_color);
   const edge = getHexColorFromTelegramColor(emojiStatus.edge_color);
@@ -97,8 +99,8 @@ export function getTelegramDcLocation(dcId) {
 }
 
 export function resolveProfileDcId(peer, fullPeer) {
-  const photo = peer ? getPeerPhoto(peer) : undefined;
-  if(photo?._ === 'userProfilePhoto' && photo.pFlags?.personal) {
+  const photo = backend.model.peer.photo(peer);
+  if(backend.model.peer.isUserProfilePhoto(photo) && backend.model.peer.isPhotoPersonal(photo)) {
     return fullPeer?.profile_photo?.dc_id || fullPeer?.fallback_photo?.dc_id;
   }
   return photo?.dc_id ||
@@ -110,8 +112,8 @@ export function resolveProfileDcId(peer, fullPeer) {
 export function formatProfilePeerDisplayId(numericId, peer) {
   if(numericId === undefined || numericId === null || numericId === '') return '';
   const clean = String(numericId).replace(/^-/, '');
-  if(peer?._ === 'channel') return `-100${clean}`;
-  if(peer?._ === 'chat') return `-${clean}`;
+  if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer)) return `-100${clean}`;
+  if(backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer)) return `-${clean}`;
   return clean;
 }
 
@@ -156,12 +158,14 @@ export function getProfilePeerIdPresentation(peerId, peer, fullPeer, options = {
 
 export function getProfileStatus(peer, fullPeer) {
   if(!peer) return '';
-  if(peer._ === 'channel' || peer._ === 'chat') {
-    if(peer.pFlags?.deactivated) return '';
+  const isActiveChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
+  const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
+  if(isActiveChannel || isActiveChat) {
+    if(backend.model.peer.isDeactivated(peer)) return '';
     const count = Number(fullPeer?.participants_count ?? peer.participants_count ?? 0);
     if(!count || count <= 0) return '';
     const formattedCount = new Intl.NumberFormat().format(count);
-    const isBroadcast = peer._ === 'channel' && !!peer.pFlags?.broadcast;
+    const isBroadcast = isActiveChannel && backend.model.peer.hasBroadcastFlag(peer);
     if(isBroadcast) {
       return `${formattedCount} ${count === 1 ? 'subscriber' : 'subscribers'}`;
     }
@@ -169,20 +173,20 @@ export function getProfileStatus(peer, fullPeer) {
     const online = Number(fullPeer?.online_count ?? 0);
     return online > 0 ? `${base}, ${new Intl.NumberFormat().format(online)} online` : base;
   }
-  if(peer._ !== 'user') return '';
-  if(peer.pFlags?.deleted) return 'last seen a long time ago';
-  if(peer.pFlags?.bot) return 'Bot';
-  if(peer.pFlags?.support) return 'Support';
-  switch(peer.status?._) {
-    case 'userStatusOnline':
+  if(!backend.model.peer.isUser(peer)) return '';
+  if(backend.model.peer.isDeleted(peer)) return 'last seen a long time ago';
+  if(backend.model.peer.isBot(peer)) return 'Bot';
+  if(backend.model.peer.isSupport(peer)) return 'Support';
+  switch(backend.model.peer.statusKind(peer.status)) {
+    case PeerStatusKind.ONLINE:
       return 'online';
-    case 'userStatusRecently':
+    case PeerStatusKind.RECENTLY:
       return 'last seen recently';
-    case 'userStatusLastWeek':
+    case PeerStatusKind.LAST_WEEK:
       return 'last seen within a week';
-    case 'userStatusLastMonth':
+    case PeerStatusKind.LAST_MONTH:
       return 'last seen within a month';
-    case 'userStatusOffline': {
+    case PeerStatusKind.OFFLINE: {
       const date = peer.status.was_online;
       if(!date) return 'last seen a long time ago';
       return `last seen ${formatSystemTimestamp(date)}`;
@@ -218,10 +222,9 @@ export function getProfileBirthdayDetails(birthday) {
 
 export function getProfileMusicDetails(music) {
   if(!music) return;
-  const audio = music.attributes?.find((attribute) => attribute._ === 'documentAttributeAudio');
-  const filename = music.attributes?.find((attribute) => attribute._ === 'documentAttributeFilename');
+  const audio = backend.model.media.audioAttribute(music);
   const performer = asProfileText(audio?.performer);
-  const title = asProfileText(audio?.title) || asProfileText(filename?.file_name);
+  const title = asProfileText(audio?.title) || asProfileText(backend.model.media.fileName(music));
   return {
     performer,
     title,
@@ -230,7 +233,7 @@ export function getProfileMusicDetails(music) {
 }
 
 export function getProfilePinnedGifts(gifts) {
-  return (gifts || []).filter((gift) => gift?.saved?.pFlags?.pinned_to_top || gift?.pFlags?.pinned_to_top);
+  return (gifts || []).filter((gift) => backend.model.gift.isSavedPinnedToTop(gift?.saved) || backend.model.gift.isSavedPinnedToTop(gift));
 }
 
 export function getProfileStoryItems(peerStories) {
@@ -246,14 +249,14 @@ export function extractSharedMediaCounterMap(counters = []) {
   const map = {};
   for(const item of counters) {
     const count = Number(item?.count || 0);
-    switch(item?.filter?._) {
-      case 'inputMessagesFilterPhotos': map.photos = count; break;
-      case 'inputMessagesFilterVideo': map.videos = count; break;
-      case 'inputMessagesFilterDocument': map.files = count; break;
-      case 'inputMessagesFilterMusic': map.music = count; break;
-      case 'inputMessagesFilterUrl': map.links = count; break;
-      case 'inputMessagesFilterRoundVoice': map.voice = count; break;
-      case 'inputMessagesFilterGif': map.gifs = count; break;
+    switch(backend.model.message.searchFilterKind(item?.filter)) {
+      case SearchFilterKind.PHOTOS: map.photos = count; break;
+      case SearchFilterKind.VIDEO: map.videos = count; break;
+      case SearchFilterKind.DOCUMENT: map.files = count; break;
+      case SearchFilterKind.MUSIC: map.music = count; break;
+      case SearchFilterKind.URL: map.links = count; break;
+      case SearchFilterKind.ROUND_VOICE: map.voice = count; break;
+      case SearchFilterKind.GIF: map.gifs = count; break;
       default: break;
     }
   }
@@ -267,24 +270,26 @@ export function buildSharedMediaCounterRows(counters = {}) {
 }
 
 export function buildChatManagementSummary(peer, fullPeer) {
-  if(!peer || (peer._ !== 'channel' && peer._ !== 'chat')) return;
-  const isBroadcast = peer._ === 'channel' && !!peer.pFlags?.broadcast;
-  const isLeft = !!peer.pFlags?.left;
-  const isKicked = !!peer.pFlags?.kicked;
-  const isDeactivated = !!peer.pFlags?.deactivated;
+  const isActiveChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
+  const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
+  if(!peer || (!isActiveChannel && !isActiveChat)) return;
+  const isBroadcast = isActiveChannel && backend.model.peer.hasBroadcastFlag(peer);
+  const isLeft = backend.model.peer.isLeft(peer);
+  const isKicked = backend.model.peer.isKicked(peer);
+  const isDeactivated = backend.model.peer.isDeactivated(peer);
   const participantsCount = Number(fullPeer?.participants_count ?? peer.participants_count ?? 0);
   const adminsCount = Number(fullPeer?.admins_count ?? 0);
-  const isAdmin = hasRights(peer, 'just_admin') || hasRights(peer, 'add_admins');
+  const isAdmin = backend.model.peer.hasRights(peer, 'just_admin') || backend.model.peer.hasRights(peer, 'add_admins');
   const canManage = !isLeft && !isKicked && !isDeactivated && (
-    peer._ === 'channel' ?
-      !peer.pFlags?.monoforum && (isAdmin || hasRights(peer, 'change_info')) :
-      hasRights(peer, 'change_info') || hasRights(peer, 'change_permissions')
+    isActiveChannel ?
+      !backend.model.peer.isMonoforum(peer) && (isAdmin || backend.model.peer.hasRights(peer, 'change_info')) :
+      backend.model.peer.hasRights(peer, 'change_info') || backend.model.peer.hasRights(peer, 'change_permissions')
   );
-  const canInviteUsers = !isLeft && !isKicked && !isDeactivated && hasRights(peer, 'invite_users');
+  const canInviteUsers = !isLeft && !isKicked && !isDeactivated && backend.model.peer.hasRights(peer, 'invite_users');
   const canViewMembers = !isDeactivated && (
     !isBroadcast ?
-      hasRights(peer, 'view_participants') || participantsCount > 0 :
-      isAdmin || !!fullPeer?.pFlags?.can_view_participants || participantsCount > 0
+      backend.model.peer.hasRights(peer, 'view_participants') || participantsCount > 0 :
+      isAdmin || backend.model.peer.canViewParticipants(fullPeer) || participantsCount > 0
   );
   const canViewAdmins = !isDeactivated && (adminsCount > 0 || isAdmin);
   const canLeave = !isLeft && !isKicked && !isDeactivated;
@@ -376,8 +381,10 @@ export function buildProfileHeaderActions(snapshot) {
   const muted = !!snapshot.muted;
   const hasError = !!snapshot.error;
   const hasMore = Boolean(snapshot.moreItems?.length);
-  const isBroadcast = Boolean(chatManagement?.isBroadcast ?? (peer?._ === 'channel' && peer.pFlags?.broadcast));
-  const isGroup = !isBroadcast && Boolean(chatManagement || peer?._ === 'chat' || peer?._ === 'channel');
+  const isActiveChannel = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer);
+  const isActiveChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
+  const isBroadcast = Boolean(chatManagement?.isBroadcast ?? (isActiveChannel && backend.model.peer.hasBroadcastFlag(peer)));
+  const isGroup = !isBroadcast && Boolean(chatManagement || isActiveChat || isActiveChannel);
 
   const muteAction = {
     action: 'toggleMute',
@@ -527,11 +534,11 @@ const TELEGRAM_ABOUT_WHITELISTED_DOMAINS = Object.freeze([
  * - Restricts external non-Telegram URLs on basic chats, megagroups, and non-premium users.
  */
 export function getProfileAboutEntityPolicy(peer) {
-  const isUser = peer?._ === 'user';
-  const isBot = isUser && Boolean(peer?.pFlags?.bot);
-  const isPremium = isUser && Boolean(peer?.pFlags?.premium);
-  const isChat = peer?._ === 'chat';
-  const isMegagroup = peer?._ === 'channel' && Boolean(peer?.pFlags?.megagroup);
+  const isUser = backend.model.peer.isUser(peer);
+  const isBot = backend.model.peer.isBot(peer);
+  const isPremium = isUser && backend.model.peer.isPremium(peer);
+  const isChat = backend.model.peer.isChat(peer) && !backend.model.peer.isForbidden(peer);
+  const isMegagroup = backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isMegagroup(peer);
 
   const allowHashtags = !isUser || isBot;
   const allowBotCommands = isBot;
@@ -549,11 +556,12 @@ export function filterProfileAboutEntities(entities, peer) {
   if(!Array.isArray(entities) || !entities.length) return [];
   const policy = getProfileAboutEntityPolicy(peer);
   return entities.filter((entity) => {
-    if(!entity?._) return false;
-    if((entity._ === 'messageEntityHashtag' || entity._ === 'messageEntityCashtag') && !policy.allowHashtags) {
+    const kind = backend.model.entity.kind(entity);
+    if(kind === EntityKind.UNKNOWN) return false;
+    if((kind === EntityKind.HASHTAG || kind === EntityKind.CASHTAG) && !policy.allowHashtags) {
       return false;
     }
-    if(entity._ === 'messageEntityBotCommand' && !policy.allowBotCommands) {
+    if(kind === EntityKind.BOT_COMMAND && !policy.allowBotCommands) {
       return false;
     }
     return true;
@@ -561,5 +569,5 @@ export function filterProfileAboutEntities(entities, peer) {
 }
 
 export function getProfileAboutLabelKey(peer) {
-  return peer?._ === 'user' ? 'UserBio' : 'DescriptionPlaceholder';
+  return backend.model.peer.isUser(peer) ? 'UserBio' : 'DescriptionPlaceholder';
 }
