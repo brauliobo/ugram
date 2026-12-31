@@ -4,8 +4,6 @@ import { formatDate } from '@helpers/date';
 import htmlToDocumentFragment from '@helpers/dom/htmlToDocumentFragment';
 import { getRestrictionReason } from '@helpers/restrictions';
 import limitSymbols from '@helpers/string/limitSymbols';
-import isMessageRestricted from '@appManagers/utils/messages/isMessageRestricted';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
 import I18n, { i18n, UNSUPPORTED_LANG_PACK_KEY } from '@lib/langPack';
 import { SERVICE_PEER_ID, VERIFICATION_CODES_BOT_ID } from '@appManagers/constants';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
@@ -22,6 +20,7 @@ import { wrapMessageGiveawayResults } from '@components/wrappers/messageActionTe
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { flattenRichMessageSummary } from '@lib/richMessage';
 import backend from '@backend';
+import {EntityKind, ExtendedMediaKind, MediaKind} from '@backend/model';
 export default async function wrapMessageForReply(options) {
         var _a, _b, _c, _d;
         let textMessage = options.text === undefined ? options.message : undefined;
@@ -45,8 +44,9 @@ export default async function wrapMessageForReply(options) {
                 parts.push(el);
             }
         };
-        const getMyId = () => rootScope.myId ?? backend.session.getMyId();
-        const isRestricted = isMessageRestricted(message);
+        const accountBackend = options.accountBackend || backend;
+        const getMyId = () => options.accountBackend ? options.accountBackend.session.getMyId() : (rootScope.myId ?? backend.session.getMyId());
+        const isRestricted = backend.model.message.isRestricted(message);
         const isSelfDestructingMedia = !!((_b = message.media) === null || _b === void 0 ? void 0 : _b.ttl_seconds);
         const someRichTextOptions = Object.assign(Object.assign({}, options), {
             noLinebreaks: true,
@@ -69,7 +69,7 @@ export default async function wrapMessageForReply(options) {
             let usingFullGrouped = true;
             if (message.grouped_id) {
                 if (usingMids) {
-                    const mids = await backend.messages.getMidsByMessage(message);
+                    const mids = await accountBackend.messages.getMidsByMessage(message);
                     if (usingMids.length === mids.length) {
                         for (const mid of mids) {
                             if (!usingMids.includes(mid)) {
@@ -83,7 +83,7 @@ export default async function wrapMessageForReply(options) {
                     }
                 }
                 if (usingFullGrouped) {
-                    const groupedText = await backend.messages.getGroupedText(message.grouped_id);
+                    const groupedText = await accountBackend.messages.getGroupedText(message.grouped_id);
                     textMessage = groupedText;
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];
@@ -97,18 +97,19 @@ export default async function wrapMessageForReply(options) {
                 usingFullGrouped = false;
             }
             async function addSelfDestructingMediaPart(langPackKeyPart, media) {
-                    const { out } = message.pFlags;
-                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (await wrapPeerTitle({ peerId: message.fromId }))]);
+                    const out = backend.model.message.isOut(message);
+                    addPart(`SelfDestructingOnMobile.${langPackKeyPart}${!media ? '.Expired' : (out ? '.You' : '')}`, undefined, [!out && (await wrapPeerTitle({ peerId: message.fromId, accountBackend: options.accountBackend, useManagers: !!options.accountBackend }))]);
                     options.text = '';
                     entities = [];
                 }
             let i = 1;
             const media = message.media;
-            const mediaDoc = media?._ === 'messageMediaDocument' ? media.document : undefined;
+            const mediaKind = backend.model.media.kind(media);
+            const mediaDoc = mediaKind === MediaKind.DOCUMENT ? media.document : undefined;
             const docFileName = mediaDoc?.file_name ||
-                mediaDoc?.attributes?.find((attribute) => attribute?._ === 'documentAttributeFilename')?.file_name ||
+                backend.model.media.fileName(mediaDoc) ||
                 '';
-            const docAudioAttr = mediaDoc?.attributes?.find((attribute) => attribute?._ === 'documentAttributeAudio' && !attribute.pFlags?.voice && !attribute.voice);
+            const docAudioAttr = backend.model.media.musicAttribute(mediaDoc);
             const isNamedDocument = Boolean(
                 mediaDoc &&
                 mediaDoc.type !== 'video' &&
@@ -116,14 +117,14 @@ export default async function wrapMessageForReply(options) {
                 mediaDoc.type !== 'round' &&
                 mediaDoc.type !== 'gif' &&
                 mediaDoc.type !== 'sticker' &&
-                !media?.pFlags?.video &&
-                !media?.pFlags?.voice &&
-                !media?.pFlags?.round &&
+                !backend.model.media.hasVideo(media) &&
+                !backend.model.media.isVoice(media) &&
+                !backend.model.media.isRound(media) &&
                 (mediaDoc.type === 'audio' || docAudioAttr || docFileName)
             );
             if ((!usingFullGrouped && !withoutMediaType) || !options.text || isNamedDocument || isSelfDestructingMedia) {
-                switch (media === null || media === void 0 ? void 0 : media._) {
-                    case 'messageMediaPhoto':
+                switch (mediaKind) {
+                    case MediaKind.PHOTO:
                         if (isSelfDestructingMedia) {
                             await addSelfDestructingMediaPart('Photo', media.photo);
                         }
@@ -131,22 +132,22 @@ export default async function wrapMessageForReply(options) {
                             addPart('AttachPhoto');
                         }
                         break;
-                    case 'messageMediaDice':
+                    case MediaKind.DICE:
                         addPart(undefined, plain ? media.emoticon : wrapEmojiText(media.emoticon));
                         break;
-                    case 'messageMediaVenue': {
+                    case MediaKind.VENUE: {
                         options.text = media.title;
                         textMessage = undefined;
                         addPart('AttachLocation');
                         break;
                     }
-                    case 'messageMediaGeo':
+                    case MediaKind.GEO:
                         addPart('AttachLocation');
                         break;
-                    case 'messageMediaGeoLive':
+                    case MediaKind.GEO_LIVE:
                         addPart('AttachLiveLocation');
                         break;
-                    case 'messageMediaPoll':
+                    case MediaKind.POLL:
                         const pre = '📊' + ' ';
                         if (plain) {
                             const f = pre + media.poll.question.text;
@@ -159,17 +160,17 @@ export default async function wrapMessageForReply(options) {
                             addPart(undefined, fragment);
                         }
                         break;
-                    case 'messageMediaContact':
+                    case MediaKind.CONTACT:
                         addPart('AttachContact');
                         break;
-                    case 'messageMediaGame': {
+                    case MediaKind.GAME: {
                         const f = '🎮' + ' ' + media.game.title;
                         addPart(undefined, plain ? f : wrapEmojiText(f));
                         break;
                     }
-                    case 'messageMediaDocument': {
+                    case MediaKind.DOCUMENT: {
                         const document = media.document;
-                        if ((document === null || document === void 0 ? void 0 : document.type) === 'video' || media.pFlags.video) {
+                        if ((document === null || document === void 0 ? void 0 : document.type) === 'video' || backend.model.media.hasVideo(media)) {
                             if (isSelfDestructingMedia) {
                                 await addSelfDestructingMediaPart('Video', document);
                             }
@@ -177,7 +178,7 @@ export default async function wrapMessageForReply(options) {
                                 addPart('AttachVideo');
                             }
                         }
-                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'voice' || media.pFlags.voice) {
+                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'voice' || backend.model.media.isVoice(media)) {
                             if (isSelfDestructingMedia) {
                                 await addSelfDestructingMediaPart('Voice', document);
                             }
@@ -185,7 +186,7 @@ export default async function wrapMessageForReply(options) {
                                 addPart('AttachAudio');
                             }
                         }
-                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'round' || media.pFlags.round) {
+                        else if ((document === null || document === void 0 ? void 0 : document.type) === 'round' || backend.model.media.isRound(media)) {
                             if (isSelfDestructingMedia) {
                                 await addSelfDestructingMediaPart('Round', document);
                             }
@@ -232,8 +233,8 @@ export default async function wrapMessageForReply(options) {
                         }
                         break;
                     }
-                    case 'messageMediaInvoice': {
-                        if (((_d = media.extended_media) === null || _d === void 0 ? void 0 : _d._) === 'messageExtendedMediaPreview') {
+                    case MediaKind.INVOICE: {
+                        if (backend.model.media.extendedMediaKind(media.extended_media) === ExtendedMediaKind.PREVIEW) {
                             addPart(undefined, plain ? media.description : wrapEmojiText(media.description));
                         }
                         else {
@@ -241,48 +242,46 @@ export default async function wrapMessageForReply(options) {
                         }
                         break;
                     }
-                    case 'messageMediaUnsupported': {
+                    case MediaKind.UNSUPPORTED: {
                         if (applyRichMessageSummary()) {
                             break;
                         }
                         addPart(UNSUPPORTED_LANG_PACK_KEY);
                         break;
                     }
-                    case 'messageMediaStory': {
-                        if (media.pFlags.via_mention) {
-                            const storyPeerId = getPeerId(media.peer);
+                    case MediaKind.STORY: {
+                        if (backend.model.media.isViaMention(media)) {
+                            const storyPeerId = backend.model.peer.peerId(media.peer);
                             const isMyStory = storyPeerId === (await getMyId());
-                            addPart(isMyStory ? 'StoryMentionYou' : 'StoryMention', undefined, [await wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId, plainText: plain })]);
+                            addPart(isMyStory ? 'StoryMentionYou' : 'StoryMention', undefined, [await wrapPeerTitle({ peerId: isMyStory ? message.peerId : storyPeerId, plainText: plain, accountBackend: options.accountBackend, useManagers: !!options.accountBackend })]);
                         }
                         else {
                             addPart('Story');
                         }
                         break;
                     }
-                    // @ts-ignore
-                    case 'inputMediaWebPage':
-                    case 'messageMediaPhotoExternal':
-                    case 'messageMediaDocumentExternal':
-                    case 'messageMediaWebPage': {
+                    case MediaKind.PHOTO_EXTERNAL:
+                    case MediaKind.DOCUMENT_EXTERNAL:
+                    case MediaKind.WEB_PAGE: {
                         break;
                     }
-                    case 'messageMediaGiveaway': {
+                    case MediaKind.GIVEAWAY: {
                         const date = formatDate(new Date(media.until_date * 1000));
                         addPart('Giveaway.ToBeSelectedFull', undefined, [i18n('Giveaway.ToBeSelected', [media.quantity, plain ? date.textContent : date])]);
                         break;
                     }
-                    case 'messageMediaGiveawayResults': {
+                    case MediaKind.GIVEAWAY_RESULTS: {
                         const { langPackKey, args } = wrapMessageGiveawayResults(media, plain);
                         addPart(langPackKey, undefined, args);
                         break;
                     }
-                    case 'messageMediaPaidMedia': {
+                    case MediaKind.PAID_MEDIA: {
                         const extendedMedia = media.extended_media;
-                        const [photos, videos] = partition(extendedMedia, (media) => {
-                            if (media._ === 'messageExtendedMediaPreview') {
-                                return media.video_duration === undefined;
+                        const [photos, videos] = partition(extendedMedia, (item) => {
+                            if (backend.model.media.extendedMediaKind(item) === ExtendedMediaKind.PREVIEW) {
+                                return item.video_duration === undefined;
                             }
-                            return media.media._ === 'messageMediaPhoto';
+                            return backend.model.media.kind(item.media) === MediaKind.PHOTO;
                         });
                         if (!plain) {
                             i += 2;
@@ -297,18 +296,19 @@ export default async function wrapMessageForReply(options) {
                         addPart(photos.length && videos.length ? 'Media' : photos.length ? 'Photos' : 'Videos', undefined, [length]);
                         break;
                     }
-                    case 'messageMediaToDo': {
+                    case MediaKind.TODO: {
                         addPart(undefined, plain ? media.todo.title.text : wrapEmojiText(media.todo.title.text, false, media.todo.title.entities));
                         break;
                     }
                     default:
+                        if (mediaKind === MediaKind.EMPTY && media?.url) {
+                            break;
+                        }
                         if (applyRichMessageSummary()) {
                             break;
                         }
                         addPart(UNSUPPORTED_LANG_PACK_KEY);
                         options.text = '';
-                        // messageText += media._;
-                        // /////appMessagesManager.log.warn('Got unknown media type!', message);
                         break;
                 }
             }
@@ -347,11 +347,10 @@ export default async function wrapMessageForReply(options) {
                     const match = options.text.match(codeRegex);
                     if (match) {
                         entities = entities.slice();
-                        entities.push({
-                            _: 'messageEntitySpoiler',
+                        entities.push(backend.model.entity.create(EntityKind.SPOILER, {
                             offset: match.index,
                             length: match[0].length
-                        });
+                        }));
                         sortEntities(entities);
                     }
                 }
@@ -360,11 +359,7 @@ export default async function wrapMessageForReply(options) {
                     what = TranslatableMessage({
                         peerId: message.peerId,
                         ...(!textMessage || textMessage.rich_message ? {
-                            textWithEntities: {
-                                _: 'textWithEntities',
-                                text: options.text,
-                                entities
-                            }
+                            textWithEntities: backend.model.entity.createTextWithEntities(options.text, entities)
                         } : {
                             message: textMessage
                         }),

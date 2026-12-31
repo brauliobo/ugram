@@ -37,4 +37,23 @@ describe('createNotificationImage', () => {
         expect(downloadAvatar).toHaveBeenCalledWith(123, photo, 'photo_small');
         expect(mocks.readBlobAsDataURL).toHaveBeenCalledWith(blob);
     }));
+
+    it('uses the supplied accountBackend instead of the active account backend', async() => {
+        const photo = {_: 'userProfilePhoto'};
+        const blob = new Blob(['acct2'], {type: 'image/jpeg'});
+        const activeGetPeerPhoto = vi.fn();
+        mockBackend({
+            peers: {getPeerPhoto: activeGetPeerPhoto}
+        });
+        const account2Backend = {
+            peers: {getPeerPhoto: vi.fn().mockResolvedValue(photo)},
+            profile: {downloadAvatar: vi.fn().mockResolvedValue(blob)}
+        };
+        mocks.readBlobAsDataURL.mockResolvedValue('data:image/jpeg;base64,YWNjdDI=');
+        await expect(createNotificationImage(456, 'Account2Peer', account2Backend))
+            .resolves.toBe('data:image/jpeg;base64,YWNjdDI=');
+        expect(account2Backend.peers.getPeerPhoto).toHaveBeenCalledWith(456);
+        expect(account2Backend.profile.downloadAvatar).toHaveBeenCalledWith(456, photo, 'photo_small');
+        expect(activeGetPeerPhoto).not.toHaveBeenCalled();
+    });
 });

@@ -1,5 +1,4 @@
 import { FontFamily } from '@config/font';
-import { getPeerAvatarColorByPeer } from '@appManagers/utils/peers/getPeerColorById';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import drawCircle from '@helpers/canvas/drawCircle';
 import customProperties from '@helpers/dom/customProperties';
@@ -8,10 +7,10 @@ import backend from '@backend';
 let avatarCanvas;
 let avatarContext;
 let avatarGradients;
-export default async function createNotificationImage(peerId, peerTitle) {
-    const peerPhoto = await backend.peers.getPeerPhoto(peerId);
+export default async function createNotificationImage(peerId, peerTitle, accountBackend = backend) {
+    const peerPhoto = await accountBackend.peers.getPeerPhoto(peerId);
     if (peerPhoto) {
-        const blob = await backend.profile.downloadAvatar(peerId, peerPhoto, 'photo_small');
+        const blob = await accountBackend.profile.downloadAvatar(peerId, peerPhoto, 'photo_small');
         if (blob) {
             return readBlobAsDataURL(blob);
         }
@@ -28,8 +27,8 @@ export default async function createNotificationImage(peerId, peerTitle) {
     else {
         avatarContext.clearRect(0, 0, avatarCanvas.width, avatarCanvas.height);
     }
-    const peer = await backend.peers.getPeer(peerId);
-    const color = getPeerAvatarColorByPeer(peer);
+    const peer = await accountBackend.peers.getPeer(peerId);
+    const color = backend.model.peer.avatarColor(peer);
     let gradient = avatarGradients[color];
     if (!gradient) {
         gradient = avatarGradients[color] = avatarContext.createLinearGradient(avatarCanvas.width / 2, 0, avatarCanvas.width / 2, avatarCanvas.height);

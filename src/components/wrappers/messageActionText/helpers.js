@@ -67,8 +67,10 @@ export function joinTexts(texts, params) {
   return fragment;
 }
 
-export function getNameDivHTML(peerId, plain) {
-  return plain ? getPeerTitle({peerId, plainText: plain}) : wrapPeerTitle({peerId});
+export function getNameDivHTML(peerId, plain, accountBackend) {
+  return plain ?
+    getPeerTitle({peerId, plainText: plain, accountBackend, useManagers: !!accountBackend}) :
+    wrapPeerTitle({peerId, accountBackend, useManagers: !!accountBackend});
 }
 
 export function wrapTruncatedText(text, entities, maxLength, plain) {
@@ -79,11 +81,11 @@ export function wrapTruncatedText(text, entities, maxLength, plain) {
   return htmlToSpan(wrapEmojiText(truncated.text, false, truncated.entities));
 }
 
-export async function getSeveralNameDivHTML(peerIds, plain, args) {
+export async function getSeveralNameDivHTML(peerIds, plain, args, accountBackend) {
   if(peerIds.length === 1) {
-    return getNameDivHTML(peerIds[0], plain);
+    return getNameDivHTML(peerIds[0], plain, accountBackend);
   }
-  const joined = join(await Promise.all(peerIds.map((peerId) => getNameDivHTML(peerId, plain))), false, plain);
+  const joined = join(await Promise.all(peerIds.map((peerId) => getNameDivHTML(peerId, plain, accountBackend))), false, plain);
   if(plain) {
     return Array.isArray(joined) ? joined.join('') : joined;
   }
@@ -110,8 +112,9 @@ export async function wrapTopicIcon(options) {
       topic === null || topic === void 0 ? void 0 : topic.title
     );
   }
+  const accountBackend = options.accountBackend || backend;
   return options.plain ?
-    backend.stickers.getCustomEmojiDocument(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
+    accountBackend.stickers.getCustomEmojiDocument(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
     wrapCustomEmojiAwaited(Object.assign(Object.assign({}, options), {docIds: [iconEmojiId]})).then((fragment) => {
       fragment.lastElementChild.classList.add('topic-icon');
       return fragment;
@@ -146,7 +149,7 @@ export function wrapMessageGiveawayResults(action, plain) {
       i18n(addLangPackKey, addArgs));
   };
   if(!action.winners_count) {
-    langPackKey = action.pFlags.stars ? 'Giveaway.Results.NoWinners.Stars' : 'Giveaway.Results.NoWinners';
+    langPackKey = backend.model.message.isActionStars(action) ? 'Giveaway.Results.NoWinners.Stars' : 'Giveaway.Results.NoWinners';
     args = [action.unclaimed_count];
   } else if(action.unclaimed_count) {
     setCombined('Giveaway.Results.Unclaimed', [action.unclaimed_count]);

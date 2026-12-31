@@ -1,31 +1,29 @@
 import _limitSymbols from '@helpers/string/limitSymbols';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import I18n from '@lib/langPack';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
 import backend from '@backend';
-async function getTitleIfMonoforum(chat, useBackend) {
-        var _a;
-        if ((chat === null || chat === void 0 ? void 0 : chat._) !== 'channel' || !((_a = chat === null || chat === void 0 ? void 0 : chat.pFlags) === null || _a === void 0 ? void 0 : _a.monoforum) || !chat.linked_monoforum_id)
+async function getTitleIfMonoforum(chat, accountBackend) {
+        if (!backend.model.peer.isMonoforum(chat) || !chat.linked_monoforum_id)
             return;
         const peerId = chat.linked_monoforum_id.toPeerId();
-        const linkedChannel = (useBackend ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
+        const linkedChannel = (accountBackend ? await accountBackend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
         return linkedChannel === null || linkedChannel === void 0 ? void 0 : linkedChannel.title;
     }
 export default async function getPeerTitle(options) {
-        var _a;
-        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, useManagers, threadId } = options;
+        const { peerId = rootScope.myId, plainText, onlyFirstName, username, limitSymbols, useManagers, threadId, accountBackend = backend } = options;
+        const useAsync = useManagers || options.accountBackend !== undefined;
         let title = '';
         if (peerId.isUser()) {
-            const user = useManagers ? await backend.users.getUser(peerId.toUserId()) : apiManagerProxy.getUser(peerId.toUserId());
+            const user = useAsync ? await accountBackend.users.getUser(peerId.toUserId()) : apiManagerProxy.getUser(peerId.toUserId());
             if (user) {
-                if (((_a = user.pFlags) === null || _a === void 0 ? void 0 : _a.bot_forum_view) && threadId) {
-                    const topic = await backend.dialogs.getForumTopic(peerId, threadId);
+                if (backend.model.peer.isBotForumView(user) && threadId) {
+                    const topic = await accountBackend.dialogs.getForumTopic(peerId, threadId);
                     title = (topic === null || topic === void 0 ? void 0 : topic.title) || '';
                 }
                 else if (username) {
-                    const username = getPeerActiveUsernames(user)[0] || '';
+                    const username = backend.model.peer.activeUsernames(user)[0] || '';
                     if (username)
                         title = '@' + username;
                 }
@@ -37,24 +35,24 @@ export default async function getPeerTitle(options) {
                 }
             }
             if (!title)
-                title = !user || user.pFlags.deleted ? I18n.format(onlyFirstName ? 'Deleted' : 'HiddenName', true) : getPeerActiveUsernames(user)[0] || '';
+                title = !user || backend.model.peer.isDeleted(user) ? I18n.format(onlyFirstName ? 'Deleted' : 'HiddenName', true) : backend.model.peer.activeUsernames(user)[0] || '';
             else
                 title = title.trim();
         }
         else {
             if (threadId) {
-                const topic = await backend.dialogs.getForumTopic(peerId, threadId);
+                const topic = await accountBackend.dialogs.getForumTopic(peerId, threadId);
                 title = (topic === null || topic === void 0 ? void 0 : topic.title) || '';
             }
             if (!title) {
-                const chat = (useManagers ? await backend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
+                const chat = (useAsync ? await accountBackend.chats.getChat(peerId.toChatId()) : apiManagerProxy.getChat(peerId.toChatId()));
                 if (username) {
-                    const username = getPeerActiveUsernames(chat)[0] || '';
+                    const username = backend.model.peer.activeUsernames(chat)[0] || '';
                     if (username)
                         title = '@' + username;
                 }
                 else {
-                    const monoforumTitle = !plainText ? await getTitleIfMonoforum(chat, useManagers) : undefined;
+                    const monoforumTitle = !plainText ? await getTitleIfMonoforum(chat, useAsync ? accountBackend : undefined) : undefined;
                     title = monoforumTitle || (chat === null || chat === void 0 ? void 0 : chat.title) || '';
                 }
             }

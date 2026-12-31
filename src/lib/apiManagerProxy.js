@@ -14,7 +14,7 @@ import callbackify from '@helpers/callbackify';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
-import {setTelegramInvoker} from '@/backends/telegram/transport';
+import {setTelegramInvoker, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
@@ -23,6 +23,7 @@ import I18n from '@lib/langPack';
 import {NOTIFICATION_BADGE_PATH} from '@config/notifications';
 import {createAppURLForAccount} from '@lib/accounts/createAppURLForAccount';
 import createNotificationImage from '@helpers/createNotificationImage';
+import backend from '@backend';
 import EncryptionKeyStore from '@lib/passcode/keyStore';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import CacheStorageController from '@lib/files/cacheStorage';
@@ -181,7 +182,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         const title = limitSymbols(rawTitle, 20, 20);
         const notification = new Notification(title, {
           body: I18n.format('Call.StatusCalling', true),
-          icon: await createNotificationImage(peerId, title),
+          icon: await createNotificationImage(peerId, title, backend.forAccount(accountNumber)),
           badge: NOTIFICATION_BADGE_PATH
         });
         notification.onclick = () => {
@@ -405,5 +406,7 @@ Object.assign(
 
 const apiManagerProxy = new ApiManagerProxy();
 setTelegramInvoker((payload, ack) => apiManagerProxy.invoke('manager', payload, ack));
+setTelegramProxy(apiManagerProxy);
+setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
 export default apiManagerProxy;
