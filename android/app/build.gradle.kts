@@ -38,7 +38,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("wasm", "tgs", "woff2", "woff", "mp3", "mp4", "webm", "ogg")
+        noCompress += listOf("js", "css", "html", "json", "svg", "wasm", "tgs", "woff2", "woff", "mp3", "mp4", "webm", "ogg")
     }
 
     packaging {
