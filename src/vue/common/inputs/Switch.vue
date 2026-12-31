@@ -1,5 +1,5 @@
 <script setup>
-import {computed} from 'vue';
+import {computed, ref} from 'vue';
 
 const props = defineProps({
   checked: {type: Boolean, default: false},
@@ -10,6 +10,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['change']);
+const el = ref(null);
 
 const resolvedAriaLabel = computed(() => props.ariaLabel || props.label || undefined);
 
@@ -17,10 +18,20 @@ function onToggle(event) {
   if(props.disabled) return;
   emit('change', !props.checked, event);
 }
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus: () => el.value?.focus?.(),
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 button.ds-switch(
+  ref="el"
   type="button"
   role="switch"
   :class="{'is-checked': checked, 'is-disabled': disabled}"

@@ -24,6 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change']);
 
+const el = ref(null);
 const inputEl = ref(null);
 const checkIcon = getIconContent('check');
 
@@ -60,6 +61,10 @@ function focus() {
 }
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   inputEl
 });
@@ -67,6 +72,7 @@ defineExpose({
 
 <template lang="pug">
 label.standard-checkbox(
+  ref="el"
   :class="[isToggle ? 'is-toggle' : 'is-checkbox', {'is-checked': isChecked, 'is-indeterminate': indeterminate, 'is-disabled': disabled, 'is-right': alignRight}]"
   @click="onRootClick"
 )

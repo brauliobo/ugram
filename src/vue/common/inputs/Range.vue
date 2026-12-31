@@ -17,6 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'input', 'change', 'pointerdown', 'pointerup', 'pointercancel']);
 
+const el = ref(null);
 const inputEl = ref(null);
 
 const numericMin = computed(() => {
@@ -44,11 +45,11 @@ const progressStyle = computed(() => {
 });
 
 function parseValue(event) {
-  const el = event?.target;
-  if(el && typeof el.valueAsNumber === 'number' && Number.isFinite(el.valueAsNumber)) {
-    return el.valueAsNumber;
+  const target = event?.target;
+  if(target && typeof target.valueAsNumber === 'number' && Number.isFinite(target.valueAsNumber)) {
+    return target.valueAsNumber;
   }
-  const raw = el?.value ?? '';
+  const raw = target?.value ?? '';
   const num = Number(raw);
   return Number.isFinite(num) ? num : raw;
 }
@@ -70,6 +71,10 @@ function focus() {
 }
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   inputEl
 });
@@ -77,6 +82,7 @@ defineExpose({
 
 <template lang="pug">
 .standard-range(
+  ref="el"
   :class="{'is-disabled': disabled}"
   :style="progressStyle"
 )

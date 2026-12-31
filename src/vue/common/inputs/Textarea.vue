@@ -25,6 +25,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'input', 'focus', 'blur', 'keydown']);
 
+const el = ref(null);
 const textareaEl = ref(null);
 const isFocused = ref(false);
 
@@ -45,14 +46,14 @@ const resolvedPlaceholder = computed(() => {
 });
 
 function resize() {
-  const el = textareaEl.value;
-  if(!el) return;
-  el.style.height = 'auto';
-  const scrollHeight = el.scrollHeight;
+  const field = textareaEl.value;
+  if(!field) return;
+  field.style.height = 'auto';
+  const scrollHeight = field.scrollHeight;
   if(scrollHeight > 0) {
     const capped = Math.min(scrollHeight, props.maxHeight);
-    el.style.height = `${capped}px`;
-    el.style.overflowY = scrollHeight > props.maxHeight ? 'auto' : 'hidden';
+    field.style.height = `${capped}px`;
+    field.style.overflowY = scrollHeight > props.maxHeight ? 'auto' : 'hidden';
   }
 }
 
@@ -97,6 +98,10 @@ onMounted(() => {
 });
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   blur,
   select,
@@ -107,6 +112,7 @@ defineExpose({
 
 <template lang="pug">
 .standard-textarea(
+  ref="el"
   :class="[`is-${variant}`, {'is-focused': isFocused, 'has-value': hasValue, 'is-disabled': disabled, 'is-invalid': ariaInvalid === true || ariaInvalid === 'true'}]"
 )
   label.standard-textarea-label(

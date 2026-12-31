@@ -20,6 +20,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change', 'select']);
 
+const el = ref(null);
 const isOpen = ref(false);
 const activeIndex = ref(-1);
 const triggerEl = ref(null);
@@ -199,6 +200,10 @@ function focus() {
 }
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   open,
   close,
@@ -208,6 +213,7 @@ defineExpose({
 
 <template lang="pug">
 .standard-select(
+  ref="el"
   :class="[`is-${variant}`, {'is-open': isOpen, 'is-disabled': disabled, 'is-compact': compact, 'is-full-width': fullWidth}]"
 )
   button.standard-select-trigger(

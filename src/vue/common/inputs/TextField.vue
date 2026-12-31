@@ -29,6 +29,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'input', 'change', 'focus', 'blur', 'keydown']);
 
+const el = ref(null);
 const inputEl = ref(null);
 const isFocused = ref(false);
 
@@ -60,11 +61,21 @@ onMounted(() => {
   if(props.autofocus) focus();
 });
 
-defineExpose({focus, blur, select, inputEl});
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus,
+  blur,
+  select,
+  inputEl
+});
 </script>
 
 <template lang="pug">
 .ds-text-field(
+  ref="el"
   :class="[`ds-text-field--${variant}`, {'is-focused': isFocused, 'is-disabled': disabled, 'is-invalid': Boolean(error)}]"
 )
   label.ds-text-field__label(v-if="label" :for="inputId") {{ label }}

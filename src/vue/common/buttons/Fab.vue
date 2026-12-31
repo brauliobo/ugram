@@ -1,4 +1,5 @@
 <script setup>
+import {ref} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
@@ -12,15 +13,26 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['click']);
+const el = ref(null);
 
 function onClick(event) {
   if(props.disabled || props.busy) return;
   emit('click', event);
 }
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus: () => el.value?.focus?.(),
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 button.ds-fab.btn-circle.btn-corner.z-depth-1(
+  ref="el"
   type="button"
   :class="{'is-fixed': fixed, 'is-visible': visible}"
   :disabled="disabled || busy"

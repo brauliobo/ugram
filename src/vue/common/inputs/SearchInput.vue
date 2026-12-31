@@ -24,6 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'input', 'clear', 'keydown', 'focus', 'blur']);
 
+const el = ref(null);
 const inputEl = ref(null);
 const searchIcon = getIconContent('search');
 const closeIcon = getIconContent('close');
@@ -66,6 +67,10 @@ onMounted(() => {
 });
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   blur,
   select,
@@ -74,7 +79,7 @@ defineExpose({
 </script>
 
 <template lang="pug">
-.standard-search-input(:class="{'is-disabled': props.disabled, 'has-value': hasValue}")
+.standard-search-input(ref="el" :class="{'is-disabled': props.disabled, 'has-value': hasValue}")
   span.standard-search-input-icon.ds-inline-icon.tgico(aria-hidden="true") {{ searchIcon }}
   input.standard-search-input-field(
     ref="inputEl"

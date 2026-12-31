@@ -19,6 +19,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change']);
 
+const el = ref(null);
 const inputEl = ref(null);
 
 const isChecked = computed(() => {
@@ -47,6 +48,10 @@ function focus() {
 }
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   inputEl
 });
@@ -54,6 +59,7 @@ defineExpose({
 
 <template lang="pug">
 label.standard-radio(
+  ref="el"
   :class="{'is-checked': isChecked, 'is-disabled': disabled, 'is-right': alignRight}"
 )
   input.standard-radio-input(

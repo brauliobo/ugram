@@ -1,4 +1,5 @@
 <script setup>
+import {ref} from 'vue';
 import Avatar from '@/vue/common/display/Avatar.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 
@@ -17,15 +18,26 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['click']);
+const el = ref(null);
 
 function onClick(event) {
   if(props.disabled || props.busy) return;
   emit('click', event);
 }
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus: () => el.value?.focus?.(),
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 button.ui-avatar-picker.avatar-edit(
+  ref="el"
   type="button"
   :disabled="disabled || busy"
   :aria-busy="busy ? 'true' : undefined"

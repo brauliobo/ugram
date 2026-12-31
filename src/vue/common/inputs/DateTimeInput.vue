@@ -23,6 +23,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'input', 'change', 'clear', 'focus', 'blur']);
 
+const el = ref(null);
 const inputEl = ref(null);
 const calendarIcon = getIconContent('calendar');
 const clockIcon = getIconContent('clock');
@@ -60,13 +61,17 @@ function focus() {
 }
 
 defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
   focus,
   inputEl
 });
 </script>
 
 <template lang="pug">
-.standard-datetime-wrap(:class="{'is-disabled': disabled}")
+.standard-datetime-wrap(ref="el" :class="{'is-disabled': disabled}")
   label.standard-datetime-label(
     v-if="label"
     :for="inputId"

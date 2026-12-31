@@ -43,6 +43,14 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onOutsidePointerDown, true);
   document.removeEventListener('keydown', onKeydown, true);
 });
+
+defineExpose({
+  el: menuEl,
+  get $el() {
+    return menuEl.value;
+  },
+  menuEl
+});
 </script>
 
 <template lang="pug">

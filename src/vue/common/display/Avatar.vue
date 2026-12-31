@@ -17,6 +17,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['error']);
+const el = ref(null);
 const video = ref();
 const resolvePhotoSize = (size) => props.photoSize || (size >= 96 ? 'photo_big' : 'photo_small');
 const createController = props.controllerFactory || createSessionAvatarController;
@@ -103,10 +104,19 @@ onBeforeUnmount(() => {
   unsubscribe = undefined;
   controller.dispose();
 });
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 div.ui-avatar.session-avatar.avatar.avatar-like.identity-circle.avatar-gradient(
+  ref="el"
   :aria-busy="snapshot.loading"
   :aria-label="snapshot.label"
   :class="[rootClasses, `avatar-${size}`]"

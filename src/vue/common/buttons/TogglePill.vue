@@ -1,5 +1,5 @@
 <script setup>
-import {computed, useAttrs} from 'vue';
+import {computed, ref, useAttrs} from 'vue';
 import {getIconContent} from '@components/icon';
 
 defineOptions({inheritAttrs: false});
@@ -24,6 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['click', 'remove']);
 const attrs = useAttrs();
+const el = ref(null);
 
 const rootAttrs = computed(() => {
   const {class: _cls, ...rest} = attrs;
@@ -61,11 +62,21 @@ function onRemove(event) {
   if(props.disabled) return;
   emit('remove', event);
 }
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus: () => el.value?.focus?.(),
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 span(
   v-if="removable"
+  ref="el"
   v-bind="rootAttrs"
   :class="pillClasses"
   :data-testid="testId"
@@ -84,6 +95,7 @@ span(
   ) ×
 button(
   v-else
+  ref="el"
   v-bind="rootAttrs"
   type="button"
   :class="pillClasses"

@@ -1,5 +1,5 @@
 <script setup>
-import {useSlots} from 'vue';
+import {ref, useSlots} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
@@ -24,16 +24,27 @@ const props = defineProps({
 
 const emit = defineEmits(['click']);
 const slots = useSlots();
+const el = ref(null);
 
 function onClick(event) {
   if(props.disabled) return;
   emit('click', event);
 }
+
+defineExpose({
+  el,
+  get $el() {
+    return el.value;
+  },
+  focus: () => el.value?.focus?.(),
+  scrollIntoView: (...args) => el.value?.scrollIntoView?.(...args)
+});
 </script>
 
 <template lang="pug">
 button.ds-row(
   v-if="clickable"
+  ref="el"
   type="button"
   :role="role"
   :aria-checked="ariaChecked"
@@ -58,6 +69,7 @@ button.ds-row(
       span.ds-row__value {{ value }}
 .ds-row(
   v-else
+  ref="el"
   :role="role"
   :aria-checked="ariaChecked"
   :aria-describedby="ariaDescribedby"

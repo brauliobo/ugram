@@ -18,6 +18,17 @@ import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import ActionMenu from '@/vue/common/buttons/ActionMenu.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import Fab from '@/vue/common/buttons/Fab.vue';
+import TogglePill from '@/vue/common/buttons/TogglePill.vue';
+import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import Textarea from '@/vue/common/inputs/Textarea.vue';
+import Select from '@/vue/common/inputs/Select.vue';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import Radio from '@/vue/common/inputs/Radio.vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import Range from '@/vue/common/inputs/Range.vue';
+import DateTimeInput from '@/vue/common/inputs/DateTimeInput.vue';
+import Avatar from '@/vue/common/display/Avatar.vue';
+import AvatarPickerButton from '@/vue/common/display/AvatarPickerButton.vue';
 
 const ROOT_DIR = process.cwd();
 const DS_PRIMITIVE_FILES = [
@@ -700,5 +711,67 @@ describe('Ds* common Pure Vapor primitives', () => {
     expect(busyFab.classList.contains('is-visible')).toBe(false);
     busyFab.click();
     expect(onBlockedClick).not.toHaveBeenCalled();
+  });
+
+  it('exposes el, $el, and existing control methods via defineExpose on interactive and ref primitives', async() => {
+    const createFakeAvatarController = () => ({
+      getSnapshot: () => ({
+        color: 'blue',
+        error: false,
+        forum: false,
+        hasPhoto: false,
+        icon: '',
+        imageError: false,
+        imageUrl: '',
+        initials: 'AB',
+        label: 'Alice',
+        loading: false,
+        monoforum: false,
+        subscribed: false,
+        videoStartTs: 0,
+        videoUrl: ''
+      }),
+      subscribe: () => () => {},
+      refresh: () => Promise.resolve(),
+      update: () => Promise.resolve(),
+      dispose: () => {}
+    });
+    const fakeMiddleware = () => () => true;
+
+    const cases = [
+      {name: 'Button', component: Button, props: {testId: 'ref-btn'}, selector: '[data-testid="ref-btn"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'TogglePill (button)', component: TogglePill, props: {label: 'Filter', testId: 'ref-pill'}, selector: '[data-testid="ref-pill"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'TogglePill (removable)', component: TogglePill, props: {label: 'Tag', removable: true, testId: 'ref-pill-rm'}, selector: '[data-testid="ref-pill-rm"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'Fab', component: Fab, props: {icon: 'add', ariaLabel: 'Add', testId: 'ref-fab'}, selector: '[data-testid="ref-fab"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'ActionMenu', component: ActionMenu, props: {open: true, items: [{key: 'a', label: 'A'}], testId: 'ref-menu'}, selector: '[data-testid="ref-menu"]', refs: ['menuEl']},
+      {name: 'TextField', component: TextField, props: {modelValue: 'x', inputTestId: 'ref-tf'}, selector: '.ds-text-field', methods: ['focus', 'blur', 'select'], refs: ['inputEl']},
+      {name: 'SearchInput', component: SearchInput, props: {modelValue: 'q', inputTestId: 'ref-si'}, selector: '.standard-search-input', methods: ['focus', 'blur', 'select'], refs: ['inputEl']},
+      {name: 'Textarea', component: Textarea, props: {modelValue: 't', inputTestId: 'ref-ta'}, selector: '.standard-textarea', methods: ['focus', 'blur', 'select', 'resize'], refs: ['textareaEl']},
+      {name: 'Select', component: Select, props: {modelValue: 'a', options: [{value: 'a', label: 'A'}], selectTestId: 'ref-sel'}, selector: '.standard-select', methods: ['focus', 'open', 'close'], refs: ['triggerEl']},
+      {name: 'Checkbox', component: Checkbox, props: {modelValue: true, label: 'Ok', inputTestId: 'ref-cb'}, selector: '.standard-checkbox', methods: ['focus'], refs: ['inputEl']},
+      {name: 'Radio', component: Radio, props: {modelValue: 'a', value: 'a', label: 'A', inputTestId: 'ref-rad'}, selector: '.standard-radio', methods: ['focus'], refs: ['inputEl']},
+      {name: 'Switch', component: Switch, props: {checked: true, label: 'On', testId: 'ref-sw'}, selector: '[data-testid="ref-sw"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'Range', component: Range, props: {modelValue: 50, inputTestId: 'ref-rng'}, selector: '.standard-range', methods: ['focus'], refs: ['inputEl']},
+      {name: 'DateTimeInput', component: DateTimeInput, props: {modelValue: '2026-01-01', inputTestId: 'ref-dt'}, selector: '.standard-datetime-wrap', methods: ['focus'], refs: ['inputEl']},
+      {name: 'Avatar', component: Avatar, props: {peerId: 1, middleware: fakeMiddleware, controllerFactory: createFakeAvatarController}, selector: '.ui-avatar', methods: ['scrollIntoView']},
+      {name: 'AvatarPickerButton', component: AvatarPickerButton, props: {peerId: 1, label: 'Pick', middleware: fakeMiddleware, controllerFactory: createFakeAvatarController, testId: 'ref-apb'}, selector: '[data-testid="ref-apb"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'Row (clickable)', component: Row, props: {clickable: true, title: 'Click', testId: 'ref-row-btn'}, selector: '[data-testid="ref-row-btn"]', methods: ['focus', 'scrollIntoView']},
+      {name: 'Row (static)', component: Row, props: {clickable: false, title: 'Static', testId: 'ref-row-div'}, selector: '[data-testid="ref-row-div"]', methods: ['focus', 'scrollIntoView']}
+    ];
+
+    for(const item of cases) {
+      const {target, handle} = mountPureVapor(item.component, item.props);
+      await nextTick();
+      const rootEl = target.querySelector(item.selector);
+      expect(rootEl, item.name).toBeInstanceOf(HTMLElement);
+      expect(handle.instance.$el, `${item.name} $el`).toBe(rootEl);
+      expect(handle.instance.el, `${item.name} el`).toBe(rootEl);
+      for(const method of item.methods || []) {
+        expect(typeof handle.instance[method], `${item.name}.${method}`).toBe('function');
+      }
+      for(const refName of item.refs || []) {
+        expect(handle.instance[refName], `${item.name}.${refName}`).toBeInstanceOf(HTMLElement);
+      }
+    }
   });
 });
