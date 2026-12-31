@@ -7,6 +7,10 @@ const DIST_HOST = '127.0.0.1';
 const DEFAULT_DIST_PORT = Number(process.env.UGRAM_DIST_PORT || 18181);
 const PORT_BIND_RETRIES = 6;
 const PORT_BIND_RETRY_DELAY_MS = 150;
+const ASSET_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+const ASSET_CACHE_MAX_ENTRY_BYTES = 4 * 1024 * 1024;
+const ENTRY_SCRIPT_RE = /<script[^>]+src=["']([^"']+\.js)["']/g;
+const ENTRY_STYLE_RE = /<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']/g;
 const DIST_CSP = [
   'default-src \'self\' blob: data: https: wss:',
   'script-src \'self\' \'wasm-unsafe-eval\' blob:',
@@ -70,6 +74,71 @@ function listenOnPort(server, port) {
 
 async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {}) {
   const rootPath = path.resolve(distPath);
+  const assetCache = new Map();
+  let assetCacheBytes = 0;
+
+  async function readCachedAsset(targetPath) {
+    const cached = assetCache.get(targetPath);
+    if(cached) {
+      assetCache.delete(targetPath);
+      assetCache.set(targetPath, cached);
+      return cached;
+    }
+    const stat = await fs.stat(targetPath);
+    const resolvedPath = stat.isDirectory() ? path.join(targetPath, 'index.html') : targetPath;
+    if(!isPathInside(resolvedPath, rootPath)) {
+      return null;
+    }
+    const existingResolved = assetCache.get(resolvedPath);
+    if(existingResolved) {
+      return existingResolved;
+    }
+    const body = await fs.readFile(resolvedPath);
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const isVolatile = ext === '.html' || path.basename(resolvedPath).startsWith('sw');
+    const entry = {
+      resolvedPath,
+      ext,
+      isVolatile,
+      body,
+      etag: `"ugram-${path.basename(resolvedPath)}-${body.byteLength}"`,
+      mimeType: getMimeType(resolvedPath)
+    };
+    if(body.byteLength <= ASSET_CACHE_MAX_ENTRY_BYTES) {
+      while(assetCacheBytes + body.byteLength > ASSET_CACHE_MAX_BYTES && assetCache.size > 0) {
+        const oldestKey = assetCache.keys().next().value;
+        const oldest = assetCache.get(oldestKey);
+        assetCache.delete(oldestKey);
+        assetCacheBytes -= oldest.body.byteLength;
+      }
+      assetCache.set(resolvedPath, entry);
+      assetCacheBytes += body.byteLength;
+    }
+    return entry;
+  }
+
+  async function prewarmEntryAssets() {
+    try {
+      const indexEntry = await readCachedAsset(path.join(rootPath, 'index.html'));
+      void readCachedAsset(path.join(rootPath, 'theme-hint.js')).catch(() => {});
+      if(!indexEntry) return;
+      const html = indexEntry.body.toString('utf8');
+      for(const match of html.matchAll(ENTRY_SCRIPT_RE)) {
+        if(match[1]) {
+          const rel = match[1].replace(/^\.?\//, '');
+          void readCachedAsset(path.join(rootPath, rel)).catch(() => {});
+        }
+      }
+      for(const match of html.matchAll(ENTRY_STYLE_RE)) {
+        if(match[1]) {
+          const rel = match[1].replace(/^\.?\//, '');
+          void readCachedAsset(path.join(rootPath, rel)).catch(() => {});
+        }
+      }
+    } catch(_err) {
+      // Best-effort prewarm
+    }
+  }
 
   const server = http.createServer(async(req, res) => {
     if(req.method !== 'GET' && req.method !== 'HEAD') {
@@ -88,25 +157,32 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
         return;
       }
 
-      const stat       = await fs.stat(filePath);
-      const targetPath = stat.isDirectory() ? path.join(filePath, 'index.html') : filePath;
-      if(!isPathInside(targetPath, rootPath)) {
+      const entry = await readCachedAsset(filePath);
+      if(!entry) {
         res.writeHead(403).end('Forbidden');
         return;
       }
 
-      const body = await fs.readFile(targetPath);
-      const ext  = path.extname(targetPath).toLowerCase();
+      const cacheControl = entry.isVolatile ? 'no-cache' : 'public, max-age=31536000, immutable';
+      if(!entry.isVolatile && req.headers['if-none-match'] === entry.etag) {
+        res.writeHead(304, {
+          'ETag':          entry.etag,
+          'Cache-Control': cacheControl
+        }).end();
+        return;
+      }
+
       const headers = {
-        'Content-Type':   getMimeType(targetPath),
-        'Content-Length': body.byteLength,
-        'Cache-Control':  ext === '.html' || path.basename(targetPath).startsWith('sw') ? 'no-cache' : 'public, max-age=31536000, immutable'
+        'Content-Type':   entry.mimeType,
+        'Content-Length': entry.body.byteLength,
+        'Cache-Control':  cacheControl,
+        'ETag':           entry.etag
       };
-      if(ext === '.html') {
+      if(entry.ext === '.html') {
         headers['Content-Security-Policy'] = DIST_CSP;
       }
       res.writeHead(200, headers);
-      res.end(req.method === 'HEAD' ? undefined : body);
+      res.end(req.method === 'HEAD' ? undefined : entry.body);
     } catch(error) {
       res.writeHead(404).end('Not found');
     }
@@ -130,10 +206,14 @@ async function startDistServer({distPath, preferredPort = DEFAULT_DIST_PORT} = {
     }
   }
 
+  void prewarmEntryAssets();
+
   return {
     port,
     origin: `http://localhost:${port}`,
     close() {
+      assetCache.clear();
+      assetCacheBytes = 0;
       return new Promise((resolve) => server.close(() => resolve()));
     }
   };

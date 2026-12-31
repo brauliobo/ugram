@@ -153,10 +153,17 @@ class LocalDistServer(
         resolveAsset("theme-hint.js")
         if (htmlBytes != null) {
             val html = String(htmlBytes, StandardCharsets.UTF_8)
-            val scriptMatch = ENTRY_SCRIPT_REGEX.find(html)
-            val scriptPath = scriptMatch?.groupValues?.getOrNull(1)?.trimStart('.', '/')
-            if (!scriptPath.isNullOrEmpty()) {
-                resolveAsset(scriptPath)
+            for (scriptMatch in ENTRY_SCRIPT_REGEX.findAll(html)) {
+                val scriptPath = scriptMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
+                if (!scriptPath.isNullOrEmpty()) {
+                    resolveAsset(scriptPath)
+                }
+            }
+            for (styleMatch in ENTRY_STYLE_REGEX.findAll(html)) {
+                val stylePath = styleMatch.groupValues.getOrNull(1)?.trimStart('.', '/')
+                if (!stylePath.isNullOrEmpty()) {
+                    resolveAsset(stylePath)
+                }
             }
         }
     }
@@ -463,6 +470,7 @@ class LocalDistServer(
         private const val KEEP_ALIVE_TIMEOUT_MS = 5_000
         private const val MAX_KEEP_ALIVE_REQUESTS = 64
         private val ENTRY_SCRIPT_REGEX = Regex("""<script[^>]+src=["']([^"']+\.js)["']""")
+        private val ENTRY_STYLE_REGEX = Regex("""<link[^>]+rel=["']stylesheet["'][^>]+href=["']([^"']+\.css)["']""")
 
         fun getMimeType(path: String): String {
             val ext = path.substringAfterLast('.', "").lowercase(Locale.US)
