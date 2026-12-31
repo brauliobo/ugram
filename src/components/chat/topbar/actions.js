@@ -181,7 +181,7 @@ export const topbarActionMethods = {
         backend.chats.addChatUser(chatId, rootScope.myId);
     });
     promise.then((result) => {
-      if(backend.model.chatInvite.kind(result) === ChatInviteKind.JOIN_WEB_VIEW) {
+      if(backend.model.chatInvite.kind(result) === ChatInviteKind.WEB_VIEW) {
         void this.chat.appImManager.openJoinChatWebView(result);
       }
     }).catch((err) => {

@@ -148,6 +148,10 @@ export const TypingActionKind = Object.freeze({
   EMOJI_INTERACTION: 'emoji_interaction',
   EMOJI_INTERACTION_SEEN: 'emoji_interaction_seen',
   GAME_PLAY: 'game_play',
+  GEO: 'geo',
+  CHOOSE_CONTACT: 'choose_contact',
+  SPEAKING: 'speaking',
+  HISTORY_IMPORT: 'history_import',
   CANCEL: 'cancel',
   UNKNOWN: 'unknown'
 });

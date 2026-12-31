@@ -134,6 +134,10 @@ const TYPING_ACTION_KIND_MAP = Object.freeze({
   sendMessageEmojiInteraction: TypingActionKind.EMOJI_INTERACTION,
   sendMessageEmojiInteractionSeen: TypingActionKind.EMOJI_INTERACTION_SEEN,
   sendMessageGamePlayAction: TypingActionKind.GAME_PLAY,
+  sendMessageGeoLocationAction: TypingActionKind.GEO,
+  sendMessageChooseContactAction: TypingActionKind.CHOOSE_CONTACT,
+  speakingInGroupCallAction: TypingActionKind.SPEAKING,
+  sendMessageHistoryImportAction: TypingActionKind.HISTORY_IMPORT,
   sendMessageCancelAction: TypingActionKind.CANCEL
 });
 
@@ -272,11 +276,14 @@ export default Object.freeze({
     id,
     mid,
     peer,
+    peerId,
+    fromId,
     date = 0,
     text,
     sponsored = false,
     sponsoredMessage,
     fromUserId,
+    fakeForSavedMusic = false,
     mediaDocument,
     mediaPhoto
   }) => {
@@ -290,6 +297,15 @@ export default Object.freeze({
         local: true
       }
     };
+    if(peerId !== undefined) {
+      message.peerId = peerId;
+    }
+    if(fromId !== undefined) {
+      message.fromId = fromId;
+    }
+    if(fakeForSavedMusic) {
+      message.pFlags.fakeForSavedMusic = true;
+    }
     if(!service) {
       message.message = text !== undefined ? text : '';
     }
@@ -385,5 +401,14 @@ export default Object.freeze({
   }),
   isMessagesNotModified: (result) => result?._ === 'messages.messagesNotModified',
   isMessagesComplete: (result) => result?._ === 'messages.messages',
-  createRange: (minId, maxId) => ({_: 'messageRange', min_id: minId, max_id: maxId})
+  createRange: (minId, maxId) => ({_: 'messageRange', min_id: minId, max_id: maxId}),
+  cloneWithClosedPoll: (msg) => {
+    const cloned = msg?._ === 'message' ? structuredClone(msg) : msg;
+    if(cloned?.media?._ === 'messageMediaPoll') {
+      cloned.media.poll.pFlags ||= {};
+      cloned.media.poll.pFlags.closed = true;
+    }
+    return cloned;
+  },
+  serviceActionLabel: (msg) => msg?.action?._?.replace(/^messageAction/, '') || 'Service message'
 });
