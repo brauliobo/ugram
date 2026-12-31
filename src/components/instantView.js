@@ -1,3 +1,5 @@
+import backend from '@backend';
+import {RichBlockKind, RichListItemKind, RichTextKind} from '@backend/model';
 import styles from '@components/instantView.module.scss';
 import wrapTelegramRichText from '@lib/richTextProcessor/wrapTelegramRichText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
@@ -19,14 +21,17 @@ import Icon from '@components/icon';
 const FRAGMENT_HREF_RE = /^(?:[a-z]+:\/\/)?(#[^#?]+)$/i;
 
 function isRichTextEmpty(text) {
-  return !text || text._ === 'textEmpty' || (text._ === 'textPlain' && !text.text.trim());
+  if(!text) return true;
+  const kind = backend.model.richDocument.textKind(text);
+  return kind === RichTextKind.EMPTY || (kind === RichTextKind.PLAIN && !text.text.trim());
 }
 
 function richTextToString(text) {
   if(!text) return '';
-  if(text._ === 'textEmpty') return '';
-  if(text._ === 'textPlain') return text.text;
-  if(text._ === 'textConcat') return text.texts.map(richTextToString).join('');
+  const kind = backend.model.richDocument.textKind(text);
+  if(kind === RichTextKind.EMPTY) return '';
+  if(kind === RichTextKind.PLAIN) return text.text;
+  if(kind === RichTextKind.CONCAT) return text.texts.map(richTextToString).join('');
   return richTextToString(text.text);
 }
 
@@ -71,39 +76,42 @@ function renderMedia(photo, props, context, isVideo) {
 }
 
 function renderBlock(block, context, options = {}) {
+  const richDocModel = backend.model.richDocument;
+  const blockKind = richDocModel.blockKind(block);
   const padding = options.paddings ?? 2;
   let element;
-  switch(block._) {
-    case 'pageBlockTitle':
-    case 'pageBlockHeading1':
+  switch(blockKind) {
+    case RichBlockKind.TITLE:
+    case RichBlockKind.HEADING_1:
       element = document.createElement('h1');
       element.className = blockClass(styles.Title);
       appendRichText(element, block.text, context);
       return element;
-    case 'pageBlockSubtitle':
-    case 'pageBlockHeading2':
+    case RichBlockKind.SUBTITLE:
+    case RichBlockKind.HEADING_2:
       element = document.createElement('h2');
-      element.className = blockClass(styles.Subtitle, block._ === 'pageBlockSubtitle' && 'secondary');
+      element.className = blockClass(styles.Subtitle, blockKind === RichBlockKind.SUBTITLE && 'secondary');
       appendRichText(element, block.text, context);
       return element;
-    case 'pageBlockHeader':
-    case 'pageBlockSubheader':
-    case 'pageBlockHeading3':
-    case 'pageBlockHeading4':
-    case 'pageBlockHeading5':
-    case 'pageBlockHeading6': {
-      const level = block.headingLevel ? Math.min(block.headingLevel + 1, 6) : (block._ === 'pageBlockHeader' || block._ === 'pageBlockHeading3' ? 3 : 4);
+    case RichBlockKind.HEADER:
+    case RichBlockKind.SUBHEADER:
+    case RichBlockKind.HEADING_3:
+    case RichBlockKind.HEADING_4:
+    case RichBlockKind.HEADING_5:
+    case RichBlockKind.HEADING_6: {
+      const isHeader = blockKind === RichBlockKind.HEADER || blockKind === RichBlockKind.HEADING_3;
+      const level = block.headingLevel ? Math.min(block.headingLevel + 1, 6) : (isHeader ? 3 : 4);
       element = document.createElement(`h${level}`);
-      element.className = blockClass(block._ === 'pageBlockHeader' || block._ === 'pageBlockHeading3' ? styles.Header : styles.Subheader, styles[`HeadingH${level}`]);
+      element.className = blockClass(isHeader ? styles.Header : styles.Subheader, styles[`HeadingH${level}`]);
       appendRichText(element, block.text, context);
       return element;
     }
-    case 'pageBlockParagraph':
+    case RichBlockKind.PARAGRAPH:
       element = document.createElement('p');
       element.className = blockClass(styles.Paragraph);
       appendRichText(element, block.text, context);
       return element;
-    case 'pageBlockPreformatted': {
+    case RichBlockKind.PREFORMATTED: {
       const code = richTextToString(block.text);
       if(block.language === 'math') {
         element = document.createElement('div');
@@ -118,36 +126,40 @@ function renderBlock(block, context, options = {}) {
       element.append(pre);
       return element;
     }
-    case 'pageBlockMath':
+    case RichBlockKind.MATH:
       element = document.createElement('div');
       element.className = blockClass(styles.MathBlockWrapper);
       element.append(Latex({source: block.source, isBlock: true}));
       return element;
-    case 'pageBlockFooter':
+    case RichBlockKind.FOOTER:
       element = document.createElement('footer');
       element.className = blockClass(styles.Footer, 'secondary');
       appendRichText(element, block.text, context);
       return element;
-    case 'pageBlockDivider':
+    case RichBlockKind.DIVIDER:
       element = document.createElement('div');
       element.className = styles.Divider;
       return element;
-    case 'pageBlockList':
-    case 'pageBlockOrderedList': {
-      const ordered = block._ === 'pageBlockOrderedList';
+    case RichBlockKind.LIST:
+    case RichBlockKind.ORDERED_LIST: {
+      const ordered = blockKind === RichBlockKind.ORDERED_LIST;
       element = document.createElement(ordered ? 'ol' : 'ul');
       element.className = classNames(styles.List, styles.BlockContainer, styles.BlockGutter, 'browser-default');
       if(ordered && block.start !== undefined) element.start = block.start;
-      block.items.forEach((item, index) => {
+      block.items.forEach((item) => {
         const li = document.createElement('li');
         li.className = styles.ListItem;
-        if(item._ === 'pageListItemText' || item._ === 'pageListOrderedItemText') appendRichText(li, item.text, context);
-        else item.blocks?.forEach((child) => li.append(renderBlock(child, context, {paddings: padding + 1})));
+        const itemKind = richDocModel.listItemKind(item);
+        if(itemKind === RichListItemKind.TEXT || itemKind === RichListItemKind.ORDERED_TEXT) {
+          appendRichText(li, item.text, context);
+        } else {
+          item.blocks?.forEach((child) => li.append(renderBlock(child, context, {paddings: padding + 1})));
+        }
         element.append(li);
       });
       return element;
     }
-    case 'pageBlockBlockquote':
+    case RichBlockKind.BLOCKQUOTE: {
       element = document.createElement('div');
       element.className = blockClass(styles.BlockquoteWrapper);
       const quote = document.createElement('blockquote');
@@ -161,7 +173,8 @@ function renderBlock(block, context, options = {}) {
       }
       element.append(quote);
       return element;
-    case 'pageBlockBlockquoteBlocks':
+    }
+    case RichBlockKind.BLOCKQUOTE_BLOCKS: {
       element = document.createElement('div');
       element.className = blockClass(styles.BlockquoteWrapper);
       const blockQuote = document.createElement('blockquote');
@@ -169,12 +182,13 @@ function renderBlock(block, context, options = {}) {
       block.blocks?.forEach((child) => blockQuote.append(renderBlock(child, context, {paddings: padding + 1})));
       element.append(blockQuote);
       return element;
-    case 'pageBlockCover':
+    }
+    case RichBlockKind.COVER:
       element = document.createElement('div');
       element.className = styles.Cover;
       element.append(renderBlock(block.cover, context, options));
       return element;
-    case 'pageBlockPhoto': {
+    case RichBlockKind.PHOTO: {
       const photo = context.page.photos?.find((item) => item.id === block.photo_id);
       if(!photo) return document.createComment('missing instant-view photo');
       element = renderMedia(photo, {class: styles.Media, withoutPreloader: true, onClick: () => context.openMedia?.(photo, block.caption, block.webpage_id, block.url)}, context, false);
@@ -182,7 +196,7 @@ function renderBlock(block, context, options = {}) {
       wrapper.append(element, captionElement(block.caption, context));
       return wrapper;
     }
-    case 'pageBlockVideo': {
+    case RichBlockKind.VIDEO: {
       const doc = context.page.documents?.find((item) => item.id === block.video_id);
       if(!doc) return document.createComment('missing instant-view video');
       element = renderMedia(doc, {class: styles.Media, withoutPreloader: true, withPreview: true, noInfo: true, onClick: () => context.openMedia?.(doc, block.caption)}, context, true);
@@ -190,32 +204,32 @@ function renderBlock(block, context, options = {}) {
       wrapper.append(element, captionElement(block.caption, context));
       return wrapper;
     }
-    case 'pageBlockAudio': {
+    case RichBlockKind.AUDIO: {
       const doc = context.page.documents?.find((item) => item.id === block.audio_id);
       if(!doc) return document.createComment('missing instant-view audio');
-      const message = {_: 'message', id: Number(block.audio_id) || 0, peer_id: {_: 'peerUser', user_id: 0}, date: 0, message: '', media: {_: 'messageMediaDocument', document: doc, pFlags: {}}, pFlags: {}, mid: Number(block.audio_id) || 0, peerId: NULL_PEER_ID};
+      const message = richDocModel.createAudioMessage({id: block.audio_id, document: doc, peerId: NULL_PEER_ID});
       element = DocumentTsx({class: classNames(styles.Padding, styles.Audio), message, withTime: false, autoDownloadSize: 10 * 1024 * 1024});
       const wrapper = document.createDocumentFragment();
       wrapper.append(element, captionElement(block.caption, context));
       return wrapper;
     }
-    case 'pageBlockAuthorDate':
+    case RichBlockKind.AUTHOR_DATE:
       element = document.createElement('div');
-      element.className = classNames(styles.Padding, styles.AuthorDate, 'secondary', context.page.pFlags?.rtl && 'text-right');
+      element.className = classNames(styles.Padding, styles.AuthorDate, 'secondary', richDocModel.isRtl(context.page) && 'text-right');
       if(!isRichTextEmpty(block.author)) {
         appendRichText(element, block.author, context);
         element.append(' • ');
       }
       element.append(block.published_date ? formatFullSentTime(block.published_date, true) : formatDate(new Date()));
       return element;
-    case 'pageBlockAnchor':
+    case RichBlockKind.ANCHOR:
       element = document.createElement('div');
       element.className = styles.Anchor;
       element.id = context.randomId + block.name;
       return element;
-    case 'pageBlockEmbed': {
+    case RichBlockKind.EMBED: {
       element = document.createElement('div');
-      element.className = classNames(styles.Media, styles.Embed, block.pFlags?.full_width ? styles.EmbedFullWidth : styles.EmbedAutoWidth);
+      element.className = classNames(styles.Media, styles.Embed, richDocModel.isFullWidth(block) ? styles.EmbedFullWidth : styles.EmbedAutoWidth);
       const iframe = document.createElement('iframe');
       iframe.className = styles.EmbedIframe;
       iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-forms allow-modals');
@@ -224,10 +238,10 @@ function renderBlock(block, context, options = {}) {
       element.append(iframe);
       return element;
     }
-    case 'pageBlockSlideshow':
+    case RichBlockKind.SLIDESHOW:
       element = Slideshow({class: styles.Slideshow, items: block.items, children: (item) => renderBlock(item, context, {paddings: 0, noCaption: true})});
       return [element, captionElement(block.caption, context)];
-    case 'pageBlockMap': {
+    case RichBlockKind.MAP: {
       const geo = block.geo;
       element = document.createElement('a');
       element.className = styles.Map;
@@ -237,18 +251,21 @@ function renderBlock(block, context, options = {}) {
       element.append(renderMedia(location, {class: styles.Media, withoutPreloader: true}, context, false), GeoPin(), captionElement(block.caption, context));
       return element;
     }
-    case 'pageBlockKicker':
-    case 'pageBlockThinking':
-    case 'pageBlockPullquote':
-      element = document.createElement(block._ === 'pageBlockThinking' ? 'p' : 'div');
-      element.className = blockClass(block._ === 'pageBlockKicker' ? styles.Kicker : block._ === 'pageBlockThinking' ? styles.Paragraph : styles.Pullquote, block._ === 'pageBlockThinking' && 'secondary');
+    case RichBlockKind.KICKER:
+    case RichBlockKind.THINKING:
+    case RichBlockKind.PULLQUOTE:
+      element = document.createElement(blockKind === RichBlockKind.THINKING ? 'p' : 'div');
+      element.className = blockClass(
+        blockKind === RichBlockKind.KICKER ? styles.Kicker : blockKind === RichBlockKind.THINKING ? styles.Paragraph : styles.Pullquote,
+        blockKind === RichBlockKind.THINKING && 'secondary'
+      );
       appendRichText(element, block.text, context);
       if(!isRichTextEmpty(block.caption)) element.append(captionElement(block.caption, context));
       return element;
-    case 'pageBlockDetails': {
+    case RichBlockKind.DETAILS: {
       element = document.createElement('details');
       element.className = styles.Details;
-      element.open = !!block.pFlags?.open;
+      element.open = richDocModel.isOpen(block);
       const summary = document.createElement('summary');
       summary.className = classNames(styles.DetailsSummary, 'hover-effect');
       summary.append(Icon('down', styles.DetailsIcon), renderRichText(block.title, context));
@@ -258,7 +275,7 @@ function renderBlock(block, context, options = {}) {
       element.append(summary, content);
       return element;
     }
-    case 'pageBlockRelatedArticles':
+    case RichBlockKind.RELATED_ARTICLES:
       element = document.createElement('section');
       element.className = styles.SectionName;
       appendRichText(element, block.title, context);
@@ -273,7 +290,7 @@ function renderBlock(block, context, options = {}) {
         });
         const title = document.createElement('div');
         title.className = classNames(styles.RelatedArticleTitle, 'text-bold');
-        appendRichText(title, {_: 'textPlain', text: article.title}, context);
+        appendRichText(title, richDocModel.createText(RichTextKind.PLAIN, {text: article.title}), context);
         link.append(title);
         element.append(link);
       });
@@ -281,7 +298,7 @@ function renderBlock(block, context, options = {}) {
     default:
       element = document.createElement('div');
       element.className = classNames(styles.Padding, styles.Unsupported);
-      element.textContent = `Unsupported block: ${block._}`;
+      element.textContent = `Unsupported block: ${richDocModel.blockTypeName(block)}`;
       return element;
   }
 }
@@ -295,7 +312,7 @@ export function InstantViewBlocks(props = {}) {
     collapse: props.collapse
   };
   const root = document.createElement('div');
-  root.dir = props.page?.pFlags?.rtl ? 'auto' : '';
+  root.dir = backend.model.richDocument.isRtl(props.page) ? 'auto' : '';
   root.className = classNames(styles.InstantView, props.class, 'text-overflow-wrap');
   const content = document.createElement('div');
   content.className = classNames(styles.InstantViewContent, props.contentClass);

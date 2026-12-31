@@ -24,6 +24,7 @@ import styles from '@components/instantView.module.scss';
 import {isRichMessagePart, richMessageToPage} from '@lib/richMessage';
 import {openInstantViewInAppBrowser} from '@components/browser';
 import backend from '@backend';
+import {EntityKind, RichBlockKind, RichTextKind} from '@backend/model';
 
 const FRAGMENT_HREF_RE = /^(?:[a-z]+:\/\/)?(#[^#?]+)$/i;
 const EMBED_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals';
@@ -36,14 +37,17 @@ function element(tag, ...classes) {
 
 function richTextToString(text) {
   if(!text) return '';
-  if(text._ === 'textEmpty') return '';
-  if(text._ === 'textPlain') return text.text;
-  if(text._ === 'textConcat') return text.texts.map(richTextToString).join('');
+  const kind = backend.model.richDocument.textKind(text);
+  if(kind === RichTextKind.EMPTY) return '';
+  if(kind === RichTextKind.PLAIN) return text.text;
+  if(kind === RichTextKind.CONCAT) return text.texts.map(richTextToString).join('');
   return richTextToString(text.text);
 }
 
 function isRichTextEmpty(text) {
-  return !text || text._ === 'textEmpty' || (text._ === 'textPlain' && !text.text.trim());
+  if(!text) return true;
+  const kind = backend.model.richDocument.textKind(text);
+  return kind === RichTextKind.EMPTY || (kind === RichTextKind.PLAIN && !text.text.trim());
 }
 
 function appendRichText(target, text, context) {
@@ -54,7 +58,7 @@ function appendRichText(target, text, context) {
     webPageId: context.webPageId
   });
   const fragment = wrapRichText(wrapped.text, {entities: wrapped.entities});
-  fragment.querySelectorAll('[onclick="tg_iv(this)"]').forEach(node => node.classList.add(styles.Anchor));
+  fragment.querySelectorAll('[onclick="tg_iv(this)"]').forEach((node) => node.classList.add(styles.Anchor));
   fragment.querySelectorAll('a.anchor-url[onclick="showMaskedAlert(this)"]').forEach((node) => {
     if(FRAGMENT_HREF_RE.test(node.getAttribute('href') || '')) node.removeAttribute('onclick');
   });
@@ -79,7 +83,7 @@ function appendCaption(target, caption, context) {
 }
 
 function mediaSize(media, fallbackWidth = 4, fallbackHeight = 3) {
-  const size = media?.sizes?.findLast?.(value => value.w && value.h) || media?.sizes?.[media.sizes.length - 1];
+  const size = media?.sizes?.findLast?.((value) => value.w && value.h) || media?.sizes?.[media.sizes.length - 1];
   return {
     width: media?.w || size?.w || fallbackWidth,
     height: media?.h || size?.h || fallbackHeight
@@ -139,24 +143,18 @@ function appendVideo(target, document, context, paddings, caption) {
 function appendAudio(target, document, block, context) {
   const wrapper = element('div', styles.Padding, styles.Audio);
   target.append(wrapper);
-  const message = {
-    _: 'message',
-    id: Number(block.audio_id) || 0,
-    peer_id: {_: 'peerUser', user_id: 0},
-    date: 0,
-    message: '',
-    media: {_: 'messageMediaDocument', document, pFlags: {}},
-    pFlags: {},
-    mid: Number(block.audio_id) || 0,
+  const message = backend.model.richDocument.createAudioMessage({
+    id: block.audio_id,
+    document,
     peerId: NULL_PEER_ID
-  };
+  });
   const promise = wrapDocument({
     message,
     middleware: context.middleware,
     withTime: false,
     autoDownloadSize: 10 * 1024 * 1024,
     lazyLoadQueue: context.lazyLoadQueue
-  }).then(node => wrapper.append(node));
+  }).then((node) => wrapper.append(node));
   trackLoad(context, promise);
   appendCaption(target, block.caption, context);
 }
@@ -171,20 +169,21 @@ function renderChildren(target, blocks, context, paddings) {
   for(const block of blocks || []) target.append(renderBlock(block, context, paddings));
 }
 
-function renderList(block, context, paddings) {
-  const ordered = block._ === 'pageBlockOrderedList';
+function renderList(block, blockKind, context, paddings) {
+  const richDocModel = backend.model.richDocument;
+  const ordered = blockKind === RichBlockKind.ORDERED_LIST;
   const list = element(ordered ? 'ol' : 'ul', styles.List, styles.BlockContainer, styles.BlockGutter, 'browser-default');
   if(ordered) {
-    list.reversed = !!block.pFlags?.reversed;
+    list.reversed = richDocModel.isReversed(block);
     if(block.start !== undefined) list.start = block.start;
     if(block.type) list.type = block.type;
   }
   for(const item of block.items || []) {
     const row = element('li', styles.ListItem);
-    if(item.pFlags?.checkbox) {
+    if(richDocModel.isListItemCheckbox(item)) {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = !!item.pFlags.checked;
+      checkbox.checked = richDocModel.isListItemChecked(item);
       checkbox.disabled = true;
       checkbox.className = styles.TaskCheckbox;
       row.append(checkbox);
@@ -197,6 +196,7 @@ function renderList(block, context, paddings) {
 }
 
 function renderTable(block, context) {
+  const richDocModel = backend.model.richDocument;
   const wrapper = element('div', styles.TableWrapper);
   if(!isRichTextEmpty(block.title)) {
     const title = element('div', styles.TableName);
@@ -205,18 +205,18 @@ function renderTable(block, context) {
   }
   const scroller = element('div', styles.Table);
   const table = document.createElement('table');
-  if(block.pFlags?.bordered) table.classList.add('bordered');
-  if(block.pFlags?.striped) table.classList.add('striped');
+  if(richDocModel.isBordered(block)) table.classList.add('bordered');
+  if(richDocModel.isStriped(block)) table.classList.add('striped');
   for(const row of block.rows || []) {
     const tr = document.createElement('tr');
     for(const cell of row.cells || []) {
-      const td = document.createElement(cell.pFlags?.header ? 'th' : 'td');
+      const td = document.createElement(richDocModel.isCellHeader(cell) ? 'th' : 'td');
       if(cell.colspan) td.colSpan = cell.colspan;
       if(cell.rowspan) td.rowSpan = cell.rowspan;
-      if(cell.pFlags?.align_center) td.style.textAlign = 'center';
-      else if(cell.pFlags?.align_right) td.style.textAlign = 'right';
-      if(cell.pFlags?.valign_middle) td.style.verticalAlign = 'middle';
-      else if(cell.pFlags?.valign_bottom) td.style.verticalAlign = 'bottom';
+      if(richDocModel.isCellAlignCenter(cell)) td.style.textAlign = 'center';
+      else if(richDocModel.isCellAlignRight(cell)) td.style.textAlign = 'right';
+      if(richDocModel.isCellValignMiddle(cell)) td.style.verticalAlign = 'middle';
+      else if(richDocModel.isCellValignBottom(cell)) td.style.verticalAlign = 'bottom';
       appendRichText(td, cell.text, context);
       tr.append(td);
     }
@@ -246,7 +246,7 @@ function renderDetails(block, context, paddings) {
     content.classList.toggle(styles.DetailsContentOpen, open);
     summary.setAttribute('aria-expanded', String(open));
   };
-  let open = !!block.pFlags?.open;
+  let open = backend.model.richDocument.isOpen(block);
   setOpen(open);
   summary.addEventListener('click', () => setOpen(open = !open));
   context.details.set(wrapper, () => setOpen(open = true));
@@ -278,15 +278,17 @@ function renderRelatedArticles(block, context) {
 }
 
 function renderEmbed(block, context, paddings) {
+  const richDocModel = backend.model.richDocument;
+  const fullWidth = richDocModel.isFullWidth(block);
   const fragment = document.createDocumentFragment();
-  const container = element('div', styles.Media, styles.Embed, block.pFlags?.full_width ? styles.EmbedFullWidth : styles.EmbedAutoWidth);
-  setMediaRatio(container, undefined, Math.max(block.pFlags?.full_width ? 0 : 2, paddings), block.w || 4, block.h || 3);
+  const container = element('div', styles.Media, styles.Embed, fullWidth ? styles.EmbedFullWidth : styles.EmbedAutoWidth);
+  setMediaRatio(container, undefined, Math.max(fullWidth ? 0 : 2, paddings), block.w || 4, block.h || 3);
   const url = block.url || extractEmbedUrl(block.html);
   const html = url ? undefined : block.html;
   if(url || html) {
     const webView = new TelegramWebView({html, url, sandbox: getEmbedSandbox(html, url)});
     webView.iframe.classList.add(styles.EmbedIframe);
-    webView.iframe.scrolling = block.pFlags?.allow_scrolling ? 'yes' : 'no';
+    webView.iframe.scrolling = richDocModel.isAllowScrolling(block) ? 'yes' : 'no';
     webView.iframe.allowFullscreen = true;
     container.append(webView.iframe);
     queueMicrotask(() => webView.onMount());
@@ -297,7 +299,7 @@ function renderEmbed(block, context, paddings) {
       container.style.setProperty('--height', height + 'px');
     });
   } else if(block.poster_photo_id) {
-    const photo = context.page.photos.find(value => value.id === block.poster_photo_id);
+    const photo = context.page.photos.find((value) => value.id === block.poster_photo_id);
     if(photo) appendPhoto(container, photo, context, 0);
   }
   fragment.append(container);
@@ -312,7 +314,7 @@ function extractEmbedUrl(html) {
     const href = new DOMParser().parseFromString(html || '', 'text/html').querySelector('link[rel~="canonical" i]')?.getAttribute('href')?.trim();
     const url = href && new URL(href);
     return url && ['https:', 'http:'].includes(url.protocol) ? url.href : undefined;
-  } catch{
+  } catch {
     return undefined;
   }
 }
@@ -321,36 +323,39 @@ function getEmbedSandbox(html, url) {
   if(html) return EMBED_SANDBOX;
   try {
     return new URL(url, location.href).origin !== location.origin ? EMBED_SANDBOX + ' allow-same-origin' : EMBED_SANDBOX;
-  } catch{
+  } catch {
     return EMBED_SANDBOX;
   }
 }
 
 function renderBlock(block, context, paddings = 0) {
+  const richDocModel = backend.model.richDocument;
+  const blockKind = richDocModel.blockKind(block);
   const fragment = document.createDocumentFragment();
-  switch(block._) {
-    case 'pageBlockTitle':
-    case 'pageBlockHeading1':
+  switch(blockKind) {
+    case RichBlockKind.TITLE:
+    case RichBlockKind.HEADING_1:
       return renderTextBlock('h1', [styles.Title], block.text, context);
-    case 'pageBlockSubtitle':
+    case RichBlockKind.SUBTITLE:
       return renderTextBlock('h2', [styles.Subtitle, 'secondary'], block.text, context);
-    case 'pageBlockHeading2':
+    case RichBlockKind.HEADING_2:
       return renderTextBlock('h2', [styles.Subtitle], block.text, context);
-    case 'pageBlockHeader':
-    case 'pageBlockSubheader': {
+    case RichBlockKind.HEADER:
+    case RichBlockKind.SUBHEADER: {
+      const isHeader = blockKind === RichBlockKind.HEADER;
       const level = block.headingLevel;
-      const tag = level ? `h${Math.min(level + 1, 6)}` : (block._ === 'pageBlockHeader' ? 'h3' : 'h4');
-      return renderTextBlock(tag, [block._ === 'pageBlockHeader' ? styles.Header : styles.Subheader, level && styles[`HeadingH${level}`]], block.text, context);
+      const tag = level ? `h${Math.min(level + 1, 6)}` : (isHeader ? 'h3' : 'h4');
+      return renderTextBlock(tag, [isHeader ? styles.Header : styles.Subheader, level && styles[`HeadingH${level}`]], block.text, context);
     }
-    case 'pageBlockHeading3': return renderTextBlock('h3', [styles.Header], block.text, context);
-    case 'pageBlockHeading4': return renderTextBlock('h4', [styles.Subheader], block.text, context);
-    case 'pageBlockHeading5': return renderTextBlock('h5', [styles.Subheader], block.text, context);
-    case 'pageBlockHeading6': return renderTextBlock('h6', [styles.Subheader], block.text, context);
-    case 'pageBlockParagraph': return renderTextBlock('p', [styles.Paragraph], block.text, context);
-    case 'pageBlockThinking': return renderTextBlock('p', [styles.Paragraph, 'secondary'], block.text, context);
-    case 'pageBlockFooter': return renderTextBlock('footer', [styles.Footer, 'secondary'], block.text, context);
-    case 'pageBlockKicker': return renderTextBlock('div', [styles.Kicker, 'text-bold'], block.text, context);
-    case 'pageBlockPreformatted': {
+    case RichBlockKind.HEADING_3: return renderTextBlock('h3', [styles.Header], block.text, context);
+    case RichBlockKind.HEADING_4: return renderTextBlock('h4', [styles.Subheader], block.text, context);
+    case RichBlockKind.HEADING_5: return renderTextBlock('h5', [styles.Subheader], block.text, context);
+    case RichBlockKind.HEADING_6: return renderTextBlock('h6', [styles.Subheader], block.text, context);
+    case RichBlockKind.PARAGRAPH: return renderTextBlock('p', [styles.Paragraph], block.text, context);
+    case RichBlockKind.THINKING: return renderTextBlock('p', [styles.Paragraph, 'secondary'], block.text, context);
+    case RichBlockKind.FOOTER: return renderTextBlock('footer', [styles.Footer, 'secondary'], block.text, context);
+    case RichBlockKind.KICKER: return renderTextBlock('div', [styles.Kicker, 'text-bold'], block.text, context);
+    case RichBlockKind.PREFORMATTED: {
       const wrapper = element('div', styles.Padding, block.language === 'math' ? styles.MathBlockWrapper : styles.PreformattedWrapper);
       const source = richTextToString(block.text);
       if(block.language === 'math') {
@@ -358,24 +363,34 @@ function renderBlock(block, context, paddings = 0) {
         renderLatexInto(math, source, true);
         wrapper.append(math);
       } else {
-        wrapper.append(wrapRichText(source, {entities: [{_: 'messageEntityPre', offset: 0, length: source.length, language: block.language || ''}]}));
+        wrapper.append(wrapRichText(source, {
+          entities: [backend.model.entity.create(EntityKind.PRE, {offset: 0, length: source.length, language: block.language || ''})]
+        }));
       }
       return wrapper;
     }
-    case 'pageBlockMath': {
+    case RichBlockKind.MATH: {
       const wrapper = element('div', styles.Padding, styles.MathBlockWrapper);
       const math = element('span', styles.Latex, styles.LatexBlock);
       renderLatexInto(math, block.source, true);
       wrapper.append(math);
       return wrapper;
     }
-    case 'pageBlockDivider': return element('div', styles.Divider);
-    case 'pageBlockList':
-    case 'pageBlockOrderedList': return renderList(block, context, paddings);
-    case 'pageBlockBlockquote':
-    case 'pageBlockPullquote': {
-      const wrapper = element('div', block._ === 'pageBlockPullquote' ? styles.Pullquote : styles.Padding, block._ === 'pageBlockBlockquote' && styles.BlockquoteWrapper);
-      const quote = element(block._ === 'pageBlockPullquote' ? 'div' : 'blockquote', block._ === 'pageBlockBlockquote' && styles.Blockquote, block._ === 'pageBlockBlockquote' && 'quote-like', block._ === 'pageBlockBlockquote' && 'quote-like-border', block._ === 'pageBlockBlockquote' && 'quote-like-icon');
+    case RichBlockKind.DIVIDER: return element('div', styles.Divider);
+    case RichBlockKind.LIST:
+    case RichBlockKind.ORDERED_LIST: return renderList(block, blockKind, context, paddings);
+    case RichBlockKind.BLOCKQUOTE:
+    case RichBlockKind.PULLQUOTE: {
+      const isPullquote = blockKind === RichBlockKind.PULLQUOTE;
+      const isBlockquote = !isPullquote;
+      const wrapper = element('div', isPullquote ? styles.Pullquote : styles.Padding, isBlockquote && styles.BlockquoteWrapper);
+      const quote = element(
+        isPullquote ? 'div' : 'blockquote',
+        isBlockquote && styles.Blockquote,
+        isBlockquote && 'quote-like',
+        isBlockquote && 'quote-like-border',
+        isBlockquote && 'quote-like-icon'
+      );
       appendRichText(quote, block.text, context);
       if(!isRichTextEmpty(block.caption)) {
         const caption = element('div', styles.BlockquoteCaption, 'secondary');
@@ -385,34 +400,34 @@ function renderBlock(block, context, paddings = 0) {
       wrapper.append(quote);
       return wrapper;
     }
-    case 'pageBlockBlockquoteBlocks': {
+    case RichBlockKind.BLOCKQUOTE_BLOCKS: {
       const wrapper = element('div', styles.Padding, styles.BlockquoteWrapper);
       const quote = element('blockquote', styles.Blockquote, styles.BlockquoteBlocks, styles.BlockContainer, 'quote-like', 'quote-like-border', 'quote-like-icon');
       renderChildren(quote, block.blocks, context, paddings + 1);
       wrapper.append(quote);
       return wrapper;
     }
-    case 'pageBlockCover': {
+    case RichBlockKind.COVER: {
       const cover = element('div', styles.Cover);
       cover.append(renderBlock(block.cover, context, paddings));
       return cover;
     }
-    case 'pageBlockPhoto': {
-      const photo = context.page.photos.find(value => value.id === block.photo_id);
+    case RichBlockKind.PHOTO: {
+      const photo = context.page.photos.find((value) => value.id === block.photo_id);
       if(photo) appendPhoto(fragment, photo, context, paddings, block.caption);
       return fragment;
     }
-    case 'pageBlockVideo': {
-      const document = context.page.documents.find(value => value.id === block.video_id);
+    case RichBlockKind.VIDEO: {
+      const document = context.page.documents.find((value) => value.id === block.video_id);
       if(document) appendVideo(fragment, document, context, paddings, block.caption);
       return fragment;
     }
-    case 'pageBlockAudio': {
-      const document = context.page.documents.find(value => value.id === block.audio_id);
+    case RichBlockKind.AUDIO: {
+      const document = context.page.documents.find((value) => value.id === block.audio_id);
       if(document) appendAudio(fragment, document, block, context);
       return fragment;
     }
-    case 'pageBlockChannel': {
+    case RichBlockKind.CHANNEL: {
       const peerId = block.channel.id.toPeerId(true);
       const channel = element('button', styles.SectionName, styles.Channel, 'text-bold');
       channel.type = 'button';
@@ -422,8 +437,8 @@ function renderBlock(block, context, paddings = 0) {
       channel.addEventListener('click', () => appImManager.setInnerPeer({peerId}));
       return channel;
     }
-    case 'pageBlockAuthorDate': {
-      const authorDate = element('div', styles.Padding, styles.AuthorDate, 'secondary', context.page.pFlags.rtl && 'text-right');
+    case RichBlockKind.AUTHOR_DATE: {
+      const authorDate = element('div', styles.Padding, styles.AuthorDate, 'secondary', richDocModel.isRtl(context.page) && 'text-right');
       authorDate.dir = 'auto';
       if(!isRichTextEmpty(block.author)) {
         appendRichText(authorDate, block.author, context);
@@ -432,15 +447,15 @@ function renderBlock(block, context, paddings = 0) {
       authorDate.append(block.published_date ? formatFullSentTime(block.published_date, true) : formatDate(new Date()));
       return authorDate;
     }
-    case 'pageBlockAnchor': {
+    case RichBlockKind.ANCHOR: {
       const anchor = element('div', styles.Anchor);
       anchor.id = context.randomId + block.name;
       return anchor;
     }
-    case 'pageBlockTable': return renderTable(block, context);
-    case 'pageBlockRelatedArticles': return renderRelatedArticles(block, context);
-    case 'pageBlockEmbed': return renderEmbed(block, context, paddings);
-    case 'pageBlockEmbedPost': {
+    case RichBlockKind.TABLE: return renderTable(block, context);
+    case RichBlockKind.RELATED_ARTICLES: return renderRelatedArticles(block, context);
+    case RichBlockKind.EMBED: return renderEmbed(block, context, paddings);
+    case RichBlockKind.EMBED_POST: {
       const post = element('div', styles.Post, styles.BlockGutter);
       post.append(element('div', styles.PostBorder));
       const author = element('div', styles.PostAuthor, 'text-bold');
@@ -452,15 +467,15 @@ function renderBlock(block, context, paddings = 0) {
       post.append(author, date, content);
       return post;
     }
-    case 'pageBlockSlideshow':
-    case 'pageBlockCollage': {
-      const media = element('div', block._ === 'pageBlockCollage' ? styles.Collage : styles.Slideshow);
+    case RichBlockKind.SLIDESHOW:
+    case RichBlockKind.COLLAGE: {
+      const media = element('div', blockKind === RichBlockKind.COLLAGE ? styles.Collage : styles.Slideshow);
       renderChildren(media, block.items, context, 0);
       fragment.append(media);
       appendCaption(fragment, block.caption, context);
       return fragment;
     }
-    case 'pageBlockMap': {
+    case RichBlockKind.MAP: {
       const map = element('a', styles.Map);
       map.href = makeGoogleMapsUrl(block.geo);
       map.target = '_blank';
@@ -473,10 +488,10 @@ function renderBlock(block, context, paddings = 0) {
       appendCaption(fragment, block.caption, context);
       return fragment;
     }
-    case 'pageBlockDetails': return renderDetails(block, context, paddings);
+    case RichBlockKind.DETAILS: return renderDetails(block, context, paddings);
     default: {
       const unsupported = element('div', styles.Padding, styles.Unsupported);
-      unsupported.textContent = `Unsupported block: ${block._}`;
+      unsupported.textContent = `Unsupported block: ${richDocModel.blockTypeName(block)}`;
       return unsupported;
     }
   }
@@ -514,7 +529,7 @@ function handleContentClick(context, event) {
 export function createRichMessageBubble(options) {
   const wrapper = element('div', styles.RichMessageWrapper);
   const instantView = element('div', styles.InstantView, styles.RichMessage, 'text-overflow-wrap');
-  if(options.page.pFlags.rtl) instantView.dir = 'auto';
+  if(backend.model.richDocument.isRtl(options.page)) instantView.dir = 'auto';
   const content = element('div', styles.InstantViewContent);
   instantView.append(content);
   wrapper.append(instantView);
@@ -533,7 +548,7 @@ export function createRichMessageBubble(options) {
     webPageId: options.message.mid
   };
   renderChildren(content, options.page.blocks, context, 0);
-  instantView.addEventListener('click', event => handleContentClick(context, event));
+  instantView.addEventListener('click', (event) => handleContentClick(context, event));
 
   if(isRichMessagePart(options.richMessage)) {
     const more = element('button', styles.RichMessageMore);
@@ -551,10 +566,10 @@ export function createRichMessageBubble(options) {
       more.replaceChildren(i18n('Loading'));
       try {
         fullPagePromise ||= backend.messages.getRichMessage(options.message.peerId, options.message.mid)
-          .then(richMessage => richMessage && richMessageToPage(richMessage));
+          .then((richMessage) => richMessage && richMessageToPage(richMessage));
         fullPage = await fullPagePromise;
         if(fullPage) openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: fullPage});
-      } catch{
+      } catch {
         fullPagePromise = undefined;
       } finally {
         more.disabled = false;
