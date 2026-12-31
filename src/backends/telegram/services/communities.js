@@ -8,6 +8,7 @@ export const communitiesBindings = Object.freeze({
   getBotsToAdd: ['appCommunitiesManager', 'getBotsToAdd'],
   getChatsToAdd: ['appCommunitiesManager', 'getChatsToAdd'],
   getJoinedCommunities: ['appCommunitiesManager', 'getJoinedCommunities'],
+  getParticipantCandidates: ['appCommunitiesManager', 'getParticipantCandidates'],
   getParticipantJoinedChats: ['appCommunitiesManager', 'getParticipantJoinedChats'],
   getPeerLinkRequests: ['appCommunitiesManager', 'getPeerLinkRequests'],
   getPeerLinkedCommunityId: ['appCommunitiesManager', 'getPeerLinkedCommunityId'],
