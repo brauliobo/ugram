@@ -113,7 +113,8 @@ function createImManagerHarness({
     files: {setQueueId: vi.fn()},
     peers: {
       getPeerMigratedTo: vi.fn(() => Promise.resolve(undefined)),
-      isBotforum: vi.fn(() => Promise.resolve(false))
+      isBotforum: vi.fn(() => Promise.resolve(false)),
+      peekAllPeers: vi.fn(() => ({}))
     },
     chats: {
       isForum: vi.fn(() => Promise.resolve(false))
