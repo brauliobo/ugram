@@ -463,7 +463,7 @@ async function loadStateForAllAccounts() {
             const currentAccount = getCurrentAccount();
             const currentState = allStates[currentAccount];
             if(currentState?.userId && !currentState.resetStorages?.has('dialogs')) {
-                void Promise.all([
+                coldStartHydrationPromise = Promise.all([
                     import('@stores/peers'),
                     import('@stores/dialogs')
                 ]).then(([{peersStore}, {dialogsStore}]) => {
@@ -479,6 +479,10 @@ async function loadStateForAllAccounts() {
         }
     }
     return allStates;
+}
+let coldStartHydrationPromise;
+export function getColdStartHydrationPromise() {
+    return coldStartHydrationPromise || Promise.resolve();
 }
 let promise;
 export default function loadStateForAllAccountsOnce() {

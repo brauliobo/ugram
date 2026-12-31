@@ -12,6 +12,7 @@ import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
+import {getColdStartHydrationPromise} from '@appManagers/utils/state/loadState';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 export const DIALOG_LOAD_COUNT = 20;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
@@ -169,19 +170,31 @@ export class AutonomousDialogListBase {
     }
     preloadDialogs() {
         const limit = this.guessLoadCount();
-        const dialogs = this.getLocalDialogs().slice(0, limit);
-        if(dialogs.length) {
+        const hydrateNow = () => {
+            if(!this.sortedList || this.sortedList.itemsLength() > 0) {
+                return false;
+            }
+            const dialogs = this.getLocalDialogs().slice(0, limit);
+            if(!dialogs.length) {
+                return false;
+            }
             this.loadedDialogsAtLeastOnce = true;
             this.needsRefreshOnActivate = true;
             for(const dialog of dialogs) {
                 void this.sortedList.add(this.getDialogKey(dialog), undefined, dialog);
             }
-            if(dialogs.length < limit) {
-                void this.refreshFromStorage().catch(() => {});
-            }
-        } else {
-            this.checkForDialogsPlaceholder();
+            this.placeholder?.detach(dialogs.length);
+            void this.refreshFromStorage().catch(() => {});
+            return true;
+        };
+
+        if(hydrateNow()) {
+            return;
         }
+        this.checkForDialogsPlaceholder();
+        void getColdStartHydrationPromise().then(() => {
+            hydrateNow();
+        }).catch(() => {});
     }
     canAddFetchedDialog(dialog) {
         return !!dialog;
