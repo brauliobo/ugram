@@ -873,6 +873,18 @@ export const mirrorMethods = {
     return !!(saved && saved[size] && !(saved[size] instanceof Promise));
   },
 
+  getCachedAvatarURL(peerId, photo, size) {
+    const url = this.mirrors.avatars[peerId]?.[size];
+    if(typeof url !== 'string' || !url) {
+      return;
+    }
+    const cachedPhotoId = this.avatarPhotoIds[peerId]?.[size];
+    if(photo.photo_id !== undefined && cachedPhotoId !== undefined && cachedPhotoId !== photo.photo_id) {
+      return;
+    }
+    return url;
+  },
+
   deleteMirroredAvatarEntry(peerId, size) {
     const saved = this.mirrors.avatars[peerId];
     if(saved && size in saved) {

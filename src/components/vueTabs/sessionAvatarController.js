@@ -1,7 +1,6 @@
 import {getMiddleware} from '@helpers/middleware';
 import {pinObjectURL} from '@helpers/objectUrl';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import apiManagerProxy from '@lib/apiManagerProxy';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -12,33 +11,12 @@ const MAX_LOAD_RETRY_ATTEMPTS = 2;
 const LOAD_RETRY_BASE_DELAY_MS = 1000;
 const IMAGE_PREDECODE_TIMEOUT_MS = 1500;
 
-function getCachedMirroredAvatarUrl(avatarProxy, peerId, photo, photoSize) {
-  if(!photo || peerId === undefined || peerId === null) {
-    return {exactUrl: undefined, fallbackUrl: undefined};
-  }
-  const saved = avatarProxy?.mirrors?.avatars?.[peerId];
-  if(!saved) {
-    return {exactUrl: undefined, fallbackUrl: undefined};
-  }
-  const photoId = photo.photo_id;
-  const cachedIds = avatarProxy?.avatarPhotoIds?.[peerId];
-  const readValidUrl = (size) => {
-    const entry = saved[size];
-    if(typeof entry !== 'string' || !entry) {
-      return undefined;
-    }
-    const cachedPhotoId = cachedIds?.[size];
-    if(photoId !== undefined && cachedPhotoId !== undefined && cachedPhotoId !== photoId) {
-      return undefined;
-    }
-    return entry;
-  };
-  const exactUrl = readValidUrl(photoSize);
-  if(exactUrl) {
-    return {exactUrl, fallbackUrl: undefined};
-  }
-  const fallbackUrl = photoSize === 'photo_big' ? readValidUrl('photo_small') : undefined;
-  return {exactUrl: undefined, fallbackUrl};
+function getCachedAvatarUrls(profile, peerId, photo, photoSize) {
+  const exactUrl = profile.peekAvatarURL(peerId, photo, photoSize);
+  const fallbackUrl = !exactUrl && photoSize === 'photo_big' ?
+    profile.peekAvatarURL(peerId, photo, 'photo_small') :
+    undefined;
+  return {exactUrl, fallbackUrl};
 }
 
 function preloadAvatarImage(url) {
@@ -125,9 +103,8 @@ function createChildMiddlewareHelper(middleware) {
 }
 
 export function createSessionAvatarController(options, dependencies = {}) {
-  const avatarProxy = dependencies.avatarProxy || apiManagerProxy;
-  const eventSource = dependencies.eventSource || backend.events;
-  const myId = dependencies.myId ?? backend.session.peekMyId();
+  const {chats, events, peers, profile, session} = dependencies.backend || backend;
+  const myId = session.peekMyId();
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
   const middlewareHelper = createChildMiddlewareHelper(options.middleware);
@@ -149,7 +126,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   // Synchronously seed from already-cached peer + mirrored avatar URL (exact size or
   // photo_small fallback while photo_big loads) so Frame 0 renders with zero flash.
   {
-    const initialPeer = options.peer || avatarProxy.getPeer?.(options.peerId);
+    const initialPeer = options.peer || peers.peekPeer(options.peerId);
     const initialDeleted = !!options.deleted ||
       (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(initialPeer));
     if(
@@ -163,7 +140,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       const initialPhoto = backend.model.peer.photo(initialPeer);
       if(initialPhoto) {
         const photoSize = resolvePhotoSize(options);
-        const {exactUrl, fallbackUrl} = getCachedMirroredAvatarUrl(avatarProxy, options.peerId, initialPhoto, photoSize);
+        const {exactUrl, fallbackUrl} = getCachedAvatarUrls(profile, options.peerId, initialPhoto, photoSize);
         const seededUrl = exactUrl || fallbackUrl;
         if(seededUrl) {
           currentPhoto = initialPhoto;
@@ -215,7 +192,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function resolvePeer(preferLive = false) {
-    const livePeer = avatarProxy.getPeer?.(options.peerId);
+    const livePeer = peers.peekPeer(options.peerId);
     if(preferLive && peerMatchesPeerId(livePeer, options.peerId)) {
       return livePeer;
     }
@@ -228,7 +205,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function listen(name, listener) {
-    rootListeners.push(eventSource.on(name, listener));
+    rootListeners.push(events.on(name, listener));
   }
 
   function scheduleLoadRetry(token) {
@@ -252,8 +229,8 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     try {
       const [url, startTs] = await Promise.all([
-        Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_video')),
-        backend.profile.getAvatarVideoStartTs(options.peerId, photo, false)
+        Promise.resolve(profile.loadAvatarCached(options.peerId, photo, 'photo_video')),
+        profile.getAvatarVideoStartTs(options.peerId, photo, false)
       ]);
       if(token !== generation || !middleware())
         return;
@@ -328,7 +305,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     let monoforum = false;
     if(backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id) {
       try {
-        photoPeer = await backend.chats.getChat(peer.linked_monoforum_id);
+        photoPeer = await chats.getChat(peer.linked_monoforum_id);
       } catch{
         photoPeer = peer;
       }
@@ -357,7 +334,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     const photoSize = resolvePhotoSize(options);
-    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedMirroredAvatarUrl(avatarProxy, options.peerId, photo, photoSize);
+    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedAvatarUrls(profile, options.peerId, photo, photoSize);
     const seededImageUrl = snapshot.imageUrl && !snapshot.imageError && isSamePeer ?
       snapshot.imageUrl :
       (cachedExactUrl || cachedFallbackUrl);
@@ -392,7 +369,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     try {
-      const loadResult = avatarProxy.loadAvatar(options.peerId, photo, photoSize);
+      const loadResult = profile.loadAvatarCached(options.peerId, photo, photoSize);
       const url = typeof loadResult === 'string' ? loadResult : await loadResult;
       if(token !== generation || !middleware())
         return;
@@ -447,7 +424,6 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const photoSize = resolvePhotoSize(options);
     if(
       !disposed &&
-      typeof avatarProxy.invalidateAvatar === 'function' &&
       failedUrl &&
       photo &&
       !recoveringImage &&
@@ -457,14 +433,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
       recoveringImage = true;
       void (async() => {
         try {
-          await avatarProxy.invalidateAvatar(options.peerId, photoSize, failedUrl, {
+          await profile.invalidateAvatarCached(options.peerId, photoSize, failedUrl, {
             dropDiskCache: attempt > 0,
             photo
           });
           if(disposed || token !== generation || !middleware()) {
             return;
           }
-          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, photoSize));
+          const nextUrl = await Promise.resolve(profile.loadAvatarCached(options.peerId, photo, photoSize));
           if(disposed || token !== generation || !middleware()) {
             return;
           }
@@ -500,7 +476,6 @@ export function createSessionAvatarController(options, dependencies = {}) {
     clearVideoPin();
     if(
       !disposed &&
-      typeof avatarProxy.invalidateAvatar === 'function' &&
       failedUrl &&
       photo &&
       !recoveringVideo &&
@@ -510,11 +485,11 @@ export function createSessionAvatarController(options, dependencies = {}) {
       recoveringVideo = true;
       void (async() => {
         try {
-          await avatarProxy.invalidateAvatar(options.peerId, 'photo_video', failedUrl, {photo});
+          await profile.invalidateAvatarCached(options.peerId, 'photo_video', failedUrl, {photo});
           if(disposed || token !== generation || !middleware()) {
             return;
           }
-          const nextUrl = await Promise.resolve(avatarProxy.loadAvatar(options.peerId, photo, 'photo_video'));
+          const nextUrl = await Promise.resolve(profile.loadAvatarCached(options.peerId, photo, 'photo_video'));
           if(disposed || token !== generation || !middleware()) {
             return;
           }
@@ -559,7 +534,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
     const peer = resolvePeer(true);
     const photoPeer = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
-      (avatarProxy.getPeer?.(peer.linked_monoforum_id.toPeerId?.(true)) || peer) :
+      (peers.peekPeer(peer.linked_monoforum_id.toPeerId?.(true)) || peer) :
       peer;
     const nextPhoto = backend.model.peer.photo(photoPeer);
     const nextPhotoId = nextPhoto?.photo_id;

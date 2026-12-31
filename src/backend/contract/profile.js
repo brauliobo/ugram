@@ -35,6 +35,7 @@ export const profileContract = defineDomainContract({
     isCachedUserBlocked: query({feature: 'core'}),
     loadAvatar: query({feature: 'core'}),
     loadAvatarCached: query({feature: 'core'}),
+    peekAvatarURL: peek({feature: 'core'}),
     peekFullPeer: peek({feature: 'core'}),
     peekIsAvatarCached: peek({feature: 'core'}),
     refreshFullPeer: command({feature: 'core'}),

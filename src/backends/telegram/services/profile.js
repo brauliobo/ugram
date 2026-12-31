@@ -54,6 +54,8 @@ export function createProfileService(context) {
       requireTelegramProxy('profile.invalidateAvatarCached').invalidateAvatar(peerId, size, failedUrl, options),
     loadAvatarCached: (peerId, photo, size, accountNumber) =>
       requireTelegramProxy('profile.loadAvatarCached').loadAvatar(peerId, photo, size, accountNumber),
+    peekAvatarURL: (peerId, photo, size) =>
+      requireTelegramProxy('profile.peekAvatarURL').getCachedAvatarURL(peerId, photo, size),
     peekFullPeer: (peerId) => requireTelegramProxy('profile.peekFullPeer').getCachedFullPeer(peerId),
     peekIsAvatarCached: (peerId, size) => requireTelegramProxy('profile.peekIsAvatarCached').isAvatarCached(peerId, size)
   });

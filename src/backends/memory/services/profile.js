@@ -17,6 +17,7 @@ export function createMemoryProfileService(store, _events, context) {
     loadAvatarCached: (peerId) => store.getPeer(peerId)?.avatar?.url ?? null,
     downloadAvatar: (peerId) => store.getPeer(peerId)?.avatar?.url ?? null
   }, {
+    peekAvatarURL: (peerId) => store.getPeer(peerId)?.avatar?.url,
     peekFullPeer: (peerId) => getProfileByPeerId(peerId),
     peekIsAvatarCached: (peerId) => Boolean(store.getPeer(peerId)?.avatar?.url)
   });

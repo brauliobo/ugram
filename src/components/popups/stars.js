@@ -4,7 +4,6 @@ import showPickUserPopup from '@components/popups/pickUser';
 import Icon from '@components/icon';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import rootScope from '@lib/rootScope';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPopup from './StarsPopup.vue';
@@ -35,19 +34,6 @@ export function StarsStackedStars({stars, size = 18} = {}) {
     container.append(star);
   }
   return container;
-}
-
-export function StarsBalance() {
-  const element = document.createElement('div');
-  element.className = 'stars-balance';
-  const title = document.createElement('div');
-  title.className = 'stars-balance-title';
-  title.append(i18n('StarsBalance'));
-  const subtitle = document.createElement('div');
-  subtitle.className = 'stars-balance-subtitle';
-  subtitle.append(createStarElement(), String(rootScope.stars || 0));
-  element.append(title, subtitle);
-  return element;
 }
 
 export function StarsAmount({stars} = {}) {
@@ -146,7 +132,7 @@ export default class PopupStars {
       const status = await backend.payments.getStarsStatus();
       this.popup.setLayoutProps({
         ...this.options,
-        balance: status.balance?.amount || status.balance || 0,
+        balance: backend.model.payment.formatStarsAmount(status.balance),
         loading: false,
         onTopUp: (option) => this.topUp(option),
         options
