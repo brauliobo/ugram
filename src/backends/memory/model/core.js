@@ -206,7 +206,10 @@ export const memoryPeerModel = freezeDomain({
       return [peer.firstName, peer.lastName].filter(Boolean).join(' ').trim();
     }
     return peer.title || '';
-  }
+  },
+  firstName: (peer) => peer?.firstName || '',
+  lastName: (peer) => peer?.lastName || '',
+  photo: (peer) => peer?.avatar || undefined
 });
 
 function messageKind(msg) {
@@ -256,7 +259,7 @@ export const memoryMessageModel = freezeDomain({
   isSavedOutForward: () => false,
   isSuggestedPostAccepted: () => false,
   isSuggestedPostRejected: () => false,
-  media: (msg) => msg?.attachment || undefined,
+  media: (msg) => msg?.attachment?.asset || undefined,
   threadId: () => undefined,
   fwdFromName: () => undefined,
   senderPeerId: (msg) => msg?.senderId ?? msg?.peerId
@@ -265,18 +268,22 @@ export const memoryMessageModel = freezeDomain({
 export const memoryMediaModel = freezeDomain({
   kind: (media) => {
     if(!media) return MediaKind.EMPTY;
-    if(media.entityType === MEMORY_ENTITY_TYPES.PHOTO) return MediaKind.PHOTO;
+    if(media.entityType === MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE) {
+      if(media.mediaKind === 'photo') return MediaKind.PHOTO;
+      if(media.mediaKind === 'empty') return MediaKind.EMPTY;
+      return MediaKind.UNSUPPORTED;
+    }
     return MediaKind.UNSUPPORTED;
   },
-  isEmpty: (media) => !media,
-  isUnsupported: (media) => Boolean(media && media.entityType !== MEMORY_ENTITY_TYPES.PHOTO),
+  isEmpty: (media) => !media || media.mediaKind === 'empty',
+  isUnsupported: (media) => Boolean(media && media.entityType === MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE && media.mediaKind !== 'photo' && media.mediaKind !== 'empty'),
   documentKind: () => DocumentKind.EMPTY,
   webPageKind: () => WebPageKind.EMPTY,
   webPageAttributeKind: () => WebPageAttributeKind.UNKNOWN,
   photoSizeKind: () => PhotoSizeKind.EMPTY,
   fileLocationKind: () => FileLocationKind.UNKNOWN,
   extendedMediaKind: () => ExtendedMediaKind.NONE,
-  isSpoiler: (media) => Boolean(media?.flags?.spoiler),
+  isSpoiler: (media) => Boolean(media?.entityType === MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE && media?.flags?.spoiler),
   isSafe: () => true,
   isVoice: () => false,
   isRound: () => false,
@@ -305,10 +312,10 @@ export const memoryMediaModel = freezeDomain({
   isDocument: () => false,
   isGame: () => false,
   isWebPage: () => false,
-  previewLabel: (media) => (media?.entityType === MEMORY_ENTITY_TYPES.PHOTO ? 'Photo' : ''),
+  previewLabel: (media) => (media?.entityType === MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE && media.mediaKind === 'photo' ? 'Photo' : ''),
   fileName: () => undefined,
   duration: () => undefined,
-  dimensions: (media) => (media?.width && media?.height ? {w: media.width, h: media.height} : undefined)
+  dimensions: (media) => (media?.entityType === MEMORY_ENTITY_TYPES.PHOTO && media?.width && media?.height ? {w: media.width, h: media.height} : undefined)
 });
 
 export const memoryDialogModel = freezeDomain({

@@ -4,10 +4,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import rootScope from '@lib/rootScope';
 import {readSwrThenFetch} from '@helpers/fromLocalThenFetch';
 import {peerStoriesSegmentsStore} from '@stores/uiQueries';
-import {NULL_PEER_ID, REPLIES_PEER_ID, HIDDEN_PEER_ID} from '@appManagers/constants';
 import apiManagerProxy from '@lib/apiManagerProxy';
-import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
-import {getPeerAvatarColorByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
 import wrapAbbreviation from '@lib/richTextProcessor/wrapAbbreviation';
 import documentFragmentToNodes from '@helpers/dom/documentFragmentToNodes';
@@ -202,14 +199,16 @@ export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
 }
 
 function getPeerForAvatar(props) {
-  return props.peer || apiManagerProxy.getPeer(props.peerId);
+  if(props.peer) return props.peer;
+  const activeBackend = props.accountBackend || backend;
+  return activeBackend.peers.peekPeer(props.peerId);
 }
 
 function getInitialsForAvatar(props, snapshot) {
   if(props.peerTitle !== undefined) return documentFragmentToNodes(wrapAbbreviation(props.peerTitle));
   if(snapshot.initials) return [snapshot.initials];
   const peer = getPeerForAvatar(props);
-  return peer ? documentFragmentToNodes(getPeerInitials(peer)) : [];
+  return peer ? documentFragmentToNodes(getPeerInitials(peer, props.accountBackend || backend)) : [];
 }
 
 export function AvatarNew(inputProps = {}) {
@@ -350,8 +349,9 @@ export function AvatarNew(inputProps = {}) {
   };
 
   const loadStrippedThumb = () => {
+    const activeBackend = props.accountBackend || backend;
     const peer = getPeerForAvatar(props);
-    const photo = getPeerPhoto(peer);
+    const photo = activeBackend.model.peer.photo(peer);
     if(!photo?.stripped_thumb || strippedThumbToken === activeImageToken) return;
     const token = activeImageToken;
     strippedThumbToken = token;
@@ -576,7 +576,11 @@ export function AvatarNew(inputProps = {}) {
       return;
     }
     if(props.peerTitle !== undefined) {
-      setManualState({abbreviature: documentFragmentToNodes(wrapAbbreviation(props.peerTitle)), color: getPeerAvatarColorByPeer(getPeerForAvatar(props))});
+      const activeBackend = props.accountBackend || backend;
+      setManualState({
+        abbreviature: documentFragmentToNodes(wrapAbbreviation(props.peerTitle)),
+        color: activeBackend.model.peer.avatarColor(getPeerForAvatar(props))
+      });
       resolveReady();
       return;
     }

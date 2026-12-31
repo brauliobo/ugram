@@ -708,6 +708,9 @@ UI code treats backend entities as opaque and calls `backend.model.<domain>.<fn>
 | `getPeerPhoto(peer)` | `backend.model.peer.photo` | `ChatPhoto \| UserProfilePhoto \| undefined` |
 | `peer.pFlags.hidden` | `backend.model.peer.isHidden` | `boolean` |
 | `adminLogEvent.action._` (action type name) | `backend.model.participant.adminLogActionType` | `string \| undefined` |
+| `peer.title` or `first_name + last_name` | `backend.model.peer.title` | `string` |
+| `user.first_name` | `backend.model.peer.firstName` | `string` |
+| `user.last_name` | `backend.model.peer.lastName` | `string` |
 | `channelFull.pFlags.can_delete_channel` | `backend.model.peer.canDeleteChannel` | `boolean` |
 | `username.pFlags.disabled` | `backend.model.peer.isUsernameDisabled` | `boolean` |
 | `attachMenuBot.peer_types` matching `bots`/`users`/`groups`/`channels` | `backend.model.peer.supportsAttachMenuPeerType` | `boolean` |

@@ -155,7 +155,10 @@ export const MODEL_CONTRACT = Object.freeze({
     'communityAddMode',
     'isBoolFalse',
     'createBusinessBotRights',
-    'appConfigLimit'
+    'appConfigLimit',
+    'title',
+    'firstName',
+    'lastName'
   ]),
   message: Object.freeze([
     'kind',
@@ -746,3 +749,12 @@ export function validateModel(model, featureSet) {
   }
   return model;
 }
+
+export {MODEL_SIGNATURES} from './signatures.js';
+export {
+  MODEL_ENTITY_TYPES_SYMBOL,
+  describeReceivedValue,
+  isCheckedModelEnabled,
+  resolveProviderModel,
+  wrapCheckedModel
+} from './checked.js';

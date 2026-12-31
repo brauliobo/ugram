@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
+import '@helpers/peerIdPolyfill';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {PeerStatusKind} from '@backend/model';
+import {AvatarNew} from '@components/avatarNew';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import getPeerInitials from '@components/wrappers/getPeerInitials';
 import {getProfileInitials, getProfilePeerName} from '@components/profile/profilePresentation';
@@ -103,22 +105,51 @@ describe('UI contract tests on memory provider (non-TL frozen entities)', () => 
     expect(header.querySelector('span').textContent).toBe('online');
     expect(header.querySelector('p').textContent).toBe('Non-Telegram user');
 
-    // 3. Probe real UI helpers against frozen non-TL entities to expose raw TL field leaks:
-    // Group title works via getPeerTitle (reads chat.title):
+    // 3. Real UI helpers against frozen non-TL entities:
     const groupTitle = await getPeerTitle({peerId: -crew.id, accountBackend: mem, plainText: true});
     expect(groupTitle).toBe('Design Crew');
 
-    // FINDING 1: getPeerTitle.js:31-34 reads raw TL `user.first_name` / `user.last_name`, AND
-    // FINDING 2: getPeerTitle.js:37 calls global `backend.model` instead of `accountBackend.model`,
-    // so even the activeUsernames fallback uses Telegram's model and returns '' on a non-TL user.
     const userTitleFromUi = await getPeerTitle({peerId: alice.id, accountBackend: mem, plainText: true});
-    expect(userTitleFromUi).toBe('');
+    expect(userTitleFromUi).toBe('Alice Vance');
 
-    // FINDING: getPeerInitials.js:7-8 reads raw TL `peer.first_name` / `peer.last_name` -> empty initials on non-TL user.
-    expect(getPeerInitials(alice).textContent).toBe('');
+    const onlyFirstNameTitle = await getPeerTitle({peerId: alice.id, accountBackend: mem, plainText: true, onlyFirstName: true});
+    expect(onlyFirstNameTitle).toBe('Alice');
 
-    // FINDING: profilePresentation.js:68 (`getProfilePeerName`) reads raw TL `peer.first_name` / `peer.last_name` -> '' on non-TL user.
-    expect(getProfilePeerName(alice)).toBe('');
+    const limitedTitle = await getPeerTitle({peerId: alice.id, accountBackend: mem, plainText: true, limitSymbols: 5});
+    expect(limitedTitle).toBe('Alice...');
+
+    const usernameTitle = await getPeerTitle({peerId: alice.id, accountBackend: mem, plainText: true, username: true});
+    expect(usernameTitle).toBe('@alice');
+
+    expect(getPeerInitials(alice, mem).textContent).toBe('AV');
+    expect(getPeerInitials(crew, mem).textContent).toBe('DC');
+    expect(getProfilePeerName(alice, mem)).toBe('Alice Vance');
+    expect(getProfilePeerName(crew, mem)).toBe('Design Crew');
+
+    // Only-last-name user, deleted account, and unknown peer
+    const lastOnly = provider.store.putUser({id: 102, firstName: '', lastName: 'Solo', handle: 'solo'});
+    expect(await getPeerTitle({peerId: lastOnly.id, accountBackend: mem, plainText: true})).toBe('Solo');
+    expect(await getPeerTitle({peerId: lastOnly.id, accountBackend: mem, plainText: true, onlyFirstName: true})).toBe('Solo');
+    expect(getPeerInitials(lastOnly, mem).textContent).toBe('S');
+
+    const deletedUser = provider.store.putUser({id: 103, firstName: '', lastName: '', flags: {deleted: true}});
+    expect(await getPeerTitle({peerId: deletedUser.id, accountBackend: mem, plainText: true})).toBeTruthy();
+    expect(getProfilePeerName(deletedUser, mem)).toBe('');
+
+    const unknownTitle = await getPeerTitle({peerId: 9999, accountBackend: mem, plainText: true});
+    expect(unknownTitle).toBeTruthy();
+
+    // AvatarNew with explicit peerTitle and non-TL memory peer uses accountBackend.model.peer.avatarColor
+    const avatar = AvatarNew({
+      peerId: alice.id,
+      peer: alice,
+      peerTitle: mem.model.peer.title(alice),
+      accountBackend: mem,
+      size: 40
+    });
+    expect(avatar.color()).toBe('violet');
+    expect(avatar.element.textContent).toBe('AV');
+    avatar.dispose();
   });
 
   it('renders a text message bubble, sends a message, and reacts live to edit and delete events', async() => {

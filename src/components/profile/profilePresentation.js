@@ -63,10 +63,16 @@ export function isProfileSelf(peerId, myId) {
   return profilePeerKey(peerId) === profilePeerKey(myId);
 }
 
-export function getProfilePeerName(peer) {
-  if(!peer || isDeletedOrEmptyPeer(peer)) return '';
-  if(peer.title) return peer.title;
-  return [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
+export function getProfilePeerName(peer, accountBackend = backend) {
+  if(!peer) return '';
+  if(accountBackend === backend ? isDeletedOrEmptyPeer(peer) : (
+    accountBackend.model.peer.isEmpty(peer) ||
+    accountBackend.model.peer.isForbidden(peer) ||
+    accountBackend.model.peer.isDeleted(peer)
+  )) {
+    return '';
+  }
+  return accountBackend.model.peer.title(peer);
 }
 
 export function getProfileInitials(name) {
