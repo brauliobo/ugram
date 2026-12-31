@@ -24,7 +24,7 @@ import {
   isInaccessibleChatError,
   isPeerForbidden
 } from '@lib/appImManager/shared';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
 
 export const openAndBackgroundMethods = {
   adjustChatPatternBackground() {
@@ -131,8 +131,7 @@ export const openAndBackgroundMethods = {
       }
     }
     if(options.call) {
-      const call = await backend.calls.getCall(options.call);
-      backend.events.emit(BACKEND_EVENTS.CALL_UPDATE, call);
+      await backend.calls.announceCall(options.call);
     }
     if(threadId) {
       return this.openThread(Object.assign({}, options, {peerId}));

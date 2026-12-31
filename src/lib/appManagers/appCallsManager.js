@@ -94,6 +94,9 @@ export class AppCallsManager extends AppManager {
     getCall(callId) {
         return this.calls.get(callId);
     }
+    announceCall(callId) {
+        this.rootScope.dispatchEvent('call_update', this.getCall(callId));
+    }
     getCallInput(id) {
         const call = this.getCall(id);
         return {

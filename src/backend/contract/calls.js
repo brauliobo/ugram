@@ -13,6 +13,7 @@ export const callsContract = defineDomainContract({
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic report'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),
+    announceCall: command({feature: 'calls.history', description: 'Deliver the current state of a pending call again'}),
 
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
