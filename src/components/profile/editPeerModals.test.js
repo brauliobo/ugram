@@ -384,7 +384,8 @@ describe('extracted modal controllers', () => {
         isBroadcast: vi.fn(async() => true),
         editTitle: vi.fn(async() => undefined),
         editAbout: vi.fn(async() => undefined),
-        editPhoto: vi.fn(async() => undefined)
+        editPhoto: vi.fn(async() => undefined),
+        getExportedChatInvites: vi.fn(async() => ({count: 0, invites: []}))
       },
       profile: {getChatFull: vi.fn(async() => channelFull)},
       users: {
@@ -712,7 +713,8 @@ describe('EditPeerModal, PeerAppearancePicker, and EditContactModal SFCs', () =>
     mockBackend({
       chats: {
         getChat: vi.fn(async(id) => id === 700 ? community : group),
-        isBroadcast: vi.fn(async() => false)
+        isBroadcast: vi.fn(async() => false),
+        getExportedChatInvites: vi.fn(async() => ({count: 0, invites: []}))
       },
       profile: {
         getChatFull: vi.fn(async() => ({_: 'channelFull', id: 91, about: '', pFlags: {}}))
