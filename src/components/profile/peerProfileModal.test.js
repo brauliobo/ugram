@@ -344,7 +344,7 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
     expect(template.code).toContain('export function render');
   });
 
-  it('renders correct modal title for Channel, Group, User, Bot, and Topic and sets modal layout class', async() => {
+  it('omits the visible modal header bar while keeping accessible dialog labels and modal layout class for Channel, Group, User, Bot, and Topic', async() => {
     const cases = [
       {
         peerId: makeChatPeerId(100),
@@ -424,7 +424,9 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
       await controller.refresh();
       await nextTick();
 
-      expect(host.querySelector('[data-testid="peer-profile-modal-title"]')?.textContent).toBe(
+      expect(host.querySelector('.peer-profile-modal-header')).toBeNull();
+      expect(host.querySelector('[data-testid="peer-profile-modal-title"]')).toBeNull();
+      expect(host.querySelector('[data-testid="peer-profile-modal"]')?.getAttribute('aria-label')).toBe(
         I18n.format(item.expectedTitleKey, true)
       );
       expect(Boolean(host.querySelector('[data-testid="peer-profile-modal-edit"]'))).toBe(item.expectEditable);

@@ -90,25 +90,23 @@ onBeforeUnmount(() => {
   @keydown="onKeydown"
 )
   .edit-modal-card.peer-profile-modal-card
-    header.edit-modal-header.peer-profile-modal-header
-      h2.edit-modal-title(data-testid="peer-profile-modal-title") {{ modalTitle }}
-      .peer-profile-modal-header-actions
-        Button.edit-modal-close.peer-profile-modal-edit(
-          v-if="isEditable"
-          variant="subtle"
-          size="sm"
-          icon="edit"
-          icon-size="lg"
-          icon-only
-          :aria-label="t('Edit')"
-          test-id="peer-profile-modal-edit"
-          @click="onEditClick()"
-        )
-        EditModalCloseButton(
-          :label="t('Close')"
-          test-id="peer-profile-modal-close"
-          @click="onClose()"
-        )
+    .peer-profile-modal-floating-actions
+      Button.edit-modal-close.peer-profile-modal-edit(
+        v-if="isEditable"
+        variant="subtle"
+        size="sm"
+        icon="edit"
+        icon-size="lg"
+        icon-only
+        :aria-label="t('Edit')"
+        test-id="peer-profile-modal-edit"
+        @click="onEditClick()"
+      )
+      EditModalCloseButton(
+        :label="t('Close')"
+        test-id="peer-profile-modal-close"
+        @click="onClose()"
+      )
     .edit-modal-body.peer-profile-modal-body(data-testid="peer-profile-modal-body")
       PeerProfile(
         :avatar-controller-factory="avatarControllerFactory"
@@ -123,24 +121,28 @@ onBeforeUnmount(() => {
 @use './editPeerModal';
 
 .peer-profile-modal-card {
+  position: relative;
   width: min(92vw, var(--ds-size-420));
   max-width: var(--ds-size-420);
   max-height: min(88vh, calc(var(--ds-size-720) + var(--ds-space-10)));
 }
 
-.peer-profile-modal-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--surface-color);
-  border-bottom: var(--ds-border-subtle-line);
-}
-
-.peer-profile-modal-header-actions {
-  display: inline-flex;
+.peer-profile-modal-floating-actions {
+  position: absolute;
+  top: max(var(--ds-space-3), env(safe-area-inset-top, var(--ds-space-0)));
+  inset-inline: var(--ds-space-3);
+  z-index: 3;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--ds-space-1);
-  flex: 0 0 auto;
+  pointer-events: none;
+
+  :deep(.edit-modal-close) {
+    pointer-events: auto;
+    background: color-mix(in srgb, var(--surface-color) var(--ds-pct-75), transparent);
+    backdrop-filter: blur(var(--ds-blur-sm));
+  }
 }
 
 .peer-profile-modal-body {
@@ -155,8 +157,8 @@ onBeforeUnmount(() => {
     max-height: 100%;
   }
 
-  .peer-profile-modal-header-actions {
-    display: contents;
+  .peer-profile-modal-floating-actions {
+    justify-content: space-between;
   }
 
   .peer-profile-modal-edit {

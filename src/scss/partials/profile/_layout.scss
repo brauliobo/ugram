@@ -195,6 +195,10 @@
           opacity: 0;
         }
 
+        .sidebar-header__title {
+          visibility: hidden;
+        }
+
         .btn-icon {
           pointer-events: all;
         }

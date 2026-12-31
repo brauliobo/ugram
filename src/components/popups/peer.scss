@@ -95,10 +95,50 @@
 
   .popup-container {
     width: var(--popup-width);
+    padding: 0;
+  }
+
+  .popup-header {
+    position: absolute;
+    top: max(var(--ds-space-2-5), env(safe-area-inset-top, var(--ds-space-0)));
+    inset-inline: var(--ds-space-2-5);
+    z-index: 3;
+    width: auto;
+    height: auto;
+    padding: 0;
+    justify-content: flex-end;
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .popup-title {
+    display: none;
+  }
+
+  .popup-close {
+    pointer-events: auto;
+    margin-inline-end: 0;
+    background: color-mix(in srgb, var(--surface-color) var(--ds-pct-75), transparent);
+    backdrop-filter: blur(var(--ds-blur-sm));
   }
 
   .popup-body,
   .scrollable {
     min-height: 0;
+  }
+
+  @include respond-to(handhelds) {
+    --popup-max-width: 100%;
+    --popup-min-width: 100%;
+    --popup-height: 100%;
+    --popup-max-height: 100%;
+    --popup-border-radius: 0;
+    padding: 0;
+    background: var(--surface-color);
+
+    .popup-header {
+      justify-content: flex-start;
+    }
   }
 }
