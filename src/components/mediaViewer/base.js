@@ -19,7 +19,7 @@ import EventListenerBase from '@helpers/eventListenerBase';
 import {NULL_PEER_ID} from '@appManagers/constants';
 import {attachClickEvent, hasMouseMovedSinceDown} from '@helpers/dom/clickEvent';
 import wrapEmojiText from '@richTextProcessor/wrapEmojiText';
-import LazyLoadQueueBase from '@components/lazyLoadQueueBase';
+import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import overlayCounter from '@helpers/overlayCounter';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {avatarNew} from '@components/avatarNew';

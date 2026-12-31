@@ -58,7 +58,7 @@ import backend from '@backend';
 import PopupPremium from '@components/popups/premium';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
-import useLockScreenShortcut from '@appManagers/utils/useLockScreenShortcut';
+import useLockScreenShortcut from '@hooks/useLockScreenShortcut';
 import createChatAudio from '@components/chat/audio';
 import AudioAssetPlayer from '@helpers/audioAssetPlayer';
 import {useAppSettings} from '@stores/appSettings';
@@ -144,11 +144,10 @@ export class AppImManager extends EventListenerBase {
     });
   }
 
-  construct(managers) {
-    this.managers = managers;
-    internalLinkProcessor.construct(managers);
+  construct() {
+    internalLinkProcessor.construct();
     uiNotificationsManager.constructAndStartAll();
-    appMediaPlaybackController.construct(managers);
+    appMediaPlaybackController.construct();
     this.log = logger('IM', LogTypes.Log | LogTypes.Warn | LogTypes.Debug | LogTypes.Error);
     this.backgroundPromises = {};
     // Pre-cache the bundled wallpaper svg for every base entry — multiple base themes
@@ -602,10 +601,10 @@ export class AppImManager extends EventListenerBase {
     });
     this.chatPositions = {};
     if(IS_CALL_SUPPORTED || IS_GROUP_CALL_SUPPORTED) {
-      this.topbarCall = createTopbarCall(managers);
+      this.topbarCall = createTopbarCall();
       this.columnEl.append(this.topbarCall.container);
     }
-    this.chatAudio = createChatAudio(this, managers);
+    this.chatAudio = createChatAudio(this);
     this.columnEl.append(this.chatAudio.container);
     this.audioAssetPlayer = new AudioAssetPlayer({
       message_sent: 'message_sent.mp3'

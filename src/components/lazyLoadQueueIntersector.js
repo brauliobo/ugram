@@ -1,5 +1,5 @@
 import findAndSpliceAll from '@helpers/array/findAndSpliceAll';
-import LazyLoadQueueBase from '@components/lazyLoadQueueBase';
+import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 export default class LazyLoadQueueIntersector extends LazyLoadQueueBase {
     constructor(parallelLimit) {
         super(parallelLimit);

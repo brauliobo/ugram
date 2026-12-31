@@ -11,20 +11,17 @@ export function getTelegramInvoker() {
 }
 
 export function invokeTelegramManager(managerName, methodName, args, context) {
+  if(!telegramInvoker) {
+    throw new Error(`Telegram transport invoker is not registered (called ${managerName}.${methodName})`);
+  }
   const accountNumber = context.all ? undefined : (context.accountNumber ?? getCurrentAccount());
   const ack = Boolean(context.ack);
-  const payload = {
+  return telegramInvoker({
     name: managerName,
     method: methodName,
     args,
     accountNumber
-  };
-  if(telegramInvoker) {
-    return telegramInvoker(payload, ack);
-  }
-  return import('@lib/apiManagerProxy').then(({default: apiManagerProxy}) => {
-    return apiManagerProxy.invoke('manager', payload, ack);
-  });
+  }, ack);
 }
 
 export function createManagerService(bindings, context) {

@@ -6,6 +6,7 @@ import {getAppWindow} from '@helpers/appWindow';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import appImManager from '@lib/appImManager';
 import rootScope from '@lib/rootScope';
+import backend from '@backend';
 
 export default function useLockScreenShortcut() {
   const listenerSetter = new ListenerSetter();
@@ -61,7 +62,7 @@ export default function useLockScreenShortcut() {
   };
 
   listenerSetter.add(rootScope)('settings_updated', applySettingsUpdate);
-  void rootScope.managers.appStateManager.getState().then((state) => {
+  void backend.settings.getState().then((state) => {
     if(disposed) {
       return;
     }

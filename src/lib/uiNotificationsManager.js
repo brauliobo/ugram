@@ -17,7 +17,7 @@ import { matchesShadowHide } from '@/ugram/features/shadowHide';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import { logger } from '@lib/logger';
-import LazyLoadQueueBase from '@components/lazyLoadQueueBase';
+import LazyLoadQueueBase from '@helpers/lazyLoadQueueBase';
 import webPushApiManager from '@lib/webPushApiManager';
 import rootScope from '@lib/rootScope';
 import appImManager from '@lib/appImManager';
@@ -425,22 +425,21 @@ export class UiNotificationsManager {
             notification.noIncrement = true;
         }
         const peerTitleOptions /* : Partial<Parameters<typeof getPeerTitle>[0]> */ = {
-            plainText: true,
-            managers: account.managers
+            plainText: true
         };
         const threadId = isForum ? getMessageThreadId(message, { isForum }) : undefined;
         const notificationFromPeerId = peerReaction ? getPeerId(peerReaction.peer_id) : message.fromId;
-        const peerTitle = notification.title = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId, managers: account.managers, useManagers: true }));
+        const peerTitle = notification.title = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId, useManagers: true }));
         if (isForum) {
             const peerTitle = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId }));
             notification.title += ` (${peerTitle})`;
             if (wrappedMessage && notificationFromPeerId !== message.peerId) {
-                notificationMessage = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
+                notificationMessage = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, useManagers: true }))) +
                     ': ' + notificationMessage;
             }
         }
         else if (isAnyChat && notificationFromPeerId !== message.peerId) {
-            notification.title = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, managers: account.managers, useManagers: true }))) +
+            notification.title = (await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId: notificationFromPeerId, useManagers: true }))) +
                 ' @ ' +
                 notification.title;
         }
@@ -463,9 +462,7 @@ export class UiNotificationsManager {
         notification.message = notificationMessage;
         notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
         if (!peerReaction) { // ! WARNING, message can be already read
-            const isUnread = typeof account.backend.messages.isMessageUnread === 'function' ?
-                await account.backend.messages.isMessageUnread(message.peerId, message.mid) :
-                !!(await account.backend.messages.getMessageByPeer(message.peerId, message.mid))?.pFlags?.unread;
+            const isUnread = await account.backend.messages.isMessageUnread(message.peerId, message.mid);
             if (!isUnread)
                 return;
         }
@@ -536,7 +533,7 @@ export class UiNotificationsManager {
         }
         const [{ peerString, peerTitle }, emoticon, self] = await Promise.all([
             this.getNotificationPeer(account, peerId),
-            this.getReactionEmoticon(account.managers, reaction),
+            this.getReactionEmoticon(account.backend, reaction),
             account.backend.users.getSelf()
         ]);
         // * without a preview the notification must not tell who reacted with what
@@ -591,7 +588,7 @@ export class UiNotificationsManager {
     async getNotificationPeer(account, peerId) {
         const [peerString, peerTitle] = await Promise.all([
             account.backend.peers.getPeerString(peerId),
-            getPeerTitle({ peerId, plainText: true, managers: account.managers, useManagers: true })
+            getPeerTitle({ peerId, plainText: true, useManagers: true })
         ]);
         return { peerString, peerTitle };
     }
@@ -610,7 +607,7 @@ export class UiNotificationsManager {
         notification.silent = true; // message.pFlags.silent || false;
         notification.isDifferentAccount = isDifferentAccount;
         if (!hideContent) {
-            notification.image = await createNotificationImage(account.managers, peerId, peerTitle);
+            notification.image = await createNotificationImage(undefined, peerId, peerTitle);
         }
         if (PasscodeLockScreenController.getIsLocked()) {
             notification.title = I18n.format('PasscodeLock.NotificationTitle', true);

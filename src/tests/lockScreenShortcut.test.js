@@ -44,6 +44,7 @@ vi.mock('@lib/appImManager', () => ({default: {isShiftLockShortcut: false}}));
 vi.mock('@lib/rootScope', () => ({default: mocks.rootScope}));
 
 import useLockScreenShortcut from '@hooks/useLockScreenShortcut';
+import {mockBackend} from '@/tests/helpers/mockBackend';
 
 describe('lock screen shortcut controller', () => {
   beforeEach(() => {
@@ -54,7 +55,12 @@ describe('lock screen shortcut controller', () => {
     mocks.controller.lock.mockReset();
     mocks.rootScope.addEventListener.mockClear();
     mocks.rootScope.removeEventListener.mockClear();
-    mocks.rootScope.managers.appStateManager.getState.mockResolvedValue(mocks.appState);
+    mocks.rootScope.managers.appStateManager.getState.mockReset().mockResolvedValue(mocks.appState);
+    mockBackend({
+      settings: {
+        getState: mocks.rootScope.managers.appStateManager.getState
+      }
+    });
   });
 
   it('installs the configured shortcut and disposes both listeners', async() => {
