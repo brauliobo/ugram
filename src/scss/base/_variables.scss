@@ -96,7 +96,7 @@
   --btn-corner-transition: var(--motion-duration-emphasis) var(--motion-easing-emphasized);
   --chatlist-badge-transition-in: var(--motion-duration-emphasis) var(--motion-easing-emphasized);
   --chatlist-badge-transition-out: var(--motion-duration-emphasis) var(--motion-easing-standard);
-  --message-handhelds-margin: var(--ds-size-88);
+  --message-handhelds-margin: var(--ds-pct-15);
   --message-beside-button-size: var(--ds-space-9-5);
   --message-beside-button-margin: calc((var(--message-beside-button-size) + var(--ds-space-2)) * -1);
   --message-time-background: rgba(0, 0, 0, .35);

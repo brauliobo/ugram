@@ -25,13 +25,13 @@ export const MESSAGE_GEOMETRY = Object.freeze({
     laneGutter: 24
   }),
   mobile: Object.freeze({
-    bubbleMax: 340,
+    bubbleMax: 480,
     bubbleMin: 96,
     captionMin: 340,
     fileMin: 340,
     gifMax: 320,
     laneGutter: 16,
-    mediaMax: 340,
+    mediaMax: 480,
     mediaMin: 96,
     roundMax: 240,
     stickerMax: 180

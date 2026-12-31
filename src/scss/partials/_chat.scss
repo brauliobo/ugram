@@ -63,7 +63,7 @@
   .bubbles-group-sponsored */ {
     .bubble {
       @include respond-to(handhelds) {
-        --max-width: calc(100% - var(--message-handhelds-margin));
+        --max-width: calc(100% - var(--ds-msg-avatar-skip) - var(--ds-space-4)) !important;
       }
     }
 	}
@@ -92,6 +92,10 @@
 
 			&.with-beside-button {
 				--max-width: min(var(--ds-size-520), calc(100% - var(--message-beside-button-margin) * -1));
+			}
+
+			@include respond-to(handhelds) {
+				--max-width: calc(100% - var(--ds-space-10)) !important;
 			}
 		}
 	}

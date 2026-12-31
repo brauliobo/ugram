@@ -18,10 +18,10 @@ describe('message geometry policy', () => {
       stickerMax: 224
     });
     expect(MESSAGE_GEOMETRY.mobile).toMatchObject({
-      bubbleMax: 340,
+      bubbleMax: 480,
       bubbleMin: 96,
       gifMax: 320,
-      mediaMax: 340,
+      mediaMax: 480,
       roundMax: 240,
       stickerMax: 180
     });
