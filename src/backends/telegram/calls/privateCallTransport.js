@@ -108,6 +108,12 @@ export function createTelegramPrivateCallTransport(context) {
     serverToLocal.set(serverId, entry.localId);
   }
 
+  // Failed on our side: close the call screen first, then tell the server.
+  function fail(entry, reason) {
+    emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason});
+    return end({callId: entry.localId, reason});
+  }
+
   function cleanupEntry(entry) {
     byLocalId.delete(entry.localId);
     if(entry.serverId !== undefined) {
@@ -180,7 +186,6 @@ export function createTelegramPrivateCallTransport(context) {
           signalingData = JSON.parse(str);
         } catch(err) {
           log.error('wrong signaling data', str);
-          await end({callId: entry.localId, reason: 'disconnect'});
           emitTelegramEvent(BACKEND_EVENTS.CALL_INCOMPATIBLE, {
             callId: entry.localId,
             peerId: entry.peerId
@@ -240,11 +245,10 @@ export function createTelegramPrivateCallTransport(context) {
           if(entry.ended) {
             break;
           }
-          prepareReadyAndEmit(entry, phonePhoneCall?.call || call);
+          prepareReadyAndEmit(entry, phonePhoneCall.phone_call);
         } catch(err) {
           log.error('confirmCall error', err);
-          await end({callId: entry.localId, reason: 'hangup'});
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'hangup'});
+          await fail(entry, 'hangup');
         }
         break;
       }
@@ -273,9 +277,7 @@ export function createTelegramPrivateCallTransport(context) {
           void invoke('appCallsManager', 'receivedCall', [call.id]).catch((error) => {
             log.warn('receivedCall', error);
             if(!entry.ended) {
-              void end({callId: entry.localId, reason: 'disconnect'}).then(() => {
-                emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'disconnect'});
-              });
+              void fail(entry, 'disconnect');
             }
           });
         }
@@ -298,8 +300,7 @@ export function createTelegramPrivateCallTransport(context) {
         const g_a_hash = await requireTelegramProxy('calls.invokeCrypto').invokeCrypto('sha256', g_a);
         if(!bytesCmpConstTime(dh.g_a_hash, g_a_hash)) {
           log.error('Incorrect g_a_hash', dh.g_a_hash, g_a_hash);
-          await end({callId: entry.localId, reason: 'disconnect'});
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'disconnect'});
+          await fail(entry, 'disconnect');
           break;
         }
         let key, key_fingerprint;
@@ -307,14 +308,12 @@ export function createTelegramPrivateCallTransport(context) {
           ({key, key_fingerprint} = await invoke('appCallsManager', 'computeKey', [g_a, dh.b, dh.p]));
         } catch(err) {
           log.error('computeKey failed (invalid DH public value)', err, g_a, dh);
-          await end({callId: entry.localId, reason: 'disconnect'});
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'disconnect'});
+          await fail(entry, 'disconnect');
           break;
         }
         if(call.key_fingerprint !== key_fingerprint) {
           log.error('Incorrect key fingerprint', call.key_fingerprint, key_fingerprint, g_a, dh);
-          await end({callId: entry.localId, reason: 'disconnect'});
-          emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'disconnect'});
+          await fail(entry, 'disconnect');
           break;
         }
         // Authenticated against both the commitment and the key fingerprint — only
@@ -444,8 +443,7 @@ export function createTelegramPrivateCallTransport(context) {
     } catch(err) {
       log.error('accept call error', err);
       if(!entry.ended) {
-        await end({callId: entry.localId, reason: 'hangup'});
-        emitTelegramEvent(BACKEND_EVENTS.CALL_ENDED, {callId: entry.localId, reason: 'hangup'});
+        await fail(entry, 'hangup');
       }
     }
   }
@@ -529,9 +527,7 @@ export function createTelegramPrivateCallTransport(context) {
   };
 }
 
-export function getTelegramPrivateCallTransport(context) {
-  if(!sharedTransport) {
-    sharedTransport = createTelegramPrivateCallTransport(context);
-  }
-  return sharedTransport;
+// One per tab, routed to the current account: no service context may bind it.
+export function getTelegramPrivateCallTransport() {
+  return sharedTransport ||= createTelegramPrivateCallTransport({});
 }

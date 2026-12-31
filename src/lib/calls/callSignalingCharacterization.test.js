@@ -172,7 +172,12 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
       key: new Uint8Array(256).fill(9),
       key_fingerprint: 'fp-out'
     }));
-    const confirmCall = vi.fn(async() => ({_: 'phone.phoneCall', call: {_: 'phoneCall', id: 'out-99', connections: [], pFlags: {video: true}}}));
+    const connection = {_: 'phoneConnectionWebrtc', ip: '192.0.2.1', ipv6: '', port: 1400, username: 'u', password: 'p', pFlags: {turn: true}};
+    const confirmCall = vi.fn(async() => ({
+      _: 'phone.phoneCall',
+      phone_call: {_: 'phoneCall', id: 'out-99', connections: [connection], pFlags: {video: true, p2p_allowed: true}},
+      users: []
+    }));
     const savePhonePhoneCall = vi.fn(async() => {});
 
     installTelegramRpcStub({
@@ -211,7 +216,7 @@ describe('Call signaling characterization suite (guards C1 transport extraction)
     expect(computeKey).toHaveBeenCalledWith(new Uint8Array([12, 13]), new Uint8Array([5]), new Uint8Array([8]));
     expect(confirmCall).toHaveBeenCalledWith('out-99', expect.objectContaining({_: 'phoneCallProtocol'}), new Uint8Array([6]), 'fp-out');
     expect(savePhonePhoneCall).toHaveBeenCalled();
-    expect(joinSpy).toHaveBeenCalledOnce();
+    expect(joinSpy).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ip: '192.0.2.1', isTurn: true})], true, true);
   });
 
   it('cancel during start(): end() while REQUESTING discards as soon as requestCall resolves', async() => {

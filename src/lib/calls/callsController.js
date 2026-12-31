@@ -85,7 +85,8 @@ export class CallsController extends EventListenerBase {
         }
         void instance.hangUp(reason, true);
       }),
-      backend.events.on(BACKEND_EVENTS.CALL_INCOMPATIBLE, ({peerId}) => {
+      backend.events.on(BACKEND_EVENTS.CALL_INCOMPATIBLE, ({callId, peerId}) => {
+        void this.instances.get(callId)?.hangUp('disconnect');
         this.dispatchEvent('incompatible', peerId);
       })
     ];
