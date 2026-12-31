@@ -16,7 +16,6 @@ import backend from '@backend';
 
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
-const passwordManager = backend.privacy;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -47,7 +46,7 @@ async function submitCode(code) {
   if(disposed || submitting.value) return;
   submitting.value = true;
   try {
-    await passwordManager.confirmPasswordResetEmail(code);
+    await backend.privacy.confirmPasswordResetEmail(code);
     if(!disposed) emit('to-im');
   } catch(error) {
     if(disposed) return;

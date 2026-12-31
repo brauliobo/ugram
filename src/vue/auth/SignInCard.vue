@@ -18,8 +18,6 @@ import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import backend from '@backend';
 const emit = defineEmits(['navigate', 'to-im']);
 
-const accountManager = backend.account;
-const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -76,7 +74,7 @@ async function submit() {
   submitting.value = true;
   const phoneNumber = telInputField.value;
   try {
-    const code = await accountManager.sendSignInCode(phoneNumber);
+    const code = await backend.account.sendSignInCode(phoneNumber);
     if(disposed) return;
     if(code._ === 'auth.sentCodeSuccess' && code.authorization._ === 'auth.authorization') {
       emit('to-im');
@@ -105,7 +103,7 @@ async function submit() {
 }
 async function prepareSignIn() {
   try {
-    const nearestDcResult = await accountManager.prepareSignIn();
+    const nearestDcResult = await backend.account.prepareSignIn();
     if(disposed) return;
     if(!countryInputField.value.length && !telInputField.value.length) {
       countryInputField.selectCountryByIso2(nearestDcResult.country);
@@ -120,7 +118,7 @@ async function prepareSignIn() {
   }
 }
 onMounted(() => {
-    void appStateManager.pushToState('authState', {_: 'authStateSignIn'});
+    void backend.settings.pushToState('authState', {_: 'authStateSignIn'});
     countryInputField = new CountryInputField({onCountryChange});
     telInputField = new TelInputField({onInput: onTelInput});
     countryInputField.input.dataset.testid = 'auth-country-input';

@@ -19,8 +19,8 @@ function createPeerId(value) {
 function createFixture() {
   const peerId = createPeerId(17);
   const calls = [];
-  const managers = ((__m) => { mockBackend({payments: {...__m.appGiftsManager, ...__m.appPaymentsManager, ...(__m.appPaymentsManager?.getInputInvoiceByPeerId ? {resolveInvoiceByPeer: __m.appPaymentsManager.getInputInvoiceByPeerId} : {}), ...(__m.appPaymentsManager?.getInputInvoiceBySlug ? {resolveInvoiceBySlug: __m.appPaymentsManager.getInputInvoiceBySlug} : {})}, messages: {...__m.appMessagesManager, ...(__m.appMessagesManager?.filterMessagesByInputFilterFromStorage ? {filterCachedMessages: __m.appMessagesManager.filterMessagesByInputFilterFromStorage} : {})}, peers: {...__m.appPeersManager, ...(__m.appPeersManager?.getInputPeerById ? {resolvePeerRef: __m.appPeersManager.getInputPeerById} : {}), ...(__m.appPeersManager?.getOutputPeer ? {resolveOutputPeer: __m.appPeersManager.getOutputPeer} : {})}, profile: {...__m.appProfileManager}, users: {...__m.appUsersManager, ...(__m.appUsersManager?.getApiUsers ? {fetchUsers: __m.appUsersManager.getApiUsers} : {}), ...(__m.appUsersManager?.getUserInput ? {resolveUserRef: __m.appUsersManager.getUserInput} : {})}}); return __m; })({
-    appGiftsManager: {
+  const services = {
+    payments: {
       getPremiumGiftOptions: vi.fn(async() => [{
         currency: 'USD',
         months: 3,
@@ -32,9 +32,7 @@ function createFixture() {
       getStarGiftOptions: vi.fn(async() => [{
         raw: {id: 'rose', pFlags: {}, stars: 25, title: 'Rose'},
         type: 'stargift'
-      }])
-    },
-    appPaymentsManager: {
+      }]),
       getPaymentForm: vi.fn(async() => ({
         _: 'payments.paymentFormStars',
         form_id: 'form-1',
@@ -51,31 +49,32 @@ function createFixture() {
       })),
       sendStarsForm: vi.fn(async(invoice, formId) => calls.push({formId, invoice}))
     },
-    appMessagesManager: {
+    messages: {
       getTopMessages: vi.fn(async() => ({dialogs: []}))
     },
-    appPeersManager: {
-      getInputPeerById: vi.fn(async() => ({_: 'inputPeerUser'})),
+    peers: {
+      resolvePeerRef: vi.fn(async() => ({_: 'inputPeerUser'})),
       isBroadcast: vi.fn(async() => false),
       getPeer: vi.fn(async() => ({first_name: 'Casey', last_name: 'River', username: 'casey'})),
       isRegularUser: vi.fn(async() => true)
     },
-    appProfileManager: {
+    profile: {
       getProfile: vi.fn(async() => ({disallowed_gifts: {pFlags: {}}}))
     },
-    appUsersManager: {
+    users: {
       getContactsPeerIds: vi.fn(async() => [peerId]),
       searchContacts: vi.fn(async() => ({my_results: [peerId], results: []})),
-      getUserInput: vi.fn(async() => ({_: 'inputUser', user_id: 17}))
+      resolveUserRef: vi.fn(async() => ({_: 'inputUser', user_id: 17}))
     }
-  });
-  return {calls, managers, peerId};
+  };
+  mockBackend(services);
+  return {calls, services, peerId};
 }
 
 describe('settings overview controller', () => {
   it('loads Premium plans and tracks live Premium state', async() => {
     const fixture = createFixture();
-    const controller = createSettingsOverviewController({...fixture, premium: false});
+    const controller = createSettingsOverviewController({premium: false});
 
     await controller.openPremium();
     expect(controller.getSnapshot()).toMatchObject({
@@ -88,7 +87,7 @@ describe('settings overview controller', () => {
     expect(controller.getSnapshot().premiumActive).toBe(true);
 
     const pendingPromo = deferred();
-    fixture.managers.appPaymentsManager.getPremiumPromo.mockReturnValueOnce(pendingPromo.promise);
+    fixture.services.payments.getPremiumPromo.mockReturnValueOnce(pendingPromo.promise);
     const reopening = controller.openPremium();
     expect(controller.getSnapshot()).toMatchObject({loading: true, premiumPlans: []});
     pendingPromo.resolve({period_options: []});
@@ -98,7 +97,7 @@ describe('settings overview controller', () => {
 
   it('loads Stars and TON balances with paginated history', async() => {
     const fixture = createFixture();
-    const controller = createSettingsOverviewController(fixture);
+    const controller = createSettingsOverviewController();
 
     await controller.openWallet(false);
     expect(controller.getSnapshot()).toMatchObject({historyOffset: 'next', ton: false, view: 'wallet', walletBalance: '42'});
@@ -106,7 +105,7 @@ describe('settings overview controller', () => {
     expect(controller.getSnapshot().history).toHaveLength(2);
 
     const pendingTonStatus = deferred();
-    fixture.managers.appPaymentsManager.getStarsStatusTon.mockReturnValueOnce(pendingTonStatus.promise);
+    fixture.services.payments.getStarsStatusTon.mockReturnValueOnce(pendingTonStatus.promise);
     const openingTon = controller.openWallet(true);
     expect(controller.getSnapshot()).toMatchObject({loading: true, ton: true, walletBalance: ''});
     pendingTonStatus.resolve({balance: {amount: '2500000000'}});
@@ -115,16 +114,16 @@ describe('settings overview controller', () => {
     controller.dispose();
   });
 
-  it('searches recipients, loads allowed gifts, and submits the selected gift through managers', async() => {
+  it('searches recipients, loads allowed gifts, and submits the selected gift through backend services', async() => {
     const fixture = createFixture();
-    const controller = createSettingsOverviewController(fixture);
+    const controller = createSettingsOverviewController();
 
     await controller.openGiftRecipients();
-    expect(fixture.managers.appUsersManager.getContactsPeerIds).toHaveBeenCalledWith('', false, 'name', 50);
-    expect(fixture.managers.appMessagesManager.getTopMessages).toHaveBeenCalledWith({folderId: 0, limit: 50});
+    expect(fixture.services.users.getContactsPeerIds).toHaveBeenCalledWith('', false, 'name', 50);
+    expect(fixture.services.messages.getTopMessages).toHaveBeenCalledWith({folderId: 0, limit: 50});
     expect(controller.getSnapshot().recipients[0]).toMatchObject({name: 'Casey River', username: '@casey'});
     await controller.searchRecipients('casey');
-    expect(fixture.managers.appUsersManager.searchContacts).toHaveBeenCalledWith('casey', 50);
+    expect(fixture.services.users.searchContacts).toHaveBeenCalledWith('casey', 50);
     await controller.selectRecipient(controller.getSnapshot().recipients[0]);
     expect(controller.getSnapshot()).toMatchObject({
       giftOptions: [{id: 'star-rose', stars: 25, title: 'Rose'}],
@@ -134,7 +133,7 @@ describe('settings overview controller', () => {
     controller.selectGift(controller.getSnapshot().giftOptions[0]);
     await controller.sendGift();
 
-    expect(fixture.managers.appPaymentsManager.getPaymentForm).toHaveBeenCalledWith(expect.objectContaining({
+    expect(fixture.services.payments.getPaymentForm).toHaveBeenCalledWith(expect.objectContaining({
       _: 'inputInvoiceStarGift',
       gift_id: 'rose'
     }));
@@ -143,11 +142,11 @@ describe('settings overview controller', () => {
     controller.dispose();
   });
 
-  it('guards busy closes, supports gift back navigation, and reports manager errors', async() => {
+  it('guards busy closes, supports gift back navigation, and reports service errors', async() => {
     const fixture = createFixture();
     const pending = deferred();
-    fixture.managers.appPaymentsManager.sendStarsForm.mockImplementation(() => pending.promise);
-    const controller = createSettingsOverviewController(fixture);
+    fixture.services.payments.sendStarsForm.mockImplementation(() => pending.promise);
+    const controller = createSettingsOverviewController();
 
     await controller.openGiftRecipients();
     await controller.selectRecipient(controller.getSnapshot().recipients[0]);
@@ -161,7 +160,7 @@ describe('settings overview controller', () => {
     await sending;
     expect(controller.getSnapshot().view).toBeUndefined();
 
-    fixture.managers.appPaymentsManager.getPremiumPromo.mockRejectedValueOnce(new Error('Premium unavailable'));
+    fixture.services.payments.getPremiumPromo.mockRejectedValueOnce(new Error('Premium unavailable'));
     await controller.openPremium();
     expect(controller.getSnapshot()).toMatchObject({error: 'Premium unavailable', loading: false, view: 'premium'});
     controller.dispose();
@@ -170,8 +169,8 @@ describe('settings overview controller', () => {
   it('suppresses stale and disposed requests and has no framework, DOM, popup, or raw API dependency', async() => {
     const fixture = createFixture();
     const first = deferred();
-    fixture.managers.appPaymentsManager.getPremiumPromo.mockReturnValueOnce(first.promise);
-    const controller = createSettingsOverviewController(fixture);
+    fixture.services.payments.getPremiumPromo.mockReturnValueOnce(first.promise);
+    const controller = createSettingsOverviewController();
     const listener = vi.fn();
     controller.subscribe(listener);
     const premium = controller.openPremium();

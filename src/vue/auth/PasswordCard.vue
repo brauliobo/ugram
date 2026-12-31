@@ -21,9 +21,6 @@ import backend from '@backend';
 defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
 
-const passwordManager = backend.privacy;
-const accountManager = backend.account;
-const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -74,7 +71,7 @@ async function deleteForgottenAccount() {
     return;
   }
   try {
-    await accountManager.deleteAccount('Forgot password');
+    await backend.account.deleteAccount('Forgot password');
     if(!disposed) emit('navigate', {name: 'signIn'});
   } catch(error) {
     const type = String(error.type);
@@ -103,7 +100,7 @@ async function requestRecovery() {
   if(resetLoading.value || disposed) return;
   resetLoading.value = true;
   try {
-    const response = await passwordManager.requestRecovery();
+    const response = await backend.privacy.requestPasswordRecovery();
     if(!disposed) emit('navigate', {name: 'emailRecover', payload: {email_pattern: response.email_pattern}});
   } catch(error) {
     if(disposed) return;
@@ -127,7 +124,7 @@ async function getState() {
     stateLoading.value = true;
   }
   try {
-    const nextState = await passwordManager.getState();
+    const nextState = await backend.privacy.getPasswordState();
     if(disposed) return;
     state = nextState;
     const nextHint = state.hint || '';
@@ -157,7 +154,7 @@ async function submit() {
   const value = password.value;
   let authorizationSucceeded = false;
   try {
-    const response = await passwordManager.check(value, state);
+    const response = await backend.privacy.checkPassword(value, state);
     if(disposed) return;
     if(response._ === 'auth.authorization') {
       authorizationSucceeded = true;
@@ -187,7 +184,7 @@ function clearError() {
 watch(languageVersion, renderResetLink);
 
 onMounted(async() => {
-  void appStateManager.pushToState('authState', {_: 'authStatePassword'});
+  void backend.settings.pushToState('authState', {_: 'authStatePassword'});
   renderResetLink();
   getStateInterval = window.setInterval(() => void getState(), 10000);
   void getState();

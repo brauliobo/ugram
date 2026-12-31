@@ -57,6 +57,31 @@ export function createPeerSelectorController(options) {
     return true;
   }
 
+  async function matchesPeerType(method, peerId) {
+    switch(method) {
+      case 'isUser':
+        return Boolean(peerId?.isUser?.());
+      case 'isAnyGroup':
+        return backend.peers.isAnyGroup(peerId);
+      case 'isBroadcast':
+        return backend.peers.isBroadcast(peerId);
+      case 'isChannel':
+        return backend.peers.isChannel(peerId);
+      case 'isBot':
+        return backend.peers.isBot(peerId);
+      case 'isRegularUser':
+        return backend.peers.isRegularUser(peerId);
+      case 'isMegagroup':
+        return backend.peers.isMegagroup(peerId);
+      case 'isForum':
+        return backend.peers.isForum(peerId);
+      case 'isContact':
+        return backend.peers.isContact(peerId);
+      default:
+        throw new Error(`Unsupported peer type filter: ${method}`);
+    }
+  }
+
   async function filterPeerIds(peerIds, requestRevision) {
     const filtered = [];
     for(const peerId of filterUnique(peerIds)) {
@@ -65,7 +90,7 @@ export function createPeerSelectorController(options) {
       if(options.filterPeerTypeBy?.length) {
         let matches = false;
         for(const method of options.filterPeerTypeBy) {
-          if(await backend.peers[method](peerId)) {
+          if(await matchesPeerType(method, peerId)) {
             matches = true;
             break;
           }

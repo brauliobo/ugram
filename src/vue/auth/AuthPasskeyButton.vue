@@ -14,7 +14,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['navigate', 'to-im']);
 let passkeyOptionsPromise;
-const accountManager = backend.account;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const visible = ref(false);
@@ -34,7 +33,7 @@ async function loadPasskey(overwrite = false) {
   if(!IS_WEB_AUTHN_SUPPORTED || disposed) return;
   if(overwrite) passkeyOptionsPromise = undefined;
   try {
-    passkeyOptionsPromise ||= accountManager.getPasskeyLoginOptions();
+    passkeyOptionsPromise ||= backend.account.getPasskeyLoginOptions();
     const [dcId, options] = await passkeyOptionsPromise;
     if(disposed) return;
     passkeyInitDcId = dcId || undefined;
@@ -61,8 +60,8 @@ async function loginWithPasskey() {
       changeAccount(existingIndex + 1);
       return;
     }
-    await accountManager.setPasskeyLoginBaseDcId(dcId);
-    await accountManager.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
+    await backend.account.setPasskeyLoginBaseDcId(dcId);
+    await backend.account.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
     emit('to-im');
   } catch(err) {
     if(err.type === 'SESSION_PASSWORD_NEEDED') {

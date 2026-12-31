@@ -25,9 +25,6 @@ defineProps({
 });
 const emit = defineEmits(['navigate', 'to-im']);
 
-const accountManager = backend.account;
-const appStateManager = backend.settings;
-const timeManager = backend.session;
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -86,9 +83,9 @@ async function paintQR(token) {
 async function iterate(isLoop) {
   try {
     const userIds = await AccountController.getUserIds();
-    let loginToken = await accountManager.exportLoginToken(userIds.map((userId) => userId.toUserId()));
+    let loginToken = await backend.account.exportLoginToken(userIds.map((userId) => userId.toUserId()));
     if(loginToken._ === 'auth.loginTokenMigrateTo') {
-      loginToken = await accountManager.importLoginToken(loginToken.token, loginToken.dc_id);
+      loginToken = await backend.account.importLoginToken(loginToken.token, loginToken.dc_id);
     }
     if(loginToken._ === 'auth.loginTokenSuccess') {
       if(loginToken.authorization._ === 'auth.authorization') {
@@ -104,7 +101,7 @@ async function iterate(isLoop) {
     }
     if(isLoop) {
       const timestamp = Date.now() / 1000;
-      const diff = loginToken.expires - timestamp - await timeManager.getServerTimeOffset();
+      const diff = loginToken.expires - timestamp - await backend.session.getServerTimeOffset();
       await pause(diff > FETCH_INTERVAL ? FETCH_INTERVAL * 1000 : Math.max(0, diff * 1000) | 0);
     }
   } catch(err) {
@@ -122,7 +119,7 @@ async function iterate(isLoop) {
   return false;
 }
 onMounted(async() => {
-    void appStateManager.pushToState('authState', {_: 'authStateSignQr'});
+    void backend.settings.pushToState('authState', {_: 'authStateSignQr'});
     if(stickerHost.value)
         preloader = putPreloader(stickerHost.value, true);
     try {

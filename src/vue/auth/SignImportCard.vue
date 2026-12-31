@@ -10,8 +10,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['navigate', 'to-im']);
 
-const accountManager = backend.account;
-const appStateManager = backend.settings;
 const preloaderHost = ref(null);
 const disposed = ref(false);
 function navigateToDefaultState() {
@@ -25,7 +23,7 @@ function navigateToDefaultState() {
 async function importWebToken() {
   const {dcId, token, tgAddr} = props.spec.payload;
   try {
-    const authorization = await accountManager.importWebTokenAuthorization({dcId, token});
+    const authorization = await backend.account.importWebTokenAuthorization({dcId, token});
     if(disposed.value) return;
     if(authorization._ === 'auth.authorization') {
       emit('to-im');
@@ -51,7 +49,7 @@ onMounted(() => {
         isTest: props.spec.payload.isTest,
         tgAddr: props.spec.payload.tgAddr
     };
-    void appStateManager.pushToState('authState', {
+    void backend.settings.pushToState('authState', {
         _: 'authStateSignImport',
         data
     });

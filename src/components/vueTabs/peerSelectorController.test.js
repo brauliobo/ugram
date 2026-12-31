@@ -7,7 +7,6 @@ function setupServices(overrides = {}) {
   const services = {
     peers: {
       isAnyGroup: vi.fn().mockResolvedValue(true),
-      isUser: vi.fn().mockResolvedValue(true),
       ...overrides.peers
     },
     profile: {
@@ -237,5 +236,35 @@ describe('peer selector controller', () => {
     expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([archivedGroup]);
     expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).not.toContain(readOnlyChannel);
     expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).not.toContain(globalReadOnlyChannel);
+  });
+
+  it('evaluates isUser synchronously and maps isAnyGroup through backend.peers', async() => {
+    const userPeerId = (15).toPeerId(false);
+    const groupPeerId = (-25).toPeerId(true);
+    const broadcastPeerId = (-35).toPeerId(true);
+    const isAnyGroup = vi.fn(async(peerId) => peerId === groupPeerId);
+    setupServices({
+      peers: {isAnyGroup},
+      dialogs: {
+        getDialogs: vi.fn().mockResolvedValue({
+          dialogs: [
+            {index: 3, peerId: userPeerId},
+            {index: 2, peerId: groupPeerId},
+            {index: 1, peerId: broadcastPeerId}
+          ],
+          isEnd: true
+        })
+      }
+    });
+    const controller = createPeerSelectorController({
+      filterPeerTypeBy: ['isAnyGroup', 'isUser'],
+      peerTypes: ['dialogs']
+    });
+    await controller.loadMore();
+
+    expect(controller.getSnapshot().rows.map(({peerId}) => peerId)).toEqual([userPeerId, groupPeerId]);
+    expect(isAnyGroup).toHaveBeenCalledWith(userPeerId);
+    expect(isAnyGroup).toHaveBeenCalledWith(groupPeerId);
+    expect(isAnyGroup).toHaveBeenCalledWith(broadcastPeerId);
   });
 });

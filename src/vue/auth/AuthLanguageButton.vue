@@ -9,8 +9,6 @@ import backend from '@backend';
 const LANGUAGE_KEY = 'Login.ContinueOnLanguage';
 let appliedAlready = false;
 
-const accountManager = backend.account;
-const langPackManager = backend.settings;
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const visible = ref(false);
@@ -33,10 +31,10 @@ function formatSuggestedText(strings) {
 }
 async function loadSuggestedLanguage() {
   try {
-    const code = await accountManager.getSuggestedLanguageCode();
+    const code = await backend.account.getSuggestedLanguageCode();
     if(disposed || !code || code === I18n.getLastRequestedLangCode()) return;
     const [strings] = await Promise.all([
-      langPackManager.getStrings(code, [LANGUAGE_KEY]),
+      backend.settings.getLangStrings(code, [LANGUAGE_KEY]),
       I18n.getCacheLangPackAndApply()
     ]);
     if(disposed) return;

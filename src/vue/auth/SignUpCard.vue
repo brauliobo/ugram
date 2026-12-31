@@ -14,9 +14,6 @@ import backend from '@backend';
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['to-im']);
 
-const accountManager = backend.account;
-const profileManager = backend.profile;
-const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -48,7 +45,7 @@ function openAvatar() {
 async function sendAvatar() {
   if(!uploadAvatar) return;
   const inputFile = await uploadAvatar();
-  await profileManager.uploadProfilePhoto(inputFile);
+  await backend.profile.uploadProfilePhoto(inputFile);
 }
 
 async function submit() {
@@ -62,7 +59,7 @@ async function submit() {
   submitting.value = true;
   signUpKey.value = 'PleaseWait';
   try {
-    const response = await accountManager.signUp({
+    const response = await backend.account.signUp({
       phone_number: props.spec.payload.phone_number,
       phone_code_hash: props.spec.payload.phone_code_hash,
       first_name: normalizedFirstName,
@@ -87,7 +84,7 @@ async function submit() {
 }
 
 onMounted(() => {
-  void appStateManager.pushToState('authState', {
+  void backend.settings.pushToState('authState', {
     _: 'authStateSignUp',
     authCode: {
       phone_number: props.spec.payload.phone_number,

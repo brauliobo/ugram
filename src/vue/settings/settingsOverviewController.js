@@ -63,13 +63,7 @@ function presentTransaction(transaction, ton) {
   };
 }
 
-export function createSettingsOverviewController(options) {
-  const giftsManager = backend.payments;
-  const messagesManager = backend.messages;
-  const paymentsManager = backend.payments;
-  const peersManager = backend.peers;
-  const profileManager = backend.profile;
-  const usersManager = backend.users;
+export function createSettingsOverviewController(options = {}) {
   const listeners = new Set();
   let disposed = false;
   let requestVersion = 0;
@@ -97,7 +91,7 @@ export function createSettingsOverviewController(options) {
   const openPremium = async() => {
     const version = beginRequest({premiumPlans: [], view: 'premium'});
     try {
-      const promo = await paymentsManager.getPremiumPromo();
+      const promo = await backend.payments.getPremiumPromo();
       if(!isCurrent(version)) return;
       publish({
         loading: false,
@@ -115,7 +109,7 @@ export function createSettingsOverviewController(options) {
   };
 
   const loadWalletPage = async(version, offset = '') => {
-    const result = await paymentsManager.getStarsTransactions(offset, undefined, state.ton);
+    const result = await backend.payments.getStarsTransactions(offset, undefined, state.ton);
     if(!isCurrent(version)) return;
     publish({
       history: offset ? [...state.history, ...(result.history || []).map((item) => presentTransaction(item, state.ton))] :
@@ -129,7 +123,7 @@ export function createSettingsOverviewController(options) {
   const openWallet = async(ton) => {
     const version = beginRequest({history: [], historyOffset: '', loadingMore: false, ton, view: 'wallet', walletBalance: ''});
     try {
-      const status = await paymentsManager[ton ? 'getStarsStatusTon' : 'getStarsStatus'](true);
+      const status = await (ton ? backend.payments.getStarsStatusTon(true) : backend.payments.getStarsStatus(true));
       if(!isCurrent(version)) return;
       publish({walletBalance: ton ? formatNanoton(String(status.balance.amount)) : String(formatStarsAmount(status.balance))});
       await loadWalletPage(version);
@@ -155,15 +149,15 @@ export function createSettingsOverviewController(options) {
     const version = beginRequest();
     try {
       const [contactPeerIds, discovered] = await Promise.all([
-        usersManager.getContactsPeerIds(query, false, 'name', 50),
-        query ? usersManager.searchContacts(query, 50).then((result) => [...result.my_results, ...result.results]) :
-          messagesManager.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
+        backend.users.getContactsPeerIds(query, false, 'name', 50),
+        query ? backend.users.searchContacts(query, 50).then((result) => [...result.my_results, ...result.results]) :
+          backend.messages.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
       ]);
       const unique = new Map([...contactPeerIds, ...discovered].map((peerId) => [String(peerId), peerId]));
       const peers = (await Promise.all([...unique.values()].map(async(peerId) => {
-        const allowed = await Promise.all([peersManager.isRegularUser(peerId), peersManager.isBroadcast(peerId)]);
+        const allowed = await Promise.all([backend.peers.isRegularUser(peerId), backend.peers.isBroadcast(peerId)]);
         if(!allowed.some(Boolean)) return;
-        return {peer: await peersManager.getPeer(peerId), peerId};
+        return {peer: await backend.peers.getPeer(peerId), peerId};
       }))).filter(Boolean);
       if(!isCurrent(version)) return;
       publish({
@@ -197,11 +191,11 @@ export function createSettingsOverviewController(options) {
   const selectRecipient = async(recipient) => {
     const version = beginRequest({selectedRecipient: recipient, view: 'gift-options'});
     try {
-      const isUser = await peersManager.isRegularUser(recipient.peerId);
+      const isUser = await backend.peers.isRegularUser(recipient.peerId);
       const [premiumOptions, giftOptions, profile] = await Promise.all([
-        isUser ? giftsManager.getPremiumGiftOptions() : [],
-        giftsManager.getStarGiftOptions(),
-        isUser ? profileManager.getProfile(recipient.peerId.toUserId()).catch(() => undefined) : undefined
+        isUser ? backend.payments.getPremiumGiftOptions() : [],
+        backend.payments.getStarGiftOptions(),
+        isUser ? backend.profile.getProfile(recipient.peerId.toUserId()).catch(() => undefined) : undefined
       ]);
       if(!isCurrent(version)) return;
       const disallowed = profile?.disallowed_gifts?.pFlags;
@@ -233,7 +227,7 @@ export function createSettingsOverviewController(options) {
           _: 'inputInvoicePremiumGiftStars',
           message: undefined,
           months: gift.months,
-          user_id: await usersManager.getUserInput(recipient.peerId.toUserId())
+          user_id: await backend.users.resolveUserRef(recipient.peerId.toUserId())
         };
       }
       else {
@@ -241,15 +235,15 @@ export function createSettingsOverviewController(options) {
           _: 'inputInvoiceStarGift',
           gift_id: gift.raw.id,
           message: undefined,
-          peer: await peersManager.getInputPeerById(recipient.peerId),
+          peer: await backend.peers.resolvePeerRef(recipient.peerId),
           pFlags: {}
         };
       }
-      const paymentForm = await paymentsManager.getPaymentForm(invoice);
+      const paymentForm = await backend.payments.getPaymentForm(invoice);
       if(paymentForm.invoice?.currency !== STARS_CURRENCY && paymentForm._ !== 'payments.paymentFormStarGift') {
         throw new Error('This gift requires an external payment method');
       }
-      await paymentsManager.sendStarsForm(invoice, paymentForm.form_id);
+      await backend.payments.sendStarsForm(invoice, paymentForm.form_id);
       if(disposed) return;
       publish({busy: false, view: undefined});
     }

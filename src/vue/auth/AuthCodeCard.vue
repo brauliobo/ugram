@@ -28,8 +28,6 @@ import backend from '@backend';
 const props = defineProps({spec: {type: Object, required: true}});
 const emit = defineEmits(['navigate', 'to-im']);
 
-const accountManager = backend.account;
-const appStateManager = backend.settings;
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -150,7 +148,7 @@ async function resendCode() {
   clearError();
   const current = sentCode.value;
   try {
-    const code = await accountManager.resendSignInCode(current.phone_number, current.phone_code_hash);
+    const code = await backend.account.resendSignInCode(current.phone_number, current.phone_code_hash);
     if(disposed.value) return;
     if(code._ === 'auth.sentCodeSuccess' && code.authorization?._ === 'auth.authorization') {
       emit('to-im');
@@ -174,7 +172,7 @@ async function reportMissingCode() {
   if(disposed.value || missingCodeReported.value || resending.value) return;
   const current = sentCode.value;
   try {
-    await accountManager.reportMissingSignInCode(current.phone_number, current.phone_code_hash);
+    await backend.account.reportMissingSignInCode(current.phone_number, current.phone_code_hash);
     if(disposed.value) return;
     missingCodeReported.value = true;
     renderResendAction();
@@ -187,7 +185,7 @@ async function editPhone() {
   if(disposed.value) return;
   const current = sentCode.value;
   try {
-    await accountManager.cancelSignInCode(current.phone_number, current.phone_code_hash);
+    await backend.account.cancelSignInCode(current.phone_number, current.phone_code_hash);
   } catch(_) {
     // Leaving the code card must not strand the auth flow on a transient error.
   }
@@ -197,7 +195,7 @@ async function editPhone() {
 async function handleResetEmail() {
   const current = sentCode.value;
   try {
-    const code = await accountManager.resetLoginEmail(current.phone_number, current.phone_code_hash);
+    const code = await backend.account.resetLoginEmail(current.phone_number, current.phone_code_hash);
     if(disposed.value) return;
     if(code._ !== 'auth.sentCode') {
       console.error(code);
@@ -301,7 +299,7 @@ function applySentCode() {
   setResetEmailContent();
   renderSentType(current.type);
   renderResendAction();
-  void appStateManager.pushToState('authState', {_: 'authStateAuthCode', sentCode: current});
+  void backend.settings.pushToState('authState', {_: 'authStateAuthCode', sentCode: current});
 }
 
 async function submitCode(code) {
@@ -309,7 +307,7 @@ async function submitCode(code) {
   submitting.value = true;
   const current = sentCode.value;
   try {
-    const response = await accountManager.signIn({
+    const response = await backend.account.signIn({
       phone_number: current.phone_number,
       phone_code_hash: current.phone_code_hash,
       phone_code: code
