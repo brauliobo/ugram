@@ -314,7 +314,12 @@ class ApiUpdatesManager {
         }, { timeout: 0x7fffffff }).then((differenceResult) => {
             log('diff result', differenceResult);
             channelState.pts = 'pts' in differenceResult ? differenceResult.pts : undefined;
-            channelState.lastDifferenceTime = Date.now();
+            const now = Date.now();
+            channelState.lastDifferenceTime = now;
+            const serverTimeoutSec = typeof differenceResult.timeout === 'number' && differenceResult.timeout > 0 ?
+                Math.min(60, Math.max(5, differenceResult.timeout)) :
+                (differenceResult._ === 'updates.channelDifferenceEmpty' ? 15 : 5);
+            channelState.nextDifferenceTime = now + serverTimeoutSec * 1000;
             if (differenceResult._ === 'updates.channelDifferenceEmpty') {
                 log('apply channel empty diff', differenceResult);
                 return;
@@ -552,26 +557,46 @@ class ApiUpdatesManager {
         this.dispatchEvent(update._, update);
     }
     subscribeToChannelUpdates(channelId) {
-        var _a, _b;
-        var _c;
-        const subscription = (_a = (_c = this.subscriptions)[channelId]) !== null && _a !== void 0 ? _a : (_c[channelId] = { count: 0 });
+        const subscription = this.subscriptions[channelId] ?? (this.subscriptions[channelId] = {count: 0});
         ++subscription.count;
-        const cb = () => {
-            const state = this.getChannelState(channelId);
-            if (!state.syncLoading && (!state.lastDifferenceTime || (Date.now() - state.lastDifferenceTime) > 2500)) {
-                this.getChannelDifference(channelId);
+        const scheduleNext = () => {
+            if(this.subscriptions[channelId] !== subscription) {
+                return;
             }
+            const state = this.getChannelState(channelId);
+            const now = Date.now();
+            const minNext = Math.max(
+                state.nextDifferenceTime || 0,
+                state.lastDifferenceTime ? state.lastDifferenceTime + 5000 : 0
+            );
+            const delay = Math.max(5000, minNext - now);
+            clearTimeout(subscription.timeout);
+            subscription.timeout = ctx.setTimeout(runPoll, delay);
         };
-        (_b = subscription.interval) !== null && _b !== void 0 ? _b : (subscription.interval = ctx.setInterval(cb, 3000));
-        cb();
+        const runPoll = () => {
+            if(this.subscriptions[channelId] !== subscription) {
+                return;
+            }
+            const state = this.getChannelState(channelId);
+            const now = Date.now();
+            const dueAt = state.nextDifferenceTime || (state.lastDifferenceTime ? state.lastDifferenceTime + 5000 : 0);
+            if(state.syncLoading || now < dueAt) {
+                scheduleNext();
+                return;
+            }
+            Promise.resolve(this.getChannelDifference(channelId)).finally(scheduleNext);
+        };
+        if(subscription.count === 1) {
+            runPoll();
+        }
     }
     unsubscribeFromChannelUpdates(channelId, force) {
         const subscription = this.subscriptions[channelId];
-        if (!(subscription === null || subscription === void 0 ? void 0 : subscription.interval) || (--subscription.count && !force)) {
+        if(!subscription || (--subscription.count && !force)) {
             return;
         }
-        clearInterval(subscription.interval);
-        subscription.interval = undefined;
+        clearTimeout(subscription.timeout);
+        subscription.timeout = undefined;
         delete this.subscriptions[channelId];
     }
     attach() {

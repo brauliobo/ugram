@@ -692,10 +692,32 @@ export const BubblesPeerSetupMixin = {
           return;
       }
       const chatId = peerId.toChatId();
+      let subscribed = false;
+      let parkSuspended = false;
+      const syncSubscription = () => {
+          const shouldSubscribe = middleware() && !parkSuspended && !idleController.isIdle && !this.chat?.container?.classList?.contains('is-warm-parked');
+          if(shouldSubscribe && !subscribed) {
+              subscribed = true;
+              this.managers.apiUpdatesManager.subscribeToChannelUpdates(chatId);
+          } else if(!shouldSubscribe && subscribed) {
+              subscribed = false;
+              this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+          }
+      };
+      this.setChannelUpdatesSuspended = (suspended) => {
+          parkSuspended = Boolean(suspended);
+          syncSubscription();
+      };
+      idleController.addEventListener('change', syncSubscription);
       middleware.onClean(() => {
-          this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+          idleController.removeEventListener('change', syncSubscription);
+          this.setChannelUpdatesSuspended = undefined;
+          if(subscribed) {
+              subscribed = false;
+              this.managers.apiUpdatesManager.unsubscribeFromChannelUpdates(chatId);
+          }
       });
-      this.managers.apiUpdatesManager.subscribeToChannelUpdates(chatId);
+      syncSubscription();
       // return;
       // this.setLoaded('bottom', false);
       // this.scrollable.checkForTriggers();
