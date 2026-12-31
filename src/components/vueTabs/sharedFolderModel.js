@@ -1,7 +1,3 @@
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import getPeerId from '@appManagers/utils/peers/getPeerId';
-import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
-import hasRights from '@appManagers/utils/chats/hasRights';
 import backend from '@backend';
 
 export const SharedFolderRejection = {
@@ -40,7 +36,7 @@ function getIncludedPeerIds(filter) {
 }
 
 function getInvitePeerIds(invite) {
-  return invite?.peers.map(getPeerId) || [];
+  return invite?.peers.map((peer) => backend.model.peer.peerId(peer)) || [];
 }
 
 function getCandidatePeerIds(filter, selectedPeerIds) {
@@ -48,14 +44,14 @@ function getCandidatePeerIds(filter, selectedPeerIds) {
 }
 
 export function canSelectSharedFolderPeer(peer, hasInvite) {
-  if(!peer || !hasInvite || peer._ === 'user') return false;
-  return !!getPeerActiveUsernames(peer).length || hasRights(peer, 'invite_links');
+  if(!peer || !hasInvite || backend.model.peer.isUser(peer)) return false;
+  return !!backend.model.peer.activeUsernames(peer).length || backend.model.peer.hasRights(peer, 'invite_links');
 }
 
 export function getSharedFolderPeerRejection(peer) {
   if(!peer) return SharedFolderRejection.unavailable;
-  if(peer._ === 'user') return peer.pFlags?.bot ? SharedFolderRejection.bot : SharedFolderRejection.private;
-  return peer.pFlags?.broadcast ? SharedFolderRejection.channel : SharedFolderRejection.group;
+  if(backend.model.peer.isUser(peer)) return backend.model.peer.isBot(peer) ? SharedFolderRejection.bot : SharedFolderRejection.private;
+  return backend.model.peer.hasBroadcastFlag(peer) ? SharedFolderRejection.channel : SharedFolderRejection.group;
 }
 
 export function createSharedFolderController(options) {
@@ -105,10 +101,10 @@ export function createSharedFolderController(options) {
     const peer = await backend.peers.getPeer(peerId);
     const canSelect = canSelectSharedFolderPeer(peer, !!chatlistInvite);
     let participantsCount;
-    if(canSelect && peer._ !== 'user') {
+    if(canSelect && !backend.model.peer.isUser(peer)) {
       const full = await backend.profile.getCachedFullChat(peer.id);
       participantsCount = full ?
-        getParticipantsCount(full) :
+        backend.model.peer.participantsCount(full) :
         peer.participants_count || peer.participants?.participants.length || 1;
     }
     return {

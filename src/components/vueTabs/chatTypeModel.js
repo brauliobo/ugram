@@ -1,4 +1,3 @@
-import getPeerEditableUsername from '@appManagers/utils/peers/getPeerEditableUsername';
 import {isUsernameValid} from '@lib/richTextProcessor/validators';
 import backend from '@backend';
 
@@ -36,7 +35,7 @@ export function normalizeChatTypeUsername(value, head = 't.me/') {
 }
 
 export function needsLegacyGroupMigration(chat, isBroadcast, changes) {
-  if(isBroadcast || chat?._ !== 'chat') {
+  if(isBroadcast || !backend.model.peer.isChat(chat) || backend.model.peer.isForbidden(chat)) {
     return false;
   }
   return !!(changes.privacy || changes.joinToSend || changes.joinRequest);
@@ -45,8 +44,8 @@ export function needsLegacyGroupMigration(chat, isBroadcast, changes) {
 export function getChatUsernames(chat) {
   return (chat?.usernames || []).map((entry) => ({
     username: entry.username,
-    editable: !!entry.pFlags?.editable,
-    active: !!entry.pFlags?.active
+    editable: backend.model.peer.isUsernameEditable(entry),
+    active: backend.model.peer.isUsernameActive(entry)
   }));
 }
 
@@ -199,7 +198,7 @@ function toChatPeerId(chatId) {
 
 function getExportedInviteLink(chatFull) {
   const invite = chatFull?.exported_invite;
-  return invite?._ === 'chatInviteExported' ? invite.link : '';
+  return backend.model.chatInvite.isExported(invite) ? invite.link : '';
 }
 
 export function createChatTypeController(options) {
@@ -257,7 +256,7 @@ export function createChatTypeController(options) {
       state.visibility,
       state.joinToSend
     );
-    const legacyGroup = !state.isBroadcast && state.chat?._ === 'chat';
+    const legacyGroup = !state.isBroadcast && backend.model.peer.isChat(state.chat) && !backend.model.peer.isForbidden(state.chat);
     const usernameStatusMeta = getUsernameStatusMeta(state.usernameSnapshot);
     const hasCollectibles = hasCollectibleUsernames(state.usernames);
     const canApply = canApplyChatType({
@@ -304,13 +303,13 @@ export function createChatTypeController(options) {
   });
 
   function applyChatFlags(nextChat) {
-    const usernames = nextChat?._ === 'channel' ? getChatUsernames(nextChat) : [];
+    const usernames = backend.model.peer.isChannel(nextChat) && !backend.model.peer.isForbidden(nextChat) ? getChatUsernames(nextChat) : [];
     return {
       chat: nextChat,
       usernames,
-      joinToSend: !!nextChat?.pFlags?.join_to_send,
-      joinRequest: !!nextChat?.pFlags?.join_request,
-      noForwards: !!nextChat?.pFlags?.noforwards
+      joinToSend: backend.model.peer.isJoinToSend(nextChat),
+      joinRequest: backend.model.peer.isJoinRequest(nextChat),
+      noForwards: backend.model.peer.hasNoForwards(nextChat)
     };
   }
 
@@ -323,8 +322,8 @@ export function createChatTypeController(options) {
       return;
     }
     const full = payload.chatFull;
-    const editableUsername = currentChat?._ === 'channel' ?
-      getPeerEditableUsername(currentChat) || '' : '';
+    const editableUsername = backend.model.peer.isChannel(currentChat) && !backend.model.peer.isForbidden(currentChat) ?
+      backend.model.peer.editableUsername(currentChat) || '' : '';
     const flags = applyChatFlags(currentChat);
     const hasActiveCollectible = flags.usernames.some((entry) => !entry.editable && entry.active);
     const visibility = editableUsername || hasActiveCollectible ? 'public' : 'private';

@@ -1,13 +1,12 @@
-import hasRights from '@appManagers/utils/chats/hasRights';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import { createAdapterLifecycle } from '@/vue/adapters/lifecycle';
-import { subscribeToRootScopeEvent } from '@/vue/adapters/rootScope';
+import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
+import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 import backend from '@backend';
+import {PeerFullKind} from '@backend/model';
 function peerKey(peerId) {
     return String(peerId);
 }
 function isChangeInfoAllowed(chat) {
-    return chat._ !== 'chatEmpty' && hasRights(chat, 'change_info');
+    return !backend.model.peer.isEmpty(chat) && backend.model.peer.hasRights(chat, 'change_info');
 }
 function getChatTitle(chat) {
     return 'title' in chat ? chat.title : undefined;
@@ -17,15 +16,15 @@ function createRow(chat) {
         chat,
         chatId: chat.id,
         peerId: chat.id.toPeerId(true),
-        username: getPeerActiveUsernames(chat)[0]
+        username: backend.model.peer.activeUsernames(chat)[0]
     };
 }
 function hasRow(rows, chatId) {
     return rows.some((row) => row.chatId === chatId);
 }
 function hasHiddenPrehistory(chatFull) {
-    var _a;
-    return chatFull._ === 'chatFull' || (chatFull._ === 'channelFull' && !!((_a = chatFull.pFlags) === null || _a === void 0 ? void 0 : _a.hidden_prehistory));
+    const kind = backend.model.peer.fullKind(chatFull);
+    return kind === PeerFullKind.CHAT || (kind === PeerFullKind.CHANNEL && backend.model.peer.hasHiddenPrehistory(chatFull));
 }
 export function createChatDiscussionController(options) {
     const lifecycle = createAdapterLifecycle();

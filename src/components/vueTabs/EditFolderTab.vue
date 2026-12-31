@@ -9,6 +9,7 @@ import FolderIconPicker from '@components/vueTabs/FolderIconPicker.vue';
 import {createEditFolderController} from '@components/vueTabs/editFolderModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -31,18 +32,7 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const snapshot = shallowRef({
-    filter: props.payload.initFilter || {
-        _: 'dialogFilter',
-        id: 0,
-        title: {_: 'textWithEntities', text: '', entities: []},
-        pFlags: {},
-        pinned_peers: [],
-        include_peers: [],
-        exclude_peers: [],
-        pinnedPeerIds: [],
-        includePeerIds: [],
-        excludePeerIds: []
-    },
+    filter: props.payload.initFilter || backend.model.dialog.createEmptyFolder(),
     originalFilter: props.payload.initFilter || {},
     emoticon: ((_a = props.payload.initFilter) === null || _a === void 0 ? void 0 : _a.emoticon) || '',
     isReady: false,
@@ -68,9 +58,8 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function isActive(key) {
-    var _a;
     languageVersion.value;
-    return ((_a = snapshot.value.filter.pFlags) === null || _a === void 0 ? void 0 : _a[key]) === true;
+    return backend.model.dialog.hasFolderFlag(snapshot.value.filter, key);
 }
 function validationToast(error) {
     if(error === 'name')

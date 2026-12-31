@@ -7,6 +7,7 @@ import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
+import backend from '@backend';
 
 const props = defineProps({
   middleware: {type: [Function, Object], required: true},
@@ -25,9 +26,9 @@ function t(key, args) {
 
 const subtitle = computed(() => {
   const {canSelect, participantsCount, peer} = props.row;
-  if(peer?._ === 'user') return t(peer.pFlags?.bot ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers');
+  if(backend.model.peer.isUser(peer)) return t(backend.model.peer.isBot(peer) ? 'SharedFolder.Cant.ShareBots' : 'SharedFolder.Cant.ShareUsers');
   if(!canSelect) return t('SharedFolder.Cant.Share');
-  return t(peer.pFlags?.broadcast ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
+  return t(backend.model.peer.hasBroadcastFlag(peer) ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(participantsCount)]);
 });
 
 let rejectTimer;

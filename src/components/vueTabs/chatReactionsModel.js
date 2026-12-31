@@ -1,3 +1,6 @@
+import backend from '@backend';
+import {ChatReactionsKind, PeerFullKind, ReactionKind} from '@backend/model';
+
 export const DEFAULT_MAX_REACTIONS_LIMIT = 11;
 
 export const CHAT_REACTION_MODE_OPTIONS = [
@@ -17,34 +20,34 @@ export function clampReactionsLimit(value, max = DEFAULT_MAX_REACTIONS_LIMIT) {
 
 function makeSome(emoticons, customIds = []) {
   const reactions = [
-    ...emoticons.map((emoticon) => ({_: 'reactionEmoji', emoticon})),
-    ...customIds.map((document_id) => ({_: 'reactionCustomEmoji', document_id}))
+    ...emoticons.map((emoticon) => backend.model.input.reaction({kind: ReactionKind.EMOJI, emoticon})),
+    ...customIds.map((documentId) => backend.model.input.reaction({kind: ReactionKind.CUSTOM_EMOJI, documentId}))
   ];
-  return {
-    _: 'chatReactionsSome',
+  return backend.model.reaction.createChatReactions({
+    kind: ChatReactionsKind.SOME,
     reactions
-  };
+  });
 }
 
 function getEmoticons(reactions) {
-  if(reactions?._ !== 'chatReactionsSome') {
+  if(backend.model.reaction.chatReactionsKind(reactions) !== ChatReactionsKind.SOME) {
     return new Set();
   }
   return new Set(
     (reactions.reactions || [])
-      .filter((reaction) => reaction?._ === 'reactionEmoji' && reaction.emoticon)
+      .filter((reaction) => backend.model.reaction.isEmoji(reaction) && reaction.emoticon)
       .map((reaction) => reaction.emoticon)
   );
 }
 
 function getCustomIds(reactions) {
-  if(reactions?._ !== 'chatReactionsSome') {
+  if(backend.model.reaction.chatReactionsKind(reactions) !== ChatReactionsKind.SOME) {
     return [];
   }
   const seen = new Set();
   const ids = [];
   for(const reaction of reactions.reactions || []) {
-    if(reaction?._ === 'reactionCustomEmoji' && reaction.document_id !== undefined) {
+    if(backend.model.reaction.isCustomEmoji(reaction) && reaction.document_id !== undefined) {
       const key = String(reaction.document_id);
       if(!seen.has(key)) {
         seen.add(key);
@@ -56,27 +59,29 @@ function getCustomIds(reactions) {
 }
 
 function cloneReactions(reactions) {
-  if(reactions?._ === 'chatReactionsSome') {
+  const kind = backend.model.reaction.chatReactionsKind(reactions);
+  if(kind === ChatReactionsKind.SOME) {
     return makeSome([...getEmoticons(reactions)], getCustomIds(reactions));
   }
-  if(reactions?._ === 'chatReactionsAll') {
-    const allowCustom = !!reactions.pFlags?.allow_custom;
-    return {
-      _: 'chatReactionsAll',
-      pFlags: allowCustom ? {allow_custom: true} : {}
-    };
+  if(kind === ChatReactionsKind.ALL) {
+    return backend.model.reaction.createChatReactions({
+      kind: ChatReactionsKind.ALL,
+      allowCustom: backend.model.reaction.isAllowCustom(reactions)
+    });
   }
-  return {_: 'chatReactionsNone'};
+  return backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
 }
 
 function equalReactions(left, right) {
-  if(left?._ !== right?._) {
+  const leftKind = backend.model.reaction.chatReactionsKind(left);
+  const rightKind = backend.model.reaction.chatReactionsKind(right);
+  if(leftKind !== rightKind) {
     return false;
   }
-  if(left._ === 'chatReactionsAll') {
-    return !!left.pFlags?.allow_custom === !!right.pFlags?.allow_custom;
+  if(leftKind === ChatReactionsKind.ALL) {
+    return backend.model.reaction.isAllowCustom(left) === backend.model.reaction.isAllowCustom(right);
   }
-  if(left._ !== 'chatReactionsSome') {
+  if(leftKind !== ChatReactionsKind.SOME) {
     return true;
   }
   const leftEmoticons = getEmoticons(left);
@@ -90,10 +95,10 @@ function equalReactions(left, right) {
 }
 
 export function getInitialChatReactions(chatFull) {
-  if(!chatFull || chatFull._ === 'communityFull') {
-    return {_: 'chatReactionsNone'};
+  if(!chatFull || backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {
+    return backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
   }
-  return chatFull.available_reactions || {_: 'chatReactionsNone'};
+  return chatFull.available_reactions || backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
 }
 
 export function getInitialReactionSettings(chatFull, isBroadcast) {
@@ -102,8 +107,8 @@ export function getInitialReactionSettings(chatFull, isBroadcast) {
   const hasLimit = typeof chatFull?.reactions_limit === 'number' && chatFull.reactions_limit > 0;
   return {
     availableReactions,
-    allowCustom: availableReactions._ === 'chatReactionsAll' ? !!availableReactions.pFlags?.allow_custom : true,
-    paidEnabled: isBroadcast ? !!chatFull?.pFlags?.paid_reactions_available : false,
+    allowCustom: backend.model.reaction.chatReactionsKind(availableReactions) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(availableReactions) : true,
+    paidEnabled: isBroadcast ? backend.model.peer.isPaidReactionsAvailable(chatFull) : false,
     reactionsLimit: hasLimit ? clampReactionsLimit(chatFull.reactions_limit, maxReactionsLimit) : maxReactionsLimit,
     hasExplicitLimit: hasLimit,
     boostsApplied: Number(chatFull?.boosts_applied || 0),
@@ -176,7 +181,7 @@ export function createChatReactionsController(initial, availableReactions, isBro
       mode,
       selectedEmoticons: getEmoticons(current),
       customReactionIds,
-      allowCustom: mode === 'chatReactionsAll' ? !!current.pFlags?.allow_custom : customReactionIds.length > 0,
+      allowCustom: mode === 'chatReactionsAll' ? backend.model.reaction.isAllowCustom(current) : customReactionIds.length > 0,
       paidEnabled,
       reactionsLimit,
       maxReactionsLimit,
@@ -222,10 +227,10 @@ export function createChatReactionsController(initial, availableReactions, isBro
     }
     isSaving = true;
     emit();
-    const next = current._ === 'chatReactionsSome' && !current.reactions.length ?
-      {_: 'chatReactionsNone'} :
+    const next = backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.SOME && !current.reactions.length ?
+      backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE}) :
       cloneReactions(current);
-    const nextPaidEnabled = isBroadcast ? (next._ === 'chatReactionsNone' ? false : paidEnabled) : false;
+    const nextPaidEnabled = isBroadcast ? (backend.model.reaction.chatReactionsKind(next) === ChatReactionsKind.NONE ? false : paidEnabled) : false;
     const nextLimit = reactionsLimit;
     const shouldPassExtended = supportsExtendedOptions ||
       limitTouched ||
@@ -265,7 +270,7 @@ export function createChatReactionsController(initial, availableReactions, isBro
     getState: () => current,
     getSelectedEmoticons: () => getEmoticons(current),
     getCustomReactionIds: () => getCustomIds(current),
-    isAllowCustom: () => current._ === 'chatReactionsAll' ? !!current.pFlags?.allow_custom : getCustomIds(current).length > 0,
+    isAllowCustom: () => backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(current) : getCustomIds(current).length > 0,
     isPaidEnabled: () => paidEnabled,
     getReactionsLimit: () => reactionsLimit,
     getSnapshot: () => snapshot,
@@ -279,10 +284,10 @@ export function createChatReactionsController(initial, availableReactions, isBro
         return;
       }
       if(mode === 'chatReactionsAll') {
-        const allowCustom = current._ === 'chatReactionsAll' ? !!current.pFlags?.allow_custom : true;
-        current = {_: 'chatReactionsAll', pFlags: allowCustom ? {allow_custom: true} : {}};
+        const allowCustom = backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(current) : true;
+        current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.ALL, allowCustom});
       } else if(mode === 'chatReactionsNone') {
-        current = {_: 'chatReactionsNone'};
+        current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
       } else {
         const selected = getEmoticons(current);
         const customIds = getCustomIds(current);
@@ -294,10 +299,10 @@ export function createChatReactionsController(initial, availableReactions, isBro
       emit();
     },
     setAllowCustom(enabled) {
-      if(disposed || current._ !== 'chatReactionsAll') {
+      if(disposed || backend.model.reaction.chatReactionsKind(current) !== ChatReactionsKind.ALL) {
         return;
       }
-      current = {_: 'chatReactionsAll', pFlags: enabled ? {allow_custom: true} : {}};
+      current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.ALL, allowCustom: !!enabled});
       emit();
     },
     setBroadcastEnabled(enabled) {
@@ -305,9 +310,9 @@ export function createChatReactionsController(initial, availableReactions, isBro
         return;
       }
       if(!enabled) {
-        current = {_: 'chatReactionsNone'};
+        current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
         paidEnabled = false;
-      } else if(current._ !== 'chatReactionsSome') {
+      } else if(backend.model.reaction.chatReactionsKind(current) !== ChatReactionsKind.SOME) {
         current = makeSome((availableReactions || []).map(({reaction}) => reaction));
       }
       emit();
@@ -317,7 +322,7 @@ export function createChatReactionsController(initial, availableReactions, isBro
         return;
       }
       paidEnabled = Boolean(enabled);
-      if(paidEnabled && current._ === 'chatReactionsNone') {
+      if(paidEnabled && backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.NONE) {
         current = makeSome((availableReactions || []).map(({reaction}) => reaction));
       }
       emit();

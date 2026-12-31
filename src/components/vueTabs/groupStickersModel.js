@@ -1,4 +1,3 @@
-import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 import backend from '@backend';
 const SEARCH_DEBOUNCE = 300;
 export function extractStickerSetShortName(value) {
@@ -46,7 +45,7 @@ export function createGroupStickersController(options) {
         const chatFull = await backend.profile.getChatFull(options.payload.chatId);
         if (disposed)
             return;
-        snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: getGroupStickerSet(chatFull, isEmoji) });
+        snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: backend.model.peer.groupStickerSet(chatFull, isEmoji) });
         emit();
     };
     const updateChat = async() => {
@@ -91,7 +90,7 @@ export function createGroupStickersController(options) {
             if (disposed)
                 return false;
             loaded = true;
-            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet: getGroupStickerSet(chatFull, isEmoji), sets: allStickers.sets, appConfig, query: ((_a = getGroupStickerSet(chatFull, isEmoji)) === null || _a === void 0 ? void 0 : _a.short_name) || '', error: undefined });
+            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet: backend.model.peer.groupStickerSet(chatFull, isEmoji), sets: allStickers.sets, appConfig, query: ((_a = backend.model.peer.groupStickerSet(chatFull, isEmoji)) === null || _a === void 0 ? void 0 : _a.short_name) || '', error: undefined });
             emit();
             return true;
         }
@@ -134,7 +133,7 @@ export function createGroupStickersController(options) {
                 const set = stickerSet?.set;
                 snapshot = {
                     ...snapshot,
-                    foundSet: set && !!set.pFlags?.emojis === isEmoji ? set : undefined,
+                    foundSet: set && backend.model.media.isStickerSetEmojis(set) === isEmoji ? set : undefined,
                     searching: false,
                     searchFinished: true
                 };

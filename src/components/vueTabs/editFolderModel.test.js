@@ -110,4 +110,46 @@ describe('editFolderModel', () => {
     expect(saved[1].emoticon).toBeUndefined();
     controller.dispose();
   });
+
+  it('builds deep-equal dialogFilter TL payload on toggle/save and round-trips categories', async() => {
+    const saved = [];
+    setupServices(saved);
+    const controller = createEditFolderController({
+      payload: {},
+      deleteFolder: vi.fn(async() => undefined)
+    });
+    await controller.load();
+    controller.setTitle('Work');
+    controller.toggleCategory('contacts');
+    controller.toggleCategory('exclude_muted');
+    controller.toggleCategory('bots');
+    controller.toggleCategory('bots');
+
+    await controller.save();
+    expect(saved[0]).toStrictEqual({
+      _: 'dialogFilter',
+      id: 0,
+      title: {_: 'textWithEntities', text: 'Work', entities: []},
+      pFlags: {
+        contacts: true,
+        exclude_muted: true
+      },
+      pinned_peers: [],
+      include_peers: [],
+      exclude_peers: [],
+      pinnedPeerIds: [],
+      includePeerIds: [],
+      excludePeerIds: []
+    });
+    expect('bots' in saved[0].pFlags).toBe(false);
+
+    const roundTrip = createEditFolderController({
+      payload: {initFilter: saved[0]},
+      deleteFolder: vi.fn(async() => undefined)
+    });
+    expect(roundTrip.getSnapshot().includeCategoryKeys).toEqual(['contacts']);
+    expect(roundTrip.getSnapshot().excludeCategoryKeys).toEqual(['exclude_muted']);
+    roundTrip.dispose();
+    controller.dispose();
+  });
 });

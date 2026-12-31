@@ -31,7 +31,7 @@ function resolveHiddenFlag(draft) {
 export function validateEditTopicDraft(draft, original) {
   const titleValid = !!draft.title.trim() && [...draft.title].length <= 70;
   const nextHidden = resolveHiddenFlag(draft);
-  const originalHidden = !!original?.pFlags?.hidden;
+  const originalHidden = backend.model.dialog.isHidden(original);
   const nextIconId = normalizeTopicIconEmojiId(draft.iconEmojiId);
   const originalIconId = normalizeTopicIconEmojiId(original?.icon_emoji_id);
   const iconChanged = String(nextIconId ?? '') !== String(originalIconId ?? '');
@@ -189,7 +189,7 @@ export function createEditTopicController(options) {
         iconColor: topic.icon_color ?? TOPIC_COLORS[0],
         iconEmojiId: normalizedIcon,
         selectedIconDoc,
-        showInTopics: !topic.pFlags?.hidden,
+        showInTopics: !backend.model.dialog.isHidden(topic),
         isLoading: false
       });
       if(normalizedIcon && !selectedIconDoc) {

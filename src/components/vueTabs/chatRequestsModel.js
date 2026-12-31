@@ -3,14 +3,14 @@ import {getUserFullName} from '@helpers/peerDisplayName';
 import backend from '@backend';
 const PAGE_SIZE = 50;
 function getUserUsername(user) {
-    return user && user._ !== 'userEmpty' ? user.username : undefined;
+    return user && !backend.model.peer.isEmpty(user) ? user.username : undefined;
 }
 function createRow(importer, users) {
     const peerId = importer.user_id.toPeerId(false);
     const user = users.find((candidate) => String(candidate.id) === String(importer.user_id));
     return {
         peerId,
-        title: (user && user._ !== 'userEmpty' && getUserFullName(user)) || String(peerId),
+        title: (user && !backend.model.peer.isEmpty(user) && getUserFullName(user)) || String(peerId),
         username: getUserUsername(user),
         date: importer.date
     };

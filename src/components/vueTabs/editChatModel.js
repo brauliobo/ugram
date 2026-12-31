@@ -1,9 +1,6 @@
-import hasRights from '@appManagers/utils/chats/hasRights';
-import getLinkedCommunityId from '@appManagers/utils/communities/getLinkedCommunityId';
-import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
-import {getPeerColorIndexById} from '@appManagers/utils/peers/getPeerColorById';
 import {createRestrictionPermissionFields} from '@components/vueTabs/userPermissionsModel';
 import backend from '@backend';
+import {ChatReactionsKind, EmojiStatusKind, PeerFullKind} from '@backend/model';
 
 const WELCOME_PREVIEW_MAX_LENGTH = 16;
 
@@ -25,13 +22,13 @@ function extractPeerColor(colorField) {
 }
 
 function channelFullHiddenPrehistory(chatFull) {
-  return chatFull?._ === 'channelFull' && !!chatFull.pFlags?.hidden_prehistory;
+  return backend.model.peer.fullKind(chatFull) === PeerFullKind.CHANNEL && backend.model.peer.hasHiddenPrehistory(chatFull);
 }
 
 function getChannelLocation(chatFull) {
   const location = chatFull?.location;
   const geoPoint = location?.geo_point;
-  if(location?._ !== 'channelLocation' || !geoPoint) {
+  if(!backend.model.peer.isChannelLocation(location) || !geoPoint) {
     return;
   }
   return {
@@ -70,31 +67,24 @@ function toChannelLocation(location) {
   if(!location) {
     return;
   }
-  return {
-    _: 'channelLocation',
-    geo_point: {
-      _: 'geoPoint',
-      lat: location.latitude,
-      long: location.longitude
-    },
-    address: location.address
-  };
+  return backend.model.peer.createChannelLocation(location);
 }
 
 function computeReactionsLabel(chatFull) {
   const available = chatFull?.available_reactions;
-  const paidAvailable = !!chatFull?.pFlags?.paid_reactions_available;
-  if(available?._ === 'chatReactionsAll') {
+  const paidAvailable = backend.model.peer.isPaidReactionsAvailable(chatFull);
+  const kind = available ? backend.model.reaction.chatReactionsKind(available) : undefined;
+  if(kind === ChatReactionsKind.ALL) {
     return 'All';
   }
-  if(available?._ === 'chatReactionsSome') {
+  if(kind === ChatReactionsKind.SOME) {
     const count = Array.isArray(available.reactions) ? available.reactions.length : 0;
     if(count > 0) {
       return String(count);
     }
     return paidAvailable ? '1' : 'Off';
   }
-  if(available?._ === 'chatReactionsNone') {
+  if(kind === ChatReactionsKind.NONE) {
     return paidAvailable ? '1' : 'Off';
   }
   return paidAvailable ? '1' : 'Off';
@@ -104,7 +94,7 @@ function computePermissionsSummary(chat, isBroadcast) {
   if(!chat || isBroadcast) {
     return undefined;
   }
-  const rights = chat.default_banned_rights || {_: 'chatBannedRights', pFlags: {}};
+  const rights = chat.default_banned_rights || backend.model.input.chatBannedRights();
   const fields = createRestrictionPermissionFields({
     chat,
     rights,
@@ -119,7 +109,7 @@ function computePermissionsSummary(chat, isBroadcast) {
 
 function computeDirectMessagesState(chat, chatFull, linkedMonoforumChat) {
   const linkedId = chat?.linked_monoforum_id || chatFull?.linked_monoforum_id;
-  const disabled = !!linkedMonoforumChat?.pFlags?.monoforum_disabled;
+  const disabled = backend.model.peer.isMonoforumDisabled(linkedMonoforumChat);
   const enabled = !!linkedId && !disabled;
   const rawStars = Number(
     linkedMonoforumChat?.send_paid_messages_stars ??
@@ -205,23 +195,23 @@ export function createEditChatController(options) {
 
   const getSnapshot = () => {
     const currentChat = chat;
-    const channel = currentChat?._ === 'channel' ? currentChat : undefined;
-    const isAdmin = !!currentChat && hasRights(currentChat, 'just_admin');
-    const isCreator = !!currentChat?.pFlags?.creator;
-    const isMonoforum = !!channel?.pFlags?.monoforum;
-    const canChangeInfo = !!currentChat && hasRights(currentChat, 'change_info');
-    const canChangeType = !!currentChat && hasRights(currentChat, 'change_type');
-    const canManageInviteLinks = !!currentChat && hasRights(currentChat, 'invite_links');
-    const canDeleteChat = !!currentChat && hasRights(currentChat, 'delete_chat');
-    const canInviteUsers = !!currentChat && hasRights(currentChat, 'invite_users');
-    const isForum = !!channel?.pFlags?.forum;
+    const channel = backend.model.peer.isChannel(currentChat) && !backend.model.peer.isForbidden(currentChat) ? currentChat : undefined;
+    const isAdmin = !!currentChat && backend.model.peer.hasRights(currentChat, 'just_admin');
+    const isCreator = backend.model.peer.isCreator(currentChat);
+    const isMonoforum = backend.model.peer.isMonoforum(channel);
+    const canChangeInfo = !!currentChat && backend.model.peer.hasRights(currentChat, 'change_info');
+    const canChangeType = !!currentChat && backend.model.peer.hasRights(currentChat, 'change_type');
+    const canManageInviteLinks = !!currentChat && backend.model.peer.hasRights(currentChat, 'invite_links');
+    const canDeleteChat = !!currentChat && backend.model.peer.hasRights(currentChat, 'delete_chat');
+    const canInviteUsers = !!currentChat && backend.model.peer.hasRights(currentChat, 'invite_users');
+    const isForum = backend.model.peer.isForum(channel);
     const showTopics = !!currentChat &&
-      hasRights(currentChat, 'toggle_forum') &&
+      backend.model.peer.hasRights(currentChat, 'toggle_forum') &&
       !isBroadcastValue &&
       (isForum || ((channel?.participants_count || 0) > 0));
     const storedLocation = getChannelLocation(chatFull);
     const locationDraft = getLocationDraft(locationAddress, locationLatitude, locationLongitude);
-    const activeUsernames = currentChat ? getPeerActiveUsernames(currentChat) : [];
+    const activeUsernames = currentChat ? backend.model.peer.activeUsernames(currentChat) : [];
     const isPublic = activeUsernames.length > 0;
     const showHistoryRow = !isBroadcastValue &&
       canChangeType &&
@@ -233,39 +223,39 @@ export function createEditChatController(options) {
     const canChangeLocation = !!channel &&
       canChangeInfo &&
       !isBroadcastValue &&
-      (!!storedLocation || !!chatFull?.pFlags?.can_set_location);
-    const canEditPermissions = !isBroadcastValue && !!currentChat && hasRights(currentChat, 'change_permissions');
+      (!!storedLocation || backend.model.peer.canSetLocation(chatFull));
+    const canEditPermissions = !isBroadcastValue && !!currentChat && backend.model.peer.hasRights(currentChat, 'change_permissions');
     const canViewOrEditDiscussion = !!channel && (!!chatFull?.linked_chat_id || (isBroadcastValue && canChangeInfo));
     const canEditDirectMessages = !!channel && isBroadcastValue && canChangeInfo;
     const canEditReactions = canChangeInfo;
     const canEditWelcomeMessages = !!currentChat && (channel ?
-      (((isBroadcastValue && !channel.pFlags?.left) || !!channel.pFlags?.megagroup) &&
+      (((isBroadcastValue && !backend.model.peer.isLeft(channel)) || backend.model.peer.isMegagroup(channel)) &&
         !isMonoforum &&
-        (isCreator || !!channel.admin_rights?.pFlags?.manage_welcome_messages || canChangeInfo)) :
+        (isCreator || backend.model.peer.hasAdminRight(channel, 'manage_welcome_messages') || canChangeInfo)) :
       (isCreator || canChangeInfo));
-    const canViewAdmins = !!currentChat && (channel ? (isAdmin || isCreator || (!isBroadcastValue && hasRights(currentChat, 'view_participants'))) : true);
-    const canViewMembers = !!currentChat && hasRights(currentChat, 'view_participants');
-    const canViewRecentActions = !!channel && (isAdmin || isCreator || hasRights(currentChat, 'just_admin'));
-    const canViewKicked = !!channel && (isBroadcastValue || !!channel.pFlags?.megagroup) && (isAdmin || isCreator);
+    const canViewAdmins = !!currentChat && (channel ? (isAdmin || isCreator || (!isBroadcastValue && backend.model.peer.hasRights(currentChat, 'view_participants'))) : true);
+    const canViewMembers = !!currentChat && backend.model.peer.hasRights(currentChat, 'view_participants');
+    const canViewRecentActions = !!channel && (isAdmin || isCreator || backend.model.peer.hasRights(currentChat, 'just_admin'));
+    const canViewKicked = !!channel && (isBroadcastValue || backend.model.peer.isMegagroup(channel)) && (isAdmin || isCreator);
     const canViewAffiliates = !!channel &&
       isBroadcastValue &&
       !isMonoforum &&
-      (hasRights(currentChat, 'post_messages') || canChangeInfo);
-    const canViewStats = !!channel && !isMonoforum && !!chatFull?.pFlags?.can_view_stats;
+      (backend.model.peer.hasRights(currentChat, 'post_messages') || canChangeInfo);
+    const canViewStats = !!channel && !isMonoforum && backend.model.peer.canViewStats(chatFull);
     const canViewBoosts = !!channel &&
       !isMonoforum &&
-      (isBroadcastValue || !!channel.pFlags?.megagroup) &&
+      (isBroadcastValue || backend.model.peer.isMegagroup(channel)) &&
       (isAdmin || isCreator || canViewStats);
     const boostsLevel = Number(channel?.level || 0) || 0;
-    const linkedCommunityId = getLinkedCommunityId(currentChat);
+    const linkedCommunityId = backend.model.peer.linkedCommunityId(currentChat);
     const canManageCommunity = !!channel &&
-      (isBroadcastValue || !!channel.pFlags?.megagroup) &&
+      (isBroadcastValue || backend.model.peer.isMegagroup(channel)) &&
       !isMonoforum &&
       isCreator;
-    const canEditStickers = !!channel && !!chatFull?.pFlags?.can_set_stickers;
-    const hasServerPhoto = !photoRemoved && !!(currentChat?.photo && currentChat.photo._ !== 'chatPhotoEmpty');
+    const canEditStickers = !!channel && backend.model.peer.canSetStickers(chatFull);
+    const hasServerPhoto = !photoRemoved && !!(currentChat?.photo && !backend.model.peer.isPhotoEmpty(currentChat.photo));
     const hasPhoto = pendingPhoto ? !pendingPhoto.deleted : hasServerPhoto;
-    const fallbackColorIndex = currentChat ? getPeerColorIndexById(currentChat.id) : 0;
+    const fallbackColorIndex = currentChat ? backend.model.peer.colorIndex(currentChat) : 0;
     const effectiveColorIndex = channelColor !== undefined ?
       channelColor :
       fallbackColorIndex;
@@ -334,7 +324,7 @@ export function createEditChatController(options) {
       effectiveColorIndex,
       effectiveProfileColorIndex,
       emojiStatus,
-      hasEmojiStatus: !!(emojiStatus && emojiStatus._ !== 'emojiStatusEmpty'),
+      hasEmojiStatus: !!emojiStatus && backend.model.peer.emojiStatusKind(emojiStatus) !== EmojiStatusKind.EMPTY,
       hasPhoto,
       pendingPhotoPreviewUrl: pendingPhoto && !pendingPhoto.deleted ? (pendingPhoto.previewUrl || '') : '',
       pendingPhotoDeleted: !!pendingPhoto?.deleted,
@@ -363,11 +353,11 @@ export function createEditChatController(options) {
   };
 
   const updateFlags = () => {
-    const channel = chat?._ === 'channel' ? chat : undefined;
-    topics = !!channel?.pFlags?.forum;
-    autotranslation = !!channel?.pFlags?.autotranslation;
-    signatures = !!channel?.pFlags?.signatures;
-    signatureProfiles = signatures && !!channel?.pFlags?.signature_profiles;
+    const channel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) ? chat : undefined;
+    topics = backend.model.peer.isForum(channel);
+    autotranslation = backend.model.peer.hasAutotranslation(channel);
+    signatures = backend.model.peer.hasSignatures(channel);
+    signatureProfiles = signatures && backend.model.peer.hasSignatureProfiles(channel);
     chatHistory = !!channel && !channelFullHiddenPrehistory(chatFull);
   };
 
@@ -615,7 +605,7 @@ export function createEditChatController(options) {
     },
     async updateEmojiStatus(value) {
       const previous = emojiStatus;
-      emojiStatus = value && value._ === 'emojiStatusEmpty' ? undefined : value;
+      emojiStatus = value && backend.model.peer.emojiStatusKind(value) === EmojiStatusKind.EMPTY ? undefined : value;
       emit();
       return runToggle(
         () => Promise.resolve(backend.chats.updateEmojiStatus(options.payload.chatId, value)),

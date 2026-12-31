@@ -4,14 +4,14 @@ import trimRichText from '@lib/richTextProcessor/trimRichText';
 import {createEmptyFolder} from '@components/vueTabs/chatFoldersModel';
 import {normalizeFolderEmoticon} from '@components/sidebarLeft/foldersSidebarContent/utils';
 import backend from '@backend';
+import {FolderKind} from '@backend/model';
 const INCLUDE_CATEGORIES = ['contacts', 'non_contacts', 'groups', 'broadcasts', 'bots'];
 const EXCLUDE_CATEGORIES = ['exclude_muted', 'exclude_archived', 'exclude_read'];
 function getDialogFilter(filter) {
     return filter;
 }
 function getCategoryKeys(filter, keys) {
-    const flags = getDialogFilter(filter).pFlags || {};
-    return keys.filter((key) => !!flags[key]);
+    return keys.filter((key) => backend.model.dialog.hasFolderFlag(filter, key));
 }
 function getPeerCount(filter) {
     var _a, _b;
@@ -76,7 +76,7 @@ export function createEditFolderController(options) {
         isDeleting,
         includeCategoryKeys: getCategoryKeys(filter, INCLUDE_CATEGORIES),
         excludeCategoryKeys: getCategoryKeys(filter, EXCLUDE_CATEGORIES),
-        excludedPeersVisible: filter._ !== 'dialogFilterChatlist',
+        excludedPeersVisible: backend.model.dialog.folderKind(filter) !== FolderKind.CHATLIST,
         invites: invites.slice(),
         inviteLimit,
         invitePremiumLimit,
@@ -141,7 +141,7 @@ export function createEditFolderController(options) {
                 emit();
             },
         setTitle(title) {
-            filter.title = { _: 'textWithEntities', text: title.slice(0, 12), entities: [] };
+            filter.title = backend.model.input.textWithEntities(title.slice(0, 12), []);
             validationError = undefined;
             emit();
         },
@@ -161,12 +161,7 @@ export function createEditFolderController(options) {
             emit();
         },
         toggleCategory(key) {
-            const flags = getDialogFilter(filter).pFlags || (getDialogFilter(filter).pFlags = {});
-            const flag = key;
-            if (flags[flag])
-                delete flags[flag];
-            else
-                flags[flag] = true;
+            filter = backend.model.dialog.toggleFolderFlag(filter, key);
             validationError = undefined;
             emit();
         },
@@ -212,7 +207,7 @@ export function createEditFolderController(options) {
                     return undefined;
                 setBusy(true, false);
                 try {
-                    const exported = await backend.dialogs.exportChatlistInvite(Object.assign(Object.assign({}, getDialogFilter(filter)), { _: 'dialogFilterChatlist', pFlags: filter._ === 'dialogFilter' ? { has_my_invites: true } : getDialogFilter(filter).pFlags }));
+                    const exported = await backend.dialogs.exportChatlistInvite(backend.model.dialog.toChatlistFilter(filter));
                     filter = copy(exported.filter);
                     originalFilter = copy(filter);
                     isNew = false;

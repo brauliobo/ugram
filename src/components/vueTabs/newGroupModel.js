@@ -41,11 +41,10 @@ export function createNewGroupController(options) {
           const chatId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
             title,
             about: '',
-            geo_point: {
-              _: 'inputGeoPoint',
+            geo_point: backend.model.input.geoPoint({
               lat: submission.latitude,
               long: submission.longitude
-            },
+            }),
             address: submission.address.trim(),
             megagroup: true
           }));

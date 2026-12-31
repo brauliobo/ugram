@@ -1,6 +1,7 @@
 import tsNow from '@helpers/tsNow';
+import backend from '@backend';
 export function isActiveInvite(invite, now = tsNow(true)) {
-    if (invite.pFlags.revoked) {
+    if(backend.model.chatInvite.isRevoked(invite)) {
         return false;
     }
     if (invite.expire_date && invite.expire_date <= now) {

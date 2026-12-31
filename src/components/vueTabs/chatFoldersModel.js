@@ -9,28 +9,13 @@ const CATEGORY_SUMMARIES = [
     ['broadcasts', 'FilterAllChannels'],
     ['bots', 'FilterAllBots']
 ];
-function getFilterFlags(filter) {
-    return filter.pFlags || {};
-}
 export function createEmptyFolder() {
-    return {
-        _: 'dialogFilter',
-        id: 0,
-        title: { _: 'textWithEntities', text: '', entities: [] },
-        pFlags: {},
-        pinned_peers: [],
-        include_peers: [],
-        exclude_peers: [],
-        pinnedPeerIds: [],
-        includePeerIds: [],
-        excludePeerIds: []
-    };
+    return backend.model.dialog.createEmptyFolder();
 }
 export function getFolderSummary(filter, counts) {
     if (filter.id === FOLDER_ID_ALL)
         return [];
-    const flags = getFilterFlags(filter);
-    const enabled = CATEGORY_SUMMARIES.filter(([flag]) => !!flags[flag]);
+    const enabled = CATEGORY_SUMMARIES.filter(([flag]) => backend.model.dialog.hasFolderFlag(filter, flag));
     if (enabled.length === 1) {
         return [{ key: enabled[0][1] }];
     }

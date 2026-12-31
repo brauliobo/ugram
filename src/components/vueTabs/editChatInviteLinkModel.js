@@ -20,7 +20,7 @@ export function getEditChatInviteLinkInitialDraft(invite) {
         title: (invite === null || invite === void 0 ? void 0 : invite.title) || '',
         expireDate: invite === null || invite === void 0 ? void 0 : invite.expire_date,
         usageLimit: (invite === null || invite === void 0 ? void 0 : invite.usage_limit) ? Math.max(1, Number(invite.usage_limit) - Number(invite.usage || 0)) : undefined,
-        requestNeeded: !!(invite === null || invite === void 0 ? void 0 : invite.pFlags.request_needed),
+        requestNeeded: backend.model.chatInvite.isRequestNeeded(invite),
         stars: ((_a = invite === null || invite === void 0 ? void 0 : invite.subscription_pricing) === null || _a === void 0 ? void 0 : _a.amount) === undefined ? undefined : Number(invite.subscription_pricing.amount)
     };
 }
@@ -70,7 +70,7 @@ export function createEditChatInviteLinkController(options) {
                             stars: normalized.stars
                         });
                     }
-                    if (disposed || (exported === null || exported === void 0 ? void 0 : exported._) !== 'chatInviteExported')
+                    if(disposed || !backend.model.chatInvite.isExported(exported))
                         return undefined;
                     await ((_a = options.onFinish) === null || _a === void 0 ? void 0 : _a.call(options, exported));
                     (_b = options.close) === null || _b === void 0 ? void 0 : _b.call(options);

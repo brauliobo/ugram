@@ -9,6 +9,8 @@ import FolderTitle from '@/vue/folders/FolderTitle.vue';
 import SharedFolderPeerRow from '@components/vueTabs/SharedFolderPeerRow.vue';
 import {createSharedFolderActions} from '@components/vueTabs/sharedFolderActions';
 import {createSharedFolderController, SharedFolderRejection} from '@components/vueTabs/sharedFolderModel';
+import backend from '@backend';
+import {FolderKind} from '@backend/model';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -156,7 +158,7 @@ onMounted(() => {
   props.tab.container.classList.add('edit-folder-container', 'shared-folder-container');
   props.tab.setConfirmationGuard(confirmUnsaved);
   props.tab.listenerSetter.add(rootScope)('filter_update', (filter) => {
-    if(filter._ === 'dialogFilterChatlist') void controller.updateFilter(filter);
+    if(backend.model.dialog.folderKind(filter) === FolderKind.CHATLIST) void controller.updateFilter(filter);
   });
   void initialize();
 });

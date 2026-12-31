@@ -109,7 +109,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
           button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-copy" @click="copyLink") {{ t('CopyLink') }}
           button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-share" @click="shareLink") {{ t('ShareLink') }}
           button.btn-primary.btn-transparent.primary(type="button" data-testid="chat-invite-link-edit-detail" @click="editLink") {{ t('InviteLinks.Edit') }}
-          button.btn-primary.btn-transparent.danger(v-if="!payload.chatInvite.pFlags.revoked" type="button" data-testid="chat-invite-link-revoke-detail" @click="revokeLink") {{ t('RevokeLink') }}
+          button.btn-primary.btn-transparent.danger(v-if="!backend.model.chatInvite.isRevoked(payload.chatInvite)" type="button" data-testid="chat-invite-link-revoke-detail" @click="revokeLink") {{ t('RevokeLink') }}
           button.btn-primary.btn-transparent.danger(v-else="" type="button" data-testid="chat-invite-link-delete-detail" @click="deleteLink") {{ t('DeleteLink') }}
   .sidebar-left-section-caption.sidebar-left-section-content(v-if="payload.chatInvite.title") {{ payload.chatInvite.title }}
   .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
