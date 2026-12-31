@@ -7,10 +7,11 @@ import rootScope from '@lib/rootScope';
 import {disposeActiveAuthFlow} from '@/pages/mountAuthFlow';
 import appDialogsManager from '@lib/appDialogsManager';
 import backend from '@backend';
+import {AuthStateKind} from '@backend/model';
 
 const defaultServices = Object.freeze({
   async persistSignedInState() {
-    await backend.settings.pushToState('authState', {_: 'authStateSignedIn'});
+    await backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGNED_IN));
   },
   loadDialogsManager: () => Promise.resolve(appDialogsManager),
   loadFonts,
